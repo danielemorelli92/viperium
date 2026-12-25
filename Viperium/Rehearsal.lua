@@ -300,6 +300,9 @@ function Rehearsal:hide()
     if ui.gatheringMap then
         ui.gatheringMap.frame:Hide()
     end
+    if ui.linkWindow then
+        ui.linkWindow.frame:Hide()
+    end
 end
 
 function Rehearsal:available()
@@ -402,6 +405,7 @@ function Rehearsal:visible()
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,
         ui.gatheringMap and ui.gatheringMap.frame,
+        ui.linkWindow and ui.linkWindow.frame,
         self.suspended,
     }) do
         if frame:IsShown() then

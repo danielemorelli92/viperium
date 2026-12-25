@@ -768,3 +768,13 @@ Automated tests (`tests/gathering.lua`, the rehearsal `gathering`, preview pages
 5. Reduce the window, move it, fight: it fades and comes back. `/reload`: same position and form.
 6. Guidami on a gathering step, **Mappa**: the window opens on the zone of the step.
 7. Gather where the map has nothing: the place is on the map of another member within three minutes, in the light colour.
+
+## Links to Discord and Telegram (owner, 2026-12-25)
+
+Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `link-*`) cover the accepted addresses, who may set them, delivery, removal and the layout. **NOT RUN** on Forever:
+
+1. As the administrator, at the bottom of the menu, press **+ Discord**, paste the invite and press **Salva per la gilda**. The button becomes **Discord**. Do the same with **+ Telegram**.
+2. On another member who is online, within a minute: both buttons are there. Press **Discord**, then Ctrl+C: it says "Copiato" and closes. Paste in the browser: the address is complete.
+3. On that member there is no **Cambia link**.
+4. Paste another site as the administrator: it is refused and the old link stays.
+5. Save an empty field: the button disappears for the members who are online.

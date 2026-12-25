@@ -895,6 +895,87 @@ function UI:openGroup(group)
     end
 end
 
+--- The invite of a channel, ready to copy.
+function UI:openLink(channel)
+    local discord = self.core.discord
+    self.linkWindow = self.linkWindow
+        or addon.LinkWindow.new(self.frame, function(...)
+            local status = discord:setLink(...)
+            self:refresh()
+            return status
+        end)
+    self.linkWindow:open(channel, discord:link(channel), self.managesLinks)
+end
+
+function UI:railLink(rail, channel)
+    local control = Theme.actionButton(rail, "secondary", "", 88, function()
+        self:openLink(channel)
+    end, 32)
+    control.channel = channel
+    control:HookScript("OnEnter", function()
+        local missing = not self.core.discord:link(channel)
+        local lines = { missing and L.guildLinkMissing or L.guildLinkTooltip }
+        Theme.showTooltip(control, L.guildLinkTitles[channel], lines, "ANCHOR_RIGHT")
+    end)
+    control:HookScript("OnLeave", function()
+        Theme.hideTooltip()
+    end)
+    return control
+end
+
+--- Discord and Telegram above the foot of the rail, on every page: side by
+--- side, or one over the other when the rail is collapsed. In a low window
+--- they share the line of the collapse toggle. A channel without an invite
+--- shows only to the administrator, who can write it. Returns the height they
+--- take above the toggle.
+function UI:layoutLinks(memberAccess, bottom, room)
+    local sizes, collapsed = Theme.sizes, self.railCollapsed
+    local shown, inline = {}, not collapsed and room < 40
+    for _, control in ipairs(self.railLinks) do
+        local url = memberAccess and self.core.discord:link(control.channel)
+        control:Hide()
+        if url or (memberAccess and self.managesLinks) then
+            shown[#shown + 1] = control
+            local names = (collapsed or (inline and not url)) and L.guildLinkInitials or L.guildLinkNames
+            local caption = names[control.channel]
+            caption = url and caption or L.guildLinkAdd:format(caption)
+            control:SetText(caption)
+            Theme.setText(control.label, caption)
+            Theme.buttonFont(control, (inline or not url) and "meta" or "button")
+        end
+    end
+    inline = inline and #shown > 0
+    local toggle, edge = self.railToggle, sizes.railPadding
+    toggle:SetPoint("BOTTOMRIGHT", inline and edge + 34 - sizes.rail or -edge, edge)
+    toggle.label:SetShown(not inline)
+    toggle.glyph:ClearAllPoints()
+    if collapsed or inline then
+        toggle.glyph:SetPoint("CENTER")
+    else
+        toggle.glyph:SetPoint("RIGHT", toggle.label, "CENTER", -Theme.textWidth(toggle.label, 7) / 2 - 6, 0)
+    end
+    local rows = collapsed and #shown or math.min(#shown, 1)
+    local height = rows * 32 + math.max(0, rows - 1) * 6
+    if rows == 0 or (not inline and height + 8 > room) then
+        return 0
+    end
+    local left = sizes.railPadding + (inline and 40 or 0)
+    local width = (collapsed and sizes.railCollapsed or sizes.rail) - sizes.railPadding - left
+    local each = collapsed and width or (width - (#shown - 1) * 6) / #shown
+    for index, control in ipairs(shown) do
+        local step = index - 1
+        control:ClearAllPoints()
+        control:SetWidth(each)
+        control:SetPoint(
+            "BOTTOMLEFT",
+            left + (collapsed and 0 or step * (each + 6)),
+            inline and sizes.railPadding + 1 or bottom + (collapsed and (#shown - index) * 38 or 0)
+        )
+        control:Show()
+    end
+    return inline and 0 or height + 8
+end
+
 function UI:buildNavigation(frame)
     local sizes = Theme.sizes
     local rail = CreateFrame("Frame", nil, frame)
@@ -933,6 +1014,10 @@ function UI:buildNavigation(frame)
         line:SetWordWrap(false)
     end
     self.railCard = card
+    self.railLinks = {}
+    for index, channel in ipairs(addon.GuildLinks.order) do
+        self.railLinks[index] = self:railLink(rail, channel)
+    end
     local toggle = Theme.button(rail, L.shellCollapse, 100, 34, function()
         local settings = self.core.settings
         if settings then
@@ -951,8 +1036,9 @@ function UI:buildNavigation(frame)
     toggle:SetPoint("BOTTOMLEFT", sizes.railPadding, sizes.railPadding)
     toggle:SetPoint("BOTTOMRIGHT", -sizes.railPadding, sizes.railPadding)
     toggle:SetScript("OnEnter", function(control)
-        if self.railCollapsed then
-            Theme.showTooltip(control, L.shellExpand, nil, "ANCHOR_RIGHT")
+        if self.railCollapsed or not control.label:IsShown() then
+            local caption = self.railCollapsed and L.shellExpand or L.shellCollapse
+            Theme.showTooltip(control, caption, nil, "ANCHOR_RIGHT")
         end
     end)
     toggle:SetScript("OnLeave", function()
@@ -1012,12 +1098,6 @@ function UI:applyRail()
     local toggle = self.railToggle
     toggle:SetText(collapsed and "" or L.shellCollapse)
     Theme.setIcon(toggle.glyph, collapsed and "right" or "left", colors.gold)
-    toggle.glyph:ClearAllPoints()
-    if collapsed then
-        toggle.glyph:SetPoint("CENTER")
-    else
-        toggle.glyph:SetPoint("RIGHT", toggle.label, "CENTER", -Theme.textWidth(toggle.label, 7) / 2 - 6, 0)
-    end
     for _, item in pairs(self.railItems) do
         item.collapsed = collapsed
         item.label:SetShown(not collapsed)
@@ -1173,10 +1253,17 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             end
         end
     end
-    -- The player's card shows when the rail is expanded and has room for it.
-    local railHeight = self.rail:GetHeight() or 0
-    local cardRoom = -y + 8 + self.railCard:GetHeight() + 8 + 34 + sizes.railPadding
-    local card = not self.railCollapsed and railHeight >= cardRoom and self:characterCard() or nil
+    -- The links to Discord and Telegram, then the player's card when the rail
+    -- is expanded and still has room for it.
+    self.managesLinks = adminVisible and authority ~= nil
+    local foot = sizes.railPadding + 34 + 8
+    local room = (self.rail:GetHeight() or 0) + y - foot
+    local cardHeight = self.railCard:GetHeight() + 8
+    local links = self:layoutLinks(memberAccess, foot, room)
+    local card = not self.railCollapsed and room >= links + cardHeight and self:characterCard() or nil
+    if card and links > 0 then
+        self:layoutLinks(memberAccess, foot + cardHeight, room - cardHeight)
+    end
     self.railCard:SetShown(card ~= nil)
     if card then
         Theme.setText(self.railCard.name, card.name)
@@ -1404,6 +1491,9 @@ function UI:build()
         end
     end
     frame:HookScript("OnHide", function()
+        if self.linkWindow then
+            self.linkWindow.frame:Hide()
+        end
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     end)
     -- Every map button closes the window, or the map would open behind it.
@@ -2652,6 +2742,7 @@ function UI:suspendRelease(required)
         self.guidamiWorldMap,
         self.mailOrder,
         self.gatheringMap and self.gatheringMap.frame,
+        self.linkWindow and self.linkWindow.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
         self.raceHud and self.raceHud.card,

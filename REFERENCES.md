@@ -211,3 +211,7 @@ Data only; no code was copied.
 - [QuestieDB](https://www.curseforge.com/wow/addons/questiedb) 1.1.16-Forever (GPL-3), `5fb4d92bb1d91a44e9946adcf6d2025582769d33146f4de4086bc76ff2159bd0`: spawns and levels of the creatures, and places the others lack.
 
 Not confirmed on Forever: that the Classic places are still there; leather of the creatures of the new zones, presumed from their kind and marked so in the window; the chance of a point (100, 75 and 25% up to 25, 50 and 100 ranks above the place, as in Classic). Assumed, no source: respawn time, share of the places taken, seconds for each place.
+
+## Opening a web address from an addon
+
+Reviewed 2026-12-25. [LaunchURL](https://warcraft.wiki.gg/wiki/API:LaunchURL) exists on Forever since 1.60.1, is marked protected and is described as accepting only the addresses of WoW sites. `CopyToClipboard` is in the wiki's [list of restricted functions](https://warcraft.wiki.gg/wiki/Category:API_functions/restricted). [LoadURLIndex](https://warcraft.wiki.gg/wiki/API:LoadURLIndex) takes a number, not an address. Not tried in the client.
