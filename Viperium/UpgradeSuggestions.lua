@@ -111,98 +111,51 @@ local function manualReason(reason)
     return false
 end
 
--- Whether the only incomplete part of the delta is a Use or Equip effect the
--- engine cannot score: the automatic build lists such a catalogue item as an
--- estimate, never as a confirmed gain.
-local otherPartials = {
-    "combinationPartial",
-    "uniquePartial",
-    "rangedPartial",
-    "ratingPartial",
-    "healingPowerPartial",
-    "setPartial",
-    "temporaryPartial",
-    "capUnknown",
-    "blockValueUnknown",
-    "buildTransitionPartial",
-    "armorConditional",
-}
-
-local function effectsOnly(result)
-    if not result.effectPartial then
-        return false
-    end
-    for _, flag in ipairs(otherPartials) do
-        if result[flag] then
+-- Whether the only open points of an estimate for a profile chosen by hand
+-- are those of the simulation itself: nothing that arrives later completes it.
+local function settledEstimate(result)
+    for _, reason in ipairs(result.unknownReasons or {}) do
+        if not manualReason(reason) then
             return false
         end
     end
-    local function plain(item)
-        return type(item) ~= "table"
-            or not item.pendingLink
-                and (not item.partial or item.effectPartialOnly)
-                and (item.invType ~= "INVTYPE_2HWEAPON" or item.speed ~= nil)
-    end
-    for _, item in pairs(result.equipped or {}) do
-        if not plain(item) then
-            return false
-        end
-    end
-    return plain(result.item)
+    return true
 end
 
--- `effects` admits a catalogue estimate whose Use or Equip effect is not
--- scored, as the automatic build admits it among its estimates.
-function Suggestions.manualEstimate(service, result, selection, effects)
+-- A comparison made for the profile chosen by hand, admitted by the rules of
+-- the automatic build: a complete delta always; with `estimates`, for the
+-- catalogue and the expedition loot, also an incomplete one that points to a
+-- gain (an enchanted worn item, an unscored Use or Equip effect), which the
+-- list marks "stima parziale".
+function Suggestions.manualEstimate(service, result, selection, estimates)
     if
         not selection
         or not result
         or result.manualSelection ~= selection
         or not result.simulation
         or result.buildStatus ~= "manual"
-        or result.dataConfidence == "observed"
-        or not result.partial
         or result.comparisonMetric ~= "score"
         or not result.item
-        or result.deltaPartial and not (effects and effectsOnly(result))
+        or result.deltaPartial and not (estimates and Suggestions.likelyGain(result))
         or not service:currentPersonalResult(result, selection)
         or not result.eligibility
         or result.eligibility.state ~= "known"
         or result.eligibility.value ~= true
-        or type(result.unknownReasons) ~= "table"
     then
         return false
     end
     local kind, id = selection.key:match("^(%a+):(%w+)$")
-    if result.modelId ~= id or result.modelKind ~= (kind == "model" and "specific" or "generic") then
-        return false
-    end
-    -- Reached with deltaPartial only when effectsOnly holds: the partial
-    -- items are those whose only open point is their Use or Equip spell.
-    local simulation = false
-    for _, reason in ipairs(result.unknownReasons) do
-        local effect = result.deltaPartial
-            and (
-                reason == "effectPartial"
-                or reason == "deltaPartial"
-                or type(reason) == "string" and reason:sub(1, 12) == "itemPartial:"
-            )
-        if not effect and not manualReason(reason) then
-            return false
-        end
-        simulation = simulation or reason == "simulation"
-    end
-    return simulation
+    return result.modelId == id and result.modelKind == (kind == "model" and "specific" or "generic")
 end
 
-local function positive(service, result, selection, effects)
+local function positive(service, result, selection, estimates)
     if selection then
         -- Bag capacity does not depend on the build: the same gate as the
         -- automatic build, for the comparison made for this profile.
         if result and result.comparisonMetric == "capacity" then
             return addon.Upgrade.isRecommendation(result) and service:currentPersonalResult(result, selection)
         end
-        return Suggestions.manualEstimate(service, result, selection, effects) and result.delta > 0
+        return Suggestions.manualEstimate(service, result, selection, estimates) and result.delta > 0
     end
     return addon.Upgrade.isRecommendation(result)
 end
@@ -249,7 +202,7 @@ function Suggestions.measure(service, input, loadout, manual)
     local final = reason ~= "upgradeLoading"
         and not (result and (result.partial or result.deltaPartial or result.buildTransitionPartial))
     if selection and result and reason ~= "upgradeLoading" and not final then
-        final = Suggestions.manualEstimate(service, result, selection)
+        final = settledEstimate(result) and Suggestions.manualEstimate(service, result, selection)
     end
     -- A partial comparison is kept too, for the passes that start before
     -- any item arrives (a skill-up, a bag update): the same inputs give the
@@ -877,9 +830,9 @@ local function scoreManualCandidate(service, loadout, pilot, inventory, selectio
         note(group, "rewardComparisonIncomplete")
         return
     end
-    local result, reason = pilot.comparison, nil
+    local result, reason, candidate = pilot.comparison, nil, nil
     if not result then
-        result, reason = Suggestions.measure(service, item.link, loadout)
+        result, reason, candidate = Suggestions.measure(service, item.link, loadout)
     end
     if result and result.slot ~= pilot.slot and pilot.groupFor and fits(result.slot, item.invType) then
         pilot.slot = result.slot
@@ -895,7 +848,15 @@ local function scoreManualCandidate(service, loadout, pilot, inventory, selectio
         or not positive(service, result, selection, true)
     then
         local loading = reason == "upgradeLoading"
-        note(group, (loading or not result) and "rewardComparisonIncomplete" or "upgradePilotNoGain")
+        local usable = candidate and candidate.eligibility
+        if usable and usable.state == "known" and usable.value == false then
+            note(group, "upgradePilotNotEligible")
+        else
+            -- Lighter armor and the worn item itself give no comparison, and
+            -- neither is missing data.
+            local settled = reason == "upgradeArmorMismatch" or reason == "upgradeNotComparable"
+            note(group, (result or settled) and "upgradePilotNoGain" or "rewardComparisonIncomplete")
+        end
         return loading
     end
     local estimates = inventory.manualEstimates
@@ -936,6 +897,18 @@ local function scoreManualCandidate(service, loadout, pilot, inventory, selectio
     for _, variant in ipairs(cache) do
         group.cache[#group.cache + 1] = variant
     end
+end
+
+-- The page shows a few options per slot: complete comparisons first, then the
+-- estimates, each from the largest gain.
+local function betterEstimate(a, b)
+    local x, y = a.comparison, b.comparison
+    if x.deltaPartial ~= y.deltaPartial then
+        return not x.deltaPartial
+    elseif x.delta ~= y.delta then
+        return x.delta > y.delta
+    end
+    return a.key < b.key
 end
 
 -- The data of the other sources a pass for a profile chosen by hand scores:
@@ -1521,6 +1494,9 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             observed.phase = "done"
             for slot, group in pairs(rows.pilot or {}) do
+                if selection then
+                    table.sort(group.cache, betterEstimate)
+                end
                 if diagnostic then
                     diagnostic.slots[slot].state = group.state or "none"
                     group.diagnosticSeen, group.diagnostic = nil, nil
