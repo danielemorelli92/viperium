@@ -173,6 +173,7 @@ CalendarWire.lua
 RecordTransport.lua
 Announcements.lua
 DesktopData.lua
+GuildLinks.lua
 Discord.lua
 Calendar.lua
 GameNames.lua
@@ -249,6 +250,7 @@ Art.lua
 PageParts.lua
 GroupParts.lua
 NoticeCard.lua
+LinkWindow.lua
 GroupHud.lua
 GroupAlert.lua
 GroupQuestsView.lua

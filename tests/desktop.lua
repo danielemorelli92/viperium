@@ -154,3 +154,88 @@ test("Discord answers come from officers and stay beside the enrolments", functi
     equal(#export.events, 0)
     equal(table.concat(export.removed, ","), event.key)
 end)
+
+test("only invites of Discord and Telegram are links", function()
+    local Links = addon.GuildLinks
+    for text, code in pairs({
+        ["https://discord.gg/abC-12"] = "abC-12",
+        [" http://www.Discord.com/invite/abc123/?event=5 "] = "abc123",
+        ["discordapp.com/invite/abc"] = "abc",
+    }) do
+        equal(Links.parse("D", text), code)
+        equal(Links.parse("T", text), nil)
+    end
+    equal(Links.url("D", "abC-12"), "https://discord.gg/abC-12")
+    for text, code in pairs({
+        ["https://t.me/+AbCdEf_-123456"] = "+AbCdEf_-123456",
+        ["https://t.me/joinchat/AbCdEf_-123456"] = "+AbCdEf_-123456",
+        ["telegram.me/nome_gruppo"] = "nome_gruppo",
+    }) do
+        equal(Links.parse("T", text), code)
+        equal(Links.parse("D", text), nil)
+    end
+    for _, text in ipairs({
+        "",
+        "ciao",
+        "https://discord.gg/",
+        "https://discord.gg.evil.com/abc",
+        "https://evil.com/discord.gg/abc",
+        "https://discord.gg@evil.com/abc",
+        "https://discord.com/channels/1/2",
+        "https://discord.gg/abc/../x",
+        "https://discord.gg/abc|cffff0000",
+        "javascript:discord.gg/abc",
+        "https://t.me/nome/12",
+        "https://discord.gg/" .. ("a"):rep(80),
+    }) do
+        equal(Links.parse("D", text), nil)
+        equal(Links.parse("T", text), nil)
+    end
+end)
+
+test("only the administrator gives the guild its links", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio", 6))
+    local leader, novice = world:player("Capo", 1), world:player("Novizio", 6)
+    local a, b, c = world:connect(muzio), world:connect(leader), world:connect(novice)
+    world:step(8)
+    equal(c.discord:link("D"), nil)
+    equal(b.discord:setLink("D", "https://discord.gg/falso"), "guildLinkDenied")
+    equal(a.discord:setLink("D", "https://example.com/abc"), "guildLinkInvalid")
+    equal(a.discord:setLink("D", "https://discord.com/invite/vero"), "guildLinkSaved")
+    equal(a.discord:setLink("T", "https://t.me/+AbCdEf123456"), "guildLinkSaved")
+    world:step(20)
+    equal(c.discord:link("D"), "https://discord.gg/vero")
+    equal(c.discord:link("T"), "https://t.me/+AbCdEf123456")
+    equal(b.discord:link("D"), "https://discord.gg/vero")
+
+    -- A changed client, also of the guild leader, is not believed.
+    local at = c.platform:serverTime()
+    local function inject(sender, body, channel)
+        for _, frame in ipairs(addon.RecordWire.frames(body)) do
+            c:receive(Discord.prefix, c.release:encode(frame), channel or "GUILD", sender.name)
+        end
+    end
+    inject(leader, ("K|%d|D|falso"):format(at + 60))
+    inject(leader, ("K|%d|D|falso"):format(at + 60), "WHISPER")
+    inject(muzio, ("K|%d|D|evil.com/x"):format(at + 60))
+    inject(muzio, ("K|%d|X|falso"):format(at + 60))
+    inject(muzio, ("K|%d|D|vecchio"):format(at - 5000))
+    equal(c.discord:link("D"), "https://discord.gg/vero")
+    c.discord:shareLinks()
+    equal(#c.discord.transport.queue, 0)
+
+    -- Who comes online later gets them, and a removal reaches the guild.
+    local late = world:connect(world:player("Tardi", 6))
+    world:step(Discord.linkPause + 60)
+    equal(late.discord:link("T"), "https://t.me/+AbCdEf123456")
+    equal(a.discord:setLink("T", " "), "guildLinkRemoved")
+    world:step(20)
+    equal(late.discord:link("T"), nil)
+    equal(late.discord:link("D"), "https://discord.gg/vero")
+    -- A damaged save shows nothing.
+    late.guild.discord.links.D = { at = 5, code = "evil.com/x" }
+    equal(late.discord:link("D"), nil)
+    late.guild.discord.links = 3
+    equal(late.discord:link("D"), nil)
+end)

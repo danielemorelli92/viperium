@@ -286,6 +286,13 @@ add("notices", "gathering", function(stage)
     stage.ui:openGathering({ skill = 182 })
 end)
 
+-- The window with an invented invite: nothing can be saved from here.
+add("notices", "guildLink", function(stage)
+    local ui = stage.ui
+    ui.linkWindow = ui.linkWindow or addon.LinkWindow.new(UIParent)
+    ui.linkWindow:open("D", addon.GuildLinks.url("D", "esempio"))
+end)
+
 add("notices", "announcement", function(stage)
     announce(stage, 1, texts.announcement)
 end)
