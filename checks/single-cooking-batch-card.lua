@@ -116,7 +116,9 @@ local capture = core.activities.professionRecipes[185]
 local function check(row, total, have, missing)
     local columns = view.reagentRows[row].batchColumns
     for index, value in ipairs({total, have, missing}) do
-        assert(columns[index].shown and columns[index].text:match("\n(.+)$") == tostring(value))
+        -- What was not read has no column.
+        assert(value == false and not columns[index].shown
+            or columns[index].shown and columns[index].text:match("\n(.+)$") == tostring(value))
     end
 end
 assert(view.selectedSkill == 185 and not view.combined)
@@ -127,13 +129,13 @@ local function checkRoastRaptor(line)
     -- Conservative simulated small-font width, with the 60/8 label insets.
     assert(#line * 12 <= view.recipeRow.width - 60 - 8)
 end
-checkRoastRaptor("Fino a 225 · 55 da creare (stima)")
+checkRoastRaptor("Fino a 225 · 55 da creare")
 check(1, 55, 0, 55) -- Hot Spices
 check(2, 55, 12, 43) -- Raptor Flesh
 bags[2692] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-check(1, 55, "—", "—")
+check(1, 55, false, false)
 
 profile.professions = { values = { skill, { id = 356, name = "Pesca", rank = 150, maximum = 225 } } }
 ui:refresh()
@@ -143,7 +145,7 @@ assert(not view.batch and not view.reagentRows[1].shown)
 profile.professions = { values = { skill } }
 ui:refresh()
 assert(view.selectedSkill == 185 and view.recipeRow.shown and view.batch)
-check(1, 55, "—", "—")
+check(1, 55, false, false)
 skill.rank, capture.rank = 176, 176
 profile.professions = { values = { skill } }
 ui:refresh()
@@ -179,8 +181,8 @@ for _, band in ipairs(bands) do
     stage(rank, cap, spell, name, item, spice)
     assert(view.recipeRow.label.text:find(("%d da creare"):format(target - rank), 1, true))
 end
-check(1, 40, "—", "—")
-check(2, 40, "—", "—")
+check(1, 40, false, false)
+check(2, 40, false, false)
 stage(265, 300, 22480, "Tender Wolf Steak", 12208, 3713)
 assert(not view.batch and not view.reagentRows[1].batchColumns[1].shown)
 stage(300, 300, 22480, "Tender Wolf Steak", 12208, 3713)
@@ -201,7 +203,7 @@ local function fishStock(have)
 end
 fishStock(60)
 refreshCombined(1, 75, true)
-assert(view.recipeRow.label.text:find("Cucina · Fino a 50 · 55 da creare (stima)", 1, true))
+assert(view.recipeRow.label.text:find("Cucina · Fino a 50 · 55 da creare", 1, true))
 check(1, 55, 60, 0)
 assert(view.body.text:find("Usa ", 1, true))
 fishStock(12)
@@ -210,7 +212,7 @@ assert(view.body.text:find("prova ", 1, true))
 fishStock(0)
 check(1, 55, 0, 55)
 fishStock(nil)
-check(1, 55, "—", "—")
+check(1, 55, false, false)
 assert(view.body.text:find("borsa", 1, true))
 refreshCombined(1, 75, false)
 assert(view.recipeRow.itemID == 6325 and not view.reagentRows[1].shown)
@@ -230,7 +232,7 @@ bags[6291], bags[6289], bags[6308], bags[8365], bags[4603] = 8, 4, 9, 5, 0
 refreshCombined(49, 150, learnedFish)
 assert(not view.recipeRow.shown)
 refreshCombined(50, 150, learnedFish)
-assert(view.recipeRow.label.text:find("Fino a 100 · 55 da creare (stima)", 1, true))
+assert(view.recipeRow.label.text:find("Fino a 100 · 55 da creare", 1, true))
 check(1, 55, 4, 51)
 refreshCombined(100, 150, learnedFish)
 assert(view.recipeRow.label.text:find("Fino a 140 · 40 da creare", 1, true))

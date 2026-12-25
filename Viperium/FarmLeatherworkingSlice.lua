@@ -817,16 +817,22 @@ local function routeBatch(
         row.zones = zones
         if shortages[row.id] then
             local known = sourceEvidence[row.id] or {}
-            local vendor = known.vendor or vendorReagents[row.id]
-            if vendor or tradeableReagents[row.id] then
-                row.actions[#row.actions + 1] = {
-                    kind = "purchase",
-                    conditional = true,
-                    source = vendor and "vendor" or "auction",
-                    quantity = row.missing,
-                    priceKnown = false,
-                }
-            end
+            local sold = conversion and conversion.vendor
+            local vendor = known.vendor
+                or vendorReagents[row.id]
+                or not tradeableReagents[row.id]
+                    and (sold and sold(row.id) or addon.ProfessionCosts.supply(row.id) ~= nil)
+            -- A recipe chosen by price may ask for any material. What no merchant
+            -- sells is looked for at the auction house, also without a documented
+            -- source: a missing material always has a step, or the guide would
+            -- stand still.
+            row.actions[#row.actions + 1] = {
+                kind = "purchase",
+                conditional = true,
+                source = vendor and "vendor" or "auction",
+                quantity = row.missing,
+                priceKnown = false,
+            }
             if candidate then
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
@@ -869,6 +875,18 @@ local function routeBatch(
                 end
             elseif row.id == THICK_LEATHER then
                 row.gatheringSource = "unknown"
+            elseif not vendor and conversion and conversion.place then
+                -- Scales, cloth, elements: where GatheringPlaces documents them.
+                local place = conversion.place(row.id)
+                if place then
+                    row.actions[#row.actions + 1] = {
+                        kind = "gather",
+                        conditional = true,
+                        quantity = row.missing,
+                        map = place.map,
+                        text = place.text,
+                    }
+                end
             end
         end
     end

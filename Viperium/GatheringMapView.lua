@@ -472,8 +472,7 @@ function Map:present()
     self.go:SetShown(addon.WorldMap.available(core.platform))
     local note = current.presumed and L.gatherMapPresumed
         or goal.mode == "gold" and not self.zones.priced and L.gatherMapUnpriced
-        or L.gatherMapEstimate
-    Theme.setText(self.note, note)
+    Theme.setText(self.note, note or "")
     self:presentArt()
     self:presentMarks()
     self:follow()

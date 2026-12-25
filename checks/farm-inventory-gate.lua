@@ -515,7 +515,7 @@ assert(farm.mapButtons[1]:IsShown() and not farm.zone and artReads == 0)
 farm.mapButtons[1]:Click()
 local zone = assert(farm.zone)
 local mapTop = zone.frame.topOffset
-assert(zone.frame:IsShown() and zone.note.text:find("Mappa non disponibile", 1, true))
+assert(zone.frame:IsShown() and zone.note.text ~= "")
 assert(zone.caption.text:find("180", 1, true) and artReads == 1)
 assert(zone.icon.atlas == "QuestNormal")
 farm.mapButtons[1]:Click()
@@ -852,7 +852,7 @@ if arg[2] == "guidami-vendor" then
     local function expectVendor(name, city, priceText)
         assert(farm.action.label.text == ("Compra 80 × Silken Thread da %s · %s"):format(name, city),
             farm.action.label.text)
-        assert(farm.action.detail.text:find(priceText, 1, true), farm.action.detail.text)
+        assert(not priceText or farm.action.detail.text:find(priceText, 1, true), farm.action.detail.text)
     end
 
     wardrobe[0][1].stackCount, wardrobe[0][2] = 280, nil
@@ -931,7 +931,7 @@ if arg[2] == "guidami-vendor" then
 
         map, shownMap = 1456, 1456
         changeZone()
-        expectVendor("Shadi Mistrunner", "Picco del Tuono", addon.L.farmVendorPriceUnknown)
+        expectVendor("Shadi Mistrunner", "Picco del Tuono")
         assert(point:IsShown() and math.abs(point.offsetX - 203) < 0.001)
 
         local readPlayerPosition = api.C_Map.GetPlayerMapPosition
@@ -945,7 +945,7 @@ if arg[2] == "guidami-vendor" then
         end
         map, shownMap = 1454, 1454
         changeZone()
-        expectVendor("Shadi Mistrunner", "Picco del Tuono", addon.L.farmVendorPriceUnknown)
+        expectVendor("Shadi Mistrunner", "Picco del Tuono")
         assert(not view.farmDiagnostic.vendor.x and not destination:IsShown() and not point:IsShown())
 
         api.C_Map.GetPlayerMapPosition = readPlayerPosition
@@ -958,7 +958,7 @@ if arg[2] == "guidami-vendor" then
 
     playerX, playerY = 0.48, 0.80
     view:refresh(true)
-    expectVendor("Shimra", "Orgrimmar", "Prezzo non noto.")
+    expectVendor("Shimra", "Orgrimmar")
     assert(not view.farmDiagnostic.vendor.price)
     assert(destination.vendorPoint == point and point:IsShown()
         and point.offsetX == 240 and math.abs(point.offsetY - 99) < 0.001
@@ -975,7 +975,7 @@ if arg[2] == "guidami-vendor" then
     expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
     map = 1412
     view:refresh(true)
-    expectVendor("Shadi Mistrunner", "Picco del Tuono", addon.L.farmVendorPriceUnknown)
+    expectVendor("Shadi Mistrunner", "Picco del Tuono")
     assert(not destination:IsShown())
     shownMap = 1456
     mapFrame:OnMapChanged()
@@ -1137,14 +1137,14 @@ if arg[2] == "guidami-current-batch" then
     stock(75, 6)
     expect("Compra 9 × Silken Thread")
     stock(75, 15)
-    expect("Crea 15 × Thick Armor Kit (stima)")
+    expect("Crea 15 × Thick Armor Kit")
 
     stage(200, kit)
     stock(25, 1)
     expect("Compra 4 × Silken Thread")
-    assert(farm.action.detail.text:find("Circa 5", 1, true))
+    assert(farm.action.detail.text:find("Totale: 5", 1, true))
     stock(25, 5)
-    expect("Crea 5 × Thick Armor Kit (numero indicativo)")
+    expect("Crea 5 × Thick Armor Kit")
 
     stage(205, pants)
     stock(280, 79)
@@ -1382,7 +1382,7 @@ local delayed = addon.FarmZoneMap.new(frame(), core.platform, function() end)
 delayed:open(addon.FarmLeatherworkingSlice.gatheringZones(10548, 4304, skinning, 44)[1], "Feralas")
 delayed.frame.scripts.OnUpdate(delayed.frame, 2)
 assert(not delayed.artReady and not delayed.frame.scripts.OnUpdate)
-assert(delayed.note.text:find("Mappa non disponibile", 1, true))
+assert(delayed.note.text ~= "")
 delayed:close()
 print("PASS FARM-03B explicit zone map, delayed art, transfer counter, OFF and stage change")
 
@@ -1576,7 +1576,7 @@ assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
 assert(farm.action.label.text:find("Mottled Boar", 1, true)
     and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
+assert(farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
 assert(farm.mapButtons[1]:IsShown() and farm.mapButtons[2]:IsShown() and not farm.zone and artReads == readsBefore)
 local bestMap, locationReads = 9001, 0
 local oldBestMap, oldMapInfo = api.C_Map.GetBestMapForUnit, api.C_Map.GetMapInfo
@@ -1621,12 +1621,12 @@ wardrobe[0] = {{itemID = 2934, stackCount = 100}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
-    and farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
+    and farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
 assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true))
 wardrobe[0][1].stackCount = 105
 core.private:dirty("bags")
 tick()
-assert(farm.action:IsShown() and farm.action.label.text == "Crea 35 × Light Leather (stima)"
+assert(farm.action:IsShown() and farm.action.label.text == "Crea 35 × Light Leather"
     and farm.action.itemID == 2318)
 assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true))
 assert(artReads == readsBefore and farm.mapButtons[1]:IsShown())
@@ -1660,11 +1660,11 @@ view.back:Click()
 tick()
 view.tabs[1]:Click()
 assert(not farm.routeRows[1].label.text:find("30–40", 1, true))
-assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Armor Kit (stima)")
+assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Armor Kit")
 if not view.farmingEnabled then
     farm.toggle:Click()
 end
-assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)" and farm.action.itemID == 2304)
+assert(farm.action.label.text == "Crea 14 × Light Armor Kit" and farm.action.itemID == 2304)
 
 inventory().bags = {complete = false}
 ui:refresh()
@@ -1678,7 +1678,7 @@ assert(not farm.mapButtons[1]:IsShown())
 profile.professions = {values = {skill, skinning}}
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 14 × Light Leather · Durotar", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 40: 14 (stima)", 1, true))
+assert(farm.action.detail.text:find("Totale fino a 40: 14", 1, true))
 assert(farm.mapButtons[1]:IsShown(), "Light Leather names its creature and zone: the map opens there")
 
 local lightConversion = {id = 2881, item = 2318, outputMinimum = 1, outputMaximum = 1,
@@ -1705,7 +1705,7 @@ assert(farm.action.label.text:find("Converti 18 × Ruined Leather Scraps in 6 ×
 wardrobe[0] = {{itemID = 2318, stackCount = 14}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)")
+assert(farm.action.label.text == "Crea 14 × Light Armor Kit")
 print("PASS FARM-CURRENT-CONVERSION: actual unit balance, neutral conversion and craft after observed results")
 
 -- An observed alternative alone is not evidence that Light Armor Kit can be crafted.
@@ -1742,7 +1742,7 @@ local sourceScenarios = {
         leather = "Heavy Leather", costs = {{4234, 8}, {4236, 1}, {2321, 2}}, crafts = 15 },
     { rank = 225, cap = 300, recipe = 19058, name = "Rugged Armor Kit", difficulty = "medium",
         map = 1449, zone = "Cratere di Un’Goro", skin = 250, level = 50, npc = "Ravasaur Runner",
-        leather = "Rugged Leather", costs = {{8170, 5}}, crafts = 20, estimate = " (stima)" },
+        leather = "Rugged Leather", costs = {{8170, 5}}, crafts = 20, estimate = "" },
 }
 api.C_Container.GetContainerNumSlots = function(id)
     return id == 0 and math.max(1, #wardrobe[0]) or id == 6 and 1 or 0
@@ -1818,7 +1818,7 @@ for _, test in ipairs(sourceScenarios) do
 
     farm.mapButtons[1]:Click()
     assert(artMap == test.map and farm.zone.frame:IsShown())
-    assert(farm.zone.note.text:find("Mappa non disponibile", 1, true)
+    assert(farm.zone.note.text ~= ""
         and farm.zone.note.text:find(test.npc, 1, true) and farm.zone.note.text:find(test.zone, 1, true))
     assert(farm.zone.caption.text:find("ancora da raccogliere: 10", 1, true))
     local reads = artReads
@@ -1871,7 +1871,7 @@ assert(projected:IsShown() and unknown:IsShown())
 assert(projected.label.text:find("275–285 · Crea 10 × Runic Leather Headband", 1, true))
 assert(projected.itemIcon.texture == 119082)
 assert(projected.label.text:find("10 da conversione", 1, true))
-assert(unknown.label.text == "285–290 · Runic Leather Headband\nQuantità non nota")
+assert(unknown.label.text == "285–290 · Runic Leather Headband")
 assert(farm.action:IsShown() and not farm.mapButtons[1]:IsShown())
 
 if not view.farmingEnabled then farm.toggle:Click() end

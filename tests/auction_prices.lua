@@ -300,10 +300,10 @@ test("the batch cost counts missing units and says when a price is unknown", fun
     equal(cost.total, 15 * 30 + 10 * 4)
     equal(cost.known, true)
     local lines = prices:costLines(cost)
-    equal(lines[1], "Per comprare ciò che manca servono circa 4a 90r.")
+    equal(lines[1], "Per comprare ciò che manca servono 4a 90r.")
     equal(lines[2], "Prezzi d’asta: letti da Viperium, ieri.")
     reagents[3] = { id = 765, need = 1 }
-    assert(prices:costLines(prices:cost(reagents, 10))[1]:find("almeno", 1, true))
+    assert(prices:costLines(prices:cost(reagents, 10))[1]:find("nella casa d’aste: 1", 1, true))
     equal(prices:costLines(prices:cost({ reagents[3] }, 1))[1], addon.L.priceNone)
     equal(prices:costLines(prices:cost({ { id = 765, need = 1, have = 9 } }, 1)), nil)
     equal(prices:money(1234567), "123o 46a")
@@ -570,9 +570,9 @@ end)
 test("every recipe counts, owned materials once, and what costs less to make is made", function()
     local prices = fixture()
     prices:store().items = {
-        [1] = { p = 100, q = 9, t = NOW },
-        [2] = { p = 10, q = 9, t = NOW },
-        [3] = { p = 50, q = 9, t = NOW },
+        [1] = { p = 100, q = 99, t = NOW },
+        [2] = { p = 10, q = 99, t = NOW },
+        [3] = { p = 50, q = 99, t = NOW },
     }
     local recipes = {}
     for id = 1, 70 do
@@ -797,7 +797,7 @@ end)
 test("the resale can change the recipe, and the page says where it comes from", function()
     local prices = fixture()
     local Choice = addon.ProfessionChoice
-    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    prices:store().items = { [1] = { p = 100, q = 99, t = NOW }, [2] = { p = 300, q = 99, t = NOW } }
     local skill = { id = 165, rank = 205, maximum = 225 }
     local cheap, dear = known(11, "optimal", { { 1, 1 } }), known(12, "optimal", { { 2, 1 } })
     cheap.item, dear.item = 61, 62
@@ -812,12 +812,12 @@ test("the resale can change the recipe, and the page says where it comes from", 
     equal(choice.recipe.id, 12)
     equal(choice.cost, 50)
     local line = Choice.line(prices, choice)
-    assert(line:find("circa 2a 50r a punto, vendendoli al mercante", 1, true), line)
+    assert(line:find("2a 50r a punto, vendendoli al mercante", 1, true), line)
     sells(prices, { [61] = 10, [62] = 350 })
     choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.cost, -50)
     line = Choice.line(prices, choice)
-    assert(line:find("A punto: guadagno di circa 50r.", 1, true), line)
+    assert(line:find("A punto: guadagno di 50r.", 1, true), line)
     -- The guide's recipe, not learned: its product is read from the client, and
     -- without one neither side counts the resale.
     guide = { id = 10, name = "Guide", materials = { { 1, 2 } } }
@@ -831,7 +831,7 @@ test("the resale can change the recipe, and the page says where it comes from", 
     choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe, nil)
     equal(choice.guideCost, -60)
-    assert(Choice.line(prices, choice):find("circa 2a 60r a punto", 1, true))
+    assert(Choice.line(prices, choice):find("2a 60r a punto", 1, true))
 end)
 
 -- The owner's screenshot at Leatherworking 210: Tunic and Headband green,
@@ -1540,4 +1540,102 @@ test("Home names what to gather for every crafting profession", function()
     equal(addon.ProfessionStep.read(core, 197, 30).kind, "next")
     bags, bank = 0, 900
     equal(addon.ProfessionStep.read(core, 197, 30).kind, "next")
+end)
+
+test("a missing material always has a step, whatever recipe the prices chose", function()
+    local prices = fixture()
+    -- The owner's Turtle Scale Helm at 216: leather in the bags, no scales and
+    -- no thread. Nothing named where they come from and the guide stood still.
+    prices:store().items = { [8167] = { p = 368, q = 900, t = NOW } }
+    local helm = known(10552, "optimal", { { 4304, 14 }, { 8167, 24 }, { 8343, 1 }, { 99999, 1 } })
+    local capture = { rank = 216, maximum = 300, recipes = { helm } }
+    local skill = { id = 165, name = "Conciatura", rank = 216, maximum = 300 }
+    local slots = { { id = 4304, count = 210 }, { id = 8167, count = 3 } }
+    local record = {
+        farmInventory = {
+            bags = { complete = true, observedAt = NOW, containers = { [0] = { slots = slots } } },
+        },
+    }
+    local function plan(conversion)
+        local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, "Horde")
+        route.advised, route.target, route.lot, route.firstYellow = true, 221, 5, 225
+        route.recipe, route.materials = { id = 10552 }, Prices.materials(helm.materials)
+        return addon.FarmLeatherworkingSlice.coverage(skill, "Horde", 50, {
+            capture = capture,
+            record = record,
+            route = route,
+            conversion = conversion,
+        }).current
+    end
+    local current = plan(addon.ProfessionChoice.conversion(prices, 165, function(item)
+        return item == 8167 and { map = 1446, text = "Tanaris" } or nil
+    end))
+    equal(current.status, "needs_materials")
+    local action, material = addon.RewardRecipeMaterialsView.currentAction(current)
+    equal(action.kind, "gather")
+    equal(action.map, 1446)
+    equal(action.quantity, 117)
+    equal(material.id, 8167)
+    for _, entry in ipairs(current.materials) do
+        assert((entry.missing or 0) == 0 or addon.RewardRecipeMaterialsView.currentAction({
+            materials = { entry },
+        }), entry.id)
+    end
+    equal(current.materials[3].actions[1].source, "vendor")
+    equal(current.materials[4].actions[1].source, "auction")
+    -- Without prices or places the material is still looked for.
+    action = addon.RewardRecipeMaterialsView.currentAction(plan(nil))
+    equal(action.kind, "purchase")
+end)
+
+test("a recipe whose materials are not on sale, or an income only hoped for, steps aside", function()
+    local prices = fixture()
+    prices:store().items = {
+        [1] = { p = 10, q = 9, t = NOW },
+        [2] = { p = 50, q = 900, t = NOW },
+    }
+    local scales, plain = known(11, "optimal", { { 1, 24 } }), known(12, "optimal", { { 2, 10 } })
+    local capture = { rank = 216, maximum = 300, recipes = { scales, plain } }
+    -- 120 needed and 9 on sale: the lowest price says nothing of the others.
+    equal(prices:cheapest(capture, none).recipe.id, 12)
+    prices:store().items[1].q = 900
+    equal(prices:cheapest(capture, none).recipe.id, 11)
+    -- Both pay for themselves. The auction house would bring more for the dear
+    -- one, but the merchant pays more for the other.
+    scales.item, plain.item = 61, 62
+    sells(prices, { [61] = 100, [62] = 900 })
+    prices:store().items[2].p = 5
+    prices:store().items[61] = { p = 9000, q = 90, t = NOW }
+    local best = prices:cheapest(capture, none)
+    equal(best.recipe.id, 12)
+    assert(best.costs[11] <= 0 and best.costs[12] < 0)
+end)
+
+-- The owner's rule: say how to get what is missing, or show nothing, and never
+-- call a number an estimate.
+test("the texts of the professions admit no gap and no estimate", function()
+    local pages = { "^farm", "^price", "^gather", "^guidami", "^learning", "^profession" }
+    for _, prefix in ipairs({ "Profession", "Craft", "Leather", "Guardian", "Material", "Recipe" }) do
+        pages[#pages + 1] = "^reward" .. prefix
+    end
+    local words = { "stima", "indicativ", "non not[ao]", "ncora lett", "incomplet", "parzial", "on risulta" }
+    words[#words + 1] = "circa "
+    local function check(key, text)
+        if type(text) == "table" then
+            for _, value in pairs(text) do
+                check(key, value)
+            end
+            return
+        end
+        for _, word in ipairs(words) do
+            assert(not text:lower():find(word), key .. ": " .. text)
+        end
+    end
+    for key, text in pairs(addon.L) do
+        for _, page in ipairs(pages) do
+            if type(key) == "string" and key:find(page) then
+                check(key, text)
+            end
+        end
+    end
 end)
