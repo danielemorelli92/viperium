@@ -372,8 +372,6 @@ return function(runtime, ui, world, fire, tick)
         local L, W = runtime.L, runtime.Widgets
         local function expectedHeading(slot, name)
             return L.upgradePilotCurrent:format(L.equipmentSlots[slot], W.display(name))
-                .. " · "
-                .. L.rewardComparisonIncomplete
         end
         local headHeading = expectedHeading("HeadSlot", equipment.HeadSlot.name)
         local visibleHead = false
@@ -387,7 +385,7 @@ return function(runtime, ui, world, fire, tick)
         local expected = {
             [expectedHeading("HeadSlot", equipment.HeadSlot.name)] = false,
             [expectedHeading("WristSlot", L.rewardEmptySlot)] = false,
-            [expectedHeading("FeetSlot", L.rewardUnknownItem)] = false,
+            [L.equipmentSlots.FeetSlot] = false,
         }
         for _, page in ipairs(view.pilotProjection.pages) do
             for _, row in ipairs(page) do

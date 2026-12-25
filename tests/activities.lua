@@ -1606,7 +1606,7 @@ test("loot is valued for both builds of a dual specialization", function()
     for _, row in ipairs(rows) do
         seen[#seen + 1] = row.id .. " " .. Loot.note(row, true)
     end
-    equal(table.concat(seen, ", "), "3 Cura e Gatto, 2 Cura, 1 Gatto, 5 Cura · stima parziale")
+    equal(table.concat(seen, ", "), "3 Cura e Gatto, 2 Cura, 1 Gatto, 5 Cura")
     equal(rows[1].percent, 6)
     equal(rows[1].builds[2].percent, 2)
     equal(Loot.note(rows[3], false), nil)

@@ -26,7 +26,7 @@ local function sourceText(source)
             parts[#parts + 1] = addon.Widgets.display(addon.GameNames.source(data))
         end
     end
-    parts[#parts + 1] = L.rewardEffort[source.effort] or L.rewardUnknownEffort
+    parts[#parts + 1] = L.rewardEffort[source.effort]
     if source.effortReason then
         parts[#parts + 1] = source.effortReason
     end

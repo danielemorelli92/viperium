@@ -1847,6 +1847,7 @@ assert(loadfile("tests/race_hud.lua"))(addon, World, equal, test)
 -- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
 local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrade_profiles.lua"))(addon, World, equal, test)
+assert(loadfile("tests/item_effects.lua"))(addon, World, equal, test)
 assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/presence.lua"))(addon, World, equal, test)

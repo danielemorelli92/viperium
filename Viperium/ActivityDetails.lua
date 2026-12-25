@@ -35,27 +35,19 @@ end
 local function reward(rows, item, source, service)
     local slot = item.slot and L.equipmentSlots[item.slot]
     local score = item.delta and L.activityDetailGain:format(item.delta)
-    local partial = item.partial
     if item.comparisonResult then
-        -- The gain and one estimate mark; model labels stay in the comparison.
+        -- The gain alone; model labels stay in the comparison.
         local p = addon.ComparisonPresentation
         if p.personalStale(item.comparisonResult, service) then
             score = L.comparisonUpdating
         else
             score = (p.gain(item.comparisonResult))
-            partial = partial or p.isPartial(item.comparisonResult)
         end
     end
     line(
         rows,
         item.name and Widgets.display(addon.GameNames.item(item.name)),
-        join(
-            source,
-            score,
-            slot,
-            addon.ComparisonPresentation.buildNote(item.comparisonResult),
-            partial and L.activityEstimate
-        ),
+        join(source, score, slot, addon.ComparisonPresentation.buildNote(item.comparisonResult)),
         item.id
     )
     rows[#rows].link = item.comparisonResult and item.comparisonResult.item.link
@@ -235,7 +227,7 @@ local function lootPanel(row, sections, service)
     elseif loot and #items == 0 then
         status = L.activityLootEmpty
     elseif not loot then
-        status = Catalogue.drops(row.dungeonKey) and L.activityDetailLootBrowse or L.activityLootUncatalogued
+        status = Catalogue.drops(row.dungeonKey) and L.activityDetailLootBrowse or nil
     end
     if status then
         line(rows, status)

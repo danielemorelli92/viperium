@@ -486,7 +486,10 @@ local function readTooltip(platform, link, item)
                     effect = nil
                 end
                 if effect then
-                    item.partial = true
+                    -- Triggers are weighed by `valueEffects`; enchants do not count.
+                    if effect == "socket" then
+                        item.partial = true
+                    end
                     local description = addon.Profile.validText(left, 240) and left or nil
                     if (description or effect == "trigger") and #item.effects < 12 then
                         local trigger = effect == "trigger"
@@ -499,7 +502,7 @@ local function readTooltip(platform, link, item)
                             source = "C_TooltipInfo.GetHyperlink",
                         }
                     elseif effect == "trigger" then
-                        item.triggerOverflow = true
+                        item.triggerOverflow, item.partial = true, true
                     end
                 end
             end
@@ -523,7 +526,9 @@ local function readTooltip(platform, link, item)
                 tooltipStat(item, "blockValue", amountIn(left, template))
             end
             if item.weapon then
-                local dps = amountIn(left, api.DPS_TEMPLATE)
+                -- The line of an enchanted weapon may include the enchant.
+                local dps = not (item.enchantIgnored and item.statData.weaponDps)
+                    and amountIn(left, api.DPS_TEMPLATE)
                 if dps then
                     local tooltipDps = item.tooltipDps
                     if not tooltipDps then
@@ -640,34 +645,9 @@ local function itemStats(platform, link)
     return stats, partial, data, partial and issues or nil
 end
 
-local function readEnhancements(platform, item, sourceStats)
-    local api = platform.api.C_Item
-    local data = platform:read(api.GetItemUpgradeInfo, item.link)
-    if type(data) == "table" then
-        local current, maximum = platform:plain(data.currentLevel), platform:plain(data.maxLevel)
-        if addon.isInteger(current, 1, 100) and addon.isInteger(maximum, current, 100) then
-            item.upgradeRank = { current = current, maximum = maximum }
-        end
-    end
+-- What the enchant adds to the client's stats, only to name it on screen.
+local function describeEnchant(platform, item, bare, sourceStats, base, basePartial)
     local source = "itemLink / C_Item.GetItemInfo / C_Item.GetItemStats"
-    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d+)(.*)$")
-    if
-        not stem
-        or not addon.isInteger(tonumber(enchant), 0, 4294967295)
-        or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
-    then
-        item.permanentEnchant = observation(nil, "itemLink", "enchantID", "missing")
-        item.partial = true
-        return
-    end
-    local enchantID = tonumber(enchant)
-    item.permanentEnchant = observation(enchantID, "itemLink", "enchantID")
-    if enchantID == 0 then
-        return
-    end
-    -- Attribution is descriptive only: the original variant already supplies scoring stats.
-    item.partial = true
-    local bare = stem .. "0" .. suffix
     local name, returned, _, _, _, _, _, _, bareItemLevel = readInfo(platform, bare)
     local _, identity = addon.Order.item(returned)
     if not name or identity ~= bare then
@@ -683,7 +663,6 @@ local function readEnhancements(platform, item, sourceStats)
         item.enchantDelta = observation(nil, source, "nativeStatDifference", "conflict")
         return
     end
-    local base, basePartial = itemStats(platform, bare)
     if not base or basePartial or item.partialStats then
         item.enchantDelta = observation(nil, source, "nativeStatDifference", "missing")
         return
@@ -706,7 +685,108 @@ local function readEnhancements(platform, item, sourceStats)
     item.enchantStats = next(deltas) and deltas or nil
     item.enchantDelta =
         observation(deltas, source, "nativeStatDifference", incomplete and "missing" or "known")
-    -- Even an equal native reading cannot establish that all enchant effects are included.
+end
+
+-- The same enchant can be put on any other item of the slot, so a comparison
+-- ignores it on both sides (owner, 2026-12-25): the item is scored with the
+-- stats of its own link without the enchant.
+local function readEnhancements(platform, item, sourceStats)
+    local api = platform.api.C_Item
+    local data = platform:read(api.GetItemUpgradeInfo, item.link)
+    if type(data) == "table" then
+        local current, maximum = platform:plain(data.currentLevel), platform:plain(data.maxLevel)
+        if addon.isInteger(current, 1, 100) and addon.isInteger(maximum, current, 100) then
+            item.upgradeRank = { current = current, maximum = maximum }
+        end
+    end
+    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d+)(.*)$")
+    if
+        not stem
+        or not addon.isInteger(tonumber(enchant), 0, 4294967295)
+        or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
+    then
+        item.permanentEnchant = observation(nil, "itemLink", "enchantID", "missing")
+        item.partial = true
+        return
+    end
+    local enchantID = tonumber(enchant)
+    item.permanentEnchant = observation(enchantID, "itemLink", "enchantID")
+    if enchantID == 0 then
+        return
+    end
+    local bare = stem .. "0" .. suffix
+    local base, basePartial, baseData, baseIssues = itemStats(platform, bare)
+    describeEnchant(platform, item, bare, sourceStats, base, basePartial)
+    if base then
+        item.stats, item.statData = base, baseData
+        item.partial, item.partialStats, item.statProjectionIssues = basePartial, basePartial, baseIssues
+        item.enchantIgnored = true
+    else
+        item.partial = true
+    end
+end
+
+local function addValues(item, values, permanent)
+    local added
+    for stat, value in pairs(values) do
+        -- A permanent bonus the client already gives as a stat of the item
+        -- (as a rating, when the line is in percent) is not added twice.
+        if not permanent or stat == "weaponDps" or (permanent[stat] or 0) == 0 then
+            item.stats[stat] = (item.stats[stat] or 0) + value
+            added = added or {}
+            added[stat] = value
+        end
+    end
+    return added
+end
+
+local kindBases = {
+    attackSpeed = "haste",
+    spellHit = "hit",
+    rangedHit = "hit",
+    spellCrit = "crit",
+    rangedCrit = "crit",
+}
+
+-- Gives the triggers of a read item their average value in stats
+-- (ItemEffects). What no rule describes keeps the item partial, which
+-- only sorts it after the others.
+local function valueEffects(platform, item, spell)
+    local Effects = addon.ItemEffects
+    local native = {}
+    for stat, value in pairs(item.stats) do
+        native[stat] = value
+    end
+    for stat, base in pairs(kindBases) do
+        native[stat] = native[base]
+    end
+    local facts = {
+        weapon = item.weapon,
+        speed = item.speed,
+        dps = item.stats.weaponDps,
+    }
+    local base = platform.api.GetSpellBaseCooldown
+    if spell and type(base) == "function" then
+        local ok, milliseconds = pcall(base, spell)
+        milliseconds = ok and platform:plain(milliseconds)
+        if numeric(milliseconds, 1000, 86400000) then
+            facts.cooldown = milliseconds / 1000
+        end
+    end
+    for _, effect in ipairs(item.effects) do
+        if effect.kind == "trigger" then
+            facts.trigger = effect.trigger
+            local state, values = "unknown", {}
+            if effect.trigger then
+                state, values = Effects.read(effect.text, facts)
+            end
+            effect.state = state
+            effect.values = addValues(item, values, effect.trigger == "onEquip" and native or nil)
+            if state == "unknown" then
+                item.partial = true
+            end
+        end
+    end
 end
 
 function Reader.item(platform, input)
@@ -931,14 +1011,17 @@ function Reader.item(platform, input)
     if item.unique == nil then
         item.partial = true
     end
-    local itemSpell = platform:read(items.GetItemSpell, variantLink)
+    local spellRead, itemSpell, spellID = pcall(items.GetItemSpell or error, variantLink)
+    itemSpell = spellRead and platform:plain(itemSpell) or nil
+    spellID = spellRead and platform:plain(spellID)
+    valueEffects(platform, item, itemSpell and addon.Profile.id(spellID) or nil)
     if itemSpell then
-        item.partial = true
         local hasTrigger = false
         for _, effect in ipairs(item.effects) do
             hasTrigger = hasTrigger or effect.kind == "trigger"
         end
         if not hasTrigger then
+            item.partial = true
             if #item.effects < 12 then
                 item.effects[#item.effects + 1] = {
                     kind = "trigger",

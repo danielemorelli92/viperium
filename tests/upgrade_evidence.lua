@@ -1337,7 +1337,8 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(check(29, 25, 30, 1, true).combinationPartial, true)
     equal(#inventory(29), 0)
     dual = true
-    -- Synthetic per-hand observations: preserve the independent complete alternative.
+    -- Synthetic per-hand observations: a temporary
+    -- enchant is named and never counts, so it leaves the comparison complete.
     wear(33, 32)
     local activeHand = 1
     api.C_Item.GetWeaponEnchantInfo = function(slot)
@@ -1345,19 +1346,16 @@ test("real hand comparisons account for both losses and never assume unknown slo
         return { { hasEnchant = slot == activeHand } }
     end
     beforeTemporary = temporaryReads
-    chosen = check(29, 7.5, 15, 1, false)
-    equal(chosen.slot, "SecondaryHandSlot")
-    equal(chosen.temporary.SecondaryHandSlot, "inactive")
-    equal(chosen.temporary.MainHandSlot, nil)
-    equal(chosen.temporaryPartial, false)
-    equal(chosen.partialAlternative.slot, "MainHandSlot")
-    equal(chosen.partialAlternative.temporary.MainHandSlot, "active")
-    equal(chosen.partialAlternative.temporaryPartial, true)
-    close(chosen.partialAlternative.delta, 27.5)
+    chosen = check(29, 2.5, 30, 1, false)
+    equal(chosen.slot, "MainHandSlot")
+    equal(chosen.temporary.MainHandSlot, "active")
+    equal(chosen.temporary.SecondaryHandSlot, nil)
+    equal(chosen.temporaryPartial, true)
+    equal(chosen.partialAlternative, nil)
     equal(#inventory(29), 1)
-    local temporary = check(24, 2.5, 30, 1, true)
+    local temporary = check(24, 2.5, 30, 1, false)
     equal(temporary.temporary.MainHandSlot, "active")
-    local both = check(22, 10, 50, 2, true)
+    local both = check(22, 10, 50, 2, false)
     equal(both.temporary.MainHandSlot, "active")
     equal(both.temporary.SecondaryHandSlot, "inactive")
     equal(both.itemDelta, both.delta)
@@ -1401,7 +1399,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     chosen = check(29, 2.5, 30, 1, false)
     equal(chosen.slot, "MainHandSlot")
     equal(chosen.temporary.MainHandSlot, "inactive")
-    both = check(22, 10, 50, 2, true)
+    both = check(22, 10, 50, 2, false)
     equal(both.temporary.SecondaryHandSlot, "active")
     equal(both.temporary.MainHandSlot, "inactive")
     equal(assert(service:measure(24, held)).temporary.MainHandSlot, "unknown")
@@ -1415,7 +1413,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(service.loadoutRevision, revision + 1)
     world:step(1)
     equal(service.loadoutRevision, revision + 2)
-    equal(check(22, 10, 50, 2, true).temporary.SecondaryHandSlot, "active")
+    equal(check(22, 10, 50, 2, false).temporary.SecondaryHandSlot, "active")
 
     -- A bag invalidation also retires a held snapshot, even with unchanged links.
     held = service:loadout(core.roster.members[player.guid])
@@ -1448,22 +1446,21 @@ test("real hand comparisons account for both losses and never assume unknown slo
     profile.equipment.MainHandSlot.linkObservedAt = nil
     service:dirty(true)
     beforeTemporary = temporaryReads
-    equal(check(24, 2.5, 30, 1, true).temporary.MainHandSlot, "unknown")
+    equal(check(24, 2.5, 30, 1, false).temporary.MainHandSlot, "unknown")
     equal(temporaryReads, beforeTemporary + 1)
     profile.equipment.MainHandSlot = row(33)
     player.equipment.MainHandSlot.link = "|Hitem:33:1|h[Different synthetic variant]|h"
     service:dirty(true)
     beforeTemporary = temporaryReads
-    equal(check(24, 2.5, 30, 1, true).temporary.MainHandSlot, "unknown")
+    equal(check(24, 2.5, 30, 1, false).temporary.MainHandSlot, "unknown")
     equal(temporaryReads, beforeTemporary + 1)
     player.equipment.MainHandSlot.link = items[33].link
     api.C_Item.GetWeaponEnchantInfo = nil
     service:bagChanged()
-    both = check(22, 10, 50, 2, true)
+    both = check(22, 10, 50, 2, false)
     equal(both.temporary.SecondaryHandSlot, "unknown")
     equal(both.temporary.MainHandSlot, "unknown")
-    visible(both, "upgradeTemporaryUnknown", "SecondaryHandSlot")
-    equal(#inventory(29), 0)
+    equal(#inventory(29), 1)
     -- The unrelated chest comparison remains usable with both hands unknown.
     profile.equipment.ChestSlot = row(35)
     local chest = check(36, 3, 10, 1, false)
@@ -1614,7 +1611,12 @@ test(
         equal(invalid.delta, rankZero)
         equal(invalid.partial, true)
         equal(addon.ComparisonPresentation.isPartial(invalid), true)
-        assert(addon.ComparisonPresentation.summary(invalid):find(addon.L.upgradePartialScore, 1, true))
+        -- Partial evidence shows its value without a label.
+        assert(
+            addon.ComparisonPresentation
+                .summary(invalid)
+                :find(addon.ComparisonPresentation.gain(invalid), 1, true)
+        )
         learned.activeRank = 3
         core.profiles:markProfileDirty("talents")
         world:step(1)
@@ -2440,7 +2442,7 @@ test(
             return tooltip(link)
         end
         local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
-        equal(result.delta, 5)
+        equal(result.delta, 1)
         equal(result.item.enchantStats.strength, 4)
         equal(result.item.effects[1].kind, "enchant")
         equal(result.item.effects[2].kind, "trigger")
@@ -2457,9 +2459,10 @@ test(
         assert(result.partial)
 
         local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
+        -- An enchant the client does not describe is simply left out.
         equal(unknown.item.enchantStats, nil)
         equal(unknown.delta, 1)
-        assert(unknown.partial)
+        equal(unknown.item.partial, false)
     end
 )
 
@@ -2593,8 +2596,10 @@ test(
         local bow = check(109, "RangedSlot", false, true)
         local sword = assert(service:compare(108))
         equal(sword.slot, "MainHandSlot")
-        equal(sword.deltaPartial, true)
-        equal(not not Upgrade.isRecommendation(sword), false)
+        -- The unread weapon oil never counts.
+        equal(sword.temporaryPartial, true)
+        equal(sword.deltaPartial, false)
+        equal(not not Upgrade.isRecommendation(sword), true)
         close(bow.delta, 10 * 5.6)
         close(sword.delta, 10 * 0.2)
         equal(bow.modelKind, "generic")
@@ -2813,7 +2818,8 @@ test(
         assert(result.delta > 0 and not Upgrade.isRecommendation(result))
         checkSetAccounting(result)
         local lines = addon.UpgradeComparisonView:effects(result)
-        equal(lines[#lines], addon.L.upgradeSetUncertain)
+        -- The bonus nobody can value is named by its threshold, without a note.
+        equal(lines[#lines], addon.L.upgradeSetThreshold:format(3, addon.L.upgradeSetDeactivated))
         -- A source without evidence of exclusion cannot add its apparent stat twice.
         definitions[syntheticSet].bonuses[1].excludedFromItemStats = false
         local noDouble = assert(Upgrade.compare(candidate, equipment, context, definitions))
@@ -2966,7 +2972,7 @@ test(
         local lines = addon.UpgradeComparisonView:effects(gain)
         assert(table.concat(lines, "\n"):find("#" .. syntheticSet, 1, true))
         equal(setQueries, 0)
-        equal(lines[#lines], addon.L.upgradeSetUncertain)
+        assert(lines[#lines]:find("#" .. syntheticSet, 1, true))
         -- No observed affected set: ordinary independent comparison retains U10 behavior.
         local independent = assert(service:compare(900020))
         -- A complete tooltip without a set line confirms the item has no set.
@@ -3072,11 +3078,11 @@ test("synthetic on-use comparison requires explicit applicable scenario and excl
     fixture.scenario = "other"
     result = assert(Upgrade.compare(item, equipment, context, nil, fixture))
     equal(result.effectPartial, true)
-    assert(
-        table
-            .concat(addon.UpgradeComparisonView:effects(result), "\n")
-            :find(addon.L.upgradeEffectUnknown, 1, true)
-    )
+    -- The effect is named once with its item; no line says it is not counted.
+    assert(#addon.UpgradeComparisonView:effects(result) > 0)
+    for _, line in ipairs(addon.UpgradeComparisonView:effects(result)) do
+        assert(not line:find("^[+-] "), line)
+    end
     fixture = effectFixture()
     context.remoteHands = true
     equal(assert(Upgrade.compare(item, equipment, context, nil, fixture)).effectPartial, true)
@@ -3129,10 +3135,13 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     local naked = assert(reader.item(core.platform, bare))
     equal(naked.permanentEnchant.value, 0)
     local result = assert(core.upgrades:compare(enchanted))
-    equal(result.delta, 5)
+    equal(result.delta, 1)
     equal(result.item.enchantStats.strength, 4)
     equal(result.item.enchantDelta.state, "known")
-    assert(not Upgrade.isRecommendation(result))
+    -- The client counts the enchant in the item's stats; the score does not.
+    equal(result.item.stats.strength, 5)
+    equal(result.item.partial, false)
+    assert(Upgrade.isRecommendation(result))
     local view = addon.UpgradeComparisonView
     local lines = table.concat(view:effects(result), "\n")
     assert(lines:find(addon.L.upgradeEnchantObserved:format(71), 1, true))
@@ -3142,9 +3151,8 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     result = assert(core.upgrades:compare(enchanted))
     equal(result.item.enchantDelta.state, "conflict")
     equal(result.item.enchantStats, nil)
-    assert(table.concat(view:effects(result), "\n"):find(addon.L.upgradeEnchantDeltaUnknown, 1, true))
-    equal(result.delta, 5)
-    assert(not Upgrade.isRecommendation(result))
+    equal(result.delta, 1)
+    assert(Upgrade.isRecommendation(result))
     items[bare].link = bare
     items[bare].level = 36
     core.upgrades:invalidateEligibility()
@@ -3152,16 +3160,16 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     equal(result.item.enchantDelta.state, "conflict")
     equal(result.item.enchantStats, nil)
     equal(result.item.permanentEnchant.value, 71)
-    equal(result.delta, 5)
-    assert(not Upgrade.isRecommendation(result))
+    equal(result.delta, 1)
+    assert(Upgrade.isRecommendation(result))
     items[bare].level = nil
     core.upgrades:invalidateEligibility()
     result = assert(core.upgrades:compare(enchanted))
     equal(result.item.enchantDelta.state, "missing")
     equal(result.item.enchantStats, nil)
     equal(result.item.permanentEnchant.value, 71)
-    equal(result.delta, 5)
-    assert(not Upgrade.isRecommendation(result))
+    equal(result.delta, 1)
+    assert(Upgrade.isRecommendation(result))
     items[bare].level = 35
     items[enchanted].level = nil
     local missingOriginal = assert(reader.item(core.platform, enchanted))
@@ -3559,7 +3567,8 @@ test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown e
     equal(owned[1], low)
     local legacy = { delta = 2, baseline = 1, value = 3 }
     assert(P.isPartial(legacy))
-    equal(P.labels(legacy)[2], L.comparisonLegacy)
+    equal(P.labels(legacy)[1], L.comparisonLegacy)
+    equal(#P.labels(legacy), 1)
 end)
 
 test("recipient ranking uses replacement level and uniform group tie rules", function()
@@ -4695,7 +4704,7 @@ local function protectionEvidence(_, renderShield)
         assert(result.deltaRaw > 0)
         equal(result.changes.armor.delta, 20)
         -- One side's shield block value is unreadable: a better score is
-        -- shown as partial and is not a recommendation.
+        -- shown without a label and is not a recommendation.
         equal(result.deltaPartial, true)
         equal(result.blockValueUnknown, true)
         assert(not Upgrade.isRecommendation(result))
@@ -4706,8 +4715,8 @@ local function protectionEvidence(_, renderShield)
         local summary, sign = presentation.summary(result)
         equal(result.dataConfidence, "partial")
         equal(presentation.isPartial(result), true)
-        equal(sign, 0)
-        assert(summary:find(addon.L.upgradePartialScore, 1, true))
+        equal(sign, 1)
+        assert(summary:find(addon.L.upgradePositive, 1, true))
         -- Not a recommendation, so it is not a bag suggestion; the manual
         -- comparison names the unreadable block value.
         if renderShield then

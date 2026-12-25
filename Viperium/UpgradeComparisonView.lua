@@ -408,8 +408,8 @@ end
 local function temporaryLabel(slot, state)
     local label = state == "active" and L.upgradeTemporary
         or state == "inactive" and L.upgradeTemporaryInactive
-        or L.upgradeTemporaryUnknown
-    return label:format(L.equipmentSlots[slot])
+        or nil
+    return label and label:format(L.equipmentSlots[slot])
 end
 
 function Comparison.effects(_, result)
@@ -424,15 +424,11 @@ function Comparison.effects(_, result)
         end
         local enchant = item.permanentEnchant
         if enchant then
-            local label = enchant.state == "known"
+            block[#block + 1] = enchant.state == "known"
                     and (enchant.value == 0 and L.upgradeEnchantAbsent or L.upgradeEnchantObserved:format(
                         enchant.value
                     ))
-                or (enchant.state == "conflict" and L.upgradeEnchantConflict or L.upgradeEnchantUnknown)
-            block[#block + 1] = label
-            if item.enchantDelta and item.enchantDelta.state ~= "known" then
-                block[#block + 1] = L.upgradeEnchantDeltaUnknown
-            end
+                or nil
         end
         local keys = {}
         for key in pairs(item.enchantStats or {}) do
@@ -471,8 +467,6 @@ function Comparison.effects(_, result)
             lines[#lines + 1] = L.upgradeSetThreshold:format(bonus.threshold, transition)
             if bonus.state == "modeled" then
                 lines[#lines + 1] = L.upgradeSetContribution:format((P.number(bonus.points, 2, true)))
-            else
-                lines[#lines + 1] = L.upgradeSetEffectUnknown
             end
         end
     end
@@ -482,19 +476,18 @@ function Comparison.effects(_, result)
             (P.number(result.setDelta, 2, true))
         )
     end
-    if result.setPartial then
-        lines[#lines + 1] = L.upgradeSetUncertain
-    end
     for _, effect in ipairs(result.effects or {}) do
         local state = effect.state == "unchanged" and L.upgradeEffectUnchanged
             or effect.state == "modeled" and L.comparisonEffectContribution:format(
                 (P.number(effect.points, 2, true))
             )
-            or L.upgradeEffectUnknown
-        lines[#lines + 1] = (effect.after and "+ " or "- ")
-            .. Widgets.display(effect.text or "?")
-            .. ": "
-            .. state
+            or effect.state == "counted" and L.upgradeEffectCounted
+        if state then
+            lines[#lines + 1] = (effect.after and "+ " or "- ")
+                .. Widgets.display(effect.text or "?")
+                .. ": "
+                .. state
+        end
     end
     return lines
 end
@@ -522,10 +515,9 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
     end
     if result then
         local labels = P.labels(result)
-        local evidence = result.dataConfidence == "observed" and L.comparisonDataObserved
-            or result.dataConfidence == "partial" and L.comparisonDataPartial
-            or L.comparisonDataUnknown
-        lines[#lines + 1] = evidence
+        if result.dataConfidence == "observed" then
+            lines[#lines + 1] = L.comparisonDataObserved
+        end
         if #labels > 0 then
             lines[#lines + 1] = table.concat(labels, " · ")
         end
@@ -569,16 +561,13 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
                 lines[#lines + 1] = L.upgradeBagOccupied
             end
         end
-        if result.partial then
-            lines[#lines + 1] = L.upgradeBagIncomplete
-            lines[#lines + 1] = L.comparisonBagPartial
-        end
     else
         for index, slot in ipairs(result.replacementSlots or result.replace or {}) do
             local item = result.equipped and result.equipped[slot]
             local detail = equipmentSlot(item, slot) or L.upgradeUnknownSlot
             if item then
-                detail = detail .. " · " .. P.itemLevel(result, item, slot)
+                local level = P.itemLevel(result, item, slot)
+                detail = level and detail .. " · " .. level or detail
             end
             self:showItem(self.current.rows[index], item, detail, P.slotStatus(result, slot, item))
         end
@@ -616,9 +605,6 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
                 lines[#lines + 1] =
                     L.upgradeCapLine:format(L.upgradeCapStats[stat], cap.current, cap.after, cap.cap)
             end
-        end
-        if result.capUnknown then
-            lines[#lines + 1] = L.upgradeCapUnknown
         end
         if result.wandDpsUnweighted then
             lines[#lines + 1] = L.comparisonWandDpsUnweighted
@@ -678,18 +664,6 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
         if result.uniquePartial then
             lines[#lines + 1] = L.upgradeUniqueConditional
         end
-        if result.rangedPartial then
-            lines[#lines + 1] = L.upgradeRangedConditional
-        end
-        if result.blockValueUnknown then
-            lines[#lines + 1] = L.upgradeBlockValueUnknown
-        end
-        if result.ratingPartial then
-            lines[#lines + 1] = L.upgradeRatingConditional
-        end
-        if result.temporaryPartial then
-            lines[#lines + 1] = L.upgradeTemporaryConditional
-        end
         if result.partialAlternative then
             local alternative = result.partialAlternative
             lines[#lines + 1] = P.alternative(alternative)
@@ -699,32 +673,11 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
             if alternative.uniquePartial then
                 lines[#lines + 1] = L.upgradeUniqueConditional
             end
-            if alternative.rangedPartial then
-                lines[#lines + 1] = L.upgradeRangedConditional
-            end
-            if alternative.ratingPartial then
-                lines[#lines + 1] = L.upgradeRatingConditional
-            end
-            if alternative.healingPowerPartial and not result.healingPowerPartial then
-                lines[#lines + 1] = L.comparisonHealingPowerUnknown
-            end
-            if alternative.setPartial then
-                lines[#lines + 1] = L.upgradeSetUncertain
-            end
-            if alternative.effectPartial then
-                lines[#lines + 1] = L.upgradeEffectUnknown
-            end
-            if alternative.temporaryPartial then
-                for _, hand in ipairs({ "MainHandSlot", "SecondaryHandSlot" }) do
-                    local state = alternative.temporary and alternative.temporary[hand]
-                    if state and state ~= "inactive" then
-                        lines[#lines + 1] = temporaryLabel(hand, state)
-                    end
+            for _, hand in ipairs({ "MainHandSlot", "SecondaryHandSlot" }) do
+                if alternative.temporary and alternative.temporary[hand] == "active" then
+                    lines[#lines + 1] = temporaryLabel(hand, "active")
                 end
             end
-        end
-        if result.partial then
-            lines[#lines + 1] = L.upgradePartial
         end
         if result.observedAt then
             lines[#lines + 1] = L.profileObserved:format(addon.CalendarDate.formatRome(result.observedAt))

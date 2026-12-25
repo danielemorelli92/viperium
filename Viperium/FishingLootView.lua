@@ -330,7 +330,7 @@ function View:present(row, data, minutes)
         Theme.setProgress(row.bar, main / 100, 56, self.special[id] and colors.gold or colors.success)
         Theme.setText(row.rate, percentText(main))
     else
-        Theme.setText(row.rate, entry.pool and L.fishingPool or L.fishingUnknownRate)
+        Theme.setText(row.rate, entry.pool and L.fishingPool or "")
     end
     row.rate:SetTextColor(unpack(main and colors.text or colors.muted))
     local place = entry.place and L.fishingPlaces[entry.place]

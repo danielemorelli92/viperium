@@ -6,6 +6,11 @@
 - The cheapest recipe: one that needs more units than the auction house has steps aside. Between recipes that pay for themselves, what a merchant pays decides, not what the auction house might.
 - Professioni, Guidami and "Dove farmare" no longer say "stima", "circa", "non noto" or "non ancora letto". A missing reading comes with what to open to get it, or is not shown.
 - App for PC 0.2.8: two buttons open the guild's Discord and Telegram. An invite the administrator changes or removes in the game reaches the app when the game saves its data, at `/reload` or on leaving.
+- Equipaggiamento no longer says "Dati incompleti", "stima parziale" or "Stima incompleta": it shows the value. Where something is missing, it says how to get it, or nothing.
+- Equipaggiamento ignores enchants, weapon oils and stones on both items when it says which one is better, because the same enchant can go on the other. Gains over an enchanted item are now listed like any other.
+- The effects of items ("Use:", "Equip:", "Chance on hit:") now count in the score as an average: a bonus used every two minutes for its share of the time, a weapon's proc as damage per second at one proc per minute.
+- An effect that nobody can value (for example what triggers when you are struck) gets no number.
+- Fishing, professions, dungeon access and training say what to do or open instead of "non noto".
 
 ## 3.10.0
 

@@ -571,6 +571,14 @@
     },
     {
       "topic": "gear",
+      "path": "gear/scoring/item-effects.md",
+      "title": "Value of item effects (engine v10)",
+      "scope": "WoW Forever 1.60.1; item facts 71427, rates checked 2026-12-25.",
+      "evidence": "Third-party client export and published proc rates; simulated tests only.",
+      "keywords": "enchant ignored proc PPM Use cooldown Equip Chance on hit average uptime partial estimate GetSpellBaseCooldown ItemEffects"
+    },
+    {
+      "topic": "gear",
       "path": "gear/scoring/item-stat-set-evidence.md",
       "title": "Equipment eligibility and stat/set evidence fixtures",
       "scope": "WoW Forever; see the pinned build or revision in the note.",

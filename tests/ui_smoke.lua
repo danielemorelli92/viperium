@@ -1424,7 +1424,7 @@ do
     )
     result.caps, result.capUnknown = {}, true
     comparison:render(result)
-    assert(comparison.body:GetText():find(runtime.L.upgradeCapUnknown, 1, true))
+    assert(comparison.summary:IsShown())
     result.caps, result.capUnknown = nil, nil
     result.partialAlternative = {
         slot = "SecondaryHandSlot",
@@ -1450,7 +1450,7 @@ do
     result.partialAlternative = nil
     result.combinationPartial, result.deltaPartial, result.partial = true, true, true
     comparison:render(result)
-    assert(comparison.summary:GetText():find(runtime.L.upgradePartialScore, 1, true))
+    assert(comparison.summary:GetText():find(runtime.ComparisonPresentation.gain(result), 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeHandConditional, 1, true))
     parent:Hide()
 end
@@ -1489,20 +1489,14 @@ personalEvidence(function(core, id, expected, partial)
     assert(widget.control:IsShown() and widget.title:IsShown() and widget.detail:IsShown())
     local title, rowDetail = widget.title:GetText(), widget.detail:GetText()
     assert(title ~= "" and widget.gain:IsShown() and widget.gain:GetText() ~= "")
-    equal(not not rowDetail:find(runtime.L.activityEstimate, 1, true), partial)
+    assert(not rowDetail:lower():find("stima", 1, true))
     equal(entry.input, result.item.link)
     widget.control.scripts.OnClick(widget.control)
     equal(view.screen, "compare")
     equal(view.query, entry.input)
     equal(view.result, result)
     local summary = view.comparison.summary:GetText()
-    assert(
-        summary:find(
-            partial and runtime.L.upgradePartialScore or runtime.L.comparisonCapacityPositive,
-            1,
-            true
-        )
-    )
+    assert(summary:find(runtime.L.comparisonCapacityPositive, 1, true))
     assert(summary:find(runtime.ComparisonPresentation.gain(result), 1, true))
     host:Hide()
 end, function(core, result, values, forbidden)
@@ -1531,7 +1525,6 @@ end, function(core, result, values, forbidden)
     if result.changes.armor and result.changes.armor.delta ~= 0 then
         assert(body:find(runtime.L.upgradeStats.armor, 1, true), body)
     end
-    equal(not not body:find(runtime.L.upgradeBlockValueUnknown, 1, true), not not result.blockValueUnknown)
     host:Hide()
 end, function(core, result, warn)
     local host = makeWidget()

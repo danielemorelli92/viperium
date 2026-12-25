@@ -357,7 +357,7 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     local ratingItem = gear(3, "INVTYPE_2HWEAPON", { dodge = 12, feralAttackPower = 20 })
     local base = { MainHandSlot = gear(4, "INVTYPE_2HWEAPON", { stamina = 1 }), SecondaryHandSlot = false }
     local partial = assert(Upgrade.compare(ratingItem, base, fallback))
-    equal(partial.partial, true)
+    equal(partial.partial, false)
     assert(partial.changes.feralAttackPower.points > 0)
     profile.combat.role = "DAMAGER"
     equal(Upgrade.context(member, profile).scale, "feralCat")
@@ -954,7 +954,7 @@ test(
             return tooltip(link)
         end
         local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
-        equal(result.delta, 5)
+        equal(result.delta, 1)
         equal(result.item.enchantStats.strength, 4)
         equal(result.item.effects[1].kind, "enchant")
         equal(result.item.effects[2].kind, "trigger")
@@ -990,7 +990,7 @@ test(
         local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
         equal(unknown.item.enchantStats, nil)
         equal(unknown.delta, 1)
-        assert(unknown.partial)
+        equal(unknown.item.partial, false)
     end
 )
 
@@ -1196,7 +1196,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 11.2) < 1e-9)
-    equal(Upgrade.version, 9)
+    equal(Upgrade.version, 10)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()

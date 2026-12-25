@@ -601,7 +601,7 @@ Input: the owner's 3.2.1 diagnostics report (client 1.60.1.71619, level-50 Feral
 - **Generic roles per percent.** The "spell or ranged ratings may convert differently" reason for raw weights is answered: they do not. Tank, physical (Hunters included), caster and healer tables now derive per-percent weights from their sourced per-rating weights and the table. No new weight was introduced.
 - **Unmapped keys.** Resistances (holy, fire, nature, frost, shadow, arcane, as `<SCHOOL>_RESISTANCE` and `RESISTANCE1..6_NAME`, with or without `ITEM_MOD_..._SHORT`) and `ATTACK_POWER_VS_<BEAST|DEMON|DRAGONKIN|ELEMENTAL|GIANT|HUMANOID|MECHANICAL|UNDEAD>` are known stats with zero weight; the repository has no rule for conditional attack power. They show in the comparison detail with 0 points. The repository's item catalogues carry item IDs only, no stat keys, so the probe keys were the only unmapped keys found. School spell damage (`ITEM_MOD_<SCHOOL>_DAMAGE_DONE_SHORT`) stays deliberately unknown (class-specific value, existing tests).
 - **Shield block value**: the tooltip fallback already parsed `SHIELD_BLOCK_TEMPLATE`; a test now covers the probe's `"%s Block"` form.
-- **Temporary enchants** are confirmed on 71619 (`docs/FOREVER-API.md`). No gate depended on the API being unconfirmed; an active oil or stone keeps a hand comparison partial because its value is not modeled.
+- **Temporary enchants** are confirmed on 71619 (`docs/FOREVER-API.md`). No gate depended on the API being unconfirmed; an active oil or stone is named and does not count (owner, 2026-12-25).
 - **Defense.** One rating is one defense point (per100 = 100), but the probe read `GetCombatRating(CR_DEFENSE_SKILL)` = 0 with 9 rating worn and `UnitDefense` is missing. Tanks keep their sourced per-rating defense weight, now also below level 60. `Upgrade.defensePerPoint` stays nil (TODO: the owner's test removing 6 defense without Agility). Setting it to `{ miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }` replaces the tank defense weight with the avoidance a point gives: Bear miss and dodge (miss at the dodge weight before Natural Reaction), Warrior and Paladin miss, dodge, parry and block. No source values crit taken, so it adds nothing until one is sourced: enabling the flag today would lower a Bear's defense from 1.77 to 0.18 per point and raise a Warrior's from 1.0 to 2.24. Tests run with the flag on and off.
 - **Missing client functions on 71619**: `UnitDefense`, `GetItemIcon`, `C_SpecializationInfo.GetNumSpecGroups`, `CombatLogGetCurrentEventInfo`. Every use was already guarded; `Widgets.setItem` adds `GetItemInfoInstant` as the last icon source.
 - Simulated tests only: **NOT RUN** on Forever.
@@ -1101,6 +1101,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Transport**: record `K` of `VIPERIUMDS1`, one for each channel with its own time, so that a second installation cannot erase the other link. The newest wins, an empty one removes the button. Earlier versions ignore it.
 - **Trust**: accepted only when the sender given by the game is the administrator of the verified roster; nobody relays it, so a member gets a changed link the first time they are online together with the administrator. Only the part after `discord.gg/` or `t.me/` travels and each client writes the site itself: a received record can never point elsewhere.
 - **Cost**: two small messages when the administrator logs in and, if somebody came online, at most every five minutes. The other members send nothing.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## No "incomplete data" or "partial estimate" (owner request, 2026-12-25)
+
+- Owner: never show "Dati incompleti"; say how to get the missing data or show nothing. Do not call an estimate partial, and improve it where possible.
+- **Labels gone**: the comparison, Per me, the loot lists and the detail panel show the value alone. `partial` and `deltaPartial` stay inside: they still sort a gain with open evidence after the others and keep it out of recommendations. Diagnostica still names them for the administrator.
+- **Missing data**: a text names the action that recovers it, or the line is not written.
+- **Better values** (engine version 10): `ItemEffects` gives "Use:", "Equip:" and "Chance on hit:" lines an average value in stats when the item is read. The read is cached, so a comparison costs the same as before. Weapon procs with no published rate count at one per minute. What no rule describes gets no number.
+- **Enchants do not count** (owner, 2026-12-25), on the worn item or on the other: the same enchant can go on either. The reader takes the stats from the item link without the enchant, so an enchanted item gives the same score and the same evidence as the bare one. Weapon oils and stones follow the same rule. They are still named in the details.
+- Coverage and sources: docs/research/gear/scoring/item-effects.md. Item set bonuses are not valued yet.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Guidami stood still on a material without a source (owner report, 2026-12-25)
