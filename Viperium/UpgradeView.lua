@@ -1702,8 +1702,7 @@ local function personalText(entry, service, selection)
                 sourceDetails[#sourceDetails + 1] = Widgets.display(origin or kind or "")
                     .. " · "
                     .. L.rewardSourceState[route.state]
-                    .. " · "
-                    .. (L.rewardEffort[route.effort] or L.rewardUnknownEffort)
+                    .. (L.rewardEffort[route.effort] and " · " .. L.rewardEffort[route.effort] or "")
                 for _, text in ipairs(addon.RewardEquipmentView.sourceLines(route)) do
                     sourceDetails[#sourceDetails + 1] = text
                 end
