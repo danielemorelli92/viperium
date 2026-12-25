@@ -775,18 +775,7 @@ test("the organizer records a battleground by hand and may change their number b
     setTime(world, a, record.event.start + 5)
     local at = a.platform:serverTime()
     local function hand(match)
-        return a.competitions:score(
-            record,
-            player.guid,
-            1,
-            10,
-            "a mano",
-            at,
-            record.event.zone,
-            false,
-            nil,
-            match
-        )
+        return a.competitions:score(record, player.guid, 1, 10, "a mano", at, record.event.zone, nil, match)
     end
     equal(hand(nil), "competitionInvalidScore")
     equal(hand(3), "competitionInvalidScore")

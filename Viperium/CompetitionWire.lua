@@ -432,6 +432,8 @@ function Codec.unpack(body, now)
         return addon.TournamentWire.unpack(body, now)
     elseif marker == "W|" then
         return addon.Removals.decode(body, now)
+    elseif marker == "B|" then
+        return addon.Adjustments.decode(body, now)
     end
     local f = fields(body, "|")
     if not addon.isGUID(f[2]) or not addon.isHex(f[3], 16) then
@@ -490,6 +492,21 @@ function Codec.decodeAction(text, now)
         local owner, id = addon.TournamentModel.source(text:sub(3))
         if owner then
             return text:sub(1, 1), { owner = owner, id = id }
+        end
+        return nil
+    end
+    -- What was decided by hand: how much there is, and a request for it.
+    if text:sub(1, 2) == "S|" then
+        local size, sum = text:match("^S|(%d+)|(%x+)$")
+        size = n(size)
+        if size and #sum == 16 then
+            return "S", { count = size, summary = text:sub(3) }
+        end
+        return nil
+    elseif text:sub(1, 2) == "O|" then
+        local offset = n(text:sub(3))
+        if offset then
+            return "O", { offset = offset }
         end
         return nil
     end

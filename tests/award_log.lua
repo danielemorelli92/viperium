@@ -51,19 +51,14 @@ local function race(world, clients, title, prizes, scores, close)
     setTime(world, a, record.event.start + 5)
     for _, row in ipairs(scores) do
         local target, amount, correction = clients[row[1]].character, row[2], row[3]
-        equal(
-            a.competitions:score(
-                record,
-                target,
-                77,
-                amount,
-                correction or "Conferma",
-                a.platform:serverTime(),
-                41,
-                correction ~= nil
-            ),
-            "competitionSaved"
-        )
+        if correction then
+            equal(World.correct(a, record, target, amount, correction), true)
+        else
+            equal(
+                a.competitions:score(record, target, 77, amount, "Conferma", a.platform:serverTime(), 41),
+                "competitionSaved"
+            )
+        end
     end
     world:step(10)
     setTime(world, a, Model.finish(record.event) + Model.reconciliation)

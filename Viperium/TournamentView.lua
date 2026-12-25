@@ -131,6 +131,9 @@ function View.new(core, parent, heading)
     self.status:SetWordWrap(false)
     self:buildContent()
     self:buildEditor()
+    self.adjustment = addon.AdjustmentView.new(core, pane, "T", function(status)
+        self:open("board", status)
+    end)
     self.confirm = PageParts.confirm(pane)
     pane:HookScript("OnSizeChanged", function()
         self.lastDraw = nil
@@ -158,6 +161,7 @@ end
 function View:open(screen, message)
     self.dates:close()
     self.confirm:Hide()
+    self.adjustment:close()
     self.screen, self.message, self.page = screen, message, 1
     self.lastDraw = nil
     if screen == "list" then
@@ -283,6 +287,11 @@ function View:buildHeader(frame)
         self:open("edit")
     end)
     Theme.setText(self.edit, L.tournamentEdit)
+    self.adjust = action("secondary", function()
+        self.adjustment:open(self.key)
+        self:open("adjustment")
+    end)
+    Theme.setText(self.adjust, L.adjust)
     self.delete = action("red", function()
         self:askRemove()
     end)
@@ -819,9 +828,7 @@ function View:refreshEditor()
                     and Model.board({ stage }, function(row)
                         return self.service:points(row)
                     end)
-                or Model.board(stages, function(row)
-                    return (self.service:awarded(record, row))
-                end)
+                or self.service:standings(record, stages)
             for index, score in ipairs(points) do
                 rows[index] = {
                     ("%d. %s"):format(score.rank, self:member(score.guid)),
@@ -931,10 +938,13 @@ function View:refreshBoard(record, at, top, width, height)
     self.stagesEmpty:SetPoint("BOTTOMRIGHT", -16, footer - 12)
     self.stagesEmpty:say(#all == 0 and L.tournamentNoStages or nil)
     -- Standings: the last stage columns that fit, then the total.
-    local points = Model.board(stages, function(stage)
-        return (self.service:awarded(record, stage))
-    end)
-    local closed = header.closed and complete and self.first == header.first and self.finish == header.finish
+    -- What was decided by hand is of the whole tournament, not of some days.
+    local whole = self.first == header.first and self.finish == header.finish
+    local points = whole and self.service:standings(record, stages)
+        or Model.board(stages, function(stage)
+            return (self.service:awarded(record, stage))
+        end)
+    local closed = header.closed and complete and whole
     local tableWidth = width - stagesWidth - sizes.gap - 2
     -- A narrow table keeps the names and leaves the prizes to the band.
     local prizes = not narrow and header.prizes or nil
@@ -1111,9 +1121,7 @@ end
 
 function View:showMember(record, rows)
     local stages = self.service:stages(record, self.first, self.finish)
-    local _, byMember = Model.board(stages, function(stage)
-        return (self.service:awarded(record, stage))
-    end)
+    local _, byMember = self.service:standings(record, stages)
     local member = byMember[self.memberID]
     local best = 0
     for _, score in pairs(member and member.stages or {}) do
@@ -1135,6 +1143,16 @@ function View:showMember(record, rows)
             }
         end
     end
+    if member and member.adjusted then
+        rows[#rows + 1] = {
+            score = {
+                plain = true,
+                name = L.adjustGivenRow,
+                points = ("%+d"):format(member.adjusted),
+                share = 0,
+            },
+        }
+    end
     return self:member(self.memberID),
         member and L.tournamentPoints:format(member.total) or L.competitionNoScores
 end
@@ -1152,6 +1170,7 @@ function View:layoutActions(width, low, beside)
         self.secondary,
         self.weight,
         self.tertiary,
+        self.adjust,
         self.edit,
         self.delete,
     }) do
@@ -1241,8 +1260,9 @@ function View:refreshContent(record, at)
     self.tertiary:Hide()
     self.weight:Hide()
     self.edit:SetShown(board and canEdit == true)
+    self.adjust:SetShown(board and self.core.competitions.adjustments:canAdjust())
     self.delete:SetShown(board and self.core.competitions.removals:canRemove("T", self.key))
-    for _, control in ipairs({ self.edit, self.delete, self.bannerNew }) do
+    for _, control in ipairs({ self.adjust, self.edit, self.delete, self.bannerNew }) do
         control:SetWidth(math.max(100, math.ceil(Theme.textWidth(control.label, 7)) + 28))
     end
     self.bannerNew:SetShown(board and not beside and self.core.competitions:canCreate(true) == true)
@@ -1402,12 +1422,17 @@ function View:refresh()
             end
         end
     end
+    local adjusting = self.screen == "adjustment"
+    if adjusting and not self.adjustment:refresh(self:size()) then
+        self.screen, adjusting = "board", false
+    end
+    self.adjustment.frame:SetShown(adjusting)
     local editing = editorTitles[self.screen] ~= nil
-    self.content:SetShown(not editing)
+    self.content:SetShown(not editing and not adjusting)
     self.editor:SetShown(editing)
     if editing then
         self:refreshEditor()
-    else
+    elseif not adjusting then
         self:refreshContent(record, at)
     end
     Theme.setText(self.status, L[self.message] or "")

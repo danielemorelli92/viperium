@@ -57,6 +57,13 @@ function GuildPolicy:displayManagesRaces()
     return core:verified() and Permissions.managesRaces(core.roster, self.record, core.identity.guid, preview)
 end
 
+--- The same for what is decided by hand (Permissions.adjusts).
+function GuildPolicy:displayAdjusts()
+    local core = self.core
+    local preview = addon.DebugRole and addon.DebugRole.get(core)
+    return core:verified() and Permissions.adjusts(core.roster, core.identity.guid, preview)
+end
+
 -- Only the administrator sends its own record.
 function GuildPolicy:authoredPolicy()
     local record, me = self.record, self.core.identity.guid

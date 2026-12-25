@@ -119,6 +119,7 @@ function Removals:erase(kind, key, actor, at)
     if core.awardLog then
         core.awardLog:keep(kind, key, actor, at)
     end
+    self.competitions.adjustments:erase(kind, key)
     if kind == "C" then
         local record, result = (guild.competitions or {})[key], (guild.competitionResults or {})[key]
         if record then

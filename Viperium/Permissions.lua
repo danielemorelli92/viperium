@@ -54,6 +54,18 @@ local function leads(roster, guid)
     return roster and roster.leader == guid and roster.members[guid] ~= nil
 end
 
+--- Whether `guid` may give and take points and Scaglie by hand, and enrol or
+--- put out a member, in any race or tournament: the addon administrator and
+--- the guild leader, whatever the policy says (owner, 2026-12-25).
+function Permissions.adjusts(roster, guid, previewRole)
+    if not roster or roster.readOnly or not guid then
+        return false
+    elseif previewRole then
+        return previewRole == 1
+    end
+    return leads(roster, guid) or Permissions.isAdministrator(roster, guid)
+end
+
 -- `policy` is the administrator's record in force, or nil for the defaults.
 function Permissions.rankMapping(roster, policy)
     return policy and policy.ranks or roster.automaticRanks

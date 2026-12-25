@@ -769,6 +769,17 @@ Automated tests (`tests/gathering.lua`, the rehearsal `gathering`, preview pages
 6. Guidami on a gathering step, **Mappa**: the window opens on the zone of the step.
 7. Gather where the map has nothing: the place is on the map of another member within three minutes, in the light colour.
 
+## Points, Scaglie and enrolments by hand (owner, 2026-12-25)
+
+Automated tests (`tests/adjustments.lua`, the rehearsals `raceEnrolled` and `scaglieGiven`, preview pages `*-assegna`, `*-togli`, `*-iscrivi`, `tesoro-registro-mano`) cover who may decide, forged and malformed packets, places and prizes before and after the closing, taking too much, enrolments, late and missing records, an organizer on an earlier version, deletion and tournaments. **NOT RUN** on Forever:
+
+1. On Muzio and on the guild leader open a race of somebody else: **Assegna o togli** is there. On a deputy it is not, and **Registra risultato** has no correction.
+2. During the race give 20 points and 50 Scaglie to an enrolled member. Within a few seconds the standings of every client change and the member gets the two notices.
+3. Put out a member. The member sees why there is no **Partecipa**. Enrol them again: their points come back.
+4. Close the race, then take 10 points from the winner. The total goes down, place and prize stay.
+5. On Muzio, **Tesoro › Registro** has a line for each step, with author and reason, and the balance is right.
+6. Log in with a member who was away: the same numbers within a few minutes, while Muzio or the guild leader is online.
+
 ## Links to Discord and Telegram (owner, 2026-12-25)
 
 Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `link-*`) cover the accepted addresses, who may set them, delivery, removal and the layout. **NOT RUN** on Forever:

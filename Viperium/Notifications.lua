@@ -59,11 +59,14 @@ local registry = {
     noticeCompetitionEnd = { "competitions", "high" },
     noticeCompetitionChanged = { "competitions", "high" },
     noticeCompetitionRemoved = { "competitions", "high" },
+    noticeCompetitionEnrolled = { "competitions", "high" },
+    noticeCompetitionExpelled = { "competitions", "high" },
     noticeTournamentChanged = { "competitions", "high" },
     noticeTournamentStageMoved = { "competitions", "high" },
     noticeCompetitionPoints = { "competitionPoints", "medium" },
     noticeCompetitionResult = { "results", "low" },
     noticeScaglieWon = { "scaglie", "medium" },
+    noticeScaglieGiven = { "scaglie", "medium" },
     noticeEvent = { "events", "low" },
 }
 
@@ -160,7 +163,7 @@ function Notifications.icon(key, page)
 end
 
 -- Notices whose text carries an amount (points or Scaglie).
-local counted = { noticeCompetitionPoints = true, noticeScaglieWon = true }
+local counted = { noticeCompetitionPoints = true, noticeScaglieWon = true, noticeScaglieGiven = true }
 
 function Notifications.page(key, page)
     return page or noticePages[Notifications.category(key)]

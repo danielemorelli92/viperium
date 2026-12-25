@@ -303,8 +303,8 @@ function View:refresh()
             week = week + row.amount
         end
     end
-    Theme.setText(self.balance, Look.amount(balance))
-    Theme.setText(self.week, week > 0 and ("+" .. Look.amount(week)) or "0")
+    Theme.setText(self.balance, Look.signed(balance))
+    Theme.setText(self.week, (week > 0 and "+" or "") .. Look.signed(week))
     self.week:SetTextColor(unpack(week > 0 and colors.successText or colors.muted))
     local upcoming = ready and self:nextPrize(at)
     self.nextCaption:SetShown(upcoming ~= nil)
@@ -329,17 +329,21 @@ function View:refresh()
         Theme.setText(card.name, name)
         card.name:SetTextColor(unpack(color))
     end
-    -- Movimenti: race prizes only, newest first.
+    -- Movimenti: race prizes and what was given or taken by hand, newest first.
     local slots = math.max(1, math.floor((height - HERO - sizes.gap - sizes.panelHeader - 30) / MOVEMENT_ROW))
     slots = math.min(slots, #self.movementRows)
     for index, control in ipairs(self.movementRows) do
         local row = index <= slots and rows[index] or nil
         control:SetShown(row ~= nil)
         if row then
-            Theme.setText(control.amount, "+" .. Look.amount(row.amount))
+            Theme.setText(control.amount, (row.amount > 0 and "+" or "") .. Look.signed(row.amount))
+            control.amount:SetTextColor(unpack(row.amount > 0 and colors.successText or colors.danger))
             Theme.setText(
                 control.title,
-                ("%s · %s"):format(Widget.display(row.title or ""), L.scagliePlace:format(row.place))
+                ("%s · %s"):format(
+                    Widget.display(row.title or ""),
+                    row.place and L.scagliePlace:format(row.place) or Widget.display(row.reason or "")
+                )
             )
             Theme.setText(
                 control.meta,
