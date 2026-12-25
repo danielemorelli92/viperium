@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Discord and Telegram: two buttons at the bottom of the menu, on every page. A click shows the invite already selected; Ctrl+C copies it and the window closes. The game does not let an addon open a site.
-- The administrator writes the two invites there, from "+ Discord" and "+ Telegram", and they reach the members who are online together. Until then the others see no button. Only Discord and Telegram invites are accepted, and only from the administrator.
+- The guild's invites are already in the addon. The administrator can replace or remove one in the same window; the change reaches the members who are online together. Only Discord and Telegram invites are accepted, and only from the administrator.
 
 ## 3.9.0
 

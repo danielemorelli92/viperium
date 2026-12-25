@@ -7,6 +7,10 @@ addon.GuildLinks = Links
 
 Links.order = { "D", "T" }
 
+-- The invites every member has from the start (the owner accepts that they are
+-- public, 2026-12-25). One the administrator saves in the game replaces them.
+Links.defaults = { D = "VX5sS44C2j", T = "+sgcT0CkV62EwMjNk" }
+
 local sites = {
     D = {
         base = "https://discord.gg/",

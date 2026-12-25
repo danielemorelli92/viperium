@@ -265,10 +265,14 @@ local function savedLink(data, channel)
     end
 end
 
---- The address of the guild's Discord ("D") or Telegram ("T"), or nil.
+--- The address of the guild's Discord ("D") or Telegram ("T"): the one the
+--- administrator saved, else the default. Nil once the administrator removed it.
 function Service:link(channel)
     local row = savedLink(self:data(), channel)
-    return row and Links.url(channel, row.code) or nil
+    if row and row.code == "" then
+        return nil
+    end
+    return row and Links.url(channel, row.code) or Links.url(channel, Links.defaults[channel])
 end
 
 --- Saves an invite for the whole guild; an empty text removes it.

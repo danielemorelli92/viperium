@@ -2498,7 +2498,7 @@ function Fixtures.views(ui, client)
     local links
     view("link-mancanti", false, function()
         local data = ui.core.discord:data()
-        links, data.links = data.links, nil
+        links, data.links = data.links, { D = { at = 1, code = "" }, T = { at = 1, code = "" } }
         ui:refresh()
     end)
     view("link-discord", false, function()

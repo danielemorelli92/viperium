@@ -199,7 +199,12 @@ test("only the administrator gives the guild its links", function()
     local leader, novice = world:player("Capo", 1), world:player("Novizio", 6)
     local a, b, c = world:connect(muzio), world:connect(leader), world:connect(novice)
     world:step(8)
-    equal(c.discord:link("D"), nil)
+    -- Everybody starts from the default invites.
+    equal(c.discord:link("D"), "https://discord.gg/VX5sS44C2j")
+    equal(c.discord:link("T"), "https://t.me/+sgcT0CkV62EwMjNk")
+    for _, channel in ipairs(addon.GuildLinks.order) do
+        equal(addon.GuildLinks.parse(channel, c.discord:link(channel)), addon.GuildLinks.defaults[channel])
+    end
     equal(b.discord:setLink("D", "https://discord.gg/falso"), "guildLinkDenied")
     equal(a.discord:setLink("D", "https://example.com/abc"), "guildLinkInvalid")
     equal(a.discord:setLink("D", "https://discord.com/invite/vero"), "guildLinkSaved")
@@ -233,9 +238,9 @@ test("only the administrator gives the guild its links", function()
     world:step(20)
     equal(late.discord:link("T"), nil)
     equal(late.discord:link("D"), "https://discord.gg/vero")
-    -- A damaged save shows nothing.
+    -- A damaged save goes back to the default.
     late.guild.discord.links.D = { at = 5, code = "evil.com/x" }
-    equal(late.discord:link("D"), nil)
+    equal(late.discord:link("D"), "https://discord.gg/VX5sS44C2j")
     late.guild.discord.links = 3
-    equal(late.discord:link("D"), nil)
+    equal(late.discord:link("D"), "https://discord.gg/VX5sS44C2j")
 end)
