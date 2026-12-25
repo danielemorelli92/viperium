@@ -44,7 +44,7 @@ local navigation = {
         label = "navigationEvents",
         icon = "calendar",
         guild = true,
-        pages = { "calendar", "competitions", "tournaments" },
+        pages = { "calendar", "competitions", "tournaments", "worldEvents" },
     },
     {
         key = "treasury",
@@ -86,6 +86,7 @@ local pageViews = {
     dungeonLoot = addon.DungeonLootView,
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
+    worldEvents = addon.WorldEventView,
     treasury = addon.TreasuryView,
     awardLog = addon.AwardLogView,
     dashboard = addon.Dashboard,
@@ -2554,6 +2555,8 @@ function UI:navigate(page, card, target)
         else
             self.reputations:select(target)
         end
+    elseif page == "worldEvents" and target then
+        self.worldEvents:open(target)
     elseif page == "calendar" and target then
         self.calendar:openEvent(target)
     elseif page == "competitions" and target then

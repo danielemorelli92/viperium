@@ -789,3 +789,14 @@ Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `
 3. On that member there is no **Cambia link**.
 4. Paste another site as the administrator: it is refused and the old link stays.
 5. Save an empty field: the button disappears for the members who are online.
+
+## Guides to the game's events (owner, 2026-12-25)
+
+Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview pages `eventi-mondo*` and `home-evento`) cover dates, hours, quest states and layout. **NOT RUN** on Forever:
+
+1. Until 2 January 06:00, open **Eventi › Nel mondo**: the guide of the Feast of Winter Veil. Quests already done say "Fatta", those in the journal "Nel diario".
+2. Press **Mappa** on Kaymard's quest: the map opens on Orgrimmar with the pin beside the tree.
+3. Finish a quest or open a present: its card changes within a few seconds and the number on Home goes down.
+4. Hover the items: the tooltip is the item named on the card.
+5. On Sunday between 14:00 and 17:00 a second bar offers **Gara di pesca**. After 17:00 it is gone.
+6. After 2 January 06:00 the tab and the Home row are gone, until the Faire on 4 January 04:00, which says Elwynn Forest.
