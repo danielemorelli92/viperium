@@ -46,8 +46,16 @@ local function buildStrip(self)
     return strip
 end
 
-local pages =
-    { "competitions", "tournaments", "groups", "calendar", "announcements", "notifications", "awardLog" }
+local pages = {
+    "competitions",
+    "tournaments",
+    "groups",
+    "calendar",
+    "announcements",
+    "notifications",
+    "awardLog",
+    "collection",
+}
 
 -- The views read their size from the main window's geometry, so this one has
 -- the same: a banner, a rail with the pages and the content beside it.
@@ -143,6 +151,8 @@ local function makeView(self, page)
         return addon.GroupsView.new(core, window, window.anchor)
     elseif page == "awardLog" then
         return addon.AwardLogView.new(core, window, window.anchor)
+    elseif page == "collection" then
+        return addon.CollectionView.new(core, window, window.anchor)
     elseif page == "announcements" then
         return addon.AnnouncementsView.new(core, window, window.anchor)
     elseif page == "calendar" then

@@ -789,3 +789,15 @@ Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `
 3. On that member there is no **Cambia link**.
 4. Paste another site as the administrator: it is refused and the old link stays.
 5. Save an empty field: the button disappears for the members who are online.
+
+## Collezione
+
+Automated tests (`tests/special_quests.lua`, `tests/rehearsals.lua`, preview lint) cover levels, races, bags, chains, obtained rewards and the page. **NOT RUN** on Forever. In game:
+
+1. Progressione › Collezione: the bags listed are bigger than your smallest one. Equip a bigger bag: the smaller offers disappear.
+2. A reward you own, or whose last quest you did, is under "Ottenute".
+3. Choose Cozy Sleeping Bag: six quests in order, the current one in the gold frame. **Portami qui** opens the map on the right zone.
+4. With one of these quests in the journal the row says "Nel diario" and the second button is **Apri nel diario**.
+5. Home shows at most two "Ricompense speciali"; "Vedi" opens the chosen reward. Personalizza la Home turns them off.
+6. Report any reward the quest does not give, with its name.
+7. Diagnostica › Prove › "Collezione con ricompense in ogni stato".

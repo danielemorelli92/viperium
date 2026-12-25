@@ -278,6 +278,25 @@ for id in pairs(runtime.L.rehearsalCases) do
     assert(Rehearsal.cases[id], id .. " has texts but no rehearsal")
 end
 
+-- Collezione follows the row that is clicked and the names that arrive late.
+list:start("collection")
+local collection = list.rehearsal.window.views.collection
+assert(collection.list.count:GetText() == runtime.L.specialObtained:format(2, 6))
+assert(collection.current.special.key == "cortelloBag" and collection.trackQuest:IsShown())
+for _, row in ipairs(collection.listRows) do
+    if row:IsShown() and row.key == "compass" then
+        row:Click()
+    end
+end
+assert(collection.current.special.key == "compass" and not collection.trackQuest:IsShown())
+collection:showRecommendation(collection.listRows[2].entry)
+assert(collection.current.special.key == "sleepingBag")
+assert(collection.place:GetText() == runtime.L.activityOpenQuest)
+collection.requested[211527] = true
+collection:itemInfoUpdated(211527)
+assert(collection.detail.title:GetText() == collection:itemName(collection.current))
+list.rehearsal:finish(true)
+
 -- Notices the player turned off stay off, and the strip says why.
 core.settings.noticePreferences.announcements = "off"
 list:start("announcement")

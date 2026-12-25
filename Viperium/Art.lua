@@ -370,6 +370,9 @@ end
 --- The picture for a Home suggestion, or nil to keep its item icon.
 function Art.adviceTile(platform, row)
     local target = type(row.target) == "table" and row.target or {}
+    if target.special then
+        return nil -- The item is the subject, not the zone.
+    end
     if row.gather then
         -- Gathering shows its material, else the map of its zone.
         if row.item then

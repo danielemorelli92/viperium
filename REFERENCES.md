@@ -219,3 +219,15 @@ Reviewed 2026-12-25. [LaunchURL](https://warcraft.wiki.gg/wiki/API:LaunchURL) ex
 ## Item effects
 
 Reviewed 2026-12-25. Proc rates, cooldowns and the damage of summoned creatures come from [WoWSims Forever](https://github.com/wowsims/forever) (commit 44b9325, MIT, Copyright (c) 2022 wowsims team): the numbers by item ID in `ItemEffectRates.lua` and the cost, amount, cooldown and duration of 31 class spells in `ItemEffectSpells.lua`, no code. Method from [Procs per minute](https://warcraft.wiki.gg/wiki/Procs_per_minute); the spells of [Blackblade of Shahram](https://warcraft.wiki.gg/wiki/Blackblade_of_Shahram) from the wiki. Item and spell facts were read in [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (revision eccc6dd8, PolyForm Strict) only to write and measure the rules of `ItemEffects.lua`: no code, table or text of it is in this repository. The set IDs, names and thresholds in `ItemSetBonuses.lua` are facts of the client, read in the same revision; the numbers are computed by us. Rules and coverage: docs/research/gear/scoring/item-effects.md.
+
+## Special quest rewards
+
+Read on 2026-12-25 for `SpecialQuestData.lua` and its texts. Only facts were taken (quest and item IDs, levels, coordinates, order of the steps); the texts are ours.
+
+- Quest and item IDs, levels, starters and coordinates: [forever-quests](https://github.com/tyler3497/forever-quests) at 9f4c5aa; item names and bag sizes also from [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (client 1.60.1.71427).
+- Sleeping bag: the Wowhead guide, method.gg and conquestcapped.com. Duskwood torch: conquestcapped.com and coachcarry.com.
+- Bags: method.gg, the warcrafttavern.com inventory guide and epiccarry; Red Bag: gameleap.
+- Library books: method.gg and warcraft.wiki.gg (Friend of the Library). Prison disguise: Wowhead and warcraft.wiki.gg (The Man in the Iron Chains, State Secrets).
+- Toys, companions and the rest: coachcarry.com, icy-veins news (Traveler's Symbols, My Little Friends), metabot, magicgameworld, gameboost, iggm.
+
+Where two sources disagree the more detailed one was taken. Nothing here was verified in the client.

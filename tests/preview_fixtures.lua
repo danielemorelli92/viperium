@@ -132,6 +132,18 @@ local suffixes = { "della Vipera", "del Vespro", "di Gilneas", "dell'Orso", "del
 
 -- Maraudon loot as the client names it, for the Bottini page: name, inventory
 -- type, class, subclass, subclass caption, quality.
+local special = {
+    [211527] = { "Cozy Sleeping Bag", nil, 15, 0, nil, 2 },
+    [280612] = { "Night Watchman's Torch", nil, 15, 0, nil, 1 },
+    [277260] = { "Researcher's Night Light", "INVTYPE_HOLDABLE", 4, 0, nil, 3 },
+    [221498] = { "Old Toolbox", "INVTYPE_BAG", 1, 0, nil, 1 },
+    [11324] = { "Explorer's Knapsack", "INVTYPE_BAG", 1, 0, nil, 2 },
+    [277332] = { "Medium Mechanic's Satchel", "INVTYPE_BAG", 1, 0, nil, 1 },
+    [280456] = { "Pet Weevil", nil, 15, 2, nil, 1 },
+    [2820] = { "Nifty Stopwatch", "INVTYPE_TRINKET", 4, 0, nil, 2 },
+    [12264] = { "Worg Carrier", nil, 15, 2, nil, 1 },
+    [276891] = { "Spidersilk Pouch", "INVTYPE_BAG", 1, 0, nil, 2 },
+}
 local maraudon = {
     [17707] = { "Gemshard Heart", "INVTYPE_NECK", 4, 0, "Varie", 3 },
     [17710] = { "Charstone Dirk", "INVTYPE_WEAPONMAINHAND", 2, 15, "Pugnali", 3 },
@@ -296,7 +308,7 @@ local fish = {
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    local known = maraudon[id] or defilers[id] or fish[id]
+    local known = special[id] or maraudon[id] or defilers[id] or fish[id]
     local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
@@ -674,6 +686,22 @@ function Fixtures.bags(env)
     container.GetContainerNumSlots = function(bag)
         return bag == 0 and 16 or 0
     end
+    -- Four worn bags: the special quests offer bigger ones.
+    local worn = { { 4496, 6 }, { 5572, 6 }, { 856, 8 }, { 804, 10 } }
+    container.ContainerIDToInventoryID = function(bag)
+        return bag + 19
+    end
+    container.GetContainerNumFreeSlots = function(bag)
+        return worn[bag] and worn[bag][2] or 0, 0
+    end
+    local size, equipped = container.GetContainerNumSlots, env.GetInventoryItemID
+    container.GetContainerNumSlots = function(bag)
+        return worn[bag] and worn[bag][2] or size(bag)
+    end
+    env.GetInventoryItemID = function(unit, slot)
+        local bag = unit == "player" and worn[slot - 19]
+        return bag and bag[1] or equipped and equipped(unit, slot)
+    end
     container.GetContainerItemInfo = function(bag, slot)
         local id = bag == 0 and backpack[slot]
         if not id then
@@ -704,6 +732,7 @@ Fixtures.pageViewNames = {
     rewardExperience = "RewardExperienceView",
     rewardRecipeMaterials = "RewardRecipeMaterialsView",
     reputations = "ReputationView",
+    collection = "CollectionView",
     crafting = "CraftingView",
     recipeExchange = "RecipeExchangeView",
     activities = "ActivitiesView",
@@ -920,6 +949,9 @@ function Fixtures.views(ui, client)
     })
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
+    page("progressione-collezione", "collection")
+    page("progressione-collezione-torcia", "collection", { "Night Watchman's Torch" })
+    page("progressione-collezione-catena", "collection", { "Cozy Sleeping Bag" })
     page("progressione-reputazioni", "reputations")
     page("progressione-reputazioni-dettaglio", "reputations", { "Argent Dawn" })
     -- The narrow page shows the chapters as icons, without a caption to click.
@@ -1675,6 +1707,8 @@ local questTitles = {
     [992] = "Gadgetzan Water Survey",
     [82] = "Noxious Lair Investigation",
     [2974] = "A Grim Discovery",
+    [79007] = "... and that note you found",
+    [98372] = "An Unfortunate End",
     [2822] = "The Mark of Quality",
     [7003] = "Zapped Giants",
     [7721] = "Fuel for the Zapping",
@@ -1686,6 +1720,7 @@ local questTitles = {
 local mapNames = {
     [1411] = "Durotar",
     [1413] = "The Barrens",
+    [1431] = "Duskwood",
     [1440] = "Ashenvale",
     [1441] = "Thousand Needles",
     [1442] = "Stonetalon Mountains",

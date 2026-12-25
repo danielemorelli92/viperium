@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.
+- Home suggests up to two of these rewards. "Personalizza la Home" can turn them off.
 - Equipaggiamento values the effects that were hard to estimate: summoned creatures, healing and absorption, weaknesses left on the target, bonuses of one class spell, pets and weapon skills. All 387 dungeon items with a special effect now have a value; before, 81 had none.
 - The same for the items of raids, player versus player, crafts, reputations and quests: 1,161 of the 1,228 items with a special effect now have a value, instead of 772. The others are old or unused items.
 - Equipaggiamento counts the bonuses of 209 item sets: a piece that completes a bonus gains its value, one that breaks it loses it. Until now the pieces of a set were left out of the suggestions, because their bonuses had no value. The comparison shows the name of the set.

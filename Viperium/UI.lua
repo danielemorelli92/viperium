@@ -23,7 +23,14 @@ local navigation = {
         label = "navigationProgression",
         icon = "upgrades",
         guild = true,
-        pages = { "upgrades", "rewardAccess", "rewardExperience", "rewardRecipeMaterials", "reputations" },
+        pages = {
+            "upgrades",
+            "rewardAccess",
+            "rewardExperience",
+            "rewardRecipeMaterials",
+            "reputations",
+            "collection",
+        },
     },
     {
         key = "crafting",
@@ -93,6 +100,7 @@ local pageViews = {
     rewardExperience = addon.RewardExperienceView,
     rewardRecipeMaterials = addon.RewardRecipeMaterialsView,
     reputations = addon.ReputationView,
+    collection = addon.CollectionView,
     notifications = addon.InboxView,
     notificationSettings = addon.InboxView,
     announcements = addon.AnnouncementsView,
@@ -2127,6 +2135,7 @@ function UI:refresh(guidamiInputsChanged)
             or self.page == "rewardExperience"
             or self.page == "rewardRecipeMaterials"
             or self.page == "reputations"
+            or self.page == "collection"
         ) and not core:ready()
     then
         self.page = "overview"
@@ -2548,6 +2557,8 @@ function UI:navigate(page, card, target)
         self.rewardRecipeMaterials:showSkill(target.id)
     elseif (page == "dungeonLoot" or page == "dungeonGuide") and target then
         self[page]:open(target.key, target.group)
+    elseif page == "collection" and target then
+        self.collection:showRecommendation(target)
     elseif page == "reputations" and target then
         if type(target) == "table" then
             self.reputations:selectReward(target.faction, target.reward)

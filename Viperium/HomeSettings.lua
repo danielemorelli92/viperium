@@ -8,7 +8,7 @@ addon.HomeSettings = Settings
 -- "Personalizza la Home": what to put first and what to show. One switch per
 -- section and nothing else; the order within a section is automatic.
 Settings.focus = { "auto", "leveling", "professions", "gear", "reputations" }
-Settings.advice = { "leveling", "professions", "gear", "reputations" }
+Settings.advice = { "leveling", "professions", "gear", "extras", "reputations" }
 Settings.guild = { "orders", "events", "groups", "announcements" }
 
 -- Cards of the previous layout, read once so hidden sections stay hidden.
@@ -66,7 +66,7 @@ function Settings.new(pane, frame, layout, changed)
     Theme.rectangle(shade, { 0.02, 0.031, 0.027, 0.72 }):SetAllPoints()
     local card = CreateFrame("Frame", nil, shade)
     card:SetPoint("CENTER")
-    card:SetSize(620, 392)
+    card:SetSize(620, 430)
     local fill = card:CreateTexture(nil, "BACKGROUND")
     fill:SetAllPoints()
     Theme.gradient(fill, colors.window, Theme.hex("#1E3128"))

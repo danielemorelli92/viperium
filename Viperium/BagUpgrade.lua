@@ -100,6 +100,22 @@ local function equippedBag(platform, bagIndex, ordinal)
     }
 end
 
+--- The smallest ordinary bag worn, 0 with a free bag slot; nil while a slot
+--- cannot be read. Quivers and profession bags are not to be replaced.
+function Bag.smallest(platform)
+    local ids = platform.api.Enum and platform.api.Enum.BagIndex
+    local smallest
+    for index, key in ipairs(bagKeys) do
+        local bag = ids and equippedBag(platform, ids[key], index)
+        if not bag then
+            return nil
+        elseif (not bag.id or bag.family == 0) and (not smallest or bag.size < smallest) then
+            smallest = bag.size
+        end
+    end
+    return smallest
+end
+
 function Bag.compare(platform, item, level)
     if not level or level < item.minLevel then
         return nil, "upgradeIneligible"

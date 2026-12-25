@@ -8,7 +8,7 @@ addon.HomeAdvice = Advice
 -- The suggestions come from the Progressione services (zones, professions,
 -- expeditions) and from the reputation guide; this file only words and
 -- orders them.
-Advice.sections = { "leveling", "professions", "gear", "reputations" }
+Advice.sections = { "leveling", "professions", "gear", "extras", "reputations" }
 
 local capped = 60
 local primary = {
@@ -332,12 +332,51 @@ local function reputations(input, add)
     end
 end
 
-local builders = { leveling = leveling, professions = professions, gear = gear, reputations = reputations }
+--- What a special quest gives, in one line: the bag against the one worn, or
+--- the use of the item.
+function Advice.specialBenefit(row)
+    local entry = row.special
+    local text = L.specialQuests[entry.key].benefit
+    if not row.worn then
+        return text
+    end
+    local gain = row.worn == 0 and L.specialBagFree:format(entry.slots)
+        or L.specialBagGain:format(entry.slots, row.worn)
+    return text and L.signalListRow:format(gain, text) or gain
+end
+
+-- Quests that give a bigger bag, a tool, a toy or a companion. Only those
+-- comfortable at this level: the others wait in Collezione.
+local function extras(input, add)
+    local shown = 0
+    for _, row in ipairs(input.snapshot and input.snapshot.extras or {}) do
+        if shown < 2 and (row.suited or row.active) then
+            shown = shown + 1
+            add({
+                icon = "quest",
+                item = row.special.item,
+                title = display(row.name),
+                chip = L.specialKinds[row.special.kind],
+                meta = Advice.specialBenefit(row),
+                page = "collection",
+                target = row,
+            })
+        end
+    end
+end
+
+local builders = {
+    leveling = leveling,
+    professions = professions,
+    gear = gear,
+    extras = extras,
+    reputations = reputations,
+}
 
 -- Below the cap experience leads; at the cap what the raids need does.
 local function sectionOrder(level, focus)
-    local order = level < capped and { "leveling", "professions", "gear", "reputations" }
-        or { "gear", "reputations", "professions", "leveling" }
+    local order = level < capped and { "leveling", "professions", "gear", "extras", "reputations" }
+        or { "gear", "reputations", "extras", "professions", "leveling" }
     if builders[focus] then
         for index, id in ipairs(order) do
             if id == focus then

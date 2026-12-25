@@ -714,6 +714,7 @@ addon.L = {
     rewardEquipment = "Equipaggiamento",
     rewardAccess = "Sblocca accesso",
     rewardExperience = "Esperienza",
+    collection = "Collezione",
     rewardRecipeMaterials = "Professioni",
     rewardLeatherRoutePrevious = "Precedente",
     rewardLeatherRouteCurrent = "Tappa attuale",
@@ -3289,7 +3290,189 @@ addon.L = {
     homeRewardReady = "puoi già prenderlo da %s",
     homeRewardReadyNow = "puoi già prenderlo",
     homeRewardMissing = "serve %s, ti mancano %s punti",
+    -- Quests of SpecialQuestData: what the reward does, one hint per step.
+    specialEmpty = "Leggo le missioni del personaggio: tra poco compaiono qui le ricompense.",
+    specialStates = { now = "Puoi ottenerle ora", later = "Nei prossimi livelli", done = "Ottenute" },
+    specialObtained = "%d di %d",
+    specialFromLevel = "Dal livello %d",
+    specialDone = "Ottenuta",
+    specialStepDone = "Fatta",
+    specialFacts = { zone = "Zona", npc = "Da chi andare" },
+    specialHow = "Come ottenerla",
+    specialGroup = "Serve un gruppo",
+    specialLevel = "Consigliata dal livello %d",
+    specialBagGain = "%d spazi al posto di %d",
+    specialBagFree = "%d spazi: hai un posto libero per una borsa",
+    specialKinds = {
+        bag = "Borsa",
+        companion = "Compagno",
+        tool = "Oggetto utile",
+        toy = "Giocattolo",
+        travel = "Spostamenti",
+    },
+    specialQuests = {
+        barov = {
+            benefit = "Chiama tre servitori che combattono per te.",
+            "Raccogli i quattro atti della famiglia Barov a Scholomance.",
+            "Sconfiggi Weldon Barov a Chillwind Camp, zona dell’Alleanza.",
+        },
+        baubleBag = {
+            "È l’ultima di tre missioni dell’incursione Hyjal Summit: sconfiggi The Wild King.",
+        },
+        chicken = {
+            benefit = "Una gallina meccanica che ti segue.",
+            "Il segnalatore di OOX-22/FE lo lasciano i nemici di Feralas: usalo per iniziare.",
+            "Scorta OOX-22/FE fuori dalla grotta di Feralas.",
+            "Il segnalatore di OOX-17/TN lo lasciano i nemici di Tanaris: usalo per iniziare.",
+            "Scorta OOX-17/TN a Tanaris.",
+            "Il segnalatore di OOX-09/HL lo lasciano i nemici di The Hinterlands: usalo per iniziare.",
+            "Scorta OOX-09/HL a The Hinterlands.",
+            "Parla con Oglethorpe Obnoticus, a Booty Bay.",
+        },
+        cocoon = {
+            benefit = "Ti protegge per 5 secondi, poi ti fa correre il 60% più veloce per 8. Si riusa ogni 5 minuti.",
+            "Muln Earthfury è a Camp Gev’rek, su Skywatcher Plateau. Sconfiggi i ragni di Gloomrise.",
+            "Sconfiggi Broodmother Valraxx, élite di livello 30, a Gloomrise (33,6 · 6,8).",
+        },
+        compass = {
+            benefit = "Indica il forziere più vicino, all’aperto.",
+            "Smotts è a Booty Bay. Sconfiggi Gorlash, il gigante sulla costa di Stranglethorn Vale, e riporta il forziere.",
+            "La Monogrammed Sash si trova su Gorlash: usala per iniziare la missione.",
+            "Parla con Sprogger, accanto a Smotts.",
+            "Porta 10 Barbecued Buzzard Wing e 5 Junglevine Wine alla scialuppa di Smotts, sulla costa a sud, e sconfiggi Negolash.",
+        },
+        cortelloBag = {
+            "Clicca la pergamena sotto il ponte delle navi Bloodsail, a sud di Booty Bay.",
+            "La Soggy Scroll è sotto il ponte a ovest di Swamp of Sorrows. Consegna a Dustwallow Marsh.",
+            "La Musty Scroll è nella grotta dei raptor Bloodfen. Il tesoro è sotto la cascata sulla costa di The Hinterlands (80,8 · 46,8).",
+        },
+        demonBag = {
+            continue = "Segui la catena. Alla fine si sconfigge Razelikh the Defiler, a Blasted Lands.",
+        },
+        deviateBag = {
+            "Nalpak è sopra l’ingresso di Wailing Caverns: portagli 20 Deviate Hide, poi scegli la borsa.",
+        },
+        disguise = {
+            benefit = "Ti traveste da agente Defias per 10 minuti. Servono sei Fractured Insignia: una arriva dalla missione, le altre si comprano all’asta.",
+            "Ad Alcaz Prison lascia The Questioner per ultimo: prima parla con Mason Connery, in fondo alla prigione.",
+            "Le assi del pavimento da esaminare sono al primo piano della locanda di Moonbrook, a Westfall. Non vendere la Document Box.",
+            "Consegna la Document Box a Nazgrel, a Orgrimmar.",
+        },
+        durotarBag = {
+            "Furl Scornbrow è a Razor Hill: portagli 8 Canvas Scraps, che lasciano gli umani di Tiragarde Keep.",
+        },
+        insignia = {
+            benefit = "Ti riporta a Frostwolf Keep dentro Alterac Valley.",
+            "Warmaster Laggrond è ad Alterac Mountains: prendi il Frostwolf Banner nella grotta di Wildpaw, in Alterac Valley.",
+        },
+        library = {
+            benefit = "Premi per i libri che trovi in giro: collana, anello e infine una lampada, un arco o uno stemma.",
+            "Porta 10 libri della biblioteca a Owen Thadd, nel quartiere della magia di Undercity.",
+            "Porta 20 libri in tutto a Owen Thadd. Serve il livello 20.",
+            "Porta 25 libri in tutto a Owen Thadd. Serve il livello 30.",
+        },
+        luffa = {
+            benefit = "Toglie un sanguinamento. In acqua toglie anche malattie e veleni.",
+            "Hansel Heavyhands è a Thorium Point: sconfiggi 20 Incendosaur in Searing Gorge.",
+        },
+        mulgoreBag = {
+            "È tra le prime missioni di Red Cloud Mesa: segui quelle del campo.",
+        },
+        platinumBag = {
+            "I dischi sono nella stanza segreta dietro Archaedas, alla fine di Uldaman: parla con il guardiano di pietra.",
+            "Prendi i dischi in miniatura e portali ai saggi di Thunder Bluff.",
+            "Prendi il buono da Sage Truthseeker e portalo a Bena Winterhoof, a Thunder Bluff.",
+        },
+        postalBag = {
+            benefit = "Con lei arriva Hyjal Postal Clasp: +5% di velocità a piedi e a nuoto.",
+            "Sebelia è la locandiera del campo in cima a Mount Hyjal. Porta la posta a Everlook.",
+            "Raccogli 4 Missing Mail dagli Ice Thistle Yeti, a est di Everlook.",
+            "Riporta la posta a Sebelia, a Mount Hyjal (70,8 · 51,4).",
+        },
+        ratchetBag = {
+            "Wrenix the Wretched è a Ratchet: portagli 5 Handful of Complicated Parts.",
+        },
+        redBag = {
+            benefit = "Abbassa un po’ la furtività di ladri e druidi.",
+            "Clicca Half-Buried Mech, sulla costa a sud di Tanaris.",
+            "Bevi il Guided Buoyancy Accelerant e nuota verso il faro fino all’isola di Sebastian Jurgens.",
+            "Porta il pacco a Nami, a Everlook.",
+            "Sali al campo dei bracconieri di Burning Steppes (53,0 · 24,8) e clicca la Red Bag sul tavolo.",
+        },
+        rifle = {
+            benefit = "Un fucile giocattolo per duelli scherzosi con gli amici.",
+            "Servono 15 Legacy Point. Innkeeper Wiley è a Ratchet.",
+        },
+        scepter = {
+            benefit = "Apre il portale che porta subito alla parte finale di Maraudon.",
+            "Raccogli Celebrian Rod e Celebrian Diamond a Maraudon, poi vai da Celebras.",
+            "Aiuta Celebras, dentro Maraudon, a creare lo scettro.",
+        },
+        sleepingBag = {
+            benefit = "Riposandoci 3 minuti hai +3% di esperienza per 2 ore. Si riusa sempre.",
+            "Esamina Burned-Out Remains nella torre bruciata a sud di Camp Taurajo, poi consegna ad Alexston Farmstead, a Westfall. Da Grom’gol si arriva a nuoto lungo la costa.",
+            "Consegna a Pocket Litter, nel campo abbandonato di Stonetalon Mountains (40,6 · 52,4).",
+            "Dal campo sali sulla collina a nord e salta fino a Mound of Dirt (39,6 · 49,8).",
+            "Consegna sulla diga di Loch Modan (49,4 · 12,9): scendi sulle teste scolpite. È zona dell’Alleanza.",
+            "A Thoradin’s Wall, tra Hillsbrad e Arathi, sali dal carro rotto (87,3 · 49,6) fino alla Messenger Bag.",
+            "Clicca Hastily Rolled-Up Satchel, subito sotto la Messenger Bag.",
+        },
+        smolderweb = {
+            benefit = "Un piccolo ragno che ti segue.",
+            "Kibler è a Flame Crest. Raccogli 15 Spire Spider Egg a Lower Blackrock Spire.",
+        },
+        spidersilkBag = {
+            benefit = "Come ricompensa scegli Spidersilk Pouch.",
+            "Raccogli 3 Crystalline Silk dai Gloomrise Spinner vicino a Skywatcher Plateau.",
+        },
+        stopwatch = {
+            benefit = "Corri il 40% più veloce per 10 secondi. Si riusa ogni 6 minuti.",
+            "Porta 10 Small Stone Shard, dagli elementali di Badlands.",
+            "Porta 3 Large Stone Slab, dagli elementali di Badlands.",
+            "Porta 5 Bracers of Rock Binding, dagli elementali di Badlands.",
+            "Porta un Frost Oil: lo crea un alchimista.",
+            "Porta un Gyrochronatom: lo crea un ingegnere.",
+            "Parla con Lucien Tosselwrench, lì accanto.",
+            "Torna da Lotwil Veriatus.",
+            "Sconfiggi Fam’retor Guardian e torna da Lotwil Veriatus.",
+        },
+        symbols = {
+            benefit = "Lascia un cartello con un messaggio per gli altri giocatori.",
+            "A Blackrock Depths, appena entrati, raggiungi il ponte a est del Ring of Law: Rugged Traveler è sulla sporgenza sotto il ponte e se ne va dopo circa 5 minuti.",
+        },
+        talisman = {
+            benefit = "Per 15 secondi i nemici ti notano da più vicino: utile per passare senza combattere.",
+            "Raccogli 10 Atal’ai Artifact nel lago intorno al Sunken Temple.",
+            "Porta il pacco all’Atal’ai Exile, a The Hinterlands (33,8 · 75,2).",
+            "Torna da Fel’zerul, a Stonard.",
+            "Raccogli 20 Fetish of Hakkar nel Sunken Temple.",
+        },
+        tirisfalBag = {
+            "È tra le prime missioni di Radure di Tirisfal: cercala al villaggio di Brill.",
+        },
+        toolbox = {
+            benefit = "È sulla strada per il sacco a pelo.",
+            "Esamina Burned-Out Remains nella torre bruciata a sud di Camp Taurajo, poi consegna ad Alexston Farmstead, a Westfall. Da Grom’gol si arriva a nuoto lungo la costa.",
+            "Consegna a Pocket Litter, nel campo abbandonato di Stonetalon Mountains (40,6 · 52,4).",
+        },
+        torch = {
+            benefit = "Illumina intorno a te per 5 minuti e apre il segreto di Dawn Waker a Zephras Isle.",
+            "Cerca il corpo di una Night Watch Guard: si accetta e si consegna lì. Compare in uno di questi punti di Duskwood: 20,9 · 34,4; 23,7 · 33,4; 17,0 · 54,8; 21,8 · 72,6; 30,0 · 67,4; 47,8 · 59,4; 45,9 · 78,3; 66,1 · 34,0; 68,8 · 69,7.",
+        },
+        weevil = {
+            benefit = "Un piccolo insetto che ti segue.",
+            "Compra Entomology Starter Kit da Amaryllis Webb e cattura tre insetti: Stranglethorn Vale (44 · 20), Arathi Highlands (31 · 28) e Desolace (51 · 58).",
+        },
+        worg = {
+            benefit = "Un cucciolo di worg che ti segue.",
+            "Kibler è a Flame Crest. A Lower Blackrock Spire usa la gabbia su un Bloodaxe Worg Pup.",
+        },
+        zephrasBag = {
+            "Porta a Indari Sunseam 10 pelli dei Prideclaw.",
+        },
+    },
     homeSectionActions = {
+        extras = "Vedi",
         leveling = "Vedi",
         professions = "Guida",
         gear = "Vedi",
@@ -3299,6 +3482,7 @@ addon.L = {
         leveling = "Dove fare missioni",
         professions = "Professioni da alzare",
         gear = "Dungeon adatti a te",
+        extras = "Ricompense speciali",
         reputations = "Oggetti migliori dalle reputazioni",
         orders = "Ordini",
         events = "Eventi e gare",
@@ -4101,6 +4285,10 @@ addon.L = {
         awardLog = {
             "Registro di punti e Scaglie",
             "Risultati inseriti a mano, una correzione, una gara eliminata e una arrivata tardi. Scegli un personaggio e una riga: sotto compare chi ha fatto cosa.",
+        },
+        collection = {
+            "Collezione con ricompense in ogni stato",
+            "Una borsa più grande, una missione già presa, ricompense per un livello più alto e altre ottenute. Scegli le righe e guarda a destra come si ottengono.",
         },
         missingData = {
             "Dati mancanti",
