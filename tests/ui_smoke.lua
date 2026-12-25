@@ -3208,7 +3208,7 @@ do
     end
     local function shownBlocks(name)
         local count = 0
-        for _, block in ipairs(guide.pools[name] or {}) do
+        for _, block in ipairs(guide.blocks.pools[name] or {}) do
             count = count + (block:IsShown() and 1 or 0)
         end
         return count

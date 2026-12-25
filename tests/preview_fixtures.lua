@@ -742,6 +742,7 @@ Fixtures.pageViewNames = {
     calendar = "CalendarView",
     competitions = "CompetitionView",
     tournaments = "TournamentView",
+    worldEvents = "WorldEventView",
     treasury = "TreasuryView",
     awardLog = "AwardLogView",
     notifications = "InboxView",
@@ -3422,6 +3423,60 @@ function Fixtures.views(ui, client)
     gathering("dove-farmare", 182, 170, 36, {})
     gathering("dove-farmare-mappa", 186, 150, 34, {}, true)
     gathering("dove-farmare-scuoiatura", 393, 277, 47, {})
+    return list
+end
+
+-- The guides of the game's events, on the days they run.
+local gameEventViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = gameEventViews(ui, client)
+    local platform = ui.core.platform
+    -- On another day the invented guild's records would expire for good, and
+    -- the views that follow would miss them.
+    local function keepRecords(kept)
+        for _, service in ipairs({ ui.core.calendar, ui.core.competitions, ui.core.announcements }) do
+            service.prune = kept and function() end or nil
+        end
+    end
+    local function at(name, page, moment, open)
+        list[#list + 1] = {
+            name = name,
+            page = page,
+            open = function()
+                keepRecords(true)
+                platform.serverTime = function()
+                    return moment
+                end
+                ui:navigate(page)
+                open(page == "overview" and ui.dashboard or ui.worldEvents)
+                client.settle()
+            end,
+            after = function()
+                platform.serverTime = nil
+                keepRecords(false)
+                ui:navigate("overview")
+                client.settle()
+            end,
+        }
+    end
+    local function section(key, index)
+        return function(view)
+            view:open(key)
+            view.section = index
+            view:refresh(true)
+        end
+    end
+    local boxing, sunday = 1798286400, 1798380000 -- 26 December 13:00, 27 December 15:00.
+    at("eventi-mondo", "worldEvents", boxing, section("winterVeil", 1))
+    at("eventi-mondo-regali", "worldEvents", boxing, section("winterVeil", 2))
+    at("eventi-mondo-ricette", "worldEvents", boxing, section("winterVeil", 3))
+    at("eventi-mondo-pesca", "worldEvents", sunday, section("fishingContest", 1))
+    at("eventi-mondo-fiera", "worldEvents", 1799150400, section("darkmoonFaire", 1))
+    at("eventi-mondo-luna", "worldEvents", 1801742400, section("lunarFestival", 2))
+    at("eventi-mondo-amore", "worldEvents", 1802520000, section("loveInTheAir", 2))
+    at("home-evento", "overview", boxing, function(home)
+        home:refresh(true)
+    end)
     return list
 end
 

@@ -704,3 +704,8 @@ add("scenes", "missingData", function(stage)
     end
     stage:openPage("competitions", key)
 end)
+
+-- The guides of the game's events, also out of their season.
+add("scenes", "worldEvents", function(stage)
+    stage:openPage("worldEvents")
+end)

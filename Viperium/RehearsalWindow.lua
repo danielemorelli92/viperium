@@ -55,6 +55,7 @@ local pages = {
     "notifications",
     "awardLog",
     "collection",
+    "worldEvents",
 }
 
 -- The views read their size from the main window's geometry, so this one has
@@ -155,6 +156,10 @@ local function makeView(self, page)
         return addon.CollectionView.new(core, window, window.anchor)
     elseif page == "announcements" then
         return addon.AnnouncementsView.new(core, window, window.anchor)
+    elseif page == "worldEvents" then
+        local view = addon.WorldEventView.new(core, window, window.anchor)
+        view.rehearsal = true
+        return view
     elseif page == "calendar" then
         return addon.CalendarView.new(core, window, window.anchor, function(key)
             self:openPage("competitions", key)
