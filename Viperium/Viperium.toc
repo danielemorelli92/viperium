@@ -153,6 +153,7 @@ PaladinUpgrade.lua
 Upgrade.lua
 BagUpgrade.lua
 ItemEffectRates.lua
+ItemEffectSpells.lua
 ItemEffectEstimates.lua
 ItemEffects.lua
 UpgradeReader.lua

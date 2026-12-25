@@ -1148,5 +1148,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **`survival`**: healing, absorption and damage avoided share one unit, points of Stamina, so tanks weigh them most and the others a little.
 - **Only who uses it**: healer mana, bear and cat bonuses, pet damage and the off hand count only for the classes and roles that have them.
 - Costs are subtracted: a slower swing, the Intellect or the health an effect takes.
-- Set bonuses are still not valued. Raid, player-versus-player and crafted items keep 456 effects without a rule, unused items included.
+- Set bonuses are still not valued. The items of raids, player versus player, crafts and quests follow in the next section.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Raid, crafted and player-versus-player item effects (owner request, 2026-12-25)
+
+- Owner: optimize and improve. After the dungeon items, the others: 1,161 of the 1,228 equippable items with an effect are settled (engine version 13); the 67 left are old or unused.
+- **One spell of a class** has its own file, `ItemEffectSpells.lua`: cost, amount, cooldown and duration of 31 spells at level 60, read from the WoWSims Forever spell data, and nine kinds of bonus. A line that names a spell not listed there stays open instead of getting a guess.
+- **Light in game**: lines are still read once and cached, and the rules are now found by the first word of the line instead of trying them all. With three times the rules, reading a line takes no longer than before on the development machine.
+- **`physicalCrit`**: a critical strike bonus "with melee and ranged attacks" counts for who fights that way, not for casters.
+- Bonuses that serve only against players, in one place, one school of magic or to travel are known and worth nothing.
 - Simulated tests only: **NOT RUN** on Forever.

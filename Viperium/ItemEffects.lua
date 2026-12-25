@@ -46,6 +46,7 @@ local flat = {
     ["stamina"] = { "stamina" },
     ["intellect"] = { "intellect" },
     ["spirit"] = { "spirit" },
+    ["all attributes"] = { "strength", "agility", "stamina", "intellect", "spirit" },
     ["all stats"] = { "strength", "agility", "stamina", "intellect", "spirit" },
     ["armor"] = { "armor" },
     ["reinforced armor"] = { "armor" },
@@ -54,6 +55,8 @@ local flat = {
     ["block value"] = { "blockValue" },
     ["shield block value"] = { "blockValue" },
     ["attack power"] = { "attackPower" },
+    ["melee and ranged attack power"] = { "attackPower" },
+    ["the block value of your shield"] = { "blockValue" },
     ["melee attack power"] = { "attackPower" },
     ["ranged attack power"] = { "rangedAttackPower" },
     ["spell power"] = { "spellPower" },
@@ -100,6 +103,9 @@ local percents = {
     ["critical strike chance"] = { "crit", "crit" },
     ["chance to get a critical strike"] = { "crit", "crit" },
     ["chance to hit with spells"] = { "spellHit", "hit" },
+    ["spell hit chance"] = { "spellHit", "hit" },
+    ["the critical hit chance of spells"] = { "spellCrit", "crit" },
+    ["block chance"] = { "blockRating", "blockRating" },
     ["spell hit"] = { "spellHit", "hit" },
     ["chance to get a critical strike with spells"] = { "spellCrit", "crit" },
     ["spell critical strike"] = { "spellCrit", "crit" },
@@ -228,6 +234,11 @@ end
 -- creatures: the part that always works is already counted.
 local situational = {
     "^this .- is doubled ",
+    "^gets you quite drunk",
+    "^they are prone to explode",
+    "^warning: ",
+    "^demons and beasts are rooted ",
+    "^restore %d+ times as much ",
     "^this .- is tripled ",
     "^deals %d+ times as much damage ",
     "^deals %d+ times as much ",
@@ -690,6 +701,7 @@ function Effects.read(line, facts)
     cooldown, text = cooldownIn(text)
     -- "... every 1 sec. Lasts for 10 sec." is one sentence for `damage`.
     text = text:gsub("%. lasts for (%d+ sec)", " lasts for %1")
+        :gsub("%. effect lasts for (%d+ sec)", " for %1")
     local rates, id = addon.ItemEffectRates, facts.id
     local often = rates.perMinute[id]
     local pause = rates.pauses[id] or 0

@@ -1477,6 +1477,7 @@ addon.L = {
         spellCrit = "Critico degli incantesimi",
         rangedHit = "Precisione a distanza",
         rangedCrit = "Critico a distanza",
+        physicalCrit = "Critico in mischia e a distanza",
         meleePower = "Danni aggiunti in mischia",
         reflected = "Danni a chi ti colpisce",
         fightMana = "Mana dai tuoi attacchi",

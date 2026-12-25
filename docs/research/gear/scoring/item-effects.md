@@ -1,4 +1,4 @@
-# Value of item effects (engine version 12)
+# Value of item effects (engine version 13)
 
 - **Scope/build:** WoW Forever 1.60.1; item and spell facts from build 1.60.1.71427, read on 2026-12-25.
 - **Evidence:** Third-party client export (read only), rates and summons measured in combat logs by WoWSims, assumptions of this addon, simulated tests. **NOT RUN** on Forever.
@@ -27,7 +27,11 @@
 | Healing, absorption, less damage taken, less attack power on the target | `survival`: 1.6 Stamina for each damage per second avoided or healed |
 | Lower armor on the target | Share of the wearer's physical damage: armor / 9,000 of twice the weapon DPS |
 | "+N physical damage taken" on the target | N for each swing, for the copies that stay up |
-| One spell of a class | What it saves or adds at the cast rate written in `ItemEffectEstimates`, only for the role that uses it |
+| One spell of a class | What it saves or adds at the cost, amount and cast rate written in `ItemEffectSpells` (or `ItemEffectEstimates` for a line of its own), only for the role that uses it; control and movement spells are worth nothing |
+| Aura for the whole party | Its value for the wearer |
+| Bonus that each blow or cast takes away | Its average while it lasts |
+| Faster casts, more damage or healing in percent | Share of 250 spell damage, 300 melee damage or 300 healing per second |
+| Slower attacks on the target | Share of 100 damage per second that reach a tank |
 | Pet damage | Share of 70 damage per second, Hunter and Warlock only |
 | Weapon skill | 0.1% hit for each point |
 | Mana when struck, ranged damage taken, a random potion, dispels, bonuses while bleeding | Known, worth nothing to the score |
@@ -45,6 +49,8 @@ Attack speed, and hit or critical of one attack kind, count only for a model tha
 | Skeleton of Book of the Dead: 60 damage per second before armor at level 60 | [EV-0217](https://github.com/wowsims/forever/blob/44b93251ed00ea124a97bd594558ca24acac310a/docs/evidence/EV-0217-book-of-the-dead-summoned-skeleton.md) |
 | Cannonball Runner: six shots of 112 damage | [EV-0288](https://github.com/wowsims/forever/blob/44b93251ed00ea124a97bd594558ca24acac310a/docs/evidence/EV-0288-cannonball-runner-scarlet-cannon.md) |
 | Matron's Call: 3.75 per minute, then 45 seconds | [EV-0307](https://github.com/wowsims/forever/blob/44b93251ed00ea124a97bd594558ca24acac310a/docs/evidence/EV-0307-rumination-matrons-call-eskhandar-set-and-venomclasp.md) |
+| Cost, amount, cooldown and duration of 31 class spells, highest rank at level 60 | [WoWSims Forever spell data](https://github.com/wowsims/forever/blob/44b93251ed00ea124a97bd594558ca24acac310a/sim/core/spelldata/spells_auto_gen.go) (MIT); how often each is cast is an assumption of ours |
+| Eluvi'tor 25 Spirit, Truesilver Champion 175 absorbed: numbers the export does not print | Same database and spell data |
 | How a proc per minute turns into a chance per hit | [Procs per minute](https://warcraft.wiki.gg/wiki/Procs_per_minute) |
 
 Two procs per minute is the most common measured rate of a weapon and stands for the weapons nobody measured; one per minute is an assumption for the "Equip:" effects without a rate. So are the numbers at the top of `ItemEffectEstimates.lua` (time between kills, heals and casts, mana spent, pet damage, value of a damage avoided), the blows a tank takes and blocks and the swing of 2.5 seconds: choices of this addon, to be corrected with what members see in play. The 3.5 seconds are the cast that gains the whole spell damage ([Spell power coefficient](https://warcraft.wiki.gg/wiki/Spell_power_coefficient)); 14 attack power are one damage per second ([Attack power](https://warcraft.wiki.gg/wiki/Attack_power)).
@@ -53,6 +59,10 @@ Two procs per minute is the most common measured rate of a weapon and stands for
 
 Dungeon catalogue: 387 of 2,232 equippable items carry an effect that is not a plain stat. Before, all 387 were incomplete; 3.11.0 settled 222, 3.12.0 306, and now all 387 are settled. 13 effect lines have no text in the client, so nothing is shown or read for them.
 
-All equippable items of the export, old and unused ones included: 772 of 1,228 with an effect are settled and 456 stay open. They come from raids, player versus player, crafting and quests, or are not obtainable.
+All equippable items of the export: 1,161 of 1,228 with an effect are settled (772 before), raids, player versus player, crafts, reputations and quests included. The 67 still open are items of older clients (engravings, "Deprecated", "OLD", tests) and a few toys.
+
+## Cost in game
+
+A line is read once, when the item is read, and the value is cached with the item; a comparison never parses text. The rules are looked up by the first word of the line, so more rules do not mean more work: reading takes about 0.04 milliseconds a line on the development machine, no more than before the rules for raid items. Not measured in game.
 
 Item set bonuses are still not valued.

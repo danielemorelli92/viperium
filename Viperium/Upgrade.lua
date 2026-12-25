@@ -15,7 +15,7 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- enchants on both sides of a comparison. Version 11 also values what spells,
 -- blows and blocks set off. Version 12 uses the rates measured on Forever and
 -- estimates creatures, healing, weaknesses of the target and class spells.
-local Upgrade = { version = 12 }
+local Upgrade = { version = 13 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -854,6 +854,7 @@ local statOrder = {
     "offhandHit",
     "petAttack",
     "petSpell",
+    "physicalCrit",
 }
 
 -- Bonuses of one attack kind (ItemEffects), in points of the stat that weighs
@@ -867,6 +868,7 @@ local kindStats = {
     spellCrit = { stat = "crit", spell = true },
     rangedHit = { stat = "hit", ranged = true },
     rangedCrit = { stat = "crit", ranged = true },
+    physicalCrit = { stat = "crit", melee = true, ranged = true },
     meleePower = { stat = "attackPower", melee = true },
     reflected = { stat = "attackPower", tank = true },
     fightMana = { stat = "mana", attacker = true },
