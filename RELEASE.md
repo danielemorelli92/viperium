@@ -55,7 +55,7 @@ Confirm the unlisted workflow below before scheduling multi-client tests through
 
 ## Internal 0.1 review build
 
-Use `bash scripts/check.sh` from the checkout root. Packaging now requires the guild digest: `VIPERIUM_GUILD_HASH=<hash> python3 scripts/package.py --mode debug` (or `--mode production`). For a local build that must never be distributed, `python3 scripts/package.py --mode debug --unconfigured`, then `/vm autorizza <hash>` in game; the digest itself comes from `/vm hash`. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
+Use `bash scripts/check.sh` from the checkout root. Packaging now requires the guild digest: `VIPERIUM_GUILD_HASH=<hash> python3 scripts/package.py --mode debug` (or `--mode production`). For a local build that must never be distributed, `python3 scripts/package.py --mode debug --unconfigured`: it stays closed in the game. The digest itself comes from `/vm hash`. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
 
 ### Draft setup for CurseForge App updates
 

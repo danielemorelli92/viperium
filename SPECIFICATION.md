@@ -78,7 +78,7 @@ Qualunque membro può cercare una ricetta della propria professione anche se non
 
 Calendario proprietario, mensile/agenda settimanale/lista, sincronizzato. Tipi: dungeon, PvP, progressione (quest/leveling/reputazioni), sociale, personalizzato; raid se disponibile; competizione collegata al modulo dedicato. Titolo, descrizione, data/ora e durata, ritrovo, min/max livello facoltativi, cap, quote ruoli, termine iscrizioni, responsabili, ricorrenza (modello semplice, generare singole occorrenze: ogni giorno, settimana, due settimane o mese nello stesso giorno della settimana, fino a 8 occorrenze entro l’orizzonte; modifiche per singola occorrenza, annullamento della singola occorrenza o di questa e delle successive), eventuali modifiche/annullamento. Iscrizioni: confermato, incerto, riserva, non disponibile; lista d'attesa quando pieno, promozione e inviti assistiti. Le quote ruoli sono posti riservati fino alla chiusura iscrizioni: fino ad allora un altro ruolo non può occuparli (il ruolo stesso può usare anche i posti liberi); dopo la chiusura i posti riservati rimasti liberi vanno a chi è in coda, in ordine di iscrizione, mentre i posti già occupati restano. Quota 0 = nessuna riserva; la somma delle quote non supera il cap. L'ordine in coda è l'ora di iscrizione, mantenuta finché si resta iscritti; chi passa da incerto a confermato (o riserva) entra in coda all'ora della conferma. Non confondere iscrizione con partecipazione accertata. Responsabile e moderatori gestiscono composizione. Promemoria 24h/1h/15min solo iscritti, notifiche configurabili, nessuna penalità assenze. Le modifiche avvenute mentre l’iscritto era offline arrivano al rientro come un unico riepilogo.
 
-Armigero può creare dungeon/PvP/progressione/sociale/personalizzato; Cavaliere+ anche raid e competizioni; Novizio solo partecipazione. Capitano+ moderano tutti; Cavaliere/Armigero gestiscono propri eventi. Nessun aggiramento tramite tipo personalizzato. Se contenuto raid non esiste o non è accessibile, nascondere/disabilitare coerentemente; non assumere data di apertura.
+Armigero può creare dungeon/PvP/progressione/sociale/personalizzato; gare e tornei solo Signore e Vicario, perché danno punti e Scaglie (committente, 2026-12-24); Novizio solo partecipazione. Capitano+ moderano gli eventi del calendario; Cavaliere/Armigero gestiscono propri eventi. Nessun aggiramento tramite tipo personalizzato. Se contenuto raid non esiste o non è accessibile, nascondere/disabilitare coerentemente; non assumere data di apertura.
 
 ## S9. Segnali di attività di gilda e assistenza
 
@@ -124,7 +124,7 @@ Notifiche unificate: alte (ordini personali, aggiornamento proprio ordine, scade
 
 Mappatura predefinita dei sei gradi, dal più alto al più basso: Signore, Vicario, Capitano, Cavaliere, Armigero, Novizio. Nomi e rank ID non cablati nelle regole; configurazione verificata dal roster. Nessuna modifica automatica dei gradi nativi.
 
-**Amministratore dell'addon.** Tutti i permessi sono gestiti da un solo amministratore con poteri speciali: il personaggio con il nome esatto definito nella build (oggi Muzio Visconti), risolto nel roster nativo verificato. Nessun alt e nessun grado nativo, nemmeno il capogilda, ne eredita i poteri. Un nuovo amministratore richiede una nuova build. L'amministratore configura mappatura dei gradi e permessi granulari, sia allargandoli sia restringendoli, e decide la versione minima richiesta (S2, RELEASE.md), anche abbassandola. Diagnostica gilda, membri senza addon, versioni altrui e sintesi di debug remote sono riservate a lui. Se l'amministratore non è nel roster nessuno modifica la configurazione e quella in vigore resta valida. Signore e Vicario conservano le capacità di grado della tabella (moderazione, annunci, eventi).
+**Amministratore dell'addon.** Tutti i permessi sono gestiti da un solo amministratore con poteri speciali: il personaggio con il nome esatto definito nella build (oggi Muzio Visconti), risolto nel roster nativo verificato. Nessun alt e nessun grado nativo, nemmeno il capogilda, ne eredita i poteri. Un nuovo amministratore richiede una nuova build. L'amministratore configura mappatura dei gradi e permessi granulari, sia allargandoli sia restringendoli (tranne gare e tornei, che non può aprire sotto il Vicario, nemmeno con una configurazione salvata prima), e decide la versione minima richiesta (S2, RELEASE.md), anche abbassandola. Diagnostica gilda, membri senza addon, versioni altrui e sintesi di debug remote sono riservate a lui. Se l'amministratore non è nel roster nessuno modifica la configurazione e quella in vigore resta valida. Signore e Vicario conservano le capacità di grado della tabella (moderazione, annunci, eventi).
 
 | Azione | Signore | Vicario | Capitano | Cavaliere | Armigero | Novizio |
 |---|---|---|---|---|---|---|
@@ -132,9 +132,9 @@ Mappatura predefinita dei sei gradi, dal più alto al più basso: Signore, Vicar
 | Annunci essenziali | sì | sì | sì | no | no | no |
 | Membri senza addon, diagnostica gilda, versioni altrui | solo amministratore | | | | | |
 | Creare eventi ordinari | sì | sì | sì | sì | sì | no |
-| Creare competizioni/raid (se disponibili) | sì | sì | sì | sì | no | no |
+| Creare e gestire gare e tornei, registrare, correggere o eliminare risultati (anche l'amministratore può gestirli) | sì | sì | no | no | no | no |
 | Gestire propri eventi | sì | sì | sì | sì | sì | no |
-| Moderare eventi/competizioni/annunci pubblici e richieste pubbliche | sì | sì | sì | no | no | no |
+| Moderare eventi del calendario, annunci pubblici e richieste pubbliche | sì | sì | sì | no | no | no |
 | Configurare permessi, impostazioni gilda e versione minima | solo amministratore | | | | | |
 | Configurare valori punti (post 1.0) | solo amministratore | | | | | |
 

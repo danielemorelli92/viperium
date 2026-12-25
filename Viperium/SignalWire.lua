@@ -93,7 +93,7 @@ function Codec.unpack(body, at)
         closed = flags:sub(1, 1) == "1",
         xp = flags:sub(2, 2) == "1",
         loot = flags:sub(3) == "1",
-        activityName = Framing.unescape(fields[17]),
+        activityName = Framing.clean(Framing.unescape(fields[17])),
         quests = {},
         questNames = {},
     }
@@ -110,7 +110,7 @@ function Codec.unpack(body, at)
         end
     end
     for index = 18, #fields do
-        local name = Framing.unescape(fields[index])
+        local name = Framing.clean(Framing.unescape(fields[index]))
         if not name then
             return
         end

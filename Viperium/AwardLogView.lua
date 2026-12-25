@@ -16,11 +16,11 @@ local MAX_PEOPLE, MAX_MOVES, DETAIL_LINES = 18, 14, 60
 local COLUMN = 74
 
 local function signed(value)
-    return (value < 0 and "−" or "+") .. Look.amount(math.abs(value))
+    return (value < 0 and "-" or "+") .. Look.amount(math.abs(value))
 end
 
 local function balance(value)
-    return (value < 0 and "−" or "") .. Look.amount(math.abs(value))
+    return (value < 0 and "-" or "") .. Look.amount(math.abs(value))
 end
 
 -- Page controls in the lower right corner of a panel, for `view[field]`.

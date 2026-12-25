@@ -1400,10 +1400,8 @@ local basePopulate = Fixtures.populate
 function Fixtures.populate(context, core, tick)
     basePopulate(context, core, tick)
     local statuses = context.statuses or {}
-    local organizer = context.world:connect(context.world.players[6])
-    Fixtures.items(organizer.platform.api, context.addon)
-    Fixtures.worldApi(organizer.platform.api, context.world.players[6].level)
-    tick(4)
+    -- Aurelia, a Vicario: only the first two ranks organize races.
+    local organizer = context.world.players[2].core
     local at = core.platform:serverTime()
     local ok, status = pcall(function()
         return organizer.competitions:create({
@@ -2571,7 +2569,7 @@ function Fixtures.views(ui, client)
                 for guid in pairs(core.roster.members) do
                     roll[#roll + 1] = guid
                 end
-                table.sort(members)
+                table.sort(roll)
                 guild.awardLog = nil
                 guild.competitionResults, guild.pointLedger, guild.competitions = {}, {}, {}
                 guild.removals, guild.tournaments = {}, {}

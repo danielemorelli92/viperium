@@ -1735,14 +1735,14 @@ function View:member(guid)
     return Widget.display(member and member.target or L.none)
 end
 
--- The organizer seals after the end; who manages the events of the guild may
+-- The organizer seals after the end; who manages the races of the guild may
 -- seal a public competition left unsealed (owner, 2026-12-24). Only
 -- the organizer holds a hidden ledger before the seal.
 function View:sealable(record, at)
     local me, event = self.core.character, record.event
     return event.owner == me
         or (
-            self.core.policy:displayModerates()
+            self.core.policy:displayManagesRaces()
             and not event.hidden
             and at >= Model.finish(event) + Model.reconciliation
         )

@@ -28,13 +28,13 @@ local function inject(core, frames, sender, channel)
     end
 end
 
--- An organizer able to create (Cavaliere), an officer (Capitano), a member
+-- An organizer and an officer (both Vicario, who organize races), a member
 -- and the guild master.
 local function setup()
     local world = World.new()
     local p = {
-        owner = world:player("Organizer", 4),
-        officer = world:player("Officer", 3),
+        owner = world:player("Organizer", 2),
+        officer = world:player("Officer", 2),
         member = world:player("Member", 6),
         leader = world:player("Leader", 1),
     }
@@ -167,9 +167,6 @@ test("deleting a finished race withdraws its points and Scaglie and tells the wi
     finish(world, c.owner, key)
     equal(addon.Scaglie.balance(c.member, p.member.guid), 30)
     equal(c.member.competitions:pointTotal(p.member.guid), 30)
-    -- A final result is no longer its organizer's own.
-    equal(c.owner.competitions.removals:canRemove("C", key), false)
-    equal(c.owner.competitions:remove(key), "competitionDenied")
     equal(c.leader.competitions:remove(key), "competitionRemoved")
     world:step(12)
     for _, core in pairs(c) do
@@ -349,8 +346,7 @@ test("an officer edits and closes a tournament early while its organizer is offl
         equal(#stages, 1)
         equal(addon.Scaglie.balance(core, p.member.guid), 80)
     end
-    -- Deleting it takes the Scaglie back; only a high rank still may.
-    equal(c.owner.competitions.tournaments:remove(key), "competitionDenied")
+    -- Deleting it takes the Scaglie back.
     equal(service:remove(key), "tournamentRemoved")
     world:step(12)
     equal(addon.Scaglie.balance(c.member, p.member.guid), 0)
@@ -529,7 +525,7 @@ test("deletion records are bounded, survive the wire and malformed ones are refu
     end
     local removals = c.owner.competitions.removals
     for index = 1, Removals.limit + 5 do
-        removals:store("C", ("%s:%016x"):format(p.owner.guid, index), p.owner.guid, index)
+        removals:store("C", ("%s:%016x"):format(p.owner.guid, index), p.officer.guid, index)
     end
     local total = 0
     for _ in pairs(removals:data()) do

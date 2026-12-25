@@ -1356,7 +1356,7 @@ test("only the administrator configures permissions and may widen or narrow them
     world:step(6)
     for _, core in ipairs({ admin, leader, member, alt }) do
         equal(core.policy.record.revision, 3)
-        equal(core.policy.record.caps, "036451")
+        equal(core.policy.record.caps, "036251")
         equal(core.policy:source(), "administrator")
     end
     assert(member.policy:can("createEvent"))
@@ -1471,7 +1471,7 @@ test("stored native leader records are discarded and only administrator records 
     local admin = world:connect(adminPlayer, nil)
     world:step(2)
     equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
-    equal(admin.policy.record.caps, "036453")
+    equal(admin.policy.record.caps, "036253")
     world:step(6)
     equal(observer.policy:source(), "administrator")
     assert(observer.policy:can("createEvent"))
@@ -1840,6 +1840,8 @@ assert(loadfile("tests/tournament_placement.lua"))(addon, World, equal, test)
 assert(loadfile("tests/scaglie.lua"))(addon, World, equal, test)
 assert(loadfile("tests/award_log.lua"))(addon, World, equal, test)
 assert(loadfile("tests/event_management.lua"))(addon, World, equal, test)
+assert(loadfile("tests/security.lua"))(addon, World, equal, test)
+assert(loadfile("tests/race_permissions.lua"))(addon, World, equal, test)
 assert(loadfile("tests/race_hud.lua"))(addon, World, equal, test)
 -- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
 local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)

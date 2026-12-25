@@ -433,11 +433,12 @@ function Calendar:defer(key, lead, payload, sender, at)
         return
     end
     self:prune(at)
-    local count = 0
-    for _ in pairs(self.pending) do
+    local count, own = 0, 0
+    for _, row in pairs(self.pending) do
         count = count + 1
+        own = own + (row.sender == sender and 1 or 0)
     end
-    if previous or count < 64 then
+    if previous or (count < 64 and own < 40) then
         self.pending[slot] =
             { key = key, lead = lead, payload = payload, sender = sender, expires = at + 120 }
     end
