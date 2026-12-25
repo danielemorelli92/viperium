@@ -1903,6 +1903,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.9.0",
+            lines = {
+                "Nuova finestra Dove farmare: le zone migliori per erbe, minerali, pelli e pesca, con la mappa delle aree più ricche.",
+                "“Vai all’area” mette il segnalino sulla mappa e lo sposta quando passi alla successiva.",
+                "Si apre da Progressione › Professioni e da Guidami. I posti nuovi che trovi si aggiungono per tutta la gilda.",
+            },
+        },
+        {
             version = "3.8.0",
             lines = {
                 "L’addon corregge da solo prezzi, pesca e materiali con quello che la gilda vede giocando.",
