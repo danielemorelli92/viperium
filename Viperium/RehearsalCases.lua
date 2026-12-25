@@ -515,6 +515,65 @@ add("scenes", "lateRace", function(stage)
     stage:openPage("competitions", key)
 end)
 
+-- A closed race with one result read by the game and one written by hand for
+-- each of the first guests.
+local function closedRace(stage, index, title, days, source)
+    local core, at = stage.core, clock(stage) - days * 86400
+    local record, key = race(stage, index, { title = title, start = at - 3600, duration = 50 })
+    for place = 1, 4 do
+        local guid = stage.guests[place + 1]
+        enrol(record, guid)
+        points(stage, record, guid, 500 - place * 90)
+        points(stage, record, guid, place == 2 and source == "C" and -40 or 25)
+        local entry = record.ledger[record.head]
+        entry.actor, entry.source, entry.reason = record.event.owner, source, texts.handResult
+    end
+    for sequence, entry in pairs(record.ledger) do
+        entry.sequence, entry.at = sequence, at - 1200
+    end
+    record.seal = { actor = stage.guests[6], at = at, reason = "" }
+    local guild = core.guild
+    guild.competitionResults = guild.competitionResults or {}
+    guild.competitionResults[key] = {
+        id = key,
+        kind = "competition",
+        owner = record.event.owner,
+        title = title,
+        at = at,
+        hidden = false,
+        participants = {},
+        prizes = record.event.prizes,
+        standings = addon.Scaglie.competitionStandings(record),
+        tournamentScores = addon.TournamentModel.scoreTotals(record),
+    }
+    return key
+end
+
+add("scenes", "awardLog", function(stage)
+    local core = stage.core
+    core.guild.pointLedger, core.guild.tournaments = {}, {}
+    for index = 1, 9 do
+        closedRace(stage, index, texts.raceNumber:format(index), 12 - index, index % 3 == 0 and "C" or "M")
+    end
+    local gone = closedRace(stage, 10, texts.removedRace, 1, "M")
+    core.awardLog:sync()
+    core.awardLog:keep("C", gone, stage.guests[1], clock(stage) - 300)
+    core.guild.competitionResults[gone], core.guild.competitions[gone] = nil, nil
+    -- An old race of which only the podium arrived.
+    core.guild.competitionResults[stage.guests[1] .. ":" .. identifier(11)] = {
+        id = stage.guests[1] .. ":" .. identifier(11),
+        kind = "competition",
+        owner = stage.guests[1],
+        title = texts.raceNumber:format(11),
+        at = clock(stage) - 20 * 86400,
+        hidden = false,
+        participants = {},
+        prizes = { 60, 0, 0 },
+        standings = { { rank = 1, members = { stage.guests[2] } } },
+    }
+    stage:openPage("awardLog")
+end)
+
 add("scenes", "missingData", function(stage)
     local members = stage.core.roster.members
     local record, key = race(stage, 1, {
