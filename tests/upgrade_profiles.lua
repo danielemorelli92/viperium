@@ -3,7 +3,7 @@
 -- (armor, rings, trinkets and a weapon of a kind the class trains), from a
 -- journal quest reward, an artisan offer and a guild listing when better
 -- items exist for that role. PROFILE_REPORT=1 prints the count per source.
-local addon, World, _, test = ...
+local addon, World, equal, test = ...
 do
     local Suggestions, View = addon.UpgradeSuggestions, addon.UpgradeView
     local reader = addon.RewardEquipmentReader
@@ -134,7 +134,8 @@ do
     }
     -- `options` (rating fixtures): `stats` replaces the catalogue candidates'
     -- stats, `keys` limits the profiles compared, `conversions` makes the
-    -- client answer rating conversions and the current hit and expertise.
+    -- client answer rating conversions and the current hit and expertise,
+    -- `played` wears enchanted gear, as a character that has been played.
     local function run(classID, options)
         local world = World.new()
         local player = world:player("Profiles" .. classID, 1)
@@ -153,6 +154,7 @@ do
         player.talentConfigs = { { nodeIDs = nodeIDs, nodes = nodes } }
         local core = world:connect(player)
         world:step(4)
+        local played = options and options.played
         local items, worn, candidates = {}, {}, {}
         local id = 7000
         for slot, invType in pairs(slots) do
@@ -207,6 +209,12 @@ do
             id = id + 1
             items[id] = item(id, invType, armor[classID], better, kind)
             extra[kind] = id
+        end
+        if played then
+            for _, wornID in pairs(worn) do
+                local link = items[wornID].link
+                items[wornID].link = link:gsub("(|Hitem:%d+):0:", "%1:1891:")
+            end
         end
         itemAPI(core, items)
         local api = core.platform.api
@@ -333,10 +341,13 @@ do
         local ok, err = pcall(function()
             local member = core.roster.members[core.character]
             local offered = { { key = "auto" } }
-            for _, row in ipairs(View.buildProfiles(member)) do
+            -- `played` covers every entry of the menu, not one per role.
+            for _, row in
+                ipairs(played and addon.Upgrade.manualProfiles(member) or View.buildProfiles(member))
+            do
                 offered[#offered + 1] = row
             end
-            if options then
+            if options and options.keys then
                 offered = { { key = "auto" } }
                 for _, key in ipairs(options.keys) do
                     offered[#offered + 1] = { key = key }
@@ -355,11 +366,17 @@ do
                     end
                 end
                 assert(not scan.worker and scan.rows, "scan did not finish")
-                local found, count, sources =
-                    {}, 0, { catalogue = 0, weapon = 0, quest = 0, artisan = 0, guild = 0 }
+                local found, estimates, count, sources =
+                    {}, {}, 0, { catalogue = 0, weapon = 0, quest = 0, artisan = 0, guild = 0 }
                 for slot, group in pairs(scan.rows.pilot or {}) do
+                    for _, option in ipairs(group.verificationOptions or {}) do
+                        estimates[slot] = option.comparison
+                    end
                     for _, variant in ipairs(group.cache) do
                         local result = variant.comparison
+                        if result and result.deltaPartial then
+                            estimates[slot] = result
+                        end
                         if
                             result
                             and service:currentPersonalResult(result, selection)
@@ -402,6 +419,7 @@ do
                     end
                 end
                 local entry = { key = row.key, count = count, found = found, sources = sources }
+                entry.estimates, entry.pilot = estimates, scan.rows.pilot
                 if options then
                     -- The neck candidate measured directly, listed or not.
                     local loadout = service:loadout(member, nil, nil, nil, selection)
@@ -480,6 +498,23 @@ do
                 end
             end
         )
+    end
+    -- An enchant on the worn item leaves its comparison incomplete. The
+    -- automatic build lists the gain as "stima parziale"; every profile
+    -- chosen by hand, the one of the active build included, must too.
+    for _, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+        test(names[classID] .. ": every profile chosen by hand lists gains over enchanted gear", function()
+            for _, result in ipairs(run(classID, { played = true })) do
+                local label = names[classID] .. " " .. result.key
+                for _, slot in ipairs({ "NeckSlot", "BackSlot", "ChestSlot", "MainHandSlot" }) do
+                    local estimate = assert(result.estimates[slot], label .. ": nothing listed in " .. slot)
+                    assert(estimate.deltaPartial and estimate.delta > 0, label .. ": " .. slot)
+                    equal(estimate.manualSelection, result.selection)
+                end
+                assert(result.estimates.Finger0Slot or result.estimates.Finger1Slot, label .. ": ring")
+                assert(result.estimates.Trinket0Slot or result.estimates.Trinket1Slot, label .. ": trinket")
+            end
+        end)
     end
     -- Rating conversions for hand-picked builds (3.1.0): at level 50 the
     -- client's conversion values a rating change for a build chosen by hand

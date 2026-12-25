@@ -7,6 +7,8 @@
 - Tesoro › Registro lists each of these decisions with who, when, how much and why.
 - The deputy no longer has "Correggi punteggio": they go on recording the results that the rules of the race foresee.
 - Members on an earlier version see the old numbers until they update.
+- Equipaggiamento › Per me with a build chosen by hand lists the gains the automatic build lists. An enchanted worn item, or an item with a Use or Equip effect the score leaves out, made every comparison of its slot disappear, so a played character could see an empty list even when choosing its own active build. They are now listed as "stima parziale", for every build of every class, and in the loot of the expeditions too.
+- Per slot: the notice of an empty list no longer covers the slots, all slot names start at the same edge and a long line ends inside the table. A slot says "Dati incompleti" only when item data is really missing.
 - Discord and Telegram: two buttons at the bottom of the menu, on every page. A click shows the invite already selected; Ctrl+C copies it and the window closes. The game does not let an addon open a site.
 - The guild's invites are already in the addon. The administrator can replace or remove one in the same window; the change reaches the members who are online together. Only Discord and Telegram invites are accepted, and only from the administrator.
 

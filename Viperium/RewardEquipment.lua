@@ -42,7 +42,8 @@ local function better(a, b)
 end
 
 -- Measure each resolved variant once for the current profile. A profile
--- chosen by hand passes accept: its estimates are never observed.
+-- chosen by hand passes accept: its estimates are never observed, and accept
+-- alone says which are listed, partial ones included.
 function Rewards.buildCache(rows, measure, current, accept)
     local cache = {}
     local variants, keys = {}, {}
@@ -101,7 +102,7 @@ function Rewards.buildCache(rows, measure, current, accept)
         elseif
             comparison.slot
             and comparison.comparisonMetric == "score"
-            and addon.Upgrade.isRecommendation(comparison)
+            and (accept or addon.Upgrade.isRecommendation(comparison))
         then
             variant.comparison = comparison
         end
