@@ -1,10 +1,13 @@
 # Changelog
 
-## 3.14.0
+## Unreleased
 
 - Avventure › Guida: the raids (Onyxia's Lair, Barrow Deeps, Hyjal Summit) and the long dungeons (Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme, Maraudon) have a complete guide. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, for the hardest bosses a drawing of each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
 - The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
 - The drawings of every guide have new grounds and clearer symbols.
+
+## 3.14.0
+
 - Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.
 - The value of each attribute now follows the WoW Forever simulations of each build. Agility is worth more for the Cat, and Mage, Warlock, Paladin and healers have values of their own.
 - The estimate of an effect keeps in proportion to the level of the item. A summoned creature of low level is worth little: the Dog Whistle no longer beats a level 48 trinket.
