@@ -1220,3 +1220,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Percentage**: it stays a share of the whole gear, which makes the slots comparable. The detail says so and adds the same gain as an amount of the build's main attribute.
 - Weapon procs in Cat and Bear Form keep counting: they work on Forever.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Automatic build and armor kinds (owner report, 2026-12-25)
+
+- A tester's Paladin was shown as "Magico" and was advised cloth. The addon took the caster table whenever the client named Intellect as the primary stat and no build was recognized. The client's stat no longer overrides what the class can play: Warrior, Paladin, Hunter and Rogue are physical, Priest, Mage and Warlock are casters.
+- Shaman and Druid play both. The tree with most points decides from the first point; only without talents, or on a tie, the client's primary stat does. A build still needs three points to be named.
+- All Retribution talents count to recognize Castigo, not only those that change a weight.
+- **Armor**: a suggestion is the preferred kind or one kind lighter. This narrows the earlier rule, which let any lighter piece through on its score. Cloth stays possible for Druid and Shaman (below 40) casters and healers, whose leather is scarce; not for a healing Paladin. A comparison opened by hand still answers, with the note on the armor kind.
+- Engine version 16, so saved estimates are made again.
+- The tester's level, talents and version are unknown: the cause is deduced from the code. Simulated tests only: **NOT RUN** on Forever.

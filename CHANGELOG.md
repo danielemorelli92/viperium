@@ -5,6 +5,8 @@
 - Avventure › Guida: the raids (Onyxia's Lair, Barrow Deeps, Hyjal Summit) and the long dungeons (Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme, Maraudon) have a complete guide. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, for the hardest bosses a drawing of each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
 - The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
 - The drawings of every guide have new grounds and clearer symbols.
+- A Paladin who deals damage is no longer scored as "Magico", whatever attribute the game names for them: with few or no talents the build is physical, with the Retribution tree it is Castigo. The same for every class that plays only one kind of damage; for Shaman and Druid the first talent point decides.
+- Equipaggiamento no longer suggests cloth to those who wear heavier armor. It suggests the armor of the class or one kind lighter when it is worth more; cloth, outside the cloth classes, only to Druid and low-level Shaman casters and healers. Comparing any item by hand still works.
 
 ## 3.14.0
 
