@@ -108,8 +108,7 @@ function View:activeBuildName()
 end
 
 -- The damage kind of the classes with one.
-local damageKinds =
-    { [1] = "physical", [3] = "physical", [4] = "physical", [5] = "caster", [8] = "caster", [9] = "caster" }
+local damageKinds = addon.Upgrade.damageKinds
 local roleOrder = { TANK = 1, physical = 2, caster = 3, HEALER = 4 }
 
 -- A role as the item detail names it (Druid: Orso, Gatto, Equilibrio, Cura).

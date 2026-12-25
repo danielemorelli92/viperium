@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A Paladin who deals damage is no longer scored as "Magico", whatever attribute the game names for them: with few or no talents the build is physical, with the Retribution tree it is Castigo. The same for every class that plays only one kind of damage; for Shaman and Druid the first talent point decides.
+- Equipaggiamento no longer suggests cloth to those who wear heavier armor. It suggests the armor of the class or one kind lighter when it is worth more; cloth, outside the cloth classes, only to Druid and low-level Shaman casters and healers. Comparing any item by hand still works.
+
 ## 3.14.0
 
 - Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.

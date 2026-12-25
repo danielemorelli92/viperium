@@ -343,8 +343,8 @@ end
 local minimumRanks = 3
 
 --- The tree holding most of the committed ranks, 1 to 3. Nil with fewer than
---- three ranks in it or when two trees hold as many.
-function Specs.tree(classID, talents)
+--- three ranks in it (or `minimum`) or when two trees hold as many.
+function Specs.tree(classID, talents, minimum)
     local known, ranks = treeOf[classID], { 0, 0, 0 }
     for _, talent in ipairs(known and talents or {}) do
         local tree = known[talent.spellID]
@@ -363,7 +363,21 @@ function Specs.tree(classID, talents)
             return nil
         end
     end
-    return ranks[best] >= minimumRanks and best or nil
+    return ranks[best] >= (minimum or minimumRanks) and best or nil
+end
+
+--- The damage the talents lean to, "physical" or "caster", from the first
+--- rank on. Nil without talents, on a tie and for a healing or tank tree.
+function Specs.damageKind(classID, talents)
+    local tree = Specs.tree(classID, talents, 1)
+    if classID == 11 and tree == 2 then
+        return "physical"
+    end
+    for _, spec in ipairs(tree and list[classID] or {}) do
+        if spec.tree == tree and (spec.mode == "physical" or spec.mode == "caster") then
+            return spec.mode
+        end
+    end
 end
 
 local function plays(spec, role)

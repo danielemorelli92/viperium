@@ -216,7 +216,13 @@ function Loot.useful(items, service, builds, measure, step)
             if builds.second and not capacity and problem ~= "upgradeLoading" then
                 local paired = compare(builds.second.loadout)
                 add(builds.second.label, gainKind(paired), paired)
-            elseif #gains == 0 and result and result.item and builds.other then
+            elseif
+                #gains == 0
+                and result
+                and result.item
+                and builds.other
+                and addon.Upgrade.recommendsArmor(result.item, builds.other.loadout.context)
+            then
                 local loadout = builds.other.loadout
                 local other = addon.Upgrade.compare(
                     result.item,
