@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- App for PC 0.2.9: "Aggiorna l'app da sola", off at the start, installs a new version of the app without a click while its window is closed. The copy from the Microsoft Store does not need it.
+
 ## 3.11.0
 
 - Guidami no longer stands still on "Controlla … in …" when the recipe asks for a material without a documented source, such as Turtle Scale: it says where to gather it, from which merchant or that it is to be looked for at the auction house.

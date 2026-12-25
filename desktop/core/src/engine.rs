@@ -73,6 +73,8 @@ pub struct Settings {
     /// Whether the app starts with the PC. Kept here too because installing the
     /// app again removes what Windows knows of it.
     pub autostart: bool,
+    /// Whether a new version of the app installs itself, without a click.
+    pub app_updates: bool,
 }
 
 impl Default for Settings {
@@ -86,6 +88,7 @@ impl Default for Settings {
             lead: 30,
             only_mine: true,
             autostart: true,
+            app_updates: false,
         }
     }
 }
@@ -181,7 +184,7 @@ pub enum Command {
     Install,
     Uninstall { data: bool },
     Toggle { feature: String, on: bool },
-    Options { server: String, lead: u64, only_mine: bool, trials: bool },
+    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
     SetSecret { name: Secret, value: String },
     Autostart(bool),
     /// Goes on with the settings that another copy of the app left in a folder.
@@ -470,7 +473,7 @@ impl Engine {
                 }
                 Ok(())
             }
-            Command::Options { server, lead, only_mine, trials } => {
+            Command::Options { server, lead, only_mine, trials, app_updates } => {
                 let server = server.trim().to_string();
                 if !server.is_empty() && !valid_id(&server) {
                     return Err("L'ID del server Discord è un numero di 17-20 cifre".into());
@@ -479,6 +482,7 @@ impl Engine {
                 self.settings.lead = lead.clamp(5, 24 * 60);
                 self.settings.only_mine = only_mine;
                 self.settings.trials = trials;
+                self.settings.app_updates = app_updates;
                 self.wake();
                 self.save_settings()
             }

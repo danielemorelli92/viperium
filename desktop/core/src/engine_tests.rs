@@ -228,9 +228,9 @@ fn discord_starts_off_and_leaves_nothing_behind() {
     bench.toggle("discord", true);
     bench.later(1);
     assert!(bench.engine.view().features["discord"].failed);
-    assert!(bench.engine.command(Command::Options { server: "abc".into(), lead: 30, only_mine: true, trials: false }).is_err());
+    assert!(bench.engine.command(Command::Options { server: "abc".into(), lead: 30, only_mine: true, trials: false, app_updates: false }).is_err());
     let server = "123456789012345678".to_string();
-    bench.engine.command(Command::Options { server, lead: 30, only_mine: true, trials: false }).unwrap();
+    bench.engine.command(Command::Options { server, lead: 30, only_mine: true, trials: false, app_updates: false }).unwrap();
     bench.later(1);
     assert!(bench.data().contains("Alba"));
     bench.toggle("discord", false);
@@ -296,7 +296,7 @@ fn a_file_that_cannot_be_written_is_told_and_written_later() {
     let mut bench = started();
     bench.reply("widget.json", 200, r#"{"id":"1","name":"Gilda","members":[]}"#);
     let (server, lead) = ("123456789012345678".into(), 30);
-    bench.engine.command(Command::Options { server, lead, only_mine: true, trials: false }).unwrap();
+    bench.engine.command(Command::Options { server, lead, only_mine: true, trials: false, app_updates: false }).unwrap();
     // A folder in the place of the file: every write fails.
     let blocked = bench.file("Interface/AddOns/Viperium_Dati/Dati.lua");
     fs::create_dir_all(&blocked).unwrap();
@@ -377,7 +377,7 @@ fn starting_with_the_pc_is_on_until_the_user_turns_it_off() {
 fn goes_on_with_the_settings_of_another_copy() {
     let mut old = started();
     old.toggle("reminders", true);
-    old.engine.command(Command::Options { server: String::new(), lead: 60, only_mine: false, trials: true }).unwrap();
+    old.engine.command(Command::Options { server: String::new(), lead: 60, only_mine: false, trials: true, app_updates: true }).unwrap();
     old.engine.command(Command::Autostart(false)).unwrap();
 
     let place = tempfile::tempdir().unwrap();
@@ -395,6 +395,7 @@ fn goes_on_with_the_settings_of_another_copy() {
     let view = engine.view();
     let known = old.engine.view().settings;
     assert_eq!((&view.settings.folder, view.settings.lead, view.settings.trials), (&known.folder, 60, true));
+    assert!(view.settings.app_updates);
     assert!(view.features["discord"].on, "it ran in the other copy");
     assert!(view.settings.started && !view.settings.autostart && view.features["reminders"].on);
     // Kept for the next start too.

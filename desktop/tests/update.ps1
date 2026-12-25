@@ -1,6 +1,8 @@
 # Installs a published release of the app and waits for it to move to a newer
-# one, as on a member's PC. Only for a throwaway Windows machine.
-param([Parameter(Mandatory)][string]$Release, [ValidateSet('silent', 'button')][string]$Mode)
+# one, as on a member's PC. `silent` turns on the option that needs no click and
+# closes the window. `Setup` starts from another installer instead of the
+# published one. Only for a throwaway Windows machine.
+param([Parameter(Mandatory)][string]$Release, [ValidateSet('silent', 'button')][string]$Mode, [string]$Setup)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
@@ -22,12 +24,13 @@ function Find-Control([string]$Text) {
     $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like "*$Text*" }
 }
 
-Invoke-WebRequest "$base/Viperium-Installer.exe" -OutFile "$work\setup.exe"
+if ($Setup) { Copy-Item $Setup "$work\setup.exe" }
+else { Invoke-WebRequest "$base/Viperium-Installer.exe" -OutFile "$work\setup.exe" }
 Invoke-WebRequest "$base/Viperium-$Release.zip" -OutFile "$work\addon.zip"
 Start-Process "$work\setup.exe" '/S' -Wait
 New-Item -ItemType Directory -Force "$game\Interface\AddOns", $store | Out-Null
 Expand-Archive "$work\addon.zip" "$game\Interface\AddOns"
-@{ folder = $game; started = $true } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
+@{ folder = $game; started = $true; app_updates = $Mode -eq 'silent' } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
 $before = Get-AppVersion
 Write-Output "installed $before"
 
@@ -47,6 +50,7 @@ foreach ($turn in 1..30) {
         }
     }
     $now = Get-AppVersion
+    if ($Mode -eq 'silent' -and $turn -lt 5 -and $now -ne $before) { throw 'The app updated while its window was open' }
     Write-Output "$($turn * 5) s: version $now, processes $(@(Get-App).Count)"
     if ($now -ne $before -and (Get-App)) {
         Start-Sleep 8

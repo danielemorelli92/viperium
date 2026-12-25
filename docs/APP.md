@@ -17,6 +17,7 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 | Funzione | All'inizio | Note |
 |---|---|---|
 | Aggiornamenti automatici | attiva | Meglio lasciarla attiva. Quando esce una nuova versione dell'app, te la propone alla prossima apertura. |
+| Aggiorna l'app da sola | spenta | Installa anche le nuove versioni dell'app senza chiederti nulla, quando la finestra è chiusa. Se hai l'app del Microsoft Store non c'è: ci pensa lo Store. |
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 

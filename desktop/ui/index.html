@@ -127,6 +127,10 @@
   <h2>App</h2>
   <section>
     <label class="switch"><span>Avvia con il PC, in background</span><input type="checkbox" role="switch" id="autostart"></label>
+    <div id="app-updates">
+      <label class="switch"><span>Aggiorna l'app da sola</span><input type="checkbox" role="switch" data-option="app_updates"></label>
+      <p class="about">Installa le nuove versioni dell'app senza chiederti nulla, quando questa finestra è chiusa.</p>
+    </div>
     <p class="path" data-text="folder"></p>
     <button data-do="choose_folder">Cambia cartella</button>
     <button class="danger" id="uninstall">Disinstalla…</button>

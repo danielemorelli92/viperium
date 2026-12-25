@@ -28,6 +28,8 @@ const SERVER: Option<&str> = option_env!("VIPERIUM_DISCORD_SERVER");
 const HIDDEN: &str = "--background";
 /// Left before an update accepted in the window.
 const RENEWED: &str = "app-aggiornata";
+/// Left before an update without a click: the new version opens no window.
+const QUIET: &str = "riavvio-nascosto";
 /// Added to the identifier of the app from the Store, so that it can open beside
 /// the one downloaded from GitHub and offer to replace it.
 const APART: &str = ".store";
@@ -96,7 +98,7 @@ enum Action {
     Install { autostart: Option<bool> },
     Uninstall { data: bool, app: bool },
     Toggle { feature: String, on: bool },
-    Options { server: String, lead: u64, only_mine: bool, trials: bool },
+    Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
     Webhook { value: String },
     Bot { value: String },
     Autostart { on: bool },
@@ -180,8 +182,8 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
             }
         }
         Action::Toggle { feature, on } => ask(&shared, Command::Toggle { feature, on })?,
-        Action::Options { server, lead, only_mine, trials } => {
-            ask(&shared, Command::Options { server, lead, only_mine, trials })?;
+        Action::Options { server, lead, only_mine, trials, app_updates } => {
+            ask(&shared, Command::Options { server, lead, only_mine, trials, app_updates })?;
         }
         Action::Webhook { value } => ask(&shared, Command::SetSecret { name: Secret::Webhook, value })?,
         Action::Bot { value } => ask(&shared, Command::SetSecret { name: Secret::Bot, value })?,
@@ -189,7 +191,7 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
             autostart(&app, on)?;
             ask(&shared, Command::Autostart(on))?;
         }
-        Action::UpdateApp => renew(&app, &shared)?,
+        Action::UpdateApp => renew(&app, &shared, RENEWED)?,
         Action::Replace => replace(&app, &shared)?,
         Action::OpenStore => store::open("ms-windows-store://downloadsandupdates")?,
         // The window names the channel only: the address comes from the engine.
@@ -283,7 +285,8 @@ fn closed(app: &AppHandle) {
 }
 
 /// Runs the features and the requests of the window, one at a time.
-fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<()> {
+/// `failed` is a version of the app that did not install at the last start.
+fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>, failed: Option<String>) -> Result<()> {
     let shared = app.state::<Shared>();
     let computer = Box::new(system::Computer::new(app.clone()));
     let key = KEY.unwrap_or_default();
@@ -311,6 +314,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
     }
     engine.locate();
     publish(&engine);
+    let mut try_app = false;
     loop {
         match requests.recv_timeout(TICK) {
             Ok(Request { command, answer }) => {
@@ -324,7 +328,17 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
                 if let Some(manifest) = engine.take_app_manifest().filter(|_| !store::packaged()) {
                     let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
                     *shared.check.lock().unwrap() = Some(Check { at: now(), error });
+                    try_app = true;
                     let _ = app.emit("page", page(&app));
+                }
+                // Once for each check, and never under the eyes of who is using the window.
+                if try_app && updates_itself(&shared) && app.get_webview_window("main").is_none() {
+                    try_app = false;
+                    let found = shared.update.lock().unwrap().as_ref().map(|update| update.version.clone());
+                    // One that failed waits for a click, or it would start again forever.
+                    if found.is_some() && found != failed {
+                        let _ = renew(&app, &shared, QUIET);
+                    }
                 }
             }
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
@@ -332,7 +346,13 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
     }
 }
 
-/// Finds a newer version of the app. The user installs it from the window.
+/// Whether the user lets the app install its new versions without a click.
+fn updates_itself(shared: &Shared) -> bool {
+    !store::packaged() && shared.view.lock().unwrap().as_ref().is_some_and(|view| view.settings.app_updates)
+}
+
+/// Finds a newer version of the app. The user installs it from the window,
+/// unless the app may do it alone.
 fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let updater = app.updater_builder().pubkey(KEY.unwrap_or_default()).endpoints(vec![manifest.parse()?])?.build()?;
     let found = tauri::async_runtime::block_on(updater.check())?;
@@ -342,7 +362,7 @@ fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), B
     let mark = shared.folder.join("app-annunciata");
     if let Some(version) = version.filter(|version| fs::read_to_string(&mark).ok().as_ref() != Some(version)) {
         // Who never opens the window hears of it once for each version.
-        if app.get_webview_window("main").is_none() {
+        if app.get_webview_window("main").is_none() && !updates_itself(&shared) {
             let title = format!("App Viperium {version} disponibile");
             system::notify(app, &title, "Apri Viperium dall'icona vicino all'orologio per installarla.");
         }
@@ -359,13 +379,14 @@ where
     std::thread::scope(|scope| scope.spawn(|| tauri::async_runtime::block_on(work)).join().expect("the wait never panics"))
 }
 
-/// Installs the version that the user accepted, then opens the window again.
-fn renew(app: &AppHandle, shared: &Shared) -> Result<()> {
+/// Installs the version found. `mark` tells the next start whether to open the
+/// window again.
+fn renew(app: &AppHandle, shared: &Shared, mark: &str) -> Result<()> {
     let update = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
     let package = wait(update.download(|_, _| {}, || {}))
         .map_err(|_| "L'aggiornamento non si scarica: riprova tra qualche minuto")?;
     // On Windows the installer closes the app and opens it again.
-    let mark = shared.folder.join(RENEWED);
+    let mark = shared.folder.join(mark);
     fs::write(&mark, &update.version).map_err(|e| e.to_string())?;
     if update.install(package).is_err() {
         let _ = fs::remove_file(&mark);
@@ -391,12 +412,20 @@ fn main() {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
             let (sender, requests) = channel();
-            let wanted = fs::read_to_string(folder.join(RENEWED)).ok();
-            let _ = fs::remove_file(folder.join(RENEWED));
-            // Version 0.2 left the file empty.
-            let missed = wanted
-                .as_deref()
-                .filter(|version| !version.is_empty() && *version != env!("CARGO_PKG_VERSION"))
+            let left = |mark: &str| {
+                let version = fs::read_to_string(folder.join(mark)).ok();
+                let _ = fs::remove_file(folder.join(mark));
+                version
+            };
+            let (wanted, quiet) = (left(RENEWED), left(QUIET));
+            // Older versions left the files empty.
+            let failed = [&wanted, &quiet]
+                .into_iter()
+                .flatten()
+                .find(|version| !version.is_empty() && *version != env!("CARGO_PKG_VERSION"))
+                .cloned();
+            let missed = failed
+                .as_ref()
                 .map(|version| format!("La versione {version} dell'app non si è installata: riprova con Aggiorna ora"));
             app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), since: now(), check: Mutex::new(None), folder: folder.clone(), downloaded: folder.with_file_name(downloaded) });
 
@@ -423,15 +452,16 @@ fn main() {
 
             // The arguments of the start with the PC survive an update.
             let renewed = wanted.is_some();
-            // Written by version 0.1.0 before it updated itself out of sight.
-            let quiet = fs::remove_file(folder.join("riavvio-nascosto")).is_ok();
             let hidden = store::started_by_windows() || std::env::args().any(|argument| argument == HIDDEN);
-            if renewed || !quiet && !hidden {
+            if renewed || quiet.is_none() && !hidden {
                 show(app.handle());
+            }
+            if quiet.as_deref() == Some(env!("CARGO_PKG_VERSION")) {
+                system::notify(app.handle(), "App Viperium aggiornata", concat!("Ora hai la versione ", env!("CARGO_PKG_VERSION"), "."));
             }
             let handle = app.handle().clone();
             std::thread::spawn(move || {
-                if let Err(error) = work(handle.clone(), requests) {
+                if let Err(error) = work(handle.clone(), requests, failed) {
                     system::notify(&handle, "Viperium non riesce a partire", &error);
                 }
             });

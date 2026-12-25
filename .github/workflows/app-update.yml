@@ -1,6 +1,8 @@
 name: Viperium app update
 
 # Run it by hand after a release: a published app moves to the newest one.
+# With `alone` it builds this source as an old version, turns on the option to
+# update without a click and waits for the newest published one.
 # With `store` it tries a package of the Store built by another run instead.
 on:
   workflow_dispatch:
@@ -11,6 +13,10 @@ on:
       store:
         description: ID of a run with a package for the Microsoft Store, to replace that version with it
         default: ""
+      alone:
+        description: Try the update without a click, from this source
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -19,12 +25,26 @@ permissions:
 jobs:
   update:
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - if: inputs.store == ''
+      - if: inputs.store == '' && inputs.alone
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Get-Content desktop/Cargo.toml -Raw
+          [regex]::new('(?m)^version = "[^"]+"').Replace($manifest, 'version = "0.0.1"', 1) | Set-Content desktop/Cargo.toml -NoNewline
+          Push-Location desktop/app
+          npx --yes '@tauri-apps/cli@2.13.1' build --ci
+          Pop-Location
+          $setup = Get-ChildItem desktop/target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode silent -Setup $setup.FullName
+        env:
+          RELEASE: ${{ inputs.release }}
+          VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      - if: inputs.store == '' && !inputs.alone
         shell: pwsh
         run: ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode button
         env:

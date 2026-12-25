@@ -80,6 +80,7 @@ function render(next) {
   $("#app-version .update-app").hidden = !page.update;
   $("#app-version [data-do]").hidden = !page.store;
   $("#last-check").hidden = page.store;
+  $("#app-updates").hidden = page.store;
   $("#remove-store").hidden = !page.store;
   fill("app-new", page.update?.version);
   list($("#app-update ul"), page.update?.notes ?? []);
@@ -158,8 +159,8 @@ for (const card of $$("[data-feature]")) {
 }
 for (const input of $$("[data-option]")) {
   input.addEventListener("change", () => {
-    const { server, lead, only_mine, trials } = page.view.settings;
-    const settings = { server, lead, only_mine, trials };
+    const { server, lead, only_mine, trials, app_updates } = page.view.settings;
+    const settings = { server, lead, only_mine, trials, app_updates };
     const value = input.type === "checkbox" ? input.checked : input.value;
     settings[input.dataset.option] = typeof settings[input.dataset.option] === "number" ? Number(value) : value;
     act({ do: "options", ...settings });
