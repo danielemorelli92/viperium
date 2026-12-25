@@ -183,6 +183,9 @@ end
 
 -- Opens the map on the trainer's zone, with a pin when the spot is known.
 local function showTrainer(core, source)
+    if source and source.quest then
+        return addon.Navigation.openQuestPlace(core.platform, source.quest, source, source)
+    end
     return source ~= nil and addon.WorldMap.open(core.platform, source.map, source.x, source.y)
 end
 
@@ -3050,7 +3053,13 @@ function View:guidamiStateFor(farm, skill, current, diagnostic, route)
         }
     elseif farm.trainerSource then
         local source = farm.trainerSource
-        map = { map = source.map, x = source.x, y = source.y, label = Names.npc(source.npc) }
+        map = {
+            map = source.map,
+            x = source.x,
+            y = source.y,
+            label = Names.npc(source.npc),
+            quest = source.quest,
+        }
     elseif diagnostic.zone and addon.isInteger(diagnostic.zone.map, 1, 100000) then
         map = { map = diagnostic.zone.map, label = Names.npc(diagnostic.zone.npcName, true) }
     elseif farm.placeMap then
@@ -3813,7 +3822,13 @@ function View:pathState(selected, profile, faction, level)
         state.place = zoneOf(map)
         if addon.isInteger(map, 1, 100000) then
             local exact = source and source.map == map and source or {}
-            state.map = { map = map, x = exact.x, y = exact.y, label = npc and Names.npc(npc) or nil }
+            state.map = {
+                map = map,
+                x = exact.x,
+                y = exact.y,
+                label = npc and Names.npc(npc) or nil,
+                quest = exact.quest,
+            }
         end
     end
     local lesson = result and result.learn

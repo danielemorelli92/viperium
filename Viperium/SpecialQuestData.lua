@@ -11,7 +11,9 @@ local _, addon = ...
 -- minimum  level required; `level` the one it is comfortable from
 -- maximum  last level at which the reward is useful
 -- steps    quests in order: { id, English name, map, x, y, starter, other
---          quest with the same role }; `free` when they go in any order
+--          quest with the same role }; `free` when they go in any order. The
+--          place is where the quest is taken; where it is handed in, when
+--          elsewhere, is in QuestPlaceData
 addon.SpecialQuestData = {
     {
         key = "durotarBag",
@@ -167,7 +169,7 @@ addon.SpecialQuestData = {
             { 84135, "Beach Bot", 1446, 59.2, 91.5 },
             { 84137, "Mechanical Romance", 1446, 59.2, 91.5 },
             { 84138, "Frosty Favors", 1446, nil, nil, "Sebastian Jurgens" },
-            { 84146, "Red Bag Blues", 1452, 61.2, 37.0, "Nami" },
+            { 84146, "Red Bag Blues", 1452, 61.2, 37.0, "Numi" },
         },
     },
     {
@@ -208,7 +210,7 @@ addon.SpecialQuestData = {
             { 79980, "Scramble", 1442, 40.6, 52.4 },
             { 79974, "Wet Job", 1442, 39.6, 49.8 },
             { 79975, "Eagle's Fist", 1432, 49.4, 12.9 },
-            { 79976, "This Must Be The Place", 1424, 87.3, 49.6 },
+            { 79976, "This Must Be The Place", 1417, 22.5, 24.1 },
         },
     },
     {
@@ -340,8 +342,8 @@ addon.SpecialQuestData = {
         level = 52,
         group = true,
         steps = {
-            { 96335, "The Man in the Iron Chains", 1445, nil, nil, "Mason Connery" },
-            { 96337, "More Valuable Than Gold", 1436, 43.4, 67.8 },
+            { 96335, "The Man in the Iron Chains", 1434, 21.2, 27.8, "Mason Connery" },
+            { 96337, "More Valuable Than Gold", 1434, 21.2, 27.8, "Mason Connery" },
             { 96376, "State Secrets", 1454, 32.4, 36.0, "Nazgrel", 96377 },
         },
     },

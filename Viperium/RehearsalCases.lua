@@ -659,6 +659,7 @@ add("scenes", "collection", function(stage)
             state = state,
             step = step,
             special = entry,
+            invented = true,
         }
         for name, value in pairs(fields or {}) do
             row[name] = value
@@ -666,7 +667,20 @@ add("scenes", "collection", function(stage)
         rows[#rows + 1] = row
     end
     reward("cortelloBag", "now", 2, { worn = 6, suited = true })
-    reward("sleepingBag", "now", 3, { active = true, suited = true })
+    -- One to hand in far from where it was taken, one still in progress.
+    local finish = addon.QuestPlaces.finish(79007)
+    reward("sleepingBag", "now", 1, {
+        active = true,
+        ready = true,
+        suited = true,
+        map = finish.map,
+        x = finish.x,
+        y = finish.y,
+    })
+    reward("stopwatch", "now", 1, { active = true, suited = true })
+    local progress = rows[#rows]
+    local work = addon.QuestPlaces.work(progress.id) or {}
+    progress.map, progress.x, progress.y, progress.npc = work.map, work.x, work.y, nil
     reward("torch", "now", 1)
     reward("talisman", "later", 1)
     reward("symbols", "later", 1)

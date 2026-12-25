@@ -1221,6 +1221,18 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Weapon procs in Cat and Bear Form keep counting: they work on Forever.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Where a quest leads (owner report, 2026-12-25)
+
+- Owner's rule: not taken, a quest leads to where it is taken; in progress, to where it is done; finished, to where it is handed in. For every quest and on every page.
+- A member with the first sleeping bag quest in the journal was sent back to where it had been taken. The catalogue knew only the starters.
+- **One function for every page**: `Navigation.questPlace` answers from the state of the quest: starter, objective or turn-in. A map button of a quest never decides by itself.
+- **The client first**: its own quest mark wins over our table, so a wrong row of `QuestPlaceData` does not matter where the game knows better.
+- **In progress without a mark**: the first unfinished objective, from `QuestPlaceData`. A creature or item found in many spots leads to the thickest group, in the quest's own zone when it has a fair share; what is inside a dungeon leads to its entrance.
+- What is bought, crafted or earned has no place: the journal opens and the chat says how to get it. Never the giver: no place is better than the wrong one.
+- All Horde quests are in the table, not only those of our pages, because Esperienza tracks whatever is in the journal. It is one string, so it costs its 230 KB and no tables.
+- A quest without objectives counts as ready even when the client does not say so.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Automatic build and armor kinds (owner report, 2026-12-25)
 
 - A tester's Paladin was shown as "Magico" and was advised cloth. The addon took the caster table whenever the client named Intellect as the primary stat and no build was recognized. The client's stat no longer overrides what the class can play: Warrior, Paladin, Hunter and Rogue are physical, Priest, Mage and Warlock are casters.

@@ -12,7 +12,9 @@ local add = addon.WorldEvents.add
 -- and day count), level, classes, skill = { skill line, rank }.
 -- Blocks: { title = }, { text = }, { step = , number = }, and cards:
 -- { card = name, level, xp, text, quest = ID, skill = { name, rank },
---   opens = { month, day }, items = { { ID, name } }, place = { map, x, y } }.
+--   opens = { month, day }, items = { { ID, name } }, place = { map, x, y },
+--   start = { map, x, y } }. `place` is where the quest is done; `start` who
+--   gives it and QuestPlaceData who takes it back, when they are elsewhere.
 -- `away` and `home` keep a block for one place of the Darkmoon Faire.
 
 local orgrimmar, thunderBluff, alterac = 1454, 1456, 1416
@@ -237,7 +239,8 @@ add("winterVeil", {
                     level = 10,
                     xp = 660,
                     text = "La dà Kaymard Copperpinch, il venditore di Smokywood Pastures: basta parlare con Great-father Winter, a pochi passi.",
-                    place = { orgrimmar, 53.3, 66.5 },
+                    place = { orgrimmar, 52.5, 69.2 },
+                    start = { orgrimmar, 53.3, 66.5 },
                 },
                 {
                     card = "Treats for Great-father Winter",
@@ -254,7 +257,8 @@ add("winterVeil", {
                     level = 10,
                     xp = 660,
                     text = "La dà Furmund, vicino alla banca. Raggiungi Sagorne Creststrider nella Valley of Wisdom.",
-                    place = { orgrimmar, 50.8, 65.3 },
+                    place = { orgrimmar, 38.7, 35.9 },
+                    start = { orgrimmar, 50.8, 65.3 },
                 },
                 {
                     card = "The Feast of Winter Veil",
@@ -263,6 +267,7 @@ add("winterVeil", {
                     xp = 660,
                     text = "Sagorne ti dà un libro da portare a Cairne Bloodhoof, a Thunder Bluff. Vale 200 punti reputazione con Thunder Bluff.",
                     place = { thunderBluff, 60.3, 51.7 },
+                    start = { orgrimmar, 38.7, 35.9 },
                 },
                 { title = "Dal livello 30: il Greench" },
                 {
@@ -272,6 +277,7 @@ add("winterVeil", {
                     xp = 1650,
                     text = "La dà Kaymard Copperpinch a Orgrimmar. Trova lo Strange Snowman nella neve di Alterac Mountains, a sud delle rovine: da Tarren Mill ci arrivi a piedi.",
                     place = { alterac, 35.4, 72.5 },
+                    start = { orgrimmar, 53.3, 66.5 },
                 },
                 {
                     card = "You're a Mean One...",
@@ -280,6 +286,7 @@ add("winterVeil", {
                     xp = 3300,
                     text = "Uccidi The Abominable Greench, uno yeti d'élite di livello 36, e raccogli gli Stolen Treats. Gira tra gli yeti a nord del pupazzo e ricompare dopo 3-10 minuti. Sotto il livello 40 vai in due o tre: l'uccisione vale per tutto il gruppo. Poi torna da Kaymard.",
                     place = { alterac, 37.3, 71.2 },
+                    start = { alterac, 35.4, 72.5 },
                 },
                 {
                     card = "A Smokywood Pastures' Thank You!",
@@ -289,6 +296,7 @@ add("winterVeil", {
                     text = "Prendila da Kaymard e parla con Great-father Winter. Il pacco contiene una ricetta a caso tra sei. Dà 100 punti reputazione con ogni città goblin e, circa un giorno dopo, arriva per posta un Winter Veil Disguise Kit.",
                     items = { { 17726, "Smokywood Pastures Special Gift" } },
                     place = { orgrimmar, 52.5, 69.2 },
+                    start = { orgrimmar, 53.3, 66.5 },
                 },
                 { title = "Dal livello 40: la renna Metzen" },
                 {
@@ -299,6 +307,7 @@ add("winterVeil", {
                     text = "La dà Kaymard. Apri lo Smokywood Satchel e prendi il Pouch of Reindeer Dust. Metzen è prigioniero in due posti e ne basta uno: qui, tra i pirati di Lost Rigger Cove a est di Gadgetzan, oppure nel campo Dark Iron di Searing Gorge (68.8, 34.2). Le guardie sono di livello 45: liberane il posto, poi parla con Metzen e torna da Kaymard. Dà 200 punti reputazione con ogni città goblin.",
                     items = { { 21213, "Preserved Holly" } },
                     place = { tanaris, 73.3, 48.1 },
+                    start = { orgrimmar, 53.3, 66.5 },
                 },
                 {
                     card = "The Hero of the Day",
@@ -308,6 +317,7 @@ add("winterVeil", {
                     text = "Si apre dopo Metzen. Metti 1 Deeprock Salt e 5 monete d'oro in un Holly Preserver, la macchina accanto ai venditori. Se il sale ti manca, cercalo all'asta.",
                     items = { { 21213, "Preserved Holly" } },
                     place = { orgrimmar, 53.6, 67.2 },
+                    start = { orgrimmar, 53.3, 66.5 },
                 },
             },
         },
