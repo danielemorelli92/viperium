@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Avventure › Guida: Sunken Temple and Onyxia's Lair have a complete guide, the first of a new kind. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, one drawing for each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
+- The drawings of every guide have new grounds and clearer symbols.
+
 ## 3.13.0
 
 - New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.

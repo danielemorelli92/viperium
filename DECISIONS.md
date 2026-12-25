@@ -1188,3 +1188,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - The list is a small fixed table from public guides. The game corrects it: a quest done, a reward owned or a final quest whose journal shows another reward changes or removes the row.
 - Horde quests only, like the guild.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Complete dungeon guides (owner request, 2026-12-25)
+
+- Owner: better descriptions and guides for dungeons and raids, with pictures that help to understand, most of all for complex dungeons above level 50 such as Sunken Temple. Two examples first (Sunken Temple, Onyxia's Lair), the others after the owner has seen them.
+- A complete guide has one data file. It adds to the format an introduction, the way in parts with a map each, the order of the encounters, and for an encounter its steps, phases and mistakes. The other guides keep the short format and the drawing of their plan.
+- Maps are schemes made of the same shapes as the encounter drawings, written as data: nothing is loaded for a guide that is not open. They show order and connections, not distances. The map of the six defenders shows the order of the round, because sources give no compass points.
+- `GuideTokens.tga` and `GuideFloor.tga` are twice as tall: 0.9 MB more, for all guides together. The grounds are grey and tinted, so a dungeon needs no picture of its own.
+- Sources disagree on whether Onyxia can be taunted: the guide says not to count on it.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

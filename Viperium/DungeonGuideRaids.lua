@@ -3,41 +3,6 @@ local add = addon.DungeonGuide.add
 
 -- Strategy guide, raids. Format in DungeonGuideLow.lua.
 
-add("onyxiasLair", {
-    route = {
-        "Quattro Onyxian Warder nel corridoio: affrontatene uno alla volta.",
-        "Entrate tutti nella tana prima che il tank raggiunga Onyxia.",
-    },
-    tips = { "Le provocazioni non funzionano: date al tank il tempo di prendere minaccia." },
-    mobs = {
-        {
-            "Onyxian Warder",
-            "face",
-            "Colpi frontali e fuoco: girato di spalle al gruppo, uno alla volta.",
-            15754,
-        },
-        { "Onyxian Whelp", "kill", "Seconda fase: arrivano a ondate, colpitele ad area." },
-        { "Onyxian Lair Guard", "tank", "Seconda fase: un secondo tank li prende." },
-    },
-    bosses = {
-        [10184] = {
-            "Tre fasi: a terra, in volo dal 65% e di nuovo a terra dal 40%.",
-            "sides",
-            { 18435, "Flame Breath", "face", "A terra: davanti solo il tank, contro la parete di fondo." },
-            { 15847, "Tail Sweep", "move", "A terra: mai dietro, la coda lancia nelle uova." },
-            { 17086, "Deep Breath", "move", "In volo: spostati subito dalla linea davanti a lei." },
-            { 18392, "Fireball", "spread", "In volo: state larghi." },
-            {
-                445498,
-                "Bellowing Roar",
-                "watch",
-                "Fase finale: fa scappare. Lontano dalle crepe, Tremor Totem.",
-            },
-            tank = "Tieni Onyxia contro la parete di fondo. Knock Away riduce la tua minaccia.",
-        },
-    },
-})
-
 add("barrowDeeps", {
     route = {
         "Chillhowl, Khalith, Tangleclaw, Well of Sorrow e Amethrax si affrontano nell'ordine che volete.",

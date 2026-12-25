@@ -1245,6 +1245,29 @@ function Fixtures.views(ui, client)
     })
     page("avventure-guida-nuovo", "dungeonGuide", { guide("shapersTerrace", "Direhorn Matriarch") })
     page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Dreamscythe") })
+    -- A part of a long guide.
+    local function down(offset)
+        return function()
+            ui.dungeonGuide.scroll:SetVerticalScroll(offset)
+        end
+    end
+    page("avventure-guida-mappa", "dungeonGuide", { guide("sunkenTemple"), down(80) })
+    page("avventure-guida-mappa-anello", "dungeonGuide", { guide("sunkenTemple"), down(560) })
+    page("avventure-guida-mappa-fossa", "dungeonGuide", { guide("sunkenTemple"), down(1010) })
+    page("avventure-guida-eranikus", "dungeonGuide", { guide("sunkenTemple", "Shade of Eranikus") })
+    page("avventure-guida-eranikus-schema", "dungeonGuide", {
+        guide("sunkenTemple", "Shade of Eranikus"),
+        down(240),
+    })
+    page("avventure-guida-avatar", "dungeonGuide", { guide("sunkenTemple", "Avatar of Hakkar") })
+    page("avventure-guida-jammalan", "dungeonGuide", {
+        guide("sunkenTemple", "Jammal'an the Prophet"),
+        down(180),
+    })
+    page("avventure-guida-onyxia", "dungeonGuide", { guide("onyxiasLair", "Onyxia") })
+    page("avventure-guida-onyxia-volo", "dungeonGuide", { guide("onyxiasLair", "Onyxia"), down(620) })
+    page("avventure-guida-onyxia-finale", "dungeonGuide", { guide("onyxiasLair", "Onyxia"), down(1180) })
+    page("avventure-guida-onyxia-percorso", "dungeonGuide", { guide("onyxiasLair") })
     page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
     page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
     page("avventure-spedizioni-guida", "dungeonGuide", {

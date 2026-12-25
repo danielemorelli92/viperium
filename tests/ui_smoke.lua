@@ -3215,11 +3215,11 @@ do
     end
     pick(runtime.L.dungeonGuideMobs)
     equal(shownBlocks("card"), #runtime.DungeonGuide.get("razorfenDowns").mobs)
-    assert(not guide.diagram.pane:IsShown())
+    equal(shownBlocks("drawing"), 0)
     pick("Amnennar the Coldbringer")
     equal(shownBlocks("card"), 4)
     equal(shownBlocks("step"), 3)
-    assert(guide.diagram.pane:IsShown())
+    equal(shownBlocks("drawing"), 1)
     guide.strip.activity = { id = 1 }
     guide.strip.group.scripts.OnClick(guide.strip.group)
     equal(grouped, "guide")
@@ -3232,7 +3232,7 @@ do
     equal(guide.chosen.kind, "overview")
     pick("Dustwraith")
     equal(shownBlocks("card"), 0)
-    assert(not guide.diagram.pane:IsShown())
+    equal(shownBlocks("drawing"), 0)
     -- Bottini follows, and entering a dungeon opens its guide once.
     journal:refresh()
     equal(journal.key, "zulfarrak")
