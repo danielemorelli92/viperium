@@ -45,24 +45,19 @@ function Service:list()
     return rows
 end
 
--- Whether `actor` may publish the tournament of `owner`: the organizer, or
--- who manages the events of the guild (owner, 2026-12-24).
-function Service:manages(owner, actor)
+-- Whether `actor` may publish any tournament: who may create one, or the
+-- addon administrator (owner, 2026-12-24).
+function Service:manages(actor)
     local comp = self.competitions
-    return comp:moderates(actor) or (actor == owner and comp:can(actor, "createRestrictedEvent"))
+    return comp:managesRaces(actor)
 end
 
 function Service:canEdit(record, preview)
     local comp, me = self.competitions, self.core.character
-    if
-        not record
-        or record.header.closed
-        or not comp:ready()
-        or not self:manages(record.header.owner, me)
-    then
+    if not record or record.header.closed or not comp:ready() or not self:manages(me) then
         return false
     end
-    return not preview or record.header.owner == me or self.core.policy:displayModerates()
+    return not preview or record.header.owner == me or self.core.policy:displayManagesRaces()
 end
 
 -- Two people may change a tournament at the same time, so every client needs
@@ -80,7 +75,7 @@ end
 
 function Service:accept(row, actor)
     local comp = self.competitions
-    if not comp:ready() or not self:manages(row.owner, actor) then
+    if not comp:ready() or not self:manages(actor) then
         return false
     end
     if row.packet == "T" then
@@ -300,11 +295,7 @@ end
 
 function Service:publish(record)
     local pending = record.publication
-    if
-        not pending
-        or not self.competitions:ready()
-        or not self:manages(record.header.owner, self.core.character)
-    then
+    if not pending or not self.competitions:ready() or not self:manages(self.core.character) then
         return
     end
     local transport = self.competitions.transport
@@ -829,8 +820,8 @@ end
 function Service:recover(row, recipient, now, channel)
     local me, transport = self.core.character, self.competitions.transport
     if
-        (row and (channel ~= "WHISPER" or not self:manages(row.owner, me)))
-        or (not row and (channel ~= "GUILD" or not self:manages(me, me)))
+        (row and (channel ~= "WHISPER" or not self:manages(me)))
+        or (not row and (channel ~= "GUILD" or not self:manages(me)))
     then
         return
     end
@@ -851,7 +842,7 @@ function Service:recover(row, recipient, now, channel)
     else
         for _, item in ipairs(self:list()) do
             -- A manager also hands out what somebody changed for the organizer.
-            if item.header.owner == me or (item.editor and self.competitions:moderates(me)) then
+            if item.header.owner == me or (item.editor and self.competitions:managesRaces(me)) then
                 transport:enqueue(Codec.header(item.header), recipient)
             end
         end

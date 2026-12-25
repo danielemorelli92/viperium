@@ -11,13 +11,14 @@ end
 local function setup()
     local world = World.new()
     local p = {
-        organizer = world:player("Organizer", 4),
+        organizer = world:player("Organizer", 2),
+        knight = world:player("Knight", 4),
         novice = world:player("Novice", 6),
         victim = world:player("Victim", 6),
         leader = world:player("Leader", 1),
     }
     local c = {}
-    for _, name in ipairs({ "organizer", "novice", "victim", "leader" }) do
+    for _, name in ipairs({ "organizer", "knight", "novice", "victim", "leader" }) do
         c[name] = world:connect(p[name])
     end
     world:step(8)
@@ -74,18 +75,18 @@ test("one member cannot push the guild's deletions out of the list", function()
         local rows = {}
         for index = 1, Removals.batch do
             rows[index] = {
-                kind = "C",
-                key = ("%s:%016x"):format(p.organizer.guid, batch * Removals.batch + index),
+                kind = "E",
+                key = ("%s:%016x"):format(p.knight.guid, batch * Removals.batch + index),
                 at = at,
             }
         end
-        inject(c.victim, Codec.prefix, Removals.encode(rows), p.organizer)
+        inject(c.victim, Codec.prefix, Removals.encode(rows), p.knight)
         world:step(1)
     end
     assert(removals:has("C", deleted))
     local own = 0
     for _, row in pairs(c.victim.guild.removals) do
-        own = own + (row.actor == p.organizer.guid and 1 or 0)
+        own = own + (row.actor == p.knight.guid and 1 or 0)
     end
     equal(own, Removals.ownLimit)
 end)

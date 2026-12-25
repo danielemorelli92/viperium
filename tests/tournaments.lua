@@ -199,8 +199,8 @@ test(
     "a tournament organizer recovers a linked score from a different organizer after its ledger expires",
     function()
         local world = World.new()
-        local leader, knight = world:player("Leader", 1), world:player("Knight", 4)
-        local a, b = world:connect(leader), world:connect(knight)
+        local leader, vice = world:player("Leader", 1), world:player("Vice", 2)
+        local a, b = world:connect(leader), world:connect(vice)
         world:step(5)
         local service = a.competitions.tournaments
         local at = a.platform:serverTime()
@@ -230,7 +230,7 @@ test(
         leader.core = nil
         world.now = world.now + record.event.start - b.platform:serverTime() + 1
         equal(
-            b.competitions:score(record, knight.guid, 1, 4, "Risultato", b.platform:serverTime(), 41),
+            b.competitions:score(record, vice.guid, 1, 4, "Risultato", b.platform:serverTime(), 41),
             "competitionSaved"
         )
         world.now = world.now
@@ -248,7 +248,7 @@ test(
         tournament = assert(service:get(key))
         local stage = assert(tournament.stages[id])
         assert(stage.confirmed)
-        equal(stage.scores[knight.guid], 40)
+        equal(stage.scores[vice.guid], 40)
         equal(service:close(tournament), "tournamentClosed")
     end
 )

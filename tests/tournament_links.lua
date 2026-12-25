@@ -55,14 +55,13 @@ local function collect(frames)
 end
 
 -- The tournament organizer (Leader), a different competition organizer
--- (Knight) and a member who scored in a manual stage but does not enter the
+-- (Vice) and a member who scored in a manual stage but does not enter the
 -- linked competition.
 local function setup(competition)
     local world = World.new()
-    local leader, knight, member =
-        world:player("Leader", 1), world:player("Knight", 4), world:player("Member", 6)
+    local leader, vice, member = world:player("Leader", 1), world:player("Vice", 2), world:player("Member", 6)
     local entrant = world:player("Entrant", 6)
-    local a, b, c = world:connect(leader), world:connect(knight), world:connect(member)
+    local a, b, c = world:connect(leader), world:connect(vice), world:connect(member)
     local d = world:connect(entrant)
     world:step(6)
     local service = a.competitions.tournaments
@@ -82,7 +81,7 @@ local function setup(competition)
     return {
         world = world,
         leader = leader,
-        knight = knight,
+        vice = vice,
         member = member,
         a = a,
         b = b,
@@ -199,7 +198,7 @@ test("a linked hidden competition takes only its public totals at the seal", fun
         equal(outcome.tournamentScores[entrant.guid], 30)
     end
     local queue = t.b.competitions.transport.queue
-    local row, later = { owner = t.knight.guid, id = t.source:match(":(%x+)$") }, t.b.platform:time() + 60
+    local row, later = { owner = t.vice.guid, id = t.source:match(":(%x+)$") }, t.b.platform:time() + 60
     local sent = #queue
     t.b.competitions.tournaments:recoverSource(row, t.member.guid, later)
     assert(#queue > sent)

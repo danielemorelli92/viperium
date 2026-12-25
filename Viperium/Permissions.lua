@@ -6,11 +6,14 @@ addon.Permissions = Permissions
 -- A digit is the lowest role (1 Signore ... 6 Novizio) holding the capability;
 -- 0 disables it. Guild diagnostics keep a digit so the record layout stays
 -- fixed, but belong to the addon administrator alone; a policy cannot grant them.
+-- `ceiling` is the lowest role a policy can reach: races and tournaments give
+-- points and Scaglie, so only Signore and Vicario hold them, also under a
+-- policy saved with a wider value (owner, 2026-12-24).
 Permissions.capabilities = {
     { key = "guildDiagnostics", label = "capDiagnostics", minimum = 3, administrator = true },
     { key = "publishAnnouncement", label = "capAnnouncements", minimum = 3 },
     { key = "createEvent", label = "capCreateEvents", minimum = 5 },
-    { key = "createRestrictedEvent", label = "capRestrictedEvents", minimum = 4 },
+    { key = "createRestrictedEvent", label = "capRestrictedEvents", minimum = 2, ceiling = 2 },
     { key = "manageOwnEvent", label = "capManageOwn", minimum = 5 },
     { key = "moderatePublic", label = "capModerate", minimum = 3 },
 }
@@ -20,6 +23,18 @@ for i, definition in ipairs(Permissions.capabilities) do
     defaults[i] = definition.minimum
 end
 Permissions.defaultCaps = table.concat(defaults)
+
+--- The digits in force for a record: a value past its ceiling counts as the
+--- ceiling.
+function Permissions.effective(caps)
+    for i, definition in ipairs(Permissions.capabilities) do
+        local ceiling = definition.ceiling
+        if ceiling and tonumber(caps:sub(i, i)) > ceiling then
+            caps = caps:sub(1, i - 1) .. ceiling .. caps:sub(i + 1)
+        end
+    end
+    return caps
+end
 
 -- The administrator is one exact character name resolved through the verified
 -- native roster. Alts, ambiguous names and absent characters hold no power.
@@ -104,22 +119,33 @@ function Permissions.can(roster, policy, guid, capability, previewRole)
     local role = previewRole or Permissions.roleFor(roster, policy, guid)
     for i, definition in ipairs(Permissions.capabilities) do
         if capability == definition.key then
-            return role <= tonumber(caps:sub(i, i))
+            return role <= math.min(tonumber(caps:sub(i, i)), definition.ceiling or 6)
         end
     end
     return false
 end
 
---- Whether `guid` may edit, end or delete the events of the whole guild: the
---- roles with "moderatePublic" and the addon administrator (owner, 2026-12-24).
-function Permissions.moderates(roster, policy, guid, previewRole)
-    if Permissions.can(roster, policy, guid, "moderatePublic", previewRole) then
+local function canOrAdministers(roster, policy, guid, capability, previewRole)
+    if Permissions.can(roster, policy, guid, capability, previewRole) then
         return true
     end
     return not previewRole
         and roster ~= nil
         and not roster.readOnly
         and Permissions.isAdministrator(roster, guid)
+end
+
+--- Whether `guid` may edit, end or delete the calendar events of the whole
+--- guild: the roles with "moderatePublic" and the addon administrator (owner,
+--- 2026-12-24).
+function Permissions.moderates(roster, policy, guid, previewRole)
+    return canOrAdministers(roster, policy, guid, "moderatePublic", previewRole)
+end
+
+--- Whether `guid` may manage every race and tournament and their results: the
+--- roles that create them and the addon administrator (owner, 2026-12-24).
+function Permissions.managesRaces(roster, policy, guid, previewRole)
+    return canOrAdministers(roster, policy, guid, "createRestrictedEvent", previewRole)
 end
 
 local function newer(candidate, previous)

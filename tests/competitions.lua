@@ -91,13 +91,13 @@ end)
 
 test("competition permissions and calendar links preserve the existing event authority", function()
     local world = World.new()
-    local leader, knight, regular, novice =
+    local leader, vice, captain, novice =
         world:player("Leader", 1),
-        world:player("Knight", 4),
-        world:player("Regular", 5),
+        world:player("Vice", 2),
+        world:player("Captain", 3),
         world:player("Novice", 6)
     local a, b, c, d =
-        world:connect(leader), world:connect(knight), world:connect(regular), world:connect(novice)
+        world:connect(leader), world:connect(vice), world:connect(captain), world:connect(novice)
     novice.level = 12
     world:step(8)
     equal(c.competitions:create(draft(c)), "competitionDenied")
@@ -814,7 +814,7 @@ end)
 test("hidden competitions keep moderator corrections, personal awards and final results private", function()
     local world = World.new()
     local owner, officer, player =
-        world:player("Owner", 1), world:player("Officer", 3), world:player("Player", 6)
+        world:player("Owner", 1), world:player("Officer", 2), world:player("Player", 6)
     local a, b, c = world:connect(owner), world:connect(officer), world:connect(player)
     world:step(8)
     local key = create(a, { hidden = true })
@@ -1195,7 +1195,7 @@ test("a moderator cancellation stays final whether the organizer seal arrives be
     local world = World.new()
     local organizer, moderator, participant, observer =
         world:player("Organizer", 1),
-        world:player("Moderator", 3),
+        world:player("Moderator", 2),
         world:player("Participant", 6),
         world:player("Observer", 6)
     local a, b, c, d =

@@ -56,37 +56,22 @@ function Removals:recent(kind, at)
     return keys
 end
 
--- A final result with its points and Scaglie is no longer its organizer's own.
-function Removals:concluded(kind, key)
-    local guild = self.core.guild
-    if kind == "C" then
-        local record = (guild.competitions or {})[key]
-        return (guild.competitionResults or {})[key] ~= nil or (record ~= nil and record.seal ~= nil)
-    elseif kind == "T" then
-        local record = (guild.tournaments or {})[key]
-        return record ~= nil and record.header.closed ~= nil
-    end
-    return false
-end
-
---- Whether `actor` may delete the event: a member with the moderation
---- permission always, the organizer until the event has a final result.
+--- Whether `actor` may delete the event. A race or a tournament: who manages
+--- them (owner, 2026-12-24). A calendar event: its organizer, or a member with
+--- the moderation permission.
 function Removals:allowed(kind, key, actor)
     local core = self.core
     if not core.roster or not Removals.kinds[kind] then
         return false
     end
-    if addon.Permissions.moderates(core.roster, core.policy.record, actor) then
-        return true
+    if kind ~= "E" then
+        return addon.Permissions.managesRaces(core.roster, core.policy.record, actor)
     end
-    return actor == owner(key)
-        and addon.Permissions.can(
-            core.roster,
-            core.policy.record,
-            actor,
-            kind == "E" and "manageOwnEvent" or "createRestrictedEvent"
+    return addon.Permissions.moderates(core.roster, core.policy.record, actor)
+        or (
+            actor == owner(key)
+            and addon.Permissions.can(core.roster, core.policy.record, actor, "manageOwnEvent")
         )
-        and not self:concluded(kind, key)
 end
 
 --- Whether the page shows the delete action; follows the role preview.
@@ -95,7 +80,12 @@ function Removals:canRemove(kind, key)
     if not self.competitions:ready() or not self:allowed(kind, key, core.character) then
         return false
     end
-    return core.policy:displayModerates() or owner(key) == core.character
+    if owner(key) == core.character then
+        return true
+    elseif kind == "E" then
+        return core.policy:displayModerates()
+    end
+    return core.policy:displayManagesRaces()
 end
 
 -- Wire: "W|<kind>:<owner>:<id>:<at>,...".
