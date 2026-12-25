@@ -119,7 +119,7 @@ test("item effects: what the score does not weigh is neutral, what it cannot rea
         equip,
         "unknown"
     )
-    check("Equip: Reduces the Mana cost of Entangling Roots by 5%.", equip, "unknown")
+    check("Equip: Reduces the Mana cost of Entangling Roots by 5%.", equip, "neutral")
     check("Effetto osservato", equip, "unknown")
     check("", equip, "unknown")
     equal(Effects.read(nil, equip), "unknown")
@@ -187,6 +187,82 @@ test("item effects: creatures, healing, weaknesses and class spells get an estim
     end
     check("Equip: Restores 9 mana per 5 sec to your Imp.", equip, "neutral")
     check("Use: Reach into the bag and hope for the best.", use, "neutral")
+end)
+
+test("item effects: raid, player versus player and crafted items get an estimate", function()
+    local equip = { trigger = "onEquip" }
+    local use = { trigger = "onUse", cooldown = 120 }
+    local proc = { trigger = "onProc", weapon = true, speed = 2, dps = 45 }
+    for _, row in ipairs({
+        { "Use: Absorbs 900 damage. Lasts 20 sec.", use, { survival = 12 } },
+        {
+            "Use: Increases attack power by 65 and an additional 65 every 2 sec. Lasts 20 sec.",
+            use,
+            { attackPower = 59.58 },
+        },
+        {
+            "Use: Increases your melee and ranged attack power by 280. Effect lasts for 20 sec.",
+            use,
+            { attackPower = 46.67 },
+        },
+        { "Use: Increases your Spell Hit chance by 6% for 20 sec.", use, { spellHit = 10 } },
+        {
+            "Use: Increases healing done by the next 5 spells by up to 480 for 30 sec.",
+            use,
+            { healing = 50 },
+        },
+        {
+            "Chance on hit: Decrease the armor of the target by 100 for 30 sec. While affected, the target cannot stealth or turn invisible.",
+            proc,
+            { weaponDps = 1 },
+        },
+        { "Chance on hit: Grants 1 extra attack on your next swing.", proc, { weaponDps = 3 } },
+        {
+            "Equip: +140 Attack Power in Cat, Bear, and Dire Bear forms only.",
+            equip,
+            { feralAttackPower = 140 },
+        },
+        {
+            "Equip: Improves your chance to get a Critical Strike with Melee and Ranged attacks by 1.0%.",
+            equip,
+            { physicalCrit = 14 },
+        },
+        -- One spell of a class: its cost, critical strikes, power, duration.
+        { "Equip: Reduces the Mana cost of your Holy Light ability by 5%.", equip, { healerMana = 27.5 } },
+        {
+            "Equip: Reduces the mana cost of Flame Shock and Lightning Bolt by 5 Mana.",
+            equip,
+            { fightMana = 10.42 },
+        },
+        {
+            "Equip: Increases the critical strike chance of your Lightning Bolt spell by 1%.",
+            equip,
+            { spellDamage = 2.92 },
+        },
+        { "Equip: Increases healing done by Flash of Light by up to 50.", equip, { healing = 30.1 } },
+        { "Equip: Increases the damage done by your Multi-Shot by 3%.", equip, { rangedAttackPower = 35 } },
+        { "Equip: Reduces the cooldown of your Swiftmend spell by 3 sec.", equip, { healing = 52.5 } },
+        {
+            "Equip: Increases the duration of your Flame Shock ability by 3 sec.",
+            equip,
+            { spellDamage = 53.23 },
+        },
+    }) do
+        check(row[1], row[2], "counted", row[3])
+    end
+    for _, line in ipairs({
+        "Equip: Hamstring Rage cost reduced by 3.",
+        "Equip: Increases the duration of your Sprint ability by 3 sec.",
+        "Equip: Gives you a 50% chance to avoid interruption caused by damage while casting Mind Blast.",
+        "Equip: Reduces the cooldown of your Fade ability by 2 sec.",
+        "Use: Absorbs 400 Fire damage. Lasts 1 min.",
+        "Use: Reflects Frost spells back at their caster for 5 sec.",
+    }) do
+        check(line, line:find("^Use") and use or equip, "neutral")
+    end
+    -- A spell nobody described stays open, also beside a known one.
+    check("Equip: Reduces the mana cost of your Unheard Spell by 5%.", equip, "unknown")
+    check("Equip: Reduces the mana cost of Holy Light and Unheard Spell by 5%.", equip, "unknown")
 end)
 
 test("item effects: what spells, blows and blocks set off counts once a minute", function()
@@ -396,6 +472,8 @@ test("bonuses of one attack kind count only for a model that attacks that way", 
     equal(gain(1, "generic:physical", struck), 0)
     assert(gain(8, "generic:caster", mana) > 0)
     equal(gain(5, "generic:HEALER", mana), 0)
+    assert(gain(1, "generic:physical", { physicalCrit = 14 }) > 0)
+    equal(gain(8, "generic:caster", { physicalCrit = 14 }), 0)
     -- Healer mana, pet damage and the off hand reach only who uses them.
     assert(gain(7, "generic:HEALER", { healerMana = 5 }) > 0)
     equal(gain(7, "generic:caster", { healerMana = 5 }), 0)
