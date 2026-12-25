@@ -756,3 +756,15 @@ Automated tests (`tests/award_log.lua`, the rehearsal `awardLog`, preview pages 
 2. Close a race with Scaglie 100 to the first and one correction. Within a few seconds the winner has a line "+100", and the detail names organizer, who closed it and the correction with its reason.
 3. Delete that race. The first line stays, a second one says "Ritirati per eliminazione" with who deleted it, and the balance goes back. The detail still lists the correction.
 4. `/reload`: the lines are the same and none is repeated.
+
+## Where to gather (owner, 2026-12-25)
+
+Automated tests (`tests/gathering.lua`, the rehearsal `gathering`, preview pages `dove-farmare*`) cover the data, the order of the zones by rank, level and price, areas and loop, materials, the fallback and the places found by the guild. The previews have no map picture, which only the client has. **NOT RUN** on Forever:
+
+1. **Progressione › Professioni**, a gathering profession, **Dove farmare**: the picture of the zone is under the places, and they fall on land, not off it.
+2. Compare three places of the map with the herbs or veins in the zone.
+3. **Vai all'area 1**: the pin appears on the game's map at the same point. Reach the area and leave it: the pin moves to area 2.
+4. Set a pin of your own, then press the button: yours stays and the window says so.
+5. Reduce the window, move it, fight: it fades and comes back. `/reload`: same position and form.
+6. Guidami on a gathering step, **Mappa**: the window opens on the zone of the step.
+7. Gather where the map has nothing: the place is on the map of another member within three minutes, in the light colour.

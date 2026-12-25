@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.0
+
+- New window "Dove farmare" for Herbalism, Mining, Skinning and Fishing. On the left the best zones for your rank and level, to raise the profession or to earn; on the right the map of the zone with its richest areas, numbered in the order of a loop, and how long a loop takes. "Vai all'area" puts the game's pin on the next area and moves it on when you leave one. The small form keeps only the map while you gather. Nothing is marked on the game's maps while the window is closed, apart from that pin.
+- It opens from Progressione › Professioni, also for a material a crafting profession lacks, and from "Mappa" in Guidami.
+- Professioni, Home and Guidami name the best zone worked out for your rank, level and position, from 32,634 known places in 35 zones. Until now every rank had one fixed zone.
+- Herbs, veins and skinned creatures found where no list has them reach the guild and join the map.
+- The game does not say how fast resources come back on Forever: order and duration are estimates, and the window says so. Schools of fish are only part of the catches.
+
 ## 3.8.0
 
 - Tesoro › Registro, for the administrator only: choose a character and read every credit, correction and withdrawal of points and Scaglie, with the date, the race, the place and the balance after it. Below the chosen line: who organized the race, who closed it, what the game counted and what somebody wrote by hand, with the reason. The lines stay after a race or tournament is deleted, and names stay after a character leaves the guild.

@@ -28,6 +28,38 @@ if _VERSION == "Lua 5.1" then
     end
 end
 
+-- The fixtures load the few files they were written for. The pages now ask
+-- GatheringAdvisor for zones: here it knows no places and answers with the
+-- documented ones, as it does in the addon when nothing better is known.
+local loadfile51 = loadfile
+function loadfile(path, ...)
+    local chunk, message = loadfile51(path, ...)
+    if not chunk or not path:find("RewardRecipeMaterialsView.lua", 1, true) then
+        return chunk, message
+    end
+    return function(name, addon)
+        addon.GatheringAdvisor = addon.GatheringAdvisor
+            or {
+                skills = {},
+                source = function() end,
+                available = function()
+                    return false
+                end,
+                material = function(_, _, place)
+                    return place
+                end,
+                zone = function(_, skill, rank)
+                    local map = addon.ProfessionAdvice.gatheringZone(skill, rank)
+                    if map and addon.GatheringPlaces then
+                        return map, addon.GatheringPlaces.leveling(skill, rank)
+                    end
+                    return map
+                end,
+            }
+        return chunk(name, addon)
+    end
+end
+
 local forwarded = { [0] = fixture }
 for index = 2, #arg do
     forwarded[index - 1] = arg[index]

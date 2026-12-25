@@ -263,6 +263,29 @@ add("notices", "groupSearch", function(stage)
     end
 end)
 
+-- Herbalism at the character's level, with a few places the guild found.
+add("notices", "gathering", function(stage)
+    local core = stage.core
+    local rank = math.max(1, math.min(290, (core.groups:level() or 60) * 5))
+    local profile = { professions = { values = { { id = 182, rank = rank, maximum = 300 } } } }
+    core.profiles = {
+        localProfile = function()
+            return profile
+        end,
+    }
+    local spots = {}
+    for index = 1, 12 do
+        spots[index] = { item = 2447, x = 0.35 + index % 4 * 0.03, y = 0.4 + index % 3 * 0.04, skin = false }
+    end
+    core.fieldData = {
+        revision = "rehearsal",
+        spots = function()
+            return spots
+        end,
+    }
+    stage.ui:openGathering({ skill = 182 })
+end)
+
 add("notices", "announcement", function(stage)
     announce(stage, 1, texts.announcement)
 end)

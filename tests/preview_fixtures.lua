@@ -1651,6 +1651,10 @@ local questTitles = {
 local mapNames = {
     [1411] = "Durotar",
     [1413] = "The Barrens",
+    [1440] = "Ashenvale",
+    [1441] = "Thousand Needles",
+    [1442] = "Stonetalon Mountains",
+    [1447] = "Azshara",
     [1416] = "Alterac Mountains",
     [1417] = "Arathi Highlands",
     [1418] = "Badlands",
@@ -3151,6 +3155,54 @@ function Fixtures.sweep(ui)
     member.level, profile.professions, profile.recipes = savedLevel, savedSkills, savedRecipes
     view:showSkill(165)
     return findings
+end
+
+-- "Dove farmare": the whole window for Herbalism, the small one for Mining
+-- with an area to reach, and Skinning, which has levels instead of a lap.
+local gatheringViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = gatheringViews(ui, client)
+    local core = ui.core
+    local function gathering(name, skill, rank, level, request, after)
+        local values, kept, was
+        list[#list + 1] = {
+            name = name,
+            page = "rewardRecipeMaterials",
+            root = function()
+                return ui.gatheringMap.frame
+            end,
+            open = function()
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                values = core.profiles:localProfile(core.character).professions.values
+                kept, was = Fixtures.context.addon.copy(values), core.roster.members[core.character].level
+                values[#values + 1] = { slot = 5, id = skill, name = "", rank = rank, maximum = 300 }
+                core.roster.members[core.character].level = level
+                core.private:record().gatherMap = after and { small = true } or nil
+                request.skill = skill
+                assert(ui:openGathering(request), name .. " opens")
+                if after then
+                    ui.gatheringMap:reach(2)
+                end
+                client.settle()
+            end,
+            after = function()
+                for index = #values, #kept + 1, -1 do
+                    values[index] = nil
+                end
+                core.roster.members[core.character].level = was
+                core.private:record().gatherMap = nil
+                ui.gatheringMap.frame:Hide()
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    gathering("dove-farmare", 182, 170, 36, {})
+    gathering("dove-farmare-mappa", 186, 150, 34, {}, true)
+    gathering("dove-farmare-scuoiatura", 393, 277, 47, {})
+    return list
 end
 
 return Fixtures

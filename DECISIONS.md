@@ -1066,3 +1066,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Limits**: a race received long after its end carries only the podium, so its points are missing and the line says so. Whoever organizes a race can still write a false result; the log shows that it was written by hand, by whom and why.
 - **Cost**, on a PC outside the game with 200 races of 20 members: about 10 ms and 0.9 MB on the administrator's client, 8 ms once after a race changes, nothing in between.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Where to gather (owner request, 2026-12-25)
+
+- Owner: extract what exists to say more precisely where to farm, "maybe maps with marked zones", for fishing, herbalism, mining and skinning; then put it in the version after 3.8.0.
+- **Only on request**: places are drawn in Viperium's own window, never on the game's maps. World of Tools already tracks nodes all the time.
+- **Data**: 137 KB, packed in strings and opened only for the zone being looked at. Sources in REFERENCES.md.
+- **Order of the zones**: what a lap of the zone gives for each second. To raise, a place counts for its chance of a point; to earn, for the auction or merchant price; for a material, only its own places. Respawn (10 minutes), share of places taken and seconds for each are assumptions, so no yield is shown, only the number of known places and a rounded duration. A zone with fewer than 12 places counts less, the current zone and continent a little more, Duskwood and Zephras Isle less.
+- **Level**: zones and creatures up to two levels above the character. If no zone fits, those beyond are listed and marked.
+- **Fallback**: without known places the documented zone of the rank (`ProfessionAdvice`, `GatheringPlaces`) stays. Fish keep the waters with the largest share of catches, because schools are only a part of them.
+- **Places of the guild**: a loot more than 1.5% of the map away from every known place (4% for creatures) is told once, on a grid of 128 by 128, at most 300 for each member. It travels as a material row with a creature number from 90,000,000: earlier versions take it for an unnamed creature and ignore it, so no packet changed. A published place where nothing grows is not removed: not finding it once proves nothing.
+- **Pin**: the client's own, moved to the next area when the player leaves the one reached. A pin the player set stays, and none moves in combat.
+- Simulated tests only: **NOT RUN** on Forever.
