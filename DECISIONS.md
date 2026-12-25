@@ -1102,3 +1102,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Trust**: accepted only when the sender given by the game is the administrator of the verified roster; nobody relays it, so a member gets a changed link the first time they are online together with the administrator. Only the part after `discord.gg/` or `t.me/` travels and each client writes the site itself: a received record can never point elsewhere.
 - **Cost**: two small messages when the administrator logs in and, if somebody came online, at most every five minutes. The other members send nothing.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## No "incomplete data" or "partial estimate" (owner request, 2026-12-25)
+
+- Owner: never show "Dati incompleti"; say how to get the missing data or show nothing. Do not call an estimate partial, and improve it where possible.
+- **Labels gone**: the comparison, Per me, the loot lists and the detail panel show the value alone. `partial` and `deltaPartial` stay inside: they still sort a gain with open evidence after the others and keep it out of recommendations. Diagnostica still names them for the administrator.
+- **Missing data**: a text names the action that recovers it, or the line is not written.
+- **Better values** (engine version 10): `ItemEffects` gives enchants and "Use:", "Equip:" and "Chance on hit:" lines an average value in stats when the item is read. The read is cached, so a comparison costs the same as before. Weapon procs with no published rate count at one per minute. What no rule describes gets no number.
+- **Effect on the lists**: a worn enchant now weighs, so a few small gains over enchanted gear disappear.
+- Coverage and sources: docs/research/gear/scoring/item-effects.md. Item set bonuses are not valued yet.
+- Simulated tests only: **NOT RUN** on Forever.

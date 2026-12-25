@@ -643,10 +643,9 @@ function View:wantRows(row, at)
             add("treasury", L.groupsLootGoal)
         end
     elseif row.kind == "help" then
-        add(
-            "activities",
-            row.minimum > 0 and L.signalHelpLevel:format(row.minimum) or L.signalHelpLevelUnknown
-        )
+        if row.minimum > 0 then
+            add("activities", L.signalHelpLevel:format(row.minimum))
+        end
     elseif row.kind == "pvp" then
         add("activities", L.signalBracketDetail:format(row.low, row.high))
         if row.activity == Model.pvp.battleground and row.level >= 51 then

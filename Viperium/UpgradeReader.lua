@@ -486,7 +486,10 @@ local function readTooltip(platform, link, item)
                     effect = nil
                 end
                 if effect then
-                    item.partial = true
+                    -- Enchants and triggers are weighed by `valueEffects`.
+                    if effect == "socket" then
+                        item.partial = true
+                    end
                     local description = addon.Profile.validText(left, 240) and left or nil
                     if (description or effect == "trigger") and #item.effects < 12 then
                         local trigger = effect == "trigger"
@@ -499,7 +502,7 @@ local function readTooltip(platform, link, item)
                             source = "C_TooltipInfo.GetHyperlink",
                         }
                     elseif effect == "trigger" then
-                        item.triggerOverflow = true
+                        item.triggerOverflow, item.partial = true, true
                     end
                 end
             end
@@ -665,8 +668,9 @@ local function readEnhancements(platform, item, sourceStats)
     if enchantID == 0 then
         return
     end
-    -- Attribution is descriptive only: the original variant already supplies scoring stats.
-    item.partial = true
+    -- The original variant already supplies the scoring stats the client
+    -- counts. `enchantNative` says whether they include the enchant; without
+    -- it `valueEffects` reads the enchant's own line, or leaves it open.
     local bare = stem .. "0" .. suffix
     local name, returned, _, _, _, _, _, _, bareItemLevel = readInfo(platform, bare)
     local _, identity = addon.Order.item(returned)
@@ -694,6 +698,7 @@ local function readEnhancements(platform, item, sourceStats)
     for key, value in pairs(sourceStats) do
         if base[key] == nil then
             incomplete = true
+            item.enchantNative = item.enchantNative or value ~= 0
         elseif value ~= base[key] then
             deltas[key] = value - base[key]
         end
@@ -704,9 +709,89 @@ local function readEnhancements(platform, item, sourceStats)
         end
     end
     item.enchantStats = next(deltas) and deltas or nil
+    item.enchantNative = item.enchantNative or next(deltas) ~= nil
     item.enchantDelta =
         observation(deltas, source, "nativeStatDifference", incomplete and "missing" or "known")
-    -- Even an equal native reading cannot establish that all enchant effects are included.
+end
+
+local function addValues(item, values, permanent)
+    local added
+    for stat, value in pairs(values) do
+        -- A permanent bonus the client already gives as a stat of the item
+        -- (as a rating, when the line is in percent) is not added twice.
+        if not permanent or stat == "weaponDps" or (permanent[stat] or 0) == 0 then
+            item.stats[stat] = (item.stats[stat] or 0) + value
+            added = added or {}
+            added[stat] = value
+        end
+    end
+    return added
+end
+
+local kindBases = {
+    attackSpeed = "haste",
+    spellHit = "hit",
+    rangedHit = "hit",
+    spellCrit = "crit",
+    rangedCrit = "crit",
+}
+
+-- Gives the enchant and the triggers of a read item their average value in
+-- stats (ItemEffects). What no rule describes keeps the item partial, which
+-- only sorts it after the others.
+local function valueEffects(platform, item, spell)
+    local Effects = addon.ItemEffects
+    local native = {}
+    for stat, value in pairs(item.stats) do
+        native[stat] = value
+    end
+    for stat, base in pairs(kindBases) do
+        native[stat] = native[base]
+    end
+    local facts = {
+        weapon = item.weapon,
+        speed = item.speed,
+        dps = item.stats.weaponDps,
+    }
+    local base = platform.api.GetSpellBaseCooldown
+    if spell and type(base) == "function" then
+        local ok, milliseconds = pcall(base, spell)
+        milliseconds = ok and platform:plain(milliseconds)
+        if numeric(milliseconds, 1000, 86400000) then
+            facts.cooldown = milliseconds / 1000
+        end
+    end
+    local lines = {}
+    for _, effect in ipairs(item.effects) do
+        if effect.kind == "enchant" then
+            lines[#lines + 1] = effect.text
+        elseif effect.kind == "trigger" then
+            facts.trigger = effect.trigger
+            local state, values = "unknown", {}
+            if effect.trigger then
+                state, values = Effects.read(effect.text, facts)
+            end
+            effect.state = state
+            effect.values = addValues(item, values, effect.trigger == "onEquip" and native or nil)
+            if state == "unknown" then
+                item.partial = true
+            end
+        end
+    end
+    local enchant = item.permanentEnchant
+    if not enchant or enchant.state ~= "known" or enchant.value == 0 or item.enchantNative then
+        return
+    end
+    -- An unreadable bare item cannot tell whether the client counts it.
+    if item.enchantNative == nil then
+        item.partial = true
+        return
+    end
+    local state, values = Effects.enchant(enchant.value, lines, facts)
+    item.enchantStats = addValues(item, values)
+    if state == "unknown" then
+        item.partial = true
+    end
 end
 
 function Reader.item(platform, input)
@@ -931,14 +1016,17 @@ function Reader.item(platform, input)
     if item.unique == nil then
         item.partial = true
     end
-    local itemSpell = platform:read(items.GetItemSpell, variantLink)
+    local spellRead, itemSpell, spellID = pcall(items.GetItemSpell or error, variantLink)
+    itemSpell = spellRead and platform:plain(itemSpell) or nil
+    spellID = spellRead and platform:plain(spellID)
+    valueEffects(platform, item, itemSpell and addon.Profile.id(spellID) or nil)
     if itemSpell then
-        item.partial = true
         local hasTrigger = false
         for _, effect in ipairs(item.effects) do
             hasTrigger = hasTrigger or effect.kind == "trigger"
         end
         if not hasTrigger then
+            item.partial = true
             if #item.effects < 12 then
                 item.effects[#item.effects + 1] = {
                     kind = "trigger",

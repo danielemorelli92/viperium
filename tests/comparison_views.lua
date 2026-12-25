@@ -142,16 +142,13 @@ local function render(result, expected, options)
     local row = view.rows[1]
     local title, detail, replaces = row.title:GetText(), row.detail:GetText(), row.replaces:GetText()
     -- The row is table cells: the item name, a meta line, the replaced item
-    -- and the compact gain. Model labels stay in the comparison body, the
-    -- row keeps only the partial estimate mark.
+    -- and the compact gain. Model labels stay in the comparison body.
     if result.item.name then
         contains(title, result.item.name)
     end
     assert(row.gain:GetText() ~= "")
     noSignedZero(row.gain:GetText())
-    if options.label == L.activityEstimate then
-        contains(detail, options.label)
-    elseif options.label then
+    if options.label then
         assert(not detail:find(options.label, 1, true), "model label in the row: " .. options.label)
     end
     if options.replaces then
@@ -213,7 +210,7 @@ contains(view.comparison.body:GetText(), L.comparisonReferenceAt:format(addon.Ca
 contains(view.comparison.body:GetText(), L.comparisonProfile)
 
 render(measured(-2.344), "-2.34 punti", { status = L.upgradeNegative })
-contains(view.comparison.candidate.rows[1].detail:GetText(), L.comparisonItemLevelUnknown)
+equal(view.comparison.candidate.rows[1].detail:GetText(), L.equipmentSlots.ChestSlot)
 render(measured(0), "0.00 punti", { status = L.upgradeEqual, tint = addon.Theme.colors.gold })
 render(measured(0.0049), "0.00 punti · " .. L.comparisonTinyPositive, { status = L.comparisonTiny })
 render(measured(-0.0049), "0.00 punti · " .. L.comparisonTinyNegative, { status = L.comparisonTiny })
@@ -230,16 +227,13 @@ unknown.unknownReasons = {
     "enchantInclusionUnverified:candidate",
     "enchantInclusionUnverified:ChestSlot",
 }
-render(unknown, L.comparisonUnknown .. " punti", {
+render(unknown, L.comparisonUpdating, {
     current = L.upgradeUnknownSlot,
     replaces = L.upgradeUnknownSlot,
-    status = L.upgradePartialScore,
-    body = L.comparisonDataPartial,
     tint = addon.Theme.colors.gold,
 })
 
-contains(view.comparison.body:GetText(), L.comparisonAgeUnknown)
-contains(view.comparison.body:GetText(), L.comparisonEnchantInclusionUnknown)
+assert(not view.comparison.body:GetText():find(L.comparisonDataObserved, 1, true))
 local simulated = measured(2, "physical")
 render(simulated, "+2.00 punti", { label = L.comparisonSimulation:format(L.upgradeModes.physical) })
 local incomplete = measured(3)
@@ -250,13 +244,10 @@ alternative.slot, alternative.deltaPartial, alternative.effectPartial = "HeadSlo
 alternative.dataConfidence = "partial"
 incomplete.partialAlternative = alternative
 render(incomplete, "+3.00 punti", {
-    label = L.comparisonAlternative,
-    status = L.upgradePartialScore,
+    status = L.upgradePositive,
     body = L.comparisonAlternativeDetail:format(L.equipmentSlots.HeadSlot, "+30.00 punti", "20.00", "50.00"),
-    tint = addon.Theme.colors.gold,
+    tint = addon.Theme.colors.mint,
 })
-contains(view.comparison.body:GetText(), L.comparisonHeuristic)
-contains(view.comparison.body:GetText(), L.upgradeEffectUnknown)
 
 local bag = bagResult(10, 14)
 bag.metric, bag.delta, bag.baseline, bag.value = nil, -999, 999, 0
@@ -267,11 +258,9 @@ assert(not view.comparison.candidate.rows[1].detail:GetText():find("Livello ogge
 render(bagResult(14, 10), "-4 posti", { status = L.comparisonCapacityNegative, body = L.upgradeBagOccupied })
 render(bagResult(10, 10), "0 posti", { status = L.comparisonEqualCapacity })
 render(bagResult(0, 10, true), "+10 posti", {
-    status = L.comparisonBagSearchPartial,
-    label = L.activityEstimate,
+    status = L.comparisonCapacityPositive,
     current = L.upgradeEmptySlot,
     replaces = L.upgradeEmptySlot,
-    body = L.comparisonBagPartial,
 })
 render(
     bagResult(10, 12, false, true),
@@ -742,9 +731,9 @@ local function recipientRow(index)
 end
 contains(recipientRow(1), L.upgradeRecipientLevel:format(30))
 contains(recipientRow(1), "+15.00%")
-contains(recipientRow(2), L.upgradeRecipientEvidence)
+contains(recipientRow(2), L.upgradeRecipientLevel:format(30))
 assert(not recipientRow(2):find("+15", 1, true))
-contains(recipientRow(3), L.upgradeRecipientUnclassified)
+contains(recipientRow(3), "Unknown")
 assert(not recipientRow(3):find("+15", 1, true))
 noMaterialization(recipientResult)
 

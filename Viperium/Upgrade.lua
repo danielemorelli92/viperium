@@ -10,8 +10,9 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- percent and knows resistances and attack power against a creature type as
 -- unweighted stats (Forever probe, 3.2.1). Version 9 recognizes every
 -- specialization from its talents (ClassSpecs) and gives the Restoration
--- Druid its own healing weights.
-local Upgrade = { version = 9 }
+-- Druid its own healing weights. Version 10 values enchants and the "Use:",
+-- "Equip:" and "Chance on hit:" lines as average stats (ItemEffects).
+local Upgrade = { version = 10 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -835,7 +836,24 @@ local statOrder = {
     "haste",
     "mana",
     "weaponDps",
+    "attackSpeed",
+    "spellHit",
+    "spellCrit",
+    "rangedHit",
+    "rangedCrit",
 }
+
+-- Bonuses of one attack kind (ItemEffects), in rating points of the stat
+-- that weighs them: they count only for a model that attacks that way.
+local kindStats = {
+    attackSpeed = { stat = "haste", melee = true, ranged = true },
+    spellHit = { stat = "hit", spell = true },
+    spellCrit = { stat = "crit", spell = true },
+    rangedHit = { stat = "hit", ranged = true },
+    rangedCrit = { stat = "crit", ranged = true },
+}
+Upgrade.kindStats = kindStats
+
 -- Stats no role weighs (UpgradeReader maps them from the 3.2.1 probe keys).
 -- They score zero and appear in the detail as plain changes.
 Upgrade.unweightedStats = {}
@@ -883,7 +901,12 @@ local function score(item, slot, context, changes, factor)
     end
     local twoHanded = item.invType == "INVTYPE_2HWEAPON" and context.twoHandedWeight
     for _, stat in ipairs(statOrder) do
-        local value, weight = item.stats[stat], context.weights[stat] or 0
+        local value, only, weighed = item.stats[stat], kindStats[stat], stat
+        if value and only then
+            local hit = context.caps and context.caps.hit
+            weighed = only[hit and hit.kind] and only.stat
+        end
+        local weight = weighed and context.weights[weighed] or 0
         if stat == "weaponDps" and slot == "RangedSlot" then
             weight = context.weights.rangedDps or 0
         end
@@ -892,9 +915,9 @@ local function score(item, slot, context, changes, factor)
             value = nil
         end
         if value then
-            local conversion = context.ratingFactors and context.ratingFactors[stat]
-            if conversion and context.percentWeights and context.percentWeights[stat] then
-                weight = conversion * context.percentWeights[stat]
+            local conversion = weighed and context.ratingFactors and context.ratingFactors[weighed]
+            if conversion and context.percentWeights and context.percentWeights[weighed] then
+                weight = conversion * context.percentWeights[weighed]
             end
             if weight > 0 then
                 for _, talent in ipairs(context.talents) do
@@ -1112,8 +1135,9 @@ local function uniqueConflict(item, equipment, removed)
     return count > limit, conditional
 end
 
--- Only explicit offline fixture identities and models are accepted. Native text
--- and spell names do not establish effect equivalence or stacking semantics.
+-- The reader has already weighed the effects it understands: they are part of
+-- the item's stats ("counted") or change nothing ("neutral"). Only explicit
+-- offline fixture identities are modeled here.
 local function effectChanges(item, replaced, context, fixture)
     local rows, pending, partial = {}, {}, false
     local function collect(owner, after)
@@ -1141,7 +1165,8 @@ local function effectChanges(item, replaced, context, fixture)
                     trigger = effect.trigger,
                     duration = verified and definition.duration or effect.duration,
                     cooldown = verified and definition.cooldown or effect.cooldown,
-                    state = "unknown",
+                    state = (effect.state == "counted" or effect.state == "neutral") and effect.state
+                        or "unknown",
                 }
                 local key = verified and effect.fixtureID
                 local queue = key and pending[key]
@@ -1643,7 +1668,7 @@ function Upgrade.comparisonResult(
             if not line then
                 return
             end
-            local unit = ratingUnits[stat] and "rating"
+            local unit = (ratingUnits[stat] or kindStats[stat]) and "rating"
                 or stat == "weaponDps" and "damagePerSecond"
                 or stat == "weaponHit" and "damage"
                 or stat == "mana" and "unknownInterval"

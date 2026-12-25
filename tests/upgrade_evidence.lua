@@ -1462,7 +1462,6 @@ test("real hand comparisons account for both losses and never assume unknown slo
     both = check(22, 10, 50, 2, true)
     equal(both.temporary.SecondaryHandSlot, "unknown")
     equal(both.temporary.MainHandSlot, "unknown")
-    visible(both, "upgradeTemporaryUnknown", "SecondaryHandSlot")
     equal(#inventory(29), 0)
     -- The unrelated chest comparison remains usable with both hands unknown.
     profile.equipment.ChestSlot = row(35)
@@ -1614,7 +1613,12 @@ test(
         equal(invalid.delta, rankZero)
         equal(invalid.partial, true)
         equal(addon.ComparisonPresentation.isPartial(invalid), true)
-        assert(addon.ComparisonPresentation.summary(invalid):find(addon.L.upgradePartialScore, 1, true))
+        -- Partial evidence shows its value without a label.
+        assert(
+            addon.ComparisonPresentation
+                .summary(invalid)
+                :find(addon.ComparisonPresentation.gain(invalid), 1, true)
+        )
         learned.activeRank = 3
         core.profiles:markProfileDirty("talents")
         world:step(1)
@@ -2813,7 +2817,8 @@ test(
         assert(result.delta > 0 and not Upgrade.isRecommendation(result))
         checkSetAccounting(result)
         local lines = addon.UpgradeComparisonView:effects(result)
-        equal(lines[#lines], addon.L.upgradeSetUncertain)
+        -- The bonus nobody can value is named by its threshold, without a note.
+        equal(lines[#lines], addon.L.upgradeSetThreshold:format(3, addon.L.upgradeSetDeactivated))
         -- A source without evidence of exclusion cannot add its apparent stat twice.
         definitions[syntheticSet].bonuses[1].excludedFromItemStats = false
         local noDouble = assert(Upgrade.compare(candidate, equipment, context, definitions))
@@ -2966,7 +2971,7 @@ test(
         local lines = addon.UpgradeComparisonView:effects(gain)
         assert(table.concat(lines, "\n"):find("#" .. syntheticSet, 1, true))
         equal(setQueries, 0)
-        equal(lines[#lines], addon.L.upgradeSetUncertain)
+        assert(lines[#lines]:find("#" .. syntheticSet, 1, true))
         -- No observed affected set: ordinary independent comparison retains U10 behavior.
         local independent = assert(service:compare(900020))
         -- A complete tooltip without a set line confirms the item has no set.
@@ -3072,11 +3077,11 @@ test("synthetic on-use comparison requires explicit applicable scenario and excl
     fixture.scenario = "other"
     result = assert(Upgrade.compare(item, equipment, context, nil, fixture))
     equal(result.effectPartial, true)
-    assert(
-        table
-            .concat(addon.UpgradeComparisonView:effects(result), "\n")
-            :find(addon.L.upgradeEffectUnknown, 1, true)
-    )
+    -- The effect is named once with its item; no line says it is not counted.
+    assert(#addon.UpgradeComparisonView:effects(result) > 0)
+    for _, line in ipairs(addon.UpgradeComparisonView:effects(result)) do
+        assert(not line:find("^[+-] "), line)
+    end
     fixture = effectFixture()
     context.remoteHands = true
     equal(assert(Upgrade.compare(item, equipment, context, nil, fixture)).effectPartial, true)
@@ -3132,7 +3137,9 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     equal(result.delta, 5)
     equal(result.item.enchantStats.strength, 4)
     equal(result.item.enchantDelta.state, "known")
-    assert(not Upgrade.isRecommendation(result))
+    -- The client counts the enchant in the item's stats: nothing is missing.
+    equal(result.item.partial, false)
+    assert(Upgrade.isRecommendation(result))
     local view = addon.UpgradeComparisonView
     local lines = table.concat(view:effects(result), "\n")
     assert(lines:find(addon.L.upgradeEnchantObserved:format(71), 1, true))
@@ -3142,7 +3149,6 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     result = assert(core.upgrades:compare(enchanted))
     equal(result.item.enchantDelta.state, "conflict")
     equal(result.item.enchantStats, nil)
-    assert(table.concat(view:effects(result), "\n"):find(addon.L.upgradeEnchantDeltaUnknown, 1, true))
     equal(result.delta, 5)
     assert(not Upgrade.isRecommendation(result))
     items[bare].link = bare
@@ -3559,7 +3565,8 @@ test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown e
     equal(owned[1], low)
     local legacy = { delta = 2, baseline = 1, value = 3 }
     assert(P.isPartial(legacy))
-    equal(P.labels(legacy)[2], L.comparisonLegacy)
+    equal(P.labels(legacy)[1], L.comparisonLegacy)
+    equal(#P.labels(legacy), 1)
 end)
 
 test("recipient ranking uses replacement level and uniform group tie rules", function()
@@ -4695,7 +4702,7 @@ local function protectionEvidence(_, renderShield)
         assert(result.deltaRaw > 0)
         equal(result.changes.armor.delta, 20)
         -- One side's shield block value is unreadable: a better score is
-        -- shown as partial and is not a recommendation.
+        -- shown without a label and is not a recommendation.
         equal(result.deltaPartial, true)
         equal(result.blockValueUnknown, true)
         assert(not Upgrade.isRecommendation(result))
@@ -4706,8 +4713,8 @@ local function protectionEvidence(_, renderShield)
         local summary, sign = presentation.summary(result)
         equal(result.dataConfidence, "partial")
         equal(presentation.isPartial(result), true)
-        equal(sign, 0)
-        assert(summary:find(addon.L.upgradePartialScore, 1, true))
+        equal(sign, 1)
+        assert(summary:find(addon.L.upgradePositive, 1, true))
         -- Not a recommendation, so it is not a bag suggestion; the manual
         -- comparison names the unreadable block value.
         if renderShield then

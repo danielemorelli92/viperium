@@ -631,11 +631,10 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     local percent = P.percent(result)
     Theme.setText(self.gain, percent or P.gain(result))
     self.gain:SetTextColor(unpack((result.deltaRaw or 0) < 0 and Theme.hex("#F2A08F") or colors.mint))
-    local estimate = result.simulation or P.isPartial(result)
-    Theme.setText(self.gainCaption, estimate and L.upgradeDetailForBuildEstimate or L.upgradeDetailForBuild)
+    Theme.setText(self.gainCaption, result.simulation and L.upgradeDetailForChosen or L.upgradeDetailForBuild)
     local parts = { L.equipmentSlots[result.slot] }
     local level = P.itemLevel(result)
-    if level ~= L.comparisonItemLevelUnknown then
+    if level then
         parts[#parts + 1] = level
     end
     if qualityText then
@@ -644,18 +643,12 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     Theme.setText(self.meta, table.concat(parts, " · "))
     self.icon:SetShown(true)
     self.baseIcon = baseIcon
-    self.baseStatus = result.simulation and L.upgradeDetailEstimate
-        or (
-            result.dataConfidence == "observed"
-                and not result.partial
-                and not result.deltaPartial
-                and L.comparisonDataObserved
-            or (result.partial or result.deltaPartial or result.dataConfidence == "partial") and L.comparisonDataPartial
-            or L.comparisonDataUnknown
-        )
-    if not link then
-        self.baseStatus = self.baseStatus .. " · " .. L.upgradeDetailVariantUnknown
-    end
+    self.baseStatus = not result.simulation
+            and result.dataConfidence == "observed"
+            and not result.partial
+            and not result.deltaPartial
+            and L.comparisonDataObserved
+        or ""
     Theme.setText(self.why, L.upgradeDetailInstead:format(P.replaced(result)))
     -- One bar per role; the role closest to this result is the player's.
     local roles = callbacks.rolePercents and callbacks.rolePercents(entry, result)

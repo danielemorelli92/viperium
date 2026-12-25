@@ -266,7 +266,7 @@ function Loot.useful(items, service, builds, measure, step)
 end
 
 --- What to write beside the gain of a row of Loot.useful: the build it serves
---- when the character has two, the companion role, the partial estimate.
+--- when the character has two, the companion role.
 function Loot.note(row, dual)
     local L = addon.L
     local parts = {}
@@ -276,9 +276,6 @@ function Loot.note(row, dual)
     if dual and row.builds and row.builds[1].label then
         local first, second = row.builds[1].label, row.builds[2] and row.builds[2].label
         parts[1] = second and L.activityLootBoth:format(first, second) or first
-    end
-    if row.kind == "estimate" or row.partial then
-        parts[#parts + 1] = L.activityEstimate
     end
     return parts[1] and table.concat(parts, " · ") or nil
 end

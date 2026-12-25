@@ -1631,16 +1631,12 @@ local function itemName(result)
     return result.item.name and Widgets.display(addon.GameNames.item(result.item.name)) or L.pickerUnknownItem
 end
 
--- Rows keep one short marker of a partial estimate; the model and profile
--- labels stay in the comparison and in Diagnostica.
-local function estimateLabel(labels, result)
+-- The model and profile labels stay in the comparison and in Diagnostica.
+local function buildLabel(labels, result)
     -- With two builds, the builds the item improves ("Gatto e Cura").
     local note = P.buildNote and P.buildNote(result)
     if note then
         labels[#labels + 1] = note
-    end
-    if P.isPartial(result) then
-        labels[#labels + 1] = L.activityEstimate
     end
     return labels
 end
@@ -1730,7 +1726,7 @@ local function personalText(entry, service, selection)
                 slotCaption(result),
                 ""
         end
-        estimateLabel(labels, result)
+        buildLabel(labels, result)
         return Widgets.display(addon.GameNames.item(result.item.name)),
             table.concat(labels, " · "),
             P.replaced(result),
@@ -1762,7 +1758,7 @@ local function personalText(entry, service, selection)
         return L.comparisonUpdating .. " · " .. itemName(result), source, "", slotCaption(result), ""
     end
     return itemName(result),
-        table.concat(estimateLabel({ source }, result), " · "),
+        table.concat(buildLabel({ source }, result), " · "),
         P.replaced(result),
         slotCaption(result),
         compactGain(result)
@@ -1787,7 +1783,7 @@ function View:entryText(entry)
                 ""
         end
         return name,
-            table.concat(estimateLabel({ Widgets.display(entry.member) }, result), " · "),
+            table.concat(buildLabel({ Widgets.display(entry.member) }, result), " · "),
             P.replaced(result),
             slotCaption(result),
             compactGain(result)
@@ -1795,14 +1791,11 @@ function View:entryText(entry)
         local parts = {}
         if entry.rankLevel ~= nil then
             parts[#parts + 1] = L.upgradeRecipientLevel:format(entry.rankLevel)
-            parts[#parts + 1] = entry.rankMethod == "relative" and L.upgradeRecipientRelative
-                or L.upgradeRecipientEvidence
             if entry.rankMethod == "relative" then
+                parts[#parts + 1] = L.upgradeRecipientRelative
                 parts[#parts + 1] =
                     L.upgradeRecipientPercent:format(P.number(entry.rankRelative * 100, 2, true))
             end
-        else
-            parts[#parts + 1] = L.upgradeRecipientUnclassified
         end
         return Widgets.display(entry.member), table.concat(parts, " · "), "", "", ""
     end
@@ -2091,13 +2084,16 @@ function View:personalPilotPages(saved)
                     append(all.verify, true)
                 end
                 local equipped = group.equipped
-                local current = L.rewardUnknownItem
+                local current
                 if equipped == false then
                     current = L.rewardEmptySlot
                 elseif type(equipped) == "table" and equipped.name then
                     current = equipped.name
                 end
-                local heading = L.upgradePilotCurrent:format(L.equipmentSlots[slot], Widgets.display(current))
+                -- A worn item the game is still loading has no name to show.
+                local heading = current
+                        and L.upgradePilotCurrent:format(L.equipmentSlots[slot], Widgets.display(current))
+                    or L.equipmentSlots[slot]
                 if diagnostic then
                     diagnostic[slot] = {
                         options = #options,
@@ -2106,7 +2102,7 @@ function View:personalPilotPages(saved)
                 end
                 -- Likely gains whose comparison is incomplete join the slot
                 -- as estimates, after the confirmed rows: a row with the
-                -- item, the replaced item and the gain, marked "Stima".
+                -- item, the replaced item and the gain.
                 if verificationCurrent then
                     for _, option in ipairs(group.verificationOptions or {}) do
                         local result = option.comparison
@@ -2137,7 +2133,11 @@ function View:personalPilotPages(saved)
                 if #options > 0 then
                     entries[#entries + 1] = { heading = heading, rows = options }
                 else
-                    notes[#notes + 1] = not kind and group.state and (heading .. " · " .. L[group.state])
+                    -- A slot whose items are still being read says nothing.
+                    local state = not kind and group.state
+                    notes[#notes + 1] = state
+                            and state ~= "rewardComparisonIncomplete"
+                            and heading .. " · " .. L[state]
                         or heading
                 end
             end
@@ -3240,9 +3240,7 @@ function View:refreshList()
             if bySource and slot and slot ~= "" then
                 local labels = { slot }
                 if result then
-                    estimateLabel(labels, result)
-                elseif detail and detail:find(L.activityEstimate, 1, true) then
-                    labels[2] = L.activityEstimate
+                    buildLabel(labels, result)
                 end
                 detail = table.concat(labels, " · ")
             end

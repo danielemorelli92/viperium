@@ -215,3 +215,7 @@ Not confirmed on Forever: that the Classic places are still there; leather of th
 ## Opening a web address from an addon
 
 Reviewed 2026-12-25. [LaunchURL](https://warcraft.wiki.gg/wiki/API:LaunchURL) exists on Forever since 1.60.1, is marked protected and is described as accepting only the addresses of WoW sites. `CopyToClipboard` is in the wiki's [list of restricted functions](https://warcraft.wiki.gg/wiki/Category:API_functions/restricted). [LoadURLIndex](https://warcraft.wiki.gg/wiki/API:LoadURLIndex) takes a number, not an address. Not tried in the client.
+
+## Enchants and item effects
+
+Reviewed 2026-12-25. Proc rates from [Procs per minute](https://warcraft.wiki.gg/wiki/Procs_per_minute), [Destructoid](https://www.destructoid.com/how-to-get-the-crusader-enchant-in-wow-forever-and-is-it-worth-it-for-400g/) and [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/enchants/weapon/). Item, enchant and spell facts were read in [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (revision eccc6dd8, PolyForm Strict) only to write and measure the rules of `ItemEffects.lua`: no code, table or text of it is in this repository. Rules and coverage: docs/research/gear/scoring/item-effects.md.

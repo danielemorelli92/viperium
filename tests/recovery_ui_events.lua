@@ -191,14 +191,24 @@ local function activeHands(ctx)
         end
         return count
     end
-    -- An incomplete comparison with a likely gain is listed as an estimate,
+    -- An incomplete comparison with a likely gain is listed after the others,
     -- and a row kept while its comparison is made again is marked as
-    -- updating; only a row with neither mark is a confirmed suggestion.
+    -- updating; only a row that is neither is a confirmed suggestion.
+    local function estimated(widget)
+        for index, shown in ipairs(view.rows) do
+            local entry = shown == widget and view.visible[index]
+            local result = entry and (entry.comparisonResult or entry.comparison)
+            if entry and (entry.estimate or result and r.ComparisonPresentation.isPartial(result)) then
+                return true
+            end
+        end
+        return false
+    end
     local function suggestedGloves(widget)
         local title = ctx.shown(widget.control) and widget.title:GetText() or ""
         return title:find("Serpent Gloves", 1, true) ~= nil
             and not title:find(r.L.comparisonUpdating, 1, true)
-            and not widget.detail:GetText():find(r.L.activityEstimate, 1, true)
+            and not estimated(widget)
     end
     local function checkBuildMenu()
         assert(ctx.shown(view.pilotBuildMenu))
@@ -523,8 +533,6 @@ local function activeHands(ctx)
         assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.FeetSlot, r.L.rewardEmptySlot)))
     assert(waist < legs and legs < feet)
     local wristNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
-        .. " · "
-        .. r.L.rewardComparisonIncomplete
     local chestNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.ChestSlot, r.L.rewardEmptySlot)
         .. " · "
         .. r.L.upgradePilotNoGain
