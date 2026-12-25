@@ -165,8 +165,8 @@ function Events.place(platform, card)
         return place
     end
     local start = spot(card.start) or place
-    local lead = addon.Navigation.questPlace(platform, card.quest, start, start)
-    return lead and lead.x and lead or place
+    local lead = addon.Navigation.questPlace(platform, card.quest, start, start, card.start and place)
+    return lead and lead.map and lead or nil
 end
 
 --- How many quests of the event this character can still do, and how many

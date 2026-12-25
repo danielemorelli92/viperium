@@ -200,10 +200,10 @@ test("a quest already taken leads to its end, never back to its giver", function
     for _, fields in ipairs({ { on = 79007, ready = 79007 }, { on = 79007, objectives = {} } }) do
         row = lead(fields)
         equal(row.map, 1436)
-        equal(row.x, 37.1)
+        equal(row.x, 37.4)
         equal(row.ready, true)
     end
-    -- In progress: the client's mark, or no place at all.
+    -- In progress without objectives known: the client's mark, or no place.
     row = lead({ on = 79007 })
     equal(row.map, nil)
     equal(row.active, true)
@@ -236,6 +236,55 @@ test("a quest already taken leads to its end, never back to its giver", function
             end
         end
     end
+end)
+
+test("a quest in progress leads to its first unfinished objective", function()
+    local Places, Navigation = addon.QuestPlaces, addon.Navigation
+    -- One objective: the scraps of Canvas in Durotar, away from the giver.
+    local start, work = Places.start(791), Places.work(791)
+    equal(start.npc, "Furl Scornbrow")
+    equal(work.map, 1411)
+    assert(math.abs(work.x - start.x) + math.abs(work.y - start.y) > 5)
+    -- Two objectives in two places: the second once the first is finished.
+    local function objectives(first)
+        return { { type = "item", finished = first }, { type = "item", finished = false } }
+    end
+    equal(Places.work(92847, objectives(false)).map, 2652)
+    equal(Places.work(92847, objectives(true)).map, 1443)
+    -- The same through the map button, and what cannot be on a map is said.
+    local calls, lines = {}, {}
+    local listed = { [791] = objectives(false), [713] = { { type = "item", text = "Frost Oil: 0/1" } } }
+    local platform = addon.Platform.new({
+        C_QuestLog = {
+            IsOnQuest = function()
+                return true
+            end,
+            GetQuestObjectives = function(id)
+                return listed[id] or { { type = "event" } }
+            end,
+        },
+        QuestMapFrame_OpenToQuestDetails = function(id)
+            calls[#calls + 1] = id
+        end,
+    })
+    local place, stage = Navigation.questPlace(platform, 791, { map = 1411, x = 1, y = 1 })
+    equal(stage, "active")
+    equal(place.x, work.x)
+    local printLine = addon.Widgets.printLine
+    addon.Widgets.printLine = function(text)
+        lines[#lines + 1] = text
+    end
+    for _, id in ipairs({ 713, 8367, 100363 }) do
+        Navigation.openQuestPlace(platform, id, { map = 1418, x = 1, y = 1 })
+    end
+    addon.Widgets.printLine = printLine
+    equal(#calls, 3)
+    equal(lines[1], L.questHowItem:format("Frost Oil: 0/1"))
+    equal(lines[2], L.questHow[8367])
+    equal(lines[3], L.questHowJournal)
+    -- Whoever takes back an unknown or unmoved quest.
+    equal(Places.finish(791), Places.start(791))
+    equal(Places.start(100363), nil)
 end)
 
 test("event quests lead to the giver, the work and the end in turn", function()

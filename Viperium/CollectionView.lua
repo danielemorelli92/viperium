@@ -333,6 +333,9 @@ function View:track()
     elseif row.active and not done.map then
         done.map = addon.Navigation.openQuest(self.core.platform, row.id)
     end
+    if row.active and not row.map then
+        addon.Navigation.explainQuest(self.core.platform, row.id)
+    end
     local followed = done.watched or done.waypoint or done.map
     addon.Widgets.printLine(
         (followed and L.experienceTrackDone or L.experienceTrackFailed):format(
@@ -352,6 +355,7 @@ function View:openPlace()
     if row.map then
         addon.WorldMap.open(platform, row.map, row.x, row.y, row.npc)
     elseif row.active then
+        addon.Navigation.explainQuest(platform, row.id)
         addon.Navigation.openQuest(platform, row.id)
     end
 end

@@ -95,7 +95,9 @@ local function newCard(parent)
     card.text:SetWordWrap(true)
     card.map = Theme.actionButton(card, "secondary", L.dungeonLootMap, mapWidth, function()
         local place = Events.place(card.platform, card.block)
-        addon.WorldMap.open(card.platform, place.map, place.x, place.y, card.label)
+        if place then
+            addon.WorldMap.open(card.platform, place.map, place.x, place.y, card.label)
+        end
     end, 26)
     card.map:SetPoint("BOTTOMRIGHT", -10, 9)
     card.items = {}
@@ -148,7 +150,8 @@ function View:addCard(event, block)
     local parts = {}
     local zone = place and addon.NameCatalog.zoneName(platform, place.map)
     if zone then
-        parts[1] = L.worldEventPlace:format(Widgets.display(zone), place.x, place.y)
+        parts[1] = place.x and L.worldEventPlace:format(Widgets.display(zone), place.x, place.y)
+            or Widgets.display(zone)
     end
     if block.quest and block.level then
         parts[#parts + 1] = L.worldEventLevel:format(block.level)

@@ -135,34 +135,72 @@ local function marked(platform, id)
     end
 end
 
+-- The objectives the client lists, as plain values.
+local function objectives(platform, id)
+    local rows = platform:read(platform.api.C_QuestLog.GetQuestObjectives, id)
+    local list = {}
+    for index = 1, type(rows) == "table" and math.min(#rows, 32) or 0 do
+        local row = platform:plain(rows[index])
+        list[index] = type(row) == "table"
+                and {
+                    type = platform:plain(row.type),
+                    text = platform:plain(row.text),
+                    finished = platform:plain(row.finished),
+                }
+            or {}
+    end
+    return list
+end
+
 --- Where a quest leads now, { map, x?, y?, npc? }, and its stage. Not taken
---- yet: `start`. In the journal the client's own mark wins; without one a
---- finished quest goes to QuestEnds, else to `finish`, and one still in
---- progress has no place: never the character who gave it.
-function Navigation.questPlace(platform, id, start, finish)
+--- yet: `start`, or who gives it for QuestPlaces when `start` has no point. In
+--- the journal the client's own mark wins; without one QuestPlaces knows where
+--- the first unfinished objective is done and who takes the quest back, else
+--- `finish`. `work` is a reviewed place where the quest is done. A quest in
+--- progress without a place gives nil: never the character who gave it.
+function Navigation.questPlace(platform, id, start, finish, work)
     local stage = Navigation.questStage(platform, id)
+    local places = addon.QuestPlaces
     if not stage then
-        return start, nil
+        return start and start.x and start or places.start(id) or start, nil
     end
     local place = marked(platform, id)
     if stage == "ready" then
-        local known = addon.QuestEnds[id] or finish
+        local known = places.finish(id) or finish
         if place and known and known.map == place.map then
             place.npc = known.npc
         end
-        place = place or known
+        return place or known, stage
     end
-    return place, stage
+    return place or work or places.work(id, objectives(platform, id)), stage
 end
 
---- Opens the map on questPlace, or the journal page of a quest in progress
---- whose place nobody knows. What every map button of a quest calls.
+--- Says in the chat how to go on with a quest in progress that has no place
+--- on the map: its items are bought, crafted or earned.
+function Navigation.explainQuest(platform, id)
+    local L = addon.L
+    local text = L.questHow[id]
+    for _, objective in ipairs(not text and objectives(platform, id) or {}) do
+        if objective.type == "item" and not objective.finished and type(objective.text) == "string" then
+            text = L.questHowItem:format(addon.Widgets.display(objective.text))
+            break
+        end
+    end
+    addon.Widgets.printLine(text or L.questHowJournal)
+end
+
+--- Opens the map on questPlace. A quest in progress without a place opens its
+--- journal page and says how to go on. What every map button of a quest calls.
 function Navigation.openQuestPlace(platform, id, start, finish, label)
     local place, stage = Navigation.questPlace(platform, id, start, finish)
     if place and place.map then
         return addon.WorldMap.open(platform, place.map, place.x, place.y, not stage and label or place.npc)
     end
-    return stage ~= nil and Navigation.openQuest(platform, id)
+    if not stage then
+        return false
+    end
+    Navigation.explainQuest(platform, id)
+    return Navigation.openQuest(platform, id)
 end
 
 -- Tracks a Progressione destination ({ quest?, map?, x?, y? }): the journal

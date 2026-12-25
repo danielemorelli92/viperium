@@ -387,6 +387,9 @@ function View:track(row)
     end
     local followed = done.watched or done.waypoint or done.map
     addon.Widgets.printLine((followed and L.experienceTrackDone or L.experienceTrackFailed):format(name))
+    if stage and not place then
+        nav.explainQuest(self.core.platform, row.id)
+    end
     self:refresh(true)
     return done
 end

@@ -13,7 +13,7 @@ local _, addon = ...
 -- steps    quests in order: { id, English name, map, x, y, starter, other
 --          quest with the same role }; `free` when they go in any order. The
 --          place is where the quest is taken; where it is handed in, when
---          elsewhere, is in QuestEnds
+--          elsewhere, is in QuestPlaceData
 addon.SpecialQuestData = {
     {
         key = "durotarBag",
@@ -210,7 +210,7 @@ addon.SpecialQuestData = {
             { 79980, "Scramble", 1442, 40.6, 52.4 },
             { 79974, "Wet Job", 1442, 39.6, 49.8 },
             { 79975, "Eagle's Fist", 1432, 49.4, 12.9 },
-            { 79976, "This Must Be The Place", 1424, 87.3, 49.6 },
+            { 79976, "This Must Be The Place", 1417, 22.5, 24.1 },
         },
     },
     {
@@ -342,8 +342,8 @@ addon.SpecialQuestData = {
         level = 52,
         group = true,
         steps = {
-            { 96335, "The Man in the Iron Chains", 1445, nil, nil, "Mason Connery" },
-            { 96337, "More Valuable Than Gold", 1445, nil, nil, "Mason Connery" },
+            { 96335, "The Man in the Iron Chains", 1434, 21.2, 27.8, "Mason Connery" },
+            { 96337, "More Valuable Than Gold", 1434, 21.2, 27.8, "Mason Connery" },
             { 96376, "State Secrets", 1454, 32.4, 36.0, "Nazgrel", 96377 },
         },
     },

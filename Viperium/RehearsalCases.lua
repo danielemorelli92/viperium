@@ -668,7 +668,7 @@ add("scenes", "collection", function(stage)
     end
     reward("cortelloBag", "now", 2, { worn = 6, suited = true })
     -- One to hand in far from where it was taken, one still in progress.
-    local finish = addon.QuestEnds[79007]
+    local finish = addon.QuestPlaces.finish(79007)
     reward("sleepingBag", "now", 1, {
         active = true,
         ready = true,
@@ -679,7 +679,8 @@ add("scenes", "collection", function(stage)
     })
     reward("stopwatch", "now", 1, { active = true, suited = true })
     local progress = rows[#rows]
-    progress.map, progress.x, progress.y, progress.npc = nil, nil, nil, nil
+    local work = addon.QuestPlaces.work(progress.id) or {}
+    progress.map, progress.x, progress.y, progress.npc = work.map, work.x, work.y, nil
     reward("torch", "now", 1)
     reward("talisman", "later", 1)
     reward("symbols", "later", 1)

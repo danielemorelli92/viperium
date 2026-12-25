@@ -1223,10 +1223,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 ## Where a quest leads (owner report, 2026-12-25)
 
+- Owner's rule: not taken, a quest leads to where it is taken; in progress, to where it is done; finished, to where it is handed in. For every quest and on every page.
 - A member with the first sleeping bag quest in the journal was sent back to where it had been taken. The catalogue knew only the starters.
 - **One function for every page**: `Navigation.questPlace` answers from the state of the quest: starter, objective or turn-in. A map button of a quest never decides by itself.
-- **The client first**: its own quest mark wins over our table, so a wrong row of `QuestEnds` does not matter where the game knows better.
-- A quest in progress without a mark opens the journal: no place is better than the wrong one.
+- **The client first**: its own quest mark wins over our table, so a wrong row of `QuestPlaceData` does not matter where the game knows better.
+- **In progress without a mark**: the first unfinished objective, from `QuestPlaceData`. A creature or item found in many spots leads to the thickest group, in the quest's own zone when it has a fair share; what is inside a dungeon leads to its entrance.
+- What is bought, crafted or earned has no place: the journal opens and the chat says how to get it. Never the giver: no place is better than the wrong one.
+- All Horde quests are in the table, not only those of our pages, because Esperienza tracks whatever is in the journal. It is one string, so it costs its 230 KB and no tables.
 - A quest without objectives counts as ready even when the client does not say so.
 - Simulated tests only: **NOT RUN** on Forever.
 

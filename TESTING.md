@@ -819,7 +819,8 @@ Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview 
 
 Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready and handed in. **NOT RUN** on Forever. In game:
 
-1. Take the first quest of Cozy Sleeping Bag at the ruins in The Barrens. In Collezione it says "Da consegnare" and **Portami qui** opens Westfall at 37.1, 50.1.
+1. Take the first quest of Cozy Sleeping Bag at the ruins in The Barrens. In Collezione it says "Da consegnare" and **Portami qui** opens Westfall at 37.4, 50.7.
 2. Hand it in: without `/reload`, **Portami qui** leads to the next one.
-3. With a quest that asks to collect something, half done: the map opens where the game marks the objective, or the journal opens. It never opens on the giver.
-4. Repeat 3 in Reputazioni › Guida completa › Missioni and, during an event, in Eventi mondiali.
+3. With a quest that asks to collect something, half done: the map opens where it is collected, never on the giver. With two things to collect in two places it opens on the first unfinished one.
+4. With a quest that asks for a crafted item (Coolant Heads Prevail, Frost Oil): the journal opens and the chat says how to get it.
+5. Repeat 3 in Reputazioni › Guida completa › Missioni and, during an event, in Eventi mondiali.

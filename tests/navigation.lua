@@ -129,7 +129,7 @@ test("trainers follow the hearthstone's city when it teaches the rank", function
 end)
 
 test("Traccia focuses the quest, says so and the next step opens the map", function()
-    local state = { quests = { [77] = 0 } }
+    local state = { quests = { [3] = 0 } }
     local core, calls = client(state)
     local api = core.platform.api
     local focused
@@ -142,7 +142,7 @@ test("Traccia focuses the quest, says so and the next step opens the map", funct
     api.QuestMapFrame_OpenToQuestDetails = function(id)
         calls[#calls + 1] = "quest:" .. id
     end
-    local row = { id = 77, name = "Seed of Life", map = 1443 }
+    local row = { id = 3, name = "Seed of Life", map = 1443 }
     core.activities = {
         snapshot = function()
             return { quests = { row } }
@@ -163,9 +163,9 @@ test("Traccia focuses the quest, says so and the next step opens the map", funct
     -- Watched by the client already, but not the followed quest.
     equal(view:isTracked(row), false)
     view:trackNextStop()
-    equal(focused, 77)
+    equal(focused, 3)
     equal(view:isTracked(row), true)
-    equal(calls[#calls], "quest:77")
+    equal(calls[#calls], "quest:3")
     equal(lines[1], addon.L.experienceTrackDone:format("Seed of Life"))
     -- A second press opens the map again instead of doing nothing.
     view:trackNextStop()

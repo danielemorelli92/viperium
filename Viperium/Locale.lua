@@ -2953,6 +2953,18 @@ addon.L = {
     worldEventLevel = "livello %d",
     worldEventOpens = "Dal %s",
     worldEventPlace = "%s %.1f, %.1f",
+    -- What to do in a quest that has no place on the map: an item to get, then
+    -- anything else, then the quests that need their own words.
+    questHowItem = "%s: non si trova in un posto solo. Compralo all'asta, fattelo preparare da chi ha la professione o guadagnalo come dice il diario.",
+    questHowJournal = "Nel diario delle missioni è scritto dove si fa questa missione.",
+    questHow = {
+        [5504] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [5513] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [5517] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [5524] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [8367] = "I Mark of Honor si guadagnano nei campi di battaglia: Warsong Gulch, Arathi Basin e Alterac Valley.",
+        [93830] = "Riempi la borraccia allo stagno fuori dalla tana dei furbolg Deadwood, in Hyjal.",
+    },
     worldEventStates = { done = "Fatta", active = "Nel diario", ready = "Da consegnare", todo = "Da fare" },
     homeWorldEventUntil = "Fino al %d/%d",
     homeWorldEventLeft = "%d missioni e regali per il tuo livello",

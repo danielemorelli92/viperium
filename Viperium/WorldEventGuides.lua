@@ -14,7 +14,7 @@ local add = addon.WorldEvents.add
 -- { card = name, level, xp, text, quest = ID, skill = { name, rank },
 --   opens = { month, day }, items = { { ID, name } }, place = { map, x, y },
 --   start = { map, x, y } }. `place` is where the quest is done; `start` who
---   gives it and QuestEnds who takes it back, when they are elsewhere.
+--   gives it and QuestPlaceData who takes it back, when they are elsewhere.
 -- `away` and `home` keep a block for one place of the Darkmoon Faire.
 
 local orgrimmar, thunderBluff, alterac = 1454, 1456, 1416

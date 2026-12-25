@@ -195,7 +195,8 @@ SignalWire.lua
 SignalReader.lua
 ActivityReader.lua
 SpecialQuestData.lua
-QuestEnds.lua
+QuestPlaceData.lua
+QuestPlaces.lua
 SpecialQuests.lua
 QuestZones.lua
 ProfessionAdvice.lua
