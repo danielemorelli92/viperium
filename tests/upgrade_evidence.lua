@@ -3007,6 +3007,80 @@ test(
     end
 )
 
+test("a known set counts what its bonuses are worth, and a better piece may still win", function()
+    local context, equipment = setContext(), knownEquipment()
+    local function piece(id, invType, stats, set)
+        local item = gear(id, invType, stats)
+        item.setID = set
+        return item
+    end
+    -- Battlegear of Valor: 15 Strength at three pieces.
+    local set = 189
+    equal(addon.ItemSetBonuses[set][3].strength, 15)
+    equipment.HeadSlot = piece(900011, "INVTYPE_HEAD", { stamina = 1 }, set)
+    equipment.ShoulderSlot = piece(900012, "INVTYPE_SHOULDER", { stamina = 1 }, set)
+    equipment.ChestSlot = piece(900020, "INVTYPE_CHEST", { stamina = 2 })
+    local third = piece(900013, "INVTYPE_CHEST", { stamina = 2 }, set)
+    local gain = assert(Upgrade.compare(third, equipment, context))
+    equal(gain.sets[1].state, "modeled")
+    closeScore(gain.setDelta, 15 * context.weights.strength)
+    equal(gain.changes.strength.delta, 15)
+    equal(gain.setPartial, false)
+    assert(Upgrade.isRecommendation(gain))
+    checkSetAccounting(gain)
+    local lines = table.concat(addon.UpgradeComparisonView:effects(gain), "\n")
+    assert(lines:find(addon.ItemSetNames[set], 1, true))
+    -- Taking the third piece off loses the same.
+    local other = equipment.ChestSlot
+    equipment.ChestSlot = third
+    closeScore(assert(Upgrade.compare(other, equipment, context)).setDelta, -gain.setDelta)
+    -- A piece that reaches no threshold is compared by its own stats.
+    equipment.ShoulderSlot, equipment.ChestSlot = false, other
+    local second =
+        assert(Upgrade.compare(piece(900014, "INVTYPE_CHEST", { stamina = 9 }, set), equipment, context))
+    equal(second.setDelta, 0)
+    equal(second.setPartial, false)
+    assert(Upgrade.isRecommendation(second))
+end)
+
+test("the hit of a set bonus stops at the cap", function()
+    local context, equipment = setContext(), knownEquipment()
+    -- The Postmaster gives 10 hit rating, 1%, at five pieces.
+    local set, slotsWorn = 81, { "HeadSlot", "ShoulderSlot", "LegsSlot", "FeetSlot" }
+    equal(addon.ItemSetBonuses[set][5].hit, 10)
+    for index, slot in ipairs(slotsWorn) do
+        equipment[slot] = gear(900010 + index, "INVTYPE_HEAD", {})
+        equipment[slot].setID = set
+    end
+    local fifth = gear(900030, "INVTYPE_CHEST", { stamina = 1 })
+    fifth.setID = set
+    local function hitGain(current)
+        context.capState = { hit = { current = current, factor = 0.1 } }
+        local result = assert(Upgrade.compare(fifth, equipment, context))
+        checkSetAccounting(result)
+        return result.setDelta
+    end
+    local cap = Upgrade.hitCaps.melee
+    local whole = hitGain(0)
+    closeScore(whole, 10 * context.weights.hit)
+    closeScore(hitGain(cap - 0.5), whole / 2)
+    closeScore(hitGain(cap), 0)
+end)
+
+test("every set row holds thresholds and stats the score knows", function()
+    local known = addon.L.upgradeStats
+    for set, thresholds in pairs(addon.ItemSetBonuses) do
+        assert(type(addon.ItemSetNames[set]) == "string", set)
+        for threshold, stats in pairs(thresholds) do
+            assert(addon.isInteger(threshold, 2, 9), set)
+            assert(next(stats), set)
+            for stat, value in pairs(stats) do
+                assert(known[stat] and type(value) == "number" and value > 0, set .. ": " .. stat)
+            end
+        end
+    end
+end)
+
 -- U11-2: invented effects and scenario; not a Forever catalogue.
 local function effectFixture()
     return {

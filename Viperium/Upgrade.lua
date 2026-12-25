@@ -15,7 +15,7 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- enchants on both sides of a comparison. Version 11 also values what spells,
 -- blows and blocks set off. Version 12 uses the rates measured on Forever and
 -- estimates creatures, healing, weaknesses of the target and class spells.
-local Upgrade = { version = 13 }
+local Upgrade = { version = 14 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -1857,6 +1857,31 @@ function Upgrade.shieldBlockValue(item)
     end
 end
 
+-- Hit and expertise of a set bonus, which `score` leaves out: valued between
+-- the percentage the character has with the bonus and the one without it.
+local function cappedSetPoints(stats, context, changes, caps, factor)
+    local points = 0
+    for stat, rule in pairs(context.caps or {}) do
+        local amount, weight = stats[stat], context.weights[stat] or 0
+        local state = context.capState and context.capState[stat]
+        if amount and weight > 0 and state then
+            local perPercent = context.percentWeights and context.percentWeights[stat]
+                or weight / state.factor
+            local reached = caps[stat]
+                or { current = state.current, after = state.current, cap = rule.bands[1][1] }
+            local now = math.max(0, reached.after + factor * amount * state.factor)
+            local worth = perPercent
+                * covered(rule.bands, math.min(now, reached.after), math.max(now, reached.after))
+            reached.after, caps[stat] = now, reached
+            local change = changes[stat] or { delta = 0, points = 0 }
+            change.delta, change.points = change.delta + factor * amount, change.points + factor * worth
+            changes[stat] = change
+            points = points + worth
+        end
+    end
+    return points
+end
+
 local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffects, manual)
     local replace, combinationPartial = replacements(item, slot, equipment, context)
     if not replace then
@@ -1947,8 +1972,9 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         for _, bonus in ipairs(set.bonuses) do
             if bonus.state == "modeled" then
                 local factor = bonus.after and 1 or -1
-                local points =
-                    score({ stats = { [bonus.stat] = bonus.amount } }, nil, context, changes, factor)
+                local stats = bonus.stats or { [bonus.stat] = bonus.amount }
+                local points = score({ stats = stats }, nil, context, changes, factor)
+                points = points + cappedSetPoints(stats, context, changes, caps, factor)
                 bonus.points = factor * points
                 if bonus.after then
                     value = value + points
@@ -2322,10 +2348,9 @@ function Upgrade.rankRecipients(rows, contexts, now)
     return rows
 end
 
--- Only explicit synthetic fixture definitions can enter this increment. No production
--- catalogue is admitted until native membership, thresholds, units and exclusion
--- from item stats have been established. The optional fourth compare argument is
--- used only by offline tests; no service, wire or saved data supplies it.
+-- What a set bonus is worth comes from ItemSetBonuses, by set ID. A synthetic
+-- definition passed by an offline test comes first; no service, wire or saved
+-- data supplies one.
 local flatSetStats = { strength = true, agility = true, stamina = true, intellect = true, spirit = true }
 
 local function membership(item)
@@ -2474,6 +2499,8 @@ function Upgrade.setChanges(result, equipment, fixtureSets)
             { id = set, before = count(before), after = count(after), complete = complete, bonuses = {} }
         local definition = fixtureSets and fixtureSets[set]
         local verified = fixtureDefinition(definition, before, after)
+        -- What the bonuses are worth, by number of different pieces worn.
+        local known = not verified and addon.ItemSetBonuses[set]
         -- Unchanged observed copies of the same pieces cancel even with unread
         -- retained slots. Equal counts of different pieces are not enough without
         -- a verified distinct-piece definition and a complete snapshot.
@@ -2481,12 +2508,33 @@ function Upgrade.setChanges(result, equipment, fixtureSets)
             and not changedMissing
             and (
                 sameMembers(before, after, true)
-                or (verified and (sameMembers(before, after) or (complete and row.before == row.after)))
+                or (
+                    (verified or known)
+                    and (sameMembers(before, after) or (complete and row.before == row.after))
+                )
             )
         if unchanged then
             row.state = "unchanged"
         elseif not complete then
             row.state = "unknownCount"
+        elseif known then
+            row.state = "modeled"
+            for threshold, stats in pairs(known) do
+                local was, now = row.before >= threshold, row.after >= threshold
+                if was ~= now then
+                    row.bonuses[#row.bonuses + 1] = {
+                        threshold = threshold,
+                        before = was,
+                        after = now,
+                        state = "modeled",
+                        stats = stats,
+                        source = "ItemSetBonuses",
+                    }
+                end
+            end
+            table.sort(row.bonuses, function(a, b)
+                return a.threshold < b.threshold
+            end)
         elseif not verified then
             row.state = "unknownBonuses"
         else

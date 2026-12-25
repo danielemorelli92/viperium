@@ -1,4 +1,4 @@
-# Value of item effects (engine version 13)
+# Value of item effects (engine version 14)
 
 - **Scope/build:** WoW Forever 1.60.1; item and spell facts from build 1.60.1.71427, read on 2026-12-25.
 - **Evidence:** Third-party client export (read only), rates and summons measured in combat logs by WoWSims, assumptions of this addon, simulated tests. **NOT RUN** on Forever.
@@ -65,4 +65,20 @@ All equippable items of the export: 1,161 of 1,228 with an effect are settled (7
 
 A line is read once, when the item is read, and the value is cached with the item; a comparison never parses text. The rules are looked up by the first word of the line, so more rules do not mean more work: reading takes about 0.04 milliseconds a line on the development machine, no more than before the rules for raid items. Not measured in game.
 
-Item set bonuses are still not valued.
+## Item set bonuses
+
+`Viperium/ItemSetBonuses.lua` lists 209 sets (those with at least two equippable pieces in the export) and what each number of pieces is worth. A one-off script reads each bonus text with the rules above; 401 of 660 bonuses need nothing else. The other texts were estimated one by one with the same assumptions (`ItemEffectEstimates`, `ItemEffectSpells`), plus:
+
+| Bonus | Assumption |
+|---|---|
+| Energy, rage | 6 damage for a point of energy, 8.5 for a point of rage |
+| Rates of 38 bonuses | WoWSims Forever database, `setBonusProcRates`; else once per minute |
+| "Increased Defense +N" | N defense, as on items |
+| 1% less dodged or parried | 10 expertise rating |
+| Spirit of Eskhandar (1% of blows, 2 minutes) | 9 damage per second, half of what a creature that is always free to strike would deal; the logs do not measure it |
+| Shorter cooldown of a damage or healing spell | The casts gained |
+| Longer control, range, movement, one creature type | Worth nothing to the score |
+
+Seven bonuses have no number and count as nothing: The Gladiator at four pieces (its rate depends on nearby allies) and the two Inquisition sets (1940, 1941), whose texts name spells of another season.
+
+The comparison counts different pieces worn before and after one replacement. It does not plan several pieces together.
