@@ -168,6 +168,8 @@ RecipeChecklist.lua
 RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
+WorldEvents.lua
+WorldEventGuides.lua
 CalendarNative.lua
 RewardWorldSources.lua
 CalendarEvent.lua
@@ -317,7 +319,9 @@ DungeonPickerView.lua
 DungeonStrip.lua
 DungeonLootView.lua
 DungeonGuideDiagram.lua
+GuideBlocks.lua
 DungeonGuideView.lua
+WorldEventView.lua
 GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua

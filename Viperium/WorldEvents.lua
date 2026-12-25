@@ -1,0 +1,164 @@
+local _, addon = ...
+local Date = addon.CalendarDate
+-- The game's own events (feasts, the Darkmoon Faire, the fishing contest):
+-- when each one runs and its guide. Pages and Home show an event only while
+-- it runs. The dates come from the calendar inside the Forever client
+-- (REFERENCES.md), in realm time, which for the guild's realm is Rome's.
+local Events = {}
+addon.WorldEvents = Events
+
+local guides = {}
+
+--- Registers the guide of an event (format in WorldEventGuides.lua).
+function Events.add(key, guide)
+    guide.key = key
+    guides[key] = guide
+end
+
+function Events.guide(key)
+    return guides[key]
+end
+
+local function rome(year, month, day, hour)
+    return Date.fromRomeForward(Date.timestamp(year, month, day, hour, 0))
+end
+
+-- A feast on fixed days of the year; `year` is the one it starts in.
+local function yearly(fromMonth, fromDay, toMonth, toDay, hour)
+    return function(year)
+        local finish = toMonth < fromMonth and year + 1 or year
+        return rome(year, fromMonth, fromDay, hour), rome(finish, toMonth, toDay, hour)
+    end
+end
+
+-- A feast whose days change: only the years the client lists.
+local function listed(years)
+    return function(year)
+        local row = years[year]
+        if row then
+            return rome(year, row[1], row[2], row[5]), rome(year, row[3], row[4], row[5])
+        end
+    end
+end
+
+-- Seven days from the Monday after the first Saturday of the month.
+local function faire(at)
+    local year, month = Date.parts(Date.toRome(at))
+    local _, _, _, _, _, weekday = Date.parts(Date.timestamp(year, month, 1, 0, 0))
+    local monday = 1 + (6 - weekday) % 7 + 2
+    return rome(year, month, monday, 4), rome(year, month, monday + 7, 4), month
+end
+
+-- Every Sunday from 14 to 16; the fish are taken in until 17.
+local function contest(at)
+    local sunday = Date.week(Date.toRome(at)) + 6 * Date.day
+    local year, month, day = Date.parts(sunday)
+    return rome(year, month, day, 14), rome(year, month, day, 17)
+end
+
+local feasts = {
+    winterVeil = yearly(12, 15, 1, 2, 6),
+    lunarFestival = listed({ [2027] = { 2, 2, 2, 16, 10 } }),
+    loveInTheAir = listed({ [2027] = { 2, 11, 2, 16, 6 } }),
+}
+local recurring = { darkmoonFaire = faire, fishingContest = contest }
+
+--- When the event running at `at` began and ends, or nil.
+function Events.window(key, at)
+    if recurring[key] then
+        local start, finish, month = recurring[key](at)
+        if at >= start and at < finish then
+            return start, finish, month
+        end
+        return nil
+    end
+    local year = Date.parts(Date.toRome(at))
+    for candidate = year - 1, year do
+        local start, finish = feasts[key](candidate)
+        if start and at >= start and at < finish then
+            return start, finish
+        end
+    end
+end
+
+--- The events running at `at`, the one that ends first on top:
+--- { key, guide, start, finish, away }. `away` is true when the Darkmoon
+--- Faire is in Elwynn Forest, the odd months.
+function Events.active(at)
+    local rows = {}
+    if not at then
+        return rows
+    end
+    for key, guide in pairs(guides) do
+        local start, finish, month = Events.window(key, at)
+        if start then
+            rows[#rows + 1] = {
+                key = key,
+                guide = guide,
+                start = start,
+                finish = finish,
+                away = month ~= nil and month % 2 == 1,
+            }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.finish < b.finish or (a.finish == b.finish and a.key < b.key)
+    end)
+    return rows
+end
+
+--- Every guide as if its event had begun yesterday, for the rehearsal.
+function Events.sample(at)
+    local rows = {}
+    for key, guide in pairs(guides) do
+        rows[#rows + 1] = { key = key, guide = guide, start = at - Date.day, finish = at + 7 * Date.day }
+    end
+    table.sort(rows, function(a, b)
+        return a.key < b.key
+    end)
+    return rows
+end
+
+--- When a card with `opens` = { month, day } becomes available.
+function Events.opens(event, card)
+    if not card.opens then
+        return event.start
+    end
+    local year = Date.parts(Date.toRome(event.start))
+    return rome(year, card.opens[1], card.opens[2], 6)
+end
+
+--- "done", "active", "soon", "level" or "todo" for a quest of the guide.
+function Events.status(platform, event, card, level, at)
+    local log = platform.api.C_QuestLog
+    if type(log) == "table" then
+        if platform:read(log.IsQuestFlaggedCompleted, card.quest) == true then
+            return "done"
+        elseif platform:read(log.IsOnQuest, card.quest) == true then
+            return "active"
+        end
+    end
+    if at < Events.opens(event, card) then
+        return "soon"
+    elseif level and card.level and level < card.level then
+        return "level"
+    end
+    return "todo"
+end
+
+--- How many quests of the event this character can still do, and how many
+--- quests the guide has. A quest that asks for a profession rank is optional
+--- and does not count.
+function Events.remaining(platform, event, level, at)
+    local left, total = 0, 0
+    for _, section in ipairs(event.guide.sections) do
+        for _, block in ipairs(section.blocks) do
+            if block.quest and not block.skill then
+                total = total + 1
+                local status = Events.status(platform, event, block, level, at)
+                left = left + ((status == "todo" or status == "active") and 1 or 0)
+            end
+        end
+    end
+    return left, total
+end

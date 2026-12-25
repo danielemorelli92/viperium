@@ -1159,3 +1159,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **`physicalCrit`**: a critical strike bonus "with melee and ranged attacks" counts for who fights that way, not for casters.
 - Bonuses that serve only against players, in one place, one school of magic or to travel are known and worth nothing.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Guides to the game's events (owner request, 2026-12-25)
+
+- Owner: in-depth guides to world events, shown only while the event runs. "World events" is read as the events of the game calendar, not the guild's races and tournaments.
+- The tab **Nel mondo** and the Home row exist only between the start and the end of an event; there is no list of future events. Several events at once are chosen from a bar.
+- The dates are in `WorldEvents.lua`, not read from the native calendar, which the client loads only when opened. A feast with moving dates needs a line for each year.
+- Quest cards show done, in the journal, to do, or the level or day needed, from the client's own quest flags. A quest that needs a profession rank is not counted in what is left.
+- The text column of the dungeon guides moved to `GuideBlocks.lua`, shared by both pages.
+- Out-of-season guides can be read in Diagnostica › Prove. Simulated tests only: **NOT RUN** on Forever.

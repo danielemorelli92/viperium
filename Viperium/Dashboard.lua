@@ -151,7 +151,7 @@ end
 -- the date. First the guild's items for today, then the suggestions for the
 -- character's level (HomeAdvice), which are never empty, then the Ordini
 -- aperti, Prossimi eventi and Gruppi in cerca panels.
-local rowHeight, stripHeight, panelRows, maxActions = 50, 28, 5, 8
+local rowHeight, stripHeight, panelRows, maxActions = 50, 28, 5, 9
 local leadHeight = 104
 -- The line of items under an expedition, and the rows of missing readings.
 local itemsHeight, maxItems, dataHeight = 26, 3, 28
@@ -871,6 +871,32 @@ function Dashboard:actionEntry(id, data, at)
     return nil
 end
 
+--- The game event running now that still has something for this character.
+function Dashboard:worldEvent(at)
+    local core, Events = self.core, addon.WorldEvents
+    local member = core.roster.members[core.character]
+    for _, event in ipairs(Events.active(at)) do
+        local left, total = Events.remaining(core.platform, event, member and member.level, at)
+        if left > 0 or total == 0 then
+            local guide = event.guide
+            local _, month, day = Date.parts(Date.toRome(event.finish))
+            return {
+                tileKind = "icon",
+                tileValue = "calendar",
+                title = guide.name,
+                chip = L.homeWorldEventUntil:format(day, month),
+                chipStyle = "gold",
+                meta = total > 1 and (left == 1 and L.homeWorldEventOne or L.homeWorldEventLeft:format(left))
+                    or guide.summary,
+                action = L.homeWorldEventGuide,
+                page = "worldEvents",
+                target = event.key,
+            }
+        end
+    end
+    return nil
+end
+
 function Dashboard:gather(at)
     local core = self.core
     local open, available = self:orders(at)
@@ -1001,7 +1027,7 @@ function Dashboard:refresh(force)
         (paneHeight - reserved - sizes.gap - 2 - 2 * stripHeight - captions - (leadHeight - rowHeight))
             / rowHeight
     )
-    local limit = math.max(adviceRows + 1, math.min(maxActions, fit))
+    local limit = math.max(adviceRows + 1, math.min(maxActions - 1, fit))
     local agenda = {}
     if self.attunementStep and addon.pageAvailable("rewardAccess") then
         agenda[1] = {
@@ -1015,6 +1041,11 @@ function Dashboard:refresh(force)
             page = "rewardAccess",
             target = "onyxia",
         }
+    end
+    -- An event of the game lasts days or hours: it has a row of its own.
+    local feast = Settings.shown(layout, "events") and self:worldEvent(at)
+    if feast then
+        agenda[#agenda + 1], limit = feast, limit + 1
     end
     local agendaLimit = suggested and limit - adviceRows or limit
     for _, id in ipairs(self.order) do

@@ -1,0 +1,288 @@
+local _, addon = ...
+local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local colors, Date, Events = Theme.colors, addon.CalendarDate, addon.WorldEvents
+-- Eventi › Nel mondo: the guide of the game event running now. The page
+-- exists only while at least one runs (Base.lua, pageAvailable).
+local View = {}
+View.__index = View
+addon.WorldEventView = View
+
+local stripHeight, barHeight, gap = 78, 32, 10
+local mapWidth = 76
+
+function View.new(core, frame, heading)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    local self = setmetatable({ core = core, pane = pane, section = 1 }, View)
+    local strip = CreateFrame("Frame", nil, pane)
+    strip:SetPoint("TOPLEFT")
+    strip:SetPoint("TOPRIGHT")
+    strip:SetHeight(stripHeight)
+    self.cover = addon.Art.banner(strip, core.platform, Theme.hex("#0A0F0D"), true)
+    self.cover:SetPoint("TOPLEFT", 1, -1)
+    self.cover:SetPoint("BOTTOMRIGHT", -1, 1)
+    local top = CreateFrame("Frame", nil, strip)
+    top:SetAllPoints()
+    top:SetFrameLevel((strip:GetFrameLevel() or 1) + 4)
+    Theme.outline(top, colors.frame)
+    self.name = Theme.text(top, "page", colors.goldBright)
+    self.name:SetPoint("TOPLEFT", 14, -12)
+    self.name:SetPoint("RIGHT", -14, 0)
+    self.name:SetWordWrap(false)
+    self.meta = Theme.text(top, "meta", colors.railText)
+    self.meta:SetPoint("TOPLEFT", 14, -42)
+    self.meta:SetPoint("RIGHT", -14, 0)
+    self.meta:SetWordWrap(false)
+    self.left = Theme.text(top, "meta", colors.goldTitle)
+    self.left:SetPoint("TOPLEFT", 14, -58)
+    self.left:SetPoint("RIGHT", -14, 0)
+    self.left:SetWordWrap(false)
+    -- With two events at once, the first bar chooses between them.
+    self.events = Theme.segmentedBar(pane, barHeight, function(key)
+        self:open(key)
+    end)
+    self.sections = Theme.segmentedBar(pane, barHeight, function(index)
+        self.section = index
+        self.scroll:SetVerticalScroll(0)
+        self:refresh(true)
+    end)
+    self.panel = Theme.plate(pane)
+    self.scroll = Widgets.scrollFrame(self.panel)
+    self.blocks = addon.GuideBlocks.new(core, self.scroll.content)
+    pane:HookScript("OnSizeChanged", function()
+        self:refresh()
+    end)
+    return self
+end
+
+--- Shows an event running now, from its first section.
+function View:open(key)
+    self.key, self.section = key, 1
+    self.scroll:SetVerticalScroll(0)
+    self:refresh(true)
+end
+
+local function newItem(parent)
+    local pill = CreateFrame("Button", nil, parent)
+    pill:SetHeight(22)
+    Widgets.itemIcon(pill, 20, 0)
+    pill.name = Theme.text(pill, "meta", colors.text)
+    pill.name:SetPoint("LEFT", 26, 0)
+    pill.name:SetWordWrap(false)
+    return pill
+end
+
+local function newCard(parent)
+    local card = CreateFrame("Frame", nil, parent)
+    Theme.rectangle(card, colors.surface):SetAllPoints()
+    Theme.outline(card, colors.divider)
+    card.chip = Theme.chip(card, "grey")
+    card.chip:SetPoint("TOPRIGHT", -10, -9)
+    card.name = Theme.text(card, "body", colors.goldTitle)
+    card.name:SetPoint("TOPLEFT", 12, -11)
+    card.name:SetWordWrap(false)
+    card.meta = Theme.text(card, "meta", colors.muted)
+    card.meta:SetPoint("TOPLEFT", 12, -30)
+    card.meta:SetWordWrap(false)
+    card.text = Theme.text(card, "body", colors.text)
+    card.text:SetWordWrap(true)
+    card.map = Theme.actionButton(card, "secondary", L.dungeonLootMap, mapWidth, function()
+        local place = card.place
+        addon.WorldMap.open(card.platform, place[1], place[2], place[3], card.label)
+    end, 26)
+    card.map:SetPoint("BOTTOMRIGHT", -10, 9)
+    card.items = {}
+    return card
+end
+
+local chips = { done = "green", active = "gold", todo = "sky", soon = "grey", level = "grey" }
+
+local function dayMonth(at)
+    local _, month, day = Date.parts(Date.toRome(at))
+    return ("%d/%d"):format(day, month)
+end
+
+-- The chip of a card: how the quest stands, or the level it asks for.
+function View:chip(event, block)
+    local level = block.level
+    if not block.quest then
+        if level and self.level and self.level < level then
+            return "grey", L.worldEventFrom:format(level)
+        end
+        return nil
+    end
+    local status = self.states[block.quest]
+    if status == "level" then
+        return chips.level, L.worldEventFrom:format(level)
+    elseif status == "soon" then
+        return chips.soon, L.worldEventOpens:format(dayMonth(Events.opens(event, block)))
+    elseif status == "todo" and block.skill then
+        return chips.todo, ("%s %d"):format(block.skill[1], block.skill[2])
+    end
+    return chips[status], L.worldEventStates[status]
+end
+
+function View:addCard(event, block)
+    local blocks, platform = self.blocks, self.core.platform
+    local card = blocks:block("event", newCard)
+    local width, place = blocks.width, block.place
+    card:SetWidth(width)
+    local style, caption = self:chip(event, block)
+    card.chip:SetShown(style ~= nil)
+    if style then
+        Theme.setChip(card.chip, style, caption)
+    end
+    local name = block.quest and addon.GameNames.quest(block.quest, block.card) or block.card
+    Theme.setText(card.name, Widgets.display(name))
+    card.name:SetWidth(math.max(40, width - 34 - (style and card.chip:GetWidth() or 0)))
+    local parts = {}
+    local zone = place and addon.NameCatalog.zoneName(platform, place[1])
+    if zone then
+        parts[1] = L.worldEventPlace:format(Widgets.display(zone), place[2], place[3])
+    end
+    if block.quest and block.level then
+        parts[#parts + 1] = L.worldEventLevel:format(block.level)
+    end
+    if block.xp then
+        parts[#parts + 1] = L.activityXP:format(block.xp)
+    end
+    local meta = table.concat(parts, " · ")
+    Theme.setText(card.meta, meta)
+    card.meta:SetWidth(width - 24)
+    local y = meta ~= "" and 48 or 32
+    local mapped = place ~= nil and addon.WorldMap.available(platform)
+    card.platform, card.place, card.label = platform, place, block.card
+    card.map:SetShown(mapped)
+    local room = width - 24 - (mapped and mapWidth + 12 or 0)
+    card.text:ClearAllPoints()
+    card.text:SetPoint("TOPLEFT", 12, -y)
+    card.text:SetWidth(room)
+    Theme.setText(card.text, block.text)
+    y = y + addon.GuideBlocks.height(card.text, 16) + 6
+    local x = 0
+    for index = 1, math.max(#card.items, #(block.items or {})) do
+        local item = block.items and block.items[index]
+        local pill = card.items[index] or newItem(card)
+        card.items[index] = pill
+        pill:SetShown(item ~= nil)
+        Widgets.setItem(pill, item and item[1])
+        if item then
+            Theme.setText(pill.name, Widgets.display(addon.GameNames.item(item[2])))
+            pill.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(item[1]))))
+            local wide = math.min(room, math.ceil(Theme.textWidth(pill.name, 7)) + 30)
+            if x > 0 and x + wide > room then
+                x, y = 0, y + 24
+            end
+            pill.name:SetWidth(wide - 26)
+            pill:SetWidth(wide)
+            pill:ClearAllPoints()
+            pill:SetPoint("TOPLEFT", 12 + x, -y)
+            x = x + wide + 16
+        end
+    end
+    local height = math.max(mapped and 66 or 0, y + (x > 0 and 24 or 0) + 6)
+    card:SetHeight(height)
+    blocks.y = blocks.y + height + 6
+end
+
+function View:layout(event, width)
+    local top = stripHeight + gap
+    self.events:SetShown(#self.running > 1)
+    if #self.running > 1 then
+        local items = {}
+        for index, row in ipairs(self.running) do
+            items[index] = { row.key, L.worldEventShort[row.key] }
+        end
+        self.events:set(items)
+        self.events:select(event.key)
+        self.events:ClearAllPoints()
+        self.events:SetPoint("TOPLEFT", 0, -top)
+        top = top + barHeight + gap
+    end
+    local items = {}
+    for index, section in ipairs(event.guide.sections) do
+        items[index] = { index, section.name }
+    end
+    self.sections:set(items)
+    self.sections:select(self.section)
+    self.sections:ClearAllPoints()
+    self.sections:SetPoint("TOPLEFT", 0, -top)
+    self.panel:ClearAllPoints()
+    self.panel:SetPoint("TOPLEFT", 0, -top - barHeight - gap)
+    self.panel:SetPoint("BOTTOMRIGHT")
+    self.blocks:begin(width - 48)
+    for _, block in ipairs(event.guide.sections[self.section].blocks) do
+        if not (block.away and not event.away or block.home and event.away) then
+            if block.card then
+                self:addCard(event, block)
+            elseif block.step then
+                self.blocks:step(block.step, block.number)
+            elseif block.title then
+                self.blocks:title(block.title)
+            else
+                self.blocks:text(block.text)
+            end
+        end
+    end
+    self.blocks:finish()
+end
+
+--- "sabato 2 gennaio alle 06:00", in realm time.
+local function ending(at)
+    local _, month, day, hour, minute, weekday = Date.parts(Date.toRome(at))
+    return L.worldEventUntil:format(
+        L.dashboardWeekdays[weekday],
+        day,
+        L.calendarMonths[month]:lower(),
+        hour,
+        minute
+    )
+end
+
+function View:refresh(force)
+    local core = self.core
+    local platform, at = core.platform, core.platform:serverTime()
+    local width = math.floor(self.pane:GetWidth() or 0)
+    -- A rehearsal shows the guides of events that are not running.
+    local running = self.rehearsal and Events.sample(at) or Events.active(at)
+    if #running == 0 or width <= 1 then
+        return
+    end
+    local event = running[1]
+    for _, row in ipairs(running) do
+        if row.key == self.key then
+            event = row
+        end
+    end
+    if self.key ~= event.key then
+        self.key, self.section = event.key, 1
+        self.scroll:SetVerticalScroll(0)
+    end
+    self.running = running
+    local member = core.roster and core.roster.members and core.roster.members[core.character]
+    self.level = member and member.level
+    -- Drawn again only when something shown changed.
+    local mark = { event.key, self.section, width, self.level or 0, #running, tostring(event.away) }
+    self.states = {}
+    for _, section in ipairs(event.guide.sections) do
+        for _, block in ipairs(section.blocks) do
+            if block.quest then
+                local status = Events.status(platform, event, block, self.level, at)
+                self.states[block.quest] = status
+                mark[#mark + 1] = status
+            end
+        end
+    end
+    mark = table.concat(mark, ":")
+    if not force and self.mark == mark then
+        return
+    end
+    self.mark = mark
+    local guide = event.guide
+    self.cover:set({ file = addon.Art.picture(guide.cover) })
+    Theme.setText(self.name, guide.name)
+    Theme.setText(self.meta, guide.native .. " · " .. ending(event.finish))
+    Theme.setText(self.left, guide.summary)
+    self:layout(event, width)
+end

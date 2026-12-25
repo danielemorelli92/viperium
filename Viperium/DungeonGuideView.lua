@@ -14,7 +14,6 @@ addon.DungeonGuideView = View
 local gap = 10
 local rowHeight, rowGap, captionHeight = 62, 6, 26
 local headHeight, diagramHeight = 92, 190
-local iconSize = 36
 
 -- A round token with a glyph, for the rows that are not a boss.
 local function newGlyph(parent, size)
@@ -33,7 +32,7 @@ function View.new(core, frame, heading, openGroup, openLoot)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, rows = {}, pools = {}, used = {} }, View)
+    local self = setmetatable({ core = core, pane = pane, rows = {} }, View)
     self.page = CreateFrame("Frame", nil, pane)
     self.page:SetAllPoints()
     self.strip = Strip.new(core, self.page, L.activityOpenLoot, {
@@ -85,6 +84,7 @@ function View:buildPanel()
     body:SetPoint("TOPLEFT", 0, -headHeight - 1)
     body:SetPoint("BOTTOMRIGHT", 0, 0)
     self.scroll = Widgets.scrollFrame(body)
+    self.blocks = addon.GuideBlocks.new(self.core, self.scroll.content)
     self.diagram = Diagram.new(self.scroll.content, diagramHeight)
 end
 
@@ -271,145 +271,18 @@ function View:layoutList()
     self.listScroll.content:SetSize(self.rowWidth + 6, y)
 end
 
--- The body is a column of blocks; each kind keeps the widgets it made.
-function View:block(kind, create)
-    local pool = self.pools[kind] or {}
-    self.pools[kind] = pool
-    local index = (self.used[kind] or 0) + 1
-    self.used[kind] = index
-    local block = pool[index]
-    if not block then
-        block = create(self.scroll.content)
-        pool[index] = block
-    end
-    block:ClearAllPoints()
-    block:SetPoint("TOPLEFT", 12, -self.y)
-    block:Show()
-    return block
-end
-
-local function textHeight(region, least)
-    return math.max(least, math.ceil(region:GetStringHeight() or 0))
-end
-
-function View:addTitle(text)
-    self.y = self.y + 4
-    local title = self:block("title", function(parent)
-        return Theme.text(parent, "meta", colors.goldTitle)
-    end)
-    Theme.setText(title, text)
-    self.y = self.y + 21
-end
-
-function View:addText(text, muted)
-    local line = self:block("text", function(parent)
-        local region = Theme.text(parent, "body", colors.text)
-        region:SetWordWrap(true)
-        return region
-    end)
-    Theme.font(line, muted and "meta" or "body")
-    line:SetTextColor(unpack(muted and colors.muted or colors.text))
-    line:SetWidth(self.bodyWidth)
-    Theme.setText(line, text)
-    self.y = self.y + textHeight(line, 14) + 10
-end
-
-local function newStep(parent)
-    local step = CreateFrame("Frame", nil, parent)
-    Theme.disc(step, 26, colors.frame, "BORDER", 0):SetPoint("TOPLEFT")
-    Theme.disc(step, 22, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("TOPLEFT", 2, -2)
-    step.number = Theme.text(step, "meta", colors.goldTitle)
-    step.number:SetPoint("CENTER", step, "TOPLEFT", 13, -13)
-    step.glyph = step:CreateTexture(nil, "ARTWORK")
-    step.glyph:SetSize(16, 16)
-    step.glyph:SetPoint("CENTER", step, "TOPLEFT", 13, -13)
-    step.label = Theme.text(step, "meta", colors.goldTitle)
-    step.label:SetPoint("TOPLEFT", 36, -6)
-    step.text = Theme.text(step, "body", colors.text)
-    step.text:SetWordWrap(true)
-    return step
-end
-
--- A numbered step, or a line with a glyph and maybe a name before it.
-function View:addStep(text, number, glyph, color, label)
-    local step = self:block("step", newStep)
-    local left = label and 98 or 36
-    step:SetWidth(self.bodyWidth)
-    step.text:ClearAllPoints()
-    step.text:SetPoint("TOPLEFT", left, -5)
-    step.text:SetWidth(self.bodyWidth - left)
-    Theme.setText(step.text, text)
-    Theme.setText(step.number, number and tostring(number) or "")
-    Theme.setText(step.label, label or "")
-    step.glyph:SetShown(glyph ~= nil)
-    if glyph then
-        Diagram.glyph(step.glyph, glyph, color or colors.goldTitle)
-        step.label:SetTextColor(unpack(color or colors.goldTitle))
-    end
-    local height = textHeight(step.text, 18) + 10
-    step:SetHeight(height)
-    self.y = self.y + math.max(28, height) + 2
-end
-
-local function newCard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(card, colors.surface):SetAllPoints()
-    Theme.outline(card, colors.divider)
-    card.back = Theme.rectangle(card, colors.frame, "BORDER")
-    card.back:SetSize(iconSize + 4, iconSize + 4)
-    card.back:SetPoint("TOPLEFT", 8, -8)
-    card.well = Theme.rectangle(card, Theme.hex("#0E1713"), "ARTWORK")
-    card.well:SetSize(iconSize, iconSize)
-    card.well:SetPoint("CENTER", card.back)
-    card.icon = card:CreateTexture(nil, "OVERLAY")
-    card.icon:SetPoint("CENTER", card.back)
-    card.chip = Theme.chip(card, "grey")
-    card.chip:SetPoint("TOPRIGHT", -8, -8)
-    card.name = Theme.text(card, "body", colors.goldTitle)
-    card.name:SetPoint("TOPLEFT", 58, -10)
-    card.name:SetPoint("RIGHT", card.chip, "LEFT", -8, 0)
-    card.name:SetWordWrap(false)
-    card.text = Theme.text(card, "body", colors.text)
-    card.text:SetPoint("TOPLEFT", 58, -30)
-    card.text:SetWordWrap(true)
-    return card
-end
-
-function View:addCard(ability)
-    local card = self:block("card", newCard)
-    local name, icon = Guide.spell(self.core.platform, ability, self.core.fieldData)
-    card:SetWidth(self.bodyWidth)
-    Theme.setChip(card.chip, Guide.actions[ability.action], L.dungeonGuideActions[ability.action])
-    Theme.setText(card.name, Widgets.display(name))
-    card.text:SetWidth(self.bodyWidth - 68)
-    Theme.setText(card.text, ability.advice)
-    if icon then
-        card.icon:SetTexture(icon)
-        card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        card.icon:SetVertexColor(1, 1, 1, 1)
-        card.icon:SetSize(iconSize, iconSize)
-    else
-        -- No spell to show: the glyph of what to do.
-        Diagram.glyph(card.icon, ability.action, Theme.chipStyles[Guide.actions[ability.action]][3])
-        card.icon:SetSize(24, 24)
-    end
-    local height = math.max(iconSize + 20, 30 + textHeight(card.text, 16) + 10)
-    card:SetHeight(height)
-    self.y = self.y + height + 6
-end
-
 function View:layoutOverview()
-    self:addTitle(L.dungeonGuideRoute)
+    self.blocks:title(L.dungeonGuideRoute)
     for index, step in ipairs(self.guide.route) do
-        self:addStep(step, index)
+        self.blocks:step(step, index)
     end
     if #self.guide.tips > 0 then
-        self:addTitle(L.dungeonGuideTips)
+        self.blocks:title(L.dungeonGuideTips)
         for _, tip in ipairs(self.guide.tips) do
-            self:addStep(tip, nil, "watch")
+            self.blocks:step(tip, nil, "watch")
         end
     end
-    self:addText(L.dungeonGuideSource, true)
+    self.blocks:text(L.dungeonGuideSource, true)
 end
 
 local roles = {
@@ -421,29 +294,29 @@ local roles = {
 function View:layoutBoss(entry)
     local boss = entry.guide
     if not boss then
-        self:addText(L.dungeonGuideMissingText)
+        self.blocks:text(L.dungeonGuideMissingText)
         return
     end
-    self:addText(boss.summary)
-    self:addTitle(L.dungeonGuidePositions)
+    self.blocks:text(boss.summary)
+    self.blocks:title(L.dungeonGuidePositions)
     local pane = self.diagram.pane
     pane:ClearAllPoints()
-    pane:SetPoint("TOPLEFT", 12, -self.y)
+    pane:SetPoint("TOPLEFT", 12, -self.blocks.y)
     pane:Show()
     self.diagram:set(self.core.platform, boss.plan, entry.group, self.bodyWidth)
-    self.y = self.y + diagramHeight + 8
+    self.blocks.y = self.blocks.y + diagramHeight + 8
     if #boss.abilities > 0 then
-        self:addTitle(L.dungeonGuideAbilities)
+        self.blocks:title(L.dungeonGuideAbilities)
         for _, ability in ipairs(boss.abilities) do
-            self:addCard(ability)
+            self.blocks:card(ability)
         end
     end
-    self:addTitle(L.dungeonGuideRoleTitle)
+    self.blocks:title(L.dungeonGuideRoleTitle)
     for index, role in ipairs(roles) do
         local text = boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1]
-        self:addStep(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]])
+        self.blocks:step(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]])
     end
-    self:addText(boss.classic and L.dungeonGuideClassic or L.dungeonGuideSource, true)
+    self.blocks:text(boss.classic and L.dungeonGuideClassic or L.dungeonGuideSource, true)
 end
 
 function View:layoutPanel()
@@ -459,24 +332,19 @@ function View:layoutPanel()
         meta = meta .. " · " .. planName(entry)
     end
     Theme.setText(self.bossMeta, meta)
-    self.used, self.y = {}, 10
+    self.blocks:begin(self.bodyWidth)
     self.diagram.pane:Hide()
     if entry.kind == "overview" then
         self:layoutOverview()
     elseif entry.kind == "mobs" then
         for _, mob in ipairs(self.guide.mobs) do
-            self:addCard(mob)
+            self.blocks:card(mob)
         end
-        self:addText(L.dungeonGuideSource, true)
+        self.blocks:text(L.dungeonGuideSource, true)
     else
         self:layoutBoss(entry)
     end
-    for kind, pool in pairs(self.pools) do
-        for index = (self.used[kind] or 0) + 1, #pool do
-            pool[index]:Hide()
-        end
-    end
-    self.scroll.content:SetSize(self.bodyWidth + 24, self.y + 6)
+    self.blocks:finish()
 end
 
 function View:refresh()
