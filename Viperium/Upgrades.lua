@@ -846,11 +846,15 @@ function Service:measure(input, loadout, manual, slotTrace)
             or "upgradeIneligible"
         return nil, reason, candidate
     end
-    -- A preference is not a proficiency. Only a supported model may override it,
-    -- and inferred remote material-armor use is not native eligibility evidence.
+    -- A preference is not a proficiency: a comparison asked by hand still
+    -- answers. Inferred remote material-armor use is not native eligibility
+    -- evidence.
     local armorConditional = Upgrade.isArmorSlot(candidate)
-        and ((not preferred and not loadout.context.modelSupported) or candidate.eligibility.state ~= "known")
-    if not manual and not preferred and armorConditional then
+        and (
+            (not preferred and not lighter and not loadout.context.modelSupported)
+            or candidate.eligibility.state ~= "known"
+        )
+    if not manual and not preferred then
         return nil, "upgradeArmorMismatch", candidate
     end
     local options = Upgrade.slotOptions(candidate.invType)

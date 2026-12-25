@@ -142,7 +142,13 @@ def texture_html(region, assets):
             bh = region["h"] / max(b - t, 1e-6)
             position = "%.2fpx %.2fpx" % (-l * bw, -t * bh)
             size = "%.2fpx %.2fpx" % (bw, bh)
-            if vertex and vertex[:3] != [1, 1, 1]:
+            if vertex and vertex[:3] != [1, 1, 1] and key == "guidefloor":
+                # An opaque picture is multiplied by its tint, not masked.
+                style += (
+                    "background-image:url(%s);background-size:%s;background-position:%s;"
+                    "background-color:%s;background-blend-mode:multiply;"
+                ) % (asset, size, position, css_color(vertex, alpha))
+            elif vertex and vertex[:3] != [1, 1, 1]:
                 style += (
                     "background:%s;-webkit-mask-image:url(%s);-webkit-mask-size:%s;"
                     "-webkit-mask-position:%s;-webkit-mask-repeat:no-repeat;"

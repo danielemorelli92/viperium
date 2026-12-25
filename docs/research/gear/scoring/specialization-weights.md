@@ -1,4 +1,4 @@
-# Item weights for every Forever specialization (engine version 15)
+# Item weights for every Forever specialization (engine version 16)
 
 - **Scope/build:** WoW Forever 1.60.1; talent trees from client 71346 (cross-checked with 71309), weight sets checked 2026-12-24.
 - **Evidence:** one public weight set per specialization, one public simulation for melee Survival. No in-game measurement.
@@ -8,6 +8,8 @@
 ## Recognition
 
 `Viperium/ClassSpecs.lua` counts the committed ranks in each tree. The tree with the most ranks is the specialization, with at least three ranks (as the Feral and Retribution models already ask) and no tie. The role chosen in the client must fit: a Discipline Priest set to damage is not scored as a healer by its talents. Feral Bear, Feral Cat and Retribution keep their own models.
+
+With no specialization recognized, the class table of the damage kind applies. Classes with one kind always use it. For Shaman and Druid the leading tree decides from the first rank, then the primary stat of the client.
 
 Melee Survival needs both Predator's Edge (1310627, off-hand damage) and Strider Kick (1317257). The first alone is also taken by builds that mostly shoot.
 

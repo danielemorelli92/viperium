@@ -1,9 +1,10 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
--- The positions of an encounter seen from above: boss in the middle, tank on
--- the left, the others where the plan wants them. Shapes and glyphs are white
--- in GuideTokens.tga and take their color here.
+-- Drawings of the guides, seen from above: where to stand in an encounter
+-- (the scenes below, one per plan, or one of its own) and the maps of a way
+-- through. Shapes and glyphs are white in GuideTokens.tga, the grounds grey
+-- in GuideFloor.tga; both take their color here.
 local Diagram = {}
 Diagram.__index = Diagram
 addon.DungeonGuideDiagram = Diagram
@@ -27,9 +28,50 @@ local glyphs = {
     kite = 13,
     watch = 14,
     arrow = 15,
+    stairs = 32,
+    door = 33,
+    snake = 34,
+    flame = 35,
+    egg = 36,
+    totem = 37,
+    sleep = 38,
+    knock = 39,
+    blood = 40,
+    fear = 41,
+    crack = 42,
+    wing = 43,
 }
-local shapes = { cone = 0, area = 1, puddle = 2, ring = 3 }
+-- Cells of 128 pixels: column and row.
+local shapes = {
+    cone = { 0, 1 },
+    area = { 1, 1 },
+    puddle = { 2, 1 },
+    ring = { 3, 1 },
+    lane = { 0, 3 },
+    corridor = { 1, 3 },
+    pit = { 2, 3 },
+    fall = { 3, 3 },
+}
 local danger, safe = colors.danger, colors.success
+local tints = {
+    danger = danger,
+    safe = safe,
+    gold = colors.gold,
+    stone = Theme.hex("#7F9187"),
+    path = Theme.hex("#4A5A52"),
+    dark = Theme.hex("#050807"),
+    water = Theme.hex("#3E8FA8"),
+    acid = Theme.hex("#7FA83E"),
+    fire = Theme.hex("#E0763A"),
+}
+-- Grounds: half of the texture (0 flagstones, 1 rock) and tint.
+local grounds = {
+    stone = { 0, 0.33, 0.40, 0.36 },
+    temple = { 0, 0.32, 0.40, 0.30 },
+    water = { 0, 0.20, 0.36, 0.40 },
+    cave = { 1, 0.36, 0.33, 0.29 },
+    lava = { 1, 0.48, 0.27, 0.21 },
+}
 local tokens = {
     tank = { "tank", Theme.roleColors.TANK },
     healer = { "heal", Theme.roleColors.HEALER },
@@ -47,24 +89,32 @@ function Diagram.glyph(region, name, color, flipped)
         left, right = right, left
     end
     region:SetTexture(texture)
-    region:SetTexCoord(left, right, (y + 1) / 256, (y + 63) / 256)
+    region:SetTexCoord(left, right, (y + 1) / 512, (y + 63) / 512)
     region:SetVertexColor(unpack(color))
 end
 
 local function shape(region, name, color, flipped)
-    local x = shapes[name] * 128
+    local x, y = shapes[name][1] * 128, shapes[name][2] * 128
     local left, right = (x + 1) / 512, (x + 127) / 512
-    if flipped then
+    local top, bottom = (y + 1) / 512, (y + 127) / 512
+    -- The fall points down: flipped, it points up.
+    if flipped and name == "fall" then
+        top, bottom = bottom, top
+    elseif flipped then
         left, right = right, left
     end
     region:SetTexture(texture)
-    region:SetTexCoord(left, right, 129 / 256, 255 / 256)
+    region:SetTexCoord(left, right, top, bottom)
     region:SetVertexColor(unpack(color))
 end
 
--- Positions are fractions of the drawing; sizes are units of the screen.
--- Shapes: { kind, x, y, width, height, color, flipped }.
--- Tokens: { kind, x, y, glyph shown beside it }.
+-- A drawing: { ground, height, shapes, tokens, boss, bossY }. Positions are
+-- fractions of it; sizes are units on a drawing 530 wide.
+-- Shapes: { kind, x, y, width, height, color, flipped }; "wall" is a plain
+-- rectangle, with its opacity in place of `flipped`.
+-- Tokens: { kind, x, y, glyph shown beside it }. The kind is a role, a glyph
+-- or the ID of an encounter, shown with its portrait. `text` is the label,
+-- `number` replaces the glyph, `color` its ring.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -161,28 +211,56 @@ local scenes = {
 }
 Diagram.scenes = scenes
 
-local tokenSize = 36
+local vocabulary = {
+    glyph = glyphs,
+    shape = setmetatable({ wall = true }, { __index = shapes }),
+    token = tokens,
+    tint = tints,
+    ground = grounds,
+}
 
-local function newToken(self)
-    local token = CreateFrame("Frame", nil, self.top)
-    token:SetSize(tokenSize, tokenSize)
-    token.ring = Theme.disc(token, tokenSize, colors.frame, "BORDER", 0)
+--- Whether a drawing may use a name; for the checks of the guide data.
+function Diagram.known(kind, name)
+    return vocabulary[kind][name] ~= nil
+end
+
+local canvasWidth, canvasHeight = 530, 190
+
+local function newToken(parent, size)
+    local token = CreateFrame("Frame", nil, parent)
+    token:SetSize(size, size)
+    token.ring = Theme.disc(token, size, colors.frame, "BORDER", 0)
     token.ring:SetPoint("CENTER")
-    Theme.disc(token, tokenSize - 5, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
+    Theme.disc(token, size - 5, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
     token.glyph = token:CreateTexture(nil, "ARTWORK")
-    token.glyph:SetSize(20, 20)
+    token.glyph:SetSize(math.floor(size * 0.56), math.floor(size * 0.56))
     token.glyph:SetPoint("CENTER")
+    token.number = Theme.text(token, "body", colors.goldBright)
+    token.number:SetPoint("CENTER")
     token.mark = token:CreateTexture(nil, "OVERLAY")
     token.mark:SetSize(24, 24)
     token.mark:SetPoint("CENTER", token, "TOPRIGHT", 4, 0)
-    token.label = Theme.text(token, "label", colors.text)
-    token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
     return token
 end
 
-function Diagram.new(parent, height)
+-- An encounter on a drawing; a click opens it where the page allows.
+local function newBoss(parent, size)
+    local token = addon.BossPortrait.new(parent, size, true)
+    token.badge:SetAlpha(0)
+    token:SetScript("OnMouseUp", function(control, button)
+        if button == "LeftButton" and control.choose then
+            control.choose(control.group)
+        end
+    end)
+    token:SetScript("OnEnter", function(control)
+        Theme.showTooltip(control, control.title)
+    end)
+    token:SetScript("OnLeave", Theme.hideTooltip)
+    return token
+end
+
+function Diagram.new(parent)
     local pane = CreateFrame("Frame", nil, parent)
-    pane:SetHeight(height)
     local floor = pane:CreateTexture(nil, "BACKGROUND")
     floor:SetTexture(floorTexture)
     floor:SetAllPoints()
@@ -190,67 +268,114 @@ function Diagram.new(parent, height)
     local top = CreateFrame("Frame", nil, pane)
     top:SetAllPoints()
     top:SetFrameLevel((pane:GetFrameLevel() or 1) + 2)
-    local self = setmetatable({ pane = pane, top = top, height = height, shapes = {}, tokens = {} }, Diagram)
-    self.boss = addon.BossPortrait.new(top, 62)
-    return self
+    return setmetatable({ pane = pane, top = top, floor = floor, shapes = {}, pools = {} }, Diagram)
 end
 
-local function at(region, pane, width, height, x, y)
+-- Tokens are made once per size and kind and used again.
+function Diagram:take(kind, size, create)
+    local key = kind .. size
+    local pool = self.pools[key] or {}
+    self.pools[key] = pool
+    local index = (self.used[key] or 0) + 1
+    self.used[key] = index
+    local token = pool[index]
+    if not token then
+        token = create(self.top, size)
+        token.label = Theme.text(token, "label", colors.text)
+        token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+        pool[index] = token
+    end
+    token:Show()
+    return token
+end
+
+function Diagram:place(region, x, y)
     region:ClearAllPoints()
-    region:SetPoint("CENTER", pane, "TOPLEFT", math.floor(x * width), -math.floor(y * height))
+    region:SetPoint("CENTER", self.pane, "TOPLEFT", self.left + x * self.width, -y * self.height)
 end
 
---- Draws a plan around the portrait of an encounter.
-function Diagram:set(platform, plan, group, width)
-    local drawing = scenes[plan] or scenes.simple
-    local pane, height = self.pane, self.height
-    pane:SetWidth(width)
-    -- A narrow panel shrinks the areas with the distances.
-    local scale = math.min(1, width / 480)
+function Diagram:drawShape(index, row)
+    local region = self.shapes[index]
+    if not region then
+        region = self.pane:CreateTexture(nil, "ARTWORK", nil, math.min(7, index - 8))
+        self.shapes[index] = region
+    end
+    local kind, base = row[1], tints[row[6]] or row[6]
+    local color = { base[1], base[2], base[3], kind == "wall" and row[7] or 0.85 }
+    if kind == "wall" then
+        region:SetTexture(nil)
+        region:SetTexCoord(0, 1, 0, 1)
+        region:SetVertexColor(1, 1, 1, 1)
+        region:SetColorTexture(unpack(color))
+    elseif shapes[kind] then
+        shape(region, kind, color, row[7])
+    else
+        Diagram.glyph(region, kind, color, row[7])
+    end
+    region:SetSize(row[4] * self.scale, row[5] * self.scale)
+    self:place(region, row[2], row[3])
+    region:Show()
+end
+
+function Diagram:drawBoss(platform, group, x, y, size, title, choose)
+    local token = self:take("boss", size, newBoss)
+    addon.BossPortrait.set(token, platform, group)
+    token.group, token.choose = group, choose
+    token.title = addon.Widgets.display(addon.DungeonCatalogue.sourceName(group))
+    token:EnableMouse(choose ~= nil)
+    Theme.setText(token.label, title or "")
+    self:place(token, x, y)
+end
+
+--- Draws a scene on a width; returns its height. `group` is the encounter in
+--- the middle, `resolve(id)` finds the others, `choose(group)` opens one.
+function Diagram:set(platform, drawing, width, group, resolve, choose)
+    self.scale = math.min(1.35, width / canvasWidth)
+    self.width = canvasWidth * self.scale
+    self.height = math.floor((drawing.height or canvasHeight) * self.scale)
+    self.left = (width - self.width) / 2
+    self.used = {}
+    self.pane:SetSize(width, self.height)
+    local ground = grounds[drawing.ground or "stone"]
+    self.floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
+    self.floor:SetVertexColor(ground[2], ground[3], ground[4], 1)
     for index, row in ipairs(drawing.shapes) do
-        local region = self.shapes[index]
-        if not region then
-            region = pane:CreateTexture(nil, "ARTWORK")
-            self.shapes[index] = region
-        end
-        local kind, color = row[1], { row[6][1], row[6][2], row[6][3], 0.85 }
-        if kind == "wall" then
-            region:SetTexture(nil)
-            region:SetTexCoord(0, 1, 0, 1)
-            region:SetVertexColor(1, 1, 1, 1)
-            region:SetColorTexture(unpack(color))
-        elseif shapes[kind] then
-            shape(region, kind, color, row[7])
-        else
-            Diagram.glyph(region, kind, color, row[7])
-        end
-        region:SetSize(row[4] * scale, kind == "wall" and row[5] or row[5] * scale)
-        at(region, pane, width, height, row[2], row[3])
-        region:Show()
+        self:drawShape(index, row)
     end
     for index = #drawing.shapes + 1, #self.shapes do
         self.shapes[index]:Hide()
     end
+    -- A small window has smaller tokens and only the labels of its own.
+    local small = self.scale < 0.8
     local named = {}
-    for index, row in ipairs(drawing.tokens) do
-        local token = self.tokens[index] or newToken(self)
-        self.tokens[index] = token
-        local kind = tokens[row[1]]
-        token.ring:SetVertexColor(unpack(kind[2]))
-        Diagram.glyph(token.glyph, kind[1], colors.text)
-        token.mark:SetShown(row[4] ~= nil)
-        if row[4] then
-            Diagram.glyph(token.mark, row[4], colors.goldTitle)
+    for _, row in ipairs(drawing.tokens) do
+        local kind = row[1]
+        if type(kind) == "number" then
+            self:drawBoss(platform, resolve(kind), row[2], row[3], small and 32 or 44, row.text, choose)
+        else
+            local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
+            local token = self:take("token", small and 26 or 36, newToken)
+            token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
+            token.glyph:SetShown(row.number == nil)
+            Diagram.glyph(token.glyph, look[1], colors.text)
+            Theme.setText(token.number, row.number and tostring(row.number) or "")
+            token.mark:SetShown(row[4] ~= nil)
+            if row[4] then
+                Diagram.glyph(token.mark, row[4], colors.goldTitle)
+            end
+            local text = row.text or not named[kind] and L.dungeonGuideTokens[kind] or ""
+            Theme.setText(token.label, text)
+            named[kind] = true
+            self:place(token, row[2], row[3])
         end
-        Theme.setText(token.label, named[row[1]] and "" or L.dungeonGuideTokens[row[1]])
-        named[row[1]] = true
-        at(token, pane, width, height, row[2], row[3])
-        token:Show()
     end
-    for index = #drawing.tokens + 1, #self.tokens do
-        self.tokens[index]:Hide()
+    if drawing.boss then
+        self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, small and 44 or 62)
     end
-    at(self.boss, pane, width, height, drawing.boss, drawing.bossY or 0.5)
-    addon.BossPortrait.set(self.boss, platform, group)
-    self.boss.badge:Hide()
+    for key, pool in pairs(self.pools) do
+        for index = (self.used[key] or 0) + 1, #pool do
+            pool[index]:Hide()
+        end
+    end
+    return self.height
 end

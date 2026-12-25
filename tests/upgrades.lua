@@ -475,7 +475,9 @@ test("Retribution uses hybrid damage weights and compares weapon damage for Seal
     )
     equal(Upgrade.context(member, { combat = combat, talents = talents }, 4, nil, "caster").scale, "caster")
     local fallback = Upgrade.context(member, { combat = { primary = 4 } }, 4)
-    equal(fallback.scale, "caster")
+    -- Intellect as the client's primary stat does not make a caster of it.
+    equal(fallback.scale, "physical")
+    equal(fallback.primaryStat, "strength")
     assert(fallback.inferred)
 end)
 
@@ -522,7 +524,14 @@ test(
         core.roster.members[core.character].level = 40
         local after =
             recommended(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()))
-        assert(after[11] and after[12] and after[13] and after[14])
+        -- Mail is one kind lighter than plate, leather two.
+        assert(not after[11] and after[12] and after[13] and after[14])
+        local _, reason = core.upgrades:compare(11, nil, nil, true)
+        equal(reason, "upgradeArmorMismatch")
+        -- Asked by hand, the comparison still answers.
+        local asked = assert(core.upgrades:compare(11))
+        equal(asked.outsideArmorPreference, true)
+        equal(asked.armorConditional, nil)
         equal(assert(core.upgrades:compare(12, nil, nil, true)).lighterArmor, true)
         equal(assert(core.upgrades:compare(13, nil, nil, true)).lighterArmor, false)
         -- A lighter piece that does not outscore the equipped one is never suggested.
@@ -1197,7 +1206,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 1.3) < 1e-9)
-    equal(Upgrade.version, 15)
+    equal(Upgrade.version, 16)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()

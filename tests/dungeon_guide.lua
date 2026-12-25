@@ -5,7 +5,7 @@ return function(addon, test, equal)
     test("Every instance has a guide and every encounter a strategy", function()
         for _, entry in ipairs(Catalogue.journal()) do
             local guide = assert(Guide.get(entry.key), entry.key)
-            assert(#guide.route > 0, entry.key)
+            assert(#(guide.parts or guide.route) > 0, entry.key)
             for _, id in ipairs(Data.instances[entry.key].encounters) do
                 assert(Guide.boss(entry.key, id), entry.key .. " " .. id)
             end
@@ -16,7 +16,7 @@ return function(addon, test, equal)
         local function check(card, where)
             assert(Guide.actions[card.action], where .. " action " .. tostring(card.action))
             assert(type(card.name) == "string" and card.name ~= "", where)
-            assert(type(card.advice) == "string" and #card.advice > 0 and #card.advice <= 130, where)
+            assert(type(card.advice) == "string" and #card.advice > 0 and #card.advice <= 170, where)
             assert(card.spell == nil or addon.Profile.id(card.spell), where)
         end
         for _, entry in ipairs(Catalogue.journal()) do
@@ -31,12 +31,63 @@ return function(addon, test, equal)
                 local where = entry.key .. " " .. id
                 assert(encounters[id], where)
                 assert(L.dungeonGuidePlans[boss.plan], where)
-                assert(#boss.summary > 0 and #boss.summary <= 130, where)
+                assert(#boss.summary > 0 and #boss.summary <= 170, where)
                 for _, ability in ipairs(boss.abilities) do
                     check(ability, where)
                 end
             end
         end
+    end)
+
+    test("The drawings of a complete guide use known shapes, grounds and encounters", function()
+        local Diagram, drawn = addon.DungeonGuideDiagram, 0
+        local function check(drawing, encounters, where)
+            drawn = drawn + 1
+            assert(Diagram.known("ground", drawing.ground or "stone"), where)
+            for _, row in ipairs(drawing.shapes) do
+                assert(Diagram.known("shape", row[1]) or Diagram.known("glyph", row[1]), where)
+                assert(type(row[6]) == "table" or Diagram.known("tint", row[6]), where)
+            end
+            for _, row in ipairs(drawing.tokens) do
+                local kind = row[1]
+                assert(
+                    encounters[kind] or Diagram.known("token", kind) or Diagram.known("glyph", kind),
+                    where
+                )
+                assert(row.color == nil or Diagram.known("tint", row.color), where)
+                assert(row[4] == nil or Diagram.known("glyph", row[4]), where)
+                assert(row[2] > 0 and row[2] < 1 and row[3] > 0 and row[3] < 1, where)
+            end
+        end
+        for _, drawing in pairs(Diagram.scenes) do
+            check(drawing, {}, "plan")
+        end
+        for _, entry in ipairs(Catalogue.journal()) do
+            local guide, encounters = Guide.get(entry.key), {}
+            for _, id in ipairs(Data.instances[entry.key].encounters) do
+                encounters[id] = true
+            end
+            for _, id in ipairs(guide.order or {}) do
+                assert(encounters[id] and Data.bossPortraits[id], entry.key)
+            end
+            equal(
+                #(guide.order or guide.route),
+                guide.order and #Data.instances[entry.key].encounters or #guide.route
+            )
+            for _, part in ipairs(guide.parts or {}) do
+                assert(#part > 1, entry.key)
+                check(part.draw, encounters, entry.key)
+            end
+            for id, boss in pairs(guide.bosses) do
+                if boss.draw then
+                    check(boss.draw, encounters, entry.key .. id)
+                end
+                for _, phase in ipairs(boss.phases or {}) do
+                    check(phase.draw, encounters, entry.key .. id)
+                end
+            end
+        end
+        assert(drawn > 13 + 10)
     end)
 
     test("Plans and actions have their texts", function()

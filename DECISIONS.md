@@ -1189,6 +1189,17 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Horde quests only, like the guild.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Complete dungeon guides (owner request, 2026-12-25)
+
+- Owner: better descriptions and guides for dungeons and raids, with pictures that help to understand, most of all for complex dungeons above level 50 such as Sunken Temple. Two examples first (Sunken Temple, Onyxia's Lair), approved the same day.
+- Owner, after the examples: long dungeons and raids first, little time on small dungeons, which often need no guide. Complete guides: the three raids, Sunken Temple, Blackrock Depths, both Blackrock Spires, the three wings of Dire Maul, Scholomance, Stratholme and Maraudon. The others keep the short guide.
+- Bosses show their face, never a letter: a skull stands in while the client loads the portrait.
+- A complete guide adds to the format an introduction, the way in parts with a map each, the order of the encounters, and for an encounter its steps, phases and mistakes. The other guides keep the short format and the drawing of their plan.
+- Maps are schemes made of the same shapes as the encounter drawings, written as data: nothing is loaded for a guide that is not open. They show order and connections, not distances. The map of the six defenders shows the order of the round, because sources give no compass points.
+- `GuideTokens.tga` and `GuideFloor.tga` are twice as tall: 0.9 MB more, for all guides together. The grounds are grey and tinted, so a dungeon needs no picture of its own.
+- Sources disagree on whether Onyxia can be taunted: the guide says not to count on it.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## Curiosità & Mondo and the first page of an event (owner request, 2026-12-25)
 
 - Owner: a first page for world events with a very short description and the items one can get and use; the owner is thinking of moving world events and the collection away from progression.
@@ -1218,3 +1229,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A quest in progress without a mark opens the journal: no place is better than the wrong one.
 - A quest without objectives counts as ready even when the client does not say so.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Automatic build and armor kinds (owner report, 2026-12-25)
+
+- A tester's Paladin was shown as "Magico" and was advised cloth. The addon took the caster table whenever the client named Intellect as the primary stat and no build was recognized. The client's stat no longer overrides what the class can play: Warrior, Paladin, Hunter and Rogue are physical, Priest, Mage and Warlock are casters.
+- Shaman and Druid play both. The tree with most points decides from the first point; only without talents, or on a tie, the client's primary stat does. A build still needs three points to be named.
+- All Retribution talents count to recognize Castigo, not only those that change a weight.
+- **Armor**: a suggestion is the preferred kind or one kind lighter. This narrows the earlier rule, which let any lighter piece through on its score. Cloth stays possible for Druid and Shaman (below 40) casters and healers, whose leather is scarce; not for a healing Paladin. A comparison opened by hand still answers, with the note on the armor kind.
+- Engine version 16, so saved estimates are made again.
+- The tester's level, talents and version are unknown: the cause is deduced from the code. Simulated tests only: **NOT RUN** on Forever.

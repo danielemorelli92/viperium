@@ -71,6 +71,16 @@ function Blocks:text(text, muted)
     self.y = self.y + Blocks.height(line, 14) + 10
 end
 
+--- A drawing (DungeonGuideDiagram); the other arguments go to Diagram:set.
+function Blocks:drawing(drawing, ...)
+    local pane = self:block("drawing", function(parent)
+        local diagram = Diagram.new(parent)
+        diagram.pane.diagram = diagram
+        return diagram.pane
+    end)
+    self.y = self.y + pane.diagram:set(self.core.platform, drawing, self.width, ...) + 8
+end
+
 local function newStep(parent)
     local step = CreateFrame("Frame", nil, parent)
     Theme.disc(step, 26, colors.frame, "BORDER", 0):SetPoint("TOPLEFT")
