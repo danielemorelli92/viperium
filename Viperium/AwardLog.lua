@@ -34,7 +34,7 @@ function AwardLog.new(core)
 end
 
 function AwardLog:reset()
-    self.guild, self.due = nil, nil
+    self.guild, self.due, self.synced = nil, nil, nil
     self.serial = self.serial + 1
 end
 
@@ -74,10 +74,16 @@ end
 function AwardLog:tick(now)
     local guild = self.core.guild
     if self.guild ~= guild then
-        self.guild, self.due = guild, now + AwardLog.firstDelay
+        self.guild, self.due, self.synced = guild, now + AwardLog.firstDelay, nil
     end
     if self.due and now >= self.due then
-        self.due = nil
+        self:sync()
+    end
+end
+
+--- Brings the log up to date for the page, only when something changed.
+function AwardLog:update()
+    if self.due or not self.synced then
         self:sync()
     end
 end
@@ -138,10 +144,10 @@ local function current(guild)
     for key, result in pairs(guild.competitionResults or {}) do
         if result.hidden == false then
             local points, change = racePoints(guild, key, result)
-            local places, rows = racePlaces(result, points or {}), {}
+            local rows = {}
             for guid, total in pairs(points or {}) do
                 if total ~= 0 then
-                    rows[guid] = { total, 0, places[guid] }
+                    rows[guid] = { total, 0 }
                 end
             end
             races["c:" .. key] = {
@@ -150,6 +156,7 @@ local function current(guild)
                 result = result,
                 rows = rows,
                 change = change,
+                points = points,
                 pointless = points == nil or nil,
             }
         end
@@ -259,9 +266,11 @@ end
 function AwardLog:sync()
     local guild, now = self.core.guild, self.core.platform:serverTime()
     local log = now and self:data()
+    self.due = nil
     if not log then
         return false
     end
+    self.synced = true
     local races, added, cause = current(guild), {}, nil
     for id, seen in pairs(races) do
         local race = log.races[id]
@@ -284,6 +293,11 @@ function AwardLog:sync()
             race.revision = seen.change and seen.change.revision
                 or seen.record and seen.record.header.revision
             if step then
+                -- The places without a prize, read only for a new line.
+                local places = seen.points and racePlaces(seen.result, seen.points) or {}
+                for guid, row in pairs(step.rows) do
+                    row[3] = row[3] or places[guid]
+                end
                 added[#added + 1] = { race = race, step = step }
             end
         end

@@ -203,6 +203,7 @@ function View:buildDetail(pane)
     panel:SetPoint("BOTTOMRIGHT")
     panel.title:SetPoint("RIGHT", -sizes.panelPadding, 0)
     panel.title:SetWordWrap(false)
+    Theme.styleScrollBar(panel.scroll)
     self.detail = panel
     self.detailText = Theme.text(content, "body", colors.text)
     self.detailText:SetPoint("TOPLEFT")
@@ -392,7 +393,7 @@ function View:refresh()
         -- gone, and keeps it while the client reads the roster again.
         return
     end
-    self.log:sync()
+    self.log:update()
     local width, height = self.pane:GetWidth(), self.pane:GetHeight()
     if type(width) ~= "number" or width <= 0 then
         width = (self.parent:GetWidth() or sizes.window[1]) - sizes.contentLeft - sizes.padX - sizes.frame

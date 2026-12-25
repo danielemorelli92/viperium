@@ -2596,7 +2596,7 @@ function Fixtures.views(ui, client)
                             result.tournamentScores[guid] = points
                         end
                         if place <= 3 then
-                            result.standings[place] = { rank = place, roll = { guid } }
+                            result.standings[place] = { rank = place, members = { guid } }
                         end
                         for part = 1, 2 do
                             local entry = ("%08x%08x"):format(place, part)
