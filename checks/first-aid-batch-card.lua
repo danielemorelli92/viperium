@@ -115,17 +115,19 @@ local capture = core.activities.professionRecipes[129]
 local function check(total, have, missing)
     local columns = view.reagentRows[1].batchColumns
     for index, value in ipairs({total, have, missing}) do
-        assert(columns[index].shown and columns[index].text:match("\n(.+)$") == tostring(value))
+        -- What was not read has no column.
+        assert(value == false and not columns[index].shown
+            or columns[index].shown and columns[index].text:match("\n(.+)$") == tostring(value))
     end
 end
-assert(view.recipeRow.label.text:find("45 da creare (stima)", 1, true))
+assert(view.recipeRow.label.text:find("45 da creare", 1, true))
 check(45, 12, 33)
 for _, have in ipairs({0, false}) do
     bags[2589] = have or nil
     core.upgrades:bagChanged()
     ui:refresh()
     assert(ui.activeView == view)
-    check(45, have or "—", have == 0 and 45 or "—")
+    check(45, have or false, have == 0 and 45 or false)
 end
 local function rank(value)
     skill.rank, capture.rank = value, value
@@ -166,7 +168,7 @@ local bands = {
 for _, band in ipairs(bands) do
     local value, cap, spell, name, item, perCraft, crafts, total = unpack(band)
     stage(value, cap, spell, name, item, perCraft, 12)
-    assert(view.recipeRow.label.text:find(("%d da creare (stima)"):format(crafts), 1, true))
+    assert(view.recipeRow.label.text:find(("%d da creare"):format(crafts), 1, true))
     check(total, 12, total - 12)
     rank(value + 1)
     assert(not view.batch and not view.reagentRows[1].batchColumns[1].shown)
@@ -189,14 +191,14 @@ assert(view.body.text == "Procurati 18 × Mageweave Cloth.", view.body.text)
 assert(not view.openMap:IsShown() and not view.details:IsShown() and not view.farmingPanel)
 stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, nil)
 assert(view.body.text == "Controlla quanto Mageweave Cloth hai.", view.body.text)
-check(30, "—", "—")
+check(30, false, false)
 stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, 30)
-assert(view.body.text == "Crea 30 × Mageweave Bandage (stima)", view.body.text)
+assert(view.body.text == "Crea 30 × Mageweave Bandage", view.body.text)
 check(30, 30, 0)
 print("PASS First Aid 225/300: one actionable step, stock distinct from missing, unknown or covered")
 
 stage(290, 300, 18630, "Heavy Runecloth Bandage", 14047, 2, nil)
-check(30, "—", "—")
+check(30, false, false)
 rank(300)
 assert(not view.recipeRow.shown and not view.reagentRows[1].shown)
 print("PASS 10 First Aid bands, partial intervals, cap 225 and Artisan 300")

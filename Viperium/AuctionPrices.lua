@@ -341,6 +341,8 @@ local ALCHEMY = 171 -- its intermediate products are transmutes, on a cooldown
 --- are free and used once, the rest is bought, or made with `makes` when that
 --- costs less. `crafts` may be an average, not a whole number. Returns the
 --- copper and whether every price is known; without one, the copper is a floor.
+--- The third result is true when the auction house had fewer units than needed:
+--- the rest cannot be bought at that price.
 function Prices:spend(materials, crafts, stock, makes)
     local units = {}
     local function take(id, quantity, owned, depth)
@@ -351,34 +353,35 @@ function Prices:spend(materials, crafts, stock, makes)
         local used = math.min(owned[id], quantity)
         owned[id], quantity = owned[id] - used, quantity - used
         if quantity <= 0 then
-            return 0
+            return 0, false
         end
         if units[id] == nil then
             units[id] = self:unit(id) or false
         end
-        local buy = units[id] and units[id].price * quantity
+        local unit = units[id]
+        local buy = unit and unit.price * quantity
         local make = depth > 0 and makes and makes[id]
         if make then
-            local left, total = addon.copy(owned), 0
+            local left, total, short = addon.copy(owned), 0, false
             for _, row in ipairs(make.materials) do
-                local part = take(row[1], row[2] * quantity / make.quantity, left, depth - 1)
-                total = part and total and total + part or nil
+                local part, few = take(row[1], row[2] * quantity / make.quantity, left, depth - 1)
+                total, short = part and total and total + part or nil, short or few
             end
             if total and (not buy or total < buy) then
                 for item, count in pairs(left) do
                     owned[item] = count
                 end
-                return total
+                return total, short
             end
         end
-        return buy or nil
+        return buy or nil, unit and unit.quantity ~= nil and unit.quantity < quantity or false
     end
-    local owned, total, known = {}, 0, true
+    local owned, total, known, scarce = {}, 0, true, false
     for _, row in ipairs(materials) do
-        local part = take(row[1], row[2] * crafts, owned, 3)
-        total, known = total + (part or 0), known and part ~= nil
+        local part, few = take(row[1], row[2] * crafts, owned, 3)
+        total, known, scarce = total + (part or 0), known and part ~= nil, scarce or few
     end
-    return total, known
+    return total, known, scarce
 end
 
 --- What to do for `crafts` whole crafts, by the same rule as `spend`: units
@@ -604,11 +607,12 @@ end
 --- The better income of `units` pieces: all to a merchant, or a few in the
 --- auction house and the others to a merchant. `worth` is what the materials
 --- cost: the auction part never counts for more, so one absurd listing cannot
---- make a recipe look free. Returns { total, auction = pieces sold there,
+--- make a recipe look free. Returns { total, merchant = what a merchant
+--- pays for all of them, auction = pieces sold there,
 --- vendor = whether a merchant buys the others }.
 function Prices:resale(item, units, owned, worth)
     local vendor = self:sellPrice(item) or 0
-    local result = { total = vendor * units, auction = 0, vendor = vendor > 0 }
+    local result = { total = vendor * units, merchant = vendor * units, auction = 0, vendor = vendor > 0 }
     local row = self:auction(item)
     if not row or row.age > RESALE_AGE or row.quantity == 0 then
         return result
@@ -625,22 +629,30 @@ function Prices:resale(item, units, owned, worth)
     return result
 end
 
---- Whether `a` is the better recipe for the next points: { cost, crafts, easy },
---- cost and average crafts for each point. In order:
+--- Whether `a` is the better recipe for the next points: { cost, crafts, easy,
+--- scarce, sure }, cost and average crafts for each point, `sure` the cost with
+--- only what a merchant pays taken off. In order:
 --- 1. A green recipe comes last: its chance is under one in two and falling.
---- 2. The lower cost. A recipe that pays for itself costs zero, no less: its
+--- 2. Then a recipe whose materials are not all on sale (`scarce`): its cost
+---    counts units nobody sells.
+--- 3. The lower cost. A recipe that pays for itself costs zero, no less: its
 ---    income grows with every failed craft, so the gain must not reward the
 ---    recipe that needs more of them.
---- 3. Fewer crafts, then the larger gain.
+--- 4. Fewer crafts, then the larger gain without the auction house: an income
+---    from there grows with what the materials are worth and is only hoped for.
 function Prices.better(a, b)
     if (a.easy or false) ~= (b.easy or false) then
         return not a.easy
+    elseif (a.scarce or false) ~= (b.scarce or false) then
+        return not a.scarce
     end
     local costA, costB = math.max(0, a.cost), math.max(0, b.cost)
     if costA ~= costB then
         return costA < costB
     elseif a.crafts ~= b.crafts then
         return a.crafts < b.crafts
+    elseif a.sure and b.sure and a.sure ~= b.sure then
+        return a.sure < b.sure
     end
     return a.cost < b.cost
 end
@@ -686,7 +698,7 @@ function Prices:cheapest(capture, stock, options)
             return
         end
         local crafts, reached = Prices.crafts(recipe, rank, points)
-        local total, known = self:spend(materials, crafts, count, makes)
+        local total, known, scarce = self:spend(materials, crafts, count, makes)
         if not known then
             skipped = skipped + 1
             return
@@ -709,6 +721,8 @@ function Prices:cheapest(capture, stock, options)
             points = reached,
             worth = worth / reached,
             easy = recipe.difficulty == "easy",
+            scarce = scarce,
+            sure = (total - (resale and resale.merchant or 0)) / reached,
         }
         entries[recipe.id] = entry
         best = ahead(entry, best) and entry or best
@@ -728,6 +742,7 @@ function Prices:cheapest(capture, stock, options)
         and best.recipe.learn
         and learned
         and best.easy == learned.easy
+        and best.scarce == learned.scarce
         and best.cost > math.max(0, learned.cost) * (1 - Prices.trip)
     then
         best = learned

@@ -45,6 +45,22 @@ local function gathering(text, map, item)
     return { kind = "gather", text = text, map = map, item = item }
 end
 
+-- Where a material is gathered (GatheringPlaces), as a function of the item.
+local function placesOf(core, input)
+    local places, skills = addon.GatheringPlaces, {}
+    for _, row in ipairs(input.profile.professions.values) do
+        skills[row.id] = row.rank
+    end
+    return function(item)
+        return places
+            and addon.GatheringAdvisor.material(
+                core,
+                item,
+                places.material(item, input.level, skills, core.fieldData)
+            )
+    end
+end
+
 -- The guided Leatherworking batch: gathering when its current action is.
 local function leatherworking(core, input)
     local platform, private = core.platform, core.private
@@ -59,6 +75,7 @@ local function leatherworking(core, input)
             skinning = row
         end
     end
+    local place = placesOf(core, input)
     local coverage = Slice.coverage(input.skill, input.faction, input.level, {
         capture = input.capture,
         record = record,
@@ -66,7 +83,10 @@ local function leatherworking(core, input)
         withdrawal = type(private.farmWithdrawal) == "function" and private:farmWithdrawal(record) or nil,
         localMap = core.farmLocalMap,
         level = input.level,
-        conversion = addon.ProfessionChoice.conversion(core.prices, input.skill.id),
+        conversion = addon.ProfessionChoice.conversion(core.prices, input.skill.id, function(item)
+            local found = input.faction == "Horde" and place(item)
+            return found and { map = found.maps[1] } or nil
+        end),
         route = addon.ProfessionChoice.leatherworking(
             core.prices,
             input.skill,
@@ -94,21 +114,17 @@ end
 -- The material to gather now for a batch of another profession: the first one
 -- missing that is neither in the bank, nor made, nor a merchant's.
 local function batch(core, input, id, materials, crafts)
-    local places, prices = addon.GatheringPlaces, core.prices
-    if not places or not prices or not materials or not materials[1] or input.faction ~= "Horde" then
+    local prices = core.prices
+    if
+        not addon.GatheringPlaces
+        or not prices
+        or not materials
+        or not materials[1]
+        or input.faction ~= "Horde"
+    then
         return nil
     end
-    local skills = {}
-    for _, row in ipairs(input.profile.professions.values) do
-        skills[row.id] = row.rank
-    end
-    local function place(item)
-        return addon.GatheringAdvisor.material(
-            core,
-            item,
-            places.material(item, input.level, skills, core.fieldData)
-        )
-    end
+    local place = placesOf(core, input)
     local plan = addon.ProfessionChoice.plan(prices, id, materials, crafts, input.stock, place)
     if next(plan.bank) then
         return nil

@@ -2,6 +2,7 @@ local _, addon = ...
 local Choice = {}
 addon.ProfessionChoice = Choice
 
+local copy = addon.copy
 local COOKING = 185
 
 -- The one recipe the addon recommends for the next skill points. Home, the
@@ -332,12 +333,12 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     if guide.colour then
         crafts, count = prices.crafts({ id = guide.id, difficulty = guide.colour }, skill.rank, count)
     end
-    local total, known = prices:spend(guide.materials, crafts, owned, makes)
-    local income
+    local total, known, scarce = prices:spend(guide.materials, crafts, owned, makes)
+    local income, sure = nil, total / count
     if item then
         local worth = known and prices:spend(guide.materials, crafts, nil, makes) or nil
         income = prices:resale(item, crafts * least, owned(item), worth)
-        total = total - income.total
+        sure, total = (total - income.merchant) / count, total - income.total
     end
     local cost = total / count
     local learn = saved and next(saved) and not saved[guide.id]
@@ -346,13 +347,13 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     end
     local row = captured(seen, guide.id)
     local easy = row and row.difficulty == "easy" or guide.colour == "easy" or false
-    local rival = { cost = cost, crafts = crafts / count, easy = easy }
+    local rival = { cost = cost, crafts = crafts / count, easy = easy, scarce = scarce, sure = sure }
     if known then
         result.guideCost = cost
         result.second = result.second or second(best, best.recipe, guide, rival)
         -- A trip for a few coppers is not worth it, here neither.
-        local weighed = { cost = cost, crafts = rival.crafts, easy = easy }
-        if learn and not best.recipe.learn and easy == best.easy then
+        local weighed = copy(rival)
+        if learn and not best.recipe.learn and easy == best.easy and scarce == best.scarce then
             weighed.cost = math.max(0, cost) / (1 - prices.trip)
         end
         if prices.better(weighed, best) then
@@ -371,14 +372,22 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     return result
 end
 
---- What the learned recipes can turn into the materials of the guided batch:
---- { makes, worth(item, make) }. `worth` is false when selling the materials
---- and buying the result costs less. A missing price refuses nothing.
-function Choice.conversion(prices, skillID)
+--- What the learned recipes can turn into the materials of the guided batch,
+--- and where the others come from: { makes, worth(item, make), vendor(item),
+--- place(item) }. `worth` is false when selling the materials and buying the
+--- result costs less. A missing price refuses nothing. `vendor` is true for what
+--- a merchant sells at the best price, `place` is the caller's: { map, text } of
+--- a material to gather.
+function Choice.conversion(prices, skillID, place)
     if not prices then
-        return nil
+        return { place = place }
     end
     return {
+        place = place,
+        vendor = function(item)
+            local unit = prices:unit(item)
+            return unit and unit.source == "vendor" or false
+        end,
         makes = prices.makes(skillID, savedRecipes(prices, skillID)),
         worth = function(item, make)
             local result, value = prices:unit(item), 0
@@ -394,8 +403,6 @@ function Choice.conversion(prices, skillID)
         end,
     }
 end
-
-local copy = addon.copy
 
 -- The advised recipe, with where to learn it when it is still missing.
 local function known(recipe)

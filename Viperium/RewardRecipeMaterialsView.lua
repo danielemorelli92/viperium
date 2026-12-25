@@ -1397,6 +1397,8 @@ function View:presentEvidence(progress, result, recipes)
     local historical = not observed and group and group.values and group.values[suggestion.id]
     local output = observed and observed.item or historical and historical.output and historical.output.item
     local creations = result and addon.isInteger(result.craftCount, 1, 65535) and result.craftCount
+    -- A recipe just read whose number of crafts nobody knows: one at a time.
+    local single = not creations and observed ~= nil
     self.batch = suggestion ~= nil and (not not creations or skill ~= nil and skill.id == 165)
     self.step:SetShown(true)
     Theme.setText(
@@ -1435,11 +1437,8 @@ function View:presentEvidence(progress, result, recipes)
     if suggestion then
         local caption = historical and L.rewardProfessionHistorical or L.rewardProfessionRecipe
         if self.batch then
-            local count = creations
-                    and (result.estimatedCraftCount and L.rewardCraftBatchEstimate or L.rewardCraftBatchCount):format(
-                        result.target,
-                        creations
-                    )
+            local count = creations and L.rewardCraftBatchCount:format(result.target, creations)
+                or single and L.rewardCraftOrangeSingle
                 or L.rewardCraftBatchUnknown
             if creations and result.orangeSingleCraft then
                 count = L.rewardCraftOrangeSingle
@@ -1497,6 +1496,7 @@ function View:presentEvidence(progress, result, recipes)
             creations
                     and #reagents > 0
                     and (result.orangeSingleCraft and L.rewardCraftOrangeSingleMaterials or L.rewardCraftBatchMaterials)
+                or single and #reagents > 0 and L.rewardCraftOrangeSingleMaterials
                 or L.rewardCraftBatchMaterialsUnknown
         )
     end
@@ -1522,18 +1522,19 @@ function View:presentEvidence(progress, result, recipes)
                     math.max(0, stock.need - stock.have)
                 )
             if self.batch then
-                local unknown = L.rewardCraftBatchUnknownValue
-                local total = creations and stock.need * creations
+                local crafts = creations or single and 1
+                local total = crafts and stock.need * crafts
                 local values = {
-                    total or unknown,
-                    stock.have or unknown,
-                    total and stock.have and math.max(0, total - stock.have) or unknown,
+                    total or false,
+                    stock.have or false,
+                    total and stock.have and math.max(0, total - stock.have) or false,
                 }
                 local price = self:priceText(stock.id, type(values[3]) == "number" and values[3] or nil)
                 Theme.setText(row.label, addon.Widgets.display(name) .. (price and "\n" .. price or ""))
                 for i, column in ipairs(batchColumnsFor(row)) do
-                    Theme.setText(column, L[batchColumns[i]] .. "\n" .. tostring(values[i]))
-                    column:Show()
+                    -- What was not read has no column: the title says how to read it.
+                    Theme.setText(column, values[i] and L[batchColumns[i]] .. "\n" .. values[i] or "")
+                    column:SetShown(values[i] ~= false)
                 end
             else
                 local price = self:priceText(stock.id)
@@ -2035,11 +2036,10 @@ function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
         local label = L.rewardLeatherPlanInterval:format(Names.recipe(step.name), step.start, step.target)
         if step.selected then
             local statuses = {}
-            local limit = math.min(step.target, skill.maximum)
             if step.included then
                 statuses[#statuses + 1] = L.rewardLeatherPlanIncluded:format(step.start, step.included)
             elseif step.needsEstimate then
-                statuses[#statuses + 1] = L.rewardLeatherPlanEstimate:format(step.start, limit)
+                statuses[#statuses + 1] = L.rewardLeatherPlanLater:format(step.start)
             end
             if step.needsRank then
                 statuses[#statuses + 1] =
@@ -2070,13 +2070,10 @@ function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
         lines[#lines + 1] = L.rewardLeatherPlanSubtotal
         for _, row in ipairs(items) do
             local name = itemLabel(platform, row.id)
-            local unknown = L.rewardCraftBatchUnknownValue
-            lines[#lines + 1] = L.rewardLeatherPrepareMaterial:format(
-                name,
-                row.total,
-                row.have or unknown,
-                row.missing or unknown
-            )
+            lines[#lines + 1] = row.have
+                    and row.missing
+                    and L.rewardLeatherPrepareMaterial:format(name, row.total, row.have, row.missing)
+                or L.rewardLeatherPrepareTotal:format(name, row.total)
         end
     elseif #outcomes > 0 then
         lines[#lines + 1] = L.rewardLeatherPlanEmpty
@@ -2462,12 +2459,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
             title = L.farmLearnRecipe:format(name)
         elseif step and step.materials then
             title = L.farmCraftAction:format(step.craftCount, name)
-            if band.state == "estimate" then
-                title = title .. L.farmEstimateSuffix
-            end
             detail = projectedMaterials(platform, step)
-        elseif step and step.status == "quantity_unknown" then
-            detail = L.farmProjectionUnknown
         end
         count = count + 1
         local row = farm.routeRows[count] or itemRow(farm.frame)
@@ -3003,7 +2995,7 @@ function View:materialFacts(need)
         local area = zone and farmingArea(platform, zone) .. " · " .. Names.npc(zone.npcName, true)
             or destinationName(platform, need.gather.map)
             or L.farmSourceUnknown
-        lines[#lines + 1] = labels.gather:format(area)
+        lines[#lines + 1] = need.gather.text or labels.gather:format(area)
     end
     if need.auction then
         local prices = self.core.prices
@@ -3363,7 +3355,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         return bagCount(self.core.platform, id)
     end)
     observed.route = route
-    observed.conversion = Choice.conversion(self.core.prices, skill.id)
+    observed.conversion = Choice.conversion(self.core.prices, skill.id, function(item)
+        return self:materialPlace(item)
+    end)
     local coverage = addon.FarmLeatherworkingSlice.coverage(skill, faction, level, observed)
     self:presentFarmingRoute(farm, coverage, skill, faction)
     local platform, current, nextAction = self.core.platform, coverage.current, coverage.nextAction
@@ -3396,10 +3390,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     if saved then
         local dateText = platform:read(platform.api.date, "%Y-%m-%d %H:%M", saved.at)
         history[1] = L.farmLastReading .. (dateText and (" · " .. dateText) or "")
-        local count = (saved.estimated and L.rewardCraftBatchEstimate or L.rewardCraftBatchCount):format(
-            saved.target,
-            saved.count
-        )
+        local count = L.rewardCraftBatchCount:format(saved.target, saved.count)
         history[2] = addon.Widgets.display(Names.recipe(route.recipe.name)) .. " · " .. count
         for _, reagent in ipairs(saved.reagents) do
             local name = itemLabel(platform, reagent.id)
@@ -3502,10 +3493,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             text = farmingAction(choice, platform, name)
             local quantity = stop and L.farmStopTotal:format(material.total)
                 or current.lotOnly and L.farmLotOnly:format(material.total)
-                or (current.evidence == "estimate" and L.farmStageEstimate or L.farmStageTotal):format(
-                    current.target,
-                    material.total
-                )
+                or L.farmStageTotal:format(current.target, material.total)
             detail = quantity .. " · " .. L.farmBatchInBags:format(material.inBags)
             if choice.kind == "gather" or choice.kind == "purchase" and choice.source == "auction" then
                 local need = {
@@ -3560,12 +3548,12 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                         addon.Widgets.display(Names.npc(vendor.name)),
                         addon.Widgets.display(vendor.city)
                     )
-                    if vendor.price then
+                    local known = self.core.prices
+                    local cost = vendor.price or known and known:vendor(reagent)
+                    if cost then
                         local price = vendor.observedInGame and L.rewardGuardianMerchantObserved
                             or L.rewardGuardianMerchantListed
-                        detail = detail .. "\n" .. price:format(vendor.price)
-                    else
-                        detail = detail .. "\n" .. L.farmVendorPriceUnknown
+                        detail = detail .. "\n" .. price:format(cost)
                     end
                     diagnostic.vendor = vendor
                 end
@@ -3580,9 +3568,6 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     or L.farmWithdrawBankList
                 detail = table.concat(supplies, " · ")
                 farm.objectiveProgress = detail
-            end
-            if stop and stop.estimated then
-                detail = detail .. L.farmEstimateSuffix
             end
             if choice.kind == "gather" and choice.zone and material.inBags ~= nil then
                 farm.objectiveProgress = ("%s · %d/%d"):format(
@@ -3621,14 +3606,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         elseif current.status == "covered" then
             diagnostic.action, diagnostic.reason = "craft", current.evidence
             diagnostic.item, diagnostic.left = item or nil, 0
-            if current.lotOnly then
-                text = L.farmCraftAttempt:format(current.craftCount, recipeName)
-            else
-                text = L.farmCraftAction:format(current.craftCount, recipeName)
+            text = L.farmCraftAction:format(current.craftCount, recipeName)
+            if not current.lotOnly then
                 detail = L.farmCraftTarget:format(current.target)
-                if current.evidence == "estimate" then
-                    text = text .. L.farmEstimateSuffix
-                end
             end
         elseif current.status == "await_inventory" then
             text = L.farmAwaitStock
@@ -4355,10 +4335,8 @@ function View:presentPath(selected, profile, faction, level, captured)
         elseif reagent.have < reagent.need * count then
             lines[1] = L.rewardFirstAidGetCloth:format(reagent.need * count - reagent.have, cloth)
         else
-            lines[1] = L.farmCraftAction:format(
-                count,
-                addon.Widgets.display(Names.recipe(nextPoints.recipe.name))
-            ) .. L.farmEstimateSuffix
+            lines[1] =
+                L.farmCraftAction:format(count, addon.Widgets.display(Names.recipe(nextPoints.recipe.name)))
         end
     elseif state == "savedBatch" then
         lines[#lines + 1] = L.rewardGuardianSavedBatch
@@ -4379,9 +4357,6 @@ function View:presentPath(selected, profile, faction, level, captured)
             lines[#lines + 1] = L.rewardProfessionCoveredAlternative:format(
                 addon.Widgets.display(Names.recipe(nextPoints.coveredAlternative.name))
             )
-        end
-        if nextPoints.stockIncomplete then
-            lines[#lines + 1] = L.rewardProfessionStretchStockIncomplete
         end
         local _, _, materials = model.mediumKitSources(nextPoints, profile, faction, level)
         if not self.guardianSources and materials and #materials > 0 then
@@ -4531,9 +4506,6 @@ function View:presentPath(selected, profile, faction, level, captured)
                     addon.Widgets.display(zone)
                 )
             or L.rewardProfessionTrainer:format(Names.npc(progress.trainer))
-        if progress.levelUnverified then
-            lines[#lines + 1] = L.rewardProfessionLevelUnverified
-        end
     elseif rankAction or not belowCap then
         local status = L.rewardProfessionProgressState[progress.state]
         lines[#lines + 1] = progress.requirement and status:format(progress.requirement) or status
