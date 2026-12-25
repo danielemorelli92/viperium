@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.13.0
 
 - New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.
 - Home suggests up to two of these rewards. "Personalizza la Home" can turn them off.

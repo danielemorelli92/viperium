@@ -1905,6 +1905,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.13.0",
+            lines = {
+                "Nuova pagina Collezione, in Progressione: missioni con ricompense particolari, come il sacco a pelo.",
+                "In Eventi, la guida agli eventi del gioco mentre sono in corso, a partire dalla Vigilia di Grande Inverno.",
+                "Per me: contano anche i bonus dei set e gli effetti più difficili, come evocazioni, cure e scudi.",
+            },
+        },
+        {
             version = "3.12.0",
             lines = {
                 "Gare di caccia: contano tutte le uccisioni, anche con tanti iscritti. Per vederle serve questa versione.",
