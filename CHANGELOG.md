@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- App for PC 0.2.8: two buttons open the guild's Discord and Telegram. An invite the administrator changes or removes in the game reaches the app when the game saves its data, at `/reload` or on leaving.
+
 ## 3.10.0
 
 - "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.

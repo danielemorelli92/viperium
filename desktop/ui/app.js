@@ -104,6 +104,7 @@ function render(next) {
     $("#reload").hidden = !(update.reload && view.playing);
   }
 
+  for (const button of $$("[data-link]")) button.hidden = !view.links[button.dataset.link];
   $("#officers").hidden = !view.features.publish && !view.features.answers;
   for (const card of $$("[data-feature]")) {
     const status = view.features[card.dataset.feature];
@@ -146,6 +147,9 @@ for (const button of $$("[data-do]")) {
   // The other buttons open a window of their own, where the wait shows.
   const slow = button.dataset.do === "replace" ? button : undefined;
   button.addEventListener("click", () => act({ do: button.dataset.do }, slow));
+}
+for (const button of $$("[data-link]")) {
+  button.addEventListener("click", () => act({ do: "open_link", channel: button.dataset.link }));
 }
 for (const card of $$("[data-feature]")) {
   $("[role=switch]", card).addEventListener("change", (event) => {

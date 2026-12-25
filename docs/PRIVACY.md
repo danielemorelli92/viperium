@@ -17,6 +17,8 @@ Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per 
 | Aggiornamenti automatici | GitHub | La richiesta dei file. Come ogni sito, GitHub vede l'indirizzo IP. |
 | Chi è su Discord | Discord | La richiesta dell'elenco pubblico (widget) del server della gilda. Discord vede l'indirizzo IP. |
 
+I pulsanti Discord e Telegram aprono l'invito della gilda nel browser: l'app non manda altro.
+
 Le regole di questi servizi sono nelle informative di [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) e [Discord](https://discord.com/privacy).
 
 ## Nomi di altre persone
@@ -54,6 +56,8 @@ Viperium is a free PC app that installs and updates the Viperium addon for World
 |---|---|---|
 | Automatic updates | GitHub | The request for the files. Like any site, GitHub sees the IP address. |
 | Who is on Discord | Discord | The request for the public list (widget) of the guild's server. Discord sees the IP address. |
+
+The Discord and Telegram buttons open the guild's invite in the browser: the app sends nothing else.
 
 These services follow their own policies: [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Discord](https://discord.com/privacy).
 

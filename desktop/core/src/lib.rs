@@ -7,6 +7,7 @@ pub mod engine;
 pub mod events;
 pub mod features;
 pub mod feed;
+pub mod links;
 pub mod lua;
 pub mod names;
 pub mod presence;
