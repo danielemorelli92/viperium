@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.15.0
 
 - "Portami qui" and every map button of a quest follow the quest. Not taken yet, it leads to who gives it; in progress, to where its first unfinished objective is done; finished, to who takes it back. The game's own mark comes first, and a table of all Horde quests covers those it does not mark. Before, a quest already in the journal, such as the first one of the sleeping bag, still led to where it had been taken.
 - A quest whose items are bought, crafted or earned has no place on the map: the journal opens and the chat says how to get them.

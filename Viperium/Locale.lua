@@ -1928,6 +1928,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.15.0",
+            lines = {
+                "Avventure: guide complete per incursioni e dungeon lunghi, con mappe e volti dei boss.",
+                "Le missioni sulla mappa portano dove si prendono, si fanno o si consegnano, secondo a che punto sei.",
+                "Per me: build corretta per il Paladino e niente stoffa a chi porta armature più pesanti.",
+            },
+        },
+        {
             version = "3.14.0",
             lines = {
                 "Per me: cerca migliorie ovunque, anche tra missioni, mercanti, ricette, nemici e PvP.",
