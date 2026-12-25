@@ -814,3 +814,15 @@ Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview 
 4. Hover the items: the tooltip is the item named on the card.
 5. On Sunday between 14:00 and 17:00 a second bar offers **Gara di pesca**. After 17:00 it is gone.
 6. After 2 January 06:00 the tab and the Home row are gone, until the Faire on 4 January 04:00, which says Elwynn Forest.
+
+## Class guides (owner, 2026-12-25)
+
+Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `progressione-classe*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid:
+
+1. Open **Progressione › Classe**: the build you play is chosen. Every ability has a real icon, not a question mark.
+2. **Talenti**: names, places and ranks match the game's talent window; your own points are the first number. Change a point: the page follows.
+3. **Rotazione**: the icons move smoothly, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
+4. **Statistiche**: "Adesso sei al …" is the value on the character sheet.
+5. **Consumabili**: hover the items; the tooltip is the item named.
+6. Shrink the window to the minimum: the chapters become icons with a tooltip.
+7. Report any advice that does not match what you see while playing, with the ability's name.

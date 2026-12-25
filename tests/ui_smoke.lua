@@ -3279,6 +3279,106 @@ do
     equal(guide.key, "uldaman")
     platform.api.GetInstanceInfo = instance
 end
+do
+    -- Progressione › Classe: the player's own build, its talents and a
+    -- rotation that moves only while it is on screen.
+    local Guide, L = runtime.ClassGuide, runtime.L
+    local values = {}
+    for spell, rank in pairs(Guide.parse(11, "-50230332123110125511-055")) do
+        values[#values + 1] = { spellID = spell, rank = rank }
+    end
+    local committed = { values = values }
+    local core = {
+        character = "druid",
+        roster = { members = { druid = { classID = 11, level = 60 } } },
+        platform = runtime.Platform.new({
+            C_Item = {
+                GetItemNameByID = function(id)
+                    return id ~= 13455 and "Item " .. id or nil
+                end,
+            },
+        }),
+        profiles = {
+            localProfile = function()
+                return {}
+            end,
+            scoringProfile = function()
+                return { combat = { role = "TANK" }, talents = committed, buildStatus = "committed" }
+            end,
+        },
+    }
+    local frame = makeWidget()
+    local view = runtime.ClassGuideView.new(core, frame, frame)
+    view.pane:SetSize(900, 700)
+    view:refresh()
+    view:arrange(900, 700)
+    equal(view.build.id, "feralBear")
+    local function count(name)
+        local shownBlocks = 0
+        for _, block in ipairs(view.blocks.pools[name] or {}) do
+            shownBlocks = shownBlocks + (block:IsShown() and 1 or 0)
+        end
+        return shownBlocks
+    end
+    local function open(section)
+        for _, row in ipairs(view.rows) do
+            if row.section == section then
+                row.scripts.OnClick(row)
+            end
+        end
+        equal(view.title:GetText(), L.classGuideSections[section][1])
+    end
+    equal(count("entry"), #view.build.spells)
+    open("talents")
+    equal(count("trees"), 1)
+    equal(count("entry"), #view.build.why)
+    equal(
+        view:talentAdvice(view.build.layouts[1], Guide.ranks(11, view.build.layouts[1]), view:ownRanks()),
+        L.classGuideSame
+    )
+    open("stats")
+    equal(count("stat"), #Guide.stats(11, "feralBear"))
+    equal(count("trees"), 0)
+    open("kit")
+    assert(view.missing[13455])
+    core.platform.api.C_Item.GetItemNameByID = function(id)
+        return "Item " .. id
+    end
+    view:itemInfoUpdated(13455)
+    assert(not view.missing[13455])
+    open("rotation")
+    local animation = view.player
+    local advance = animation.pane.scripts.OnUpdate
+    equal(animation.time, 0)
+    advance(animation.pane, 0.05)
+    assert(animation.time > 0)
+    local moved = animation.time
+    animation.play.scripts.OnClick(animation.play)
+    advance(animation.pane, 0.05)
+    equal(animation.time, moved)
+    equal(animation.play.label:GetText(), L.classGuidePlay)
+    -- One ability at a time, and round again after the last.
+    for index = 2, #animation.events do
+        animation.next.scripts.OnClick(animation.next)
+        equal(animation.shown, index)
+    end
+    animation.next.scripts.OnClick(animation.next)
+    equal(animation.shown, 1)
+    animation.previous.scripts.OnClick(animation.previous)
+    equal(animation.shown, #animation.events)
+    animation.play.scripts.OnClick(animation.play)
+    for _ = 1, 40 do
+        advance(animation.pane, 0.1)
+    end
+    assert(animation.time < animation.length)
+    for _, build in ipairs(Guide.get(11).builds) do
+        view.builds.buttons[build.id].scripts.OnClick(view.builds.buttons[build.id])
+        equal(view.build.id, build.id)
+        for section in pairs(L.classGuideSections) do
+            open(section)
+        end
+    end
+end
 local function homeToggle(section, wanted)
     local toggle = assert(homeSettings.toggles[section])
     if toggle:GetChecked() ~= wanted then

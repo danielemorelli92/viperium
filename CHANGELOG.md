@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New tab Progressione › Classe, a guide to play one's class better; first the Druid (Gatto, Orso, Equilibrio, Cura). It opens on the build of the player and has seven short chapters: in brief, talents, statistics, rotation, in a group and alone, consumables, mistakes to avoid.
+- Its talents are drawn as in the game with the player's own points beside those advised. While levelling, the Cat build says where the next point goes.
+- Its rotation plays like a video: the abilities run towards the moment to press them, with energy or rage, points and effects on the enemy, and a line that says why. It can be paused and followed one step at a time.
+- Its statistics are the values of Equipaggiamento, drawn as bars, with the limits of Precisione and Perizia and where the player stands.
+- When the tabs of a section do not fit a small window, only the longest names are cut.
 - Avventure › Guida: the raids (Onyxia's Lair, Barrow Deeps, Hyjal Summit) and the long dungeons (Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme, Maraudon) have a complete guide. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, for the hardest bosses a drawing of each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
 - The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
 - The drawings of every guide have new grounds and clearer symbols.

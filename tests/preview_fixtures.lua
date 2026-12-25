@@ -144,6 +144,14 @@ local special = {
     [12264] = { "Worg Carrier", nil, 15, 2, nil, 1 },
     [276891] = { "Spidersilk Pouch", "INVTYPE_BAG", 1, 0, nil, 2 },
 }
+-- What the class guide advises to carry.
+local consumables = {
+    [13452] = { "Elixir of the Mongoose", "", 0, 0, "Consumabile", 1 },
+    [12643] = { "Dense Weightstone", "", 0, 0, "Consumabile", 1 },
+    [13444] = { "Major Mana Potion", "", 0, 0, "Consumabile", 1 },
+    [12662] = { "Demonic Rune", "", 0, 0, "Consumabile", 2 },
+    [8345] = { "Wolfshead Helm", "INVTYPE_HEAD", 4, 2, "Cuoio", 3 },
+}
 local maraudon = {
     [17707] = { "Gemshard Heart", "INVTYPE_NECK", 4, 0, "Varie", 3 },
     [17710] = { "Charstone Dirk", "INVTYPE_WEAPONMAINHAND", 2, 15, "Pugnali", 3 },
@@ -308,7 +316,7 @@ local fish = {
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    local known = special[id] or maraudon[id] or defilers[id] or fish[id]
+    local known = special[id] or maraudon[id] or defilers[id] or fish[id] or consumables[id]
     local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
@@ -738,6 +746,7 @@ Fixtures.pageViewNames = {
     activities = "ActivitiesView",
     dungeonLoot = "DungeonLootView",
     dungeonGuide = "DungeonGuideView",
+    classGuide = "ClassGuideView",
     groups = "GroupsView",
     calendar = "CalendarView",
     competitions = "CompetitionView",
@@ -3469,6 +3478,91 @@ function Fixtures.views(ui, client)
     gathering("dove-farmare", 182, 170, 36, {})
     gathering("dove-farmare-mappa", 186, 150, 34, {}, true)
     gathering("dove-farmare-scuoiatura", 393, 277, 47, {})
+    return list
+end
+
+-- The class guide, for a level 51 Druid who plays the Cat with points of the
+-- Bear among them. The icons are the client's: here only their spell ID.
+local classGuideViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = classGuideViews(ui, client)
+    local core, addon = ui.core, Fixtures.context.addon
+    local function guide(name, section, build, after)
+        local member, profile, kept, api
+        list[#list + 1] = {
+            name = name,
+            page = "classGuide",
+            open = function()
+                member, api = core.roster.members[core.character], core.platform.api
+                profile = core.profiles:localProfile(core.character)
+                kept = {
+                    classID = member.classID,
+                    level = member.level,
+                    talents = profile.talents,
+                    snapshot = core.profiles.buildSnapshot,
+                    spells = api.C_Spell,
+                }
+                member.classID, member.level = 11, 51
+                local ranks = addon.ClassGuide.parse(11, "05-50230032123012125000-05")
+                local values = {}
+                for spell, rank in pairs(ranks) do
+                    values[#values + 1] = { spellID = spell, rank = rank, entryID = spell }
+                end
+                profile.talents = { values = values, observedAt = 1 }
+                core.profiles.buildSnapshot = { talents = profile.talents, combat = profile.combat }
+                api.C_Spell = {
+                    GetSpellName = function() end,
+                    GetSpellTexture = function(id)
+                        return "Interface\\Icons\\spell_" .. id
+                    end,
+                }
+                if ui.classGuide then
+                    ui.classGuide.pane:Hide()
+                    ui.activeView = ui.activeView ~= ui.classGuide and ui.activeView or nil
+                    ui.classGuide = nil
+                end
+                ui:navigate("classGuide")
+                assert(ui.page == "classGuide", "the class guide opens")
+                client.settle()
+                ui.classGuide:open(section, build)
+                if after then
+                    after(ui.classGuide)
+                end
+                client.settle()
+            end,
+            after = function()
+                member.classID, member.level = kept.classID, kept.level
+                profile.talents, api.C_Spell = kept.talents, kept.spells
+                core.profiles.buildSnapshot = kept.snapshot
+            end,
+        }
+    end
+    local function down(offset)
+        return function(view)
+            client.settle()
+            view.scroll:SetVerticalScroll(offset)
+        end
+    end
+    -- The rotation standing at a moment.
+    local function at(time)
+        return function(view)
+            view.player:setPaused(true)
+            view.player:show(time)
+        end
+    end
+    guide("progressione-classe", "overview")
+    guide("progressione-classe-talenti", "talents")
+    guide("progressione-classe-talenti-perche", "talents", nil, down(420))
+    guide("progressione-classe-talenti-60", "talents", "druidBalance")
+    guide("progressione-classe-statistiche", "stats")
+    guide("progressione-classe-statistiche-orso", "stats", "feralBear")
+    guide("progressione-classe-rotazione", "rotation", nil, at(7.6))
+    guide("progressione-classe-rotazione-orso", "rotation", "feralBear", at(15.5))
+    guide("progressione-classe-rotazione-equilibrio", "rotation", "druidBalance", at(5))
+    guide("progressione-classe-rotazione-cura", "rotation", "druidRestoration", at(6))
+    guide("progressione-classe-gruppo", "play")
+    guide("progressione-classe-consumabili", "kit")
+    guide("progressione-classe-errori", "mistakes")
     return list
 end
 

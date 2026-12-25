@@ -384,6 +384,9 @@ local handlers = {
         if available and item and ui.collection then
             ui.collection:itemInfoUpdated(item)
         end
+        if available and item and ui.classGuide then
+            ui.classGuide:itemInfoUpdated(item)
+        end
         if available then
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)

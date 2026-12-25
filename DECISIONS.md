@@ -1229,3 +1229,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Armor**: a suggestion is the preferred kind or one kind lighter. This narrows the earlier rule, which let any lighter piece through on its score. Cloth stays possible for Druid and Shaman (below 40) casters and healers, whose leather is scarce; not for a healing Paladin. A comparison opened by hand still answers, with the note on the armor kind.
 - Engine version 16, so saved estimates are made again.
 - The tester's level, talents and version are unknown: the cause is deduced from the code. Simulated tests only: **NOT RUN** on Forever.
+
+## Class guides (owner request, 2026-12-25)
+
+- Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid is the complete example; the other classes follow after the owner's review.
+- **Place**: a tab of Progressione beside Equipaggiamento, because both answer "how do I get stronger". Same frame and `GuideBlocks` column as the dungeon guides, whose style the owner liked.
+- **No GIF**: the client loads textures only, so a GIF cannot be shown by an addon. `RotationPlayer` draws the animation with the client's icons and adds no files. It does work only while visible.
+- **The rotation is computed** by `ClassGuide.timeline` from costs, cooldowns and durations, not drawn by hand, and a test checks that it never spends what it lacks. Rage income is illustrative. The Cat keeps the thresholds of the WoWSims Forever rotation: Ferocious Bite with 4 seconds of Rip left, and 70 energy at 5 points or 75 at 4.
+- **Statistics** come from the weights of `Upgrade`, so the two pages cannot disagree. Shares under 5% are not listed.
+- **Talents**: `ClassTalents.lua` is generated from the client's talents (1.60.1.71427) by `scripts/generate_class_talents.py`. Tests check rows, requirements and ranks, at each level for the levelling order.
+- **Texts** live in the class file, like the dungeon guides. Names of abilities and talents come from the client; the English name is only a fallback.
+- A character whose class has no guide yet sees the Druid's, without a comparison. This must not ship: the version that brings the tab needs all nine classes.
+- Simulated tests only: **NOT RUN** on Forever.
