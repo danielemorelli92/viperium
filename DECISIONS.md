@@ -1112,3 +1112,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Effect on the lists**: a worn enchant now weighs, so a few small gains over enchanted gear disappear.
 - Coverage and sources: docs/research/gear/scoring/item-effects.md. Item set bonuses are not valued yet.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Discord and Telegram in the app (owner request, 2026-12-25)
+
+- Owner: the two links in the app too, "so that we have more control there". The app can open them, which the game does not allow.
+- **Same invites**: the app starts from the same defaults (`links.rs`, compared with `GuildLinks.lua` by a test) and follows what the administrator saved in the game, read from `ViperiumExport.links`. Of several game accounts the newest one counts. An addon up to 3.10.0 does not export them: the app then keeps the defaults.
+- **Only the two sites**: the window asks for a channel, never for an address. The app checks the invite with the rules of the addon and writes the site itself.
+- The Store copy gets the buttons with the first submission after the one in certification.

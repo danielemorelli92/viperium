@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- App for PC 0.2.8: two buttons open the guild's Discord and Telegram. An invite the administrator changes or removes in the game reaches the app when the game saves its data, at `/reload` or on leaving.
+- Equipaggiamento no longer says "Dati incompleti", "stima parziale" or "Stima incompleta": it shows the value. Where something is missing, it says how to get it, or nothing.
+- Enchants and the effects of items ("Use:", "Equip:", "Chance on hit:") now count in the score as an average: a bonus used every two minutes for its share of the time, a weapon's proc as damage per second at one proc per minute. An enchant you wear counts too, so a small gain over an enchanted item may disappear.
+- An effect that nobody can value (for example what triggers when you are struck) gets no number.
+- Fishing, professions, dungeon access and training say what to do or open instead of "non noto".
+
+## 3.10.0
+
 - "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.
 - The same page enrols a member or puts one out, without asking them. The level range does not count. Who is put out leaves the standings and cannot come back alone.
 - Tesoro › Registro lists each of these decisions with who, when, how much and why.

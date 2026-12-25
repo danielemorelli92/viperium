@@ -128,5 +128,6 @@ function Desktop.export(core)
         at = at,
         events = events,
         removed = core.competitions.removals:recent("E", at - horizon),
+        links = core.discord:savedLinks(),
     }
 end

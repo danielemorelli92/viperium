@@ -1902,6 +1902,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.10.0",
+            lines = {
+                "Per me: una build scelta a mano mostra di nuovo le migliorie, anche se indossi oggetti incantati.",
+                "Discord e Telegram: due pulsanti in fondo al menu. Un clic, Ctrl+C e hai il link d’invito.",
+                "Gare e tornei: il capogilda può assegnare o togliere punti e Scaglie, iscrivere e rimuovere, con un motivo.",
+            },
+        },
+        {
             version = "3.9.0",
             lines = {
                 "Nuova finestra Dove farmare: le zone migliori per erbe, minerali, pelli e pesca, con la mappa delle aree più ricche.",

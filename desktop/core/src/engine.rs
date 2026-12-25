@@ -4,6 +4,7 @@
 
 use crate::events::{self, Export, Published};
 use crate::feed::{self, Feed};
+use crate::links::{self, Channel};
 use crate::presence::valid_id;
 use crate::reminders::Announced;
 use crate::wow::Client;
@@ -169,6 +170,8 @@ pub struct View {
     pub update: Option<Update>,
     /// Why the installed version is suspended.
     pub suspended: Option<String>,
+    /// The addresses of the guild's channels.
+    pub links: BTreeMap<Channel, String>,
 }
 
 pub enum Command {
@@ -564,6 +567,7 @@ impl Engine {
             bot: self.system.secret(Secret::Bot).is_some(),
             update: self.memory.update.clone(),
             suspended: installed.as_ref().and_then(|version| self.feed.suspended.get(version).cloned()),
+            links: links::addresses(&self.calendar.links),
             installed,
         }
     }

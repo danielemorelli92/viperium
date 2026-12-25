@@ -18,6 +18,7 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
+use viperium_desktop_core::links::Channel;
 use viperium_desktop_core::Result;
 
 /// The public key of the packages, given by the release workflow.
@@ -105,6 +106,8 @@ enum Action {
     Replace,
     /// The page of the Store with the updates.
     OpenStore,
+    /// The guild's Discord or Telegram, in the browser or in their own app.
+    OpenLink { channel: Channel },
 }
 
 fn page(app: &AppHandle) -> Page {
@@ -189,6 +192,11 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         Action::UpdateApp => renew(&app, &shared)?,
         Action::Replace => replace(&app, &shared)?,
         Action::OpenStore => store::open("ms-windows-store://downloadsandupdates")?,
+        // The window names the channel only: the address comes from the engine.
+        Action::OpenLink { channel } => {
+            let address = shared.view.lock().unwrap().as_ref().and_then(|view| view.links.get(&channel).cloned());
+            store::open(&address.ok_or("Questo canale non c'è più")?)?;
+        }
         Action::ChooseFolder => {
             let folder = app.dialog().file().set_title("Scegli la cartella di World of Warcraft").blocking_pick_folder();
             if let Some(path) = folder.and_then(|folder| folder.into_path().ok()) {

@@ -275,6 +275,17 @@ function Service:link(channel)
     return row and Links.url(channel, row.code) or Links.url(channel, Links.defaults[channel])
 end
 
+--- The invites the administrator saved, for the app: { [channel] = { at, code } }.
+--- One the administrator never touched is absent, and the app has the same default.
+function Service:savedLinks()
+    local result = {}
+    for _, channel in ipairs(Links.order) do
+        local row = savedLink(self:data(), channel)
+        result[channel] = row and { at = row.at, code = row.code }
+    end
+    return result
+end
+
 --- Saves an invite for the whole guild; an empty text removes it.
 function Service:setLink(channel, text)
     local core = self.core

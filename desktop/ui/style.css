@@ -29,6 +29,7 @@ section ul { padding-left: 18px; }
 .feature:not(.on) .status, .feature:not(.on) .when-on, .feature.on .when-off { display: none; }
 .when-on { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .warning { background: #3a3018; border-left: 3px solid var(--frame); padding: 8px 10px; font-size: 13px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #suspended, #news { margin-top: 14px; }
 label { cursor: pointer; }
 .switch { display: flex; align-items: center; justify-content: space-between; width: 100%; font-weight: 600; }
