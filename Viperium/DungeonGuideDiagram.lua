@@ -111,7 +111,7 @@ end
 -- A drawing: { ground, height, shapes, tokens, boss, bossY }. Positions are
 -- fractions of it; sizes are units on a drawing 530 wide.
 -- Shapes: { kind, x, y, width, height, color, flipped }; "wall" is a plain
--- rectangle.
+-- rectangle, with its opacity in place of `flipped`.
 -- Tokens: { kind, x, y, glyph shown beside it }. The kind is a role, a glyph
 -- or the ID of an encounter, shown with its portrait. `text` is the label,
 -- `number` replaces the glyph, `color` its ring.
@@ -301,7 +301,7 @@ function Diagram:drawShape(index, row)
         self.shapes[index] = region
     end
     local kind, base = row[1], tints[row[6]] or row[6]
-    local color = { base[1], base[2], base[3], 0.85 }
+    local color = { base[1], base[2], base[3], kind == "wall" and row[7] or 0.85 }
     if kind == "wall" then
         region:SetTexture(nil)
         region:SetTexCoord(0, 1, 0, 1)

@@ -673,11 +673,58 @@ add("zulfarrak", {
 })
 
 add("maraudon", {
-    route = {
-        "Due ingressi: arancione verso Noxxion e Razorlash, viola verso Lord Vyletongue.",
-        "Nelle Poison Falls trovi Celebras e, se c'è, Meshlok.",
-        "Con lo Scepter of Celebras un portale porta direttamente a Earth Song Falls.",
-        "In basso: Landslide, Gizlock, Rotgrip nell'acqua e Princess Theradras.",
+    about = "Grotte grandi con due ingressi e una terza strada più breve. Il giro completo è lungo: con lo Scepter of Celebras si arriva direttamente alla parte finale.",
+    order = { 13282, 12258, 12236, 12237, 12225, 12203, 13601, 13596, 12201 },
+    parts = {
+        {
+            "1 · I due lati",
+            "Superate le grotte esterne: la strada si divide. Destra e cristalli arancioni per Noxxion, sinistra e cristalli viola per Vyletongue.",
+            "Lato arancione: Noxxion, poi Razorlash.",
+            "Lato viola: Lord Vyletongue. Restate al livello alto, senza scendere le rampe.",
+            "I due lati si uniscono alle Poison Falls, da Celebras. Lì può esserci anche Meshlok, raro.",
+            "Morto Celebras fate la sua missione: lo Scepter of Celebras vi risparmia tutto questo la prossima volta.",
+            draw = {
+                ground = "cave",
+                height = 230,
+                shapes = {
+                    { "wall", 0.38, 0.22, 300, 28, "fire", 0.4 },
+                    { "wall", 0.38, 0.68, 300, 28, "path" },
+                    { "wall", 0.66, 0.45, 28, 134, "path" },
+                },
+                tokens = {
+                    { "door", 0.09, 0.2, text = "Arancione", color = "fire" },
+                    { 13282, 0.29, 0.2, text = "Noxxion" },
+                    { 12258, 0.48, 0.2, text = "Razorlash" },
+                    { "door", 0.09, 0.66, text = "Viola" },
+                    { 12236, 0.38, 0.66, text = "Vyletongue" },
+                    { 12225, 0.66, 0.43, text = "Celebras" },
+                    { 12237, 0.86, 0.43, text = "Meshlok" },
+                },
+            },
+        },
+        {
+            "2 · Earth Song Falls",
+            "Dal salto, o con lo scettro dalla strada centrale, arrivate in fondo.",
+            "Landslide è in cima alla rampa a spirale. Gizlock è lì vicino.",
+            "Rotgrip nuota sotto la piattaforma della principessa: prima uccidete le idre.",
+            "Princess Theradras è sulla piattaforma più grande.",
+            draw = {
+                ground = "water",
+                height = 230,
+                shapes = {
+                    { "wall", 0.42, 0.24, 330, 28, "path" },
+                    { "wall", 0.72, 0.44, 28, 130, "path" },
+                    { "area", 0.38, 0.7, 220, 90, "water" },
+                },
+                tokens = {
+                    { "arrow", 0.1, 0.22, text = "Scettro" },
+                    { 12203, 0.31, 0.22, text = "Landslide" },
+                    { 13601, 0.52, 0.22, text = "Gizlock" },
+                    { 13596, 0.38, 0.66, text = "Rotgrip" },
+                    { 12201, 0.72, 0.66, text = "Theradras" },
+                },
+            },
+        },
     },
     tips = {
         "Se vuoi solo la parte finale usa lo scettro e salta la prima metà.",
@@ -746,6 +793,11 @@ add("maraudon", {
             "simple",
             { 16495, "Fatal Bite", "heal", "Morso pesante: tank a vita alta." },
             { 15976, "Puncture", "heal", "Ferita che dura 10 secondi." },
+            steps = {
+                "Uccidete le idre nella vasca, una alla volta.",
+                "Tiratelo da lontano e portatelo in superficie: sott'acqua si rischia di finire il fiato.",
+                "Il tank usa una difesa quando la vita scende dopo Fatal Bite.",
+            },
         },
         [12201] = {
             "Boss finale. Combattete in fondo alla grotta, a distanza state al massimo.",
@@ -758,6 +810,30 @@ add("maraudon", {
             },
             { 21868, "Dust Field", "range", "Danno a chi le sta attorno." },
             { 9483, "Boulder", "heal", "Masso su chi è lontano." },
+            steps = {
+                "Il tank la porta in fondo alla piattaforma, contro la parete.",
+                "Curatori e distanza alla massima portata: Dust Field non li raggiunge.",
+                "Durante Dust Field la mischia viene spinta via: aspettate e tornate insieme.",
+                "Chi può toglie la paura al tank per primo.",
+            },
+            mistakes = { "Combattere vicino al bordo: la spinta vi butta di sotto." },
+            draw = {
+                ground = "cave",
+                height = 210,
+                shapes = {
+                    { "wall", 0.05, 0.42, 14, 150, "gold" },
+                    { "ring", 0.26, 0.42, 170, 170, "danger" },
+                },
+                tokens = {
+                    { "tank", 0.13, 0.4, "totem" },
+                    { "melee", 0.39, 0.4 },
+                    { "healer", 0.66, 0.2 },
+                    { "ranged", 0.8, 0.6 },
+                    { "ranged", 0.6, 0.64 },
+                },
+                boss = 0.26,
+                bossY = 0.4,
+            },
         },
     },
 })

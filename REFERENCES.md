@@ -117,7 +117,7 @@ Of the 320 quest records, 206 have objectives assigned to a dungeon and 114 are 
 
 ## Dungeon strategy guide (2026-12-23)
 
-Read on 2026-12-23 for `DungeonGuideLow`, `Mid`, `High` and `Raids`. Only facts were taken: routes, boss mechanics, spell and NPC IDs. Every text is written for Viperium in Italian; no sentence, picture or data file of the guides was copied. The drawings and glyphs (`GuideTokens.tga`, `GuideFloor.tga`) are original.
+Read on 2026-12-23 for `DungeonGuideLow`, `Mid`, `High` and the raids. Only facts were taken: routes, boss mechanics, spell and NPC IDs. Every text is written for Viperium in Italian; no sentence, picture or data file of the guides was copied. The drawings and glyphs (`GuideTokens.tga`, `GuideFloor.tga`) are original.
 
 - [Wowhead, Forever dungeon guides](https://www.wowhead.com/forever/guides/dungeons): most dungeons, with the spell IDs.
 - [Icy Veins, Forever dungeons](https://www.icy-veins.com/wow-forever/dungeons-overview) and [Warcraft Tavern, Forever dungeons](https://www.warcrafttavern.com/forever/guides/dungeons/): Razorfen Kraul, The Drowned City, Excavation Site, Dire Maul West and Sunken Temple, mostly without spell IDs.
@@ -125,6 +125,8 @@ Read on 2026-12-23 for `DungeonGuideLow`, `Mid`, `High` and `Raids`. Only facts 
 - The rare and summoned bosses added on 2026-12-23: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/dungeons/), talentsforever.com, forg.gg and wowforeverprogress.com, with DungeonSmart for the spell IDs. Some IDs of forg.gg come from Classic data.
 
 - Complete guides of Sunken Temple and Onyxia's Lair, read again on 2026-12-25 (`GuideSunkenTemple`, `GuideOnyxiasLair`): Icy Veins, Warcraft Tavern (its Sunken Temple page is itself based on Classic), wow.gg, Wowhead Classic, Wowpedia, Almar's Guides and ssegold for the temple; Method, Warcraft Tavern, theclick.gg and wiki.gg for Onyxia. The maps are schemes drawn for Viperium from the described way, not from a map. The order of the six defenders is certain, their compass points are not; whether Onyxia can be taunted differs between sources.
+- Complete guides of the raids, read on 2026-12-25 (`GuideBarrowDeeps`, `GuideHyjalSummit`): the boss pages of [Method](https://www.method.gg/wow-forever/raids), the overviews of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/raids/) and Icy Veins, and Warcraft Tavern for Khalith. The sources disagree on whether Del'lynar Songwood is behind the Brooch of the Wardens: the guide follows Warcraft Tavern. No source describes the rooms between the bosses: the maps show only order and wings.
+- Maps and steps of Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme and Maraudon, read on 2026-12-25: the pages of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/dungeons/). Its Maraudon page is based on Classic.
 
 Limits: thirteen entries are marked `classic` because their source is a guide of WoW Classic. Every encounter has an entry; 64 cards name an event, a creature or an ability without a published ID and show a neutral icon. The one-line role advice and the position drawing follow from the kind of encounter (its plan); they are Viperium's reading, not a quoted strategy. Nothing was checked in game.
 

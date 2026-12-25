@@ -1191,8 +1191,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 ## Complete dungeon guides (owner request, 2026-12-25)
 
-- Owner: better descriptions and guides for dungeons and raids, with pictures that help to understand, most of all for complex dungeons above level 50 such as Sunken Temple. Two examples first (Sunken Temple, Onyxia's Lair), the others after the owner has seen them.
-- A complete guide has one data file. It adds to the format an introduction, the way in parts with a map each, the order of the encounters, and for an encounter its steps, phases and mistakes. The other guides keep the short format and the drawing of their plan.
+- Owner: better descriptions and guides for dungeons and raids, with pictures that help to understand, most of all for complex dungeons above level 50 such as Sunken Temple. Two examples first (Sunken Temple, Onyxia's Lair), approved the same day.
+- Owner, after the examples: long dungeons and raids first, little time on small dungeons, which often need no guide. Complete guides: the three raids, Sunken Temple, Blackrock Depths, both Blackrock Spires, the three wings of Dire Maul, Scholomance, Stratholme and Maraudon. The others keep the short guide.
+- Bosses show their face, never a letter: a skull stands in while the client loads the portrait.
+- A complete guide adds to the format an introduction, the way in parts with a map each, the order of the encounters, and for an encounter its steps, phases and mistakes. The other guides keep the short format and the drawing of their plan.
 - Maps are schemes made of the same shapes as the encounter drawings, written as data: nothing is loaded for a guide that is not open. They show order and connections, not distances. The map of the six defenders shows the order of the round, because sources give no compass points.
 - `GuideTokens.tga` and `GuideFloor.tga` are twice as tall: 0.9 MB more, for all guides together. The grounds are grey and tinted, so a dungeon needs no picture of its own.
 - Sources disagree on whether Onyxia can be taunted: the guide says not to count on it.

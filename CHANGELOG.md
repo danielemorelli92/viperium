@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Avventure › Guida: Sunken Temple and Onyxia's Lair have a complete guide, the first of a new kind. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, one drawing for each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
+- Avventure › Guida: the raids (Onyxia's Lair, Barrow Deeps, Hyjal Summit) and the long dungeons (Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme, Maraudon) have a complete guide. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, for the hardest bosses a drawing of each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
 - The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
 - The drawings of every guide have new grounds and clearer symbols.
 - Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.

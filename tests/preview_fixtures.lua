@@ -1268,6 +1268,29 @@ function Fixtures.views(ui, client)
     page("avventure-guida-onyxia-volo", "dungeonGuide", { guide("onyxiasLair", "Onyxia"), down(620) })
     page("avventure-guida-onyxia-finale", "dungeonGuide", { guide("onyxiasLair", "Onyxia"), down(1180) })
     page("avventure-guida-onyxia-percorso", "dungeonGuide", { guide("onyxiasLair") })
+    -- The nth drawing of a page at the top of the text.
+    local function drawing(index)
+        return function()
+            local pane = ui.dungeonGuide.blocks.pools.drawing[index]
+            local _, _, _, _, y = pane:GetPoint(1)
+            ui.dungeonGuide.scroll:SetVerticalScroll(-y - 20)
+        end
+    end
+    page("avventure-guida-hyjal", "dungeonGuide", { guide("hyjalSummit"), drawing(1) })
+    page("avventure-guida-hyjal-kathris", "dungeonGuide", {
+        guide("hyjalSummit", "Kathris the Haunted"),
+        drawing(2),
+    })
+    page("avventure-guida-barrow-sonya", "dungeonGuide", {
+        guide("barrowDeeps", "Sonya Darkhallow"),
+        drawing(2),
+    })
+    page("avventure-guida-roccianera", "dungeonGuide", { guide("blackrockDepths"), drawing(2) })
+    page("avventure-guida-scholomance", "dungeonGuide", { guide("scholomance"), drawing(2) })
+    page("avventure-guida-drakkisath", "dungeonGuide", {
+        guide("upperBlackrockSpire", "General Drakkisath"),
+        drawing(1),
+    })
     page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
     page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
     page("avventure-spedizioni-guida", "dungeonGuide", {

@@ -4,14 +4,129 @@ local add = addon.DungeonGuide.add
 -- Strategy guide, dungeons from level 50. Format in DungeonGuideLow.lua.
 
 add("blackrockDepths", {
-    route = {
-        "Detention Block: Gerstahn lascia la chiave delle celle.",
-        "Ring of Law: resisti alle ondate, poi arriva un campione a caso.",
-        "Uccidi Fineous Darkvire e usa l'Ironfel per aprire la strada in alto.",
-        "Lord Incendius, Bael'Gar, General Angerforge e Golem Lord Argelmach.",
-        "Attraversa il Grim Guzzler: Phalanx apre la porta sul retro.",
-        "Flamelash, The Seven, poi le due torce nel Lyceum.",
-        "Magmus e infine Emperor Dagran Thaurissan.",
+    about = "Il dungeon più grande del gioco: nessun gruppo lo fa tutto in una volta. Decidete prima l'obiettivo. Per l'imperatore servono la Shadowforge Key e almeno un paio d'ore.",
+    order = {
+        9018,
+        9025,
+        9319,
+        9027,
+        9028,
+        9029,
+        9030,
+        9031,
+        9032,
+        16059,
+        9016,
+        9017,
+        9056,
+        9041,
+        9024,
+        9033,
+        8983,
+        9537,
+        9543,
+        9499,
+        9502,
+        9156,
+        8923,
+        9034,
+        9938,
+        8929,
+        9019,
+    },
+    parts = {
+        {
+            "1 · Le prigioni e l'arena",
+            "L'ingresso è nel Detention Block. Gerstahn è nella stanza più a sud e lascia la chiave delle celle.",
+            "Roccor gira nel corridoio ad anello, Grebmar è nel punto più basso.",
+            "Il cancello a est porta al Ring of Law: resistete a due ondate, poi arriva un campione a caso. Vinto lui si aprono le uscite.",
+            "Le due porte a nord chiedono la Shadowforge Key: è la strada più breve verso la città.",
+            draw = {
+                ground = "stone",
+                height = 210,
+                shapes = {
+                    { "corridor", 0.26, 0.45, 190, 170, "path" },
+                    { "wall", 0.55, 0.45, 110, 26, "path" },
+                    { "area", 0.8, 0.45, 160, 160, "stone" },
+                },
+                tokens = {
+                    { "door", 0.07, 0.42, text = "Ingresso" },
+                    { 9018, 0.26, 0.74, text = "Gerstahn" },
+                    { 9025, 0.26, 0.14, text = "Roccor" },
+                    { 9319, 0.4, 0.42, text = "Grebmar" },
+                    { "melee", 0.8, 0.4, text = "Ring of Law", color = "danger" },
+                },
+            },
+        },
+        {
+            "2 · La città di Shadowforge",
+            "Oltre la porta a nord c'è la Dark Iron Highway. Bael'Gar è in fondo a ovest, le porte giganti a est danno sulla città.",
+            "Lord Incendius è sul ponte centrale sopra la lava, con la Black Anvil.",
+            "Fineous Darkvire gira sulla rampa della Hall of Crafting: lascia l'Ironfel.",
+            "Portate l'Ironfel al monumento di Franclorn Forgewright, nello Shrine: chi ha la missione riceve la Shadowforge Key. Loregrain è in fondo allo stesso corridoio.",
+            "Il Black Vault, con Stilgiss e Verek, è facoltativo.",
+            draw = {
+                ground = "lava",
+                height = 230,
+                shapes = {
+                    { "wall", 0.5, 0.26, 430, 26, "path" },
+                    { "wall", 0.5, 0.5, 26, 130, "path" },
+                    { "wall", 0.68, 0.7, 200, 26, "path" },
+                },
+                tokens = {
+                    { 9016, 0.1, 0.24, text = "Bael'Gar" },
+                    { "door", 0.29, 0.24, text = "Porte" },
+                    { 9017, 0.5, 0.24, text = "Incendius" },
+                    { 9056, 0.7, 0.24, text = "Fineous" },
+                    { 9041, 0.9, 0.24, text = "Black Vault" },
+                    { 9024, 0.5, 0.68, text = "Loregrain" },
+                    { "watch", 0.85, 0.68, text = "Monumento" },
+                },
+            },
+        },
+        {
+            "3 · Guarnigione, officina e taverna",
+            "Dal Ring of Law si passa alla East Garrison. Il meccanismo con la chiave apre la West Garrison.",
+            "Scale a sinistra: Angerforge. Scale a destra: l'officina di Argelmach.",
+            "Un ponte porta al Grim Guzzler. Gli avventori sono neutrali: niente attacchi ad area.",
+            "Comprate sei Dark Iron Ale Mug da Plugger e dateli a Rocknot: Phalanx si sveglia e la porta si apre.",
+            draw = {
+                ground = "stone",
+                height = 230,
+                shapes = {
+                    { "wall", 0.24, 0.45, 180, 26, "path" },
+                    { "wall", 0.36, 0.46, 26, 130, "path" },
+                    { "area", 0.76, 0.46, 220, 200, "gold" },
+                },
+                tokens = {
+                    { "door", 0.08, 0.42, text = "Garrison" },
+                    { 9033, 0.36, 0.13, text = "Angerforge" },
+                    { 8983, 0.36, 0.7, text = "Argelmach" },
+                    { 9537, 0.64, 0.24, text = "Hurley" },
+                    { 9543, 0.84, 0.24, text = "Ribbly" },
+                    { 9499, 0.64, 0.6, text = "Plugger" },
+                    { 9502, 0.86, 0.6, text = "Phalanx" },
+                },
+            },
+        },
+        {
+            "4 · Verso l'imperatore",
+            "Dal retro della taverna si arriva a Flamelash, poi alla Summoners' Tomb con The Seven.",
+            "Nel Lyceum i nani non finiscono mai. Solo due Shadowforge Flame Keeper su quattro hanno la torcia: cercate loro e accendete i due bracieri.",
+            "Nella Iron Hall le statue sputano fuoco: in fondo c'è Magmus. Morto lui si apre la sala del trono.",
+            draw = {
+                ground = "lava",
+                height = 130,
+                shapes = { { "wall", 0.5, 0.42, 480, 30, "path" } },
+                tokens = {
+                    { 9156, 0.1, 0.4, text = "Flamelash" },
+                    { 9034, 0.3, 0.4, text = "The Seven" },
+                    { "flame", 0.5, 0.4, text = "Bracieri", color = "fire" },
+                    { 9938, 0.7, 0.4, text = "Magmus" },
+                    { 9019, 0.9, 0.4, text = "Imperatore" },
+                },
+            },
+        },
     },
     tips = {
         "È enorme: decidete prima quali boss fare e chi ha la Shadowforge Key.",
@@ -151,6 +266,32 @@ add("blackrockDepths", {
             "Gli spiriti gli corrono incontro e lo rafforzano: fermateli prima.",
             "adds",
             { 13489, "Burning Spirit", "kill", "Tank sul boss, tutti gli altri sugli spiriti." },
+            steps = {
+                "Un tank tiene Flamelash al centro, lontano dalle rune.",
+                "Gli spiriti nascono ai lati: ognuno copre una parte della sala e li uccide prima che arrivino.",
+                "Colpite il boss solo quando non ci sono spiriti in piedi.",
+            },
+            mistakes = { "Restare tutti sul boss: con troppi spiriti addosso uccide il tank in pochi colpi." },
+            draw = {
+                ground = "lava",
+                height = 210,
+                shapes = {
+                    { "arrow", 0.24, 0.42, 40, 40, "danger" },
+                    { "arrow", 0.76, 0.42, 40, 40, "danger", true },
+                },
+                tokens = {
+                    { "flame", 0.1, 0.2, text = "Spiriti", color = "fire" },
+                    { "flame", 0.1, 0.62, text = "", color = "fire" },
+                    { "flame", 0.9, 0.2, text = "", color = "fire" },
+                    { "flame", 0.9, 0.62, text = "", color = "fire" },
+                    { "tank", 0.38, 0.42 },
+                    { "melee", 0.24, 0.76 },
+                    { "ranged", 0.76, 0.76 },
+                    { "healer", 0.5, 0.78 },
+                },
+                boss = 0.5,
+                bossY = 0.42,
+            },
         },
         [8923] = {
             "Raro. Riflette le magie.",
@@ -162,13 +303,45 @@ add("blackrockDepths", {
             "simple",
             { 0, "Ritmo", "watch", "Uccidi ognuno prima che arrivi il successivo." },
             { 0, "Pausa", "heal", "L'healer beve mentre il gruppo finisce i più deboli." },
+            steps = {
+                "Bevete e mangiate prima di parlare con Doom'rel: dopo non c'è pausa.",
+                "Il tank prende ognuno appena si alza. Uccidete sempre quello più vicino a morire.",
+                "Doom'rel è l'ultimo ed evoca demoni: tenete per lui le abilità forti.",
+            },
+            mistakes = { "Consumare tutto il mana sui primi tre: lo scontro è lungo." },
         },
         [9938] = {
-            "Le statue ai lati sputano fuoco: restate al centro.",
+            "Le statue ai lati sputano fuoco per tutta la sala: serve un angolo riparato.",
             "move",
             { 0, "Statue", "move", "Non stare davanti alle bocche di fuoco." },
             { 13900, "Fiery Burst", "heal", "Fuoco su chi gli sta attorno." },
             { 24375, "War Stomp", "range", "Stordisce chi è vicino." },
+            steps = {
+                "Il tank lo porta in un angolo, dove il fuoco delle statue non arriva.",
+                "Tutti gli altri stanno uniti dietro al boss.",
+                "Quando stordisce, le cure devono essere già partite.",
+            },
+            mistakes = { "Combattere fra le statue: il fuoco attraversa la sala." },
+            draw = {
+                ground = "lava",
+                height = 210,
+                shapes = {
+                    { "wall", 0.04, 0.3, 14, 116, "gold" },
+                    { "wall", 0.18, 0.03, 164, 12, "gold" },
+                    { "lane", 0.72, 0.28, 210, 50, "fire", true },
+                    { "lane", 0.72, 0.7, 210, 50, "fire", true },
+                },
+                tokens = {
+                    { "tank", 0.11, 0.2 },
+                    { "melee", 0.35, 0.42 },
+                    { "healer", 0.24, 0.74 },
+                    { "ranged", 0.42, 0.74 },
+                    { "flame", 0.92, 0.26, text = "Statue", color = "fire" },
+                    { "flame", 0.92, 0.68, text = "", color = "fire" },
+                },
+                boss = 0.23,
+                bossY = 0.3,
+            },
         },
         [8929] = {
             "Combatte con l'imperatore e lo cura. Se avete la missione deve restare viva.",
@@ -182,6 +355,31 @@ add("blackrockDepths", {
             "interrupt",
             { 17492, "Hand of Thaurissan", "watch", "Stordisce un giocatore e chi ha vicino: state larghi." },
             { 15636, "Avatar of Flame", "tank", "Colpisce molto più forte: allontanati o usa una difesa." },
+            steps = {
+                "Libera tutta la sala: chi scappa per paura non deve trovare altri nemici.",
+                "Un giocatore, meglio un ladro o un guerriero, sta fisso su Moira e interrompe ogni cura.",
+                "Il tank porta l'imperatore lontano da Moira e dal gruppo.",
+                "Con la missione della principessa uccidete solo lui: alla sua morte Moira smette di attaccare.",
+            },
+            mistakes = {
+                "Attacchi ad area vicino a Moira quando deve restare viva.",
+                "Lasciar partire una sua cura: l'imperatore recupera molta vita.",
+            },
+            draw = {
+                ground = "temple",
+                height = 210,
+                shapes = { { "ring", 0.24, 0.42, 150, 150, "danger" } },
+                tokens = {
+                    { "tank", 0.11, 0.42 },
+                    { "melee", 0.38, 0.42 },
+                    { 8929, 0.8, 0.28, text = "Moira" },
+                    { "melee", 0.66, 0.28, "interrupt", text = "Interrompe" },
+                    { "healer", 0.5, 0.74 },
+                    { "ranged", 0.68, 0.74 },
+                },
+                boss = 0.24,
+                bossY = 0.42,
+            },
         },
         [16059] = {
             "Arriva nell'arena con quattro gladiatori scelti a caso. Prima chi cura e chi lancia magie.",
@@ -202,12 +400,65 @@ add("blackrockDepths", {
 })
 
 add("lowerBlackrockSpire", {
-    route = {
-        "Highlord Omokk è fra gli ogre, poi Vosh'gajin e War Master Voone fra i troll.",
-        "Scendi dai ragni: Mother Smolderweb.",
-        "Con la testa di Omokk e la picca evochi Urok Doomhowl, facoltativo.",
-        "Quartermaster Zigris, poi i worg: Halycon e subito dopo Gizrul.",
-        "Overlord Wyrmthalak è in fondo alla rampa.",
+    about = "Un labirinto in verticale, tutto rampe e ponti. Il rischio vero non sono i boss ma i gruppi tirati per sbaglio: avanzate piano e combattete lontano dai bordi.",
+    order = {
+        10263,
+        9219,
+        9218,
+        9217,
+        9196,
+        9236,
+        9237,
+        16080,
+        9596,
+        10596,
+        10376,
+        10584,
+        9736,
+        10220,
+        10268,
+        9718,
+        9568,
+    },
+    parts = {
+        {
+            "1 · Ogre e troll",
+            "Entrati, ignorate la porta in alto a sinistra: porta a Upper Blackrock Spire.",
+            "Fra gli ogre c'è Highlord Omokk: tenete la sua testa se volete evocare Urok.",
+            "Oltre il ponte ci sono i troll: Vosh'gajin, poi giù per la grande rampa fino a War Master Voone.",
+            draw = {
+                ground = "stone",
+                height = 150,
+                shapes = { { "wall", 0.5, 0.42, 450, 30, "path" } },
+                tokens = {
+                    { "door", 0.08, 0.4, text = "Ingresso" },
+                    { 9196, 0.3, 0.4, text = "Omokk" },
+                    { "watch", 0.5, 0.4, text = "Ponte", color = "danger" },
+                    { 9236, 0.7, 0.4, text = "Vosh'gajin" },
+                    { 9237, 0.91, 0.4, text = "Voone" },
+                },
+            },
+        },
+        {
+            "2 · Ragni, magazzino e worg",
+            "Superato il campo degli orchi si sale fra le ragnatele: in cima c'è Mother Smolderweb.",
+            "Nella sala degli ogre dopo di lei il Tribute Pile serve a evocare Urok Doomhowl, facoltativo.",
+            "Zigris è nel magazzino. Poi i worg: ucciso Halycon arriva subito Gizrul, quindi bevete prima.",
+            "In fondo alla rampa finale vi aspetta Overlord Wyrmthalak.",
+            draw = {
+                ground = "cave",
+                height = 150,
+                shapes = { { "wall", 0.5, 0.42, 460, 30, "path" } },
+                tokens = {
+                    { 10596, 0.09, 0.4, text = "Smolderweb" },
+                    { 10584, 0.27, 0.4, text = "Urok" },
+                    { 9736, 0.43, 0.4, text = "Zigris" },
+                    { 10220, 0.59, 0.4, text = "Halycon" },
+                    { 10268, 0.74, 0.4, text = "Gizrul" },
+                    { 9568, 0.91, 0.4, text = "Wyrmthalak" },
+                },
+            },
+        },
     },
     tips = {
         "Sui ponti stai lontano dai bordi: gli ogre lanciano via.",
@@ -249,6 +500,13 @@ add("lowerBlackrockSpire", {
             { 0, "Picca", "watch", "Cliccala ogni 30 secondi: uccide un ogre." },
             { 16508, "Intimidating Roar", "watch", "Fa scappare chi è vicino." },
             { 13443, "Rend", "heal", "Sanguinamento sul tank." },
+            steps = {
+                "Liberate la sala, poi mettete la testa di Omokk sulla picca.",
+                "Un giocatore resta al Tribute Pile e clicca la picca appena è pronta, circa ogni 30 secondi.",
+                "Bloccate un ogre per ondata e uccidete gli altri uno alla volta.",
+                "Tenete mana e difese per Urok, che arriva alla fine.",
+            },
+            mistakes = { "Dimenticare la picca: uccide un ogre gratis a ogni uso." },
         },
         [9736] = {
             "Libera tutta la stanza prima: scappare lì è pericoloso.",
@@ -273,6 +531,30 @@ add("lowerBlackrockSpire", {
             { 25322, "Sweeping Slam", "tank", "Lancia via chi è vicino." },
             { 19983, "Cleave", "face", "Davanti solo il tank." },
             { 0, "Aiutanti", "control", "Bloccali mentre finite il boss." },
+            steps = {
+                "Libera la rampa e la sala prima di iniziare.",
+                "Il tank lo mette con le spalle al muro, gli altri dietro al boss.",
+                "Al 50% arrivano due aiutanti: bloccateli e continuate sul boss.",
+            },
+            mistakes = { "Dividersi sugli aiutanti: finito il boss, restano due nemici facili." },
+            draw = {
+                ground = "stone",
+                height = 210,
+                shapes = {
+                    { "wall", 0.05, 0.42, 14, 160, "gold" },
+                    { "cone", 0.2, 0.42, 130, 120, "danger", true },
+                },
+                tokens = {
+                    { "tank", 0.13, 0.4 },
+                    { "melee", 0.46, 0.4 },
+                    { "healer", 0.62, 0.18 },
+                    { "ranged", 0.62, 0.62 },
+                    { "control", 0.86, 0.18, text = "Aiutante 1", color = "danger" },
+                    { "control", 0.86, 0.62, text = "Aiutante 2", color = "danger" },
+                },
+                boss = 0.32,
+                bossY = 0.4,
+            },
         },
         [9219] = { "Raro, fra gli ogre. Corpo a corpo semplice: libera la zona e tiralo da solo.", "simple" },
         [9218] = { "Raro, fra gli ogre. Tiralo da solo, prima di Omokk se è sulla strada.", "simple" },
@@ -314,12 +596,37 @@ add("lowerBlackrockSpire", {
 })
 
 add("upperBlackrockSpire", {
-    route = {
-        "Nella Dragonspire Hall libera le stanze e spegni le sette rune.",
-        "Attiva l'altare per iniziare Pyroguard Emberseer.",
-        "Solakar, facoltativo, parte se tocchi le uova. Goraluk è nella fucina.",
-        "Nell'arena resisti a 7 o 8 ondate: poi arrivano Gyth e Rend.",
-        "The Beast è nella sala successiva, General Drakkisath sul balcone finale.",
+    about = "Per dieci giocatori. La porta è in Lower Blackrock Spire, in alto a sinistra dell'ingresso: basta che uno di voi abbia il Seal of Ascension.",
+    order = { 9816, 10264, 10509, 10899, 10339, 10429, 10430, 16042, 10363 },
+    parts = {
+        {
+            "Dalla porta al balcone",
+            "Nella Dragonspire Hall liberate le stanze laterali e spegnete le sette rune.",
+            "Almeno tre giocatori toccano l'altare: le guardie si svegliano, poi arriva Pyroguard Emberseer.",
+            "Nella Rookery non toccate le uova, a meno che vogliate Solakar.",
+            "Goraluk e il raro Jed sono nella stessa sala, facoltativi.",
+            "Nell'arena resistete alle ondate: Rend arriva in sella a Gyth.",
+            "Dopo The Beast si sale al balcone di General Drakkisath.",
+            draw = {
+                ground = "stone",
+                height = 270,
+                shapes = {
+                    { "wall", 0.5, 0.24, 440, 30, "path" },
+                    { "wall", 0.9, 0.48, 30, 140, "path" },
+                    { "wall", 0.55, 0.7, 390, 30, "path" },
+                },
+                tokens = {
+                    { "door", 0.08, 0.22, text = "Porta" },
+                    { 9816, 0.27, 0.22, text = "Emberseer" },
+                    { 10264, 0.48, 0.22, text = "Solakar" },
+                    { 10899, 0.69, 0.22, text = "Goraluk" },
+                    { 10509, 0.9, 0.22, text = "Jed" },
+                    { 10429, 0.9, 0.68, text = "Rend" },
+                    { 10430, 0.55, 0.68, text = "The Beast" },
+                    { 10363, 0.2, 0.68, text = "Drakkisath" },
+                },
+            },
+        },
     },
     tips = { "Serve un gruppo più numeroso del solito e chi sappia bloccare i draconici." },
     mobs = {
@@ -335,6 +642,11 @@ add("upperBlackrockSpire", {
             "range",
             { 0, "Blackhand Incarcerator", "kill", "Colpiscili ad area." },
             { 16079, "Fire Nova", "range", "Fuoco su chi è vicino." },
+            steps = {
+                "Mettetevi tutti attorno all'altare e attivatelo insieme.",
+                "Gli Incarcerator hanno poca vita: attacchi ad area.",
+                "Il tank prende il boss e chi può si allontana dal fuoco.",
+            },
         },
         [10264] = {
             "Ondate di draconici, poi Solakar. Uccidi subito chi rompe le uova.",
@@ -360,6 +672,12 @@ add("upperBlackrockSpire", {
             { 9573, "Flame Breath", "face", "Solo il tank davanti." },
             { 20667, "Corrosive Acid Breath", "face", "Riduce l'armatura." },
             { 18798, "Freeze", "watch", "Congela per qualche secondo." },
+            steps = {
+                "Raccogliete ogni ondata lontano dal cancello, vicino al muro.",
+                "Fra un'ondata e l'altra chi cura beve: sono 7 o 8.",
+                "Il tank gira Gyth di spalle al gruppo. Quando Rend scende, l'altro tank lo prende.",
+            },
+            mistakes = { "Finire il mana nelle ondate: Gyth e Rend arrivano senza pausa." },
         },
         [10429] = {
             "Scende da Gyth: finite il drago e spostatevi su di lui.",
@@ -367,6 +685,10 @@ add("upperBlackrockSpire", {
             { 13736, "Whirlwind", "move", "Gira su sé stesso: allontanati." },
             { 20569, "Cleave", "face", "Davanti solo il tank." },
             { 15588, "Thunderclap", "range", "Rallenta chi è vicino." },
+            steps = {
+                "Finite Gyth prima di cambiare bersaglio.",
+                "Quando Rend gira su sé stesso resta vicino solo il tank.",
+            },
         },
         [10430] = {
             "Spinge e fa scappare: combattete contro il muro, in una sala vuota.",
@@ -383,6 +705,60 @@ add("upperBlackrockSpire", {
             { 16805, "Conflagration", "watch", "Il bersaglio brucia: allontanati da lui." },
             { 9573, "Flame Breath", "face", "Davanti solo il tank." },
             { 20569, "Cleave", "face", "Tienilo di spalle al gruppo." },
+            steps = {
+                "Svuotate la sala di The Beast e la strada: il giro deve essere libero.",
+                "Un cacciatore, o un mago con Blink, colpisce Drakkisath e lo porta indietro verso la sala di The Beast.",
+                "Gli altri uccidono le due guardie, una alla volta.",
+                "Poi il cacciatore lo riporta. Il tank lo gira contro il muro, il secondo lo riprende se il primo brucia.",
+            },
+            mistakes = {
+                "Chi lo porta in giro si ferma troppo presto o troppo lontano: deve restare a portata di cura.",
+                "Restare vicini a chi brucia con Conflagration.",
+            },
+            phases = {
+                {
+                    "Prima · Le due guardie",
+                    "Drakkisath fuori dalla sala, il gruppo sulle guardie.",
+                    draw = {
+                        ground = "stone",
+                        height = 200,
+                        shapes = {
+                            { "lane", 0.3, 0.42, 240, 50, "safe", true },
+                        },
+                        tokens = {
+                            { "kite", 0.12, 0.4, text = "Cacciatore", color = "safe" },
+                            { "healer", 0.36, 0.74 },
+                            { "tank", 0.6, 0.4 },
+                            { "kill", 0.74, 0.18, number = 1, text = "Guardia 1", color = "danger" },
+                            { "kill", 0.74, 0.62, number = 2, text = "Guardia 2", color = "danger" },
+                            { "melee", 0.89, 0.18 },
+                            { "ranged", 0.92, 0.62 },
+                        },
+                        boss = 0.36,
+                        bossY = 0.36,
+                    },
+                },
+                {
+                    "Poi · Il generale",
+                    "Muso contro il muro, tutti ai fianchi.",
+                    draw = {
+                        ground = "stone",
+                        shapes = {
+                            { "wall", 0.05, 0.5, 14, 170, "gold" },
+                            { "cone", 0.21, 0.44, 150, 130, "danger", true },
+                        },
+                        tokens = {
+                            { "tank", 0.13, 0.42 },
+                            { "tank", 0.33, 0.78, text = "Riserva" },
+                            { "melee", 0.48, 0.42 },
+                            { "healer", 0.66, 0.16 },
+                            { "ranged", 0.72, 0.64 },
+                        },
+                        boss = 0.34,
+                        bossY = 0.4,
+                    },
+                },
+            },
         },
         [16042] = {
             "Si evoca con il Brazier nella stanza di The Beast, già libera. Tieni le difese per il finale.",
@@ -408,11 +784,30 @@ add("upperBlackrockSpire", {
 })
 
 add("direMaulEast", {
-    route = {
-        "Insegui Pusillin fino in fondo: lascia la Crescent Key.",
-        "Dalla rampa a sud-est raggiungi Lethtendris, poi Hydrospawn nell'acqua.",
-        "Uccidi Zevrim Thornhoof e parla con Old Ironbark: apre il passaggio.",
-        "Alzzin è nell'ultima sala.",
+    about = "La più breve delle tre ali e quella che apre le altre: Pusillin lascia la Crescent Key. Fatela prendere a tutti quelli che non ce l'hanno.",
+    order = { 14354, 14327, 13280, 11490, 11492, 16097 },
+    parts = {
+        {
+            "Dalla rincorsa all'ultima sala",
+            "Parlate con Pusillin e inseguitelo: scappa più volte, poi combatte con quattro imp.",
+            "Lethtendris è in alto, sulla piattaforma. Saltando giù si evitano i gruppi più duri.",
+            "Hydrospawn è al livello inferiore, attorno alla vasca.",
+            "Ucciso Zevrim parlate con Old Ironbark: apre la porta della Conservatory.",
+            "Liberate la rampa dai Warpwood Crusher: altrimenti si uniscono ad Alzzin.",
+            draw = {
+                ground = "temple",
+                height = 150,
+                shapes = { { "wall", 0.5, 0.42, 450, 30, "path" } },
+                tokens = {
+                    { 14354, 0.09, 0.4, text = "Pusillin" },
+                    { 14327, 0.26, 0.4, text = "Lethtendris" },
+                    { 13280, 0.46, 0.4, text = "Hydrospawn" },
+                    { 11490, 0.63, 0.4, text = "Zevrim" },
+                    { "door", 0.76, 0.4, text = "Porta" },
+                    { 11492, 0.91, 0.4, text = "Alzzin" },
+                },
+            },
+        },
     },
     tips = { "Alcuni nemici sono legati fra loro: se tiri un Tangler arrivano anche gli alberi." },
     mobs = {
@@ -446,6 +841,10 @@ add("direMaulEast", {
             "simple",
             { 22651, "Sacrifice", "heal", "Tutte le cure sul bersaglio." },
             { 22478, "Intense Pain", "heal", "Danno ad area." },
+            steps = {
+                "Distanza e curatori alla massima portata.",
+                "Quando porta un compagno sull'altare tutte le cure vanno su di lui. Divine Shield e Ice Block lo liberano.",
+            },
         },
         [11492] = {
             "Cambia forma di continuo. Al 35% arrivano molti piccoli nemici.",
@@ -454,6 +853,12 @@ add("direMaulEast", {
             { 22662, "Wither", "dispel", "Indebolisce: toglilo." },
             { 22689, "Mangle", "heal", "Forma ferale: sanguinamento sul tank." },
             { 10101, "Knock Away", "tank", "Lancia via il tank." },
+            steps = {
+                "Libera la rampa, poi tiralo.",
+                "A ogni cambio di forma perde la minaccia: calma con i danni finché il tank lo riprende.",
+                "Al 35% fermatevi sul boss e pulite gli aiutanti ad area.",
+            },
+            mistakes = { "Consumare gli attacchi ad area prima del 35%." },
         },
         [16097] = {
             "Si evoca con il Brazier nella stanza di Alzzin. Prima Empyrean, poi lei.",
@@ -469,11 +874,37 @@ add("direMaulEast", {
 })
 
 add("direMaulWest", {
-    route = {
-        "Serve la Crescent Key per la porta.",
-        "Cinque piloni alimentano la barriera di Immol'thar: uccidi i loro guardiani.",
-        "Tendris è fra gli alberi, Kalendris e Illyanna al piano alto.",
-        "Con i cinque piloni spenti affronta Immol'thar, poi Prince Tortheldrin.",
+    about = "Si tratta di spegnere cinque piloni: finché uno è acceso, Immol'thar resta protetto. Si entra a ovest del cortile centrale con la Crescent Key.",
+    order = { 11489, 11487, 11467, 11488, 11496, 14506, 11486 },
+    parts = {
+        {
+            "I cinque piloni",
+            "Il primo è nel giardino, davanti all'ingresso. Per spegnerlo uccidete tutti gli elementali arcani attorno.",
+            "Nel cortile liberate gli Ancient, poi Tendris Warpwood.",
+            "Salite le rampe: altri due piloni, Magister Kalendris e, più in là, Illyanna Ravenoak.",
+            "Gli ultimi due sono ai lati della porta della prigione.",
+            "Dopo Immol'thar un passaggio porta all'Athenaeum, dal principe Tortheldrin.",
+            draw = {
+                ground = "temple",
+                height = 240,
+                shapes = {
+                    { "wall", 0.5, 0.45, 460, 30, "path" },
+                    { "wall", 0.42, 0.44, 30, 140, "path" },
+                },
+                tokens = {
+                    { "control", 0.08, 0.43, number = 1, text = "Pilone" },
+                    { 11489, 0.24, 0.43, text = "Tendris" },
+                    { "control", 0.42, 0.43, number = 2, text = "Pilone" },
+                    { "control", 0.56, 0.43, number = 3, text = "Pilone" },
+                    { 11487, 0.42, 0.13, text = "Kalendris" },
+                    { 11488, 0.42, 0.75, text = "Illyanna" },
+                    { "control", 0.76, 0.14, number = 4, text = "Pilone" },
+                    { "control", 0.76, 0.75, number = 5, text = "Pilone" },
+                    { 11496, 0.76, 0.43, text = "Immol'thar" },
+                    { 11486, 0.93, 0.43, text = "Principe" },
+                },
+            },
+        },
     },
     tips = { "Lord Hel'nurath compare solo durante la missione della cavalcatura degli stregoni." },
     mobs = {
@@ -514,6 +945,29 @@ add("direMaulWest", {
             { 0, "Teletrasporto", "tank", "Richiama un giocatore: il tank lo riprende subito." },
             { 16128, "Infected Bite", "dispel", "Togli la malattia." },
             { 8269, "Enrage", "heal", "Dal 50% colpisce più forte." },
+            steps = {
+                "Combattetelo dove si trova, poco fuori dal centro.",
+                "Un attaccante a distanza pensa solo agli occhi.",
+                "Quando teletrasporta un compagno, il tank provoca subito: la minaccia si azzera.",
+                "Dal 50% colpisce molto più forte: difese pronte e danni al massimo.",
+            },
+            mistakes = { "Ignorare gli occhi: lanciano di continuo e presto sono troppi." },
+            draw = {
+                ground = "stone",
+                height = 210,
+                shapes = { { "area", 0.4, 0.42, 200, 170, "stone" } },
+                tokens = {
+                    { "tank", 0.27, 0.4 },
+                    { "melee", 0.53, 0.4 },
+                    { "healer", 0.4, 0.78 },
+                    { "ranged", 0.66, 0.62, text = "Sugli occhi" },
+                    { "watch", 0.85, 0.2, text = "Occhio", color = "danger" },
+                    { "watch", 0.85, 0.62, text = "", color = "danger" },
+                    { "watch", 0.08, 0.2, text = "", color = "danger" },
+                },
+                boss = 0.4,
+                bossY = 0.38,
+            },
         },
         [14506] = {
             "Solo per la missione dello stregone: resisti alle ondate del rito, poi arriva.",
@@ -525,18 +979,46 @@ add("direMaulWest", {
             { 22920, "Arcane Blast", "tank", "Azzera la minaccia del tank." },
             { 15578, "Whirlwind", "move", "Gira su sé stesso: allontanati." },
             { 20537, "Counterspell", "watch", "Interrompe i maghi." },
+            steps = {
+                "Il tank lo mette in un angolo: le spinte non lo spostano.",
+                "Dopo Arcane Blast fermate i danni finché il tank lo riprende.",
+                "Quando gira su sé stesso la mischia esce.",
+            },
         },
     },
 })
 
 add("direMaulNorth", {
-    route = {
-        "Decidete subito: giro normale o tributo.",
-        "Tributo: uccidete solo King Gordok e lasciate vive tutte le guardie, Cho'Rush compreso.",
-        "Per il tributo: supera Mol'dar dalla porta laterale e Fengus di nascosto (il suo baule ha la Courtyard Key).",
-        "Slip'kik si ferma con la trappola: servono Frost Oil e Thorium Widget.",
-        "Con la Gordok Ogre Suit parla con Captain Kromcrush e se ne va.",
-        "Gordok è nell'ultima sala. Poi raccogli il tributo.",
+    about = "L'ala degli ogre. Si può fare in due modi: uccidere tutti, oppure il tributo, dove si uccide solo King Gordok e le guardie vive riempiono il baule finale.",
+    order = { 14326, 14322, 14321, 14323, 14325, 14324, 11501 },
+    parts = {
+        {
+            "Il giro del tributo",
+            "Prima di partire: Crescent Key, un ladro di livello 60 o cariche per le porte, un Frost Oil, un Thorium Widget e il necessario per la Gordok Ogre Suit.",
+            "Mol'dar e Kreeg: passate senza farvi vedere, quando la pattuglia è lontana.",
+            "Fengus: aspettate che si allontani e prendete la Courtyard Key dal baule.",
+            "Slip'kik: riparate la trappola con Frost Oil e Thorium Widget sul suo percorso, resta congelato.",
+            "Kromcrush: parlategli con la Gordok Ogre Suit addosso. La prepara Knot Thimblejack, da liberare vicino a Slip'kik.",
+            "King Gordok: uccidete solo lui, Cho'Rush deve restare vivo. Poi parlate con gli ogre e aprite il tributo.",
+            draw = {
+                ground = "stone",
+                height = 230,
+                shapes = {
+                    { "wall", 0.45, 0.24, 400, 30, "path" },
+                    { "wall", 0.83, 0.46, 30, 130, "path" },
+                    { "wall", 0.55, 0.68, 330, 30, "path" },
+                },
+                tokens = {
+                    { 14326, 0.1, 0.22, text = "Mol'dar" },
+                    { 14322, 0.32, 0.22, text = "Kreeg" },
+                    { 14321, 0.57, 0.22, text = "Fengus" },
+                    { 14323, 0.83, 0.22, text = "Slip'kik" },
+                    { 14325, 0.83, 0.66, text = "Kromcrush" },
+                    { 14324, 0.42, 0.66, text = "Cho'Rush" },
+                    { 11501, 0.2, 0.66, text = "Gordok" },
+                },
+            },
+        },
     },
     tips = { "Nel giro normale puoi uccidere tutti, ma il baule finale avrà meno premi." },
     mobs = {
@@ -591,16 +1073,103 @@ add("direMaulNorth", {
             { 22886, "Berserker Charge", "stack", "Carica chi è lontano." },
             { 15708, "Mortal Strike", "tank", "Meno cure sul tank." },
             { 16727, "War Stomp", "heal", "Stordisce chi è vicino." },
+            steps = {
+                "Tributo: il tank prende Gordok e tutti colpiscono solo lui, il più in fretta possibile.",
+                "Un giocatore tiene occupato Cho'Rush e interrompe le sue cure, senza ucciderlo.",
+                "Giro normale: prima Cho'Rush, poi Gordok.",
+            },
+            mistakes = { "Attacchi ad area durante il tributo: se muore Cho'Rush perdete parte del premio." },
+            draw = {
+                ground = "stone",
+                height = 210,
+                shapes = { { "ring", 0.82, 0.42, 110, 110, "danger" } },
+                tokens = {
+                    { "tank", 0.14, 0.4 },
+                    { "melee", 0.42, 0.4 },
+                    { "ranged", 0.42, 0.78 },
+                    { "healer", 0.24, 0.8 },
+                    { 14324, 0.86, 0.4, text = "Cho'Rush" },
+                    { "melee", 0.65, 0.4, "interrupt", text = "Interrompe" },
+                },
+                boss = 0.28,
+                bossY = 0.4,
+            },
         },
     },
 })
 
 add("scholomance", {
-    route = {
-        "Kirtonos si evoca con il Blood of Innocents ed è facoltativo.",
-        "Jandice, Rattlegore e Marduk, poi la sala di Ras Frostwhisper.",
-        "Sei boss nelle stanze laterali: Malicia, Krastinov, Polkelt, Ravenian, Alexei e Illucia.",
-        "Solo quando sono morti tutti e sei appare Darkmaster Gandling, nella sala centrale.",
+    about = "Una scuola di negromanti sotto Caer Darrow, piena di stanze strette. Si apre con la Skeleton Key. Per arrivare in fondo serve anche la Viewing Room Key, che lascia Rattlegore.",
+    order = {
+        14861,
+        10506,
+        10503,
+        11622,
+        14516,
+        10433,
+        10432,
+        10508,
+        16118,
+        10505,
+        11261,
+        10901,
+        10507,
+        10504,
+        10502,
+        1853,
+    },
+    parts = {
+        {
+            "1 · Dall'ingresso al laboratorio",
+            "Kirtonos si evoca sul balcone con il Blood of Innocents, facoltativo.",
+            "Jandice è sotto la stanza dei cuccioli di drago, facoltativa: tirate la torcia sulla parete sud.",
+            "Rattlegore è in fondo al Great Ossuary ed è obbligatorio: lascia la Viewing Room Key.",
+            "Nella Viewing Room Marduk e Vectus, poi nel laboratorio Ras Frostwhisper.",
+            draw = {
+                ground = "stone",
+                height = 230,
+                shapes = {
+                    { "wall", 0.5, 0.45, 450, 30, "path" },
+                    { "wall", 0.25, 0.44, 30, 130, "path" },
+                },
+                tokens = {
+                    { "door", 0.08, 0.43, text = "Ingresso" },
+                    { 10506, 0.25, 0.13, text = "Kirtonos" },
+                    { 10503, 0.25, 0.74, text = "Jandice" },
+                    { 11622, 0.42, 0.43, text = "Rattlegore" },
+                    { "door", 0.58, 0.43, text = "Chiave" },
+                    { 10433, 0.73, 0.43, text = "Marduk" },
+                    { 10508, 0.91, 0.43, text = "Ras" },
+                },
+            },
+        },
+        {
+            "2 · La cripta dei Barov",
+            "Sei stanze attorno alla sala centrale, tre in alto e tre in basso. L'ordine è libero.",
+            "Libera ogni stanza prima del suo boss: The Ravenian spinge e Ras fa scappare.",
+            "Nella stanza di Polkelt gli zombi esplodono: allontanatevi quando muoiono.",
+            "Morto il sesto, Gandling appare al centro. Bevete prima di uscire dall'ultima stanza.",
+            draw = {
+                ground = "stone",
+                height = 270,
+                shapes = {
+                    { "area", 0.5, 0.46, 130, 90, "gold" },
+                    { "wall", 0.17, 0.46, 26, 170, "path" },
+                    { "wall", 0.5, 0.46, 26, 170, "path" },
+                    { "wall", 0.83, 0.46, 26, 170, "path" },
+                    { "wall", 0.5, 0.46, 350, 26, "path" },
+                },
+                tokens = {
+                    { 10901, 0.17, 0.12, text = "Polkelt" },
+                    { 11261, 0.5, 0.12, text = "Krastinov" },
+                    { 10505, 0.83, 0.12, text = "Malicia" },
+                    { 1853, 0.5, 0.45, text = "Gandling" },
+                    { 10502, 0.17, 0.77, text = "Illucia" },
+                    { 10504, 0.5, 0.77, text = "Alexei" },
+                    { 10507, 0.83, 0.77, text = "The Ravenian" },
+                },
+            },
+        },
     },
     tips = {
         "Quasi tutto è non morto: Sacro e scacciamento rendono molto.",
@@ -635,6 +1204,11 @@ add("scholomance", {
             "wall",
             { 18945, "Knock Away", "tank", "Lancia via il tank." },
             { 11876, "War Stomp", "range", "Stordisce chi è vicino." },
+            steps = {
+                "Uccidete prima lo scheletro che lo accompagna.",
+                "Tank con le spalle al muro, distanza lontana.",
+                "Raccogliete la Viewing Room Key: senza non si prosegue.",
+            },
         },
         [10433] = {
             "Tienilo girato di spalle al gruppo.",
@@ -669,6 +1243,12 @@ add("scholomance", {
             "simple",
             { 11574, "Rend", "heal", "Sanguinamento sul tank." },
             { 11130, "Knock Away", "tank", "Spalle al muro." },
+            steps = {
+                "Tenete stordimenti e difese per l'ultimo 50%.",
+                "Chi è a distanza resta lontano: da infuriato uccide in uno o due colpi.",
+                "Dal 50% tutti i danni al massimo.",
+            },
+            mistakes = { "Superare la minaccia del tank: chi ha poca armatura muore subito." },
         },
         [10901] = {
             "Infetta i giocatori: chi è colpito si allontana.",
@@ -690,6 +1270,12 @@ add("scholomance", {
             { 17820, "Veil of Shadow", "dispel", "Riduce le cure: togli subito la maledizione." },
             { 28340, "Unholy Aura", "range", "Danno a chi gli sta vicino." },
             { 25309, "Immolate", "dispel", "Danno di fuoco nel tempo." },
+            steps = {
+                "Bloccate almeno uno dei due scheletri: un sacerdote può incatenarlo.",
+                "Se sono bloccati, tutti su Alexei. Altrimenti prima loro.",
+                "Un giocatore pensa solo a togliere Veil of Shadow.",
+            },
+            mistakes = { "Curare forte il tank con la maledizione addosso: metà della cura va persa." },
         },
         [10502] = {
             "Interrompi e tieni pronto un controllo per il compagno dominato.",
@@ -705,6 +1291,32 @@ add("scholomance", {
             { 0, "Portale", "kill", "Libera la stanza in fretta e torna al centro." },
             { 18702, "Curse of the Darkmaster", "dispel", "Togli la maledizione." },
             { 12040, "Shadow Shield", "watch", "Assorbe i danni." },
+            steps = {
+                "Entrate con mana pieno e decidete chi cura se il curatore viene spedito via.",
+                "Tenete Gandling al centro, a uguale distanza dalle stanze.",
+                "Chi finisce in una stanza uccide i nemici deboli, apre la porta e torna.",
+                "Se parte il tank, fermate i danni finché ritorna.",
+            },
+            mistakes = { "Rallentare le uccisioni nella stanza: il gruppo resta in quattro troppo a lungo." },
+            draw = {
+                ground = "stone",
+                height = 230,
+                shapes = {
+                    { "area", 0.42, 0.44, 200, 180, "stone" },
+                    { "arrow", 0.68, 0.24, 40, 40, "danger" },
+                    { "arrow", 0.68, 0.64, 40, 40, "safe", true },
+                },
+                tokens = {
+                    { "tank", 0.29, 0.42 },
+                    { "melee", 0.55, 0.42, "interrupt" },
+                    { "healer", 0.42, 0.78 },
+                    { "ranged", 0.24, 0.78 },
+                    { "door", 0.88, 0.22, text = "Nella stanza", color = "danger" },
+                    { "kill", 0.88, 0.62, text = "Uccidi e torna", color = "danger" },
+                },
+                boss = 0.42,
+                bossY = 0.4,
+            },
         },
         [14516] = {
             "Si evoca per la missione della cavalcatura, dopo gli spiriti. Giralo lontano dal gruppo.",
@@ -727,11 +1339,80 @@ add("scholomance", {
 })
 
 add("stratholme", {
-    route = {
-        "Lato viventi: Cannon Master Willey, Archivist Galford e infine Balnazzar.",
-        "Lato non morti: Anastari, Nerub'enkan e Maleki, uno per ogni ziggurat.",
-        "Dentro ogni ziggurat uccidi gli Acolyte: solo così si apre il cancello del mattatoio.",
-        "Magistrate Barthilas, Ramstein, poi Baron Rivendare.",
+    about = "Due dungeon in uno. Dall'ingresso principale si va dai viventi, con Balnazzar in fondo. Dall'ingresso di servizio a est si va dai non morti, con Baron Rivendare. Decidete quale lato fare.",
+    order = {
+        10393,
+        10558,
+        11058,
+        10516,
+        11143,
+        10808,
+        11120,
+        11032,
+        10997,
+        10811,
+        10813,
+        16101,
+        10435,
+        10437,
+        10809,
+        10436,
+        11121,
+        10438,
+        10439,
+        10440,
+    },
+    parts = {
+        {
+            "1 · Lato dei viventi",
+            "Le vie della città: qui possono apparire Skul e Hearthsinger Forresten, rari.",
+            "Le cassette della posta sono facoltative: ognuna libera tre postini, la terza anche Postmaster Malown.",
+            "Liberate la piazza davanti al bastione: arriva Timmy.",
+            "Nel bastione serve la Scarlet Key. Cannon Master Willey è nell'armeria, Galford nella biblioteca.",
+            "Nell'ultima sala Dathrohan rivela di essere Balnazzar.",
+            draw = {
+                ground = "stone",
+                height = 150,
+                shapes = {
+                    { "wall", 0.5, 0.42, 460, 30, "path" },
+                    { "area", 0.74, 0.42, 250, 130, "danger" },
+                },
+                tokens = {
+                    { "door", 0.07, 0.4, text = "Ingresso" },
+                    { "watch", 0.23, 0.4, text = "Cassette" },
+                    { 10808, 0.4, 0.4, text = "Timmy" },
+                    { 10997, 0.58, 0.4, text = "Willey" },
+                    { 10811, 0.74, 0.4, text = "Galford" },
+                    { 10813, 0.9, 0.4, text = "Balnazzar" },
+                },
+            },
+        },
+        {
+            "2 · Lato dei non morti",
+            "Si entra dal cancello a est con la Key to the City, che lascia Barthilas.",
+            "Tre ziggurat: Nerub'enkan a sinistra, poi Anastari, poi Maleki. In ognuna uccidete il boss e tutti gli Acolyte dentro.",
+            "Finita la terza si apre la piazza del mattatoio.",
+            "Uccidete tutti gli abomini, uno alla volta: esce Ramstein, poi un'ondata di scheletri e le guardie del barone.",
+            "Riposate prima di entrare: la porta del barone si chiude alle vostre spalle.",
+            draw = {
+                ground = "stone",
+                height = 240,
+                shapes = {
+                    { "wall", 0.36, 0.43, 330, 30, "path" },
+                    { "area", 0.72, 0.43, 130, 120, "danger" },
+                    { "wall", 0.89, 0.43, 70, 30, "path" },
+                },
+                tokens = {
+                    { "door", 0.07, 0.42, text = "Cancello" },
+                    { 10437, 0.27, 0.14, text = "Nerub'enkan" },
+                    { 10436, 0.47, 0.14, text = "Anastari" },
+                    { 10438, 0.37, 0.72, text = "Maleki" },
+                    { 10435, 0.55, 0.42, text = "Barthilas" },
+                    { 10439, 0.72, 0.42, text = "Ramstein" },
+                    { 10440, 0.92, 0.42, text = "Rivendare" },
+                },
+            },
+        },
     },
     tips = {
         "Sono due metà quasi separate: accordatevi su quale fare.",
@@ -807,6 +1488,12 @@ add("stratholme", {
             { 15970, "Sleep", "dispel", "Addormenta: sveglia l'healer per primo." },
             { 13704, "Psychic Scream", "watch", "Fa scappare: Tremor Totem." },
             { 15587, "Mind Blast", "interrupt", "Danno su un giocatore." },
+            steps = {
+                "Libera la sala, poi attacca Dathrohan: a metà vita si trasforma e torna a vita piena.",
+                "Curatori e distanza alla massima portata: la paura colpisce chi è vicino.",
+                "Quando controlla un compagno, bloccatelo e aspettate.",
+            },
+            mistakes = { "Usare tutto su Dathrohan: il vero scontro comincia dopo." },
         },
         [10809] = {
             "Raro. Colpisce solo il tank.",
@@ -826,6 +1513,12 @@ add("stratholme", {
             { 17244, "Possess", "control", "Fermatevi al 50% della vita del compagno." },
             { 18327, "Silence", "watch", "Zittisce il gruppo." },
             { 16867, "Banshee Curse", "dispel", "Riduce la precisione." },
+            steps = {
+                "Libera i nemici attorno alla ziggurat.",
+                "Quando sparisce è dentro un compagno: colpitelo piano fino al 50%.",
+                "Appena torna lei, curate subito chi era posseduto.",
+            },
+            mistakes = { "Usare gli attacchi più forti sul compagno: muore prima di essere liberato." },
         },
         [11121] = { "Appare se tocchi i progetti del fabbro. Nessuna abilità da temere.", "simple" },
         [10438] = {
@@ -848,6 +1541,12 @@ add("stratholme", {
             { 17307, "Knockout", "tank", "Stordisce il tank." },
             { 5568, "Trample", "range", "Danno a chi è vicino." },
             { 17687, "Flurry", "heal", "Attacca più in fretta." },
+            steps = {
+                "Il tank resta con le spalle alla parete, gli altri lontani.",
+                "Quando stordisce il tank passa al secondo in minaccia: deve essere qualcuno di robusto.",
+                "Morto lui raggruppatevi: arriva un'ondata di scheletri, da finire ad area.",
+            },
+            mistakes = { "Sedersi a bere appena muore: gli scheletri arrivano subito." },
         },
         [10440] = {
             "Tank sul lato destro, distanza a sinistra sui mucchi d'ossa. Prima gli scheletri.",
@@ -856,6 +1555,34 @@ add("stratholme", {
             { 0, "Scheletri", "kill", "Abbatteteli prima che possa consumarli." },
             { 16856, "Mortal Strike", "tank", "Meno cure sul tank." },
             { 15496, "Cleave", "face", "Davanti solo il tank." },
+            steps = {
+                "Entrate tutti insieme: la porta si chiude.",
+                "Il tank lo porta in fondo a destra, spalle al muro. Curatore e distanza a sinistra, il più lontano possibile.",
+                "La mischia uccide gli scheletri appena compaiono, poi torna dietro al boss.",
+                "Quando colpisce con Mortal Strike usate le cure più forti.",
+            },
+            mistakes = {
+                "Lasciare vivi gli scheletri: li consuma e recupera vita.",
+                "Curatore vicino: la sua aura lo ferisce di continuo.",
+            },
+            draw = {
+                ground = "stone",
+                height = 230,
+                shapes = {
+                    { "wall", 0.96, 0.45, 14, 190, "gold" },
+                    { "ring", 0.75, 0.38, 150, 150, "danger" },
+                    { "area", 0.42, 0.72, 100, 70, "stone" },
+                },
+                tokens = {
+                    { "tank", 0.89, 0.36 },
+                    { "melee", 0.6, 0.36 },
+                    { "healer", 0.09, 0.3 },
+                    { "ranged", 0.27, 0.3 },
+                    { "kill", 0.42, 0.7, text = "Scheletri", color = "danger" },
+                },
+                boss = 0.75,
+                bossY = 0.36,
+            },
         },
         [16101] = {
             "Si evocano con il Brazier nella stanza di Balnazzar. Tienili lontani e uccidine uno alla volta.",
