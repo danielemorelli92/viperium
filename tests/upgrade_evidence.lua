@@ -2034,7 +2034,7 @@ test("rating fallbacks and cache provenance survive level changes through compar
     equal(#inventory(812), 1)
 end)
 
-test("material armor preference yields to a supported usable model, not to an inferred capability", function()
+test("armor one kind lighter is suggested by its score, not on an inferred capability", function()
     local world = World.new()
     local player = world:player("ArmorModel", 1)
     player.classID, player.level = 2, 40
@@ -2051,10 +2051,10 @@ test("material armor preference yields to a supported usable model, not to an in
     world:step(4)
     local items = {
         [10] = entry(10, 30, { STRENGTH = 3 }, { subclass = 4 }),
-        [11] = entry(11, 30, { SPELL_POWER = 30 }, { subclass = 2 }),
-        [12] = entry(12, 30, { SPELL_POWER = 40 }, { subclass = 2, blocked = true }),
-        [13] = entry(13, 30, { SPELL_POWER = 50 }, { subclass = 2, required = 41 }),
-        [14] = entry(14, 30, { STRENGTH = 1 }, { subclass = 2 }),
+        [11] = entry(11, 30, { SPELL_POWER = 30 }, { subclass = 3 }),
+        [12] = entry(12, 30, { SPELL_POWER = 40 }, { subclass = 3, blocked = true }),
+        [13] = entry(13, 30, { SPELL_POWER = 50 }, { subclass = 3, required = 41 }),
+        [14] = entry(14, 30, { STRENGTH = 1 }, { subclass = 3 }),
         [15] = entry(15, 30, { STRENGTH = 20 }, { subclass = 4 }),
         [16] = entry(16, 30, { STRENGTH = 2 }, { subclass = 2, slot = "INVTYPE_CLOAK" }),
     }
@@ -2138,11 +2138,11 @@ test("material armor preference yields to a supported usable model, not to an in
     equal(unconfirmed.eligibility.state, "missing")
     -- An equipped cloak does not establish material-armor proficiency.
     -- An absent/false proficiency entry is not a native denial either.
-    received.combat.armor[9077] = false
+    received.combat.armor[8737] = false
     local _, unknownReason, missing = service:compare(11, peer.guid)
     equal(unknownReason, "upgradeEligibilityUnknown")
     equal(missing.eligible, nil)
-    received.combat.armor[9077] = true
+    received.combat.armor[8737] = true
     local inferred = assert(service:compare(11, peer.guid))
     equal(inferred.item.eligibility.state, "inferred")
     equal(inferred.modelSupported, false)
@@ -4317,7 +4317,8 @@ test("U21 Mental Quickness projects only observed item Intellect at the applied 
     node.activeRank = 0
     core.profiles:markProfileDirty("talents")
     world:step(1)
-    equal(compare(876, nil), baseline)
+    -- Without the Enhancement point the Shaman counts as a caster again.
+    assert(compare(876, nil) < baseline)
 end)
 
 test("U22 Living Spirit scales observed item Spirit only for the local Druid healer", function()

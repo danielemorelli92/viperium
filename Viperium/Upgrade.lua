@@ -15,7 +15,7 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- enchants on both sides of a comparison. Version 11 also values what spells,
 -- blows and blocks set off. Version 12 uses the rates measured on Forever and
 -- estimates creatures, healing, weaknesses of the target and class spells.
-local Upgrade = { version = 15 }
+local Upgrade = { version = 16 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -220,6 +220,20 @@ local classPrimary = {
     [12] = "agility",
     [13] = "intellect",
 }
+-- The only damage kind a class deals. Shaman and Druid have two. The client
+-- names a primary stat for the specialization it shows, which with few or no
+-- talents can be another one: a Paladin read as Holy has Intellect and is not
+-- a caster for that.
+local damageKinds = {
+    [1] = "physical",
+    [2] = "physical",
+    [3] = "physical",
+    [4] = "physical",
+    [5] = "caster",
+    [8] = "caster",
+    [9] = "caster",
+}
+Upgrade.damageKinds = damageKinds
 -- The stats a gain may be told in, for the one the build values most.
 local plainStats = { "agility", "strength", "stamina", "healing", "spellDamage", "intellect" }
 
@@ -377,9 +391,10 @@ end
 
 -- A modeled preference, not an item-use eligibility test. Returns whether the
 -- armor type may be suggested automatically, and whether it is lighter than
--- the class preference. Lighter armor is suggested only through its score: the
+-- the class preference. One kind lighter is suggested through its score: the
 -- lower armor value already counts against it, and no Forever armor-type bonus
--- was found that would justify a further penalty.
+-- was found that would justify a further penalty. Two kinds lighter never is,
+-- and cloth only for a caster or a healer.
 function Upgrade.recommendsArmor(item, context)
     local preferred = context.preferredArmor
     if
@@ -390,7 +405,11 @@ function Upgrade.recommendsArmor(item, context)
     then
         return true, false
     end
-    return item.subclass <= preferred, item.subclass < preferred
+    local lighter = item.subclass < preferred
+    local allowed = item.subclass == preferred
+        or item.subclass == preferred - 1
+            and (item.subclass > 1 or context.scale == "caster" or context.scale == "HEALER")
+    return allowed, lighter
 end
 
 -- Only verified native spec-to-model mappings belong in specs. Existing
@@ -441,7 +460,9 @@ local registry = {
                 for _, rank in pairs(ranks) do
                     points = points + rank
                 end
-                if mode == "physical" or ranks.command or points >= 3 then
+                -- The tree also counts the Retribution talents without a
+                -- weight of their own.
+                if mode == "physical" or ranks.command or points >= 3 or tree == 3 then
                     return "retribution", ranks
                 end
             end
@@ -783,8 +804,13 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         mode = spec.mode
     end
     local stat = primaryStats[primary] or classPrimary[member.classID]
-    if role == "HEALER" then
+    -- What the class can play comes before the client's primary stat, and for
+    -- Shaman and Druid so do the first talents.
+    local kind = damageKinds[member.classID] or Specs.damageKind(member.classID, talents)
+    if role == "HEALER" or kind == "caster" then
         stat = "intellect"
+    elseif kind == "physical" and stat == "intellect" then
+        stat = classPrimary[member.classID] == "strength" and "strength" or "agility"
     end
     if not stat then
         return nil

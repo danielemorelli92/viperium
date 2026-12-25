@@ -239,3 +239,93 @@ test("every class has reviewed Horde quests for the abilities a trainer does not
         assert(found, ("class %d race %d: no quest for spell %d"):format(classID, race, spell))
     end
 end)
+
+test("few talents or none never give a class a role it does not play", function()
+    local physical, caster = { 1, 2, 3, 4 }, { 5, 8, 9 }
+    -- 1 Strength, 2 Agility, 4 Intellect: the client names the stat of the
+    -- specialization it shows, also when that is not the one in play.
+    for _, role in ipairs({ "DAMAGER", false }) do
+        for _, primary in ipairs({ 1, 2, 4, false }) do
+            local function scale(classID, talents)
+                local result = context(classID, talents or {}, { role = role or nil }, primary or nil)
+                return result.scale, result.primaryStat
+            end
+            for _, classID in ipairs(physical) do
+                local kind, stat = scale(classID)
+                equal(kind, "physical")
+                assert(stat ~= "intellect")
+            end
+            for _, classID in ipairs(caster) do
+                local kind, stat = scale(classID)
+                equal(kind, "caster")
+                equal(stat, "intellect")
+            end
+            -- Shaman and Druid: the first point says which damage.
+            equal(scale(7, { { spellID = 17364, rank = 1 } }), "physical")
+            equal(scale(7, { { spellID = 16166, rank = 1 } }), "caster")
+            equal(scale(11, { { spellID = 17007, rank = 1 } }), "physical")
+            equal(scale(11, { { spellID = 24858, rank = 1 } }), "caster")
+        end
+    end
+    -- Without talents the client decides for the classes with two kinds.
+    equal(context(7, {}, { role = "DAMAGER" }, 4).scale, "caster")
+    equal(context(7, {}, { role = "DAMAGER" }, 2).scale, "physical")
+    equal(context(11, {}, { role = "DAMAGER" }, 4).scale, "caster")
+    for _, classID in ipairs(classes) do
+        equal(context(classID, {}, { role = "HEALER" }, 4).scale, "HEALER")
+    end
+end)
+
+test("a Paladin who deals damage is never named Magico", function()
+    local member = { classID = 2, level = 51 }
+    -- Holy points with the damage role, one Retribution point, talents of
+    -- the tree without a weight of their own.
+    local cases = {
+        { {}, "physical" },
+        { { { spellID = 20216, rank = 5 } }, "physical" },
+        { { { spellID = 20117, rank = 2 } }, "physical" },
+        { { { spellID = 9452, rank = 3 } }, "retribution" },
+    }
+    for _, case in ipairs(cases) do
+        local profile = {
+            combat = { role = "DAMAGER", primary = 4 },
+            talents = { values = case[1] },
+            buildStatus = "committed",
+        }
+        equal(Upgrade.context(member, profile, 4, false).scale, case[2])
+        local label = addon.UpgradeView.buildLabel(member, Upgrade.resolveBuild(member, profile))
+        assert(label == L.upgradeModes.physical or label == L.upgradeManualModelNames.retribution, label)
+    end
+end)
+
+test("no class is advised armor two kinds lighter, nor cloth for a build that strikes", function()
+    -- Armor kinds (1 cloth, 2 leather, 3 mail, 4 plate) advised at 39 and 60.
+    local expected = {
+        [1] = { physical = { "23", "34" }, TANK = { "23", "34" } },
+        [2] = { physical = { "23", "34" }, HEALER = { "23", "34" }, TANK = { "23", "34" } },
+        [3] = { physical = { "2", "23" } },
+        [4] = { physical = { "2", "2" } },
+        [5] = { caster = { "1", "1" }, HEALER = { "1", "1" } },
+        [7] = { physical = { "2", "23" }, caster = { "12", "23" }, HEALER = { "12", "23" } },
+        [8] = { caster = { "1", "1" } },
+        [9] = { caster = { "1", "1" } },
+        [11] = { physical = { "2", "2" }, caster = { "12", "12" }, HEALER = { "12", "12" } },
+    }
+    for classID, modes in pairs(expected) do
+        for mode, kinds in pairs(modes) do
+            for index, level in ipairs({ 39, 60 }) do
+                local loadout =
+                    assert(Upgrade.manualContext({ classID = classID, level = level }, "generic:" .. mode))
+                local advised = ""
+                for kind = 1, 4 do
+                    local item = { armor = true, invType = "INVTYPE_CHEST", subclass = kind }
+                    advised = advised .. (Upgrade.recommendsArmor(item, loadout) and kind or "")
+                end
+                equal(advised, kinds[index])
+                -- Cloaks are cloth for everyone.
+                local cloak = { armor = true, invType = "INVTYPE_CLOAK", subclass = 1 }
+                equal(Upgrade.recommendsArmor(cloak, loadout), true)
+            end
+        end
+    end
+end)
