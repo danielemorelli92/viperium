@@ -23,7 +23,7 @@ function GuildPolicy:source()
 end
 
 function GuildPolicy:caps()
-    return self.record and self.record.caps or Permissions.defaultCaps
+    return self.record and Permissions.effective(self.record.caps) or Permissions.defaultCaps
 end
 
 function GuildPolicy:reset()
@@ -48,6 +48,13 @@ function GuildPolicy:displayModerates()
     local core = self.core
     local preview = addon.DebugRole and addon.DebugRole.get(core)
     return core:verified() and Permissions.moderates(core.roster, self.record, core.identity.guid, preview)
+end
+
+--- The same for races and tournaments (Permissions.managesRaces).
+function GuildPolicy:displayManagesRaces()
+    local core = self.core
+    local preview = addon.DebugRole and addon.DebugRole.get(core)
+    return core:verified() and Permissions.managesRaces(core.roster, self.record, core.identity.guid, preview)
 end
 
 -- Only the administrator sends its own record.
@@ -150,6 +157,9 @@ function GuildPolicy:changeCapability(key, level)
     end
     for i, capability in ipairs(Permissions.capabilities) do
         if capability.key == key and not capability.administrator then
+            if level > (capability.ceiling or 6) then
+                return "policyRacesReserved"
+            end
             draft.caps = draft.caps:sub(1, i - 1) .. tostring(level) .. draft.caps:sub(i + 1)
             return self:commit(draft)
         end

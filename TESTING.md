@@ -495,7 +495,7 @@ The 3.0.0 line has not been loaded in a client yet: compared with 2.30.1 the she
 
 | Session | Scope | Acceptance IDs and existing checks |
 | --- | --- | --- |
-| 0 · Installation | `GetBuildInfo()` and `WOW_PROJECT_ID`, installer over 2.30.1, Options "Versione 3.0.0 · Debug", `/vm hash` and, on an `--unconfigured` package, `/vm autorizza <hash>`, loading screen steps | T01, T21, T23 |
+| 0 · Installation | `GetBuildInfo()` and `WOW_PROJECT_ID`, installer over 2.30.1, Options "Versione 3.0.0 · Debug", `/vm hash`, loading screen steps | T01, T21, T23 |
 | 1 · Solo, administrator | Every rail group and tab at minimum and normal size; `/vm`, Esc, key binding, minimap left/right click and drag across `/reload` ([RC.15](#rc15-short-events-and-minimap), [RC.19](#rc19-minimap-artwork)); Administration mapping and Diagnostics technical log; equipment ([Engine version 5](#engine-version-5-hit-and-expertise-caps-tank-weights), [shield block value](#equipment-branch-tests-2026-12-21)); Esperienza chips, Professioni map button, Guidami; weekly series of one-minute events; Tesoro ([Scaglie](#scaglie-first-version-owner-2026-12-21) step 5) | T05, T06, T13, T15, T20, T21 |
 | 2 · Two clients | Policy receipt and denial for a low rank, no Administration, role preview or roster-only rows; profiles and a recipe request; mail order of 4 with two attachments and two-step pickup (completed on full shipment); trade cancelled then completed; service order; calendar invite and reserved seat; public competition with Scaglie 100/50; [hidden competition](#hidden-competitions-revealed-at-the-seal-owner-2026-12-22) with Scaglie; tournament with prizes; assisted duel; signal withdrawal and moderation ([Owner review](#owner-review-2026-12-21-notices-reserved-seats-moderation-and-administrator-seal) step 4) | T02, T05, T07, T08–T12, T14–T19 |
 | 3 · Three clients | Offline recovery from Copie condivise without the personal order; two concurrent claims; administrator seal ([Owner review](#owner-review-2026-12-21-notices-reserved-seats-moderation-and-administrator-seal) step 5); throttling and loop peaks from Diagnostics | T02, T04, T09, T10, T22 |
@@ -568,7 +568,7 @@ Unverified in game: that `CHAT_MSG_COMBAT_HONOR_GAIN` fires for every Honor gain
 
 Automated tests (`tests/scaglie.lua`, UI smoke additions) cover the prize model (default none, negative, over the cap, all zero, non-integer), the wire round-trip of events (also with the creature drop flag), revisions and tournament headers and the rejection of malformed fields, edits before and after the start, credit only at the seal, shared places for ties, a fourth place and an entry without points getting nothing, every client deriving the same balance, the archive carrying the awards to a client that missed the race after pruning, team competitions, cancellation, hidden competitions credited once sealed, tournament credit only after closing with every stage held, one notice per credit that does not return after a reload, and the forms, tournament banner and column and the Tesoro page in the UI smoke test. They use the simulated client. The in-game test is **NOT RUN**.
 
-1. As organizer (Cavaliere or above) create a competition with "Scaglie ai primi posti" 100, 50 and empty. Another member opens it: the card shows "Premi" with 1° 100 and 2° 50.
+1. As organizer (Signore or Vicario) create a competition with "Scaglie ai primi posti" 100, 50 and empty. Another member opens it: the card shows "Premi" with 1° 100 and 2° 50.
 2. Edit the prizes before the start (enrolled members get the change notice); after the start the field is no longer shown. Select "Nascosta": the field stays and the hint "Classifica svelata alla chiusura della gara." appears.
 3. Score two members (one more than the other), seal the competition after the end. Within a few seconds the first gets a small notice "+100 Scaglie a fine gara · <gara>", the second "+50 …". Each opens **Tesoro**: the balance and Movimenti show the prize with the place and the date. Another member's client shows the same Movimenti for them only on their own page.
 4. Create a tournament with "Premi in Scaglie" 300, 150, 75: the banner lists them and the standings show the Scaglie column (+300 for the leader, gold while open). Close it: the members on the podium get the notice and the column turns green.
@@ -601,7 +601,7 @@ Automated tests (`tests/tournament_placement.lua`, UI smoke additions) cover the
 
 Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournament_links.lua`, `tests/competition_changes.lua`, UI smoke additions) cover: during the race other members hold no hidden entries or totals while the participant keeps the sum of their whispered gains; after the seal the organizer, a moderator and the participant all hold the whole ledger, the same standings, the archived outcome with `hidden = false`, tournament totals and point totals, with no repeated gain notice; a member who comes online after the seal recovers the ledger from the organizer; a client that missed the race gets the sealed hidden outcome from the archive while a pre-3.0 hidden outcome stays with its organizer; a ledger longer than two publishing batches reaches every client; late submissions acknowledged or rejected by the published ledger; Scaglie prizes on a hidden competition credited on every client; a linked hidden stage with no provisional points confirmed from the public totals with the private request dropped; the administrator's seal of a hidden competition refused by him and by receivers; the form keeping the prizes with the hint and the "Nascosta" chip on the card. They use the simulated client. The in-game test is **NOT RUN**.
 
-1. Organizer (Cavaliere or above) creates a short competition with "Nascosta" and Scaglie 100 for first. Two members join. The card shows the "Nascosta" chip.
+1. Organizer (Signore or Vicario) creates a short competition with "Nascosta" and Scaglie 100 for first. Two members join. The card shows the "Nascosta" chip.
 2. During the race the organizer records points for both. Each member sees "Classifica nascosta fino alla fine della gara." and "Punti guadagnati: N" with only their own points; a third member sees no points at all.
 3. After the end the organizer seals it. Within a minute every client shows "Conclusa", the full standings and the Registro; the chip disappears; the winner gets "+100 Scaglie a fine gara" and no second "+N punti" notice. A member who logs in later sees the same standings.
 4. `/reload` on a member: the standings and the archive in **Storico gare** stay. Report anything that differs; redact names.
@@ -738,3 +738,13 @@ Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehears
 4. "Un dungeon che ti serve": click the card to open it, again to close it. The check mark answers at once.
 5. Outside the rehearsals, click a real notice: Viperium opens on its page. Right click: the options open.
 6. During a fight no notice appears; it comes at the end.
+
+## Checks on what members send
+
+`tests/security.lua` covers results, deletions, waiting records and texts sent by a changed client. In the game, with two clients of the guild:
+
+1. Finish a race with Scaglie and let a member who was offline open Storico gare: the result and the Scaglie arrive.
+2. Delete an old event with an officer: it goes for the other client too.
+3. Open the profile of the other member: equipment links, talents, professions and recipes look as before.
+4. `tests/race_permissions.lua` covers who organizes races, permissions saved before and races already stored. In the game, a Capitano sees no button to create a race or a tournament, and in Amministrazione the "Gare" column can be set only for Signore and Vicario.
+5. Install a package made with `--unconfigured`: the window says that it is not a package of the guild, and the shared pages stay closed.

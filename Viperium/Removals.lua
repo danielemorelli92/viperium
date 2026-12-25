@@ -10,6 +10,9 @@ addon.Removals = Removals
 -- E: calendar event, C: competition, T: tournament.
 Removals.kinds = { E = true, C = true, T = true }
 Removals.limit, Removals.batch = 512, 40
+-- Deletions kept for a member who can delete only their own events, so that
+-- one member cannot push out those of the guild.
+Removals.ownLimit = 128
 -- Seconds before the same member is sent the whole list, or one record, again.
 Removals.replyEvery, Removals.correctEvery = 600, 120
 
@@ -53,37 +56,22 @@ function Removals:recent(kind, at)
     return keys
 end
 
--- A final result with its points and Scaglie is no longer its organizer's own.
-function Removals:concluded(kind, key)
-    local guild = self.core.guild
-    if kind == "C" then
-        local record = (guild.competitions or {})[key]
-        return (guild.competitionResults or {})[key] ~= nil or (record ~= nil and record.seal ~= nil)
-    elseif kind == "T" then
-        local record = (guild.tournaments or {})[key]
-        return record ~= nil and record.header.closed ~= nil
-    end
-    return false
-end
-
---- Whether `actor` may delete the event: a member with the moderation
---- permission always, the organizer until the event has a final result.
+--- Whether `actor` may delete the event. A race or a tournament: who manages
+--- them (owner, 2026-12-24). A calendar event: its organizer, or a member with
+--- the moderation permission.
 function Removals:allowed(kind, key, actor)
     local core = self.core
     if not core.roster or not Removals.kinds[kind] then
         return false
     end
-    if addon.Permissions.moderates(core.roster, core.policy.record, actor) then
-        return true
+    if kind ~= "E" then
+        return addon.Permissions.managesRaces(core.roster, core.policy.record, actor)
     end
-    return actor == owner(key)
-        and addon.Permissions.can(
-            core.roster,
-            core.policy.record,
-            actor,
-            kind == "E" and "manageOwnEvent" or "createRestrictedEvent"
+    return addon.Permissions.moderates(core.roster, core.policy.record, actor)
+        or (
+            actor == owner(key)
+            and addon.Permissions.can(core.roster, core.policy.record, actor, "manageOwnEvent")
         )
-        and not self:concluded(kind, key)
 end
 
 --- Whether the page shows the delete action; follows the role preview.
@@ -92,7 +80,12 @@ function Removals:canRemove(kind, key)
     if not self.competitions:ready() or not self:allowed(kind, key, core.character) then
         return false
     end
-    return core.policy:displayModerates() or owner(key) == core.character
+    if owner(key) == core.character then
+        return true
+    elseif kind == "E" then
+        return core.policy:displayModerates()
+    end
+    return core.policy:displayManagesRaces()
 end
 
 -- Wire: "W|<kind>:<owner>:<id>:<at>,...".
@@ -181,17 +174,41 @@ function Removals:erase(kind, key, actor, at)
     end
 end
 
-function Removals:store(kind, key, actor, at)
-    local rows = self:data(true)
-    local size, oldest = 0, nil
+-- Drops the oldest deletion of a member at their own limit, or the oldest of
+-- all when the list is full.
+function Removals:makeRoom(rows, actor)
+    local size, own, oldest, oldestOwn = 0, 0, nil, nil
     for id, row in pairs(rows) do
         size = size + 1
         if not oldest or row.at < rows[oldest].at or (row.at == rows[oldest].at and id < oldest) then
             oldest = id
         end
+        if row.actor == actor then
+            own = own + 1
+            if
+                not oldestOwn
+                or row.at < rows[oldestOwn].at
+                or (row.at == rows[oldestOwn].at and id < oldestOwn)
+            then
+                oldestOwn = id
+            end
+        end
     end
-    if size >= Removals.limit then
+    local core = self.core
+    if
+        own >= Removals.ownLimit and not addon.Permissions.moderates(core.roster, core.policy.record, actor)
+    then
+        rows[oldestOwn] = nil
+    elseif size >= Removals.limit then
         rows[oldest] = nil
+    end
+end
+
+function Removals:store(kind, key, actor, at)
+    local rows = self:data(true)
+    -- Below the smaller limit there is nothing to drop.
+    if addon.count(rows) >= Removals.ownLimit then
+        self:makeRoom(rows, actor)
     end
     rows[slot(kind, key)] = { at = at, actor = actor }
     self:erase(kind, key, actor, at)

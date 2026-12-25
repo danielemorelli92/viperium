@@ -1398,10 +1398,8 @@ local basePopulate = Fixtures.populate
 function Fixtures.populate(context, core, tick)
     basePopulate(context, core, tick)
     local statuses = context.statuses or {}
-    local organizer = context.world:connect(context.world.players[6])
-    Fixtures.items(organizer.platform.api, context.addon)
-    Fixtures.worldApi(organizer.platform.api, context.world.players[6].level)
-    tick(4)
+    -- Aurelia, a Vicario: only the first two ranks organize races.
+    local organizer = context.world.players[2].core
     local at = core.platform:serverTime()
     local ok, status = pcall(function()
         return organizer.competitions:create({

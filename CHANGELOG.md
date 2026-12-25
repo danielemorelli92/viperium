@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Security: results, deletions and records waiting for their event are accepted only from who may send them, with a limit for each member. Names and notes from other members can no longer carry images, colors or links.
+- Races and tournaments: only Signore, Vicario and the addon administrator create and manage them, and record, correct or delete results. A permission saved before cannot open them to other ranks. Calendar events stay as they were. Races and Scaglie already recorded are kept.
+- Security: a copy made from the public source no longer opens for another guild with a command. `/vm autorizza` is gone; the guild's packages are not affected.
 - The addon corrects its own data while the guild plays. What a member sees is shared with the others and replaces the published figure:
   - prices of merchants, trainers and reputation vendors, with the place of the vendor. Your own price comes first, because it has your discount; otherwise the one seen by the member with the least reputation, the nearest to the full price;
   - fishing percentages, from the catches of the whole guild in a zone;

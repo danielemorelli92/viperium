@@ -463,7 +463,8 @@ function AdminView:refresh()
             Theme.setText(cell, allowed and "" or "—")
             cell.mark:SetShown(allowed)
             cell.label:SetTextColor(unpack(Theme.chipStyles.grey[2]))
-            cell:SetEnabled(authority ~= nil)
+            -- Races and tournaments stop at their ceiling: no lower rank to choose.
+            cell:SetEnabled(authority ~= nil and role <= (column.definition.ceiling or 6))
         end
     end
     local release = core.release

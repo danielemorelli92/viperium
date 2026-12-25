@@ -69,7 +69,7 @@ end
 local function setup(count)
     local world = World.new()
     local names = { "Organizer", "Participant", "Observer", "Moderator" }
-    local orders = { 1, 6, 6, 3 }
+    local orders = { 1, 6, 6, 2 }
     local players, cores = {}, {}
     for index = 1, count do
         players[index] = world:player(names[index], orders[index])
@@ -470,7 +470,7 @@ end)
 test("the administrator seals a public competition its organizer left or never sealed", function()
     local world = World.new()
     local leader = world:player("Leader", 1)
-    local organizer = world:player("Organizer", 3)
+    local organizer = world:player("Organizer", 2)
     local member = world:player("Participant", 6)
     local observer = world:player("Observer", 6)
     local muzio = world:administrator(world:player("Muzio Visconti", 6))
@@ -560,7 +560,7 @@ end)
 test("the administrator may also seal when the organizer stays but never seals", function()
     local world = World.new()
     world:connect(world:player("Leader", 1))
-    local organizer = world:player("Organizer", 3)
+    local organizer = world:player("Organizer", 2)
     local member = world:player("Participant", 6)
     local muzio = world:administrator(world:player("Muzio Visconti", 6))
     local a, b, m = world:connect(organizer), world:connect(member), world:connect(muzio)

@@ -53,15 +53,15 @@ function Service:get(key)
     end
 end
 
---- Whether `actor` manages the events of the whole guild: a high rank or the
---- addon administrator (owner, 2026-12-24).
-function Service:moderates(actor)
+--- Whether `actor` manages every race and its results: who may create one, or
+--- the addon administrator (owner, 2026-12-24).
+function Service:managesRaces(actor)
     local core = self.core
-    return addon.Permissions.moderates(core.roster, core.policy.record, actor)
+    return addon.Permissions.managesRaces(core.roster, core.policy.record, actor)
 end
 
 --- Whether `actor` may seal the competition: its organizer, or who manages
---- the events of the guild once the event and the reconciliation window have
+--- the races of the guild once the event and the reconciliation window have
 --- passed (owner, 2026-12-21 and 2026-12-24), for a competition whose scores
 --- are public. A hidden competition's ledger is held only by its organizer
 --- until the seal, so nobody else can seal it (owner, 2026-12-22).
@@ -70,7 +70,7 @@ function Service:canSeal(record, actor, at)
     if actor == event.owner then
         return true
     end
-    return self:moderates(actor)
+    return self:managesRaces(actor)
         and not event.hidden
         and at ~= nil
         and at >= Model.finish(event) + Model.reconciliation
@@ -88,12 +88,15 @@ function Service:canCreate(preview)
     return self:ready() and self:can(self.core.character, "createRestrictedEvent")
 end
 
+--- Whether this character may record a result by hand or change the race. The
+--- organizer of an older race who may no longer create one cannot: the race
+--- still takes the results of the game and its seal, so nobody loses Scaglie.
 function Service:canRecord(record, preview)
     local me = self.core.character
-    if preview then
-        return me == record.event.owner or self.core.policy:displayModerates()
+    if not self:managesRaces(me) then
+        return false
     end
-    return me == record.event.owner or self:moderates(me)
+    return not preview or me == record.event.owner or self.core.policy:displayManagesRaces()
 end
 
 --- Whether this client may show the competition's scores. Hidden scores stay
@@ -299,7 +302,7 @@ function Service:canEdit(record, preview)
         and not record.seal
 end
 
--- The organizer or who manages the events of the guild changes an existing
+-- The organizer or who manages the races of the guild changes an existing
 -- competition. Every edit carries the next revision number.
 function Service:edit(record, changes)
     local at = self.platform:serverTime()
@@ -416,6 +419,8 @@ function Service:revise(record, row, actor, at)
     if
         not Model.valid(candidate, at)
         or not Model.revisionAllowed(record, candidate, row.edited, row.revision == current + 1)
+        -- An organizer who may no longer create races cannot raise the prizes.
+        or (not self:managesRaces(actor) and not addon.Scaglie.same(event.prizes, candidate.prizes))
     then
         return false
     end
@@ -455,11 +460,21 @@ function Service:cancel(record)
     return "competitionDenied"
 end
 
+-- Results of one organizer accepted from the archive.
+Service.archiveLimit = 500
+-- Records waiting for their race: in all, and from one member.
+Service.earlyLimit, Service.earlyOwn = 96, 64
+
 function Service:defer(key, lead, row, sender, at, channel)
     self:prune(at)
+    local total, own = 0, 0
+    for _, entry in pairs(self.early) do
+        total = total + 1
+        own = own + (entry.actor == sender and 1 or 0)
+    end
     local entryID = row.entry or (row.packet == "M" and row.id) or ""
     local slot = table.concat({ key, lead, sender, row.target or "", row.sequence or 0, entryID }, "|")
-    if count(self.early) < 96 then
+    if total < Service.earlyLimit and own < Service.earlyOwn then
         self.early[slot] = { key = key, row = row, actor = sender, untilAt = at + 90, channel = channel }
     end
 end
@@ -494,7 +509,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
     end
     -- The seal of a manager and the ledger relayed after it do not need the
     -- organizer in the roster.
-    local relay = (row.packet == "F" or row.packet == "L") and row.owner ~= actor and self:moderates(actor)
+    local relay = (row.packet == "F" or row.packet == "L") and row.owner ~= actor and self:managesRaces(actor)
     if not self:ready() or (not self.core.roster.members[row.owner] and not relay) then
         return false
     end
@@ -502,18 +517,27 @@ function Service:acceptSnapshot(row, actor, at, channel)
         row.packet ~= "M"
         and row.owner ~= actor
         and not relay
-        and not (row.packet == "V" and self:moderates(actor))
+        and not (row.packet == "V" and self:managesRaces(actor))
     then
         return false
     end
     if row.packet == "Z" then
-        if channel ~= "WHISPER" then
+        -- The archive awards points and Scaglie: only who may organize a race
+        -- can send one, as for the race itself.
+        if channel ~= "WHISPER" or not self:managesRaces(actor) then
             return false
         end
         local guild = self.core.guild
         guild.competitionResults = guild.competitionResults or {}
         local live = (self:data() or {})[row.id]
         if guild.competitionResults[row.id] or (live and live.cancelled) then
+            return false
+        end
+        local own = 0
+        for _, result in pairs(guild.competitionResults) do
+            own = own + (result.owner == actor and 1 or 0)
+        end
+        if own >= Service.archiveLimit then
             return false
         end
         row.packet = nil
@@ -530,7 +554,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
             channel ~= "WHISPER"
             or row.owner ~= self.core.character
             or row.actor ~= actor
-            or not self:moderates(actor)
+            or not self:managesRaces(actor)
             or row.source == "N"
             or row.source == "D"
         )
@@ -735,8 +759,8 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
     -- After sealing, a manager relays the sealed roster.
     -- A moderator's cancellation also stays final for a competition whose
     -- organizer left.
-    local relay = lead == "P" and actor ~= row.owner and self:moderates(actor)
-    local orphan = relay or (lead == "X" and self:moderates(actor))
+    local relay = lead == "P" and actor ~= row.owner and self:managesRaces(actor)
+    local orphan = relay or (lead == "X" and self:managesRaces(actor))
     if not self:ready() or (not self.core.roster.members[row.owner] and not orphan) then
         return false
     end
@@ -747,7 +771,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         or ((lead == "A" or lead == "R") and actor ~= row.owner)
         or (lead == "N" and own ~= row.owner)
         or (lead == "G" and (channel ~= "WHISPER" or actor ~= row.owner or row.target ~= own))
-        or (lead == "X" and actor ~= row.owner and not self:moderates(actor))
+        or (lead == "X" and actor ~= row.owner and not self:managesRaces(actor))
         or (lead == "Q" and actor ~= row.target and actor ~= row.owner)
     then
         return false
@@ -1716,12 +1740,7 @@ function Service:pointRepriceOptions(key)
     local result = (guild.competitionResults or {})[key]
     local rows = (guild.pointLedger or {})[key]
 
-    if
-        not result
-        or result.hidden ~= false
-        or type(rows) ~= "table"
-        or (result.owner ~= me and not self:can(me, "moderatePublic"))
-    then
+    if not result or result.hidden ~= false or type(rows) ~= "table" or not self:managesRaces(me) then
         return nil
     end
 
@@ -1827,12 +1846,7 @@ function Service:repricePoints(key, rule, points, revision)
     local result = (guild.competitionResults or {})[key]
     local rows = (guild.pointLedger or {})[key]
 
-    if
-        not result
-        or result.hidden ~= false
-        or not rows
-        or (result.owner ~= me and not self:can(me, "moderatePublic"))
-    then
+    if not result or result.hidden ~= false or not rows or not self:managesRaces(me) then
         return false
     end
 
@@ -2257,7 +2271,7 @@ function Service:recover(recipient, now, at)
         if record.cancelled and record.cancelled.actor == me then
             self.transport:enqueue({ Codec.action("X", row, record.cancelled.at) }, recipient)
         end
-        if record.editor and row.owner ~= me and self:moderates(me) then
+        if record.editor and row.owner ~= me and self:managesRaces(me) then
             self.transport:enqueue(Codec.revision(row), recipient)
         end
         if row.owner == me then

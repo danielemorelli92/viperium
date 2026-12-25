@@ -39,10 +39,9 @@ Per aprire la finestra usa `/vm` o `/viperium`, il pulsante sulla minimappa oppu
 | 1 | In gioco lancia `/run print(GetBuildInfo())` e `/run print(WOW_PROJECT_ID)`. | Versione 1.60.1, build 71542, interface 16001, progetto 18. **Riporta** i valori. Se l'interface è diverso o Viperium compare come «non aggiornato», attiva «Carica AddOn non aggiornati» e segnalalo. |
 | 2 | Chiudi il gioco e installa lo ZIP con `Install-Viperium.ps1` sopra la versione esistente. Se la cartella degli AddOns non è quella predefinita, aggiungi `-AddOnsPath`. | Al login nessun errore Lua. In **Impostazioni › Opzioni** compare «Versione 3.0.0 · Debug». |
 | 3 | Lancia `/vm hash`. | Compare «Hash della gilda corrente: …». Comunica il valore solo in privato a chi prepara il pacchetto. |
-| 4 | Solo se il pacchetto non è configurato: lancia `/vm autorizza <hash>`. | Compare «Hash di autorizzazione aggiornato.». Su un pacchetto configurato compare invece «Questa build verifica automaticamente la gilda autorizzata.». |
-| 5 | Apri la finestra. | La schermata di caricamento spunta Gilda, Accesso e Roster di gilda, poi si apre la Home. |
+| 4 | Apri la finestra. | La schermata di caricamento spunta Gilda, Accesso e Roster di gilda, poi si apre la Home. |
 
-Un pacchetto autorizzato con `/vm autorizza` vale solo per quella installazione: non va distribuito.
+Un pacchetto senza l'hash della gilda resta chiuso e lo dice nella finestra: chiedine uno configurato.
 
 **Riporta:** i valori del passo 1, eventuali errori Lua (testo completo) e dove si ferma la schermata di caricamento.
 

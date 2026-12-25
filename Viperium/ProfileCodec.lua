@@ -11,6 +11,9 @@ local function field(value)
 end
 
 local function unfield(raw, size)
+    if not raw:find("%", 1, true) then
+        return #raw <= size and not raw:find("%c") and raw or nil
+    end
     if #raw > size * 3 or raw:gsub("%%%x%x", ""):find("%%") then
         return nil
     end
@@ -18,6 +21,11 @@ local function unfield(raw, size)
         return string.char(tonumber(hex, 16))
     end)
     return #decoded <= size and not decoded:find("%c") and decoded or nil
+end
+
+-- A name written by another client: see RecordWire.clean.
+local function label(raw, size)
+    return addon.RecordWire.clean(unfield(raw, size))
 end
 
 local function number(value, low, high)
@@ -75,7 +83,7 @@ local function decodeRequirements(value)
     for raw in (value .. ","):gmatch("([^,]*),") do
         local category, name = raw:match("^(%d+):(.+)$")
         category = category and number(category, 0, 255)
-        name = name and unfield(name, 96)
+        name = name and label(name, 96)
         if not category or not name or name == "" or #rows >= 16 then
             return nil
         end
@@ -208,7 +216,7 @@ end
 
 local function readCombat(result, fields, state)
     local at, role, preferred, name =
-        number(fields[2], 1, state.now + 300), fields[3], fields[4], unfield(fields[5], 128)
+        number(fields[2], 1, state.now + 300), fields[3], fields[4], label(fields[5], 128)
     local roles = addon.Profile.combatRoles
     if
         not at
@@ -232,7 +240,7 @@ local function readWeapon(result, fields)
     local combat = result.combat
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
-    local at, name = number(fields[5], 1, combat and combat.observedAt or 0), unfield(fields[6], 96)
+    local at, name = number(fields[5], 1, combat and combat.observedAt or 0), label(fields[6], 96)
     if combat and id and not addon.Profile.weaponSkills[id] then
         -- A newer client may report skill lines this version does not know.
         return true
@@ -312,6 +320,10 @@ local function readEquipment(result, fields, state)
     then
         return nil
     end
+    -- One link and no texture: anything else is not a link of the game.
+    if link:find("|T", 1, true) or select(2, link:gsub("|H", "")) > 1 then
+        link = ""
+    end
     result.equipment = result.equipment or {}
     if result.equipment[slot] then
         return nil
@@ -338,7 +350,7 @@ local function readProfession(result, fields, state)
     local profile = result.professions
     local slot, id = number(fields[2], 1, 7), number(fields[3], 1, 4294967295)
     local rank, maximum = number(fields[4], 0, 65535), number(fields[5], 1, 65535)
-    local at, name = number(fields[6], 1, profile and profile.observedAt or 0), unfield(fields[7], 128)
+    local at, name = number(fields[6], 1, profile and profile.observedAt or 0), label(fields[7], 128)
     if
         not profile
         or not slot
@@ -372,7 +384,7 @@ local function readTalent(result, fields, state)
     local profile = result.talents
     local node, id = number(fields[2], 1, 4294967295), number(fields[3], 1, 4294967295)
     local rank, spell, name =
-        number(fields[4], 1, 255), number(fields[5], 0, 4294967295), unfield(fields[6], 128)
+        number(fields[4], 1, 255), number(fields[5], 0, 4294967295), label(fields[6], 128)
     if
         not profile
         or not node
@@ -401,7 +413,7 @@ local function readRecipe(result, fields, state)
         number(fields[2], 1, 4294967295),
         number(fields[3], 1, 4294967295),
         number(fields[4], 1, state.now + 300)
-    local profession, name = unfield(fields[5], 128), unfield(fields[6], 160)
+    local profession, name = label(fields[5], 128), label(fields[6], 160)
     local output, minimum = number(fields[7], 0, 4294967295), number(fields[8], 0, 65535)
     local maximum = minimum and number(fields[9], minimum, 65535)
     local materials = fields[10] ~= "" and decodeMaterials(fields[10]) or nil
@@ -453,7 +465,7 @@ end
 local function readCompactGroup(_, fields, state)
     local skill = number(fields[2], 1, 4294967295)
     local at = number(fields[3], 1, state.now + 300)
-    local name = unfield(fields[4], 128)
+    local name = label(fields[4], 128)
     if not skill or not at or not name or name == "" then
         return false
     end
