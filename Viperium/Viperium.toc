@@ -193,6 +193,8 @@ SignalModel.lua
 SignalWire.lua
 SignalReader.lua
 ActivityReader.lua
+SpecialQuestData.lua
+SpecialQuests.lua
 QuestZones.lua
 ProfessionAdvice.lua
 ProfessionRoutes.lua
@@ -296,6 +298,7 @@ RewardEquipmentView.lua
 Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
+CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
 ReputationView.lua

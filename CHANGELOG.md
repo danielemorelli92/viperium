@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.
+- Home suggests up to two of these rewards. "Personalizza la Home" can turn them off.
 - New tab Eventi › Nel mondo, only while an event of the game is on: a guide with quests, places on the map, rewards, recipes and what this character still has to do. Ready for the Feast of Winter Veil (until 2 January), the Darkmoon Faire (a week every month), the Stranglethorn fishing contest (Sundays), the Lunar Festival (2-16 February) and Love is in the Air (11-16 February).
 - Home shows the event with how much is left for your level; the row goes away when all is done.
 - Equipaggiamento values the effects that were hard to estimate: summoned creatures, healing and absorption, weaknesses left on the target, bonuses of one class spell, pets and weapon skills. All 387 dungeon items with a special effect now have a value; before, 81 had none.

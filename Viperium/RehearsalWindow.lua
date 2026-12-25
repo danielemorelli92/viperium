@@ -54,6 +54,7 @@ local pages = {
     "announcements",
     "notifications",
     "awardLog",
+    "collection",
     "worldEvents",
 }
 
@@ -151,6 +152,8 @@ local function makeView(self, page)
         return addon.GroupsView.new(core, window, window.anchor)
     elseif page == "awardLog" then
         return addon.AwardLogView.new(core, window, window.anchor)
+    elseif page == "collection" then
+        return addon.CollectionView.new(core, window, window.anchor)
     elseif page == "announcements" then
         return addon.AnnouncementsView.new(core, window, window.anchor)
     elseif page == "worldEvents" then

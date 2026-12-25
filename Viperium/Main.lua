@@ -381,6 +381,9 @@ local handlers = {
         if item and ui.rewardExperience and ui.rewardExperience.itemInfoUpdated then
             ui.rewardExperience:itemInfoUpdated(item, available)
         end
+        if available and item and ui.collection then
+            ui.collection:itemInfoUpdated(item)
+        end
         if available then
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)

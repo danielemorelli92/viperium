@@ -419,10 +419,15 @@ test("Home always has something to propose, at any level", function()
     -- The expedition finder is the last resort, not a guess made too early.
     equal(advice(1)[1].page, "activities")
     equal(#advice(1, { loading = true }), 0)
-    equal(
-        #advice(1, { hidden = { leveling = true, professions = true, gear = true, reputations = true } }),
-        0
-    )
+    equal(#advice(1, {
+        hidden = {
+            leveling = true,
+            professions = true,
+            gear = true,
+            extras = true,
+            reputations = true,
+        },
+    }), 0)
 end)
 
 -- Every wearable reward of a level as an improvement of `delta` points.

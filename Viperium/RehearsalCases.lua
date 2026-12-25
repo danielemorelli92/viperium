@@ -639,6 +639,47 @@ add("scenes", "awardLog", function(stage)
     stage:openPage("awardLog")
 end)
 
+-- One reward per state, with the first catalogue entry of each kind.
+add("scenes", "collection", function(stage)
+    local rows, entries = {}, {}
+    for _, entry in ipairs(addon.SpecialQuestData) do
+        entries[entry.key] = entry
+    end
+    local function reward(key, state, step, fields)
+        local entry = entries[key]
+        local quest = entry.steps[step] or {}
+        local row = {
+            kind = "quest",
+            id = quest[1],
+            name = quest[2] and addon.GameNames.quest(quest[1], quest[2]),
+            map = quest[3],
+            x = quest[4],
+            y = quest[5],
+            npc = quest[6],
+            state = state,
+            step = step,
+            special = entry,
+        }
+        for name, value in pairs(fields or {}) do
+            row[name] = value
+        end
+        rows[#rows + 1] = row
+    end
+    reward("cortelloBag", "now", 2, { worn = 6, suited = true })
+    reward("sleepingBag", "now", 3, { active = true, suited = true })
+    reward("torch", "now", 1)
+    reward("talisman", "later", 1)
+    reward("symbols", "later", 1)
+    reward("compass", "done", 5)
+    reward("library", "done", 4)
+    stage.core.activities = {
+        snapshot = function()
+            return { collection = rows }
+        end,
+    }
+    stage:openPage("collection")
+end)
+
 add("scenes", "missingData", function(stage)
     local members = stage.core.roster.members
     local record, key = race(stage, 1, {

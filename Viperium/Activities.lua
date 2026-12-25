@@ -632,6 +632,13 @@ function Service:scan(member, level, now)
         }
         step()
     end
+    local function title(id)
+        local name = Catalog.questName(platform, id)
+        if not name then
+            requestQuest(id)
+        end
+        return name
+    end
     result.zones = addon.QuestZones.plan(platform, level, zoneID, faction, zoneQuests, function(map)
         local offers = {}
         if map ~= zoneID then
@@ -659,13 +666,12 @@ function Service:scan(member, level, now)
                 level,
                 faction
             )
-    end, function(id)
-        local name = Catalog.questName(platform, id)
-        if not name then
-            requestQuest(id)
-        end
-        return name
-    end, step)
+    end, title, step)
+    local comparesBags
+    result.collection, result.extras, comparesBags =
+        addon.SpecialQuests.list(platform, member, level, faction, title)
+    usesBag = usesBag or comparesBags
+    step()
     self.questRequests = requests
     local function requestReagent(id)
         items[id] = true

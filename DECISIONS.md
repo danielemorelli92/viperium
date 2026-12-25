@@ -1178,3 +1178,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - One replacement at a time: the comparison does not plan two or three pieces together, so a set that pays only when complete is not suggested from its first piece.
 - A set missing from the table keeps the earlier behaviour: its bonus is unknown and its pieces are not suggested.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Special quest rewards (owner request, 2026-12-25)
+
+- The addon also proposes quests that give neither experience nor gear upgrades: sleeping bag, Duskwood torch, bags, tools, toys, companions.
+- **Their own page, not Esperienza** (owner, 2026-12-25): these rewards are for collectors and do not help leveling. Progressione › Collezione works at every level, also at 60 where Esperienza is hidden.
+- A bag is proposed only when it is bigger than the smallest one worn, or a bag slot is free. Bags are not in the count of the rewards obtained, because they are replaced.
+- Quests that exist only during a world event belong to the event guides.
+- The list is a small fixed table from public guides. The game corrects it: a quest done, a reward owned or a final quest whose journal shows another reward changes or removes the row.
+- Horde quests only, like the guild.
+- Simulated tests only: **NOT RUN** on Forever.
