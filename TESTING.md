@@ -748,3 +748,11 @@ Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehears
 3. Open the profile of the other member: equipment links, talents, professions and recipes look as before.
 4. `tests/race_permissions.lua` covers who organizes races, permissions saved before and races already stored. In the game, a Capitano sees no button to create a race or a tournament, and in Amministrazione the "Gare" column can be set only for Signore and Vicario.
 5. Install a package made with `--unconfigured`: the window says that it is not a package of the guild, and the shared pages stay closed.
+## Award log (owner, 2026-12-24)
+
+Automated tests (`tests/award_log.lua`, the rehearsal `awardLog`, preview pages `tesoro-registro*`) cover credits, hand-written corrections, deletions, repricing, recounted ties, tournaments, late results, a sum equal to the balance, and that only the administrator reads and writes the log. **NOT RUN** on Forever:
+
+1. On Muzio open **Tesoro › Registro**. On another character, also of a deputy, the tab is absent.
+2. Close a race with Scaglie 100 to the first and one correction. Within a few seconds the winner has a line "+100", and the detail names organizer, who closed it and the correction with its reason.
+3. Delete that race. The first line stays, a second one says "Ritirati per eliminazione" with who deleted it, and the balance goes back. The detail still lists the correction.
+4. `/reload`: the lines are the same and none is repeated.

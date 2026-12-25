@@ -714,6 +714,7 @@ Fixtures.pageViewNames = {
     competitions = "CompetitionView",
     tournaments = "TournamentView",
     treasury = "TreasuryView",
+    awardLog = "AwardLogView",
     notifications = "InboxView",
     notificationSettings = "InboxView",
     publicCopies = "PublicRelayView",
@@ -1325,6 +1326,7 @@ function Fixtures.views(ui, client)
     page("eventi-tornei-tappa", "tournaments", { "?Indietro", "Torneo delle Vipere", "Pesca a Orgrimmar" })
     page("eventi-tornei-nuovo", "tournaments", { "?Indietro", "Nuovo torneo" })
     page("tesoro", "treasury")
+    page("tesoro-registro-vuoto", "awardLog")
     page("notifiche", "notifications")
     page("notifiche-preferenze", "notificationSettings")
     page("impostazioni-opzioni", "options")
@@ -2547,6 +2549,123 @@ function Fixtures.views(ui, client)
             end,
         }
     end
+    -- Tesoro › Registro: results given by hand and by the game, a tie
+    -- recounted, a deleted race and a race of which only the podium came.
+    local function awardLog(name, after)
+        local saved
+        list[#list + 1] = {
+            name = name,
+            page = "awardLog",
+            open = function()
+                local guild, at = core.guild, core.platform:serverTime()
+                saved = {
+                    guild.competitionResults,
+                    guild.pointLedger,
+                    guild.competitions,
+                    guild.removals,
+                    guild.tournaments,
+                }
+                local me, roll = core.character, {}
+                for guid in pairs(core.roster.members) do
+                    roll[#roll + 1] = guid
+                end
+                table.sort(roll)
+                guild.awardLog = nil
+                guild.competitionResults, guild.pointLedger, guild.competitions = {}, {}, {}
+                guild.removals, guild.tournaments = {}, {}
+                local function add(index, title, days, scores, prizes, source)
+                    local id = roll[2] .. ":" .. ("%016x"):format(index)
+                    local result = {
+                        id = id,
+                        kind = "competition",
+                        owner = roll[2],
+                        title = title,
+                        at = at - days * 86400,
+                        hidden = false,
+                        participants = {},
+                        tournamentScores = scores and {},
+                        prizes = prizes,
+                        standings = {},
+                    }
+                    local rows = {}
+                    for place, points in ipairs(scores or { 1 }) do
+                        local guid = roll[place]
+                        if scores then
+                            result.tournamentScores[guid] = points
+                        end
+                        if place <= 3 then
+                            result.standings[place] = { rank = place, members = { guid } }
+                        end
+                        for part = 1, 2 do
+                            local entry = ("%08x%08x"):format(place, part)
+                            local delta = part == 1 and points - 5 or 5
+                            rows[entry] = {
+                                id = entry,
+                                sequence = place * 2 + part,
+                                target = guid,
+                                actor = part == 1 and guid or roll[2],
+                                delta = delta,
+                                originalDelta = delta,
+                                source = part == 1 and "N" or source or "M",
+                                at = result.at - 600,
+                                reason = part == 1 and "" or "Cinghiale contato a mano",
+                            }
+                        end
+                    end
+                    guild.competitionResults[id] = result
+                    guild.pointLedger[id] = scores and rows
+                    if scores then
+                        guild.competitions[id] = {
+                            event = { owner = roll[2], title = title, teams = 0 },
+                            players = {},
+                            ledger = {},
+                            pending = {},
+                            index = {},
+                            seal = { actor = roll[3], at = result.at, reason = "" },
+                        }
+                    end
+                    return id
+                end
+                add(1, "Vecchia gara di duelli", 40, nil, { 60, 0, 0 })
+                for index = 2, 9 do
+                    add(
+                        index,
+                        index % 2 == 0 and "Caccia ai cinghiali di Durotar" or "Pesca a Orgrimmar",
+                        20 - index,
+                        { 40 + index, 30, 25, 10, 5 + index },
+                        index % 3 ~= 0 and { 100, 50, 25 } or nil,
+                        index % 4 == 0 and "C" or "M"
+                    )
+                end
+                local gone = add(10, "Gara segnata due volte", 2, { 90, 20 }, { 1500, 0, 0 })
+                core.awardLog:sync()
+                core.awardLog:keep("C", gone, roll[2], at - 7200)
+                guild.competitionResults[gone], guild.pointLedger[gone] = nil, nil
+                -- Nothing here is a race of the page list.
+                guild.competitions = {}
+                ui:navigate("awardLog")
+                ui.awardLog:choose(roll[1] or me)
+                if after then
+                    after(ui.awardLog)
+                end
+                client.settle()
+            end,
+            after = function()
+                local guild = core.guild
+                guild.competitionResults, guild.pointLedger, guild.competitions, guild.removals, guild.tournaments =
+                    saved[1], saved[2], saved[3], saved[4], saved[5]
+                guild.awardLog, guild.pointTotals = nil, nil
+                client.settle()
+            end,
+        }
+    end
+    awardLog("tesoro-registro")
+    awardLog("tesoro-registro-gara", function(view)
+        view.moveRows[3]:Click()
+    end)
+    awardLog("tesoro-registro-cerca", function(view)
+        view.search:SetText("zzz")
+    end)
     page("eventi-competizioni-campi", function(view)
         view:open(key)
     end)
@@ -2851,6 +2970,7 @@ function Fixtures.views(ui, client)
     for _, page in ipairs({ "competitions", "tournaments", "groups", "notifications" }) do
         scene("prova-gilda-vuota-" .. page, "emptyGuild", page)
     end
+    scene("prova-registro", "awardLog")
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
     return list

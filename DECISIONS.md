@@ -1055,3 +1055,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Alts**: catches are counted for each character. Those from before this version have no character, so the first one to log in shares them.
 - **Not covered**: a client that is not in English does not match creature and spell names with the guide. A discount that is not from reputation shows as a plain price. A member who is always offline when the others play is not heard, because rows are not relayed.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Award log for the administrator (owner, 2026-12-24)
+
+- Owner: "a log that lets me understand how a given character got their points and Scaglie, to check and avoid abuse". Only Muzio is administrator.
+- **Who reads it**: the administrator only, a default until the owner says otherwise. The page is a tab of Tesoro, hidden from everybody else.
+- **Derived results, saved history.** Balances stay derived from the races. The log appends the difference between what the races give now and what it had written, so its sum is the balance by construction, and a deletion, a cancellation, a new price of the points, a changed tournament or a recounted tie each leave a line with their cause.
+- **Where it is written**: only on an installation where the administrator has signed in, from any of its characters. The other members pay nothing. It starts from the races still in the guild data; what was deleted before is not recoverable, nor is a race made and deleted while the administrator was away.
+- **Authors**: an organizer passes on to who was offline also a seal made by somebody else, with no field that says so. A closing that arrives from the organizer more than ten minutes later is therefore shown as "risultato ricevuto da", and a late deletion as "notizia ricevuta da". A new field would not reach earlier versions.
+- **Limits**: a race received long after its end carries only the podium, so its points are missing and the line says so. Whoever organizes a race can still write a false result; the log shows that it was written by hand, by whom and why.
+- **Cost**, on a PC outside the game with 200 races of 20 members: about 10 ms and 0.9 MB on the administrator's client, 8 ms once after a race changes, nothing in between.
+- Simulated tests only: **NOT RUN** on Forever.

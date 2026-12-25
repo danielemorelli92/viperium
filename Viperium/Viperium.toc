@@ -225,6 +225,7 @@ CompetitionWire.lua
 Removals.lua
 Tournaments.lua
 Competitions.lua
+AwardLog.lua
 CompetitionEvidence.lua
 BattlegroundHonor.lua
 CompetitionLoot.lua
@@ -272,6 +273,7 @@ PvpDraftView.lua
 GroupsView.lua
 ScaglieUI.lua
 TreasuryView.lua
+AwardLogView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
 FishingLootView.lua

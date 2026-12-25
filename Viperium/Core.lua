@@ -63,6 +63,7 @@ function Core.new(platform, saved)
     self.activities = addon.Activities.new(self)
     self.prices = addon.AuctionPrices.new(self)
     self.competitions = addon.Competitions.new(self)
+    self.awardLog = addon.AwardLog.new(self)
     self.announcements = addon.Announcements.new(self)
     self.discord = addon.Discord.new(self)
     self.publicRelay = addon.PublicRelay.new(self)
@@ -199,6 +200,7 @@ function Core:clearSession(lost)
     self.groups:reset()
     self.activities:reset()
     self.competitions:reset()
+    self.awardLog:reset()
     self.finalizationBackfill, self.nextBackfill = nil, nil
     self.noticeSession = nil
     self.announcements:reset()
@@ -436,6 +438,7 @@ function Core:tick()
             end
         end
         addon.Finalizations.tick(self, now)
+        self.awardLog:tick(now)
         self.upgrades:tick(now)
         self.sync:tick(now)
         self.release:tick(now)

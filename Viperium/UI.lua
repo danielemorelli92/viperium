@@ -51,7 +51,7 @@ local navigation = {
         label = "navigationTreasury",
         icon = "treasury",
         guild = true,
-        pages = { "treasury" },
+        pages = { "treasury", "awardLog" },
     },
     {
         key = "tools",
@@ -87,6 +87,7 @@ local pageViews = {
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
     treasury = addon.TreasuryView,
+    awardLog = addon.AwardLogView,
     dashboard = addon.Dashboard,
     rewardAccess = addon.RewardAccessView,
     rewardExperience = addon.RewardExperienceView,
@@ -1019,7 +1020,7 @@ local function pageVisible(page, group, memberAccess, adminVisible)
     return (not group.guild or memberAccess)
         and addon.pageAvailable(page)
         and (page ~= "publicCopies" or memberAccess)
-        and (page ~= "administration" or adminVisible)
+        and (page ~= "administration" and page ~= "awardLog" or adminVisible)
 end
 
 -- Tabs fit the strip: the padding shrinks first, then the font, and only

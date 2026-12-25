@@ -546,6 +546,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
         self.history = nil
         self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions", row.id, row.at)
         addon.Scaglie.notify(self.core)
+        addon.AwardLog.touch(self.core)
         return true
     end
     if
@@ -1623,6 +1624,7 @@ function Service:voidOutcome(record)
         results[key] = nil
         self.history = nil
         addon.Finalizations.competitionVoided(self.core, result, record.cancelled)
+        addon.AwardLog.touch(self.core)
     end
 end
 
@@ -1901,6 +1903,7 @@ function Service:repricePoints(key, rule, points, revision)
     history[#history + 1] = change
     revisions[key] = history
     guild.pointRevisions = revisions
+    addon.AwardLog.touch(self.core)
 
     return true
 end
@@ -2007,6 +2010,7 @@ function Service:storeOutcome(record)
             addon.Finalizations.correction(self.core, result, entry)
         end
     end
+    addon.AwardLog.touch(self.core)
     local ok, persisted = pcall(self.persistPointEvidence, self, record)
     if not ok then
         return result, false

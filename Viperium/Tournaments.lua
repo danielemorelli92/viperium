@@ -106,6 +106,7 @@ function Service:accept(row, actor)
         record.editor = actor ~= row.owner and actor or nil
         if row.closed then
             addon.Scaglie.notify(self.core)
+            addon.AwardLog.touch(self.core)
         end
         return true
     end
@@ -136,6 +137,7 @@ function Service:accept(row, actor)
     self:moved(record, before, row)
     if record.header.closed then
         addon.Scaglie.notify(self.core)
+        addon.AwardLog.touch(self.core)
     end
     return true
 end
@@ -582,6 +584,7 @@ function Service:close(record, early)
         dropped[index] = stage.id
     end
     self:change(record, nil, dropped, at)
+    addon.AwardLog.touch(self.core)
     if addon.DebugLog then
         addon.DebugLog.event("tournament_finalized")
     end
