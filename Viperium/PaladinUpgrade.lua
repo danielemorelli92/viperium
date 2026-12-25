@@ -41,24 +41,26 @@ function Paladin.retribution(combat, talents, mode)
 end
 
 function Paladin.weights(ranks)
-    -- Planning weights for a hybrid melee build. Percentage weights apply
-    -- when the client can convert raw ratings at the character's level.
+    -- The WoWSims Forever weights of the Unsealed Wrath build (2026-12-25),
+    -- one unit being two attack power. Vengeance and Champion are inside the
+    -- measured crit and Intellect: at full ranks these give those values.
+    -- Percentage weights apply when the client can convert raw ratings.
     local vengeance = 1 + math.min(ranks.vengeance or 0, 3) * 0.035
     return {
-        strength = 1,
-        agility = 0.55,
+        strength = 1.2,
+        agility = 0.9,
         stamina = 0.18,
         intellect = 0.30 + math.min(ranks.champion or 0, 5) * 0.05,
-        attackPower = 0.45,
-        spellPower = 0.65,
-        spellDamage = 0.65,
-        holyDamage = 0.65,
-        hit = 0.95,
-        expertise = 0.85,
-        crit = 0.72 * vengeance,
-        haste = 0.65,
-        weaponDps = 5.2,
-    }, { hit = 25, crit = 14 * vengeance, haste = 13 }
+        attackPower = 0.5,
+        spellPower = 0.73,
+        spellDamage = 0.73,
+        holyDamage = 0.73,
+        hit = 3.36,
+        expertise = 2.67,
+        crit = 1.11 * vengeance,
+        haste = 1.03,
+        weaponDps = 7.1,
+    }, { hit = 33.6, expertise = 26.7, crit = 15.5 * vengeance, haste = 10.3 }
 end
 
 function Paladin.weaponWeights(ranks)

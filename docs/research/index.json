@@ -564,7 +564,7 @@
     {
       "topic": "gear",
       "path": "gear/scoring/specialization-weights.md",
-      "title": "Item weights for every Forever specialization (engine v9)",
+      "title": "Item weights for every Forever specialization (engine v15)",
       "scope": "WoW Forever 1.60.1; talent trees 71346, weight sets checked 2026-12-24.",
       "evidence": "Client talent export and one public weight set per specialization; no in-game calibration.",
       "keywords": "specialization talents tree weights ClassSpecs Arms Fury Assassination Combat Subtlety Beast Mastery Marksmanship melee Survival Discipline Shadow Elemental Enhancement Restoration Arcane Fire Frost Affliction Demonology Destruction Balance 1310627 1317257 timesaver mythicsim"
@@ -572,7 +572,7 @@
     {
       "topic": "gear",
       "path": "gear/scoring/item-effects.md",
-      "title": "Value of item effects (engine v14)",
+      "title": "Value of item effects (engine v15)",
       "scope": "WoW Forever 1.60.1; item facts 71427, rates checked 2026-12-25.",
       "evidence": "Third-party client export and published proc rates; simulated tests only.",
       "keywords": "enchant ignored proc PPM Use cooldown Equip Chance on hit average uptime partial estimate GetSpellBaseCooldown ItemEffects"

@@ -121,7 +121,12 @@ end
 function Names.source(data)
     if data.kind == "quest" then
         return Names.quest(data.questID, data.name)
-    elseif data.kind == "reputation" or data.kind == "event" then
+    elseif
+        data.kind == "event"
+        or data.kind == "vendor"
+        or data.kind == "world"
+        or data.kind == "reputation"
+    then
         return Names.npc(data.name)
     end
     return data.name

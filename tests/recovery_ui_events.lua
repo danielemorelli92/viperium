@@ -533,16 +533,15 @@ local function activeHands(ctx)
         assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.FeetSlot, r.L.rewardEmptySlot)))
     assert(waist < legs and legs < feet)
     local wristNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
-    local chestNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.ChestSlot, r.L.rewardEmptySlot)
-        .. " · "
-        .. r.L.upgradePilotNoGain
+    local chestNote = r.L.equipmentSlots.ChestSlot .. " · " .. r.L.upgradePilotNoGain
     local seenNotes = {}
     for _, entry in ipairs(listed()) do
         if entry.section == wristNote or entry.section == chestNote then
             seenNotes[entry.section] = (seenNotes[entry.section] or 0) + 1
         end
     end
-    equal(seenNotes[wristNote], 1)
+    -- A slot still being read shows no empty heading.
+    equal(seenNotes[wristNote], nil)
     equal(seenNotes[chestNote], 1)
     view.page = 1
     view:refreshList()
@@ -966,15 +965,18 @@ local function activeHands(ctx)
     equal(counters.measures, beforeMeasures)
 
     local function openDungeonChoices()
-        view.page = 1
-        view:refreshList()
-        for index, entry in pairs(view.visible) do
-            if entry.pilotSources and entry.comparisonResult == dungeonResult then
-                local button = view.rows[index].action
-                assert(ctx.shown(button))
-                button.scripts.OnClick(button)
-                assert(ctx.shown(view.picker.pane))
-                return
+        -- The list follows the gain, so the row may be further down.
+        for page = 1, 8 do
+            view.page, view.topIdentity = page, nil
+            view:refreshList()
+            for index, entry in pairs(view.visible) do
+                if entry.pilotSources and entry.comparisonResult == dungeonResult then
+                    local button = view.rows[index].action
+                    assert(ctx.shown(button))
+                    button.scripts.OnClick(button)
+                    assert(ctx.shown(view.picker.pane))
+                    return
+                end
             end
         end
         error("Grouped dungeon row is missing")
@@ -1479,7 +1481,9 @@ local function activeHands(ctx)
     inventoryMenu.bank.click()
     lines = inventoryLines()
     equal(#lines, 1)
-    assert(lines[1].entry.pilotSources and lines[1].text:find(bankCaption, 1, true))
+    -- Three better necklaces fill the slot: this one stays as the bank's copy.
+    equal(legacyInventory(lines, "bank").entry.observedAt, bankAt)
+    assert(lines[1].text:find(bankCaption, 1, true))
     inventoryMenu[false].click()
     equal(#inventoryLines(), 2)
     equal(counters.loadouts, 1)

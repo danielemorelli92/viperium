@@ -3490,7 +3490,12 @@ function Fixtures.views(ui, client)
         end
     end
     local boxing, sunday = 1798286400, 1798380000 -- 26 December 13:00, 27 December 15:00.
-    at("eventi-mondo", "worldEvents", boxing, section("winterVeil", 1))
+    at("eventi-mondo", "worldEvents", boxing, section("winterVeil", 0))
+    at("eventi-mondo-missioni", "worldEvents", boxing, section("winterVeil", 1))
+    at("eventi-mondo-fiera-breve", "worldEvents", 1799150400, section("darkmoonFaire", 0))
+    at("eventi-mondo-pesca-breve", "worldEvents", sunday, section("fishingContest", 0))
+    at("eventi-mondo-luna-breve", "worldEvents", 1801742400, section("lunarFestival", 0))
+    at("eventi-mondo-amore-breve", "worldEvents", 1802520000, section("loveInTheAir", 0))
     at("eventi-mondo-regali", "worldEvents", boxing, section("winterVeil", 2))
     at("eventi-mondo-ricette", "worldEvents", boxing, section("winterVeil", 3))
     at("eventi-mondo-pesca", "worldEvents", sunday, section("fishingContest", 1))

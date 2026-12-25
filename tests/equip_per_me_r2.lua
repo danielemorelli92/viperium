@@ -367,36 +367,23 @@ return function(runtime, ui, world, fire, tick)
             view:refreshList()
         end
         assert(view.inventory and not view.inventory.worker)
-        assert(view.pilotProjection and #view.pilotProjection.pages >= 2)
+        assert(view.pilotProjection)
         assert(view.page == 1, "fixture must not visit later pages")
-        local L, W = runtime.L, runtime.Widgets
-        local function expectedHeading(slot, name)
-            return L.upgradePilotCurrent:format(L.equipmentSlots[slot], W.display(name))
-        end
-        local headHeading = expectedHeading("HeadSlot", equipment.HeadSlot.name)
-        local visibleHead = false
-        for _, row in ipairs(view.rows) do
-            if row.heading:IsShown() and row.heading:GetText() == headHeading then
-                assert(not row.control:IsShown() and not row.action:IsShown())
-                visibleHead = true
-            end
-        end
-        assert(visibleHead, "known equipped heading must be visible without an option")
-        local expected = {
-            [expectedHeading("HeadSlot", equipment.HeadSlot.name)] = false,
-            [expectedHeading("WristSlot", L.rewardEmptySlot)] = false,
-            [L.equipmentSlots.FeetSlot] = false,
-        }
+        local L = runtime.L
+        -- A slot with nothing better says so; one still being read shows no
+        -- empty heading.
+        local noted = {}
         for _, page in ipairs(view.pilotProjection.pages) do
             for _, row in ipairs(page) do
-                if row.section and expected[row.section] ~= nil then
-                    expected[row.section] = true
+                if row.section then
+                    noted[row.section] = true
+                    for _, slot in ipairs({ "HeadSlot", "WristSlot", "FeetSlot" }) do
+                        assert(row.section:find(L.equipmentSlots[slot], 1, true) ~= 1, row.section)
+                    end
                 end
             end
         end
-        for heading, found in pairs(expected) do
-            assert(found, "missing heading: " .. heading)
-        end
+        assert(noted[L.equipmentSlots.ChestSlot .. " · " .. L.upgradePilotNoGain])
         navigate("diagnostics")
         text = capture()
         assert(log.window == window, "copy window not reused")

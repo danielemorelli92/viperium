@@ -157,6 +157,7 @@ ItemEffectSpells.lua
 ItemEffectEstimates.lua
 ItemEffects.lua
 ItemSetBonuses.lua
+ItemEffectValues.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua
 Upgrades.lua
@@ -203,6 +204,8 @@ ProfessionCosts.lua
 RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
+WorldGearData.lua
+WorldGear.lua
 DungeonGuide.lua
 DungeonGuideLow.lua
 DungeonGuideMid.lua

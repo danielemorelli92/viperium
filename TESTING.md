@@ -796,7 +796,7 @@ Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `
 
 Automated tests (`tests/special_quests.lua`, `tests/rehearsals.lua`, preview lint) cover levels, races, bags, chains, obtained rewards and the page. **NOT RUN** on Forever. In game:
 
-1. Progressione › Collezione: the bags listed are bigger than your smallest one. Equip a bigger bag: the smaller offers disappear.
+1. Curiosità & Mondo › Collezione: the bags listed are bigger than your smallest one. Equip a bigger bag: the smaller offers disappear.
 2. A reward you own, or whose last quest you did, is under "Ottenute".
 3. Choose Cozy Sleeping Bag: six quests in order, the current one in the gold frame. **Portami qui** opens the map on the right zone.
 4. With one of these quests in the journal the row says "Nel diario" and the second button is **Apri nel diario**.
@@ -808,7 +808,7 @@ Automated tests (`tests/special_quests.lua`, `tests/rehearsals.lua`, preview lin
 
 Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview pages `eventi-mondo*` and `home-evento`) cover dates, hours, quest states and layout. **NOT RUN** on Forever:
 
-1. Until 2 January 06:00, open **Eventi › Nel mondo**: the guide of the Feast of Winter Veil. Quests already done say "Fatta", those in the journal "Nel diario".
+1. Until 2 January 06:00, open **Curiosità & Mondo › Eventi mondiali**: "In breve" shows only items for your class, level and professions; hover them and check that the tooltip has no red line except a profession rank. Choose one: the page that explains it opens. In **Missioni** quests already done say "Fatta", those in the journal "Nel diario".
 2. Press **Mappa** on Kaymard's quest: the map opens on Orgrimmar with the pin beside the tree.
 3. Finish a quest or open a present: its card changes within a few seconds and the number on Home goes down.
 4. Hover the items: the tooltip is the item named on the card.

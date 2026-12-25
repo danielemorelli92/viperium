@@ -1290,7 +1290,7 @@ do
     local view = runtime.UpgradeView.new({ platform = runtime.Platform.new(env) }, parent, makeWidget())
     local link = "|Hitem:11:72:0|h[Stivali di prova]|h"
     local owned = { comparison = { item = { id = 11, link = link, name = "Stivali" }, delta = 2 } }
-    local reward = { comparison = { item = { id = 13, name = "Bastone" }, delta = 4 } }
+    local reward = { comparison = { item = { id = 13, name = "Bastone" }, delta = 1 } }
     view.personalProjection = {
         pages = {
             {
@@ -1367,7 +1367,10 @@ do
     equal(view.visible[2].section, L.upgradeSources.bags)
     view.grouping = "slot"
     view:refreshList()
-    equal(view.visible[2], bag)
+    -- The slot with the best gain comes first, then each slot by gain.
+    equal(view.visible[2], big)
+    equal(view.visible[4], bag)
+    equal(view.visible[5], small)
     parent:Hide()
 end
 do
@@ -3491,7 +3494,7 @@ tick()
 local narrow = visibleCards()
 assert(narrow >= 1 and narrow <= wide)
 assert(not activeControl(runtime.L.membersNext))
--- The rail lists the seven mockup groups that hold pages; the settings group
+-- The rail lists the mockup groups that hold pages and Curiosità & Mondo; the settings group
 -- has no rail item and opens from the banner gear.
 assert(tournamentsTab.available and admin.available)
 do
@@ -3509,6 +3512,7 @@ do
             runtime.L.navigationProgression,
             runtime.L.navigationCrafting,
             runtime.L.navigationAdventures,
+            runtime.L.navigationDiscoveries,
             runtime.L.navigationEvents,
             runtime.L.navigationTreasury,
         }, ",")

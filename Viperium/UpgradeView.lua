@@ -474,7 +474,11 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
                     "quest",
                     "event",
                     "artisan",
+                    "recipe",
+                    "vendor",
                     "reputation",
+                    "world",
+                    "pvp",
                     "guild",
                 }) do
                     local source = kind
@@ -2022,65 +2026,118 @@ function View:personalPilotPages(saved)
             local group = pilot[slot]
             if group then
                 local options, emitted = {}, {}
-                local function append(rows, additional)
+                -- Every candidate of the slot first, then the best gains of
+                -- them all, however each was read or reached.
+                local candidates = {}
+                local function gather(rows, additional, estimate)
                     for _, row in ipairs(rows) do
-                        if #options == 3 then
-                            break
+                        candidates[#candidates + 1] = {
+                            row = row,
+                            additional = additional,
+                            estimate = estimate,
+                            value = gainValue(row.comparison),
+                            order = #candidates,
+                        }
+                    end
+                end
+                local function emit(row, additional)
+                    local result = row.comparison
+                    if result and listed(result, self.manualSelection) then
+                        local key = personalSourceKey(result)
+                        local choices, source = {}, nil
+                        for _, choice in ipairs(sourceIndex[key] or {}) do
+                            if not kind or choice.route.kind == kind then
+                                choices[#choices + 1] = choice
+                                source = source or choice.action.source
+                            end
                         end
-                        local result = row.comparison
-                        if result and listed(result, self.manualSelection) then
-                            local key = personalSourceKey(result)
-                            local choices, source = {}, nil
-                            for _, choice in ipairs(sourceIndex[key] or {}) do
-                                if not kind or choice.route.kind == kind then
-                                    choices[#choices + 1] = choice
-                                    source = source or choice.action.source
+                        if not emitted[key] and (not additional or #choices > 0) then
+                            emitted[key] = true
+                            if kind == "artisan" then
+                                artisanEmitted[key] = true
+                            end
+                            for _, choice in ipairs(choices) do
+                                local action = choice.action
+                                local existing = action.comparisonResult or action.comparison
+                                if sameDisplayedComparison(existing, result) then
+                                    covered[action] = true
                                 end
                             end
-                            if not emitted[key] and (not additional or #choices > 0) then
-                                emitted[key] = true
-                                if kind == "artisan" then
-                                    artisanEmitted[key] = true
+                            local pilotSources = additional and {} or row.sources
+                            local copies = inventoryIndex[key]
+                            for _, route in ipairs(pilotSources) do
+                                local copy = copies and copies[route.kind]
+                                if
+                                    copy
+                                    and sameDisplayedComparison(copy.comparison, result)
+                                    and (route.kind ~= "bank" or copy.observedAt == route.data.observedAt)
+                                then
+                                    covered[copy] = true
                                 end
-                                for _, choice in ipairs(choices) do
-                                    local action = choice.action
-                                    local existing = action.comparisonResult or action.comparison
-                                    if sameDisplayedComparison(existing, result) then
-                                        covered[action] = true
-                                    end
-                                end
-                                local pilotSources = additional and {} or row.sources
-                                local copies = inventoryIndex[key]
-                                for _, route in ipairs(pilotSources) do
-                                    local copy = copies and copies[route.kind]
-                                    if
-                                        copy
-                                        and sameDisplayedComparison(copy.comparison, result)
-                                        and (route.kind ~= "bank" or copy.observedAt == route.data.observedAt)
-                                    then
-                                        covered[copy] = true
-                                    end
-                                end
-                                options[#options + 1] = {
-                                    input = result.item.link,
-                                    comparisonResult = result,
-                                    pilotSources = pilotSources,
-                                    source = source,
-                                    sourceChoices = #choices > 0 and choices or nil,
-                                }
                             end
+                            options[#options + 1] = {
+                                input = result.item.link,
+                                comparisonResult = result,
+                                pilotSources = pilotSources,
+                                source = source,
+                                sourceChoices = #choices > 0 and choices or nil,
+                            }
                         end
                     end
                 end
-                local projected = addon.RewardEquipment.project(group.cache, kind)
-                append(projected.slots[slot] or {})
-                append(projected.verify)
-                if kind and #options < 3 then
+                -- A likely gain whose comparison is incomplete: a row with the
+                -- item, the replaced item and the gain.
+                local function emitEstimate(option)
+                    local result = option.comparison
+                    local routes = {}
+                    for _, route in ipairs(option.routes or {}) do
+                        if not kind or route.kind == kind then
+                            routes[#routes + 1] = route
+                        end
+                    end
+                    if
+                        #routes > 0
+                        and result
+                        and result.item
+                        and not emitted[personalSourceKey(result)]
+                        and listed(result)
+                    then
+                        emitted[personalSourceKey(result)] = true
+                        options[#options + 1] = {
+                            input = result.item.link,
+                            comparisonResult = result,
+                            pilotSources = routes,
+                            estimate = true,
+                        }
+                    end
+                end
+                local projected = addon.RewardEquipment.project(group.cache, kind, true)
+                gather(projected.slots[slot] or {})
+                gather(projected.verify)
+                if kind then
                     -- An actionable route from Attività, Gilda or Artigiani
                     -- may not have an equivalent route in the catalogue.
-                    local all = addon.RewardEquipment.project(group.cache)
-                    append(all.slots[slot] or {}, true)
-                    append(all.verify, true)
+                    local all = addon.RewardEquipment.project(group.cache, nil, true)
+                    gather(all.slots[slot] or {}, true)
+                    gather(all.verify, true)
+                end
+                if verificationCurrent then
+                    gather(group.verificationOptions or {}, nil, true)
+                end
+                table.sort(candidates, function(a, b)
+                    if a.value ~= b.value then
+                        return a.value > b.value
+                    end
+                    return a.order < b.order
+                end)
+                for _, candidate in ipairs(candidates) do
+                    if #options == 3 then
+                        break
+                    elseif candidate.estimate then
+                        emitEstimate(candidate.row)
+                    else
+                        emit(candidate.row, candidate.additional)
+                    end
                 end
                 local equipped = group.equipped
                 local current
@@ -2099,45 +2156,16 @@ function View:personalPilotPages(saved)
                         current = #options > 0 and "shown" or "shown_no_options",
                     }
                 end
-                -- Likely gains whose comparison is incomplete join the slot
-                -- as estimates, after the confirmed rows: a row with the
-                -- item, the replaced item and the gain.
-                if verificationCurrent then
-                    for _, option in ipairs(group.verificationOptions or {}) do
-                        local result = option.comparison
-                        local routes = {}
-                        for _, route in ipairs(option.routes or {}) do
-                            if not kind or route.kind == kind then
-                                routes[#routes + 1] = route
-                            end
-                        end
-                        if
-                            #options < 3
-                            and #routes > 0
-                            and result
-                            and result.item
-                            and not emitted[personalSourceKey(result)]
-                            and listed(result)
-                        then
-                            emitted[personalSourceKey(result)] = true
-                            options[#options + 1] = {
-                                input = result.item.link,
-                                comparisonResult = result,
-                                pilotSources = routes,
-                                estimate = true,
-                            }
-                        end
-                    end
-                end
                 if #options > 0 then
                     entries[#entries + 1] = { heading = heading, rows = options }
                 else
-                    -- A slot whose items are still being read says nothing.
+                    -- A slot with nothing better says so in full. One still
+                    -- being read, or without items of the chosen source,
+                    -- would look like an empty heading: it stays out.
                     local state = not kind and group.state
-                    notes[#notes + 1] = state
-                            and state ~= "rewardComparisonIncomplete"
-                            and heading .. " · " .. L[state]
-                        or heading
+                    if state and state ~= "rewardComparisonIncomplete" then
+                        notes[#notes + 1] = L.equipmentSlots[slot] .. " · " .. L[state]
+                    end
                 end
             end
         end
@@ -2879,11 +2907,39 @@ local function flatten(pages)
     return rows
 end
 
--- The list sorted by the chosen column inside each of its groups. The best
--- gain first is the order the list is built in, so it stays as it is.
+-- The slot groups in the order of their first row, once sorted: by gain, the
+-- slot with the best item comes first. The sources have their own order, by
+-- best gain, which only the gain column turns around. A heading without rows
+-- (a slot with nothing to suggest) stays last.
+local function sortSegments(segments, keys, sort)
+    local places = {}
+    for index, segment in ipairs(segments) do
+        local first, group = segment.rows[1], segment.header and segment.header.group
+        local value = first and keys[first].value[sort.field]
+        if group then
+            value = sort.field == "gain" and group.best or nil
+        end
+        places[segment] = { value = value, last = not first and not group, order = index }
+    end
+    table.sort(segments, function(a, b)
+        local x, y = places[a], places[b]
+        if x.last ~= y.last then
+            return y.last
+        elseif x.value ~= nil and y.value ~= nil and x.value ~= y.value then
+            if sort.descending then
+                return x.value > y.value
+            end
+            return x.value < y.value
+        end
+        return x.order < y.order
+    end)
+end
+
+-- The list sorted by the chosen column, inside each of its groups and among
+-- them.
 function View:sortedPages(pages, personal)
     local sort = self.sort
-    if not pages or (sort.field == "gain" and sort.descending) then
+    if not pages then
         return pages
     end
     local cached = self.sortProjection
@@ -2902,9 +2958,12 @@ function View:sortedPages(pages, personal)
             keys[entry] = { value = self:sortKeys(entry, personal), order = order }
         end
     end
-    local size, result, page = self.pageSize, {}, nil
     for _, segment in ipairs(segments) do
         sortRows(segment.rows, keys, sort)
+    end
+    sortSegments(segments, keys, sort)
+    local size, result, page = self.pageSize, {}, nil
+    for _, segment in ipairs(segments) do
         local header = segment.header
         if not page or (header and #page >= size - 1) or #page >= size then
             page = {}
@@ -2928,9 +2987,6 @@ end
 -- The plain lists (offers, gear) sorted the same way.
 function View:sortedEntries(entries)
     local sort = self.sort
-    if sort.field == "gain" and sort.descending then
-        return entries
-    end
     local cached = self.entrySort
     if
         cached
