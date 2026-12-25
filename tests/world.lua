@@ -37,6 +37,40 @@ function World.administrator(_, player)
     return player
 end
 
+-- What the correction form of versions before 3.10 did: an entry out of the
+-- rules in the ledger of the race. `honest` keeps the checks of this version.
+function World.correct(core, record, target, delta, reason, honest)
+    local service, me = core.competitions, core.character
+    local at = core.platform:serverTime()
+    local entry = {
+        id = service:id(),
+        actor = me,
+        target = target,
+        at = at,
+        observed = at,
+        zone = 0,
+        rule = 0,
+        amount = 0,
+        delta = delta,
+        reason = reason,
+        source = "C",
+    }
+    if record.event.owner ~= me then
+        record.pending[entry.id] =
+            { actor = me, frames = addon.CompetitionWire.entry(record.event, entry, true) }
+        service.nextRetry = 0
+        return true
+    end
+    if not honest then
+        service.adjustments.allows = function()
+            return true
+        end
+    end
+    local saved = service:commitEntry(record, entry, me)
+    service.adjustments.allows = nil
+    return saved
+end
+
 function World:api(player)
     local world = self
     local function talentConfig(configID)

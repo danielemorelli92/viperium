@@ -385,6 +385,41 @@ add("notices", "scaglie", function(stage)
     stage.core:notify("noticeScaglieWon", false, texts.race, "prova", "treasury", nil, nil, 100)
 end)
 
+-- A decision of the guild leader about the player.
+local function decide(stage, key, index, fields)
+    local row = {
+        kind = "C",
+        key = key,
+        id = identifier(900 + index),
+        target = me(stage),
+        actor = stage.guests[1],
+        at = clock(stage),
+        points = 0,
+        scaglie = 0,
+        title = texts.race,
+        reason = texts.handResult,
+    }
+    for field, value in pairs(fields) do
+        row[field] = value
+    end
+    stage.core.competitions.adjustments:store(row)
+    addon.Scaglie.notify(stage.core)
+end
+
+add("notices", "raceEnrolled", function(stage)
+    local _, key = race(stage, 1)
+    decide(stage, key, 1, { op = "J", team = 0, revision = 1 })
+    stage:after(10, function()
+        decide(stage, key, 2, { op = "Q", team = 0, revision = 2 })
+    end)
+end)
+
+add("notices", "scaglieGiven", function(stage)
+    local record, key = race(stage, 1)
+    enrol(record, me(stage))
+    decide(stage, key, 1, { points = 20, scaglie = 50 })
+end)
+
 add("notices", "queue", function(stage)
     announce(stage, 1, texts.announcement)
     stage.needs = noNeeds()

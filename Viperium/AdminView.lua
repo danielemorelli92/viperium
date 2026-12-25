@@ -510,7 +510,7 @@ function AdminView:refresh()
                     awards[#awards + 1] = L.adminScaglieAward:format(
                         addon.Widgets.display(member and (member.target or member.name) or L.none),
                         addon.Widgets.display(race.title or ""),
-                        addon.ScaglieUI.amount(award.amount)
+                        addon.ScaglieUI.signed(award.amount)
                     )
                 end
             end

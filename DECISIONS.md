@@ -1078,3 +1078,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Places of the guild**: a loot more than 1.5% of the map away from every known place (4% for creatures) is told once, on a grid of 128 by 128, at most 300 for each member. It travels as a material row with a creature number from 90,000,000: earlier versions take it for an unnamed creature and ignore it, so no packet changed. A published place where nothing grows is not removed: not finding it once proves nothing.
 - **Pin**: the client's own, moved to the next area when the player leaves the one reached. A pin the player set stays, and none moves in combat.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Points, Scaglie and enrolments by hand (owner, 2026-12-25)
+
+- Owner: "the guild leader and I can freely give Scaglie or points in a race or tournament", "or take them", "and enrol or remove a member by force".
+- **Who**: the administrator and the guild leader, in any race or tournament, also of others and also closed. Every client checks the verified sender. Deputies keep organizing and recording results, but the old free correction is gone for them: a new organizer refuses it. One already in a ledger, or accepted by an organizer on an earlier version, stays, or the seal of that race would no longer match.
+- **Records beside the ledger**: a seal closes the ledger of a race and only its organizer writes it. A separate record works in every case and changes no packet that exists. It is never edited: the opposite one undoes it.
+- **Before and after the closing**: earlier points decide places and prizes, later ones only totals, like a new price of the points. Tournament points count in its standings only, not in the balance of points.
+- **Taking more than there is** is refused. A balance can still end below zero if the race that gave the Scaglie is deleted later or the two take at the same moment; it is shown as negative, not hidden.
+- **Put out**: no standings, points or prizes; results stay in the ledger and count again if a responsible enrols the member again. In a team race what was done stays with the team, as for who leaves. For a tournament it also applies to its races still open; in a team race an enrolled member goes to the smallest team.
+- **A cancelled or deleted race** takes these records with it. The log keeps their lines and adds the withdrawal.
+- **Earlier versions** ignore the new packets: they show the old numbers until updated, then recover. An organizer on an earlier version seals the race with its own roster, which wins, and the others receive that result when they next log in. The guild leader and the deputies should update first.
+- **Cost**, on a PC outside the game with 200 races and 500 decisions: 1.3 ms instead of 0.5 for the Scaglie ledger, 13 instead of 6 for the administrator's log, only after a change. A member who logs in receives one short line, and the records only if some are missing. At most 2,000 are kept.
+- Simulated tests only: **NOT RUN** on Forever.

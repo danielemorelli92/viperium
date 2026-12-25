@@ -199,31 +199,11 @@ test("fishing context and duel endings are assisted hints with no automatic poin
         "competitionInvalidScore"
     )
     equal(
-        a.competitions:score(
-            a.competitions:get(duel),
-            owner.guid,
-            1,
-            1,
-            "Conferma",
-            now,
-            41,
-            false,
-            opponent.guid
-        ),
+        a.competitions:score(a.competitions:get(duel), owner.guid, 1, 1, "Conferma", now, 41, opponent.guid),
         "competitionSaved"
     )
     equal(
-        a.competitions:score(
-            a.competitions:get(duel),
-            opponent.guid,
-            1,
-            1,
-            "Doppione",
-            now,
-            41,
-            false,
-            owner.guid
-        ),
+        a.competitions:score(a.competitions:get(duel), opponent.guid, 1, 1, "Doppione", now, 41, owner.guid),
         "competitionDuelRecorded"
     )
 end)
@@ -774,16 +754,13 @@ test("positive credits use the same personal notice for every competition kind",
         assert(a.competitions:nativeScore(kind, 1, 1, 41, at, "Fixture " .. kind))
     end
     equal(
-        a.competitions:score(records[4], owner.guid, 1, 1, "Duello", at, 41, false, opponent.guid),
+        a.competitions:score(records[4], owner.guid, 1, 1, "Duello", at, 41, opponent.guid),
         "competitionSaved"
     )
     equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
     equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
-    equal(
-        a.competitions:score(records[5], owner.guid, nil, 2, "Aggiunta", nil, nil, true),
-        "competitionSaved"
-    )
-    equal(a.competitions:score(records[5], owner.guid, nil, -1, "Storno", nil, nil, true), "competitionSaved")
+    equal(World.correct(a, records[5], owner.guid, 2, "Aggiunta"), true)
+    equal(World.correct(a, records[5], owner.guid, -1, "Storno"), true)
     equal(a.competitions:battlegroundGain("honor", 1, at), 1)
     assert(a.competitions:flushBattleground(records[6]))
 
@@ -815,6 +792,7 @@ test("hidden competitions keep moderator corrections, personal awards and final 
     local world = World.new()
     local owner, officer, player =
         world:player("Owner", 1), world:player("Officer", 2), world:player("Player", 6)
+    world:administrator(officer)
     local a, b, c = world:connect(owner), world:connect(officer), world:connect(player)
     world:step(8)
     local key = create(a, { hidden = true })
@@ -835,19 +813,7 @@ test("hidden competitions keep moderator corrections, personal awards and final 
         c.competitions:score(c.competitions:get(key), player.guid, 77, 1, "Verifica", now, 41),
         "competitionDenied"
     )
-    equal(
-        b.competitions:score(
-            b.competitions:get(key),
-            player.guid,
-            nil,
-            -3,
-            "Motivo riservato",
-            nil,
-            nil,
-            true
-        ),
-        "competitionSubmitted"
-    )
+    equal(World.correct(b, b.competitions:get(key), player.guid, -3, "Motivo riservato"), true)
     world:step(20)
     equal(rec.head, 2)
     equal(Model.board(rec)[1].total, 17)
@@ -973,7 +939,7 @@ test(
         setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
         equal(a.competitions:finalize(rec, "2", ""), "competitionInvalidTie")
         equal(a.competitions:finalize(rec, "2", "Spareggio verificato"), "competitionFinalized")
-        equal(a.competitions:score(rec, first.guid, nil, 5, "Rettifica", nil, nil, true), "competitionDenied")
+        equal(World.correct(a, rec, first.guid, 5, "Rettifica"), false)
         world:step(14)
         local archive = assert(b.guild.competitionResults[key])
         equal(archive.participants[first.guid].won, false)

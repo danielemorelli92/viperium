@@ -92,6 +92,10 @@ function View.new(core, parent, heading)
     self:buildFinal()
     self:buildHistory()
     self:buildHistoryReprice()
+    self.adjustment = addon.AdjustmentView.new(core, pane, "C", function(status)
+        self.adjustment:close()
+        self:show(self.historyEntry and "history" or "detail", status)
+    end)
     self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT")
@@ -124,6 +128,7 @@ function View:show(screen, message)
     self.picker:close()
     self.dates:close()
     self.confirm:Hide()
+    self.adjustment:close()
     self.screen, self.message, self.page = screen, message, 1
     self:refresh()
 end
@@ -869,6 +874,10 @@ function View:buildDetail()
         -- Who still has battlegrounds to play is shown before closing.
         self:show(#Model.unfinished(record) > 0 and "unfinished" or "final")
     end)
+    self.adjust = action("secondary", L.adjust, function()
+        self.historyEntry = nil
+        self:openAdjustment(self.key)
+    end)
     self.edit = action("secondary", L.competitionEdit, function(record)
         self:openForm(record.event, self.key)
     end)
@@ -896,8 +905,13 @@ function View:buildDetail()
         { self.manual, self.seal },
         { self.edit, self.endNow },
         { self.duplicate, self.cancel },
-        { self.leave },
+        { self.adjust, self.leave },
     }
+end
+
+function View:openAdjustment(key)
+    self.adjustment:open(key)
+    self:show("adjustment")
 end
 
 function View:askEnd(record)
@@ -971,7 +985,7 @@ function View:showAside(frame, record, standings, note)
     local row, rows = record.event, {}
     Theme.setTrail(frame.back, Widget.display(row.title))
     if standings then
-        for _, entry in ipairs(Model.board(record)) do
+        for _, entry in ipairs(self.service:standings(record)) do
             rows[#rows + 1] = {
                 ("%d. %s"):format(
                     entry.rank,
@@ -1002,11 +1016,6 @@ end
 function View:buildScore()
     local frame, body = self:formPage(L.competitionRecord, "detail")
     self.score = frame
-    self.scoreMode = Theme.link(frame.card.header, "", function()
-        self.correction = not self.correction
-        self:refresh()
-    end)
-    self.scoreMode:SetPoint("RIGHT", -sizes.panelPadding, 0)
     self.scoreFields = {
         target = field(body, L.competitionMember, 0, 0, 200, 80),
         amount = field(body, L.competitionAmount, 0, 0, 120, 8),
@@ -1090,9 +1099,7 @@ end
 function View:refreshScore(record)
     local inner = self:showAside(self.score, record, false)
     local row = record.event
-    local duel = row.kind == 4 and not self.correction
-    Theme.setText(self.score.card.title, self.correction and L.competitionCorrection or L.competitionRecord)
-    Theme.setLink(self.scoreMode, self.correction and L.competitionRecord or L.competitionCorrection)
+    local duel = row.kind == 4
     local function pin(control, x, y, width)
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT", x, y)
@@ -1118,9 +1125,6 @@ function View:refreshScore(record)
     end
     self.opponent:SetShown(duel)
     self.opponent.viperiumCaption:SetShown(duel)
-    local ruled = not self.correction
-    self.scoreRuleCaption:SetShown(ruled)
-    self.scoreChoice:SetShown(ruled)
     pin(self.scoreRuleCaption, 0, y)
     pin(self.scoreChoice, 0, y - 18, half)
     Picker.caption(
@@ -1128,7 +1132,7 @@ function View:refreshScore(record)
         self.scoreRule and Widget.display(self.rules:name(row.kind, self.scoreRule))
             or L.competitionChooseRule
     )
-    place(self.scoreFields.amount, ruled and half + gap or 0, y, ruled and math.min(120, half) or 120)
+    place(self.scoreFields.amount, half + gap, y, math.min(120, half))
     y = y - step
     pin(self.scoreWhen, 0, y)
     pin(self.observed.frame, 0, y - 18)
@@ -1137,7 +1141,7 @@ function View:refreshScore(record)
     self.observedNow:SetShown(self.useNow)
     self.resetObserved:SetShown(not self.useNow)
     pin(self.resetObserved, 230, y - 18)
-    local matches = ruled and row.matches
+    local matches = row.matches
     self.scoreMatch:SetShown(matches and matches > 1 or false)
     if matches then
         self.scoreMatch:SetText(L.competitionMatch:format(self.matchPick, matches))
@@ -1146,7 +1150,7 @@ function View:refreshScore(record)
     y = y - step
     -- The save button shares the line in a low window.
     place(self.scoreFields.reason, 0, y, height < 420 and inner - 152 or inner)
-    self.scoreHelp:SetText(self.correction and L.competitionCorrectionHelp or L.competitionScoreHelp)
+    self.scoreHelp:SetText(L.competitionScoreHelp)
     self.scoreHelp:SetShown(height >= 420 and not duel)
 end
 
@@ -1155,7 +1159,7 @@ function View:openScore(record)
     if not at then
         return
     end
-    self.correction, self.useNow, self.matchPick = false, true, 1
+    self.useNow, self.matchPick = true, 1
     self.observed:set(at)
     self.opponent:SetText("")
     for key, control in pairs(self.scoreFields) do
@@ -1170,7 +1174,7 @@ function View:saveScore(record)
     local f = values(self.scoreFields)
     local target = addon.RosterReader.resolve(self.core.roster, f.target)
     local opponent
-    if record.event.kind == 4 and not self.correction then
+    if record.event.kind == 4 then
         local member = addon.RosterReader.resolve(self.core.roster, addon.trim(self.opponent:GetText() or ""))
         opponent = member and member.guid
     end
@@ -1189,7 +1193,6 @@ function View:saveScore(record)
                 f.reason,
                 observed,
                 record.event.zone,
-                self.correction,
                 opponent,
                 self.matchPick
             )
@@ -1413,6 +1416,11 @@ function View:buildHistory()
         self:openHistoryReprice()
     end, 28)
     self.historyRepriceAction:Hide()
+    self.historyAdjust = Theme.actionButton(frame, "secondary", L.adjust, 140, function()
+        self:openAdjustment(self.historyEntry.key)
+    end, 28)
+    self.historyAdjust:SetWidth(math.ceil(Theme.textWidth(self.historyAdjust.label, 7)) + 26)
+    self.historyAdjust:Hide()
     self.historyRemove = Theme.actionButton(frame, "red", L.eventRemove, 110, function()
         self:askRemove(self.historyEntry.key)
     end, 28)
@@ -1634,7 +1642,14 @@ function View:refreshHistory()
     self.historyRepriceAction:SetShown(entry ~= nil and self.service:pointRepriceOptions(entry.key) ~= nil)
     local removable = entry ~= nil and self.service.removals:canRemove("C", entry.key)
     self.historyRemove:SetShown(removable)
-    self.historyRepriceAction:SetPoint("TOPRIGHT", removable and -118 or 0, 0)
+    local right = removable and -118 or 0
+    self.historyRepriceAction:SetPoint("TOPRIGHT", right, 0)
+    local adjustable = entry ~= nil
+        and self.service.adjustments:canAdjust()
+        and self.service.adjustments:subject("C", entry.key) ~= nil
+    self.historyAdjust:SetShown(adjustable)
+    right = right - (self.historyRepriceAction:IsShown() and self.historyRepriceAction:GetWidth() + 8 or 0)
+    self.historyAdjust:SetPoint("TOPRIGHT", right, 0)
     local width = self:size()
     self.historyPanel:SetPoint("TOPLEFT", 0, -34 - 64 - sizes.gap)
     for _, control in ipairs(entry and self.historyList or self.historyDetails) do
@@ -2317,7 +2332,9 @@ function View:refreshDetail(record, at)
     -- Notes that matter to the member, one short line each.
     local lines = {}
     local departed = record.departed and record.departed[me]
-    if joined then
+    if departed and departed.forced and active then
+        lines[#lines + 1] = L.competitionExpelledNote
+    elseif joined then
         lines[#lines + 1] = joined.team > 0 and L.competitionTeam:format(joined.team) or L.competitionJoined
     elseif departed and departed.at >= row.start then
         lines[#lines + 1] = L.competitionLeftLate
@@ -2360,7 +2377,7 @@ function View:refreshDetail(record, at)
     self.detailText:SetText(table.concat(lines, "\n"))
     local infoHeight = -y + (#lines > 0 and (self.detailText:GetStringHeight() or 14 * #lines) or 0) + 8
     -- Actions.
-    local lateLeaver = departed and departed.at >= row.start
+    local lateLeaver = departed and (departed.forced or departed.at >= row.start)
     local canJoin = active
         and at < Model.finish(row)
         and not lateLeaver
@@ -2373,6 +2390,7 @@ function View:refreshDetail(record, at)
     self.duplicate:SetShown(self.service:canCreate(true) == true)
     self.leave:SetShown(joined ~= nil and active and at < Model.limit(row))
     self.leave.fullCaption = self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave
+    self.adjust:SetShown(not record.cancelled and self.service.adjustments:canAdjust())
     self.edit:SetShown(self.service:canEdit(record, true) == true)
     self.endNow:SetShown(self.service:canEndNow(record, at, true) == true)
     self.cancel:SetShown(self.service.removals:canRemove("C", self.key))
@@ -2473,7 +2491,7 @@ function View:refreshStandings(record)
         self.standings.title,
         record.seal and (final and L.competitionResults or L.competitionWaiting) or L.competitionLive
     )
-    local board = visible and Model.board(record) or {}
+    local board = visible and self.service:standings(record) or {}
     local players = 0
     for _ in pairs(record.players) do
         players = players + 1
@@ -2527,8 +2545,26 @@ function View:refreshResults(record)
                 entries[#entries + 1] = entry
             end
         end
+        for _, row in ipairs(addon.Adjustments.of(self.core.guild, "C", self.key)) do
+            if row.points ~= 0 then
+                -- The newest first, like the ledger.
+                entries[#entries + 1] = {
+                    delta = row.points,
+                    target = row.target,
+                    reason = row.reason,
+                    source = "A",
+                    at = row.at,
+                }
+            end
+        end
+        table.sort(entries, function(a, b)
+            if a.at ~= b.at then
+                return a.at > b.at
+            end
+            return (a.sequence or math.huge) > (b.sequence or math.huge)
+        end)
     elseif visible then
-        entries = Model.board(record)
+        entries = self.service:standings(record)
     end
     local heading = record.seal and (final and L.competitionFinalized or L.competitionWaiting)
         or L.competitionLive
@@ -2587,6 +2623,7 @@ function View:refresh()
         and self.screen ~= "fishingLoot"
         and self.screen ~= "history"
         and self.screen ~= "historyReprice"
+        and self.screen ~= "adjustment"
     then
         self.screen = "board"
     end
@@ -2605,6 +2642,7 @@ function View:refresh()
         self[name]:SetShown(ready and self.screen == name or false)
     end
     self.fishingLoot.frame:SetShown(ready and self.screen == "fishingLoot" or false)
+    self.adjustment.frame:SetShown(ready and self.screen == "adjustment" or false)
     if ready then
         self.service:touch()
         if self.screen == "board" then
@@ -2619,6 +2657,11 @@ function View:refresh()
             self:refreshLootRules()
         elseif self.screen == "fishingLoot" then
             self.fishingLoot:refresh()
+        elseif self.screen == "adjustment" then
+            if not self.adjustment:refresh(self:size()) then
+                self:show(self.historyEntry and "history" or "board")
+                return
+            end
         elseif self.screen == "detail" then
             self:refreshDetail(record, at)
         elseif self.screen == "unfinished" then

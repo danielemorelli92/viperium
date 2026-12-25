@@ -35,6 +35,11 @@ function View.amount(value)
     return (text:gsub("^%.", ""))
 end
 
+--- The same for an amount that can be less than nothing.
+function View.signed(value)
+    return (value < 0 and "-" or "") .. View.amount(math.abs(value))
+end
+
 --- The Scaglie mark: the scale icon of the atlas.
 function View.mark(parent, size, color)
     return Theme.icon(parent, "treasury", size or 18, color or colors.goldTitle)

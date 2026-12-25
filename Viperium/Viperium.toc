@@ -225,6 +225,7 @@ TournamentModel.lua
 TournamentWire.lua
 CompetitionWire.lua
 Removals.lua
+Adjustments.lua
 Tournaments.lua
 Competitions.lua
 AwardLog.lua
@@ -276,6 +277,7 @@ GroupsView.lua
 ScaglieUI.lua
 TreasuryView.lua
 AwardLogView.lua
+AdjustmentView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
 FishingLootView.lua

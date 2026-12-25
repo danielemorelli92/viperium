@@ -104,6 +104,7 @@ function Service:accept(row, actor)
         end
         -- Who has the change besides the organizer, who may be offline.
         record.editor = actor ~= row.owner and actor or nil
+        comp.adjustments:apply("T", key)
         if row.closed then
             addon.Scaglie.notify(self.core)
             addon.AwardLog.touch(self.core)
@@ -177,6 +178,53 @@ function Service:stages(record, first, finish)
         end
     end
     return rows, complete
+end
+
+--- The standings of the whole tournament. `display` adds the points given or
+--- taken after it was closed, which move neither places nor prizes.
+function Service:standings(record, stages, display)
+    local header, adjusted = record.header, record.adjusted
+    local rows, byMember = Model.board(
+        stages or (self:stages(record, header.first, header.finish)),
+        function(stage)
+            return (self:awarded(record, stage))
+        end,
+        adjusted
+    )
+    for guid, points in pairs(display ~= false and adjusted and adjusted.later or {}) do
+        local row = byMember[guid]
+        if not row then
+            row = { guid = guid, total = 0, stages = {}, rank = #rows + 1 }
+            byMember[guid], rows[#rows + 1] = row, row
+        end
+        row.total, row.adjusted = row.total + points, (row.adjusted or 0) + points
+    end
+    return rows, byMember
+end
+
+--- The races of an open tournament that are not closed yet, by their key.
+function Service:openRaces(record)
+    local races = {}
+    for id in pairs(record.header.stages) do
+        local stage = record.stages[id]
+        local live = stage and not stage.void and self:linked(stage)
+        if live and not live.cancelled and not live.seal then
+            races[stage.source] = live
+        end
+    end
+    return races
+end
+
+--- Whether a member has an enrolment or a result in one of the stages.
+function Service:enlists(record, guid)
+    for id in pairs(record.header.stages) do
+        local stage = record.stages[id]
+        local live = stage and self:linked(stage)
+        if stage and ((live and live.players[guid]) or self:points(stage)[guid]) then
+            return true
+        end
+    end
+    return false
 end
 
 -- Whether the race of a linked stage was deleted from the guild.
@@ -335,6 +383,9 @@ function Service:change(record, stage, removed, closed, fields)
         header.prizes = fields.prizes
     end
     record.header = header
+    if closed then
+        self.competitions.adjustments:apply("T", Model.key(header))
+    end
     local me = self.core.character
     record.editor = me ~= header.owner and me or nil
     local pending = record.publication or { stages = {} }

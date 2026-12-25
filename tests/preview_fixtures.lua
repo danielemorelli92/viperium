@@ -2644,7 +2644,31 @@ function Fixtures.views(ui, client)
                         index % 4 == 0 and "C" or "M"
                     )
                 end
+                local last = roll[2] .. ":" .. ("%016x"):format(9)
                 local gone = add(10, "Gara segnata due volte", 2, { 90, 20 }, { 1500, 0, 0 })
+                -- Decided by hand by the guild leader.
+                local function hand(index, days, points, scaglie, op)
+                    local id = ("%016x"):format(700 + index)
+                    guild.adjustments[id] = {
+                        id = id,
+                        kind = "C",
+                        key = last,
+                        target = roll[1],
+                        actor = roll[3],
+                        at = at - days * 86400,
+                        points = points,
+                        scaglie = scaglie,
+                        title = guild.competitionResults[last].title,
+                        reason = op and "Era in ritardo" or "Aiuto dato agli altri durante la gara",
+                        op = op,
+                        team = op and 0,
+                        revision = op and 1,
+                    }
+                end
+                guild.adjustments = {}
+                hand(1, 12, 0, 0, "J")
+                hand(2, 1.2, 20, 50)
+                hand(3, 1, 0, -10)
                 core.awardLog:sync()
                 core.awardLog:keep("C", gone, roll[2], at - 7200)
                 guild.competitionResults[gone], guild.pointLedger[gone] = nil, nil
@@ -2661,7 +2685,7 @@ function Fixtures.views(ui, client)
                 local guild = core.guild
                 guild.competitionResults, guild.pointLedger, guild.competitions, guild.removals, guild.tournaments =
                     saved[1], saved[2], saved[3], saved[4], saved[5]
-                guild.awardLog, guild.pointTotals = nil, nil
+                guild.awardLog, guild.pointTotals, guild.adjustments = nil, nil, nil
                 client.settle()
             end,
         }
@@ -2669,6 +2693,9 @@ function Fixtures.views(ui, client)
     awardLog("tesoro-registro")
     awardLog("tesoro-registro-gara", function(view)
         view.moveRows[3]:Click()
+    end)
+    awardLog("tesoro-registro-mano", function(view)
+        view.moveRows[2]:Click()
     end)
     awardLog("tesoro-registro-cerca", function(view)
         view.search:SetText("zzz")
@@ -2731,6 +2758,32 @@ function Fixtures.views(ui, client)
         view:open(key)
         view:openScore(view.service:get(view.key))
     end)
+    -- Points, Scaglie and enrolments by hand.
+    local function adjusting(view, action, target)
+        view:open(key)
+        view.adjust:Click()
+        local form = view.adjustment
+        form.action, form.target = action, target
+        if action == "give" or action == "take" then
+            form.points:SetText("20")
+            form.scaglie:SetText("50")
+        end
+        form.reason:SetText("Aiuto dato agli altri durante la gara")
+        view:refresh()
+        return form
+    end
+    page("eventi-competizioni-assegna", function(view)
+        adjusting(view, "give", core.character)
+    end)
+    page("eventi-competizioni-togli", function(view)
+        adjusting(view, "take", core.character).save:Click()
+    end)
+    page("eventi-competizioni-iscrivi", function(view)
+        adjusting(view, "enrol", core.character)
+    end)
+    page("eventi-competizioni-assegna-gildano", function(view)
+        adjusting(view, "enrol").member:Click()
+    end)
     page("eventi-competizioni-chiusura", function(view)
         view:open(key)
         view:show("final")
@@ -2770,6 +2823,10 @@ function Fixtures.views(ui, client)
                     end
                 end
                 view.memberID = core.character
+                if screen == "adjustment" then
+                    view.adjustment:open(view.key)
+                    view.adjustment.target = core.character
+                end
                 view:open(screen)
                 client.settle()
             end,
@@ -2781,6 +2838,7 @@ function Fixtures.views(ui, client)
     end
     tournament("eventi-tornei-tappe", "board")
     tournament("eventi-tornei-tappa-provvisoria", "stage")
+    tournament("eventi-tornei-assegna", "adjustment")
     tournament("eventi-tornei-gildano", "member")
     tournament("eventi-tornei-gare", "sources")
     tournament("eventi-tornei-punti", "points")

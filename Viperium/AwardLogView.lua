@@ -19,9 +19,7 @@ local function signed(value)
     return (value < 0 and "-" or "+") .. Look.amount(math.abs(value))
 end
 
-local function balance(value)
-    return (value < 0 and "-" or "") .. Look.amount(math.abs(value))
-end
+local balance = Look.signed
 
 -- Page controls in the lower right corner of a panel, for `view[field]`.
 local function pager(view, parent, field)
@@ -252,6 +250,21 @@ function View:named(guid)
     return name and display(name) or L.awardLogUnknown
 end
 
+-- What somebody decided by hand: "+20 pt, +50 Scaglie", or nothing for an
+-- enrolment.
+local function decided(hand)
+    local parts = {}
+    if hand.points ~= 0 then
+        parts[1] = (hand.kind == "T" and L.awardLogTournamentPoints or L.awardLogTotals):format(
+            signed(hand.points)
+        )
+    end
+    if hand.scaglie ~= 0 then
+        parts[#parts + 1] = L.awardLogScaglieAmount:format(signed(hand.scaglie))
+    end
+    return table.concat(parts, ", ")
+end
+
 -- What the chosen line rests on, one sentence for each fact.
 function View:explain(row)
     local race, step, lines = row.race, row.step, {}
@@ -277,10 +290,26 @@ function View:explain(row)
             say(L.awardLogRecount, display(step.cause))
         end
     end
+    if step.hand then
+        local amounts = decided(step.hand)
+        if amounts ~= "" then
+            say("%s", amounts)
+        end
+        if step.hand.op == "J" and step.hand.team > 0 then
+            say("%s", L.competitionTeam:format(step.hand.team))
+        end
+        say(L.awardLogReason, display(step.hand.reason))
+        if step.uncounted then
+            say(tournament and L.awardLogUncountedTournament or L.awardLogUncounted)
+        end
+    end
     if race.owner then
         say(tournament and L.awardLogOwnerTournament or L.awardLogOwner, self:named(race.owner))
     end
-    if not race.by then
+    if not race.at then
+        say(tournament and L.awardLogOpenTournament or L.awardLogOpen)
+        return table.concat(lines, "\n")
+    elseif not race.by then
         say(L.awardLogClosedUnknown, when(race.at))
     elseif race.late then
         say(
@@ -331,6 +360,9 @@ function View:explain(row)
                 text = text .. " · " .. display(entry.reason)
             end
             lines[#lines + 1] = text
+        end
+        for _, hand in ipairs(step.what == "award" and found.hands or {}) do
+            say(L.awardLogHand, self:named(hand.actor), when(hand.at), decided(hand), display(hand.reason))
         end
         for _, stage in ipairs(found.stages) do
             say(
@@ -387,6 +419,9 @@ local function tint(region, value, unit, selected)
     Theme.setText(region, value == 0 and "—" or unit and unit:format(signed(value)) or signed(value))
 end
 
+-- Steps that take nothing back.
+local quiet = { award = true, given = true, enrolled = true }
+
 function View:refresh()
     if not self.log:canView() then
         -- The page is the administrator's: UI.lua closes it when the access is
@@ -435,15 +470,20 @@ function View:refresh()
                 title = ("%s · %s"):format(title, L.scagliePlace:format(row.place))
             end
             Theme.setText(control.title, title)
-            Theme.setText(
-                control.meta,
-                ("%s · %s"):format(Date.formatRome(row.at), L.awardLogSteps[row.step.what])
-            )
+            local meta = ("%s · %s"):format(Date.formatRome(row.at), L.awardLogSteps[row.step.what])
+            if row.step.uncounted then
+                -- Points that are not in the columns.
+                local hand = row.step.hand
+                meta = meta
+                    .. " · "
+                    .. (hand.kind == "T" and L.awardLogTournamentPoints or L.awardLogRacePoints):format(
+                        signed(hand.points)
+                    )
+            end
+            Theme.setText(control.meta, meta)
             control.meta:SetTextColor(
                 unpack(
-                    row.step.what == "award" and colors.muted
-                        or row == chosen and colors.text
-                        or colors.danger
+                    quiet[row.step.what] and colors.muted or row == chosen and colors.text or colors.danger
                 )
             )
             tint(control.points, row.points, self.narrow and L.awardLogTotals or nil, row == chosen)

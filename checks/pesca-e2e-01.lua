@@ -60,9 +60,9 @@ addon.CalendarForm = {new = function() return {frame = frame()} end}
 for _, file in ipairs({
     "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
     "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "GameNames", "NameCatalog",
-    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Removals", "Tournaments", "Competitions",
+    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Removals", "Adjustments", "AwardLog", "Tournaments", "Competitions",
     "CompetitionEvidence", "CompetitionLoot", "FishingData", "FishingLoot", "GatheringSource", "LootEvidence",
-    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "FishingLootView", "CompetitionView", "CalendarView",
+    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "NamePicker", "FishingLootView", "AdjustmentView", "CompetitionView", "CalendarView",
 }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end
@@ -100,7 +100,7 @@ local function boot(saved)
         guild = addon.Store.associate(db, guildKey, owner), platform = platform,
         roster = {members = {[owner] = {guid = owner, level = 44, name = "Organizzatore", target = "Organizzatore", nameKey = "organizzatore"}},
             leader = owner, byName = {["organizzatore forever"] = owner}},
-        policy = {displayCan = function() return true end, displayModerates = function() return true end},
+        policy = {displayCan = function() return true end, displayAdjusts = function() return true end, displayModerates = function() return true end},
         ready = function() return true end, verified = function() return true end,
         notify = function() notifications = notifications + 1 end,
     }
@@ -286,19 +286,17 @@ assert(competition().head == 1 and notifications == 1)
 totals(6, 1)
 print("PASS PESCA-E2E-01: Calendar, join, loot event, single confirmed score, Board, reload and replay")
 
--- The organizer uses the existing correction form. The native receipt stays
--- in the audit trail and the resulting board reflects the signed adjustment.
+-- The guild leader takes points by hand. The native receipt stays in the
+-- audit trail and the resulting board reflects the decision.
 fromCalendar()
-click(view.manual)
-assert(view.screen == "score")
-click(view.scoreMode)
-assert(view.correction)
-view.scoreFields.target:SetText("Organizzatore Forever")
-view.scoreFields.amount:SetText("-2")
-view.scoreFields.reason:SetText("Rettifica di collaudo")
-click(view.scoreSave)
-assert(view.screen == "detail" and view.message == "competitionSaved")
-assert(competition().head == 2 and competition().ledger[1].delta == 6)
-assert(competition().ledger[2].source == "C" and competition().ledger[2].delta == -2)
+click(view.adjust)
+assert(view.screen == "adjustment")
+local adjustment = view.adjustment
+adjustment.action, adjustment.target = "take", owner
+adjustment.points:SetText("2")
+adjustment.reason:SetText("Rettifica di collaudo")
+click(adjustment.save)
+assert(view.screen == "detail" and view.message == "adjustSaved")
+assert(competition().head == 1 and competition().ledger[1].delta == 6)
 totals(4, 2)
-print("PASS PESCA-E2E-01 organizer correction: native +6 preserved, correction -2, Board 4")
+print("PASS PESCA-E2E-01 adjustment: native +6 preserved, taken 2, Board 4")

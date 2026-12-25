@@ -133,7 +133,7 @@ function Model.scoreTotals(record)
     for guid in pairs(record.players) do
         scores[guid] = 0
     end
-    for guid, points in pairs(addon.CompetitionModel.tally(record.event, record.ledger)) do
+    for guid, points in pairs(addon.CompetitionModel.totals(record)) do
         if scores[guid] then
             scores[guid] = points
         end
@@ -211,17 +211,35 @@ function Model.stages(record, first, finish, view)
     return rows, complete
 end
 
-function Model.board(stages, points)
+--- Standings of the stages. `adjusted` is what was decided by hand in the
+--- tournament (Adjustments.apply): points, who is in and who is out.
+function Model.board(stages, points, adjusted)
     local byMember, rows = {}, {}
+    local out = adjusted and adjusted.out or {}
+    local function member(guid)
+        local row = byMember[guid]
+        if not row then
+            row = { guid = guid, total = 0, stages = {} }
+            byMember[guid], rows[#rows + 1] = row, row
+        end
+        return row
+    end
     for _, stage in ipairs(stages) do
         for guid, total in pairs(points(stage)) do
-            local row = byMember[guid]
-            if not row then
-                row = { guid = guid, total = 0, stages = {} }
-                byMember[guid], rows[#rows + 1] = row, row
+            if not out[guid] then
+                local row = member(guid)
+                row.total = row.total + total
+                row.stages[stage.id] = total
             end
-            row.total = row.total + total
-            row.stages[stage.id] = total
+        end
+    end
+    for guid in pairs(adjusted and adjusted.enrolled or {}) do
+        member(guid)
+    end
+    for guid, total in pairs(adjusted and adjusted.points or {}) do
+        if not out[guid] then
+            local row = member(guid)
+            row.total, row.adjusted = row.total + total, total
         end
     end
     table.sort(rows, function(a, b)

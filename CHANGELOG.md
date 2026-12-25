@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.
+- The same page enrols a member or puts one out, without asking them. The level range does not count. Who is put out leaves the standings and cannot come back alone.
+- Tesoro › Registro lists each of these decisions with who, when, how much and why.
+- The deputy no longer has "Correggi punteggio": they go on recording the results that the rules of the race foresee.
+- Members on an earlier version see the old numbers until they update.
+
 ## 3.9.0
 
 - New window "Dove farmare" for Herbalism, Mining, Skinning and Fishing. On the left the best zones for your rank and level, to raise the profession or to earn; on the right the map of the zone with its richest areas, numbered in the order of a loop, and how long a loop takes. "Vai all'area" puts the game's pin on the next area and moves it on when you leave one. The small form keeps only the map while you gather. Nothing is marked on the game's maps while the window is closed, apart from that pin.

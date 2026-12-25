@@ -322,6 +322,16 @@ function Model.tally(row, entries, points)
     return totals
 end
 
+--- Points of each member in a race this client holds: the ledger and what was
+--- given or taken by hand before the closing (Adjustments.apply).
+function Model.totals(record)
+    local totals = Model.tally(record.event, record.ledger)
+    for guid, points in pairs(record.adjusted or {}) do
+        totals[guid] = (totals[guid] or 0) + points
+    end
+    return totals
+end
+
 --- The points of each battleground a member has played, by its number, and
 --- how many there are.
 function Model.matchPoints(record, guid)
@@ -391,7 +401,7 @@ function Model.board(record, individual)
         end
         scores[target].count = scores[target].count + 1
     end
-    for guid, points in pairs(Model.tally(record.event, record.ledger)) do
+    for guid, points in pairs(Model.totals(record)) do
         -- A member who left after the start keeps the points already earned
         -- for the team but no longer has an individual standing.
         local player = record.players[guid] or (teamMode and record.departed and record.departed[guid])

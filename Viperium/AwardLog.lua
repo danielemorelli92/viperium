@@ -12,6 +12,9 @@ local _, addon = ...
 --          reason, tie, steps, kept, removed }
 --   steps  { what, at, by, late, cause, rows = GUID -> { points, Scaglie, place } }
 --          where points and Scaglie are what the step added or took away.
+--          What was decided by hand has `hand` = the record of Adjustments.lua;
+--          its `rows` leave out points that count only once the race is closed
+--          or that are of a tournament, and `uncounted` says so.
 local AwardLog = {}
 AwardLog.__index = AwardLog
 addon.AwardLog = AwardLog
@@ -102,21 +105,6 @@ function AwardLog:name(guid)
     return member and (member.target or member.name) or (log and log.names[guid]) or nil
 end
 
--- Competition points by member, and whether this client knows them: a race
--- received long after its end carries only the podium.
-local function racePoints(guild, key, result)
-    local revisions = (guild.pointRevisions or {})[key]
-    local change = revisions and revisions[#revisions]
-    local rows = (guild.pointLedger or {})[key]
-    if type(rows) == "table" and (change or not result.tournamentScores) then
-        return addon.CompetitionModel.tally(result, rows, function(id, entry)
-            return change and change.deltas[id] or entry.originalDelta
-        end),
-            change
-    end
-    return result.tournamentScores, nil
-end
-
 local function racePlaces(result, points)
     if result.tournamentPlaces then
         return result.tournamentPlaces
@@ -138,12 +126,13 @@ local function racePlaces(result, points)
 end
 
 -- What every race gives now: id -> { source, rows, change }. A closed
--- tournament whose stages are still on their way is only `pending`.
+-- tournament whose stages are still on their way is only `pending`; a race
+-- not closed yet is here, `open`, only for what was decided by hand.
 local function current(guild)
     local races = {}
     for key, result in pairs(guild.competitionResults or {}) do
         if result.hidden == false then
-            local points, change = racePoints(guild, key, result)
+            local points, change, known = addon.Adjustments.racePoints(guild, key, result)
             local rows = {}
             for guid, total in pairs(points or {}) do
                 if total ~= 0 then
@@ -157,7 +146,7 @@ local function current(guild)
                 rows = rows,
                 change = change,
                 points = points,
-                pointless = points == nil or nil,
+                pointless = not known or nil,
             }
         end
     end
@@ -171,10 +160,32 @@ local function current(guild)
     end
     for _, race in ipairs((Scaglie.ledger(guild))) do
         local row = races[race.id]
-        for guid, award in pairs(race.awards) do
-            local own = row.rows[guid] or { 0, 0 }
-            own[2], own[3] = award.amount, award.place
-            row.rows[guid] = own
+        if not race.adjustment then
+            for guid, award in pairs(race.awards) do
+                local own = row.rows[guid] or { 0, 0 }
+                own[2], own[3] = award.amount, award.place
+                row.rows[guid] = own
+            end
+        end
+    end
+    for _, hand in pairs(guild.adjustments or {}) do
+        local id = (hand.kind == "C" and "c:" or "t:") .. hand.key
+        local race = races[id]
+        if not race then
+            race = {
+                kind = hand.kind == "C" and "competition" or "tournament",
+                key = hand.key,
+                rows = {},
+                open = true,
+            }
+            races[id] = race
+        end
+        race.hands = race.hands or {}
+        race.hands[#race.hands + 1] = hand
+        if hand.scaglie ~= 0 then
+            local own = race.rows[hand.target] or { 0, 0 }
+            own[2] = own[2] + hand.scaglie
+            race.rows[hand.target] = own
         end
     end
     return races
@@ -213,8 +224,52 @@ local function difference(before, after)
     return any and rows or nil, empty
 end
 
+-- The lines of what was decided by hand and is not in the log yet.
+local function hands(race, seen, added)
+    local logs, awarded = {}, false
+    for _, step in ipairs(race.steps) do
+        if step.hand then
+            logs[step.hand.id] = true
+        else
+            awarded = true
+        end
+    end
+    table.sort(seen.hands, function(a, b)
+        return a.at < b.at or (a.at == b.at and a.id < b.id)
+    end)
+    for _, hand in ipairs(seen.hands) do
+        if not logs[hand.id] then
+            local result = seen.result
+            -- Before the closing they are part of the result, and in its line.
+            local counted = result
+                and addon.Adjustments.counts(result, hand)
+                and (awarded or hand.at > result.at)
+            local step = {
+                what = hand.op == "J" and "enrolled"
+                    or hand.op == "Q" and "expelled"
+                    or (hand.points < 0 or hand.scaglie < 0) and (hand.points > 0 or hand.scaglie > 0) and "adjusted"
+                    or (hand.points < 0 or hand.scaglie < 0) and "taken"
+                    or "given",
+                at = hand.at,
+                by = hand.actor,
+                hand = addon.copy(hand),
+                uncounted = hand.points ~= 0 and not counted or nil,
+                rows = { [hand.target] = { counted and hand.points or 0, hand.scaglie } },
+            }
+            race.title = race.title or hand.title
+            race.steps[#race.steps + 1] = step
+            added[#added + 1] = { race = race, step = step, written = true }
+        end
+    end
+    return awarded
+end
+
 -- Fills in who made and closed the race; what is already known stays.
 function AwardLog:describe(guild, race, now, seen)
+    if seen.open then
+        race.owner = race.owner or addon.TournamentModel.source(race.key)
+        return
+    end
     local function late(at)
         return race.by == race.owner and race.by ~= self.core.character and now - at > AwardLog.lateAfter
             or nil
@@ -274,21 +329,27 @@ function AwardLog:sync()
     local races, added, cause = current(guild), {}, nil
     for id, seen in pairs(races) do
         local race = log.races[id]
-        if not seen.pending and (race or next(seen.rows)) then
+        if seen.hands or (not seen.pending and (race or next(seen.rows))) then
             local step
+            local awarded = race ~= nil
             if not race then
                 race = { kind = seen.kind, key = seen.key, steps = {} }
                 log.races[id] = race
-                self:describe(guild, race, now, seen)
-                step = { what = "award", at = race.at, rows = seen.rows }
+            end
+            self:describe(guild, race, now, seen)
+            if seen.hands then
+                awarded = hands(race, seen, added)
+            end
+            local rows, empty
+            if not seen.pending then
+                rows, empty = difference(logged(race), seen.rows)
+            end
+            if rows and not awarded and not seen.open then
+                step = { what = "award", at = race.at, rows = rows }
                 cause = race.title
-            else
-                self:describe(guild, race, now, seen)
-                local rows, empty = difference(logged(race), seen.rows)
-                if rows then
-                    step = explain(guild, race, seen, now, empty)
-                    step.rows = rows
-                end
+            elseif rows then
+                step = explain(guild, race, seen, now, empty)
+                step.rows = rows
             end
             race.revision = seen.change and seen.change.revision
                 or seen.record and seen.record.header.revision
@@ -319,7 +380,9 @@ function AwardLog:sync()
             -- earlier race that arrives or goes moves the later ones.
             step.cause = cause
         end
-        race.steps[#race.steps + 1] = step
+        if not entry.written then
+            race.steps[#race.steps + 1] = step
+        end
         self:remember(log, race.owner)
         self:remember(log, race.by)
         self:remember(log, step.by)
@@ -402,7 +465,7 @@ function AwardLog:keep(kind, key, actor, at)
     if not log or (kind ~= "C" and kind ~= "T") then
         return
     end
-    if not log.races[id] then
+    if self.due or not log.races[id] then
         self:sync()
     end
     local race = log.races[id]
@@ -502,7 +565,12 @@ function AwardLog:evidence(race, guid)
     if not found then
         return nil
     end
-    local result = { auto = found.auto and found.auto[guid], entries = {}, stages = {} }
+    local result = { auto = found.auto and found.auto[guid], entries = {}, stages = {}, hands = {} }
+    for _, step in ipairs(race.steps) do
+        if step.hand and step.uncounted and step.hand.target == guid then
+            result.hands[#result.hands + 1] = step.hand
+        end
+    end
     for _, entry in ipairs(found.entries or {}) do
         if entry.target == guid then
             result.entries[#result.entries + 1] = entry
