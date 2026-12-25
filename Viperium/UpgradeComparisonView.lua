@@ -459,7 +459,7 @@ function Comparison.effects(_, result)
         end
     end
     for _, set in ipairs(result.sets or {}) do
-        local name = L.upgradeUnknownSet .. " #" .. set.id
+        local name = addon.ItemSetNames[set.id] or L.upgradeUnknownSet .. " #" .. set.id
         local label = set.complete and L.upgradeSetComplete or L.upgradeSetPartial
         lines[#lines + 1] = label:format(name, set.before, set.after)
         for _, bonus in ipairs(set.bonuses) do

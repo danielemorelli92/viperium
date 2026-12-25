@@ -1148,7 +1148,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **`survival`**: healing, absorption and damage avoided share one unit, points of Stamina, so tanks weigh them most and the others a little.
 - **Only who uses it**: healer mana, bear and cat bonuses, pet damage and the off hand count only for the classes and roles that have them.
 - Costs are subtracted: a slower swing, the Intellect or the health an effect takes.
-- Set bonuses are still not valued. The items of raids, player versus player, crafts and quests follow in the next section.
+- The items of raids, player versus player, crafts and quests, and the set bonuses, follow in the next sections.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Raid, crafted and player-versus-player item effects (owner request, 2026-12-25)
@@ -1168,3 +1168,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Quest cards show done, in the journal, to do, or the level or day needed, from the client's own quest flags. A quest that needs a profession rank is not counted in what is left.
 - The text column of the dungeon guides moved to `GuideBlocks.lua`, shared by both pages.
 - Out-of-season guides can be read in Diagnostica › Prove. Simulated tests only: **NOT RUN** on Forever.
+
+## Item set bonuses (owner request, 2026-12-25)
+
+- **Found on the way**: a comparison that touched any set was marked as unverified, so pieces of a set were never suggested. The bonuses now have a value (engine version 14) and those pieces compete like the others.
+- **A table, not the tooltip**: `ItemSetBonuses.lua` holds what 209 sets are worth at each number of pieces, in the stats the score weighs. The tooltip hides the threshold of an active bonus and would have to be parsed for every piece; the table costs one lookup.
+- The values come from the client texts, with the rules of the item effects and, for the texts those do not read, the estimates described in docs/research/gear/scoring/item-effects.md.
+- Hit and expertise of a bonus stop at the cap, like those of an item.
+- One replacement at a time: the comparison does not plan two or three pieces together, so a set that pays only when complete is not suggested from its first piece.
+- A set missing from the table keeps the earlier behaviour: its bonus is unknown and its pieces are not suggested.
+- Simulated tests only: **NOT RUN** on Forever.

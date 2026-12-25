@@ -156,6 +156,7 @@ ItemEffectRates.lua
 ItemEffectSpells.lua
 ItemEffectEstimates.lua
 ItemEffects.lua
+ItemSetBonuses.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua
 Upgrades.lua
