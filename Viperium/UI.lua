@@ -1233,6 +1233,16 @@ function UI:refreshBannerArt(group)
     end
 end
 
+-- A long section name goes on two lines, a step smaller, instead of being cut.
+local function fitLabel(label, room)
+    Theme.font(label, "rail")
+    local long = Theme.textWidth(label, 8) > room
+    label:SetWordWrap(long)
+    if long then
+        Theme.font(label, "tab")
+    end
+end
+
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
     local sizes = Theme.sizes
     local current = pageGroups[self.page]
@@ -1263,7 +1273,9 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
                 item.label:SetTextColor(unpack(selected and colors.selectedText or colors.railText))
                 item.icon:SetVertexColor(unpack(selected and colors.goldTitle or colors.gold))
                 Theme.setCountBadge(item.badge, counts[group.key])
-                item.label:SetPoint("RIGHT", item.badge:IsShown() and -(item.badge:GetWidth() + 16) or -8, 0)
+                local edge = item.badge:IsShown() and item.badge:GetWidth() + 16 or 8
+                item.label:SetPoint("RIGHT", -edge, 0)
+                fitLabel(item.label, sizes.rail - 2 * sizes.railPadding - 46 - edge)
             end
         end
     end

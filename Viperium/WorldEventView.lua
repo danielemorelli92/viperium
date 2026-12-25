@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Date, Events = Theme.colors, addon.CalendarDate, addon.WorldEvents
--- Scoperte › Eventi mondiali: the guide of the game event running now. It
+-- Curiosità & Mondo › Eventi mondiali: the guide of the game event running now. It
 -- opens on what the event is and what this character can get. The page exists
 -- only while at least one runs (Base.lua, pageAvailable).
 local View = {}

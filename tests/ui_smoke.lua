@@ -3462,7 +3462,7 @@ tick()
 local narrow = visibleCards()
 assert(narrow >= 1 and narrow <= wide)
 assert(not activeControl(runtime.L.membersNext))
--- The rail lists the mockup groups that hold pages and Scoperte; the settings group
+-- The rail lists the mockup groups that hold pages and Curiosità & Mondo; the settings group
 -- has no rail item and opens from the banner gear.
 assert(tournamentsTab.available and admin.available)
 do

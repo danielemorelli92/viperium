@@ -1189,10 +1189,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Horde quests only, like the guild.
 - Simulated tests only: **NOT RUN** on Forever.
 
-## Scoperte and the first page of an event (owner request, 2026-12-25)
+## Curiosità & Mondo and the first page of an event (owner request, 2026-12-25)
 
 - Owner: a first page for world events with a very short description and the items one can get and use; the owner is thinking of moving world events and the collection away from progression.
-- **Scoperte**, after Avventure, holds Eventi mondiali and Collezione. This supersedes "Eventi › Nel mondo" and "Progressione › Collezione" in the sections above. Eventi is left to what the guild organizes. The name and the place are a proposal shown to the owner before release.
+- **Curiosità & Mondo**, after Avventure, holds Eventi mondiali and Collezione. This supersedes "Eventi › Nel mondo" and "Progressione › Collezione" in the sections above. Eventi is left to what the guild organizes. The owner chose the name on 2026-12-25.
 - "Can get and use" is read as class, level and professions of the character being played. Fishing and Cooking do not hide a reward, because anyone can learn them; a recipe of a profession the character lacks is hidden, one above their rank is shown with the rank.
 - The level the client reads on an item wins over the guide's when higher.
 - A reward counts as owned by its quest flag, the item in bags or bank, or a learned toy. A learned companion or recipe without a quest of its own is not recognized.
