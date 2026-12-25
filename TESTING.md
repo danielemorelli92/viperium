@@ -829,10 +829,11 @@ Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready
 
 Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `progressione-classe*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid:
 
-1. Open **Progressione › Classe**: the build you play is chosen. Every ability has a real icon, not a question mark.
+1. Open **Progressione › Classe**: the build you play is chosen (under level 60 a Cat gets **Per salire**). **PvE**/**PvP** and the builds change the whole guide. Every ability has a real icon, not a question mark.
 2. **Talenti**: names, places and ranks match the game's talent window; your own points are the first number. Change a point: the page follows.
-3. **Rotazione**: the icons move smoothly, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
-4. **Statistiche**: "Adesso sei al …" is the value on the character sheet.
+3. **Rotazione**: there is time to read each line; a click on a phase plays from there, a click on an icon stops there, **Ripeti fase**, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
+4. **Statistiche**: "Tu: …%" is the value on the character sheet; every statistic has a real icon.
 5. **Consumabili**: hover the items; the tooltip is the item named.
 6. Shrink the window to the minimum: the chapters become icons with a tooltip.
-7. Report any advice that does not match what you see while playing, with the ability's name.
+7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that Pounce, Bash and Feral Charge last as written.
+8. Report any advice that does not match what you see while playing, with the ability's name.

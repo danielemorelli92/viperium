@@ -151,6 +151,11 @@ local consumables = {
     [13444] = { "Major Mana Potion", "", 0, 0, "Consumabile", 1 },
     [12662] = { "Demonic Rune", "", 0, 0, "Consumabile", 2 },
     [8345] = { "Wolfshead Helm", "INVTYPE_HEAD", 4, 2, "Cuoio", 3 },
+    [274444] = { "Greater Insignia of the Horde", "INVTYPE_TRINKET", 0, 0, "Varie", 3 },
+    [7676] = { "Thistle Tea", "", 0, 0, "Consumabile", 1 },
+    [13446] = { "Major Healing Potion", "", 0, 0, "Consumabile", 1 },
+    [5634] = { "Free Action Potion", "", 0, 0, "Consumabile", 1 },
+    [14530] = { "Heavy Runecloth Bandage", "", 0, 0, "Consumabile", 1 },
 }
 local maraudon = {
     [17707] = { "Gemshard Heart", "INVTYPE_NECK", 4, 0, "Varie", 3 },
@@ -3551,18 +3556,29 @@ function Fixtures.views(ui, client)
         end
     end
     guide("progressione-classe", "overview")
+    guide("progressione-classe-livelli", "overview", nil, down(420))
+    guide("progressione-classe-gatto", "overview", "feralCat")
     guide("progressione-classe-talenti", "talents")
     guide("progressione-classe-talenti-perche", "talents", nil, down(420))
     guide("progressione-classe-talenti-60", "talents", "druidBalance")
-    guide("progressione-classe-statistiche", "stats")
+    guide("progressione-classe-statistiche", "stats", "feralCat")
     guide("progressione-classe-statistiche-orso", "stats", "feralBear")
-    guide("progressione-classe-rotazione", "rotation", nil, at(7.6))
+    guide("progressione-classe-rotazione", "rotation", "feralCat", at(7.6))
     guide("progressione-classe-rotazione-orso", "rotation", "feralBear", at(15.5))
     guide("progressione-classe-rotazione-equilibrio", "rotation", "druidBalance", at(5))
     guide("progressione-classe-rotazione-cura", "rotation", "druidRestoration", at(6))
-    guide("progressione-classe-gruppo", "play")
-    guide("progressione-classe-consumabili", "kit")
-    guide("progressione-classe-errori", "mistakes")
+    guide("progressione-classe-situazioni", "play")
+    guide("progressione-classe-situazioni-gatto", "play", "feralCat")
+    guide("progressione-classe-consumabili", "kit", "feralCat")
+    guide("progressione-classe-errori", "mistakes", "feralCat")
+    guide("progressione-classe-pvp", "overview", "pvpCat")
+    guide("progressione-classe-pvp-statistiche", "stats", "pvpCat")
+    guide("progressione-classe-pvp-rotazione", "rotation", "pvpCat", at(4.5))
+    guide("progressione-classe-pvp-bandiera", "play", "pvpCarrier")
+    guide("progressione-classe-pvp-equilibrio", "play", "pvpBalance")
+    guide("progressione-classe-pvp-cura", "play", "pvpRestoration")
+    guide("progressione-classe-pvp-classi", "versus", "pvpCat")
+    guide("progressione-classe-pvp-oggetti", "kit", "pvpCat")
     return list
 end
 

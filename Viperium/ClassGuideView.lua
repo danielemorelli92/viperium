@@ -1,28 +1,65 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Guide = Theme.colors, addon.ClassGuide
-local Blocks, Diagram = addon.GuideBlocks, addon.DungeonGuideDiagram
--- Progressione › Classe: how to play one's class better. The builds are on
--- top, on the player's own at first; on the left the chapters of the guide,
+local Blocks, Diagram, Pictures = addon.GuideBlocks, addon.DungeonGuideDiagram, addon.GuidePictures
+-- Progressione › Classe: how to play one's class better. On top the choice
+-- between normal play and play against others and the builds, each with a
+-- guide of its own, on the player's at first; on the left the chapters of the guide,
 -- on the right the chosen one.
 local View = {}
 View.__index = View
 addon.ClassGuideView = View
 
-local gap, bandHeight, headHeight = 10, 78, 58
+local gap, bandHeight, headHeight = 10, 98, 58
 local rowHeight, rowGap = 46, 5
 local iconSize = 36
 
--- The chapters: key and glyph. Names and captions are in L.classGuideSections.
+-- The chapters: key, glyph and the only mode that has it. Names and captions are in L.classGuideSections.
 local sections = {
     { "overview", "arrow" },
     { "talents", "stairs" },
     { "stats", "face" },
     { "rotation", "melee" },
     { "play", "stack" },
+    { "versus", "kill", "pvp" },
     { "kit", "totem" },
     { "mistakes", "watch" },
 }
+
+-- Icons of the client for the statistics.
+local statIcons = {
+    strength = "Spell_Nature_Strength",
+    agility = "Spell_Holy_BlessingOfAgility",
+    stamina = "Spell_Holy_WordFortitude",
+    intellect = "Spell_Holy_MagicalSentry",
+    spirit = "Spell_Holy_DivineSpirit",
+    attackPower = "Ability_Warrior_BattleShout",
+    rangedAttackPower = "Ability_TrueShot",
+    feralAttackPower = "Ability_Druid_CatForm",
+    spellPower = "Spell_Fire_FlameBolt",
+    spellDamage = "Spell_Fire_FlameBolt",
+    healing = "Spell_Holy_FlashHeal",
+    crit = "Ability_CriticalStrike",
+    hit = "Ability_Marksmanship",
+    expertise = "Ability_Parry",
+    haste = "Ability_Rogue_Sprint",
+    defense = "Ability_Defend",
+    dodge = "Spell_Nature_Invisibilty",
+    parry = "Ability_Parry",
+    blockRating = "Ability_Defend",
+    blockValue = "INV_Shield_05",
+    mana = "Spell_Nature_ManaRegenTotem",
+    armor = "INV_Shield_06",
+    weaponDps = "INV_Sword_04",
+}
+
+local function statIcon(stat)
+    return "Interface\\Icons\\" .. (statIcons[stat] or "INV_Misc_QuestionMark")
+end
+
+local function statName(stat)
+    return L.classGuideStatNames[stat] or L.upgradeStats[stat]
+end
 
 local function number(value)
     return (("%.1f"):format(value):gsub("%.0$", ""):gsub("%.", ","))
@@ -43,13 +80,17 @@ function View.new(core, frame, heading)
     self.band = addon.PageParts.band(pane, core, bandHeight)
     self.band:SetPoint("TOPLEFT")
     self.band:SetPoint("TOPRIGHT")
+    self.buildIcon = Pictures.picture(self.band.top, 58)
+    self.buildIcon:SetPoint("LEFT", 18, 0)
     self.className = Theme.text(self.band.top, "page", colors.goldBright)
     self.className:SetWordWrap(false)
-    self.builds = Theme.segmentedBar(self.band.top, 32, function(id)
-        self:chooseBuild(id)
+    self.modes = Theme.segmentedBar(self.band.top, 30, function(mode)
+        self:chooseMode(mode)
     end)
     -- The band is a picture: the bar needs a ground of its own.
-    Theme.rectangle(self.builds, colors.content):SetAllPoints()
+    Theme.rectangle(self.modes, colors.content):SetAllPoints()
+    self.modes:SetPoint("TOPRIGHT", -14, -12)
+    self.buildButtons = {}
     self.list = Theme.plate(pane)
     self.listScroll = Widgets.scrollFrame(self.list)
     self.panel = Theme.plate(pane)
@@ -105,25 +146,49 @@ function View:ownRanks()
     return ranks
 end
 
--- The build the player plays, among those of the guide.
-function View:ownBuild(member, profile)
-    local variant = profile and addon.Upgrade.resolveBuild(member, profile).variant
-    return Guide.build(self.classID, variant).id
+function View:faction()
+    local platform = self.core.platform
+    return platform:read(platform.api.UnitFactionGroup, "player") == "Alliance" and "Alliance" or "Horde"
 end
 
 -- Choices --------------------------------------------------------------------
 
 function View:chooseBuild(id)
-    self.build, self.layout = Guide.build(self.classID, id), nil
-    -- Under a certain level the way up comes before the final talents.
-    for index, layout in ipairs(self.build.layouts) do
-        if not self.layout and self.level < (layout.below or 61) then
-            self.layout = index
+    local build = Guide.build(self.classID, id)
+    self.build, self.layout, self.rotation = build, 1, 1
+    self.modes:select(build.mode)
+    self.buildIcon.name, self.buildIcon.spell = build.name, build.icon
+    self.buildIcon.texture:SetTexture((select(2, Guide.spell(self.core.platform, build.icon))))
+    self.scroll:SetVerticalScroll(0)
+    self:layoutBuilds()
+    for _, section in ipairs(sections) do
+        if section[1] == self.section and section[3] and section[3] ~= build.mode then
+            self.section = "overview"
         end
     end
-    self.builds:select(id)
-    self.scroll:SetVerticalScroll(0)
+    if self.width then
+        self:layoutList()
+    end
     self:layoutPanel()
+end
+
+--- The build of the other mode most like the one on screen.
+function View:chooseMode(mode)
+    if self.build.mode == mode then
+        return
+    end
+    local like, first = self.build.model or self.build.suits, nil
+    local builds = Guide.get(self.classID).builds
+    for _, build in ipairs(builds) do
+        if build.mode == mode then
+            first = first or build.id
+            if (build.model or build.suits) == like then
+                self:chooseBuild(build.id)
+                return
+            end
+        end
+    end
+    self:chooseBuild(first)
 end
 
 function View:choose(section)
@@ -143,6 +208,69 @@ end
 
 -- Layout ---------------------------------------------------------------------
 
+function View:buildButton(index)
+    local button = self.buildButtons[index]
+    if not button then
+        button = Theme.surface(self.band.top, function(control)
+            self:chooseBuild(control.build)
+        end)
+        button:SetHeight(34)
+        button.edge:Hide()
+        button.lip:Hide()
+        button.edges = Theme.outline(button, colors.divider)
+        button.icon = button:CreateTexture(nil, "ARTWORK")
+        button.icon:SetSize(26, 26)
+        button.icon:SetPoint("LEFT", 4, 0)
+        button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        button.name = Theme.text(button, "body", colors.text)
+        button.name:SetPoint("LEFT", 37, 0)
+        button.name:SetWordWrap(false)
+        button:HookScript("OnEnter", function(control)
+            if not control.name:IsShown() then
+                Theme.showTooltip(control, control.name:GetText())
+            end
+        end)
+        button:HookScript("OnLeave", Theme.hideTooltip)
+        self.buildButtons[index] = button
+    end
+    return button
+end
+
+-- The builds of the mode, with icon and name. Where they do not fit only
+-- the chosen one keeps its name.
+function View:layoutBuilds()
+    if not self.width then
+        return
+    end
+    local used, total = 0, 0
+    for _, build in ipairs(Guide.get(self.classID).builds) do
+        if build.mode == self.build.mode then
+            used = used + 1
+            local button = self:buildButton(used)
+            button.build = build.id
+            button.icon:SetTexture((select(2, Guide.spell(self.core.platform, build.icon))))
+            Theme.setText(button.name, build.name)
+            button.full = 37 + math.ceil(Theme.textWidth(button.name, 7)) + 10
+            total = total + button.full + 5
+        end
+    end
+    local left = self.wide and 94 or 12
+    local tight = total > self.width - left - 12
+    local x = left
+    for index, button in ipairs(self.buildButtons) do
+        local chosen = button.build == self.build.id
+        button:SetShown(index <= used)
+        button.fill:SetColorTexture(unpack(chosen and colors.selected or colors.content))
+        Theme.setOutline(button.edges, chosen and colors.selectedEdge or colors.divider)
+        button.name:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
+        button.name:SetShown(chosen or not tight)
+        button:SetWidth((chosen or not tight) and button.full or 34)
+        button:ClearAllPoints()
+        button:SetPoint("BOTTOMLEFT", x, 10)
+        x = x + button:GetWidth() + 5
+    end
+end
+
 function View:arrange(width, height)
     width, height = width or self.pane:GetWidth() or 0, height or self.pane:GetHeight() or 0
     if width <= 0 or not self.build or (self.width == width and self.height == height) then
@@ -150,17 +278,12 @@ function View:arrange(width, height)
     end
     self.width, self.height = width, height
     -- A small window keeps the glyphs of the chapters.
-    self.compact = width < 720
+    self.compact, self.wide = width < 720, width >= 560
     local left, top = self.compact and 74 or 232, bandHeight + gap
+    self.buildIcon:SetShown(self.wide)
     self.className:ClearAllPoints()
-    self.builds:ClearAllPoints()
-    if width >= 640 then
-        self.className:SetPoint("LEFT", 16, 0)
-        self.builds:SetPoint("RIGHT", -14, 0)
-    else
-        self.className:SetPoint("TOPLEFT", 14, -9)
-        self.builds:SetPoint("BOTTOMLEFT", 12, 8)
-    end
+    self.className:SetPoint("TOPLEFT", self.wide and 94 or 14, -14)
+    self:layoutBuilds()
     self.list:ClearAllPoints()
     self.list:SetPoint("TOPLEFT", 0, -top)
     self.list:SetPoint("BOTTOMLEFT", 0, 0)
@@ -202,20 +325,27 @@ function View:listRow(index)
 end
 
 function View:layoutList()
-    local y = 6
-    for index, section in ipairs(sections) do
-        local row, chosen = self:listRow(index), section[1] == self.section
-        row.section = section[1]
-        row:SetWidth(self.rowWidth)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 6, -y)
-        row.fill:SetColorTexture(unpack(chosen and colors.selected or colors.surface))
-        Theme.setOutline(row.edges, chosen and colors.selectedEdge or colors.divider)
-        Diagram.glyph(row.glyph, section[2], chosen and colors.goldBright or colors.goldTitle)
-        Theme.setText(row.name, L.classGuideSections[section[1]][1])
-        row.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
-        row.name:SetShown(not self.compact)
-        y = y + rowHeight + rowGap
+    local y, used = 6, 0
+    for _, section in ipairs(sections) do
+        if not section[3] or section[3] == self.build.mode then
+            used = used + 1
+            local row, chosen = self:listRow(used), section[1] == self.section
+            row.section = section[1]
+            row:SetWidth(self.rowWidth)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 6, -y)
+            row.fill:SetColorTexture(unpack(chosen and colors.selected or colors.surface))
+            Theme.setOutline(row.edges, chosen and colors.selectedEdge or colors.divider)
+            Diagram.glyph(row.glyph, section[2], chosen and colors.goldBright or colors.goldTitle)
+            Theme.setText(row.name, L.classGuideSections[section[1]][1])
+            row.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
+            row.name:SetShown(not self.compact)
+            row:Show()
+            y = y + rowHeight + rowGap
+        end
+    end
+    for index = used + 1, #self.rows do
+        self.rows[index]:Hide()
     end
     self.listScroll.content:SetSize(self.rowWidth + 6, y)
 end
@@ -259,6 +389,7 @@ function View:entry(name, text, place, chip, style)
     entry.chip:SetShown(chip ~= nil)
     Theme.setChip(entry.chip, style or "grey", chip or "")
     Theme.setText(entry.name, name)
+    entry.name:SetTextColor(unpack(colors.goldTitle))
     Theme.setText(entry.text, text)
     local height = math.max(iconSize + 20, 30 + Blocks.height(entry.text, 16) + 10)
     entry:SetHeight(height)
@@ -292,7 +423,9 @@ end
 local function newStat(parent)
     local row = CreateFrame("Frame", nil, parent)
     row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", 0, -2)
+    row.icon = Pictures.picture(row, 26)
+    row.icon:SetPoint("TOPLEFT", 2, -2)
+    row.name:SetPoint("TOPLEFT", 40, -7)
     row.name:SetWordWrap(false)
     row.bar = Theme.progress(row, 12)
     row.value = Theme.text(row, "body", colors.goldTitle)
@@ -301,23 +434,26 @@ local function newStat(parent)
     return row
 end
 
-function View:stat(name, share, note)
+function View:stat(stat, share, note)
     local row = self.blocks:block("stat", newStat)
     local width = self.blocks.width
-    local left = math.min(180, math.floor(width * 0.4))
+    local name = statName(stat)
+    local left = math.min(200, math.floor(width * 0.45))
     local bar = width - left - 56
     row:SetWidth(width)
-    row.name:SetWidth(left - 10)
+    row.name:SetWidth(left - 50)
+    row.icon.name = name
+    row.icon.texture:SetTexture(statIcon(stat))
     Theme.setText(row.name, name)
-    row.bar:SetPoint("TOPLEFT", left, -4)
+    row.bar:SetPoint("TOPLEFT", left, -9)
     row.bar:SetWidth(bar)
     Theme.setProgress(row.bar, share, bar, share >= 0.5 and colors.goldBright or colors.gold)
-    row.value:SetPoint("TOPLEFT", left + bar + 10, -2)
+    row.value:SetPoint("TOPLEFT", left + bar + 10, -7)
     Theme.setText(row.value, ("%d"):format(share * 100 + 0.5))
-    row.note:SetPoint("TOPLEFT", left, -22)
-    row.note:SetWidth(width - left)
+    row.note:SetPoint("TOPLEFT", 40, -30)
+    row.note:SetWidth(width - 40)
     Theme.setText(row.note, note or "")
-    local height = note and 26 + Blocks.height(row.note, 13) or 24
+    local height = note and 36 + Blocks.height(row.note, 13) or 30
     row:SetHeight(height)
     self.blocks.y = self.blocks.y + height + 4
 end
@@ -326,36 +462,74 @@ end
 
 local draw = {}
 
+-- { name, texture } of the spells, or items, of a step of a flow.
+function View:pictures(step)
+    local platform, list = self.core.platform, {}
+    for index, id in ipairs(type(step[1]) == "table" and step[1] or { step[1] }) do
+        if step.item then
+            list[index] = {
+                name = addon.NameCatalog.itemName(platform, id) or L.classGuideItemLoading,
+                texture = Widgets.itemTexture(id),
+            }
+        else
+            local name, texture = Guide.spell(platform, id)
+            list[index] = { name = name, texture = texture }
+        end
+    end
+    return list
+end
+
+function View:flow(steps)
+    local list = {}
+    for index, step in ipairs(steps) do
+        list[index] = { self:pictures(step), step[2] }
+    end
+    Pictures.flow(self.blocks, list)
+end
+
 function draw.overview(self, build)
     local blocks = self.blocks
     blocks:text(build.about)
+    self:flow(build.flow)
     blocks:title(L.classGuideRules)
+    local rules = {}
     for index, rule in ipairs(build.rules) do
-        blocks:step(rule, index)
+        rules[index] = { self:pictures(rule)[1], rule[2], rule[3] }
     end
-    blocks:title(L.classGuideSpells)
-    for _, spell in ipairs(build.spells) do
-        self:spell(spell[1], spell[3], nil, spell[2], spell.from)
+    Pictures.cards(blocks, rules)
+    if build.ladder then
+        blocks:title(L.classGuideLadder)
+        local ladder = {}
+        for index, row in ipairs(build.ladder) do
+            ladder[index] = { row[1], self:pictures({ row[2] })[1] }
+        end
+        Pictures.ladder(blocks, ladder, self.level)
+    end
+    if build.spells then
+        blocks:title(L.classGuideSpells)
+        for _, spell in ipairs(build.spells) do
+            self:spell(spell[1], spell[3], nil, spell[2], spell.from)
+        end
     end
 end
 
-function View:layoutBar()
-    local layouts = self.build.layouts
-    if #layouts < 2 then
+-- A choice inside a chapter, when there is more than one: `field` keeps it.
+function View:choiceBar(rows, field)
+    if #rows < 2 then
         return
     end
-    local bar = self.blocks:block("layouts", function(parent)
+    local bar = self.blocks:block(field .. "Bar", function(parent)
         return Theme.segmentedBar(parent, 30, function(index)
-            self.layout = index
+            self[field] = index
             self:layoutPanel()
         end)
     end)
     local items = {}
-    for index, layout in ipairs(layouts) do
-        items[index] = { index, layout[1] }
+    for index, row in ipairs(rows) do
+        items[index] = { index, row[1] }
     end
     bar:set(items)
-    bar:select(self.layout)
+    bar:select(self[field])
     self.blocks.y = self.blocks.y + 40
 end
 
@@ -380,7 +554,7 @@ end
 
 function draw.talents(self, build)
     local blocks, layout = self.blocks, build.layouts[self.layout]
-    self:layoutBar()
+    self:choiceBar(build.layouts, "layout")
     local target, own = Guide.ranks(self.classID, layout, self.level), self:ownRanks()
     if own and not next(own) then
         own = nil
@@ -402,56 +576,76 @@ function draw.talents(self, build)
     end
 end
 
-function draw.stats(self, build)
-    local blocks = self.blocks
-    local rows, weapon, caps = Guide.stats(self.classID, build.id)
-    local notes = build.statNotes
-    blocks:text(L.classGuideStatsIntro:format(L.upgradeStats[rows[1].stat]))
-    if weapon then
-        blocks:title(L.upgradeStats.weaponDps)
-        blocks:text(L.classGuideWeapon:format(number(weapon), L.upgradeStats[rows[1].stat]))
-        if notes.weaponDps then
-            blocks:text(notes.weaponDps)
+function View:caps(caps, texts)
+    if not caps.hit and not caps.expertise then
+        return
+    end
+    self.blocks:title(L.classGuideCaps)
+    local state = self.classID == self.ownClass and addon.UpgradeReader.combatState(self.core.platform)
+        or { hit = {} }
+    for _, cap in ipairs({
+        { caps.hit, texts.hit, state.hit[caps.kind], "hit" },
+        { caps.expertise, L.classGuideExpertiseCap, state.expertise, "expertise" },
+    }) do
+        if cap[1] then
+            local text = cap[2]:format(number(cap[1]))
+            local chip, reached
+            if cap[3] then
+                reached = cap[3] >= cap[1]
+                chip = L.classGuideNow:format(number(cap[3]))
+            end
+            local entry = self:entry(statName(cap[4]), text, nil, chip, reached and "green" or "gold")
+            entry.itemLink = nil
+            entry.itemIcon:SetTexture(statIcon(cap[4]))
         end
+    end
+end
+
+-- Against players no weights exist: the order, with the reason.
+local function statOrder(self, build)
+    self.blocks:text(L.classGuideStatsOrder)
+    for index, row in ipairs(build.stats) do
+        local entry = self:entry(statName(row[1]), row[2], index)
+        entry.itemLink = nil
+        entry.itemIcon:SetTexture(statIcon(row[1]))
+    end
+    self:caps(build.caps, { hit = L.classGuideHitCapPlayers })
+end
+
+function draw.stats(self, build)
+    if not build.model then
+        return statOrder(self, build)
+    end
+    local blocks = self.blocks
+    local rows, weapon, caps = Guide.stats(self.classID, build.model)
+    local notes = build.statNotes
+    if weapon then
+        local entry = self:entry(L.upgradeStats.weaponDps, notes.weaponDps or L.classGuideWeaponNote, nil)
+        entry.itemLink = nil
+        entry.itemIcon:SetTexture(statIcon("weaponDps"))
+        blocks:text(L.classGuideWeapon:format(number(weapon), statName(rows[1].stat)), true)
     end
     blocks:title(L.classGuideStatsTitle)
     for _, row in ipairs(rows) do
-        self:stat(L.classGuideStatNames[row.stat] or L.upgradeStats[row.stat], row.share, notes[row.stat])
+        self:stat(row.stat, row.share, notes[row.stat])
     end
-    if caps.hit or caps.expertise then
-        blocks:title(L.classGuideCaps)
-        local state = self.classID == self.ownClass and addon.UpgradeReader.combatState(self.core.platform)
-            or { hit = {} }
-        for _, cap in ipairs({
-            { caps.hit, L.classGuideHitCap, state.hit[caps.kind] },
-            { caps.expertise, L.classGuideExpertiseCap, state.expertise },
-        }) do
-            if cap[1] then
-                local text = cap[2]:format(number(cap[1]))
-                if cap[3] then
-                    local reached = cap[3] >= cap[1]
-                    text = text
-                        .. " "
-                        .. (reached and L.classGuideReached or L.classGuideNow):format(number(cap[3]))
-                end
-                blocks:step(text, nil, "melee")
-            end
-        end
-    end
+    self:caps(caps, { hit = L.classGuideHitCap })
     blocks:text(L.classGuideStatsSource, true)
 end
 
 function draw.rotation(self, build)
     local blocks = self.blocks
+    self:choiceBar(build.rotations, "rotation")
     local pane = blocks:block("player", function(parent)
         local player = addon.RotationPlayer.new(parent)
         player.pane.player = player
         return player.pane
     end)
     self.player = pane.player
-    blocks.y = blocks.y + pane.player:set(self.core.platform, build.rotation, blocks.width) + 8
+    local rotation = build.rotations[self.rotation][2]
+    blocks.y = blocks.y + pane.player:set(self.core.platform, rotation, blocks.width) + 8
+    blocks:text(L.classGuidePhasesHint, true)
     blocks:title(L.classGuidePriority)
-    blocks:text(L.classGuidePriorityHint)
     for index, row in ipairs(build.priority) do
         self:spell(row[1], row[2], index, nil, row.from)
     end
@@ -461,24 +655,44 @@ function draw.play(self, build)
     for _, part in ipairs(build.play) do
         self.blocks:title(part[1])
         if part.draw then
-            self.blocks:drawing(part.draw)
+            self.blocks:drawing(Guide.scenes[part.draw])
+        end
+        if part.flow then
+            self:flow(part.flow)
         end
         for index = 2, #part do
-            self.blocks:step(part[index], index - 1)
+            self.blocks:text(part[index])
         end
     end
 end
 
+-- Against each class: the ability to fear and what to do.
+function draw.versus(self, build)
+    self.blocks:text(L.classGuideVersusIntro)
+    for _, row in ipairs(build.versus) do
+        local classID, id = row[1], row[2]
+        local name, texture = Guide.spell(self.core.platform, id)
+        if name == "" then
+            name = row[3]
+        end
+        local entry =
+            self:entry(L.classGuideOpponents[classID], row[4], nil, L.classGuideFear:format(name), "red")
+        entry.name:SetTextColor(unpack(Theme.classColor(classID)))
+        entry.itemLink = nil
+        entry.itemIcon:SetTexture(texture)
+    end
+end
+
 function draw.kit(self, build)
-    self.blocks:text(L.classGuideKitIntro)
+    self.blocks:text(build.mode == "pvp" and L.classGuideKitPvp or L.classGuideKitIntro)
     for _, row in ipairs(build.kit) do
-        self:item(row[1], row[2])
+        self:item(type(row[1]) == "table" and row[1][self:faction()] or row[1], row[2])
     end
 end
 
 function draw.mistakes(self, build)
     for _, mistake in ipairs(build.mistakes) do
-        self.blocks:step(mistake, nil, "watch", colors.danger)
+        Pictures.mistake(self.blocks, self:pictures(mistake)[1], mistake[2], mistake[3])
     end
 end
 
@@ -488,7 +702,7 @@ function View:layoutPanel()
     end
     local names = L.classGuideSections[self.section]
     Theme.setText(self.title, names[1])
-    Theme.setText(self.meta, L.upgradeManualModelNames[self.build.id] .. " · " .. names[2])
+    Theme.setText(self.meta, self.build.name .. " · " .. names[2])
     self.missing = nil
     self.blocks:begin(self.bodyWidth)
     draw[self.section](self, self.build)
@@ -517,15 +731,21 @@ function View:refresh()
         local guide, items = Guide.get(self.classID), {}
         self.band:show(addon.Art.addonFile(guide.cover))
         Theme.setText(self.className, L.classGuideClassNames[self.classID])
-        for index, build in ipairs(guide.builds) do
-            items[index] = { build.id, L.upgradeManualModelNames[build.id] }
+        for _, mode in ipairs({ "pve", "pvp" }) do
+            for _, build in ipairs(guide.builds) do
+                if build.mode == mode then
+                    items[#items + 1] = { mode, L.classGuideModes[mode] }
+                    break
+                end
+            end
         end
-        self.builds:set(items)
+        self.modes:set(items)
     end
     if not self.build or (talents and not self.settled) then
         -- The talents may be read after the page opens.
         self.settled = talents ~= nil
-        self:chooseBuild(self:ownBuild(member, profile))
+        local variant = profile and addon.Upgrade.resolveBuild(member, profile).variant
+        self:chooseBuild(Guide.own(self.classID, variant, level).id)
     elseif changed then
         self:layoutPanel()
     end

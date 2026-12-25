@@ -3329,6 +3329,8 @@ do
         equal(view.title:GetText(), L.classGuideSections[section][1])
     end
     equal(count("entry"), #view.build.spells)
+    equal(count("flow"), 1)
+    equal(count("cards"), 1)
     open("talents")
     equal(count("trees"), 1)
     equal(count("entry"), #view.build.why)
@@ -3337,7 +3339,7 @@ do
         L.classGuideSame
     )
     open("stats")
-    equal(count("stat"), #Guide.stats(11, "feralBear"))
+    equal(count("stat"), #Guide.stats(11, view.build.model))
     equal(count("trees"), 0)
     open("kit")
     assert(view.missing[13455])
@@ -3349,9 +3351,10 @@ do
     open("rotation")
     local animation = view.player
     local advance = animation.pane.scripts.OnUpdate
-    equal(animation.time, 0)
+    equal(animation.shown, 1)
+    local started = animation.time
     advance(animation.pane, 0.05)
-    assert(animation.time > 0)
+    assert(animation.time > started)
     local moved = animation.time
     animation.play.scripts.OnClick(animation.play)
     advance(animation.pane, 0.05)
@@ -3366,16 +3369,48 @@ do
     equal(animation.shown, 1)
     animation.previous.scripts.OnClick(animation.previous)
     equal(animation.shown, #animation.events)
+    -- Back to a phase, to its beginning again, and to any ability.
+    animation.tabs[2].scripts.OnClick(animation.tabs[2])
+    equal(animation.phase, 2)
+    equal(animation.shown, animation.phases[2].first)
+    assert(not animation.paused)
+    animation.next.scripts.OnClick(animation.next)
+    equal(animation.phase, 2)
+    animation.again.scripts.OnClick(animation.again)
+    equal(animation.shown, animation.phases[2].first)
+    animation.icons[5].scripts.OnClick(animation.icons[5])
+    equal(animation.shown, 5)
+    assert(animation.paused)
     animation.play.scripts.OnClick(animation.play)
     for _ = 1, 40 do
         advance(animation.pane, 0.1)
     end
-    assert(animation.time < animation.length)
+    assert(animation.shown == 6 and animation.time < animation.length)
+    -- The other rotation of the same build.
+    local choice = view.blocks.pools.rotationBar[1].buttons[2]
+    choice.scripts.OnClick(choice)
+    equal(animation.rotation, view.build.rotations[2][2])
+    -- Against players: the build most like this one, with its own chapters.
+    view.modes.buttons.pvp.scripts.OnClick(view.modes.buttons.pvp)
+    equal(view.build.id, "pvpCarrier")
+    open("versus")
+    equal(count("entry"), 9)
+    view.modes.buttons.pve.scripts.OnClick(view.modes.buttons.pve)
+    equal(view.build.id, "feralBear")
+    equal(view.section, "overview")
     for _, build in ipairs(Guide.get(11).builds) do
-        view.builds.buttons[build.id].scripts.OnClick(view.builds.buttons[build.id])
+        view:chooseMode(build.mode)
+        for _, button in ipairs(view.buildButtons) do
+            if button.build == build.id then
+                button.scripts.OnClick(button)
+                break
+            end
+        end
         equal(view.build.id, build.id)
         for section in pairs(L.classGuideSections) do
-            open(section)
+            if section ~= "versus" or build.mode == "pvp" then
+                open(section)
+            end
         end
     end
 end

@@ -218,7 +218,9 @@ GuideBarrowDeeps.lua
 GuideHyjalSummit.lua
 ClassTalents.lua
 ClassGuide.lua
+ClassGuideScenes.lua
 ClassGuideDruid.lua
+ClassGuideDruidPvp.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
@@ -338,6 +340,7 @@ GuideBlocks.lua
 DungeonGuideView.lua
 TalentTrees.lua
 RotationPlayer.lua
+GuidePictures.lua
 ClassGuideView.lua
 WorldEventView.lua
 GatheringMapView.lua

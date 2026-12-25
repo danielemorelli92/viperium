@@ -87,9 +87,18 @@ return function(addon, test, equal)
 
     test("The statistics of a guide are the weights of Equipaggiamento", function()
         eachBuild(function(classID, build, where)
-            local rows, _, caps = Guide.stats(classID, build.id)
+            if not build.model then
+                -- Against players: an order by hand, each with its reason.
+                assert(#build.stats >= 5, where)
+                for _, row in ipairs(build.stats) do
+                    assert(L.classGuideStatNames[row[1]] or L.upgradeStats[row[1]], where .. row[1])
+                    assert(#row[2] > 0, where)
+                end
+                return
+            end
+            local rows, _, caps = Guide.stats(classID, build.model)
             local context =
-                addon.Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. build.id)
+                addon.Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. build.model)
             assert(#rows >= 3, where)
             equal(rows[1].share, 1)
             local shown = {}
@@ -109,8 +118,7 @@ return function(addon, test, equal)
     end)
 
     test("An animated rotation spends only what it has and keeps its own rules", function()
-        eachBuild(function(_, build, where)
-            local rotation = build.rotation
+        local function check(rotation, where)
             local events, length = Guide.timeline(rotation)
             equal(#events, #rotation.steps)
             local last, ready = 0, {}
@@ -123,20 +131,48 @@ return function(addon, test, equal)
                 ready[event.key] = event.at + (spell.cooldown or 0)
                 last = event.at
                 -- What the page shows at that moment is the same state.
-                local at, resource = Guide.moment(rotation, events, event.lands)
-                assert(at >= index, where)
+                local at, resource, points = Guide.moment(rotation, events, event.lands)
+                equal(at, index)
+                equal(points, event.state.points)
                 assert(resource <= (rotation.maximum or 100) and resource >= -0.001, where)
             end
             for _, key in ipairs(rotation.track) do
                 assert(rotation.spells[key].lasts, where .. " " .. key)
             end
-        end)
-        local cat = Guide.build(11, "feralCat").rotation
-        for _, event in ipairs((Guide.timeline(cat))) do
-            if event.key == "bite" then
-                assert(event.state.effects.rip.to - event.at >= 4, "Ferocious Bite only with Rip running")
+            -- The fight has phases, from its first ability.
+            local phases = Guide.phases(events)
+            assert(#phases >= 3 and #phases <= 7, where .. " phases " .. #phases)
+            equal(phases[1].first, 1)
+            for _, phase in ipairs(phases) do
+                assert(#phase.name <= 24, where .. phase.name)
             end
         end
+        eachBuild(function(_, build, where)
+            for _, row in ipairs(build.rotations) do
+                assert(#row[1] <= 24)
+                check(row[2], where .. " " .. row[1])
+            end
+        end)
+        for _, id in ipairs({ "feralCat", "pvpCat" }) do
+            for _, event in ipairs((Guide.timeline(Guide.build(11, id).rotations[1][2]))) do
+                if event.key == "bite" then
+                    assert(event.state.effects.rip.to - event.at >= 4, "Ferocious Bite only with Rip running")
+                end
+            end
+        end
+    end)
+
+    test("A character opens the guide of its build and level", function()
+        equal(Guide.own(11, "feralCat", 51).id, "druidLeveling")
+        equal(Guide.own(11, "feralCat", 60).id, "feralCat")
+        equal(Guide.own(11, "feralBear", 51).id, "feralBear")
+        equal(Guide.own(11, "druidRestoration", 60).id, "druidRestoration")
+        equal(Guide.own(11, nil, 60).id, Guide.get(11).builds[1].id)
+        -- The builds against players are chosen, never proposed as one's own.
+        eachBuild(function(_, build, where)
+            assert((build.mode == "pve") == (build.model ~= nil), where)
+            assert(build.mode == "pve" or build.suits, where)
+        end)
     end)
 
     test("The texts of a guide are short and name spells and items that exist", function()
@@ -145,54 +181,113 @@ return function(addon, test, equal)
             assert(type(value) == "string" and #value > 0 and #value <= 180, where .. ": " .. tostring(value))
         end
         local platform = { api = {} }
-        eachBuild(function(_, build, where)
-            assert(L.upgradeManualModelNames[build.id], where)
+        local ids = {}
+        eachBuild(function(classID, build, where)
+            assert(not ids[build.id], where)
+            ids[build.id] = true
+            assert(L.classGuideModes[build.mode] and #build.name <= 16, where)
             text(build.about, where)
             equal(#build.rules, 3)
-            for _, list in ipairs({ build.rules, build.mistakes }) do
-                for _, line in ipairs(list) do
-                    text(line, where)
-                end
-            end
+            assert(build.spells or build.ladder, where)
             local function spell(id, advice)
                 assert(Guide.spell(platform, id) ~= "", where .. " spell " .. tostring(id))
                 text(advice, where)
             end
-            for _, row in ipairs(build.spells) do
+            local function flow(steps)
+                assert(#steps >= 3 and #steps <= 5, where .. " flow")
+                for _, step in ipairs(steps) do
+                    assert(#step[2] <= 34, where .. ": " .. step[2])
+                    if not step.item then
+                        for _, id in ipairs(type(step[1]) == "table" and step[1] or { step[1] }) do
+                            spell(id, step[2])
+                        end
+                    end
+                end
+            end
+            spell(build.icon, build.name)
+            flow(build.flow)
+            for _, row in ipairs(build.rules) do
+                spell(row[1], row[2])
+                text(row[3], where)
+            end
+            for _, row in ipairs(build.mistakes) do
+                spell(row[1], row[2])
+                text(row[3], where)
+            end
+            local reached = 0
+            for _, row in ipairs(build.ladder or {}) do
+                assert(row[1] >= reached, where .. " ladder")
+                reached = row[1]
+                spell(row[2], "x")
+            end
+            for _, row in ipairs(build.spells or {}) do
                 spell(row[1], row[3])
             end
-            for _, row in ipairs(build.priority) do
-                spell(row[1], row[2])
+            for _, list in ipairs({ build.priority, build.why }) do
+                for _, row in ipairs(list) do
+                    spell(row[1], row[2])
+                end
             end
-            for _, row in ipairs(build.why) do
-                spell(row[1], row[2])
-            end
-            for _, row in pairs(build.rotation.spells) do
-                spell(row[1], "x")
-            end
-            for _, step in ipairs(build.rotation.steps) do
-                assert(step[2] and #step[2] <= 130, where .. " note")
+            for _, row in ipairs(build.rotations) do
+                for _, used in pairs(row[2].spells) do
+                    spell(used[1], "x")
+                end
+                for _, step in ipairs(row[2].steps) do
+                    assert(step[2] and #step[2] <= 130, where .. " note")
+                end
             end
             for _, row in ipairs(build.kit) do
-                assert(addon.Profile.id(row[1]), where)
+                for _, id in pairs(type(row[1]) == "table" and row[1] or { row[1] }) do
+                    assert(addon.Profile.id(id), where)
+                end
                 text(row[2], where)
             end
-            for _, note in pairs(build.statNotes) do
+            for _, note in pairs(build.statNotes or {}) do
                 text(note, where)
             end
+            -- Every situation has a picture.
             for _, part in ipairs(build.play) do
+                assert(part.draw and Guide.scenes[part.draw] or part.flow, where .. " " .. part[1])
+                if part.flow then
+                    flow(part.flow)
+                end
                 for _, line in ipairs(part) do
                     text(line, where)
                 end
-                for _, token in ipairs(part.draw and part.draw.tokens or {}) do
-                    assert(Diagram.known("token", token[1]) or Diagram.known("glyph", token[1]), token[1])
-                end
-                for _, shape in ipairs(part.draw and part.draw.shapes or {}) do
-                    assert(Diagram.known("shape", shape[1]) or Diagram.known("glyph", shape[1]), shape[1])
-                    assert(Diagram.known("tint", shape[6]), shape[6])
-                end
             end
+            assert((build.versus ~= nil) == (build.mode == "pvp"), where)
+            if build.versus then
+                local met = {}
+                for _, row in ipairs(build.versus) do
+                    met[row[1]] = true
+                    assert(
+                        L.classGuideOpponents[row[1]] and (row[3] or Guide.spell(platform, row[2]) ~= ""),
+                        where
+                    )
+                    text(row[4], where)
+                end
+                for opponent in pairs(L.classGuideOpponents) do
+                    assert(met[opponent], where .. " says nothing against " .. opponent)
+                end
+                equal(#build.versus, 9)
+            end
+            assert(L.classGuideClassNames[classID])
         end)
+        for name, drawing in pairs(Guide.scenes) do
+            for _, token in ipairs(drawing.tokens) do
+                assert(
+                    token[1] == "spell" and Guide.spell(platform, token.spell) ~= ""
+                        or Diagram.known("token", token[1])
+                        or Diagram.known("glyph", token[1]),
+                    name .. " " .. token[1]
+                )
+                assert(token[2] > 0 and token[2] < 1 and token[3] > 0 and token[3] < 1, name)
+            end
+            for _, shape in ipairs(drawing.shapes) do
+                assert(Diagram.known("shape", shape[1]) or Diagram.known("glyph", shape[1]), shape[1])
+                assert(Diagram.known("tint", shape[6]), shape[6])
+            end
+        end
         for _, classID in ipairs(Guide.classes()) do
             assert(L.classGuideClassNames[classID] and #L.classGuideTrees[classID] == 3)
         end

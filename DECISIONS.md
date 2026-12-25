@@ -1245,6 +1245,9 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 ## Class guides (owner request, 2026-12-25)
 
 - Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid is the complete example; the other classes follow after the owner's review.
+- **Second round (owner, same day)**: every build has a guide of its own and play against players is included; the rotation must be clearer, with a way back to the phases of the fight; the rest must explain more with images. Hence the PvE/PvP switch, the phases and the strip of abilities in `RotationPlayer`, and `GuidePictures`. Tests require phases in every rotation and a picture for every situation.
+- **Pace**: an ability stays on screen for the time its note takes to read, not for its time in the fight; the meters follow the computed time.
+- **Against players** no weights exist: the statistics are an order with reasons, taken from the guides. The build is never proposed as the player's own, only chosen.
 - **Place**: a tab of Progressione beside Equipaggiamento, because both answer "how do I get stronger". Same frame and `GuideBlocks` column as the dungeon guides, whose style the owner liked.
 - **No GIF**: the client loads textures only, so a GIF cannot be shown by an addon. `RotationPlayer` draws the animation with the client's icons and adds no files. It does work only while visible.
 - **The rotation is computed** by `ClassGuide.timeline` from costs, cooldowns and durations, not drawn by hand, and a test checks that it never spends what it lacks. Rage income is illustrative. The Cat keeps the thresholds of the WoWSims Forever rotation: Ferocious Bite with 4 seconds of Rip left, and 70 energy at 5 points or 75 at 4.

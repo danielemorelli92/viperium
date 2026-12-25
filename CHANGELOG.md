@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- New tab Progressione › Classe, a guide to play one's class better; first the Druid (Gatto, Orso, Equilibrio, Cura). It opens on the build of the player and has seven short chapters: in brief, talents, statistics, rotation, in a group and alone, consumables, mistakes to avoid.
-- Its talents are drawn as in the game with the player's own points beside those advised. While levelling, the Cat build says where the next point goes.
-- Its rotation plays like a video: the abilities run towards the moment to press them, with energy or rage, points and effects on the enemy, and a line that says why. It can be paused and followed one step at a time.
-- Its statistics are the values of Equipaggiamento, drawn as bars, with the limits of Precisione and Perizia and where the player stands.
+- New tab Progressione › Classe, a guide to play one's class better; first the Druid. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling), Gatto, Orso, Gatto e Orso, Equilibrio and Cura; against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player.
+- Each guide explains with pictures: the play in a row of icons, three rules on cards, drawings of where to stand, what is learned at each level, mistakes crossed out with what to do instead. Against players also what to fear from each class and how to answer.
+- Its talents are drawn as in the game with the player's own points beside those advised. The levelling guide says where the next point goes.
+- Its rotation plays like a video, one ability at a time, with the reason, the next one, energy or rage, points and effects. The fight is divided into phases: a click on a phase or on any ability goes back to it, and "Ripeti fase" plays the phase again.
+- Its statistics are the values of Equipaggiamento, drawn as bars, with the limits of Precisione and Perizia and where the player stands. Against players they are an order with its reasons.
 - When the tabs of a section do not fit a small window, only the longest names are cut.
 
 ## 3.15.0

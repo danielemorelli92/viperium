@@ -1,39 +1,72 @@
 local _, addon = ...
--- The Druid guide. Sources in REFERENCES.md, "Class guides"; the texts are
--- ours. Format of a build:
--- - `id`: the model of Equipaggiamento (its weights give the statistics).
--- - `about`, `rules`: the first page. `spells` = { spell, action, advice }.
+-- The Druid guide: normal play. ClassGuideDruidPvp.lua has the builds against
+-- players. Sources in REFERENCES.md, "Class guides"; the texts are ours.
+-- Format of a build:
+-- - `id`; `mode` ("pve" or "pvp"); `name`; `icon`, the spell that shows it.
+-- - `model`: the build of Equipaggiamento whose weights give the statistics;
+--   `below`: the build is meant for characters under this level. Without a
+--   model `suits` names the one it resembles and `stats` lists them by hand, { stat, reason }, with `caps`.
+-- - `about`, `flow`: the build in a picture, { spell or spells, caption }.
+-- - `rules`: { spell, title, text }. `spells`: { spell, chip, advice }.
+-- - `ladder`: what comes at each level, { level, spell }.
 -- - `layouts`: talents, { name, text } for a talent string or { name, order }
---   for one point a level; `below` is the level under which it comes first.
---   `why` = { spell, reason }.
+--   for one point a level. `why` = { spell, reason }.
 -- - `statNotes`: what to know about a statistic, by stat.
--- - `rotation`: the animation (ClassGuide.timeline) and `priority`, the list
---   in words: { spell, when, from = level }.
--- - `play`: { title, lines, draw } parts, for groups and alone.
--- - `kit`: { item, when }. `mistakes`: lines.
+-- - `rotations`: { name, rotation }: the animations (ClassGuide.timeline).
+--   A step with `phase` starts a phase of the fight.
+-- - `priority`: the list in words: { spell, when, from = level }.
+-- - `play`: { title, lines, draw or flow }; `draw` names a scene.
+-- - `versus` (pvp): advice against each class.
+-- - `kit`: { item, when }. `mistakes`: { spell, wrong, instead }.
 local spells = {
     rake = 9904,
     rip = 9896,
     bite = 31018,
     shred = 9830,
+    claw = 9850,
+    ravage = 9867,
+    pounce = 9827,
     shifting = 1322605,
     fire = 9907,
+    prowl = 9913,
+    dash = 9821,
+    cat = 768,
+    bearForm = 5487,
+    direBear = 9634,
+    travel = 783,
+    moonkin = 24858,
     lacerate = 1235827,
     primal = 1238070,
     maul = 9881,
     swipe = 9908,
     roar = 9898,
+    growl = 6795,
+    bash = 8983,
     bark = 22812,
+    frenzied = 22842,
+    enrage = 5229,
+    charge = 16979,
     wrath = 9912,
     starfire = 25298,
     moonfire = 9835,
     swarm = 24977,
     hurricane = 17402,
+    roots = 9853,
+    grasp = 17329,
+    hibernate = 18658,
+    innervate = 29166,
     regrowth = 9858,
     rejuvenation = 25299,
+    touch = 25297,
     swiftmend = 18562,
     wild = 408120,
     swiftness = 17116,
+    tranquility = 9863,
+    rebirth = 20748,
+    thorns = 9910,
+    mark = 9885,
+    poison = 2893,
+    curse = 2782,
 }
 -- For a client that does not answer: normally the names are the client's.
 local names = {
@@ -41,80 +74,331 @@ local names = {
     [spells.rip] = "Rip",
     [spells.bite] = "Ferocious Bite",
     [spells.shred] = "Shred",
+    [spells.claw] = "Claw",
+    [spells.ravage] = "Ravage",
+    [spells.pounce] = "Pounce",
     [spells.shifting] = "Shifting Power",
     [spells.fire] = "Faerie Fire",
+    [spells.prowl] = "Prowl",
+    [spells.dash] = "Dash",
+    [spells.cat] = "Cat Form",
+    [spells.bearForm] = "Bear Form",
+    [spells.direBear] = "Dire Bear Form",
+    [spells.travel] = "Travel Form",
+    [spells.moonkin] = "Moonkin Form",
     [spells.lacerate] = "Lacerate",
     [spells.primal] = "Primal Bite",
     [spells.maul] = "Maul",
     [spells.swipe] = "Swipe",
     [spells.roar] = "Demoralizing Roar",
+    [spells.growl] = "Growl",
+    [spells.bash] = "Bash",
     [spells.bark] = "Barkskin",
+    [spells.frenzied] = "Frenzied Regeneration",
+    [spells.enrage] = "Enrage",
+    [spells.charge] = "Feral Charge",
     [spells.wrath] = "Wrath",
     [spells.starfire] = "Starfire",
     [spells.moonfire] = "Moonfire",
     [spells.swarm] = "Insect Swarm",
     [spells.hurricane] = "Hurricane",
+    [spells.roots] = "Entangling Roots",
+    [spells.grasp] = "Nature’s Grasp",
+    [spells.hibernate] = "Hibernate",
+    [spells.innervate] = "Innervate",
     [spells.regrowth] = "Regrowth",
     [spells.rejuvenation] = "Rejuvenation",
+    [spells.touch] = "Healing Touch",
     [spells.swiftmend] = "Swiftmend",
     [spells.wild] = "Wild Growth",
     [spells.swiftness] = "Nature’s Swiftness",
+    [spells.tranquility] = "Tranquility",
+    [spells.rebirth] = "Rebirth",
+    [spells.thorns] = "Thorns",
+    [spells.mark] = "Mark of the Wild",
+    [spells.poison] = "Abolish Poison",
+    [spells.curse] = "Remove Curse",
 }
 
--- Cat and Bear in one talent layout.
-local hybrid = { "Gatto e Orso insieme", text = "050012-50230302123110125011-055" }
-
--- The enemy looks left: the fight as seen from above.
-local behind = {
-    height = 170,
-    shapes = {
-        { "cone", 0.33, 0.5, 170, 120, "danger", true },
-        { "cone", 0.665, 0.5, 170, 120, "safe" },
-    },
-    tokens = {
-        { "tank", 0.25, 0.5 },
-        { "kill", 0.5, 0.5, text = "Nemico", color = "danger" },
-        { "melee", 0.7, 0.5, text = "Tu" },
-    },
-}
-local turned = {
-    height = 190,
-    shapes = {
-        { "cone", 0.33, 0.5, 170, 120, "danger", true },
-        { "arrow", 0.42, 0.22, 34, 34, "gold", true },
-    },
-    tokens = {
-        { "tank", 0.28, 0.5, text = "Tu" },
-        { "kill", 0.5, 0.5, text = "Nemico", color = "danger" },
-        { "melee", 0.66, 0.5 },
-        { "healer", 0.86, 0.26 },
-        { "ranged", 0.86, 0.72 },
-    },
-}
-
-local cat = {
-    id = "feralCat",
-    about = "Attacchi in mischia da dietro. Tieni due sanguinamenti sul nemico e spendi l’energia senza sprecarne. Ogni colpo su chi sanguina fa il 15% di danni in più.",
-    rules = {
-        "Rip e Rake sempre attivi: con Rend and Tear aumentano tutti gli altri colpi.",
-        "Resta alle spalle del nemico: Shred funziona solo da lì e il nemico non può parare.",
-        "Non arrivare mai a 100 di energia: quella in più è persa.",
-    },
+local catRotation = {
+    resource = "energy",
+    start = 100,
+    rate = 10,
+    gcd = 1,
+    points = { maximum = 5, name = "combo" },
+    track = { "rip", "rake", "fire" },
     spells = {
-        { spells.shred, "Il colpo principale", "Costruisce i punti combo. Solo da dietro." },
-        { spells.rake, "Sanguinamento", "9 secondi. Rimettilo quando finisce, non prima." },
-        { spells.rip, "Mossa finale", "12 secondi di sanguinamento. A 5 punti combo." },
+        fire = { spells.fire, lasts = 40 },
+        rake = { spells.rake, cost = 35, points = 1, lasts = 9 },
+        shred = { spells.shred, cost = 42, points = 1 },
+        rip = { spells.rip, cost = 30, lasts = 12, finish = true },
+        bite = { spells.bite, cost = 35, finish = true },
+        shifting = { spells.shifting, gain = 40, cooldown = 8 },
+    },
+    steps = {
+        { "fire", "Prima Faerie Fire: toglie armatura e non costa energia.", phase = "Apertura" },
+        { "rake", "Rake subito: da ora ogni colpo fa il 15% in più." },
+        { "shred", "Shred da dietro per i punti combo.", phase = "Punti combo", crit = true },
+        { "shifting", "Energia bassa: Shifting Power ne ridà 40." },
+        { "shred", "Ancora Shred: un altro punto combo." },
+        { "shred", "Arriva a 5 punti combo…" },
+        { "rip", "…e metti Rip. Adesso i due sanguinamenti sono attivi.", phase = "Rip" },
         {
-            spells.bite,
-            "Mossa finale",
-            "Per i punti combo che avanzano, con Rip già attivo e molta energia.",
+            "shred",
+            "Omen of Clarity: un colpo gratis. Usalo per Shred, il più caro.",
+            free = true,
+            crit = true,
         },
-        { spells.shifting, "Energia", "Trasforma mana in 40 di energia, ogni 8 secondi.", from = 40 },
+        {
+            "rake",
+            "Rake è finito: rimettilo. Mai prima, sprecheresti quello che resta.",
+            phase = "Mantieni",
+            after = "rake",
+            crit = true,
+        },
+        { "shifting", "Di nuovo Shifting Power: è pronto e hai poca energia." },
+        {
+            "bite",
+            "Rip dura ancora 5 secondi: aspetta 75 di energia e usa Ferocious Bite. Con 5 punti combo ne bastano 70.",
+            phase = "Ferocious Bite",
+            pool = 75,
+        },
+        { "shred", "E si ricomincia: punti combo per il prossimo Rip.", crit = true },
+    },
+}
+local bearRotation = {
+    resource = "rage",
+    start = 30,
+    rate = 9,
+    gcd = 1.5,
+    track = { "lacerate", "roar", "fire" },
+    spells = {
+        fire = { spells.fire, lasts = 40 },
+        primal = { spells.primal, cost = 15, cooldown = 6 },
+        roar = { spells.roar, cost = 10, lasts = 30 },
+        lacerate = { spells.lacerate, cost = 12, lasts = 15, stacks = 5 },
+        maul = { spells.maul, cost = 10, instant = true },
+    },
+    steps = {
+        {
+            "fire",
+            "Hai già usato Enrage: parti con della rabbia. Faerie Fire da lontano per attirare.",
+            phase = "Apertura",
+        },
+        { "primal", "Primal Bite appena arriva: è la minaccia più grande." },
+        { "lacerate", "Comincia a sommare Lacerate.", phase = "Primi Lacerate" },
+        { "roar", "Demoralizing Roar: il nemico picchia meno forte." },
+        { "lacerate", "Il secondo Lacerate, mentre Primal Bite torna pronto." },
+        { "primal", "Primal Bite è pronto: passa davanti a tutto.", phase = "Fino a 5" },
+        { "lacerate", "Il terzo: ogni Lacerate in più fa salire danni e minaccia." },
+        { "maul", "Rabbia sopra 35: Maul, senza perdere tempo.", pool = 36 },
+        { "lacerate", "Il quarto. Maul è già partito con l’attacco automatico." },
+        { "primal", "Di nuovo Primal Bite, appena torna pronto." },
+        { "lacerate", "5 Lacerate. Da qui basta rinnovarli prima dei 15 secondi.", phase = "Mantieni" },
+        { "maul", "Ancora rabbia in più: Maul.", pool = 36 },
+        { "lacerate", "Lacerate resta a 5 e i 15 secondi ripartono." },
+        { "primal", "Ricomincia: Primal Bite, Lacerate, Maul con la rabbia che avanza." },
+    },
+}
+-- Three enemies or more, for the Bear.
+local packRotation = {
+    resource = "rage",
+    start = 25,
+    rate = 11,
+    gcd = 1.5,
+    track = { "roar", "bark" },
+    spells = {
+        roar = { spells.roar, cost = 10, lasts = 30 },
+        swipe = { spells.swipe, cost = 15 },
+        primal = { spells.primal, cost = 15, cooldown = 6 },
+        bark = { spells.bark, lasts = 15, instant = true, cooldown = 60 },
+        maul = { spells.maul, cost = 10, instant = true },
+    },
+    steps = {
+        { "roar", "Demoralizing Roar: picchiano tutti meno forte.", phase = "Raccogli" },
+        { "swipe", "Swipe: tre nemici in un colpo solo." },
+        { "bark", "Barkskin subito, quando sono tutti vivi e fanno più male.", phase = "Resisti" },
+        { "swipe", "Cambia bersaglio e ancora Swipe: ognuno deve avere la tua minaccia." },
+        { "primal", "Primal Bite su quello che sta scappando verso il gruppo.", phase = "Tieni tutti" },
+        { "swipe", "Torna a Swipe." },
+        { "swipe", "Swipe è il riempitivo finché sono almeno tre." },
+        { "maul", "Rabbia sopra 50: aggiungi Maul.", pool = 50, phase = "Rabbia in più" },
+        { "primal", "Primal Bite di nuovo pronto: ricomincia da qui." },
+    },
+}
+local soloRotation = {
+    resource = "energy",
+    start = 100,
+    rate = 10,
+    gcd = 1,
+    points = { maximum = 5, name = "combo" },
+    track = { "rake", "fire" },
+    spells = {
+        ravage = { spells.ravage, cost = 60, points = 1 },
+        fire = { spells.fire, lasts = 40 },
+        rake = { spells.rake, cost = 40, points = 1, lasts = 9 },
+        claw = { spells.claw, cost = 45, points = 1 },
+        shifting = { spells.shifting, gain = 40, cooldown = 8 },
+        bite = { spells.bite, cost = 35, finish = true },
+        rejuvenation = { spells.rejuvenation },
+    },
+    steps = {
+        { "ravage", "Nascosto con Prowl, da dietro. Prima del livello 32 usa Shred.", phase = "Sorpresa" },
+        { "fire", "Il nemico si gira. Faerie Fire non costa energia.", phase = "Sanguina" },
+        { "rake", "Rake: danno mentre l’energia torna." },
+        { "shifting", "Dal livello 40, con poca energia: Shifting Power." },
+        { "claw", "Ora ti guarda: Claw funziona anche davanti.", phase = "Punti combo", crit = true },
+        { "claw", "Ancora Claw fino a 4 o 5 punti combo." },
+        {
+            "bite",
+            "Ferocious Bite per finirlo. Rip dura troppo per un nemico solo.",
+            phase = "Finisci",
+            pool = 50,
+        },
+        { "rejuvenation", "Fuori forma, Rejuvenation: ti curi mentre vai dal prossimo.", phase = "Riparti" },
+    },
+}
+
+-- The Cat of the mixed build has no Shredding Attacks: Claw builds the points.
+local hybridRotation = {
+    resource = "energy",
+    start = 100,
+    rate = 10,
+    gcd = 1,
+    points = { maximum = 5, name = "combo" },
+    track = { "rip", "rake", "fire" },
+    spells = {
+        fire = { spells.fire, lasts = 40 },
+        rake = { spells.rake, cost = 35, points = 1, lasts = 9 },
+        claw = { spells.claw, cost = 40, points = 1 },
+        rip = { spells.rip, cost = 30, lasts = 12, finish = true },
+        bite = { spells.bite, cost = 35, finish = true },
+        shifting = { spells.shifting, gain = 40, cooldown = 8 },
+    },
+    steps = {
+        { "fire", "Prima Faerie Fire: non costa energia.", phase = "Apertura" },
+        { "rake", "Rake: da ora ogni colpo fa il 15% in più." },
+        { "claw", "Claw per i punti combo.", phase = "Punti combo" },
+        { "shifting", "Energia bassa: Shifting Power." },
+        { "claw", "Ancora Claw." },
+        { "claw", "Quattro punti: ne manca uno." },
+        { "claw", "Cinque punti combo." },
+        { "rip", "Rip: i due sanguinamenti lavorano insieme.", phase = "Rip" },
+        { "rake", "Rake è finito: rimettilo.", after = "rake", phase = "Mantieni" },
+        { "shifting", "Shifting Power è di nuovo pronto." },
+        { "claw", "E si ricomincia: punti combo per il prossimo Rip." },
+    },
+}
+
+local balanceRotation = {
+    gcd = 1.5,
+    points = { maximum = 4, name = "eclipse" },
+    track = { "moonfire", "swarm" },
+    spells = {
+        wrath = { spells.wrath, cast = 1.5, points = 2 },
+        starfire = { spells.starfire, cast = 3, fast = 2.5, points = -1 },
+        moonfire = { spells.moonfire, lasts = 15 },
+        swarm = { spells.swarm, lasts = 14 },
+    },
+    steps = {
+        { "wrath", "Lancia Wrath poco prima dell’inizio: arriva insieme al tank.", phase = "Apertura" },
+        { "moonfire", "Moonfire e Insect Swarm: lavorano mentre lanci il resto." },
+        { "swarm", "Poi Insect Swarm: il nemico manca anche più spesso." },
+        { "starfire", "Hai Eclipse: Starfire, più rapido.", phase = "Eclipse" },
+        { "starfire", "Il secondo Starfire usa l’ultima carica." },
+        { "wrath", "Niente Eclipse: un Wrath ne dà altre due." },
+        { "starfire", "Primo Starfire con Eclipse." },
+        { "starfire", "Secondo Starfire: la carica è finita." },
+        { "moonfire", "Moonfire è finito: rimettilo subito.", phase = "Rinnova", after = "moonfire" },
+        { "swarm", "È finito anche Insect Swarm: rimetti anche questo.", after = "swarm" },
+        { "wrath", "E si ricomincia: un Wrath, due Starfire.", phase = "Ricomincia" },
+        { "starfire", "Primo Starfire con Eclipse." },
+        { "starfire", "Secondo Starfire, poi di nuovo Wrath." },
+    },
+}
+local restorationRotation = {
+    gcd = 1.5,
+    track = { "regrowth", "rejuvenation" },
+    spells = {
+        regrowth = { spells.regrowth, cast = 2, lasts = 27 },
+        rejuvenation = { spells.rejuvenation, lasts = 15 },
+        swiftmend = { spells.swiftmend, cooldown = 15 },
+        wild = { spells.wild, cast = 2.5, cooldown = 6 },
+        wrath = { spells.wrath, cast = 1.5 },
+    },
+    steps = {
+        { "rejuvenation", "Rejuvenation sul tank prima che arrivino i danni.", phase = "Prima dei danni" },
+        { "regrowth", "Il tank ha preso colpi: Regrowth cura subito e continua." },
+        {
+            "wrath",
+            "Nessuno in pericolo: Wrath costa poco e può far scattare Omen of Clarity.",
+            phase = "Momento calmo",
+        },
+        {
+            "wild",
+            "Omen of Clarity e gruppo ferito: Wild Growth gratis.",
+            phase = "Danni a tutti",
+            free = true,
+        },
+        {
+            "swiftmend",
+            "Colpo forte sul tank: Swiftmend è istantaneo e non consuma le cure attive.",
+            phase = "Emergenza",
+        },
+        { "wrath", "Il gruppo sta bene: ancora Wrath, senza curare chi è già pieno.", phase = "Respira" },
+        { "wrath", "Lascia lavorare le cure nel tempo: non rinnovarle in anticipo." },
+        {
+            "rejuvenation",
+            "Rejuvenation è finita e Bloom ha curato: adesso rimettila. Regrowth invece dura ancora.",
+            after = "rejuvenation",
+        },
+    },
+}
+
+local leveling = {
+    id = "druidLeveling",
+    mode = "pve",
+    name = "Per salire",
+    icon = spells.prowl,
+    model = "feralCat",
+    below = 60,
+    about = "Da solo, dal 10 al 60. Il Gatto uccide in fretta, si nasconde e si cura fra un nemico e l’altro.",
+    flow = {
+        { spells.prowl, "Nasconditi" },
+        { spells.ravage, "Colpisci da dietro" },
+        { spells.rake, "Fai sanguinare" },
+        { spells.claw, "Punti combo" },
+        { spells.bite, "Finisci" },
+    },
+    rules = {
+        {
+            spells.cat,
+            "Arma nuova, sempre",
+            "Il suo danno conta anche in forma: è l’oggetto che cambia di più.",
+        },
+        { spells.prowl, "Un nemico alla volta", "Con Prowl scegli chi attaccare e salti gli altri." },
+        {
+            spells.rejuvenation,
+            "Curati camminando",
+            "Rejuvenation e via: il mana torna mentre sei in forma.",
+        },
+    },
+    ladder = {
+        { 10, spells.bearForm },
+        { 14, spells.bash },
+        { 18, spells.fire },
+        { 20, spells.cat },
+        { 24, spells.rake },
+        { 26, spells.dash },
+        { 30, spells.travel },
+        { 32, spells.ravage },
+        { 36, spells.pounce },
+        { 40, spells.shifting },
+        { 44, spells.bark },
     },
     layouts = {
         {
-            "Mentre sali",
-            below = 60,
+            "Un punto alla volta",
             order = {
                 { 17056, 5 },
                 { 17002, 2 },
@@ -139,9 +423,95 @@ local cat = {
                 { 16934, 1 },
             },
         },
-        { "Al 60", text = "050021-53200032123012125001-055" },
-        hybrid,
     },
+    why = {
+        { 17056, "Cambi forma e hai già rabbia o energia: niente attese." },
+        { 17002, "Più veloce in forma di Gatto: meno strada a vuoto." },
+        { 1328613, "Ferocious Bite usa l’energia in più per fare male, ma te la lascia." },
+        { 1223246, "15% di danni in più su chi sanguina." },
+        { 1322605, "Al livello 40: 40 di energia ogni 8 secondi." },
+    },
+    statNotes = {
+        weaponDps = "Cambia arma appena ne trovi una con più danni al secondo. La velocità non conta.",
+        hit = "Contro nemici del tuo livello ne basta poca: non cercarla mentre sali.",
+        agility = "Danni, critico e schivata insieme.",
+    },
+    rotations = { { "Un nemico", soloRotation } },
+    priority = {
+        { spells.ravage, "Da nascosto, alle spalle.", from = 32 },
+        { spells.fire, "Appena ti vede: è gratis.", from = 18 },
+        { spells.rake, "Se manca.", from = 24 },
+        { spells.shifting, "Sotto 50 di energia, se ti resta mana per curarti.", from = 40 },
+        { spells.bite, "Con 4 o 5 punti combo, o prima se basta a ucciderlo.", from = 24 },
+        { spells.claw, "Per tutto il resto. Shred se riesci a stare dietro." },
+    },
+    play = {
+        {
+            "Il primo colpo",
+            draw = "stealth",
+            "Arriva da dietro con Prowl. Ravage fa più danni, Pounce stordisce.",
+        },
+        {
+            "Se arrivano in tre",
+            draw = "swipe",
+            "Passa a Orso: Demoralizing Roar, poi Swipe. Barkskin se scendi troppo.",
+        },
+        {
+            "Per scappare",
+            flow = {
+                { spells.grasp, "Blocca chi ti colpisce" },
+                { spells.dash, "Corri" },
+                { spells.travel, "Allontanati" },
+                { spells.regrowth, "Curati" },
+            },
+        },
+    },
+    kit = {
+        { 8345, "Dal livello 40: 5 di energia in più a ogni Shifting Power." },
+        { 7676, "Energia subito. Si beve anche in forma." },
+        { 211527, "Esperienza a riposo ovunque. Si ottiene con una serie di missioni: vedi Collezione." },
+    },
+    mistakes = {
+        {
+            spells.rip,
+            "Rip su un nemico che muore in pochi secondi.",
+            "Ferocious Bite: il danno arriva subito.",
+        },
+        { spells.shifting, "Shifting Power di continuo.", "Tieni il mana per una cura." },
+        { spells.shred, "Girare intorno al nemico per usare Shred.", "Da solo ti guarda sempre: usa Claw." },
+    },
+}
+
+local cat = {
+    id = "feralCat",
+    mode = "pve",
+    name = "Gatto",
+    icon = spells.cat,
+    model = "feralCat",
+    about = "Danni in mischia, da dietro. Due sanguinamenti sul nemico e l’energia spesa senza sprechi.",
+    flow = {
+        { { spells.rake, spells.rip }, "Sempre attivi" },
+        { spells.shred, "Punti combo" },
+        { spells.bite, "Quando avanzano" },
+        { spells.shifting, "Altra energia" },
+    },
+    rules = {
+        { spells.rip, "Rip e Rake sempre attivi", "Ogni altro colpo fa il 15% in più." },
+        { spells.shred, "Resta alle spalle", "Shred funziona solo da lì e il nemico non para." },
+        { spells.shifting, "Mai a 100 di energia", "Quella in più è persa." },
+    },
+    spells = {
+        { spells.shred, "Il colpo principale", "Costruisce i punti combo. Solo da dietro." },
+        { spells.rake, "Sanguinamento", "9 secondi. Rimettilo quando finisce, non prima." },
+        { spells.rip, "Mossa finale", "12 secondi di sanguinamento. A 5 punti combo." },
+        {
+            spells.bite,
+            "Mossa finale",
+            "Per i punti combo che avanzano, con Rip già attivo e molta energia.",
+        },
+        { spells.shifting, "Energia", "Trasforma mana in 40 di energia, ogni 8 secondi.", from = 40 },
+    },
+    layouts = { { "Al 60", text = "050021-53200032123012125001-055" } },
     why = {
         { 1223246, "15% di danni in più su chi sanguina. È il cuore della build." },
         { 16966, "Shred costa 18 di energia in meno. Senza, conviene Claw." },
@@ -155,50 +525,7 @@ local cat = {
         expertise = "Toglie le schivate del nemico. Da dietro le parate non esistono.",
         weaponDps = "In Forever il danno dell’arma conta anche in forma di Gatto: guardalo per primo.",
     },
-    rotation = {
-        resource = "energy",
-        start = 100,
-        rate = 10,
-        gcd = 1,
-        points = { maximum = 5, name = "combo" },
-        track = { "rip", "rake", "fire" },
-        spells = {
-            fire = { spells.fire, lasts = 40 },
-            rake = { spells.rake, cost = 35, points = 1, lasts = 9 },
-            shred = { spells.shred, cost = 42, points = 1 },
-            rip = { spells.rip, cost = 30, lasts = 12, finish = true },
-            bite = { spells.bite, cost = 35, finish = true },
-            shifting = { spells.shifting, gain = 40, cooldown = 8 },
-        },
-        steps = {
-            { "fire", "Prima Faerie Fire: toglie armatura e non costa energia." },
-            { "rake", "Rake subito: da ora ogni colpo fa il 15% in più." },
-            { "shred", "Shred da dietro per i punti combo.", crit = true },
-            { "shifting", "Energia bassa: Shifting Power ne ridà 40." },
-            { "shred", "Ancora Shred: un altro punto combo." },
-            { "shred", "Arriva a 5 punti combo…" },
-            { "rip", "…e metti Rip. Adesso i due sanguinamenti sono attivi." },
-            {
-                "shred",
-                "Omen of Clarity: un colpo gratis. Usalo per Shred, il più caro.",
-                free = true,
-                crit = true,
-            },
-            {
-                "rake",
-                "Rake è finito: rimettilo. Mai prima, sprecheresti quello che resta.",
-                after = "rake",
-                crit = true,
-            },
-            { "shifting", "Di nuovo Shifting Power: è pronto e hai poca energia." },
-            {
-                "bite",
-                "Rip dura ancora 5 secondi: aspetta 75 di energia e usa Ferocious Bite. Con 5 punti combo ne bastano 70.",
-                pool = 75,
-            },
-            { "shred", "E si ricomincia: punti combo per il prossimo Rip.", crit = true },
-        },
-    },
+    rotations = { { "Contro un boss", catRotation } },
     priority = {
         { spells.fire, "Se nessun altro la tiene sul nemico." },
         {
@@ -214,23 +541,13 @@ local cat = {
     play = {
         {
             "Dove stare",
-            draw = behind,
-            "Alle spalle, mai davanti: davanti arrivano i colpi ad area e il nemico può parare.",
-            "Aspetta 2 o 3 secondi prima di colpire forte: il tank deve prendere la minaccia.",
+            draw = "behind",
+            "Alle spalle, mai davanti. Aspetta 2 o 3 secondi: il tank deve prendere la minaccia.",
         },
         {
             "Contro più nemici",
-            "Il Gatto non ha attacchi ad area: metti Rake su ognuno, poi Shred su quello principale.",
-            "Finisci i punti combo prima di cambiare bersaglio: restano sul nemico su cui li hai fatti.",
-            "Rip sul nemico che vivrà più a lungo.",
-            "Con la build Gatto e Orso, su gruppi grandi passa a Orso e usa Swipe.",
-        },
-        {
-            "Da solo",
-            "Avvicinati con Prowl e apri con Ravage da dietro, oppure con Pounce per stordire.",
-            "Poi Rake e Claw: da solo il nemico ti guarda sempre. Usa Shred quando è stordito.",
-            "Rip solo se il nemico vive almeno altri 8 secondi. Altrimenti Ferocious Bite.",
-            "Tieni Thorns e Mark of the Wild. Se va male, passa a Orso.",
+            draw = "rakeAll",
+            "Rake su ognuno, Shred sul principale. Finisci i punti combo prima di cambiare bersaglio.",
         },
     },
     kit = {
@@ -241,22 +558,39 @@ local cat = {
         { 8345, "Dà 5 di energia in più a ogni Shifting Power." },
     },
     mistakes = {
-        "Stare davanti al nemico.",
-        "Lasciar cadere Rip per aspettare il quinto punto combo: a 4 fa quasi lo stesso danno.",
-        "Rimettere Rake quando è ancora attivo.",
-        "Usare Shifting Power con più di 55 di energia: una parte va persa.",
-        "Cambiare bersaglio con punti combo da spendere.",
-        "Aprire con Feral Charge: interrompe Prowl e perdi Ravage.",
+        { spells.shred, "Stare davanti al nemico.", "Alle spalle: niente parate e Shred disponibile." },
+        {
+            spells.rip,
+            "Lasciar cadere Rip per aspettare il quinto punto.",
+            "Usalo a 4: fa quasi lo stesso danno.",
+        },
+        { spells.rake, "Rimettere Rake quando è ancora attivo.", "Aspetta che finisca." },
+        {
+            spells.shifting,
+            "Shifting Power con più di 55 di energia.",
+            "Prima un Shred, poi Shifting Power.",
+        },
+        { spells.charge, "Aprire con Feral Charge.", "Interrompe Prowl: avvicinati nascosto e usa Ravage." },
     },
 }
 
 local bear = {
     id = "feralBear",
-    about = "Il tank con più vita e armatura. Tieni la minaccia con Primal Bite e Lacerate e scarichi la rabbia in più con Maul.",
+    mode = "pve",
+    name = "Orso",
+    icon = spells.direBear,
+    model = "feralBear",
+    about = "Il tank con più vita e armatura. Tieni la minaccia su di te e proteggi il gruppo.",
+    flow = {
+        { spells.enrage, "Rabbia prima di partire" },
+        { spells.primal, "Appena è pronto" },
+        { spells.lacerate, "Fino a 5" },
+        { spells.maul, "Rabbia in più" },
+    },
     rules = {
-        "Primal Bite ogni volta che è pronto: è il tuo colpo più forte.",
-        "5 Lacerate sul nemico, e non lasciarli mai cadere.",
-        "Tieni sempre 20 di rabbia per il prossimo Primal Bite, prima di usare Maul.",
+        { spells.primal, "Primal Bite prima di tutto", "È il colpo che fa più minaccia, ogni 6 secondi." },
+        { spells.lacerate, "5 Lacerate, sempre", "Rinnovali prima dei 15 secondi." },
+        { spells.maul, "Tieni 20 di rabbia", "Servono al prossimo Primal Bite. Il resto va in Maul." },
     },
     spells = {
         { spells.primal, "Minaccia", "Ogni 6 secondi. Viene prima di tutto.", from = 40 },
@@ -275,10 +609,7 @@ local bear = {
             from = 44,
         },
     },
-    layouts = {
-        { "Solo Orso", text = "-50230332123110125511-055" },
-        hybrid,
-    },
+    layouts = { { "Al 60", text = "-50230332123110125511-055" } },
     why = {
         { 407995, "Il colpo che fa più minaccia, ogni 6 secondi." },
         { 1328617, "Minaccia continua, e tiene attivo il 15% di Rend and Tear." },
@@ -293,36 +624,7 @@ local bear = {
         armor = "Un punto vale poco, ma gli oggetti ne danno centinaia e la forma di Orso la moltiplica.",
         weaponDps = "In Forever il danno dell’arma conta anche in forma di Orso.",
     },
-    rotation = {
-        resource = "rage",
-        start = 30,
-        rate = 9,
-        gcd = 1.5,
-        track = { "lacerate", "roar", "fire" },
-        spells = {
-            fire = { spells.fire, lasts = 40 },
-            primal = { spells.primal, cost = 15, cooldown = 6 },
-            roar = { spells.roar, cost = 10, lasts = 30 },
-            lacerate = { spells.lacerate, cost = 12, lasts = 15, stacks = 5 },
-            maul = { spells.maul, cost = 10, instant = true },
-        },
-        steps = {
-            { "fire", "Hai già usato Enrage: parti con della rabbia. Faerie Fire da lontano per attirare." },
-            { "primal", "Primal Bite appena arriva: è la minaccia più grande." },
-            { "lacerate", "Comincia a sommare Lacerate." },
-            { "roar", "Demoralizing Roar: il nemico picchia meno forte." },
-            { "lacerate", "Il secondo Lacerate, mentre Primal Bite torna pronto." },
-            { "primal", "Primal Bite è pronto: passa davanti a tutto." },
-            { "lacerate", "Il terzo: ogni Lacerate in più fa salire danni e minaccia." },
-            { "maul", "Rabbia sopra 35: Maul, senza perdere tempo.", pool = 36 },
-            { "lacerate", "Il quarto. Maul è già partito con l’attacco automatico." },
-            { "primal", "Di nuovo Primal Bite, appena torna pronto." },
-            { "lacerate", "5 Lacerate. Da qui basta rinnovarli prima dei 15 secondi." },
-            { "maul", "Ancora rabbia in più: Maul.", pool = 36 },
-            { "lacerate", "Lacerate resta a 5 e i 15 secondi ripartono." },
-            { "primal", "Ricomincia: Primal Bite, Lacerate, Maul con la rabbia che avanza." },
-        },
-    },
+    rotations = { { "Contro un boss", bearRotation }, { "Tre nemici o più", packRotation } },
     priority = {
         { spells.lacerate, "Se ne hai 5 e mancano 3 secondi o meno: rinnovali.", from = 25 },
         { spells.fire, "Se il nemico non ha già un effetto che toglie armatura." },
@@ -334,23 +636,23 @@ local bear = {
     play = {
         {
             "Come tenere il nemico",
-            draw = turned,
-            "Girato di spalle al gruppo: i colpi ad area prendono solo te.",
-            "Prima di partire: Enrage e Maul in coda, poi Faerie Fire o Feral Charge.",
-            "Usa Enrage prima del contatto: finché dura toglie armatura.",
+            draw = "turned",
+            "Giralo di spalle al gruppo: i colpi ad area prendono solo te.",
         },
         {
             "Contro più nemici",
-            "Due nemici: Lacerate su tutti e due, passando dall’uno all’altro.",
-            "Tre o più: Demoralizing Roar, poi Swipe. Ne colpisce 3, quindi cambia bersaglio fra uno e l’altro.",
-            "Primal Bite su quello che sta per scapparti.",
-            "Growl e Challenging Roar solo per chi corre verso il curatore.",
+            draw = "swipe",
+            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dal curatore.",
         },
         {
             "Restare vivo",
-            "Barkskin presto e spesso: torna dopo un minuto, non conservarlo per un’emergenza.",
-            "Frenzied Regeneration trasforma la rabbia in vita: usala mentre arrivano danni, non all’ultimo.",
-            "Non lasciare la forma per Rebirth o Innervate mentre il boss attacca te.",
+            flow = {
+                { spells.roar, "All’inizio" },
+                { spells.bark, "Presto e spesso" },
+                { spells.frenzied, "Mentre arrivano danni" },
+                { 13446, "Per ultima", item = true },
+            },
+            "Non uscire dalla forma per Rebirth o Innervate mentre il boss attacca te.",
         },
     },
     kit = {
@@ -361,21 +663,113 @@ local bear = {
         { 12643, "Per mazze e bastoni: più minaccia." },
     },
     mistakes = {
-        "Spendere la rabbia in Maul e non averne per Primal Bite.",
-        "Lasciar cadere 5 Lacerate e ricominciare da zero.",
-        "Restare a 100 di rabbia.",
-        "Tenere Barkskin per un momento che non arriva mai.",
-        "Usare Growl su un nemico che ti sta già attaccando.",
+        { spells.maul, "Spendere tutto in Maul.", "Lascia 20 di rabbia per Primal Bite." },
+        { spells.lacerate, "Lasciar cadere 5 Lacerate.", "Rinnovali quando mancano 3 secondi." },
+        { spells.bark, "Tenere Barkskin per dopo.", "Torna dopo un minuto: usalo presto." },
+        { spells.growl, "Growl su chi ti attacca già.", "Solo su chi sta andando da un altro." },
+    },
+}
+
+local hybrid = {
+    id = "feralHybrid",
+    mode = "pve",
+    name = "Gatto e Orso",
+    icon = spells.charge,
+    model = "feralCat",
+    about = "Una sola build per fare danni e per tenere i nemici nei dungeon. Cambi forma secondo il momento.",
+    flow = {
+        { spells.cat, "Boss, se c’è un tank" },
+        { spells.direBear, "Gruppi, o se il tank cade" },
+        { spells.regrowth, "Cura, fra uno scontro e l’altro" },
+    },
+    rules = {
+        { spells.cat, "Gatto sul nemico singolo", "Rip, Rake e Claw o Shred come nella build da Gatto." },
+        { spells.swipe, "Orso su tre o più", "Swipe colpisce tutti e ti tiene in vita." },
+        {
+            spells.charge,
+            "Due insiemi di oggetti",
+            "Agilità e critico per il Gatto, Tempra e armatura per l’Orso.",
+        },
+    },
+    spells = {
+        { spells.claw, "Punti combo", "Senza Shredding Attacks conviene più di Shred." },
+        { spells.rip, "Mossa finale", "A 5 punti combo, sul nemico che vive più a lungo." },
+        { spells.primal, "Minaccia", "Da Orso, ogni 6 secondi.", from = 40 },
+        { spells.swipe, "Più nemici", "Da Orso, su gruppi di tre o più." },
+        { spells.charge, "Entrata", "Da Orso blocca e interrompe per 4 secondi." },
+    },
+    layouts = { { "Al 60", text = "050012-50230302123110125011-055" } },
+    why = {
+        { 1223246, "Serve a tutte e due le forme: 15% in più su chi sanguina." },
+        { 407995, "Il colpo più forte dell’Orso." },
+        { 1322605, "L’energia in più del Gatto." },
+        { 16929, "Armatura per quando fai il tank." },
+        { 16947, "Swipe fa il 30% in più." },
+    },
+    statNotes = {
+        weaponDps = "Vale per tutte e due le forme: una sola arma forte basta.",
+        stamina = "Per il Gatto conta poco. Tieni da parte gli oggetti con molta Tempra per l’Orso.",
+    },
+    rotations = { { "Da Gatto", hybridRotation }, { "Da Orso", packRotation } },
+    priority = {
+        { spells.direBear, "Tre nemici o più, oppure il tank è morto." },
+        { spells.rip, "Da Gatto: se manca, con 5 punti combo." },
+        { spells.rake, "Da Gatto: se manca." },
+        { spells.claw, "Da Gatto: per tutto il resto dell’energia." },
+        { spells.primal, "Da Orso: appena è pronto.", from = 40 },
+        { spells.swipe, "Da Orso: riempitivo su più nemici." },
+    },
+    play = {
+        { "Da Gatto", draw = "behind", "Alle spalle, come ogni attaccante in mischia." },
+        { "Da Orso", draw = "swipe", "Raccogli i nemici che scappano dal tank: proteggi il curatore." },
+        {
+            "Se il tank cade",
+            flow = {
+                { spells.direBear, "Cambia forma" },
+                { spells.growl, "Prendi il boss" },
+                { spells.bark, "Resisti" },
+                { spells.primal, "Tieni la minaccia" },
+            },
+        },
+    },
+    kit = {
+        { 13452, "Utile a tutte e due le forme." },
+        { 12643, "Per mazze e bastoni." },
+        { 13455, "Quando devi fare il tank." },
+        { 13446, "Per le emergenze." },
+    },
+    mistakes = {
+        {
+            spells.cat,
+            "Fare il tank con gli oggetti da Gatto.",
+            "Porta in borsa un insieme con Tempra e armatura.",
+        },
+        {
+            spells.shifting,
+            "Cambiare forma di continuo.",
+            "Ogni cambio costa mana: decidi prima dello scontro.",
+        },
+        { spells.growl, "Growl quando il tank sta bene.", "Lo usi solo se qualcuno rischia di morire." },
     },
 }
 
 local balance = {
     id = "druidBalance",
-    about = "Incantesimi da lontano. Tieni due effetti nel tempo sul nemico, poi alterni: Wrath carica Eclipse, Starfire la consuma.",
+    mode = "pve",
+    name = "Equilibrio",
+    icon = spells.moonkin,
+    model = "druidBalance",
+    about = "Incantesimi da lontano. Wrath carica Eclipse, Starfire la consuma.",
+    flow = {
+        { { spells.moonfire, spells.swarm }, "Sempre attivi" },
+        { spells.wrath, "Carica 2 Eclipse" },
+        { spells.starfire, "Usa la prima" },
+        { spells.starfire, "Usa la seconda" },
+    },
     rules = {
-        "Moonfire e Insect Swarm sempre attivi.",
-        "Starfire solo con Eclipse: senza, è troppo lento.",
-        "Un Wrath, due Starfire: ogni Wrath prepara i due Starfire dopo.",
+        { spells.moonfire, "Due effetti nel tempo", "Moonfire e Insect Swarm sempre sul nemico." },
+        { spells.wrath, "Un Wrath, due Starfire", "Ogni Wrath prepara i due Starfire dopo." },
+        { spells.starfire, "Starfire solo con Eclipse", "Senza, è troppo lento." },
     },
     spells = {
         { spells.wrath, "Prepara", "Ogni Wrath dà 2 cariche di Eclipse, fino a 4." },
@@ -398,32 +792,7 @@ local balance = {
         haste = "Accorcia Wrath e Starfire, che sono quasi tutto quello che lanci.",
         intellect = "Conta poco per i danni. Serve soprattutto ad avere più mana.",
     },
-    rotation = {
-        gcd = 1.5,
-        points = { maximum = 4, name = "eclipse" },
-        track = { "moonfire", "swarm" },
-        spells = {
-            wrath = { spells.wrath, cast = 1.5, points = 2 },
-            starfire = { spells.starfire, cast = 3, fast = 2.5, points = -1 },
-            moonfire = { spells.moonfire, lasts = 15 },
-            swarm = { spells.swarm, lasts = 14 },
-        },
-        steps = {
-            { "wrath", "Lancia Wrath poco prima dell’inizio: arriva insieme al tank." },
-            { "moonfire", "Moonfire e Insect Swarm: lavorano mentre lanci il resto." },
-            { "swarm", "Poi Insect Swarm: il nemico manca anche più spesso." },
-            { "starfire", "Hai Eclipse: Starfire, più rapido." },
-            { "starfire", "Il secondo Starfire usa l’ultima carica." },
-            { "wrath", "Niente Eclipse: un Wrath ne dà altre due." },
-            { "starfire", "Primo Starfire con Eclipse." },
-            { "starfire", "Secondo Starfire: la carica è finita." },
-            { "moonfire", "Moonfire è finito: rimettilo subito.", after = "moonfire" },
-            { "swarm", "È finito anche Insect Swarm: rimetti anche questo.", after = "swarm" },
-            { "wrath", "E si ricomincia: un Wrath, due Starfire." },
-            { "starfire", "Primo Starfire con Eclipse." },
-            { "starfire", "Secondo Starfire, poi di nuovo Wrath." },
-        },
-    },
+    rotations = { { "Contro un boss", balanceRotation } },
     priority = {
         { spells.moonfire, "Se manca sul nemico." },
         { spells.swarm, "Se manca sul nemico.", from = 25 },
@@ -431,20 +800,20 @@ local balance = {
         { spells.wrath, "Altrimenti. Non a cariche piene: quelle nuove andrebbero perse." },
     },
     play = {
+        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino al curatore: così ti può curare." },
         {
-            "Contro più nemici",
-            "Da 2 a 4: Moonfire e Insect Swarm su tutti, poi la rotazione normale sul principale.",
-            "Da 5 in su: Hurricane. Stai lontano, attira facilmente la minaccia.",
+            "Cinque nemici o più",
+            draw = "hurricane",
+            "Hurricane. Con meno di cinque: Moonfire e Insect Swarm su tutti.",
         },
         {
             "Se il mana finisce",
-            "Usa Wrath e lancia Starfire solo quando Omen of Clarity lo rende gratis: circa 10% di danni in meno.",
-            "Innervate su di te solo se nessun curatore ne ha bisogno.",
-        },
-        {
-            "In movimento",
-            "Muovendoti puoi lanciare solo Moonfire e Insect Swarm: usa quei momenti per rinnovarli.",
-            "Per una distanza lunga passa a Gatto e usa Dash.",
+            flow = {
+                { spells.wrath, "Costa la metà" },
+                { spells.starfire, "Solo quando è gratis" },
+                { 13444, "Appena puoi", item = true },
+                { spells.innervate, "Se il curatore non lo usa" },
+            },
         },
     },
     kit = {
@@ -454,20 +823,34 @@ local balance = {
         { 12662, "Altro mana, in cambio di vita." },
     },
     mistakes = {
-        "Lanciare Starfire senza Eclipse.",
-        "Lanciare Wrath con le cariche piene.",
-        "Rinnovare Moonfire o Insect Swarm prima che finiscano.",
-        "Usare Hurricane su pochi nemici: finisci il mana.",
+        { spells.starfire, "Starfire senza Eclipse.", "Prima un Wrath." },
+        {
+            spells.wrath,
+            "Wrath con le cariche piene.",
+            "Usa i due Starfire: le cariche nuove andrebbero perse.",
+        },
+        { spells.moonfire, "Rinnovare Moonfire troppo presto.", "Aspetta che finisca." },
+        { spells.hurricane, "Hurricane su pochi nemici.", "Da cinque in su: costa molto mana." },
     },
 }
 
 local restoration = {
     id = "druidRestoration",
-    about = "Cure che durano nel tempo, lanciate prima che servano. Non c’è una rotazione fissa: scegli in base a chi prende danni.",
+    mode = "pve",
+    name = "Cura",
+    icon = spells.swiftmend,
+    model = "druidRestoration",
+    about = "Cure che durano nel tempo, lanciate prima che servano. Scegli in base a chi prende danni.",
+    flow = {
+        { { spells.rejuvenation, spells.regrowth }, "Sempre sul tank" },
+        { spells.swiftmend, "Colpo forte" },
+        { spells.wild, "Tutti feriti" },
+        { { spells.swiftness, spells.touch }, "Sta per morire" },
+    },
     rules = {
-        "Rejuvenation e Regrowth sempre attivi sul tank.",
-        "Lascia finire le cure nel tempo: alla fine Bloom cura ancora.",
-        "Il mana è la tua vera barra della vita: non curare chi è già pieno.",
+        { spells.rejuvenation, "In anticipo", "Le cure nel tempo servono prima dei danni." },
+        { spells.regrowth, "Lasciale finire", "Alla fine Bloom cura ancora." },
+        { spells.innervate, "Risparmia mana", "Non curare chi è già pieno." },
     },
     spells = {
         {
@@ -505,31 +888,7 @@ local restoration = {
         haste = "Accorcia i lanci, ma non aggiunge cure a quelle nel tempo.",
         intellect = "Più mana. Meglio dello Spirito se sei spesso a corto negli scontri brevi.",
     },
-    rotation = {
-        gcd = 1.5,
-        track = { "regrowth", "rejuvenation" },
-        spells = {
-            regrowth = { spells.regrowth, cast = 2, lasts = 27 },
-            rejuvenation = { spells.rejuvenation, lasts = 15 },
-            swiftmend = { spells.swiftmend, cooldown = 15 },
-            wild = { spells.wild, cast = 2.5, cooldown = 6 },
-            wrath = { spells.wrath, cast = 1.5 },
-        },
-        steps = {
-            { "rejuvenation", "Rejuvenation sul tank prima che arrivino i danni." },
-            { "regrowth", "Il tank ha preso colpi: Regrowth cura subito e continua." },
-            { "wrath", "Nessuno in pericolo: Wrath costa poco e può far scattare Omen of Clarity." },
-            { "wild", "Omen of Clarity e gruppo ferito: Wild Growth gratis.", free = true },
-            { "swiftmend", "Colpo forte sul tank: Swiftmend è istantaneo e non consuma le cure attive." },
-            { "wrath", "Il gruppo sta bene: ancora Wrath, senza curare chi è già pieno." },
-            { "wrath", "Lascia lavorare le cure nel tempo: non rinnovarle in anticipo." },
-            {
-                "rejuvenation",
-                "Rejuvenation è finita e Bloom ha curato: adesso rimettila. Regrowth invece dura ancora.",
-                after = "rejuvenation",
-            },
-        },
-    },
+    rotations = { { "Un esempio", restorationRotation } },
     priority = {
         { spells.swiftmend, "Se qualcuno scende in fretta e ha già una cura nel tempo.", from = 25 },
         { spells.regrowth, "Sul tank sempre, sugli altri se hanno perso molta vita." },
@@ -540,21 +899,27 @@ local restoration = {
     },
     play = {
         {
+            "Chi curare prima",
+            draw = "triage",
+            "Il tank ha sempre due cure. Chi è ferito ne ha una. Chi è pieno, niente.",
+        },
+        {
             "Non finire il mana",
-            "Dopo ogni incantesimo il mana torna piano per 5 secondi: raggruppa le cure, poi fermati.",
-            "Tieni sulla barra anche un grado più basso di Regrowth, per i danni piccoli.",
-            "Innervate su di te a metà mana, non quando è finito.",
-            "Con Omen of Clarity lancia Regrowth al grado massimo o Wild Growth.",
+            flow = {
+                { spells.rejuvenation, "Lancia le cure insieme" },
+                { spells.wrath, "Poi fermati, o Wrath" },
+                { spells.innervate, "A metà mana" },
+            },
+            "Dopo ogni incantesimo il mana torna piano per 5 secondi. Per i danni piccoli usa un Regrowth di grado basso.",
         },
         {
             "Quando va male",
-            "Nature’s Swiftness e Healing Touch: una cura grande e istantanea.",
-            "Tranquility cura il gruppo, ma devi restare fermo fino alla fine.",
-            "Rebirth riporta in vita durante lo scontro: prima tank e curatori.",
-        },
-        {
-            "Mentre sali",
-            "Da solo i danni sono pochi: conviene salire da Gatto e curare solo nei dungeon.",
+            flow = {
+                { spells.swiftmend, "Subito" },
+                { { spells.swiftness, spells.touch }, "Cura enorme" },
+                { spells.tranquility, "Tutto il gruppo" },
+                { spells.rebirth, "Riporta in vita" },
+            },
         },
     },
     kit = {
@@ -563,15 +928,20 @@ local restoration = {
         { 13511, "Molto più mana. Per gli scontri lunghi in incursione." },
     },
     mistakes = {
-        "Rinnovare le cure nel tempo prima che finiscano: perdi Bloom.",
-        "Curare chi è già pieno.",
-        "Usare Healing Touch come cura normale: costa troppo.",
-        "Lanciare Wild Growth ogni volta che è pronto, anche con un solo ferito.",
-        "Cominciare Tranquility se poi devi muoverti.",
+        { spells.rejuvenation, "Rinnovare le cure prima che finiscano.", "Aspetta: Bloom cura alla fine." },
+        {
+            spells.touch,
+            "Healing Touch come cura normale.",
+            "Regrowth. Healing Touch solo con Nature’s Swiftness.",
+        },
+        { spells.wild, "Wild Growth per un solo ferito.", "Quando sono feriti in tre o più." },
+        { spells.tranquility, "Tranquility se poi devi muoverti.", "Usala da fermo e al sicuro." },
     },
 }
 
-addon.ClassGuide.add(
-    11,
-    { cover = "RepCenarion", names = names, builds = { cat, bear, balance, restoration } }
-)
+addon.ClassGuide.add(11, {
+    cover = "RepCenarion",
+    names = names,
+    spells = spells,
+    builds = { leveling, cat, bear, hybrid, balance, restoration },
+})

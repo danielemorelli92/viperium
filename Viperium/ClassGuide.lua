@@ -11,7 +11,7 @@ addon.ClassGuide = Guide
 local classes, order = {}, {}
 local firstTalentLevel = 10
 
---- Registers the guide of a class: { cover, names, builds } (format in
+--- Registers the guide of a class: { cover, names, spells, builds } (format in
 --- ClassGuideDruid.lua).
 function Guide.add(classID, data)
     data.classID = classID
@@ -21,12 +21,35 @@ function Guide.add(classID, data)
     classes[classID] = data
 end
 
+--- Adds builds to a registered class, from a second file.
+function Guide.extend(classID, builds)
+    for _, build in ipairs(builds) do
+        table.insert(classes[classID].builds, build)
+    end
+end
+
 function Guide.classes()
     return order
 end
 
 function Guide.get(classID)
     return classes[classID]
+end
+
+--- The guide of the build a character plays (`variant`, a model of
+--- Equipaggiamento): the one for its level when there is one, otherwise the
+--- final one, or the first of the class.
+function Guide.own(classID, variant, level)
+    local builds, final = classes[classID].builds, nil
+    for _, build in ipairs(builds) do
+        if build.model == variant and variant then
+            if build.below and level < build.below then
+                return build
+            end
+            final = final or not build.below and build
+        end
+    end
+    return final or builds[1]
 end
 
 --- The build with this id, or the first of the class.
@@ -158,9 +181,10 @@ local shownStats = {
 --- What a point of each statistic is worth to a build, from the best on, as
 --- a share of the best: { { stat, share } }. Also the points of the best one
 --- that a point of weapon damage per second is worth (nil when it counts
---- little) and the caps of hit and expertise, in percent.
-function Guide.stats(classID, id)
-    local context = addon.Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. id)
+--- little) and the caps of hit and expertise, in percent. `model` is a build
+--- of Equipaggiamento.
+function Guide.stats(classID, model)
+    local context = addon.Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. model)
     local rows, weights = {}, context.weights
     for _, stat in ipairs(shownStats) do
         local percent, factor = (context.percentWeights or {})[stat], context.ratingFactors[stat]
@@ -231,7 +255,8 @@ function Guide.timeline(rotation)
             at = at + (wanted - has) / rate
         end
         advance(at)
-        local event = { at = at, key = step[1], spell = spell[1], note = step[2], free = step.free }
+        local event =
+            { at = at, key = step[1], spell = spell[1], note = step[2], free = step.free, phase = step.phase }
         event.had = state.resource
         state.resource = math.min(maximum, state.resource - cost + (spell.gain or 0))
         local cast = (spell.fast and state.points > 0) and spell.fast or spell.cast or 0
@@ -265,21 +290,27 @@ function Guide.timeline(rotation)
     return events, ready + 1.5
 end
 
---- What the player sees at a moment: the event under way (its index), the
---- resource, the points and the effects.
+--- The phases of a rotation: { name, index of the first event }.
+function Guide.phases(events)
+    local phases = {}
+    for index, event in ipairs(events) do
+        if event.phase then
+            phases[#phases + 1] = { name = event.phase, first = index }
+        end
+    end
+    return phases
+end
+
+--- What the player sees at a moment: the last ability that landed (its index,
+--- 0 before the first), the resource, the points and the effects.
 function Guide.moment(rotation, events, time)
     local index = 0
     for position, event in ipairs(events) do
-        if event.at <= time then
+        if event.lands <= time then
             index = position
         end
     end
-    -- A cast shows its effects only once it lands.
-    local known = index
-    while known > 0 and events[known].lands > time do
-        known = known - 1
-    end
-    local state = known > 0 and events[known].state
+    local state = index > 0 and events[index].state
     local resource, since = rotation.start or 0, 0
     if state then
         resource, since = state.resource, state.at
