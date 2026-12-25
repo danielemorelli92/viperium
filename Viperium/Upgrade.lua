@@ -10,8 +10,9 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- percent and knows resistances and attack power against a creature type as
 -- unweighted stats (Forever probe, 3.2.1). Version 9 recognizes every
 -- specialization from its talents (ClassSpecs) and gives the Restoration
--- Druid its own healing weights. Version 10 values enchants and the "Use:",
--- "Equip:" and "Chance on hit:" lines as average stats (ItemEffects).
+-- Druid its own healing weights. Version 10 values the "Use:", "Equip:"
+-- and "Chance on hit:" lines as average stats (ItemEffects) and ignores
+-- enchants on both sides of a comparison.
 local Upgrade = { version = 10 }
 addon.Upgrade = Upgrade
 
@@ -1485,7 +1486,6 @@ local uncertaintyFlags = {
     "buildTransitionPartial",
     "setPartial",
     "effectPartial",
-    "temporaryPartial",
     "armorConditional",
 }
 
@@ -1515,7 +1515,8 @@ function Upgrade.completeEvidence(result, referenceAt)
             reasons[#reasons + 1] = "setIdentityUnverified:" .. key
         end
         local enchant = item.permanentEnchant
-        if enchant and (enchant.state ~= "known" or enchant.value ~= 0) then
+        -- A known enchant is left out of the stats and changes nothing.
+        if enchant and enchant.state ~= "known" then
             reasons[#reasons + 1] = "enchantInclusionUnverified:" .. key
         end
     end
@@ -1980,7 +1981,7 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
     then
         return nil
     end
-    deltaPartial = deltaPartial or setPartial or effectPartial or temporaryPartial or blockValueUnknown
+    deltaPartial = deltaPartial or setPartial or effectPartial or blockValueUnknown
     -- A rating change is unverified only when the model weights it per
     -- percent and no conversion is set (a held loadout whose conversions
     -- were invalidated). The level-60 table converts at every level since

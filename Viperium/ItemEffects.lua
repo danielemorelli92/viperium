@@ -1,6 +1,6 @@
 local _, addon = ...
--- What an enchant or a "Use:", "Equip:" or "Chance on hit:" line is worth,
--- as an average amount of the stats the score already weighs. Pure: it reads
+-- What a "Use:", "Equip:" or "Chance on hit:" line of an item is worth, as an
+-- average amount of the stats the score already weighs. Pure: it reads
 -- the line once, when UpgradeReader reads the item, and the read is cached.
 --
 -- * a permanent bonus counts in full;
@@ -387,7 +387,6 @@ local function sentence(text, facts, values)
     local own = text:match("^melee attacks with this weapon deal " .. number .. " %a+ damage$")
         or text:match("^%+?" .. number .. " weapon damage$")
         or text:match("^weapon damage %+" .. number .. "$")
-        or text:match("^scope %(%+" .. number .. " damage%)$")
     if own then
         local value = facts.weapon and facts.speed and amount(own)
         if value then
@@ -410,10 +409,10 @@ local function sentence(text, facts, values)
     return worthless(text)
 end
 
-local prefixes = { "^enchanted: *", "^use: *", "^equip: *", "^chance on hit: *" }
+local prefixes = { "^use: *", "^equip: *", "^chance on hit: *" }
 
---- Reads one line. `facts` holds trigger ("onUse", "onProc", "onEquip", or
---- nil for an enchant), cooldown (seconds, when the client knows it), and for
+--- Reads one line. `facts` holds trigger ("onUse", "onProc" or "onEquip"),
+--- cooldown (seconds, when the client knows it), and for
 --- a weapon weapon = true, speed and dps. Returns "counted" with the values,
 --- "neutral" when the line changes nothing the score weighs, or "unknown"
 --- with the values of the part it could read.
@@ -454,68 +453,4 @@ function Effects.read(line, facts)
         return "unknown", values
     end
     return next(values) and "counted" or "neutral", values
-end
-
--- Weapon enchants whose tooltip shows only a name, by enchant ID: what one
--- proc gives and how often (procs per minute).
-local enchants = {
-    [803] = { stat = "weaponDps", perMinute = 6, amount = 40 }, -- Fiery Weapon
-    [1898] = { stat = "weaponDps", perMinute = 6, amount = 30 }, -- Lifestealing
-    [1900] = { stat = "strength", perMinute = 1, amount = 100, duration = 15 }, -- Crusader
-}
--- Control, movement, threat, professions and creature types: nothing weighed.
-local neutral = {}
-for _, id in ipairs({
-    37, -- Weapon Chain
-    249, -- Minor Beastslayer
-    464, -- Mithril Spurs
-    844, -- Mining
-    845, -- Herbalism
-    846, -- Fishing
-    853, -- Lesser Beastslayer
-    854, -- Lesser Elemental Slayer
-    865, -- Skinning
-    906, -- Advanced Mining
-    909, -- Advanced Herbalism
-    910, -- Stealth
-    911, -- Minor Speed
-    912, -- Demonslaying
-    930, -- Riding Skill
-    1894, -- Icy Chill
-    1899, -- Unholy Weapon
-    2603, -- Eternium Line
-    2613, -- Threat
-    2621, -- Subtlety
-}) do
-    neutral[id] = true
-end
-
---- The value of a permanent enchant from its ID and tooltip lines, for one
---- the client does not already count in the item's stats.
-function Effects.enchant(id, lines, facts)
-    local known = enchants[id]
-    if known then
-        local value = known.amount * known.perMinute * (known.duration or 1) / 60
-        return "counted", { [known.stat] = value }
-    end
-    if neutral[id] then
-        return "neutral", {}
-    end
-    if #lines == 0 then
-        return "unknown", {}
-    end
-    local values, state = {}, "neutral"
-    for _, line in ipairs(lines) do
-        local read, found =
-            Effects.read(line, { weapon = facts.weapon, speed = facts.speed, dps = facts.dps })
-        for stat, value in pairs(found) do
-            add(values, stat, value)
-        end
-        if read == "unknown" then
-            state = "unknown"
-        elseif read == "counted" and state == "neutral" then
-            state = "counted"
-        end
-    end
-    return state, values
 end

@@ -135,7 +135,8 @@ do
     -- `options` (rating fixtures): `stats` replaces the catalogue candidates'
     -- stats, `keys` limits the profiles compared, `conversions` makes the
     -- client answer rating conversions and the current hit and expertise,
-    -- `played` wears enchanted gear, as a character that has been played.
+    -- `played` wears enchanted gear, as a character that has been played,
+    -- and "bare" is the same gear without the enchants.
     local function run(classID, options)
         local world = World.new()
         local player = world:player("Profiles" .. classID, 1)
@@ -210,7 +211,7 @@ do
             items[id] = item(id, invType, armor[classID], better, kind)
             extra[kind] = id
         end
-        if played then
+        if played and played ~= "bare" then
             for _, wornID in pairs(worn) do
                 local link = items[wornID].link
                 items[wornID].link = link:gsub("(|Hitem:%d+):0:", "%1:1891:")
@@ -366,17 +367,11 @@ do
                     end
                 end
                 assert(not scan.worker and scan.rows, "scan did not finish")
-                local found, estimates, count, sources =
-                    {}, {}, 0, { catalogue = 0, weapon = 0, quest = 0, artisan = 0, guild = 0 }
+                local found, count, sources =
+                    {}, 0, { catalogue = 0, weapon = 0, quest = 0, artisan = 0, guild = 0 }
                 for slot, group in pairs(scan.rows.pilot or {}) do
-                    for _, option in ipairs(group.verificationOptions or {}) do
-                        estimates[slot] = option.comparison
-                    end
                     for _, variant in ipairs(group.cache) do
                         local result = variant.comparison
-                        if result and result.deltaPartial then
-                            estimates[slot] = result
-                        end
                         if
                             result
                             and service:currentPersonalResult(result, selection)
@@ -419,7 +414,7 @@ do
                     end
                 end
                 local entry = { key = row.key, count = count, found = found, sources = sources }
-                entry.estimates, entry.pilot = estimates, scan.rows.pilot
+                entry.pilot = scan.rows.pilot
                 if options then
                     -- The neck candidate measured directly, listed or not.
                     local loadout = service:loadout(member, nil, nil, nil, selection)
@@ -499,20 +494,24 @@ do
             end
         )
     end
-    -- An enchant on the worn item leaves its comparison incomplete. The
-    -- automatic build lists the gain as "stima parziale"; every profile
-    -- chosen by hand, the one of the active build included, must too.
+    -- An enchant on the worn item does not count: the automatic build and
+    -- every profile chosen by hand, the one of the active build included,
+    -- list the same gains as over the item without it.
     for _, classID in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
         test(names[classID] .. ": every profile chosen by hand lists gains over enchanted gear", function()
-            for _, result in ipairs(run(classID, { played = true })) do
+            local bare = run(classID, { played = "bare" })
+            for index, result in ipairs(run(classID, { played = true })) do
                 local label = names[classID] .. " " .. result.key
                 for _, slot in ipairs({ "NeckSlot", "BackSlot", "ChestSlot", "MainHandSlot" }) do
-                    local estimate = assert(result.estimates[slot], label .. ": nothing listed in " .. slot)
-                    assert(estimate.deltaPartial and estimate.delta > 0, label .. ": " .. slot)
-                    equal(estimate.manualSelection, result.selection)
+                    assert(result.found[slot], label .. ": nothing listed in " .. slot)
                 end
-                assert(result.estimates.Finger0Slot or result.estimates.Finger1Slot, label .. ": ring")
-                assert(result.estimates.Trinket0Slot or result.estimates.Trinket1Slot, label .. ": trinket")
+                equal(result.key, bare[index].key)
+                equal(result.count, bare[index].count)
+                equal(result.neck.delta, bare[index].neck.delta)
+                equal(result.neck.dataConfidence, bare[index].neck.dataConfidence)
+                equal(result.neck.deltaPartial, false)
+                assert(result.found.Finger0Slot or result.found.Finger1Slot, label .. ": ring")
+                assert(result.found.Trinket0Slot or result.found.Trinket1Slot, label .. ": trinket")
             end
         end)
     end

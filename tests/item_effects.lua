@@ -1,5 +1,5 @@
--- The value of enchants and of the "Use:", "Equip:" and "Chance on hit:"
--- lines (ItemEffects), alone and through a real item read, and the words the
+-- The value of the "Use:", "Equip:" and "Chance on hit:" lines
+-- (ItemEffects), alone and through a real item read, and the words the
 -- comparison may no longer show. The lines are synthetic, in the wording of
 -- the Forever client.
 local addon, World, equal, test = ...
@@ -123,27 +123,6 @@ test("item effects: what the score does not weigh is neutral, what it cannot rea
     end
 end)
 
-test("item effects: enchant lines in either order, and enchants with only a name", function()
-    local function enchant(id, line, facts, state, expected)
-        local read, values = Effects.enchant(id, line and { line } or {}, facts or {})
-        equal(read, state)
-        for stat, value in pairs(expected or {}) do
-            assert(math.abs((values[stat] or 0) - value) < 0.006, (line or id) .. " " .. stat)
-        end
-    end
-    enchant(1, "Enchanted: +15 Agility", nil, "counted", { agility = 15 })
-    enchant(1, "Agility +15", nil, "counted", { agility = 15 })
-    enchant(1, "All Stats +4", nil, "counted", { strength = 4, spirit = 4 })
-    enchant(1, "Attack Power +28/Dodge +1%", nil, "counted", { attackPower = 28, dodge = 12 })
-    enchant(1, "+5 Weapon Damage", { weapon = true, speed = 2.5 }, "counted", { weaponDps = 2 })
-    enchant(1, "+5 Weapon Damage", { weapon = true }, "unknown")
-    enchant(1900, "Crusader", nil, "counted", { strength = 25 })
-    enchant(803, "Fiery Weapon", nil, "counted", { weaponDps = 4 })
-    enchant(910, "Increased Stealth", nil, "neutral")
-    enchant(7941, "Grand Arcanist", nil, "unknown")
-    enchant(1, nil, nil, "unknown")
-end)
-
 local function read(options)
     local world = World.new()
     local player = world:player("Effects", 1)
@@ -197,45 +176,30 @@ local function read(options)
     return assert(addon.UpgradeReader.item(core.platform, worn))
 end
 
-test("an item read adds the value of its enchant and effects to its stats", function()
+test("an enchant never counts, and the item's own effects do", function()
     local stats = { ITEM_MOD_STRENGTH_SHORT = 5 }
-    local added = read({
-        enchant = 71,
-        stats = stats,
-        lines = { { type = 15, leftText = "Strength +7" } },
-    })
-    equal(added.stats.strength, 12)
-    equal(added.enchantStats.strength, 7)
-    equal(added.partial, false)
-    -- The client already counts it: never twice, in any of the two forms.
-    local native = read({
-        enchant = 71,
-        stats = { ITEM_MOD_STRENGTH_SHORT = 12 },
-        bareStats = stats,
-        lines = { { type = 15, leftText = "Strength +7" } },
-    })
-    equal(native.stats.strength, 12)
-    equal(native.partial, false)
-    local other = read({
-        enchant = 71,
-        stats = { ITEM_MOD_STRENGTH_SHORT = 5, ITEM_MOD_AGILITY_SHORT = 7 },
-        bareStats = stats,
-        lines = { { type = 15, leftText = "Agility +7" } },
-    })
-    equal(other.stats.agility, 7)
-    equal(other.partial, false)
-    -- Nothing to compare with, or an unreadable line: no number is made up.
-    local missing = read({
-        enchant = 71,
-        stats = stats,
-        bareMissing = true,
-        lines = { { type = 15, leftText = "Strength +7" } },
-    })
-    equal(missing.stats.strength, 5)
-    equal(missing.partial, true)
-    local unread = read({ enchant = 71, stats = stats, lines = { { type = 15, leftText = "Rinforzo" } } })
-    equal(unread.stats.strength, 5)
-    equal(unread.partial, true)
+    local line = { { type = 15, leftText = "Strength +7" } }
+    -- Whether or not the client counts the enchant in the stats, and whether
+    -- or not its line can be read, the item reads as without it.
+    for _, case in ipairs({
+        { enchant = 71, stats = stats, lines = line },
+        { enchant = 71, stats = { ITEM_MOD_STRENGTH_SHORT = 12 }, bareStats = stats, lines = line },
+        {
+            enchant = 71,
+            stats = { ITEM_MOD_STRENGTH_SHORT = 5, ITEM_MOD_AGILITY_SHORT = 7 },
+            bareStats = stats,
+            lines = line,
+        },
+        -- A stat of the enchant that no rule knows does not make it partial.
+        { enchant = 71, stats = { ITEM_MOD_STRENGTH_SHORT = 5, ODD = 3 }, bareStats = stats, lines = line },
+        { enchant = 1900, stats = stats, lines = { { type = 15, leftText = "Crusader" } } },
+    }) do
+        local item = read(case)
+        equal(item.stats.strength, 5)
+        equal(item.stats.agility, nil)
+        equal(item.partial, false)
+        equal(item.permanentEnchant.value, case.enchant)
+    end
 
     local use = read({
         stats = stats,

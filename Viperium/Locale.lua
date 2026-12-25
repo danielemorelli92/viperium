@@ -1414,7 +1414,7 @@ addon.L = {
     upgradeEffectKind = { enchant = "Incanto: %s", trigger = "Effetto: %s", socket = "Castone: %s" },
     upgradeEnchantAbsent = "Incanto permanente: nessuno",
     upgradeEnchantObserved = "Incanto permanente: n. %d",
-    upgradeEnchantStat = "Incanto · %s %s (già nelle statistiche)",
+    upgradeEnchantStat = "Incanto · %s %s (non conta nel confronto)",
     upgradeRank = "Grado di potenziamento: %d / %d",
     upgradeTemporaryInactive = "Nessun incanto temporaneo su %s",
     upgradeTemporary = "Incanto temporaneo attivo su %s",

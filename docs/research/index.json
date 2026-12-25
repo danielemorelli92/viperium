@@ -572,10 +572,10 @@
     {
       "topic": "gear",
       "path": "gear/scoring/item-effects.md",
-      "title": "Value of enchants and item effects (engine v10)",
-      "scope": "WoW Forever 1.60.1; item and enchant facts 71427, rates checked 2026-12-25.",
+      "title": "Value of item effects (engine v10)",
+      "scope": "WoW Forever 1.60.1; item facts 71427, rates checked 2026-12-25.",
       "evidence": "Third-party client export and published proc rates; simulated tests only.",
-      "keywords": "enchant proc PPM Crusader Fiery Weapon Lifestealing Use cooldown Equip Chance on hit average uptime partial estimate GetSpellBaseCooldown ItemEffects"
+      "keywords": "enchant ignored proc PPM Use cooldown Equip Chance on hit average uptime partial estimate GetSpellBaseCooldown ItemEffects"
     },
     {
       "topic": "gear",
