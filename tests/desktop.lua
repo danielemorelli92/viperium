@@ -205,6 +205,7 @@ test("only the administrator gives the guild its links", function()
     for _, channel in ipairs(addon.GuildLinks.order) do
         equal(addon.GuildLinks.parse(channel, c.discord:link(channel)), addon.GuildLinks.defaults[channel])
     end
+    equal(next(addon.DesktopData.export(c).links), nil)
     equal(b.discord:setLink("D", "https://discord.gg/falso"), "guildLinkDenied")
     equal(a.discord:setLink("D", "https://example.com/abc"), "guildLinkInvalid")
     equal(a.discord:setLink("D", "https://discord.com/invite/vero"), "guildLinkSaved")
@@ -213,6 +214,7 @@ test("only the administrator gives the guild its links", function()
     equal(c.discord:link("D"), "https://discord.gg/vero")
     equal(c.discord:link("T"), "https://t.me/+AbCdEf123456")
     equal(b.discord:link("D"), "https://discord.gg/vero")
+    equal(addon.DesktopData.export(c).links.D.code, "vero")
 
     -- A changed client, also of the guild leader, is not believed.
     local at = c.platform:serverTime()
@@ -237,6 +239,8 @@ test("only the administrator gives the guild its links", function()
     equal(a.discord:setLink("T", " "), "guildLinkRemoved")
     world:step(20)
     equal(late.discord:link("T"), nil)
+    -- The app hears of the removal too.
+    equal(addon.DesktopData.export(late).links.T.code, "")
     equal(late.discord:link("D"), "https://discord.gg/vero")
     -- A damaged save goes back to the default.
     late.guild.discord.links.D = { at = 5, code = "evil.com/x" }

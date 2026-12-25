@@ -5,11 +5,17 @@
 - Guidami no longer stands still on "Controlla … in …" when the recipe asks for a material without a documented source, such as Turtle Scale: it says where to gather it, from which merchant or that it is to be looked for at the auction house.
 - The cheapest recipe: one that needs more units than the auction house has steps aside. Between recipes that pay for themselves, what a merchant pays decides, not what the auction house might.
 - Professioni, Guidami and "Dove farmare" no longer say "stima", "circa", "non noto" or "non ancora letto". A missing reading comes with what to open to get it, or is not shown.
+- App for PC 0.2.8: two buttons open the guild's Discord and Telegram. An invite the administrator changes or removes in the game reaches the app when the game saves its data, at `/reload` or on leaving.
+
+## 3.10.0
+
 - "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.
 - The same page enrols a member or puts one out, without asking them. The level range does not count. Who is put out leaves the standings and cannot come back alone.
 - Tesoro › Registro lists each of these decisions with who, when, how much and why.
 - The deputy no longer has "Correggi punteggio": they go on recording the results that the rules of the race foresee.
 - Members on an earlier version see the old numbers until they update.
+- Equipaggiamento › Per me with a build chosen by hand lists the gains the automatic build lists. An enchanted worn item, or an item with a Use or Equip effect the score leaves out, made every comparison of its slot disappear, so a played character could see an empty list even when choosing its own active build. They are now listed as "stima parziale", for every build of every class, and in the loot of the expeditions too.
+- Per slot: the notice of an empty list no longer covers the slots, all slot names start at the same edge and a long line ends inside the table. A slot says "Dati incompleti" only when item data is really missing.
 - Discord and Telegram: two buttons at the bottom of the menu, on every page. A click shows the invite already selected; Ctrl+C copies it and the window closes. The game does not let an addon open a site.
 - The guild's invites are already in the addon. The administrator can replace or remove one in the same window; the change reaches the members who are online together. Only Discord and Telegram invites are accepted, and only from the administrator.
 

@@ -1338,22 +1338,57 @@ function Fixtures.views(ui, client)
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
     -- Equipaggiamento: the first profile chosen by hand scores the catalogue.
-    page("progressione-equipaggiamento-profilo", "upgrades", {
-        function()
-            local view = ui.upgrades
-            local member = view.core.roster.members[view.core.character]
-            local row = view.buildProfiles(member)[1]
-            if row then
-                view:selectPersonalProfile(row)
+    local function chooseProfile()
+        local view = ui.upgrades
+        local member = view.core.roster.members[view.core.character]
+        local row = view.buildProfiles(member)[1]
+        if row then
+            view:selectPersonalProfile(row)
+        end
+        for _ = 1, 40 do
+            if upgradesReady() then
+                break
             end
-            for _ = 1, 40 do
-                if upgradesReady() then
-                    break
+            client.tick(1)
+        end
+    end
+    page("progressione-equipaggiamento-profilo", "upgrades", { chooseProfile }, upgradesReady)
+    -- The same page when nothing improves, by source and then by slot: every
+    -- slot heading starts at the same edge and the empty notice covers none.
+    local service, measure
+    page("progressione-equipaggiamento-profilo-vuoto", "upgrades", {
+        function()
+            service = ui.upgrades.core.upgrades
+            measure = rawget(service, "measure")
+            service.measure = function(self, input, loadout, ...)
+                if loadout and loadout.manualSelection then
+                    return nil, "upgradeNotComparable"
                 end
-                client.tick(1)
+                return getmetatable(self).__index.measure(self, input, loadout, ...)
             end
         end,
+        chooseProfile,
+        "Per slot",
+        function()
+            local view, headings = ui.upgrades, 0
+            -- A new width lays the columns out again over the same rows.
+            view.layoutKey = nil
+            view:refreshList()
+            for index, row in ipairs(view.rows) do
+                local entry = view.visible[index]
+                if entry and entry.section then
+                    headings = headings + 1
+                    local _, _, _, left = row.heading:GetPoint(1)
+                    assert(left == 12, "slot heading " .. index .. " starts at " .. tostring(left))
+                end
+            end
+            assert(headings > 0, "no slot heading in the empty list")
+            assert(not view.vacant:IsShown(), "the empty notice covers the slot headings")
+        end,
     }, upgradesReady)
+    list[#list].after = function()
+        service.measure = measure
+    end
     return list
 end
 

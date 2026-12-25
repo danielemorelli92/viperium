@@ -1,6 +1,7 @@
 //! The guild calendar as the addon saves it, its messages on Discord and the
 //! answers given there.
 
+use crate::links::{self, Saved};
 use crate::lua::{self, Value};
 use crate::names::clean;
 use crate::Result;
@@ -38,6 +39,8 @@ pub struct Export {
     pub events: Vec<Event>,
     /// Keys of the events deleted from the guild. Absent before addon 3.6.2.
     pub removed: BTreeSet<String>,
+    /// The invites the administrator saved. Absent up to addon 3.10.0.
+    pub links: Saved,
 }
 
 /// Reads the calendar from a SavedVariables file. `None` means that this
@@ -66,7 +69,8 @@ pub fn read_export(source: &[u8]) -> Result<Option<Export>> {
         .filter_map(Value::text)
         .map(str::to_string)
         .collect();
-    Ok(Some(Export { at, events, removed }))
+    let links = value.get("links").map(links::read).unwrap_or_default();
+    Ok(Some(Export { at, events, removed, links }))
 }
 
 fn read_event(row: &Value) -> Option<Event> {
@@ -103,7 +107,9 @@ pub fn merge(exports: Vec<Export>) -> Export {
     let at = exports.iter().map(|export| export.at).max().unwrap_or(0);
     let mut rows: BTreeMap<String, (u64, Event)> = BTreeMap::new();
     let mut removed = BTreeSet::new();
+    let mut links = Saved::new();
     for export in exports {
+        links::merge(&mut links, export.links);
         removed.extend(export.removed);
         for mut event in export.events {
             let answered = rows.get(&event.key).and_then(|(_, row)| row.mine.clone());
@@ -122,7 +128,7 @@ pub fn merge(exports: Vec<Export>) -> Export {
     let mut events: Vec<Event> =
         rows.into_values().map(|(_, event)| event).filter(|event| !removed.contains(&event.key)).collect();
     events.sort_by(|a, b| (a.start, &a.key).cmp(&(b.start, &b.key)));
-    Export { at, events, removed }
+    Export { at, events, removed, links }
 }
 
 /// What was already sent to Discord, kept by the app between two runs.

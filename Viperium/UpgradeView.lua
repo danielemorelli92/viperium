@@ -614,6 +614,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "panel")
         headingRow:SetWordWrap(false)
         headingRow:SetJustifyV("MIDDLE")
+        headingRow:SetJustifyH("LEFT")
         local groupMeta = Theme.text(band, "meta", colors.secondary)
         groupMeta:SetWordWrap(false)
         local groupGain = Theme.text(band, "body", colors.mint)
@@ -2775,6 +2776,8 @@ function View:layoutTable(showActions)
         local band = row.band
         row.heading:ClearAllPoints()
         row.heading:SetPoint("LEFT", band, "LEFT", 28, 0)
+        -- The list sets the indent of each heading again (a slot has none).
+        row.bandAnchor = nil
         row.groupGain:ClearAllPoints()
         row.groupGain:SetPoint("RIGHT", band, "RIGHT", -(layout.actionWidth + layout.gainRight), 0)
         row.groupGain:SetWidth(layout.gainWidth)
@@ -3165,7 +3168,13 @@ function View:refreshList()
             row.band:ClearAllPoints()
             row.band:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
             row.band:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -1, -top)
+            row.heading:ClearAllPoints()
             row.heading:SetPoint("LEFT", row.band, "LEFT", group and 28 or 12, 0)
+            if not group then
+                -- A long slot heading ends inside the table (its tooltip has
+                -- the whole text); a group's count follows its name instead.
+                row.heading:SetPoint("RIGHT", row.band, "RIGHT", -12, 0)
+            end
         end
         local action = isEntry and not bySource and rowActionCaption(entry, personal)
         row.action:SetShown(not not action)
@@ -3300,7 +3309,8 @@ function View:refreshList()
         self.tip:SetShown(false)
     end
     -- With no rows the caption is all there is to read: it moves to the middle.
-    local vacant = count == 0 and not self.initial and caption ~= ""
+    -- The slot headings of an empty list are rows too: it stays under them.
+    local vacant = count == 0 and #entries == 0 and not self.initial and caption ~= ""
     self.vacant:say(vacant and caption or nil)
     self.tip:SetAlpha(vacant and 0 or 1)
     self:placeDetail()

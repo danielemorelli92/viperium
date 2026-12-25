@@ -1077,7 +1077,7 @@ addon.L = {
     rewardScholomanceGate = "Cancello esterno: basta che un membro del gruppo lo apra con la Skeleton Key.",
     rewardGroupDungeonLoot = "%s · Dungeon di gruppo · possibile bottino di %s",
     rewardUnknownItem = "Oggetto non noto",
-    rewardComparisonIncomplete = "Mancano dati per dire se questo slot può migliorare.",
+    rewardComparisonIncomplete = "Dati incompleti.",
     rewardEmptySlot = "Nessun oggetto",
     rewardUnknownEffort = "Non sappiamo quanto ci vuole",
     rewardEffort = { low = "Sforzo basso", moderate = "Sforzo medio", high = "Sforzo alto" },
@@ -1246,8 +1246,8 @@ addon.L = {
     upgradeContactSource = "Contatta %s",
     upgradeArtisanSource = "%s · Ricetta %d",
     upgradePilotCurrent = "%s · Indossato: %s",
-    upgradePilotNoGain = "Questo oggetto non migliora il tuo equipaggiamento.",
-    upgradePilotNotEligible = "Non puoi indossare questo oggetto.",
+    upgradePilotNoGain = "Nessuna miglioria trovata.",
+    upgradePilotNotEligible = "Nessun oggetto indossabile.",
     upgradePilotSourceKinds = {
         bags = "Nelle borse",
         bank = "Banca osservata",
@@ -1925,6 +1925,14 @@ addon.L = {
     releaseUpdate = "È disponibile Viperium %s. Stai usando la versione %s.",
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
+        {
+            version = "3.10.0",
+            lines = {
+                "Per me: una build scelta a mano mostra di nuovo le migliorie, anche se indossi oggetti incantati.",
+                "Discord e Telegram: due pulsanti in fondo al menu. Un clic, Ctrl+C e hai il link d’invito.",
+                "Gare e tornei: il capogilda può assegnare o togliere punti e Scaglie, iscrivere e rimuovere, con un motivo.",
+            },
+        },
         {
             version = "3.9.0",
             lines = {

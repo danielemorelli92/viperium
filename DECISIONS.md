@@ -1111,3 +1111,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Auction income**: it is capped at what the materials are worth, so it favoured recipes with dear materials. It still lowers the cost, but no longer decides between recipes that pay for themselves.
 - **No gaps, no estimates** (owner, same day): "either it tells me how to get the missing data or it shows nothing", and a calculated number is not marked as partial. In Professioni, Guidami and "Dove farmare" the counts and prices carry no "stima" or "circa", what was not read has no column, and every other missing reading names the window to open. A test refuses those words in the texts of these pages. A recipe just read whose number of crafts is unknown is shown one craft at a time.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Discord and Telegram in the app (owner request, 2026-12-25)
+
+- Owner: the two links in the app too, "so that we have more control there". The app can open them, which the game does not allow.
+- **Same invites**: the app starts from the same defaults (`links.rs`, compared with `GuildLinks.lua` by a test) and follows what the administrator saved in the game, read from `ViperiumExport.links`. Of several game accounts the newest one counts. An addon up to 3.10.0 does not export them: the app then keeps the defaults.
+- **Only the two sites**: the window asks for a channel, never for an address. The app checks the invite with the rules of the addon and writes the site itself.
+- The Store copy gets the buttons with the first submission after the one in certification.

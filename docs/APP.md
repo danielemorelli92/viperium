@@ -20,7 +20,9 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 
-L'elenco di Discord e il calendario passano tra gioco e app solo quando entri, esci o scrivi `/reload`: il gioco non permette altro.
+I pulsanti **Discord della gilda** e **Telegram della gilda** aprono i due canali. Se Muzio cambia o toglie un invito in gioco, l'app lo segue.
+
+L'elenco di Discord, il calendario e gli inviti passano tra gioco e app solo quando entri, esci o scrivi `/reload`: il gioco non permette altro.
 
 ## Collegare Discord
 
