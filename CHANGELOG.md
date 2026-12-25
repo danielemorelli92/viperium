@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Guidami no longer stands still on "Controlla … in …" when the recipe asks for a material without a documented source, such as Turtle Scale: it says where to gather it, from which merchant or that it is to be looked for at the auction house.
+- The cheapest recipe: one that needs more units than the auction house has steps aside. Between recipes that pay for themselves, what a merchant pays decides, not what the auction house might.
+- Professioni, Guidami and "Dove farmare" no longer say "stima", "circa", "non noto" or "non ancora letto". A missing reading comes with what to open to get it, or is not shown.
 - "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.
 - The same page enrols a member or puts one out, without asking them. The level range does not count. Who is put out leaves the standings and cannot come back alone.
 - Tesoro › Registro lists each of these decisions with who, when, how much and why.

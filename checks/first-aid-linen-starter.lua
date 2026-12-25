@@ -119,7 +119,7 @@ assert(view.body.text:find(addon.L.rewardProfessionStretchUnknown, 1, true))
 assert(not view.body.text:find("istruttore", 1, true) and not view.body.text:find("Puoi provare", 1, true))
 bags[2589] = 1
 refreshGuide()
-assert(view.recipeRow.label.text:find("45 da creare (stima)", 1, true))
+assert(view.recipeRow.label.text:find("45 da creare", 1, true))
 skill.rank = 75
 refreshGuide()
 assert(progress().state == "trainer" and progress().trainer == "Arnok")

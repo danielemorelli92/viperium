@@ -2053,6 +2053,48 @@ function Fixtures.views(ui, client)
         { { id = 182, name = "Erbalismo", rank = 160, maximum = 225 } },
         182
     )
+    -- A recipe chosen by price, with a material the online guides never use.
+    local function turtle(after)
+        return function()
+            local captures = core.activities:professionCaptures()
+            savedCapture = captures[165]
+            captures[165] = {
+                rank = 205,
+                maximum = 225,
+                recipes = {
+                    {
+                        id = 10552,
+                        item = 8191,
+                        name = "Turtle Scale Helm",
+                        difficulty = "optimal",
+                        skillUpConfirmed = true,
+                        gates = "clear",
+                        materials = {
+                            -- Less leather than in the game: the bags hold enough of it.
+                            { quantity = 4, options = { { id = 4304 } } },
+                            { quantity = 24, options = { { id = 8167 } } },
+                            { quantity = 1, options = { { id = 8343 } } },
+                        },
+                    },
+                },
+            }
+            Fixtures.prices(core, { [4304] = { 502, 900 }, [8167] = { 1, 900 } })
+            reread()
+            if after then
+                professions():setGuidamiActive(true, true)
+                closeShell()()
+            end
+        end
+    end
+    derived("progressione-professioni-scaglie", turtle(), function()
+        Fixtures.prices(core)
+        restoreRead()
+    end)
+    derived("guidami-scaglie", turtle(true), function()
+        Fixtures.prices(core)
+        restoreRead()
+        reset()
+    end, window)
     derived("guidami", closeShell(), reset, window)
     derived("guidami-impara", function()
         toLearn()

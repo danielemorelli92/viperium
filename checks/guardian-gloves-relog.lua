@@ -191,7 +191,7 @@ current.recipes = complete
 bags[4234] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.reagentRows[1].batchColumns[3].text:match("\n(.+)$") == "—")
+assert(view.reagentRows[1].batchColumns[3].shown == false)
 bags[4234] = 43
 core.upgrades:bagChanged()
 ui:refresh()
@@ -294,7 +294,7 @@ end
 assert(view.routeNav.shown and view.route.index == view.route.current)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
-assert(view.body.text:find("Non risulta che tu conosca questa ricetta", 1, true))
+assert(view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
 assert(view.body.text:find("Istruttore", 1, true) and not view.reagentRows[1].shown)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Nightscape Pants", 1, true))
@@ -333,7 +333,7 @@ end
 setRank(185, "optimal")
 assert(view.recipeRow.label.text:find("Fino a 195 · 10 da creare", 1, true))
 setRank(195, "medium")
-assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true))
+assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
 setRank(205)
 assert(view.route.current == inspected and view.recipeRow.label.text:find("Nightscape Pants", 1, true))
 assert(not view.inspectedStage)
@@ -494,7 +494,7 @@ chooseInterval("Nightscape Pants · 205–225")
 prep("Inclusa 165–185")
 prep("Inclusa 205–225")
 prep("Silken Thread · Totale 100 · In borsa 24 · Da procurare 76")
-prep("Thick Leather · Totale 280 · In borsa — · Da procurare —")
+prep("Thick Leather · Totale 280")
 for _, id in ipairs({4234, 4236, 4291, 4304}) do assert(counts[id] == 1) end
 assert(not view.materialPlan.summary.text:find("Thick Armor Kit", 1, true))
 bags[4291] = 28
@@ -702,7 +702,7 @@ tradeAPI.GetRecipeInfo = function(id) return {recipeID = id, learned = false} en
 tradeAPI.GetChildProfessionInfo = owned
 tradeAPI.GetProfessionInfoByRecipeID = owned
 click(view.routeButtons[3])
-assert(view.recipeRow.itemID == 8193 and view.body.text:find("Non risulta che tu conosca questa ricetta", 1, true))
+assert(view.recipeRow.itemID == 8193 and view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
 assert(view.body.text:find("Hahrana Ironhide · Feralas · Conciatura 205", 1, true))
 assert(view.materials.text:find("Thick Leather ×14", 1, true))
 assert(view.materials.text:find("Silken Thread ×4", 1, true))
@@ -738,7 +738,7 @@ chooseInterval("Thick Armor Kit · 185–195")
 chooseInterval("Thick Armor Kit · 195–205")
 chooseInterval("Runic Leather Headband · 275–285")
 prep("Inclusa 185–195")
-prep("Da stimare 195–205")
+prep("Apri Conciatura al grado 195 per contarla")
 prep("Da sbloccare 275–285")
 prep("Totale delle tappe scelte")
 prep("Silken Thread · Totale 10 · In borsa 10 · Da procurare 0")
