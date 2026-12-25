@@ -1,4 +1,4 @@
-# Value of item effects (engine version 14)
+# Value of item effects (engine version 15)
 
 - **Scope/build:** WoW Forever 1.60.1; item and spell facts from build 1.60.1.71427, read on 2026-12-25.
 - **Evidence:** Third-party client export (read only), rates and summons measured in combat logs by WoWSims, assumptions of this addon, simulated tests. **NOT RUN** on Forever.
@@ -54,6 +54,13 @@ Attack speed, and hit or critical of one attack kind, count only for a model tha
 | How a proc per minute turns into a chance per hit | [Procs per minute](https://warcraft.wiki.gg/wiki/Procs_per_minute) |
 
 Two procs per minute is the most common measured rate of a weapon and stands for the weapons nobody measured; one per minute is an assumption for the "Equip:" effects without a rate. So are the numbers at the top of `ItemEffectEstimates.lua` (time between kills, heals and casts, mana spent, pet damage, value of a damage avoided), the blows a tank takes and blocks and the swing of 2.5 seconds: choices of this addon, to be corrected with what members see in play. The 3.5 seconds are the cast that gains the whole spell damage ([Spell power coefficient](https://warcraft.wiki.gg/wiki/Spell_power_coefficient)); 14 attack power are one damage per second ([Attack power](https://warcraft.wiki.gg/wiki/Attack_power)).
+
+## Limits by item level (engine version 15)
+
+- A summoned creature deals 39 damage per second at level 60; a lower one the square of its share of 60, less 2% for each level its target has over it. The Dog Whistle (level 30) is worth 16 attack power, half of the Mechanical Dragonling.
+- An average nobody measured is worth at most 0.5 points of stats for each item level (a rare trinket has 0.43, an epic one 0.55). On a weapon it adds at most 30% of the weapon's own damage. Items with a measured rate are not limited.
+- The known cooldown of an item comes before the one the client reports.
+- When the client gives an effect line without text, or with one the rules cannot read, a known item takes its value from `ItemEffectValues.lua`. Generate it again after any change of the rules.
 
 ## Coverage
 

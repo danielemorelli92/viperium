@@ -1,4 +1,4 @@
-# Item weights for every Forever specialization (engine version 9)
+# Item weights for every Forever specialization (engine version 15)
 
 - **Scope/build:** WoW Forever 1.60.1; talent trees from client 71346 (cross-checked with 71309), weight sets checked 2026-12-24.
 - **Evidence:** one public weight set per specialization, one public simulation for melee Survival. No in-game measurement.
@@ -14,6 +14,33 @@ Melee Survival needs both Predator's Edge (1310627, off-hand damage) and Strider
 ## Weights
 
 Units are those of the role tables in `Upgrade.lua` ([Forever stat weights](forever-stat-weights-71542.md)): two attack power for physical roles, 2.5 ranged attack power for Hunters, one spell power for casters, one healing for healers. Only differences from the class table are listed. Crit is per rating (14 rating = 1% at level 60).
+
+**Engine version 15 (2026-12-25)** replaces the table below, kept as history of version 9:
+
+| Build | Source |
+|---|---|
+| Arms, Fury, Protection Warrior; Retribution; ranged and melee Hunter; the three Rogue builds; Priests; Elemental, Enhancement; Balance, Bear, Cat | WoWSims Forever simulations of the build |
+| Mages, Warlocks | Median of MythicSim, SwingTimer, neverff, the addons OneGear and Pawn Forever, and timesaver.gg |
+| Protection Paladin | Median of MythicSim (threat), the two addons and timesaver.gg; armor is the middle between timesaver.gg and the addons, near the Warrior's |
+| Holy Paladin, Restoration Shaman and Druid | Median of SwingTimer, the two addons and timesaver.gg |
+
+Values of the builds taken as a median, one spell damage or one healing being 1 (crit is for one rating, 14 to 1%; hit and haste 10 to 1%):
+
+| Build | Intellect | Spirit | Hit | Crit | Haste | Mana per 5 s | Stamina |
+|---|---|---|---|---|---|---|---|
+| Arcane | 0.71 | 0.26 | 1.22 | 0.71 | 0.56 | 0.61 | 0.25 |
+| Fire | 0.42 | 0.18 | 1.46 | 0.86 | 0.55 | 0.31 | 0.25 |
+| Frost | 0.42 | 0.14 | 0.65 | 0.67 | 0.8 | 0.48 | 0.25 |
+| Affliction | 0.4 | 0.2 | 0.7 | 0.7 | 0.8 | 0.34 | 0.18 |
+| Demonology | 0.45 | 0.15 | 1.27 | 0.7 | 0.8 | 0.43 | 0.2 |
+| Destruction | 0.4 | 0.15 | 1.17 | 0.72 | 0.8 | 0.37 | 0.18 |
+| Holy Paladin | 0.85 | 0.3 | - | 0.8 | 0.5 | 1.1 | as the role |
+| Restoration Shaman | 0.55 | 0.35 | - | 0.71 | as the role | 2.1 | as the role |
+| Restoration Druid | 0.55 | 1 | - | 0.71 | as the role | 1.1 | as the role |
+
+MythicSim gives Fire haste a value under zero and Frost almost no hit, because of the talents of its reference build. SwingTimer's healers value Intellect and mana two to five times more than the others, because its fights end when mana does. The median follows neither extreme. All simulations are at level 60: at lower levels they are the best estimate available, not a measurement.
+
+Version 9:
 
 | Specialization | Difference from the role and class table |
 |---|---|

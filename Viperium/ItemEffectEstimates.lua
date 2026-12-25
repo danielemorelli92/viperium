@@ -9,11 +9,16 @@ local _, addon = ...
 local Estimates = {}
 addon.ItemEffectEstimates = Estimates
 
--- Assumptions of ours. A summoned creature deals, after the target's armor,
--- this much damage per second for each of its levels (Book of the Dead: a level
--- 60 Skeleton swings for 60 a second before armor), and stays this long when
--- the line says only "a short period of time".
-Estimates.creatureDamage, Estimates.creatureStay = 0.65, 15
+-- Assumptions of ours. A summoned creature of level 60 deals this much damage
+-- per second after the target's armor (Book of the Dead: its Skeleton swings
+-- for 60 a second before armor). A lower one deals the square of its share of
+-- 60, and misses 2% more for each level the target has over it. It stays this
+-- long when the line says only "a short period of time".
+Estimates.creatureDamage, Estimates.creatureMiss, Estimates.creatureStay = 39, 0.02, 15
+-- An effect nobody measured is worth at most this many points of stats for
+-- each item level: a rare trinket has 0.43, an epic one 0.55. The damage it
+-- adds to a weapon is at most this share of the weapon's own.
+Estimates.pointsPerLevel, Estimates.weaponShare = 0.5, 0.3
 -- Stamina worth one damage per second avoided or healed: the armor that
 -- avoids it on a tank, at the weights of a tank.
 Estimates.staminaPerDamage = 1.6
@@ -76,7 +81,9 @@ end
 
 local function creature(facts, lasts, every, spell)
     local level = math.min(60, facts.level or 60)
-    local whole = addon.ItemEffectRates.summons[facts.id] or level * Estimates.creatureDamage * lasts
+    local hits = math.max(0, 1 - Estimates.creatureMiss * (60 - level))
+    local whole = addon.ItemEffectRates.summons[facts.id]
+        or (level / 60) ^ 2 * hits * Estimates.creatureDamage * lasts
     return damage(whole / math.max(every, lasts), facts, spell)
 end
 
@@ -1723,6 +1730,64 @@ local rules = {
     -- It only adds to the damage the weapon's own proc already counts.
     { "^movement can generate static electricity$", neutral },
 }
+
+-- Points of an item's budget that one point of a stat costs, by who uses it.
+-- An item serves one of them at a time, so only the dearest side counts.
+local sides = {
+    {
+        strength = 1,
+        agility = 1,
+        attackPower = 0.5,
+        rangedAttackPower = 0.5,
+        meleePower = 0.5,
+        tankPower = 0.5,
+        reflected = 0.5,
+        petAttack = 0.5,
+    },
+    { intellect = 1, spirit = 1, spellDamage = 0.86, petSpell = 0.86, mana = 2.5, fightMana = 2.5 },
+    { intellect = 1, spirit = 1, healing = 0.45, mana = 2.5, healerMana = 2.5 },
+}
+local shared = {
+    stamina = 0.67,
+    survival = 0.67,
+    armor = 0.1,
+    defense = 1,
+    blockValue = 0.5,
+    blockRating = 1,
+    dodge = 1,
+    parry = 1,
+    crit = 1,
+    spellCrit = 1,
+    hit = 1,
+    attackSpeed = 1,
+}
+
+--- Keeps an average nobody measured in proportion to the level of the item.
+function Estimates.limit(values, facts)
+    local dearest, common = 0, 0
+    for _, side in ipairs(sides) do
+        local points = 0
+        for stat, cost in pairs(side) do
+            points = points + math.max(0, values[stat] or 0) * cost
+        end
+        dearest = math.max(dearest, points)
+    end
+    for stat, cost in pairs(shared) do
+        common = common + math.max(0, values[stat] or 0) * cost
+    end
+    local most = Estimates.pointsPerLevel * (facts.itemLevel or 60)
+    local part = most / math.max(most, dearest + common)
+    if part < 1 then
+        for stat, value in pairs(values) do
+            if stat ~= "weaponDps" and stat ~= "feralAttackPower" then
+                values[stat] = value * part
+            end
+        end
+    end
+    if values.weaponDps and facts.weapon and facts.dps then
+        values.weaponDps = math.min(values.weaponDps, facts.dps * Estimates.weaponShare)
+    end
+end
 
 -- The rules that a line can match, by its first word, in their order: a rule
 -- that begins with a whole word only for the lines that begin with it.

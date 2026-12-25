@@ -73,11 +73,11 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     result = assert(Upgrade.compare(otherTwo, equipped, context))
     equal(result.offhandCovered, true)
     equal(#result.replace, 1)
-    equal(result.baseline, 84)
+    assert(math.abs(result.baseline - 12 * 5.3) < 1e-9)
     equal(result.gearLevel, two.itemLevel)
     result = assert(Upgrade.compare(main, equipped, context))
     equal(result.offhandCovered, true)
-    equal(result.baseline, 84)
+    assert(math.abs(result.baseline - 12 * 5.3) < 1e-9)
     local offOnly = gear(34, "INVTYPE_WEAPONOFFHAND", { agility = 100 })
     offOnly.weapon = true
     equal(Upgrade.compare(offOnly, { MainHandSlot = two, SecondaryHandSlot = false }, context), nil)
@@ -373,8 +373,8 @@ test("generic ratings use the client conversion, else the level-60 table at ever
     local context = Upgrade.context(member, profile, 1)
     equal(context.scale, "physical")
     equal(context.derivedPercentWeights, true)
-    -- 0.96 per crit rating at the level-60 conversion is 13.44 per 1%.
-    assert(math.abs(context.percentWeights.crit - 0.96 * 14) < 1e-9)
+    -- 1.16 per crit rating at the level-60 conversion is 16.24 per 1%.
+    assert(math.abs(context.percentWeights.crit - 1.16 * 14) < 1e-9)
     -- Without a client conversion the level-60 table converts (engine 8):
     -- the 3.2.1 probe read it at level 50, so the change is not partial.
     equal(context.ratingFactors.crit, 1 / 14)
@@ -383,13 +383,13 @@ test("generic ratings use the client conversion, else the level-60 table at ever
     local base = { ChestSlot = gear(29, "INVTYPE_CHEST", { stamina = 0 }) }
     local raw = assert(Upgrade.compare(item, base, context))
     equal(raw.ratingPartial, false)
-    assert(math.abs(raw.changes.crit.points - 14 * 0.96) < 1e-9)
+    assert(math.abs(raw.changes.crit.points - 14 * 1.16) < 1e-9)
     -- The player's own conversion comes first (14 rating = 2% here).
     Upgrade.applyRatingFactors(context, { crit = 2 / 14 })
     equal(context.ratingFactorSources.crit, "client")
     local converted = assert(Upgrade.compare(item, base, context))
     equal(converted.ratingPartial, false)
-    assert(math.abs(converted.changes.crit.points - 2 * 0.96 * 14) < 1e-9)
+    assert(math.abs(converted.changes.crit.points - 2 * 1.16 * 14) < 1e-9)
     -- An unusable client value falls back to the table.
     Upgrade.applyRatingFactors(context, { crit = 0 / 0, hit = -1 })
     equal(context.ratingFactors.crit, 1 / 14)
@@ -625,7 +625,7 @@ test("gear offers disclose a selected copy and retire it after a complete bag re
     local options = to.gearOffers:options(nil, at).rows
     equal(#options, 1)
     equal(options[1].listing.owner, owner.guid)
-    equal(options[1].comparison.delta, 6)
+    assert(math.abs(options[1].comparison.delta - 6 * 1.1) < 1e-9)
     local original
     for _, packet in ipairs(world.traffic) do
         if packet.prefix == exchange.prefix and packet.message:match("^G|A|") then
@@ -954,7 +954,7 @@ test(
             return tooltip(link)
         end
         local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
-        equal(result.delta, 1)
+        assert(math.abs(result.delta - 1.1) < 1e-9)
         equal(result.item.enchantStats.strength, 4)
         equal(result.item.effects[1].kind, "enchant")
         equal(result.item.effects[2].kind, "trigger")
@@ -989,7 +989,7 @@ test(
         equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", nil), "unknown")
         local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
         equal(unknown.item.enchantStats, nil)
-        equal(unknown.delta, 1)
+        assert(math.abs(unknown.delta - 1.1) < 1e-9)
         equal(unknown.item.partial, false)
     end
 )
@@ -1042,7 +1042,8 @@ test("Forever spell stats stay separate so healers do not count spell damage as 
     equal(delta(power, caster), 20)
 
     local tank = Upgrade.context({ classID = 1, level = 60 }, { combat = { preferred = "TANK" } }, 1)
-    assert(tank.weights.blockRating > tank.weights.blockValue)
+    assert(tank.weights.blockValue > 0)
+    equal(tank.weights.blockRating, 0)
     equal(tank.weights.block, nil)
 end)
 
@@ -1115,7 +1116,7 @@ test("weapon slots follow class roles: off-hand talents, ranged weapons, wands a
     -- Ten ranged DPS: worth little to a Warrior, a core stat for a Hunter, and wand DPS for a caster.
     local warriorBow, hunterBow = rangedGain(warrior, ranged(20)), rangedGain(hunter, ranged(20))
     equal(warriorBow, 7)
-    equal(hunterBow, 56)
+    equal(hunterBow, 32)
     equal(rangedGain(mage, ranged(20, "INVTYPE_RANGEDRIGHT")), 20)
     equal(rangedGain(context(5, "DAMAGER", 4), ranged(20, "INVTYPE_RANGEDRIGHT")), 30)
     -- A Hunter's melee weapon is a minor stat compared with a Warrior's.
@@ -1133,11 +1134,11 @@ test("weapon slots follow class roles: off-hand talents, ranged weapons, wands a
     local rogue = context(4, "DAMAGER", 2)
     local plain = assert(Upgrade.compare(offhand, dual, rogue))
     equal(plain.slot, "SecondaryHandSlot")
-    equal(plain.delta, 35)
+    equal(plain.delta, 26.5)
     local specialized = context(4, "DAMAGER", 2, nil, { { spellID = 13715, rank = 2 } })
-    equal(assert(Upgrade.compare(offhand, dual, specialized)).delta, 70)
+    equal(assert(Upgrade.compare(offhand, dual, specialized)).delta, 53)
     local fury = context(1, "DAMAGER", 1, nil, { { spellID = 23584, rank = 5 } })
-    equal(assert(Upgrade.compare(offhand, dual, fury)).delta, 43.75)
+    equal(assert(Upgrade.compare(offhand, dual, fury)).delta, 39.375)
 
     -- Relics use the ranged slot and compare only through readable stats.
     equal(Upgrade.slotOptions("INVTYPE_RELIC")[1], "RangedSlot")
@@ -1162,15 +1163,15 @@ test("class weights and talent multipliers follow the documented Forever sources
         ).weights
     end
     local warrior = weights(1, "DAMAGER", 1)
-    equal(warrior.strength, 1)
-    equal(warrior.agility, 0.65)
-    equal(warrior.attackPower * 2, warrior.strength)
+    equal(warrior.strength, 1.1)
+    equal(warrior.agility, 0.87)
+    equal(warrior.attackPower, 0.5)
     -- Weapon DPS is worth 14 attack power, as one DPS equals 14 attack power.
     equal(warrior.weaponDps, 14 * warrior.attackPower)
     local enhancement = weights(7, "DAMAGER", 2)
-    equal(enhancement.strength, 1)
+    equal(enhancement.strength, 1.1)
     assert(enhancement.agility < enhancement.strength)
-    equal(weights(7, "DAMAGER", 4, "physical").strength, 1)
+    equal(weights(7, "DAMAGER", 4, "physical").strength, 1.1)
     local rogue = weights(4, "DAMAGER", 2)
     assert(rogue.agility > rogue.strength and rogue.strength > 0)
     local balance = weights(11, "DAMAGER", 4)
@@ -1186,7 +1187,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     )
     local chest = gear(90, "INVTYPE_CHEST", { armor = 100 })
     local result = assert(Upgrade.compare(chest, { ChestSlot = false }, protection))
-    assert(math.abs(result.delta - 100 * 0.035 * 1.1) < 1e-9)
+    assert(math.abs(result.delta - 100 * 0.085 * 1.1) < 1e-9)
     -- Deflection and the retired Improved Devotion Aura ID no longer scale item stats.
     local warriorTank = Upgrade.context(
         { classID = 1, level = 60 },
@@ -1195,8 +1196,8 @@ test("class weights and talent multipliers follow the documented Forever sources
     )
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
-    assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 11.2) < 1e-9)
-    equal(Upgrade.version, 14)
+    assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 1.3) < 1e-9)
+    equal(Upgrade.version, 15)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()
@@ -1290,21 +1291,21 @@ test("hit and expertise lose value past the Forever boss caps for the player's o
 
     -- Remote members keep the uncapped weight and the comparison is partial.
     local remote = assert(Upgrade.compare(ring, empty, context(1, "DAMAGER", 1)))
-    close(remote.delta, 23.5)
+    close(remote.delta, 25.5)
     equal(remote.capUnknown, true)
     equal(remote.partial, true)
 
     -- 7.5% now: half of the 1% stays below the 8% melee cap.
     local own = Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 7.5 } }, factors)
     local capped = assert(Upgrade.compare(ring, empty, own))
-    close(capped.delta, 11.75)
-    close(capped.changes.hit.points, 11.75)
+    close(capped.delta, 12.75)
+    close(capped.changes.hit.points, 12.75)
     equal(capped.capUnknown, false)
     equal(capped.partial, false)
     close(capped.caps.hit.after, 8.5)
     -- A dual wielder still removes some white misses past the cap.
     local dual = Upgrade.applyCombatState(context(1, "DAMAGER", 1, true), { hit = { melee = 7.5 } }, factors)
-    close(assert(Upgrade.compare(ring, empty, dual)).delta, 23.5 * 0.55)
+    close(assert(Upgrade.compare(ring, empty, dual)).delta, 25.5 * 0.55)
 
     -- Replacing a hit ring at the cap: the equipped hit is removed first.
     local capRing = gear(71, "INVTYPE_FINGER", { hit = 10 })
@@ -1320,7 +1321,7 @@ test("hit and expertise lose value past the Forever boss caps for the player's o
     -- Casters use the 17% spell cap; hunters their ranged hit.
     local mage =
         Upgrade.applyCombatState(context(8, "DAMAGER", 4), { hit = { spell = 16, melee = 0 } }, factors)
-    close(assert(Upgrade.compare(gear(74, "INVTYPE_FINGER", { hit = 20 }), empty, mage)).delta, 12)
+    close(assert(Upgrade.compare(gear(74, "INVTYPE_FINGER", { hit = 20 }), empty, mage)).delta, 14.6)
     local hunter =
         Upgrade.applyCombatState(context(3, "DAMAGER", 2), { hit = { ranged = 8, melee = 0 } }, factors)
     -- A ranged-capped Hunter gains nothing from hit alone (melee hit is 0 here).
@@ -1330,10 +1331,10 @@ test("hit and expertise lose value past the Forever boss caps for the player's o
     local blade = gear(75, "INVTYPE_FINGER", { expertise = 20 })
     local tank =
         Upgrade.applyCombatState(context(1, "TANK", 1), { hit = { melee = 0 }, expertise = 6 }, factors)
-    close(assert(Upgrade.compare(blade, empty, tank)).delta, 6.44 / 0.1 * (0.5 + 1.5 * 0.4))
+    close(assert(Upgrade.compare(blade, empty, tank)).delta, 2.63 / 0.1 * (0.5 + 1.5 * 0.4))
     local fury =
         Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 0 }, expertise = 6 }, factors)
-    close(assert(Upgrade.compare(blade, empty, fury)).delta, 0.96 / 0.1 * 0.5)
+    close(assert(Upgrade.compare(blade, empty, fury)).delta, 1 / 0.1 * 0.5)
     -- An unreadable conversion leaves the stat uncapped.
     local unknown = Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 9 } }, {})
     equal(assert(Upgrade.compare(ring, empty, unknown)).capUnknown, true)
@@ -1385,19 +1386,20 @@ test("tank weights follow the Forever Protection and Bear sources", function()
             )
         ).weights
     end
-    -- Protection Warrior (timesaver.gg, attack power units x 0.56): 60 AP per
-    -- 1% hit, 115 per 1% expertise below 6.5%, 7 AP per weapon DPS.
+    -- Protection Warrior: WoWSims Forever, balanced sets, Stamina 1.15 scaled
+    -- to 1.4: hit 0.68, expertise 2.16 and weapon DPS 1.39.
     local warrior = weights(1)
-    assert(math.abs(warrior.hit - 60 / 10 * 0.56) < 1e-9)
-    assert(math.abs(warrior.expertise - 115 / 10 * 0.56) < 1e-9)
-    assert(math.abs(warrior.weaponDps - 7 * 0.56) < 1e-9)
-    assert(warrior.stamina > warrior.strength and warrior.agility > warrior.strength)
+    assert(math.abs(warrior.hit - 0.68 * 1.4 / 1.15) < 0.01)
+    assert(math.abs(warrior.expertise - 2.16 * 1.4 / 1.15) < 0.01)
+    assert(math.abs(warrior.weaponDps - 1.39 * 1.4 / 1.15) < 0.01)
+    assert(warrior.stamina > warrior.strength and warrior.strength > warrior.agility)
     -- Protection Paladin threat comes from spell power; no Warrior value leaks.
     local paladin = weights(2)
     equal(paladin.spellPower, 0.7)
-    equal(paladin.strength, 0.28)
-    assert(paladin.hit < warrior.hit and paladin.weaponDps < warrior.weaponDps)
-    -- Bear: one weapon DPS is worth about 14 attack power in Bear Form.
+    equal(paladin.strength, 0.3)
+    equal(paladin.hit, 0.46)
+    equal(paladin.weaponDps, 1.4)
+    -- Bear: one simulated weapon DPS is worth 14 attack power in Bear Form.
     -- The Bear model needs committed Feral talents (2.31 line).
     local bear = weights(11, {
         { spellID = 16934, rank = 5 },
@@ -1711,8 +1713,20 @@ test("Per me column sorting reorders rows inside each group and repeats carried 
     end
     equal(names(view:sortedPages(pages, true)), "Prima,a,b,c|Prima,d,Seconda,y|Seconda,z")
     view.sort = { field = "gain", descending = false }
-    equal(names(view:sortedPages(pages, true)), "Prima,b,d,a|Prima,c,Seconda,y|Seconda,z")
-    -- The best gain first is the order the list already has.
+    equal(names(view:sortedPages(pages, true)), "Seconda,y,z|Prima,b,d,a|Prima,c")
+    -- The best gain first, whatever order the rows came in: inside each group
+    -- and among the groups.
     view.sort = { field = "gain", descending = true }
-    equal(view:sortedPages(pages, true), pages)
+    pages[1][2].gain, pages[3][2].gain = 1, 30
+    view.sortProjection = nil
+    equal(names(view:sortedPages(pages, true)), "Seconda,y,z|Prima,a,d,b|Prima,c")
+    -- The headings of the sources keep the order of their best gain, also
+    -- when folded; the gain column turns it around.
+    local near, far = { section = "Near", group = { best = 9 } }, { section = "Far", group = { best = 2 } }
+    local sources = { { near, row("a", 9), far } }
+    equal(names(view:sortedPages(sources, true)), "Near,a,Far")
+    view.sort = { field = "gain", descending = false }
+    equal(names(view:sortedPages(sources, true)), "Far,Near,a")
+    view.sort = { field = "best", descending = true }
+    equal(names(view:sortedPages(sources, true)), "Near,a,Far")
 end)

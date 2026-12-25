@@ -15,7 +15,7 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- enchants on both sides of a comparison. Version 11 also values what spells,
 -- blows and blocks set off. Version 12 uses the rates measured on Forever and
 -- estimates creatures, healing, weaknesses of the target and class spells.
-local Upgrade = { version = 14 }
+local Upgrade = { version = 15 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -53,25 +53,26 @@ local slots = {
 -- haste or expertise rating per 1%). `weaponDps` is the main-hand value and
 -- `rangedDps` replaces it in the ranged slot (bows, guns, thrown and wands).
 local roleWeights = {
-    -- Protection Warrior units: 0.56 attack power, so one Stamina point is 1.4
-    -- (the anchor of earlier engine versions). Threat and survival are blended
-    -- as in the timesaver.gg Forever weights; see the research note.
+    -- Protection Warrior: the WoWSims Forever weights of the balanced
+    -- Pre-Raid set (threat and survival blended), scaled so that one Stamina
+    -- point is 1.4, the anchor of earlier engine versions. Hit is its value
+    -- below the cap, from the balanced raid set.
     TANK = {
         stamina = 1.4,
-        armor = 0.045,
-        defense = 1,
-        dodge = 1.4,
-        parry = 1.12,
-        blockRating = 1.12,
-        blockValue = 0.28,
-        strength = 1.12,
-        agility = 1.57,
-        attackPower = 0.56,
-        hit = 3.36,
-        expertise = 6.44,
-        crit = 1.36,
-        haste = 1.18,
-        weaponDps = 3.92,
+        armor = 0.085,
+        defense = 0.39,
+        dodge = 0.11,
+        parry = 0.13,
+        blockRating = 0,
+        blockValue = 0.9,
+        strength = 0.75,
+        agility = 0.68,
+        attackPower = 0.33,
+        hit = 0.83,
+        expertise = 2.63,
+        crit = 0.54,
+        haste = 0.33,
+        weaponDps = 1.7,
     },
     -- Healing units: one point of +healing. Spell damage alone heals nothing.
     HEALER = {
@@ -86,15 +87,16 @@ local roleWeights = {
         armor = 0.002,
         rangedDps = 1,
     },
-    -- Attack-power units divided by two: one Warrior Strength point is 1.
+    -- Attack-power units divided by two.
+    -- Warrior values: the WoWSims Forever weights shared by Arms and Fury.
     physical = {
-        strength = 1,
-        agility = 0.65,
+        strength = 1.1,
+        agility = 0.87,
         attackPower = 0.5,
-        hit = 2.35,
-        crit = 0.96,
-        expertise = 0.96,
-        haste = 0.8,
+        hit = 2.55,
+        crit = 1.16,
+        expertise = 1,
+        haste = 0.85,
         stamina = 0.125,
         armor = 0.005,
         weaponDps = 7,
@@ -118,40 +120,60 @@ local roleWeights = {
 -- Class adjustments over the role baseline, from the same Forever weight set.
 local classWeights = {
     physical = {
-        [4] = { strength = 0.5, agility = 0.95 },
-        -- Hunter units: 2.5 ranged attack power, so one Agility point is 1.
+        [4] = {
+            strength = 0.55,
+            agility = 0.98,
+            crit = 0.85,
+            haste = 0.86,
+            expertise = 1.28,
+            weaponDps = 5.3,
+        },
+        -- Hunter units: one Agility point is 1.
         [3] = {
-            strength = 0.08,
+            strength = 0.05,
             agility = 1,
-            intellect = 0.44,
-            spirit = 0.04,
-            attackPower = 0.4,
-            rangedAttackPower = 0.4,
-            hit = 1.88,
-            crit = 0.77,
+            intellect = 0.81,
+            spirit = 0.21,
+            attackPower = 0.34,
+            rangedAttackPower = 0.34,
+            hit = 1.32,
+            crit = 0.87,
             expertise = 0,
-            haste = 0.64,
+            haste = 0.71,
+            mana = 0.66,
             stamina = 0.12,
             armor = 0.004,
             weaponDps = 0.2,
-            rangedDps = 5.6,
+            rangedDps = 3.2,
         },
-        [7] = { intellect = 0.8, spellPower = 0.5, spellDamage = 0.5, mana = 0.5, spirit = 0.15 },
+        [7] = {
+            agility = 0.77,
+            intellect = 1.1,
+            spirit = 0.14,
+            spellPower = 0.69,
+            spellDamage = 0.69,
+            mana = 0.5,
+            hit = 3.85,
+            crit = 1.46,
+            haste = 1.26,
+            expertise = 2.51,
+            weaponDps = 7.2,
+        },
     },
     -- Protection Paladin: spell power units scaled by 0.7 (Stamina 1.4).
-    -- Expertise equals hit and haste follows the Warrior haste-to-hit ratio:
-    -- the Paladin source gives neither. Every key is set so that no Warrior
-    -- value leaks into the Paladin table.
+    -- The median of the MythicSim threat weights, the timesaver.gg ones and
+    -- those the Pawn Forever and OneGear addons share. Every key is set so
+    -- that no Warrior value leaks into the Paladin table.
     TANK = {
         [2] = {
             stamina = 1.4,
-            armor = 0.035,
-            defense = 1.05,
-            dodge = 0.88,
-            parry = 0.7,
-            blockRating = 1.12,
-            blockValue = 0.21,
-            strength = 0.28,
+            armor = 0.085,
+            defense = 1.12,
+            dodge = 0.9,
+            parry = 0.77,
+            blockRating = 0.65,
+            blockValue = 0.42,
+            strength = 0.3,
             agility = 0.35,
             intellect = 0.07,
             attackPower = 0.14,
@@ -159,24 +181,28 @@ local classWeights = {
             spellDamage = 0.7,
             holyDamage = 0.7,
             healing = 0.21,
-            hit = 1.47,
+            hit = 0.46,
             expertise = 1.47,
-            crit = 0.6,
-            haste = 0.51,
-            weaponDps = 2.1,
+            crit = 0.49,
+            haste = 0.35,
+            weaponDps = 1.4,
         },
     },
     caster = {
         [5] = { intellect = 0.45, spirit = 0.4, crit = 0.71, rangedDps = 3 },
-        [8] = { crit = 0.86 },
-        [9] = { spirit = 0.3, crit = 0.5 },
+        -- The builds of a Mage and a Warlock are in ClassSpecs; these are the
+        -- values of Fire and Destruction.
+        [8] = { intellect = 0.42, spirit = 0.18, hit = 1.46, crit = 0.86, haste = 0.55, mana = 0.31 },
+        [9] = { spirit = 0.15, hit = 1.17, crit = 0.72, mana = 0.37, stamina = 0.18 },
         [11] = { crit = 0.57 },
     },
+    -- Healers other than the Priest: the median of timesaver.gg, SwingTimer
+    -- and the Pawn Forever and OneGear addons.
     HEALER = {
-        [2] = { intellect = 0.6, spirit = 0.3, crit = 0.57, rangedDps = 0 },
+        [2] = { intellect = 0.85, spirit = 0.3, crit = 0.8, haste = 0.5, mana = 1.1, rangedDps = 0 },
         [5] = { intellect = 0.6, spirit = 0.4, crit = 0.43, mana = 1.2 },
-        [7] = { intellect = 0.5, spirit = 0.3, crit = 0.71, mana = 0.8, rangedDps = 0 },
-        [11] = { intellect = 0.4, spirit = 1, crit = 0.71, mana = 0.8, rangedDps = 0 },
+        [7] = { intellect = 0.55, spirit = 0.35, crit = 0.71, mana = 2.1, rangedDps = 0 },
+        [11] = { intellect = 0.55, spirit = 1, crit = 0.71, mana = 1.1, rangedDps = 0 },
     },
 }
 local classPrimary = {
@@ -194,6 +220,22 @@ local classPrimary = {
     [12] = "agility",
     [13] = "intellect",
 }
+-- The stats a gain may be told in, for the one the build values most.
+local plainStats = { "agility", "strength", "stamina", "healing", "spellDamage", "intellect" }
+
+--- The stat a build values most and how much of it a gain is worth.
+function Upgrade.equivalent(delta, weights)
+    local best
+    for _, stat in ipairs(plainStats) do
+        if (weights[stat] or 0) > (best and weights[best] or 0) then
+            best = stat
+        end
+    end
+    if best then
+        return best, delta / weights[best]
+    end
+end
+
 local primaryStats = { [1] = "strength", [2] = "agility", [4] = "intellect" }
 -- Forever's item armor subclasses. Only the eight armor slots use this preference.
 local classArmor = { [1] = 3, [2] = 3, [3] = 2, [4] = 2, [5] = 1, [7] = 2, [8] = 1, [9] = 1, [11] = 2 }
@@ -2122,6 +2164,7 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         result.equippedScore = total
         result.gainPercent = result.delta / total * 100
     end
+    result.equivalentStat, result.equivalentAmount = Upgrade.equivalent(result.delta, context.weights)
     return finiteResult(result) and result or nil
 end
 

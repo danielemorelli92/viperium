@@ -12,6 +12,10 @@ local sourceKinds = {
     craft = true,
     reputation = true,
     event = true,
+    recipe = true,
+    vendor = true,
+    world = true,
+    pvp = true,
 }
 
 local function byKey(a, b)
@@ -121,7 +125,8 @@ function Rewards.buildCache(rows, measure, current, accept)
 end
 
 -- A nil kind selects all routes. Cached route records and comparisons are read-only.
-function Rewards.project(cache, kind)
+-- `all` keeps every choice of a slot, for a list that ranks them by gain.
+function Rewards.project(cache, kind, all)
     local result = { slots = {}, verify = {} }
     for _, variant in ipairs(cache) do
         local sources = {}
@@ -154,7 +159,7 @@ function Rewards.project(cache, kind)
     end
     for _, choices in pairs(result.slots) do
         table.sort(choices, better)
-        for i = #choices, 4, -1 do
+        for i = #choices, all and math.huge or 4, -1 do
             choices[i] = nil
         end
     end

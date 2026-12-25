@@ -96,6 +96,24 @@ function Presentation.percent(value)
     return (formatted:gsub("%.", ",")) .. "%"
 end
 
+--- What the percentage is a share of, and the gain told as an amount of the
+--- stat the build values most ("come +3,4 Agilità").
+function Presentation.gainMeaning(result)
+    local caption = result.simulation and L.upgradeDetailForChosen or L.upgradeDetailForBuild
+    if not Presentation.percent(result) then
+        return caption
+    end
+    if not result.simulation then
+        caption = L.upgradeDetailOfGear
+    end
+    local stat = L.upgradeStats[result.equivalentStat]
+    local amount, sign = Presentation.number(result.equivalentAmount, 1, true)
+    if not stat or not sign or sign == 0 then
+        return caption
+    end
+    return caption .. " · " .. L.upgradeDetailEquivalent:format((amount:gsub("%.", ",")), stat)
+end
+
 -- The value alone: whether some of its evidence is partial only decides the
 -- order of the lists, and never becomes a label on screen.
 function Presentation.summary(result)

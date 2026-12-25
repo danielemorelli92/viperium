@@ -6,6 +6,8 @@ local addon, World, equal, test = ...
 local Effects, Upgrade = addon.ItemEffects, addon.Upgrade
 
 local function check(line, facts, state, expected)
+    -- The value of the rule alone: the limit by item level has its own test.
+    facts.itemLevel = facts.itemLevel or 1000
     local read, values = Effects.read(line, facts)
     assert(read == state, ("%s: %s instead of %s"):format(line, read, state))
     for stat, value in pairs(expected or {}) do
@@ -531,4 +533,28 @@ test("equipment never shows incomplete data or partial estimates", function()
         end
     end
     assert(seen > 200, seen)
+end)
+
+test("item effects: an estimate stays in proportion to the level of the item", function()
+    local text = "Use: Increases healing done by the next 5 spells by up to 480 for 30 sec."
+    local use = { trigger = "onUse", cooldown = 120, itemLevel = 30 }
+    -- 50 healing cost 22.5 points; an item of level 30 has 15 for its effect.
+    check(text, use, "counted", { healing = 33.33 })
+    -- A bonus the client describes in full needs no estimate and no limit.
+    check("Use: Increases your Agility by 400 for 30 sec.", use, "counted", { agility = 100 })
+    -- What a proc adds is at most a share of the weapon's own damage.
+    local proc = { trigger = "onProc", weapon = true, speed = 2, dps = 10, itemLevel = 30 }
+    check(
+        "Chance on hit: Decrease the armor of the target by 2000 for 30 sec. While affected, the target cannot stealth or turn invisible.",
+        proc,
+        "counted",
+        { weaponDps = 3 }
+    )
+end)
+
+test("item effects: a known item keeps its value while the client has no text", function()
+    local known = addon.ItemEffectValues.read(17774, "onEquip")
+    assert(known.strength > 5 and known.strength == known.agility)
+    equal(addon.ItemEffectValues.read(17774, "onUse"), nil)
+    equal(addon.ItemEffectValues.read(1, "onEquip"), nil)
 end)

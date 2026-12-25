@@ -587,12 +587,12 @@ do
         local Upgrade = addon.Upgrade
         local stats = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 12 }
         local expected = {
-            -- Sourced weights: Bear 1.77, Warrior tank 1.0 per rating.
-            off = { [11] = 1.77, [1] = 1 },
+            -- Sourced weights: Bear 2.27, Warrior tank 0.39 per rating.
+            off = { [11] = 2.27, [1] = 0.39 },
             -- 0.04% per point of miss, dodge and crit taken at the Bear dodge
-            -- weight (2.2 per 1%); the Warrior adds parry and block (16.8
-            -- per 1% for miss, dodge, parry and crit taken, 5.6 for block).
-            on = { [11] = 0.04 * 2.2 * 3, [1] = 0.04 * (16.8 * 4 + 5.6) },
+            -- weight (3.24 per 1%); the Warrior 1.32 per 1% for each, and
+            -- 1.95 for parry.
+            on = { [11] = 0.04 * 3.24 * 3, [1] = 0.04 * (1.32 * 3 + 1.95) },
         }
         local confirmed = Upgrade.defensePerPoint
         for _, flag in ipairs({ "off", "on" }) do

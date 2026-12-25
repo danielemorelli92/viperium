@@ -26,24 +26,24 @@ test("Forever Arms: an out-of-range two-handed talent rank does not increase ite
     }
     local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
     local function compare(item, rank)
-        profile.talents.values = rank
-                and {
-                    {
-                        nodeID = 105948,
-                        entryID = 130678,
-                        spellID = 12163,
-                        rank = rank,
-                    },
-                }
-            or {}
+        -- Another Arms talent keeps the specialization the same at any rank.
+        profile.talents.values = {
+            { spellID = 12282, rank = 5 },
+            rank and {
+                nodeID = 105948,
+                entryID = 130678,
+                spellID = 12163,
+                rank = rank,
+            } or nil,
+        }
         local context = Upgrade.context(member, profile, 1)
         return assert(Upgrade.compare(item, baseline, context)), context
     end
     local absent = compare(candidate)
-    -- Engine 6 physical weapon DPS weight 7 × candidate DPS 12 × the verified 2%, 4%, 6%.
+    -- Arms weapon DPS weight 8.35 × candidate DPS 12 × the verified 2%, 4%, 6%.
     for rank = 1, 3 do
         local valid = compare(candidate, rank)
-        assert(math.abs(valid.delta - absent.delta - 1.68 * rank) < 1e-8)
+        assert(math.abs(valid.delta - absent.delta - 8.35 * 12 * 0.02 * rank) < 1e-8)
     end
     local noOneHandBonus = compare(oneHanded)
     equal(compare(oneHanded, 3).delta, noOneHandBonus.delta)
@@ -74,7 +74,7 @@ end)
 
 test("Forever tank comparisons do not multiply gear by old aura and flat parry talents", function()
     local baseline = { ChestSlot = gear(2701, "INVTYPE_CHEST", { armor = 100, stamina = 20, parry = 10 }) }
-    local armor = gear(2702, "INVTYPE_CHEST", { armor = 116, stamina = 19, parry = 10 })
+    local armor = gear(2702, "INVTYPE_CHEST", { armor = 114, stamina = 19, parry = 10 })
     local parry = gear(2703, "INVTYPE_CHEST", { armor = 100, stamina = 20, parry = 20 })
     local function compare(item, classID, spellID, rank)
         local context = Upgrade.context({ classID = classID, level = 60 }, {
@@ -90,9 +90,9 @@ test("Forever tank comparisons do not multiply gear by old aura and flat parry t
     equal(obsolete.deltaRaw, paladin.deltaRaw)
     assert(not Upgrade.isRecommendation(obsolete))
     -- Engine 6 models the actual Toughness (20143): +2% item armor per rank,
-    -- so 16 armor × 0.035 × 1.10 replaces 16 × 0.035 and the stamina loss stays.
+    -- so 14 armor × 0.085 × 1.10 replaces 14 × 0.085 and the stamina loss stays.
     local toughness = compare(armor, 2, 20143, 5)
-    assert(math.abs(toughness.deltaRaw - (paladin.deltaRaw + 16 * 0.035 * 0.1)) < 1e-9)
+    assert(math.abs(toughness.deltaRaw - (paladin.deltaRaw + 14 * 0.085 * 0.1)) < 1e-9)
     assert(not Upgrade.isRecommendation(toughness))
     local warrior = compare(parry, 1)
     local deflection = compare(parry, 1, 16462, 5)
@@ -114,9 +114,11 @@ test("Forever Fury: the Rogue off-hand talent never modifies a Warrior compariso
     local rogueTalent = { nodeID = 113635, entryID = 141297, spellID = 13715, rank = 2 }
     local warriorTalent = { nodeID = 105933, entryID = 130663, spellID = 23584, rank = 5 }
     local function compare(item, classID, talent, status)
+        -- A Fury talent keeps the Warrior's weights the same in every case.
+        local filler = classID == 1 and { spellID = 12319, rank = 5 } or nil
         local context = Upgrade.context({ classID = classID, level = 60 }, {
             combat = { role = "DAMAGER", primary = classID == 1 and 1 or 2 },
-            talents = { values = talent and { talent } or {} },
+            talents = { values = filler and { filler, talent } or { talent } },
             buildStatus = status,
         }, nil, true)
         return assert(Upgrade.compare(item, equipment, context)), context
@@ -129,7 +131,10 @@ test("Forever Fury: the Rogue off-hand talent never modifies a Warrior compariso
     -- +5% off-hand damage per rank on top of the half-weight off-hand swing.
     local warrior = compare(offUpgrade, 1, warriorTalent)
     assert(math.abs(warrior.delta - absent.delta * 1.25) < 1e-9)
-    equal(compare(offUpgrade, 1, rogueTalent, "unverified-remote").delta, absent.delta)
+    equal(
+        compare(offUpgrade, 1, rogueTalent, "unverified-remote").delta,
+        compare(offUpgrade, 1, nil, "unverified-remote").delta
+    )
     local rogue = compare(offUpgrade, 4)
     local rankTwo = compare(offUpgrade, 4, rogueTalent)
     assert(rankTwo.delta > rogue.delta)
@@ -263,9 +268,9 @@ test("reader normalizes aliases without summing and separates block units", func
     candidate.eligible, baseline.eligible = true, true
     local context = Upgrade.context({ classID = 1, level = 40 }, { combat = { role = "TANK" } })
     local result = assert(Upgrade.compare(candidate, { ChestSlot = baseline }, context))
-    -- Only the 90 block value differs (Protection Warrior weight 0.28); the
+    -- Only the 90 block value differs (Protection Warrior weight 0.9); the
     -- unknown HIT_PERCENT and DEFENSE_SKILL keys keep the result partial.
-    assert(math.abs(result.delta - 90 * 0.28) < 1e-9)
+    assert(math.abs(result.delta - 90 * 0.9) < 1e-9)
     equal(result.partial, true)
     equal(result.deltaPartial, true)
     equal(Upgrade.isRecommendation(result), false)
@@ -446,7 +451,7 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
     local items = {
         [1206] = entry(1206, 50, { INTELLECT = 10 }, { subclass = 1 }),
         [1207] = entry(1207, 50, { INTELLECT = 110 }, { subclass = 1 }),
-        [1208] = entry(1208, 50, { INTELLECT = 10, ITEM_MOD_SPELL_POWER_SHORT = 43 }, { subclass = 1 }),
+        [1208] = entry(1208, 50, { INTELLECT = 10, ITEM_MOD_SPELL_POWER_SHORT = 45 }, { subclass = 1 }),
     }
     itemAPI(core, items)
     local profile, at = core.profiles:localProfile(player.guid), core.platform:serverTime()
@@ -461,30 +466,30 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
         equal(result.changes.mana, nil)
         equal(result.changes.spellPower, nil)
         assert(math.abs(result.deltaRaw - delta) < 1e-8, tostring(result.deltaRaw))
-        assert(math.abs(assert(service:compare(1208)).deltaRaw - 43) < 1e-8)
+        assert(math.abs(assert(service:compare(1208)).deltaRaw - 45) < 1e-8)
         local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
         equal(addon.UpgradeSuggestions.merge(rows)[1].id, first)
     end
-    -- Two ranks are no build yet: the caster Intellect weight 0.4, 100 × 0.4 ×
-    -- (1 + ratio) against 43 spell power. Five make an Arcane Mage (0.55).
-    verify(0.04, 41.6, 1208)
+    -- Two ranks are no build yet: the Mage Intellect weight 0.42, 100 × 0.42 ×
+    -- (1 + ratio) against 45 spell power. Five make an Arcane Mage (0.71).
+    verify(0.04, 43.68, 1208)
     node.activeRank = 5
     core.profiles:markProfileDirty("talents")
     assert(not Upgrade.isRecommendation(assert(service:compare(1207))))
     world:step(1)
-    verify(0.1, 60.5, 1207)
+    verify(0.1, 78.1, 1207)
     equal(assert(service:compare(1207)).modelId, "mageArcane")
     equal(assert(service:compare(1207, nil, "caster")).arcaneMindIntellectRatio, nil)
     build = "71309"
     service:dirty(true)
-    verify(nil, 55, 1207)
+    verify(nil, 71, 1207)
     -- A later build of the verified 1.60.1 client keeps the talent; another client does not.
     build = "71619"
     service:dirty(true)
-    verify(0.1, 60.5, 1207)
+    verify(0.1, 78.1, 1207)
     version = "1.60.2"
     service:dirty(true)
-    verify(nil, 55, 1207)
+    verify(nil, 71, 1207)
 end)
 
 test("U19 Spiritual Guidance values item Spirit differently for healing and damage", function()
@@ -537,7 +542,7 @@ test("U19 Spiritual Guidance values item Spirit differently for healing and dama
     core.profiles:markProfileDirty("talents")
     assert(not Upgrade.isRecommendation(assert(service:compare(1218))))
     world:step(1)
-    verify(0.25, 13, 1218)
+    verify(0.25, 10.6, 1219)
     equal(assert(service:compare(1218, nil, "HEALER")).spiritualGuidanceRatio, nil)
     role = "DAMAGER"
     core.profiles:markProfileDirty("talents")
@@ -1088,19 +1093,19 @@ test("real marginal comparison separates empty, unknown and incomplete numeric e
         return result
     end
     wear(10)
-    local complete = check(11, 9, false)
+    local complete = check(11, 9.9, false)
     equal(complete.partial, false)
-    check(12, -3, true)
+    check(12, -3.3, true)
     -- Engine 6 physical Stamina weight 0.125: the equipped 3 Strength is lost
     -- and 19 Stamina gained, while the conflicting candidate Strength is excluded.
-    check(16, -3 + 19 * 0.125, true)
-    check(13, 9, true)
+    check(16, -3.3 + 19 * 0.125, true)
+    check(13, 9.9, true)
     wear(12)
-    check(11, 12, true)
+    check(11, 13.2, true)
     wear(14)
-    check(11, 9, true)
+    check(11, 9.9, true)
     wear(false)
-    local empty = check(11, 12 + 0.125, false)
+    local empty = check(11, 13.2 + 0.125, false)
     equal(empty.baseline, 0)
     equal(empty.gearLevel, 0)
     wear(nil)
@@ -1116,7 +1121,7 @@ test("real marginal comparison separates empty, unknown and incomplete numeric e
     equal(result, nil)
     equal(reason, "upgradeLoading")
     equal(#inventory(15), 0)
-    check(11, 9, false)
+    check(11, 9.9, false)
 end)
 
 test("real hand comparisons account for both losses and never assume unknown slots or dual wield", function()
@@ -1153,9 +1158,9 @@ test("real hand comparisons account for both losses and never assume unknown slo
         [22] = weapon(22, "INVTYPE_2HWEAPON", 20),
         [23] = weapon(23, "INVTYPE_2HWEAPON", 25),
         [24] = weapon(24, "INVTYPE_WEAPONMAINHAND", 12),
-        [25] = entry(25, 30, { STRENGTH = 3 }, { slot = "INVTYPE_SHIELD", subclass = 6 }),
-        [26] = entry(26, 30, { STRENGTH = 4 }, { slot = "INVTYPE_HOLDABLE", subclass = 0 }),
-        [27] = entry(27, 30, { STRENGTH = 5 }, { slot = "INVTYPE_SHIELD", subclass = 6 }),
+        [25] = entry(25, 30, { ATTACK_POWER = 6 }, { slot = "INVTYPE_SHIELD", subclass = 6 }),
+        [26] = entry(26, 30, { ATTACK_POWER = 8 }, { slot = "INVTYPE_HOLDABLE", subclass = 0 }),
+        [27] = entry(27, 30, { ATTACK_POWER = 10 }, { slot = "INVTYPE_SHIELD", subclass = 6 }),
         [28] = weapon(28, "INVTYPE_WEAPONOFFHAND", 12),
         [29] = weapon(29, "INVTYPE_WEAPON", 12),
         [30] = weapon(30, "INVTYPE_WEAPONOFFHAND", 2, true),
@@ -1163,8 +1168,8 @@ test("real hand comparisons account for both losses and never assume unknown slo
         [32] = weapon(32, "INVTYPE_WEAPONOFFHAND", 6),
         [33] = weapon(33, "INVTYPE_WEAPONMAINHAND", 1),
         [34] = weapon(34, "INVTYPE_WEAPONMAINHAND", 20),
-        [35] = entry(35, 30, { STRENGTH = 3 }, { subclass = 4 }),
-        [36] = entry(36, 30, { STRENGTH = 10 }, { subclass = 4 }),
+        [35] = entry(35, 30, { ATTACK_POWER = 6 }, { subclass = 4 }),
+        [36] = entry(36, 30, { ATTACK_POWER = 20 }, { subclass = 4 }),
     }
     itemAPI(core, items)
     local api, service = core.platform.api, core.upgrades
@@ -1608,7 +1613,9 @@ test(
         world:step(1)
         local invalid = assert(core.upgrades:compare(11))
         equal(invalid.buildStatus, "committed")
-        equal(invalid.delta, rankZero)
+        -- The points make it an Arms build (8.35 for each weapon DPS), but the
+        -- impossible rank adds no two-handed damage.
+        equal(invalid.delta, 10 * 8.35 + 10 * 0.125)
         equal(invalid.partial, true)
         equal(addon.ComparisonPresentation.isPartial(invalid), true)
         -- Partial evidence shows its value without a label.
@@ -1891,7 +1898,7 @@ test("rating fallbacks and cache provenance survive level changes through compar
     equal(initial.scale, "retribution")
     equal(initial.ratingFactors.hit, 0.1)
     -- Valued through the cap bands below the cap, so compare within rounding.
-    assert(math.abs(initial.changes.hit.points - 25) < 1e-9)
+    assert(math.abs(initial.changes.hit.points - 33.6) < 1e-9)
     equal(factorReads, 2)
     equal(#inventory(802), 1)
     equal(check(802, false).delta, initial.delta)
@@ -1930,7 +1937,7 @@ test("rating fallbacks and cache provenance survive level changes through compar
     member.level = 40
     local nextLevel = check(802, false)
     equal(nextLevel.ratingFactors.hit, 0.04)
-    assert(math.abs(nextLevel.changes.hit.points - 10) < 1e-9)
+    assert(math.abs(nextLevel.changes.hit.points - 13.44) < 1e-9)
     equal(factorReads, beforeFactors + 2)
     equal(#inventory(802), 1)
     local newHeld = assert(service:loadout(member))
@@ -1963,7 +1970,7 @@ test("rating fallbacks and cache provenance survive level changes through compar
         check(806, true)
         check(807, false)
         local validOther = check(809, false)
-        assert(math.abs(validOther.changes.crit.points - 2.8) < 1e-9)
+        assert(math.abs(validOther.changes.crit.points - 3.1) < 1e-9)
         equal(#inventory(803), 1)
         equal(#inventory(809), 1)
     end
@@ -2442,7 +2449,7 @@ test(
             return tooltip(link)
         end
         local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
-        equal(result.delta, 1)
+        assert(math.abs(result.delta - 1.1) < 1e-9)
         equal(result.item.enchantStats.strength, 4)
         equal(result.item.effects[1].kind, "enchant")
         equal(result.item.effects[2].kind, "trigger")
@@ -2461,7 +2468,7 @@ test(
         local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
         -- An enchant the client does not describe is simply left out.
         equal(unknown.item.enchantStats, nil)
-        equal(unknown.delta, 1)
+        assert(math.abs(unknown.delta - 1.1) < 1e-9)
         equal(unknown.item.partial, false)
     end
 )
@@ -2577,12 +2584,12 @@ test(
             return result
         end
         wear(100, nil, "RangedSlot", "MainHandSlot")
-        -- Engine 6 Hunter weights: ranged DPS 5.6, melee weapon DPS 0.2.
+        -- Engine 6 Hunter weights: ranged DPS 3.2, melee weapon DPS 0.2.
         local function close(value, expected)
             assert(math.abs(value - expected) < 1e-9, tostring(value) .. " ~= " .. tostring(expected))
         end
         local result = check(101, "RangedSlot", false, true)
-        close(result.delta, 10 * 5.6)
+        close(result.delta, 10 * 3.2)
         profile.equipment.MainHandSlot = row(106)
         profile.equipment.SecondaryHandSlot = row(107)
         service:dirty(true)
@@ -2600,7 +2607,7 @@ test(
         equal(sword.temporaryPartial, true)
         equal(sword.deltaPartial, false)
         equal(not not Upgrade.isRecommendation(sword), true)
-        close(bow.delta, 10 * 5.6)
+        close(bow.delta, 10 * 3.2)
         close(sword.delta, 10 * 0.2)
         equal(bow.modelKind, "generic")
         equal(sword.modelKind, "generic")
@@ -3209,7 +3216,7 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     local naked = assert(reader.item(core.platform, bare))
     equal(naked.permanentEnchant.value, 0)
     local result = assert(core.upgrades:compare(enchanted))
-    equal(result.delta, 1)
+    assert(math.abs(result.delta - 1.1) < 1e-9)
     equal(result.item.enchantStats.strength, 4)
     equal(result.item.enchantDelta.state, "known")
     -- The client counts the enchant in the item's stats; the score does not.
@@ -3225,7 +3232,7 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     result = assert(core.upgrades:compare(enchanted))
     equal(result.item.enchantDelta.state, "conflict")
     equal(result.item.enchantStats, nil)
-    equal(result.delta, 1)
+    assert(math.abs(result.delta - 1.1) < 1e-9)
     assert(Upgrade.isRecommendation(result))
     items[bare].link = bare
     items[bare].level = 36
@@ -3234,7 +3241,7 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     equal(result.item.enchantDelta.state, "conflict")
     equal(result.item.enchantStats, nil)
     equal(result.item.permanentEnchant.value, 71)
-    equal(result.delta, 1)
+    assert(math.abs(result.delta - 1.1) < 1e-9)
     assert(Upgrade.isRecommendation(result))
     items[bare].level = nil
     core.upgrades:invalidateEligibility()
@@ -3242,7 +3249,7 @@ test("synthetic permanent enchant variants preserve modifiers and native score",
     equal(result.item.enchantDelta.state, "missing")
     equal(result.item.enchantStats, nil)
     equal(result.item.permanentEnchant.value, 71)
-    equal(result.delta, 1)
+    assert(math.abs(result.delta - 1.1) < 1e-9)
     assert(Upgrade.isRecommendation(result))
     items[bare].level = 35
     items[enchanted].level = nil
@@ -3373,7 +3380,7 @@ test("U12 canonical results preserve raw sign, zero, deterministic contributions
         )
         contract(a)
         sameTree(a, b)
-        equal(a.deltaRaw, i - 20)
+        assert(math.abs(a.deltaRaw - 1.1 * (i - 20)) < 1e-9)
         equal(a.modelKind, "generic")
         equal(a.modelConfidence, "generic")
         equal(a.buildId, b.buildId)
@@ -4157,18 +4164,18 @@ test("U21 Mental Dexterity weights Intellect as attack power in the local physic
         local ordered = addon.UpgradeSuggestions.merge(rows)
         equal(ordered[1].id, first)
     end
-    -- Engine 6 Enhancement weights: Intellect 0.8 plus the talent share of
+    -- Engine 6 Enhancement weights: Intellect 1.1 plus the talent share of
     -- attack power at 0.5, against 24 attack power (12 points) on 883.
-    verify(0.66, 10 * (0.8 + 0.66 * 0.5), 883)
+    verify(0.66, 10 * (1.1 + 0.66 * 0.5), 882)
     node.activeRank = 3
     core.profiles:markProfileDirty("talents")
     equal(assert(service:compare(882)).mentalDexterityRatio, nil)
     world:step(1)
-    verify(1, 10 * (0.8 + 0.5), 882)
+    verify(1, 10 * (1.1 + 0.5), 882)
     equal(assert(service:compare(882, nil, "physical")).mentalDexterityRatio, nil)
     build = "71309"
     service:dirty(true)
-    verify(nil, 10 * 0.8, 883)
+    verify(nil, 10 * 1.1, 883)
     build, primary = "71346", 4
     core.profiles:markProfileDirty("talents")
     world:step(1)
@@ -4205,7 +4212,7 @@ test("U21 Ancestral Knowledge increases only local Shaman caster or healer item 
     local items = {
         [885] = entry(885, 50, { INTELLECT = 10 }, { subclass = 3 }),
         [886] = entry(886, 50, { INTELLECT = 210, AGILITY = 1 }, { subclass = 3 }),
-        [887] = entry(887, 50, { INTELLECT = 10, HEALING_DONE = 109 }, { subclass = 3 }),
+        [887] = entry(887, 50, { INTELLECT = 10, HEALING_DONE = 120 }, { subclass = 3 }),
     }
     itemAPI(core, items)
     local profile, at = core.profiles:localProfile(player.guid), core.platform:serverTime()
@@ -4222,31 +4229,31 @@ test("U21 Ancestral Knowledge increases only local Shaman caster or healer item 
             equal(addon.UpgradeSuggestions.merge(rows)[1].id, first)
         end
     end
-    -- Engine 6 Shaman Intellect weights: 0.5 healing, 0.4 caster damage.
-    -- 200 Intellect × weight × (1 + ratio) against 109 healing on 887.
-    verify(0.08, 200 * 0.5 * 1.08, 887)
+    -- Engine 6 Shaman Intellect weights: 0.55 healing, 0.4 caster damage.
+    -- 200 Intellect × weight × (1 + ratio) against 120 healing on 887.
+    verify(0.08, 200 * 0.55 * 1.08, 887)
     node.activeRank = 5
     core.profiles:markProfileDirty("talents")
     equal(assert(service:compare(886)).ancestralKnowledgeRatio, nil)
     world:step(1)
-    verify(0.10, 200 * 0.5 * 1.1, 886)
-    assert(math.abs(assert(service:compare(887)).deltaRaw - 109) < 1e-8)
+    verify(0.10, 200 * 0.55 * 1.1, 886)
+    assert(math.abs(assert(service:compare(887)).deltaRaw - 120) < 1e-8)
     equal(assert(service:compare(886, nil, "HEALER")).ancestralKnowledgeRatio, nil)
     build = "71309"
     service:dirty(true)
-    verify(nil, 200 * 0.5, 887)
+    verify(nil, 200 * 0.55, 887)
     build, role = "71346", "DAMAGER"
     core.profiles:markProfileDirty("talents")
     world:step(1)
     -- The talent is of the Enhancement tree: alone it makes a melee build,
     -- even when the client names Intellect.
     equal(assert(service:compare(886)).modelId, "shamanEnhancement")
-    verify(nil, 200 * 0.8 + 0.65)
+    verify(nil, 200 * 1.1 + 0.77)
     elemental.activeRank = 6
     core.profiles:markProfileDirty("talents")
     world:step(1)
     equal(assert(service:compare(886)).modelId, "shamanElemental")
-    verify(0.10, 200 * 0.4 * 1.1)
+    verify(0.10, 200 * 0.19 * 1.1)
     -- A build chosen by hand (3.1.0) keeps the character's committed ranks
     -- for the scale it values; the observed primary stat still gates them.
     local member = core.roster.members[core.character]
@@ -4555,10 +4562,10 @@ local function shieldBlockOnly(renderShield)
     core.upgrades:dirty(true)
     local result = assert(core.upgrades:compare(872))
     equal(result.scale, "TANK")
-    -- Engine 5 scores block value (Protection Paladin 0.21 per point), so the
+    -- Engine 5 scores block value (Protection Paladin 0.42 per point), so the
     -- known change is valued instead of shown as an unweighted line.
-    assert(math.abs(result.deltaRaw - 20 * 0.21) < 1e-9)
-    assert(math.abs(result.changes.blockValue.points - 20 * 0.21) < 1e-9)
+    assert(math.abs(result.deltaRaw - 20 * 0.42) < 1e-9)
+    assert(math.abs(result.changes.blockValue.points - 20 * 0.42) < 1e-9)
     equal(result.changes.blockValue.delta, 20)
     equal(result.shieldBlockUnweighted, nil)
     if renderShield then
@@ -4712,8 +4719,8 @@ local function protectionEvidence(_, renderShield)
     end
     local block = compare(822)
     equal(block.scale, "TANK")
-    -- Engine 5 scores block value (Protection Warrior 0.28 per point).
-    assert(math.abs(block.deltaRaw - 20 * 0.28) < 1e-9)
+    -- Engine 5 scores block value (Protection Warrior 0.9 per point).
+    assert(math.abs(block.deltaRaw - 20 * 0.9) < 1e-9)
     equal(block.changes.blockValue.delta, 20)
     equal(block.deltaPartial, false)
     equal(block.item.statData.blockValue.unit, "points")
@@ -5883,9 +5890,9 @@ test("probe 3.2.1: a level-50 Feral scores the probe items normally in Cat and B
         equal(service:compare(274385, nil, mode).changes.attackPowerVsHumanoid.delta, 6)
     end
     -- Bear values the rings' defense as 0.04% miss, dodge and crit taken per
-    -- point (confirmed in game), at its dodge weight of 2.2 per 1%.
+    -- point (confirmed in game), at its dodge weight of 3.24 per 1%.
     local ring = assert(service:compare(274642, nil, "TANK"))
-    assert(math.abs(ring.changes.defense.points - 3 * 0.04 * 2.2 * 3) < 1e-9)
+    assert(math.abs(ring.changes.defense.points - 3 * 0.04 * 3.24 * 3) < 1e-9)
     -- The labels exist for the detail.
     equal(addon.L.upgradeStats.natureResistance, "Resistenza alla Natura")
     assert(addon.L.upgradeStats.attackPowerVsHumanoid)
@@ -5917,8 +5924,8 @@ test("probe 3.2.1: a remote member below level 60 converts ratings with the leve
     equal(result.ratingFactors.crit, 1 / 14)
     equal(result.ratingFactors.hit, 1 / 10)
     equal(result.ratingPartial, false)
-    -- One crit percent at the Warrior's 13.44 per 1%.
-    assert(math.abs(result.changes.crit.points - 0.96 * 14) < 1e-9)
+    -- One crit percent at the Warrior's 16.24 per 1%.
+    assert(math.abs(result.changes.crit.points - 1.16 * 14) < 1e-9)
     -- The current hit of another member is unknown: only the capped stat stays open.
     equal(result.capUnknown, true)
     items[960003] = entry(
@@ -5986,9 +5993,9 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
     equal(bear.scale, "feralBear")
     equal(warrior.scale, "TANK")
     -- Off: the sourced per-rating weights.
-    assert(math.abs(defense(bear) - 17.7) < 1e-9)
-    assert(math.abs(defense(warrior) - 10) < 1e-9)
-    assert(math.abs(defense(paladin) - 10.5) < 1e-9)
+    assert(math.abs(defense(bear) - 22.7) < 1e-9)
+    assert(math.abs(defense(warrior) - 3.9) < 1e-9)
+    assert(math.abs(defense(paladin) - 11.2) < 1e-9)
     equal(bear.defenseModel, nil)
     local cat = tank(11, "physical")
     equal(cat.weights.defense, nil)
@@ -5997,16 +6004,16 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
     Upgrade.defensePerPoint = confirmed
     local ok, err = pcall(function()
         bear, warrior, paladin, cat = tank(11), tank(1), tank(2), tank(11, "physical")
-        -- Bear: miss, dodge and crit taken at 2.2 per 1%; no parry or block.
-        assert(math.abs(defense(bear) - 10 * 0.04 * 2.2 * 3) < 1e-9)
+        -- Bear: miss, dodge and crit taken at 3.24 per 1%; no parry or block.
+        assert(math.abs(defense(bear) - 10 * 0.04 * 3.24 * 3) < 1e-9)
         equal(bear.defenseModel.parts.parry, nil)
         equal(bear.defenseModel.parts.block, nil)
-        assert(math.abs(bear.defenseModel.parts.critTaken - 0.04 * 2.2) < 1e-9)
-        -- Warrior: miss, dodge, parry, crit taken (16.8 per 1% each) and block (5.6).
-        assert(math.abs(defense(warrior) - 10 * 0.04 * (16.8 * 4 + 5.6)) < 1e-9)
-        assert(math.abs(warrior.defenseModel.parts.block - 0.04 * 5.6) < 1e-9)
-        -- Paladin: dodge 0.88, parry 0.7, block 1.12 per rating.
-        local expected = 0.04 * (0.88 * 12 * 3 + 0.7 * 15 + 1.12 * 5)
+        assert(math.abs(bear.defenseModel.parts.critTaken - 0.04 * 3.24) < 1e-9)
+        -- Warrior: miss, dodge, crit taken (1.32 per 1% each) and parry (1.95).
+        assert(math.abs(defense(warrior) - 10 * 0.04 * (1.32 * 3 + 1.95)) < 1e-9)
+        equal(warrior.defenseModel.parts.block or 0, 0)
+        -- Paladin: dodge 0.9, parry 0.77, block 0.65 per rating.
+        local expected = 0.04 * (0.9 * 12 * 3 + 0.77 * 15 + 0.65 * 5)
         assert(math.abs(defense(paladin) - 10 * expected) < 1e-9)
         equal(cat.weights.defense, nil)
         -- Natural Reaction raises dodge, not the miss share.
@@ -6016,8 +6023,8 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
                 { combat = { role = "TANK" }, talents = { values = { { spellID = 417051, rank = 5 } } } }
             )
         )
-        assert(math.abs(reaction.defenseModel.parts.miss - 0.04 * 2.2) < 1e-9)
-        assert(math.abs(reaction.defenseModel.parts.dodge - 0.04 * 2.2 * 1.15) < 1e-9)
+        assert(math.abs(reaction.defenseModel.parts.miss - 0.04 * 3.24) < 1e-9)
+        assert(math.abs(reaction.defenseModel.parts.dodge - 0.04 * 3.24 * 1.15) < 1e-9)
     end)
     Upgrade.defensePerPoint = confirmed
     if not ok then

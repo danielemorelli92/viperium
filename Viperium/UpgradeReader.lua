@@ -763,6 +763,7 @@ local function valueEffects(platform, item, spell)
     local facts = {
         id = item.id,
         level = item.minLevel and item.minLevel > 1 and item.minLevel or item.itemLevel,
+        itemLevel = item.itemLevel,
         weapon = item.weapon,
         speed = item.speed,
         dps = item.stats.weaponDps,
@@ -775,13 +776,37 @@ local function valueEffects(platform, item, spell)
             facts.cooldown = milliseconds / 1000
         end
     end
-    for _, effect in ipairs(item.effects) do
+    local reads, unread = {}, {}
+    for index, effect in ipairs(item.effects) do
         if effect.kind == "trigger" then
             facts.trigger = effect.trigger
             local state, values, average = "unknown", {}, nil
             if effect.trigger then
                 state, values, average = Effects.read(effect.text, facts)
+                if state == "unknown" then
+                    unread[effect.trigger] = unread[effect.trigger] or index
+                end
             end
+            reads[index] = { state = state, values = values, average = average }
+        end
+    end
+    -- The client can give the line of an effect without its text (the spell is
+    -- not loaded yet) or in another language: a known item keeps the value its
+    -- effects of that kind have by the same rules.
+    for index, effect in ipairs(item.effects) do
+        local first = effect.trigger and unread[effect.trigger]
+        local known = first and addon.ItemEffectValues.read(item.id, effect.trigger)
+        if reads[index] and known then
+            reads[index] = {
+                state = next(known) and "counted" or "neutral",
+                values = index == first and known or {},
+                average = true,
+            }
+        end
+    end
+    for index, effect in ipairs(item.effects) do
+        if reads[index] then
+            local state, values, average = reads[index].state, reads[index].values, reads[index].average
             effect.state = state
             effect.values =
                 addValues(item, values, effect.trigger == "onEquip" and not average and native or nil)

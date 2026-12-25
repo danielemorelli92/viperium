@@ -295,7 +295,7 @@ local function forSnapshot(service, loadout, snapshot, kind, measured, rows, ste
     end
 end
 
-local function catalogueCandidates(slot, core)
+local function reviewedCandidates(slot, core)
     local reader = addon.RewardEquipmentReader
     if slot == "NeckSlot" then
         local candidates, quests = reader.neckCandidates(core, true)
@@ -313,6 +313,31 @@ local function catalogueCandidates(slot, core)
     if id and #sources > 0 then
         return { { id = id, sources = sources } }, invType
     end
+end
+
+-- The dungeon catalogue and the best of the other sources (WorldGear).
+local function catalogueCandidates(slot, core, loadout, step)
+    local candidates, invType, quests = reviewedCandidates(slot, core)
+    local byID, rows = {}, {}
+    for _, candidate in ipairs(candidates or {}) do
+        -- The reader may keep its own rows: the sources join a copy.
+        local row = { id = candidate.id, readSource = candidate.readSource, sources = {} }
+        for index, source in ipairs(candidate.sources or {}) do
+            row.sources[index] = source
+        end
+        rows[#rows + 1], byID[row.id] = row, row
+    end
+    for _, found in ipairs(addon.WorldGear.candidates(core, slot, loadout, step)) do
+        local known = byID[found.id]
+        if not known then
+            rows[#rows + 1] = found
+        else
+            for _, source in ipairs(found.sources) do
+                known.sources[#known.sources + 1] = source
+            end
+        end
+    end
+    return #rows > 0 and rows or candidates, invType, quests
 end
 
 -- The roles a class can fill; the detail shows the gain for each.
@@ -625,7 +650,16 @@ function Suggestions.diagnosticInventoryState(service, scan)
     return "current"
 end
 
-local verificationKinds = { dungeon = true, quest = true, reputation = true, event = true }
+local verificationKinds = {
+    dungeon = true,
+    quest = true,
+    reputation = true,
+    event = true,
+    recipe = true,
+    vendor = true,
+    world = true,
+    pvp = true,
+}
 
 -- An incomplete comparison that still points to a gain: Per me and the loot of
 -- an expedition list it as "stima parziale".
@@ -1380,7 +1414,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     for _, slot in ipairs(Suggestions.pilotSlots) do
                         local candidates, invType, quests
                         if not (handsCovered and slot == "SecondaryHandSlot") then
-                            candidates, invType, quests = catalogueCandidates(slot, core)
+                            candidates, invType, quests = catalogueCandidates(slot, core, loadout, step)
                         end
                         for id, available in pairs(quests or {}) do
                             observed.rewardQuests[id] = available

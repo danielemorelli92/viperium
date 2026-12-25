@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.
+- The value of each attribute now follows the WoW Forever simulations of each build. Agility is worth more for the Cat, and Mage, Warlock, Paladin and healers have values of their own.
+- The estimate of an effect keeps in proportion to the level of the item. A summoned creature of low level is worth little: the Dog Whistle no longer beats a level 48 trinket.
+- The effect of a worn item counts even when the game has not loaded its text yet. Before, a new item could look much better than it is because the worn one counted without its effect.
+- Sorting by gain is right inside each slot, between slots and with "Per fonte". Each slot shows its three best items wherever they come from.
+- A slot with nothing better says "Niente di meglio al tuo livello." A slot still being read is not listed as an empty line.
+- The detail of an item says what the percentage is of ("su tutto l’equipaggiamento") and what it is worth in the build's main attribute, for example "come +3,4 Agilità".
+
 ## 3.13.0
 
 - New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.
