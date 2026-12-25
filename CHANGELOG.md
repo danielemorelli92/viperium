@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Equipaggiamento values the effects that were hard to estimate: summoned creatures, healing and absorption, weaknesses left on the target, bonuses of one class spell, pets and weapon skills. All 387 dungeon items with a special effect now have a value; before, 81 had none.
+- "Chance on hit:" weapons use the rate measured on Forever for 258 items instead of one proc per minute for all, so their place in the lists can change. "Use:" effects use the item's own cooldown when the game does not tell it.
+
 ## 3.12.0
 
 - Hunting races add up the kills and send totals, like fishing and gathering: a crowded or long race no longer loses kills. Members on 3.11.0 or earlier do not see a hunting race created with this version until they update.

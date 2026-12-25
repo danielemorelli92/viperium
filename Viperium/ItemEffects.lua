@@ -5,13 +5,16 @@ local _, addon = ...
 --
 -- * a permanent bonus counts in full;
 -- * a "Use:" bonus counts as amount x duration / cooldown;
--- * a weapon's "Chance on hit:" counts at one proc per minute, the most
---   common published rate, because the game never shows it;
+-- * a weapon's "Chance on hit:" counts at the rate measured on Forever
+--   (ItemEffectRates), or at two procs per minute, the most common one,
+--   because the game never shows it;
 -- * damage or mana that spells or attacks may trigger counts at the same rate;
 --   its damage becomes spell damage or attack power, by what triggers it;
 -- * damage to who strikes the wearer counts for tanks only (`reflected`);
 -- * a bonus that needs a place, a time of day or a creature type counts only
---   for the part that always works.
+--   for the part that always works;
+-- * creatures, healing, weaknesses left on the target and the spells of one
+--   class are estimated line by line (ItemEffectEstimates).
 --
 -- Rates and their sources: docs/research/gear/scoring/item-effects.md.
 -- Forever has no Italian client, so the lines read here are English; a line
@@ -20,6 +23,11 @@ local Effects = {}
 addon.ItemEffects = Effects
 
 Effects.procsPerMinute = 1
+-- The same for a weapon's "Chance on hit:".
+Effects.weaponProcsPerMinute = 2
+-- Seconds before a "Use:" effect returns, when neither the client nor
+-- ItemEffectRates tells it: the most common one.
+Effects.useCooldown = 300
 -- Seconds of a cast whose damage grows by one for each point of spell damage,
 -- and attack power worth one damage per second.
 Effects.castTime, Effects.attackPowerPerDps = 3.5, 14
@@ -504,7 +512,7 @@ local function reaction(text, facts, values)
         local first, second = text:match(rule[1])
         if first then
             local chance = rule[3] and amount(first)
-            local every = chance and Effects.blowEvery * 100 / chance or 60 / Effects.procsPerMinute
+            local every = chance and Effects.blowEvery * 100 / chance or facts.every
             return triggered(rule[3] and second or first, rule[2], every, facts, values)
         end
     end
@@ -664,8 +672,8 @@ end
 local prefixes = { "^use: *", "^equip: *", "^chance on hit: *" }
 
 --- Reads one line. `facts` holds trigger ("onUse", "onProc" or "onEquip"),
---- cooldown (seconds, when the client knows it), and for
---- a weapon weapon = true, speed and dps. Returns "counted" with the values,
+--- cooldown (seconds, when the client knows it), id and level of the item, and
+--- for a weapon weapon = true, speed and dps. Returns "counted" with the values,
 --- "neutral" when the line changes nothing the score weighs, or "unknown"
 --- with the values of the part it could read. The third result is true when an
 --- "Equip:" line holds averages, which no stat of the item can already hold.
@@ -682,15 +690,28 @@ function Effects.read(line, facts)
     cooldown, text = cooldownIn(text)
     -- "... every 1 sec. Lasts for 10 sec." is one sentence for `damage`.
     text = text:gsub("%. lasts for (%d+ sec)", " lasts for %1")
+    local rates, id = addon.ItemEffectRates, facts.id
+    local often = rates.perMinute[id]
+    local pause = rates.pauses[id] or 0
     facts = {
+        id = id,
+        level = facts.level,
         trigger = facts.trigger,
-        cooldown = cooldown or facts.cooldown,
+        cooldown = cooldown or facts.cooldown or rates.cooldowns[id] or Effects.useCooldown,
         weapon = facts.weapon,
         speed = facts.speed,
         dps = facts.dps,
-        period = facts.weapon and 60 / Effects.procsPerMinute or nil,
+        period = facts.weapon and 60 / (often or Effects.weaponProcsPerMinute) + pause or nil,
+        every = 60 / (often or Effects.procsPerMinute) + pause,
     }
     local values, understood, any = {}, true, false
+    local estimate = addon.ItemEffectEstimates.read(text, facts)
+    if estimate then
+        for stat, value in pairs(estimate) do
+            values[stat] = value
+        end
+        any, facts.average, text = true, true, ""
+    end
     for part in (text .. " "):gsub("%.%s+", "\n"):gmatch("[^\n]+") do
         part = addon.trim(part)
         if part ~= "" then

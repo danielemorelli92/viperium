@@ -152,6 +152,8 @@ DruidUpgrade.lua
 PaladinUpgrade.lua
 Upgrade.lua
 BagUpgrade.lua
+ItemEffectRates.lua
+ItemEffectEstimates.lua
 ItemEffects.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua
