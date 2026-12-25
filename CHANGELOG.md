@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New section Curiosità & Mondo in the side menu, after Avventure: Eventi mondiali (was Eventi › Nel mondo) and Collezione (was Progressione › Collezione). Eventi keeps the guild's calendar, races and tournaments.
+- An event of the game opens on "In breve": what it is in two sentences, then the rewards this character can get and use, by class, level and professions. What they already have goes last; what waits for a level is named below. Choosing a reward opens the page of the guide that explains it.
+- In a low window the entries of the side menu shrink so that all of them stay visible, and a long name goes on two lines.
+
 ## 3.13.0
 
 - New tab Progressione › Collezione: quests worth doing for a special reward instead of experience or gear, such as the sleeping bag, the Duskwood torch, bags, toys and companions. It lists what you can get now, what comes with later levels and what you already have, with every quest of the chain and where to go. Bags appear only when they are bigger than one you wear.
