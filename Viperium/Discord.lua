@@ -1,5 +1,5 @@
 local _, addon = ...
-local Wire, Desktop = addon.RecordWire, addon.DesktopData
+local Wire, Desktop, Links = addon.RecordWire, addon.DesktopData, addon.GuildLinks
 local Codec = { prefix = "VIPERIUMDS1", maxParts = 8 }
 local Service = {}
 Service.__index = Service
@@ -10,9 +10,13 @@ Service.prefix = Codec.prefix
 --   P  who is on Discord, kept for the session
 --   L  the Discord name of the sender, to recognize the character
 --   A  the Discord answers to an event, from an officer
+-- The addon administrator alone sends, and the others accept only from there:
+--   K  the invite to the guild's Discord (D) or Telegram (T), empty when removed
 local bodyLimit = Codec.maxParts * Wire.partSize
 -- An older list says nothing about who is there now.
 Service.lifetime = 6 * 3600
+-- Members who come online hear the invites again, at most this often.
+Service.linkPause = 300
 
 local function escape(text)
     return (
@@ -87,7 +91,7 @@ function Codec.answers(key, row)
 end
 
 function Codec.unpack(body, at)
-    local kind, moment, rest = body:match("^([PLA])|(%d+)|(.*)$")
+    local kind, moment, rest = body:match("^([PLAK])|(%d+)|(.*)$")
     moment = Wire.number(moment)
     if not moment or moment < 1 or moment > at + 120 then
         return nil
@@ -95,6 +99,12 @@ function Codec.unpack(body, at)
     if kind == "L" then
         local name = rest == "" and "" or unescape(rest)
         return name and { kind = kind, at = moment, name = name }
+    elseif kind == "K" then
+        local channel, code = rest:match("^([DT])|(.*)$")
+        if channel and (code == "" or Links.valid(channel, code)) then
+            return { kind = kind, at = moment, channel = channel, code = code }
+        end
+        return nil
     elseif kind == "A" then
         local key, list = rest:match("^([^|]+)|([^|]*)$")
         if not key or not Desktop.eventKey(key) then
@@ -140,6 +150,7 @@ end
 function Service:reset()
     self.transport, self.received, self.shareAt = nil, nil, nil
     self.shared, self.nextProbe, self.nextReply = nil, nil, nil
+    self.linksAt, self.linksJoins = nil, nil
 end
 
 --- What the app of this PC wrote, read once for each session.
@@ -247,6 +258,66 @@ function Service:namePackets()
     return row and Wire.frames(("L|%d|%s"):format(row.at, escape(row.name)), Codec.maxParts)
 end
 
+local function savedLink(data, channel)
+    local row = data and type(data.links) == "table" and data.links[channel]
+    if type(row) == "table" and addon.isInteger(row.at, 1, 4294967295) then
+        return row
+    end
+end
+
+--- The address of the guild's Discord ("D") or Telegram ("T"), or nil.
+function Service:link(channel)
+    local row = savedLink(self:data(), channel)
+    return row and Links.url(channel, row.code) or nil
+end
+
+--- Saves an invite for the whole guild; an empty text removes it.
+function Service:setLink(channel, text)
+    local core = self.core
+    local at = core.platform:serverTime()
+    if not self.transport or not at or not core:transportReady() then
+        return "unavailable"
+    elseif not core.policy:manage() then
+        return "guildLinkDenied"
+    end
+    local empty = addon.trim(text or "") == ""
+    local code = empty and "" or Links.parse(channel, text)
+    if not code then
+        return "guildLinkInvalid"
+    end
+    local previous = savedLink(self:data(), channel)
+    local row = {
+        kind = "K",
+        channel = channel,
+        code = code,
+        at = math.max(at, previous and previous.at + 1 or 0),
+    }
+    if not self:acceptSnapshot(row, core.character) then
+        return "unavailable"
+    end
+    self.transport:enqueue(self:linkPackets(channel), nil, "link" .. channel)
+    return empty and "guildLinkRemoved" or "guildLinkSaved"
+end
+
+function Service:linkPackets(channel)
+    local row = savedLink(self:data(), channel)
+    return row and Wire.frames(("K|%d|%s|%s"):format(row.at, channel, row.code), Codec.maxParts)
+end
+
+--- Sends the invites to the guild, or to one member. Only the administrator's
+--- client does: nobody would accept them from another one.
+function Service:shareLinks(recipient)
+    if not self.core.policy:manage() then
+        return
+    end
+    for _, channel in ipairs(Links.order) do
+        local packets = self:linkPackets(channel)
+        if packets then
+            self.transport:enqueue(packets, recipient, not recipient and "link" .. channel or nil)
+        end
+    end
+end
+
 --- The Discord answers to an event with the member of each, when known.
 function Service:answers(key)
     local data = self:data()
@@ -295,6 +366,14 @@ function Service:acceptSnapshot(row, actor)
             return false
         end
         data.names[actor] = { name = row.name, at = row.at }
+        return true
+    elseif row.kind == "K" then
+        local previous = savedLink(data, row.channel)
+        if not addon.Permissions.canManage(core.roster, actor) or (previous and previous.at >= row.at) then
+            return false
+        end
+        data.links = type(data.links) == "table" and data.links or {}
+        data.links[row.channel] = { at = row.at, code = row.code }
         return true
     end
     local previous = data.answers[row.key]
@@ -361,6 +440,7 @@ function Service:recover(recipient, now, at)
     self.nextReply = now + 5
     local transport, own = self.transport, self:own(at)
     transport:enqueue(self:namePackets(), recipient)
+    self:shareLinks(recipient)
     if own.presence and self:presence(at) == own.presence then
         transport:enqueue(Wire.frames(Codec.presence(own.presence), Codec.maxParts), recipient)
     end
@@ -388,6 +468,11 @@ function Service:tick(now, allowed)
             self.shared = true
             self:prune()
             self:share(at)
+        end
+    elseif core.sync and core.sync.joins ~= self.linksJoins and now >= (self.linksAt or 0) then
+        if core:transportReady() then
+            self.linksJoins, self.linksAt = core.sync.joins, now + Service.linkPause
+            self:shareLinks()
         end
     end
     return self.transport:tick(now, allowed)

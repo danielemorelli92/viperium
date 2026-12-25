@@ -181,6 +181,15 @@ local function run(id)
             end
             stage.ui.gatheringTaken = true
         end
+        local link = stage.ui.linkWindow
+        if link and link.frame:IsShown() then
+            seen.link = true
+            assert(link.field:GetText() == "https://discord.gg/esempio")
+            env.IsControlKeyDown = function()
+                return true
+            end
+            link.field:GetScript("OnKeyDown")(link.field, "C")
+        end
         for _, card in ipairs(stage.ui.toasts) do
             seen.toast = seen.toast or card:IsShown()
         end
@@ -237,6 +246,7 @@ local wanted = {
     questHelp = { "alert" },
     groupSearch = { "alert", "search" },
     gathering = { "gathering" },
+    guildLink = { "link" },
     race = { "race", "overtaking", "toast" },
     raceLate = { "race" },
     suspended = { "suspended" },

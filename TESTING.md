@@ -779,3 +779,13 @@ Automated tests (`tests/adjustments.lua`, the rehearsals `raceEnrolled` and `sca
 4. Close the race, then take 10 points from the winner. The total goes down, place and prize stay.
 5. On Muzio, **Tesoro › Registro** has a line for each step, with author and reason, and the balance is right.
 6. Log in with a member who was away: the same numbers within a few minutes, while Muzio or the guild leader is online.
+
+## Links to Discord and Telegram (owner, 2026-12-25)
+
+Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `link-*`) cover the accepted addresses, who may set them, delivery, removal and the layout. **NOT RUN** on Forever:
+
+1. As the administrator, at the bottom of the menu, press **+ Discord**, paste the invite and press **Salva per la gilda**. The button becomes **Discord**. Do the same with **+ Telegram**.
+2. On another member who is online, within a minute: both buttons are there. Press **Discord**, then Ctrl+C: it says "Copiato" and closes. Paste in the browser: the address is complete.
+3. On that member there is no **Cambia link**.
+4. Paste another site as the administrator: it is refused and the old link stays.
+5. Save an empty field: the button disappears for the members who are online.

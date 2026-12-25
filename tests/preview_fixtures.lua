@@ -2457,6 +2457,8 @@ function Fixtures.populate(context, core, tick)
     table.sort(others)
     shared.names[core.character] = { name = "Muzio", at = at }
     shared.names[others[1]] = { name = "Cate", at = at }
+    core.discord:setLink("D", "https://discord.gg/esempio")
+    core.discord:setLink("T", "https://t.me/+EsempioDiInvito")
     for _, row in ipairs(core.calendar:list(at, at + 30 * 86400)) do
         shared.answers[row.key] = {
             at = at,
@@ -2467,6 +2469,51 @@ function Fixtures.populate(context, core, tick)
             },
         }
     end
+end
+
+-- The invites to Discord and Telegram: to copy, to write, and what the
+-- administrator sees before writing them.
+local linkViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = linkViews(ui, client)
+    local function view(name, collapsed, action)
+        list[#list + 1] = {
+            name = name,
+            page = "overview",
+            open = function()
+                if ui.linkWindow then
+                    ui.linkWindow.frame:Hide()
+                end
+                ui.core.settings.railCollapsed = collapsed or nil
+                ui:applyRail()
+                ui:navigate("overview")
+                ui.managesLinks = false
+                if action then
+                    action()
+                end
+                client.settle()
+            end,
+        }
+    end
+    local links
+    view("link-mancanti", false, function()
+        local data = ui.core.discord:data()
+        links, data.links = data.links, nil
+        ui:refresh()
+    end)
+    view("link-discord", false, function()
+        ui.core.discord:data().links = links or ui.core.discord:data().links
+        ui:refresh()
+        ui.managesLinks = false
+        ui:openLink("D")
+    end)
+    view("link-cambia", false, function()
+        ui.managesLinks = true
+        ui:openLink("T")
+        ui.linkWindow.change:Click()
+    end)
+    view("link-menu-compresso", true)
+    return list
 end
 
 -- A race of three battlegrounds whose time is over while two members still

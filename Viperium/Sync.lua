@@ -35,6 +35,7 @@ function Sync.new(callbacks, now, rosterSize)
         pendingCount = 0,
         replied = {},
         peerCount = 0,
+        joins = 0,
         heard = 0,
         sent = 0,
         failed = 0,
@@ -99,6 +100,7 @@ function Sync:seen(guid, now)
     self.peers[guid] = math.huge
     self.since[guid] = now
     self.peerCount = self.peerCount + 1
+    self.joins = self.joins + 1
     return true
 end
 

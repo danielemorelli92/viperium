@@ -1091,3 +1091,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Earlier versions** ignore the new packets: they show the old numbers until updated, then recover. An organizer on an earlier version seals the race with its own roster, which wins, and the others receive that result when they next log in. The guild leader and the deputies should update first.
 - **Cost**, on a PC outside the game with 200 races and 500 decisions: 1.3 ms instead of 0.5 for the Scaglie ledger, 13 instead of 6 for the administrator's log, only after a change. A member who logs in receives one short line, and the records only if some are missing. At most 2,000 are kept.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Links to the guild's Discord and Telegram (owner request, 2026-12-25)
+
+- Owner: a simple way to reach the two guild channels from the addon; copying the link or opening it directly are both fine.
+- **Copy, not open.** The client has `LaunchURL`, but it is protected and takes only Blizzard's own sites; `CopyToClipboard` is protected too (sources in REFERENCES.md). So the address is shown already selected and Ctrl+C is the only step. The window closes by itself afterwards.
+- **Where**: at the foot of the menu, on every page. In a low window they share the line of "Comprimi menu". With the menu collapsed they show as D and T; if the window is also at its lowest, there is no room and they are hidden.
+- **Not in the source.** The invites are private: they are written in the game by the administrator, saved in the guild data and sent on the guild channel. The repository and the packages hold only invented examples.
+- **Transport**: record `K` of `VIPERIUMDS1`, one for each channel with its own time, so that a second installation cannot erase the other link. The newest wins, an empty one removes the button. Earlier versions ignore it.
+- **Trust**: accepted only when the sender given by the game is the administrator of the verified roster; nobody relays it, so a member gets the links the first time they are online together with the administrator. Only the part after `discord.gg/` or `t.me/` travels and each client writes the site itself: a received record can never point elsewhere.
+- **Cost**: two small messages when the administrator logs in and, if somebody came online, at most every five minutes. The other members send nothing.
+- Simulated tests only: **NOT RUN** on Forever.

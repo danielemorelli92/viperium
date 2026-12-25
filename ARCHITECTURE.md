@@ -140,6 +140,8 @@ Profile pages are requested with `V` and use the compact page format with observ
 
 `GatheringAdvisor` puts the zones in order for a gathering profession and finds the richest areas of one, joined in a loop. It reads the generated `GatheringSpots` (packed places, `scripts/generate_gathering_spots.py`), the places of the guild in `FieldData:spots`, prices and the character's profile, and only when a page asks; the order of the zones is cached until prices or guild data change. The professions pages, Home and Guidami take their zones from it and fall back to `ProfessionAdvice` and `GatheringPlaces`. `GatheringMapView` ("Dove farmare") draws a zone on the client's own map art; it updates twice a second and only while it is shown.
 
+`GuildLinks` recognizes the invites to the guild's Discord and Telegram. `Discord` keeps and sends them (record `K`, from the administrator only) and `LinkWindow` shows one ready to copy, or to write.
+
 `LoadingView` is a shared native placeholder attached to the section waiting for data. It animates while visible and clears its update handler when hidden. The authorization screen distinguishes incomplete native identity data from denial. Recipe and equipment views preserve completed projections while later reads refresh, and report partial or unavailable data separately.
 
 `BagUpgrade` compares the current character's equipped containers privately by capacity and family. The same view distinguishes bag capacity from weighted equipment points. `UpgradeReader` keeps native modification and effect information beside the original stat vector. `Upgrade` counts readable set pieces before and after replacement. `Upgrades` retains a short local queue for attributed craft results awaiting item metadata.

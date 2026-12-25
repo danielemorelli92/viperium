@@ -7,6 +7,8 @@
 - Tesoro › Registro lists each of these decisions with who, when, how much and why.
 - The deputy no longer has "Correggi punteggio": they go on recording the results that the rules of the race foresee.
 - Members on an earlier version see the old numbers until they update.
+- Discord and Telegram: two buttons at the bottom of the menu, on every page. A click shows the invite already selected; Ctrl+C copies it and the window closes. The game does not let an addon open a site.
+- The administrator writes the two invites there, from "+ Discord" and "+ Telegram", and they reach the members who are online together. Until then the others see no button. Only Discord and Telegram invites are accepted, and only from the administrator.
 
 ## 3.9.0
 
