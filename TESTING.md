@@ -629,6 +629,8 @@ Automated tests (`tests/dungeon_guide.lua`, UI smoke additions, offline preview 
 4. Enter a dungeon and open the page: it shows that dungeon. During the run, report every strategy that does not match the fight, with boss and ability.
 5. Zul'Farrak › Dustwraith says that guides do not describe it yet. Sunken Temple › Dreamscythe says that it comes from Classic.
 6. Resize the window to its minimum: the list shows only portraits and glyphs, nothing overlaps.
+7. Sunken Temple › Panoramica: three maps with the bosses' portraits, and a click on a portrait opens that boss. Shade of Eranikus is the last of the list. Onyxia's Lair › Onyxia: three phases, each with its drawing and its abilities. The colors of the ground are dark and the text on it is readable.
+8. In the temple, report where the maps and the order of the way do not match what you see.
 
 ## Home suggestions, Reputazioni and Home settings (owner, 2026-12-22)
 

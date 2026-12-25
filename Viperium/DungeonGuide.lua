@@ -48,9 +48,31 @@ local function card(name, action, advice, spell)
     return { name = name, action = action, advice = advice, spell = spell ~= 0 and spell or nil }
 end
 
---- Registers the guide of an instance (format in DungeonGuideLow.lua).
+-- The abilities of a list from its first ability on, also added to `all`.
+local function abilities(row, first, all)
+    local list = {}
+    for index = first, #row do
+        local ability = row[index]
+        local made = card(ability[2], ability[3], ability[4], ability[1])
+        list[#list + 1], all[#all + 1] = made, made
+    end
+    return list
+end
+
+--- Registers the guide of an instance (format in DungeonGuideLow.lua). A
+--- complete guide also has `about`, the `order` of its encounters and, instead of the route, `parts` with a
+--- map each; its encounters may have steps, mistakes and phases with their own
+--- drawing (GuideSunkenTemple.lua).
 function Guide.add(key, data)
-    local entry = { route = data.route, tips = data.tips or {}, mobs = {}, bosses = {} }
+    local entry = {
+        about = data.about,
+        parts = data.parts,
+        order = data.order,
+        route = data.route or {},
+        tips = data.tips or {},
+        mobs = {},
+        bosses = {},
+    }
     for _, mob in ipairs(data.mobs or {}) do
         entry.mobs[#entry.mobs + 1] = card(mob[1], mob[2], mob[3], mob[4])
     end
@@ -59,12 +81,21 @@ function Guide.add(key, data)
             summary = row[1],
             plan = row[2],
             abilities = {},
+            steps = row.steps,
+            mistakes = row.mistakes,
+            draw = row.draw,
             classic = row.classic,
             roles = { tank = row.tank, healer = row.healer, damage = row.damage },
         }
-        for index = 3, #row do
-            local ability = row[index]
-            boss.abilities[index - 2] = card(ability[2], ability[3], ability[4], ability[1])
+        boss.common = abilities(row, 3, boss.abilities)
+        for index, phase in ipairs(row.phases or {}) do
+            boss.phases = boss.phases or {}
+            boss.phases[index] = {
+                title = phase[1],
+                text = phase[2],
+                draw = phase.draw,
+                abilities = abilities(phase, 3, boss.abilities),
+            }
         end
         entry.bosses[id] = boss
     end

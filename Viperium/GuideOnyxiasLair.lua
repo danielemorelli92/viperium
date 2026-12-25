@@ -1,0 +1,207 @@
+local _, addon = ...
+local add = addon.DungeonGuide.add
+
+-- Complete guide of Onyxia's Lair. Format in GuideSunkenTemple.lua.
+
+-- Onyxia seen from above against the back wall: head up, tail down.
+local function landed(cracks)
+    local shapes = {
+        { "wall", 0.5, 0.045, 300, 14, "gold" },
+        { "fall", 0.5, 0.78, 150, 104, "danger" },
+        { "fall", 0.5, 0.18, 150, 80, "danger", true },
+        { "egg", 0.07, 0.5, 34, 34, "fire" },
+        { "egg", 0.93, 0.5, 34, 34, "fire" },
+    }
+    local tokens = {
+        { "tank", 0.5, 0.15 },
+        { "melee", 0.36, 0.42 },
+        { "melee", 0.64, 0.42 },
+        { "healer", 0.21, 0.34 },
+        { "ranged", 0.24, 0.66 },
+        { "healer", 0.79, 0.34 },
+        { "ranged", 0.76, 0.66 },
+        { "tank", 0.67, 0.15, text = "Riserva" },
+    }
+    if cracks then
+        shapes[#shapes + 1] = { "crack", 0.33, 0.62, 74, 60, "fire" }
+        shapes[#shapes + 1] = { "crack", 0.67, 0.62, 74, 60, "fire", true }
+        shapes[#shapes + 1] = { "crack", 0.1, 0.85, 60, 50, "fire" }
+        shapes[#shapes + 1] = { "crack", 0.9, 0.85, 60, 50, "fire", true }
+        tokens[4][4] = "totem"
+        tokens[6][4] = "totem"
+    end
+    return { ground = "lava", height = 260, shapes = shapes, tokens = tokens, boss = 0.5, bossY = 0.45 }
+end
+
+add("onyxiasLair", {
+    about = "Un'incursione da 40 con un solo boss. Per entrare ognuno deve avere la Drakefire Amulet. L'ingresso è nella Wyrmbog, a Dustwallow Marsh. Contano le posizioni e la pazienza di chi fa danni, più dell'equipaggiamento.",
+    parts = {
+        {
+            "Dal portale alla tana",
+            "Un solo corridoio in discesa, con quattro Onyxian Warder. Uno alla volta: la mischia entra dopo la prima Fire Nova.",
+            "Prima della tana dividete i compiti: tank principale, un tank per lato, chi toglie la paura.",
+            "Entrate tutti insieme. Il tank corre per primo e porta Onyxia contro la parete di fondo.",
+            "Il gruppo passa largo attorno alla coda e si ferma ai fianchi, lontano dalle uova sui due lati.",
+            draw = {
+                ground = "lava",
+                height = 210,
+                shapes = {
+                    { "wall", 0.29, 0.5, 280, 44, "path" },
+                    { "area", 0.74, 0.5, 200, 196, "stone" },
+                },
+                tokens = {
+                    { "door", 0.08, 0.48, text = "Ingresso" },
+                    { "kill", 0.2, 0.48, number = 1, text = "", color = "danger" },
+                    { "kill", 0.29, 0.48, number = 2, text = "Warder", color = "danger" },
+                    { "kill", 0.38, 0.48, number = 3, text = "", color = "danger" },
+                    { "kill", 0.47, 0.48, number = 4, text = "", color = "danger" },
+                    { 10184, 0.83, 0.47, text = "Onyxia" },
+                    { "egg", 0.7, 0.13, text = "Uova", color = "fire" },
+                    { "egg", 0.7, 0.77, text = "Uova", color = "fire" },
+                },
+            },
+        },
+    },
+    tips = {
+        "Da 2 a 4 tank, 8 o più curatori, molti attacchi a distanza: per un quarto dello scontro Onyxia vola.",
+        "Mettete un Tremor Totem in ogni gruppo con uno sciamano e decidete l'ordine dei Fear Ward sul tank.",
+        "Non contate sulle provocazioni per riprenderla: il tank deve guadagnarsi la minaccia.",
+    },
+    mobs = {
+        {
+            "Onyxian Warder",
+            "tank",
+            "Uno alla volta, girato di spalle. La sua Fire Nova fa molto male: la mischia aspetta la prima.",
+            20203,
+        },
+        {
+            "Onyxian Whelp",
+            "kill",
+            "Escono dalle uova sui due lati. Un tank per lato li raccoglie, poi attacchi ad area.",
+        },
+        {
+            "Onyxian Lair Guard",
+            "tank",
+            "Due guardie nella seconda fase. Un tank le prende e la mischia le abbatte.",
+        },
+    },
+    bosses = {
+        [10184] = {
+            "Tre fasi: a terra fino al 65%, in volo fino al 40%, poi di nuovo a terra con la paura. Si perde quasi sempre per fretta.",
+            "sides",
+            phases = {
+                {
+                    "Fase 1 · A terra, fino al 65%",
+                    "Muso contro la parete di fondo. Tutti ai fianchi: davanti brucia, dietro la coda ti lancia nelle uova.",
+                    {
+                        18435,
+                        "Flame Breath",
+                        "face",
+                        "Cono di fuoco davanti a lei, mortale per chi non è il tank.",
+                    },
+                    {
+                        15847,
+                        "Tail Sweep",
+                        "move",
+                        "La coda lancia via. Chi cade fra le uova sveglia decine di piccoli draghi.",
+                    },
+                    {
+                        18670,
+                        "Knock Away",
+                        "tank",
+                        "Toglie al tank il 25% della minaccia. Il secondo tank resta subito sotto di lui.",
+                    },
+                    {
+                        18500,
+                        "Wing Buffet",
+                        "tank",
+                        "Spinge chi ha davanti: contro la parete il tank non si sposta.",
+                    },
+                    draw = landed(false),
+                },
+                {
+                    "Fase 2 · In volo, dal 65% al 40%",
+                    "Solo chi è a distanza la colpisce. Tank e mischia restano su piccoli draghi e guardie, metà per lato. State a 8-10 metri uno dall'altro.",
+                    {
+                        17086,
+                        "Deep Breath",
+                        "move",
+                        "Attraversa la sala lasciando una striscia di fuoco quasi sempre mortale. All'avviso esci dalla linea davanti a lei, di lato.",
+                    },
+                    {
+                        18392,
+                        "Fireball",
+                        "spread",
+                        "Colpisce chi ha più minaccia e chi gli sta vicino, e gli azzera la minaccia.",
+                    },
+                    {
+                        0,
+                        "Onyxian Whelp",
+                        "kill",
+                        "Arrivano a ondate dai due lati: un tank li raccoglie, poi attacchi ad area.",
+                    },
+                    draw = {
+                        ground = "lava",
+                        height = 250,
+                        shapes = {
+                            { "lane", 0.54, 0.44, 390, 74, "fire" },
+                            { "ring", 0.27, 0.14, 50, 50, "safe" },
+                            { "ring", 0.44, 0.14, 50, 50, "safe" },
+                            { "ring", 0.61, 0.14, 50, 50, "safe" },
+                            { "ring", 0.27, 0.76, 50, 50, "safe" },
+                            { "ring", 0.44, 0.76, 50, 50, "safe" },
+                            { "ring", 0.61, 0.76, 50, 50, "safe" },
+                        },
+                        tokens = {
+                            { "ranged", 0.27, 0.14 },
+                            { "healer", 0.44, 0.14 },
+                            { "ranged", 0.61, 0.14 },
+                            { "ranged", 0.27, 0.76, text = "" },
+                            { "healer", 0.44, 0.76, text = "" },
+                            { "ranged", 0.61, 0.76, text = "" },
+                            { "tank", 0.78, 0.14 },
+                            { "egg", 0.9, 0.14, text = "Uova", color = "fire" },
+                            { "tank", 0.78, 0.76, text = "" },
+                            { "egg", 0.9, 0.76, text = "Uova", color = "fire" },
+                            { "watch", 0.62, 0.42, text = "Deep Breath", color = "danger" },
+                        },
+                        boss = 0.11,
+                        bossY = 0.44,
+                    },
+                },
+                {
+                    "Fase 3 · Di nuovo a terra, dal 40%",
+                    "Stesse posizioni della prima fase. Fermate i danni finché il tank non l'ha riportata alla parete con un buon vantaggio.",
+                    {
+                        445498,
+                        "Bellowing Roar",
+                        "watch",
+                        "Fa scappare tutti. Tremor Totem in ogni gruppo, Fear Ward e Berserker Rage per il tank.",
+                    },
+                    {
+                        0,
+                        "Eruption",
+                        "move",
+                        "A ogni ruggito le crepe del pavimento eruttano lava: state negli spazi fra una crepa e l'altra.",
+                    },
+                    draw = landed(true),
+                },
+            },
+            {
+                15496,
+                "Cleave",
+                "face",
+                "A terra: colpisce anche chi sta accanto al tank. Nessun altro davanti.",
+            },
+            mistakes = {
+                "Fare danni appena atterra: si gira e il soffio colpisce tutto il gruppo.",
+                "Stare vicino alla coda: finisci nelle uova.",
+                "Lasciare vivi piccoli draghi all'inizio della terza fase.",
+                "Curare solo dopo il ruggito: tutti a vita piena prima.",
+            },
+            tank = "Contro la parete di fondo, muso lontano da tutti. Nella terza fase tieni le difese per i primi secondi.",
+            healer = "Curatori fissi sul tank. Nella terza fase riporta tutti a vita piena fra un ruggito e l'altro.",
+            damage = "Resta sotto la minaccia del tank. In volo colpisci lei solo da distanza, la mischia pensa ai piccoli draghi.",
+        },
+    },
+})

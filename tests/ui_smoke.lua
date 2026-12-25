@@ -3218,11 +3218,11 @@ do
     end
     pick(runtime.L.dungeonGuideMobs)
     equal(shownBlocks("card"), #runtime.DungeonGuide.get("razorfenDowns").mobs)
-    assert(not guide.diagram.pane:IsShown())
+    equal(shownBlocks("drawing"), 0)
     pick("Amnennar the Coldbringer")
     equal(shownBlocks("card"), 4)
     equal(shownBlocks("step"), 3)
-    assert(guide.diagram.pane:IsShown())
+    equal(shownBlocks("drawing"), 1)
     guide.strip.activity = { id = 1 }
     guide.strip.group.scripts.OnClick(guide.strip.group)
     equal(grouped, "guide")
@@ -3235,7 +3235,36 @@ do
     equal(guide.chosen.kind, "overview")
     pick("Dustwraith")
     equal(shownBlocks("card"), 0)
-    assert(not guide.diagram.pane:IsShown())
+    equal(shownBlocks("drawing"), 0)
+    -- The maps show the faces of the bosses; a click opens the encounter.
+    guide:open("sunkenTemple")
+    local function mapped()
+        local list = {}
+        for _, pane in ipairs(guide.blocks.pools.drawing) do
+            for key, pool in pairs(pane.diagram.pools) do
+                for _, token in ipairs(pool) do
+                    if pane:IsShown() and token:IsShown() and key:find("boss", 1, true) then
+                        list[#list + 1] = token
+                    end
+                end
+            end
+        end
+        return list
+    end
+    local faces = mapped()
+    equal(#faces, 15)
+    for _, token in ipairs(faces) do
+        assert(token.stand ~= token.initial and token.stand:IsShown() and not token.initial:IsShown())
+    end
+    clock = clock + 4
+    guide:refresh()
+    for _, token in ipairs(faces) do
+        assert(token.texture.parent == token and not token.stand:IsShown())
+        equal(token.texture.display, token.group.portrait)
+    end
+    faces[1].scripts.OnMouseUp(faces[1], "LeftButton")
+    equal(guide.chosen.group, faces[1].group)
+    guide:open("zulfarrak")
     -- Bottini follows, and entering a dungeon opens its guide once.
     journal:refresh()
     equal(journal.key, "zulfarrak")

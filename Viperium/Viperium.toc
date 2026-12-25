@@ -210,7 +210,10 @@ DungeonGuide.lua
 DungeonGuideLow.lua
 DungeonGuideMid.lua
 DungeonGuideHigh.lua
-DungeonGuideRaids.lua
+GuideSunkenTemple.lua
+GuideOnyxiasLair.lua
+GuideBarrowDeeps.lua
+GuideHyjalSummit.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua

@@ -13,7 +13,7 @@ addon.DungeonGuideView = View
 
 local gap = 10
 local rowHeight, rowGap, captionHeight = 62, 6, 26
-local headHeight, diagramHeight = 92, 190
+local headHeight = 92
 
 -- A round token with a glyph, for the rows that are not a boss.
 local function newGlyph(parent, size)
@@ -68,7 +68,7 @@ function View:buildPanel()
     head:SetHeight(headHeight)
     Theme.rectangle(head, colors.panelHeader, "BORDER"):SetAllPoints()
     Theme.line(head, "BOTTOM", colors.frame, 1, "ARTWORK")
-    self.face = Portrait.new(head, 74)
+    self.face = Portrait.new(head, 74, true)
     self.face:SetPoint("LEFT", 14, 0)
     self.badge = newGlyph(head, 74)
     self.badge:SetPoint("LEFT", 14, 0)
@@ -85,7 +85,6 @@ function View:buildPanel()
     body:SetPoint("BOTTOMRIGHT", 0, 0)
     self.scroll = Widgets.scrollFrame(body)
     self.blocks = addon.GuideBlocks.new(self.core, self.scroll.content)
-    self.diagram = Diagram.new(self.scroll.content, diagramHeight)
 end
 
 function View:member()
@@ -120,18 +119,31 @@ function View:open(key, group)
         self.entries[2] = { kind = "mobs", glyph = "kill", name = L.dungeonGuideMobs }
     end
     self.chosen, self.count = self.entries[1], 0
+    -- In the order of the way through, when the guide has it.
+    local rank, sources = {}, {}
+    for index, id in ipairs(self.guide.order or {}) do
+        rank[id] = index
+    end
     for _, source in ipairs(journal.groups) do
         if source.index then
-            local entry = {
-                kind = "boss",
-                group = source,
-                name = Widgets.display(Catalogue.sourceName(source)),
-                guide = self.guide.bosses[source.id],
-            }
-            self.entries[#self.entries + 1], self.count = entry, self.count + 1
-            if group == source then
-                self.chosen = entry
-            end
+            sources[#sources + 1] = source
+            rank[source.id] = rank[source.id] or 100 + source.index
+        end
+    end
+    table.sort(sources, function(a, b)
+        return rank[a.id] < rank[b.id]
+    end)
+    for _, source in ipairs(sources) do
+        local entry = {
+            kind = "boss",
+            group = source,
+            name = Widgets.display(Catalogue.sourceName(source)),
+            guide = self.guide.bosses[source.id],
+        }
+        self.entries[#self.entries + 1], self.count = entry, self.count + 1
+        entry.position = self.count
+        if group == source then
+            self.chosen = entry
         end
     end
     self.strip:set(key, self:member())
@@ -190,7 +202,7 @@ function View:listRow(index)
     row.edge:Hide()
     row.lip:Hide()
     row.edges = Theme.outline(row, colors.divider)
-    row.face = Portrait.new(row, 50)
+    row.face = Portrait.new(row, 50, true)
     row.face:SetPoint("LEFT", 8, 0)
     row.badge = newGlyph(row, 50)
     row.badge:SetPoint("LEFT", 8, 0)
@@ -271,18 +283,50 @@ function View:layoutList()
     self.listScroll.content:SetSize(self.rowWidth + 6, y)
 end
 
-function View:layoutOverview()
-    self.blocks:title(L.dungeonGuideRoute)
-    for index, step in ipairs(self.guide.route) do
-        self.blocks:step(step, index)
-    end
-    if #self.guide.tips > 0 then
-        self.blocks:title(L.dungeonGuideTips)
-        for _, tip in ipairs(self.guide.tips) do
-            self.blocks:step(tip, nil, "watch")
+-- The encounter with this ID in the list, for the drawings.
+function View:source(id)
+    for _, entry in ipairs(self.entries) do
+        if entry.group and entry.group.id == id then
+            return entry.group, entry
         end
     end
-    self.blocks:text(L.dungeonGuideSource, true)
+end
+
+function View:drawing(drawing, group)
+    self.blocks:drawing(drawing, group, function(id)
+        return (self:source(id))
+    end, group == nil and function(source)
+        self:choose(select(2, self:source(source.id)))
+    end or nil)
+end
+
+function View:layoutOverview()
+    local blocks, guide = self.blocks, self.guide
+    if guide.about then
+        blocks:text(guide.about)
+    end
+    for _, part in ipairs(guide.parts or {}) do
+        blocks:title(part[1])
+        self:drawing(part.draw)
+        for index, step in ipairs(part) do
+            if index > 1 then
+                blocks:step(step, index - 1)
+            end
+        end
+    end
+    if #guide.route > 0 then
+        blocks:title(L.dungeonGuideRoute)
+        for index, step in ipairs(guide.route) do
+            blocks:step(step, index)
+        end
+    end
+    if #guide.tips > 0 then
+        blocks:title(L.dungeonGuideTips)
+        for _, tip in ipairs(guide.tips) do
+            blocks:step(tip, nil, "watch")
+        end
+    end
+    blocks:text(L.dungeonGuideSource, true)
 end
 
 local roles = {
@@ -298,17 +342,37 @@ function View:layoutBoss(entry)
         return
     end
     self.blocks:text(boss.summary)
-    self.blocks:title(L.dungeonGuidePositions)
-    local pane = self.diagram.pane
-    pane:ClearAllPoints()
-    pane:SetPoint("TOPLEFT", 12, -self.blocks.y)
-    pane:Show()
-    self.diagram:set(self.core.platform, boss.plan, entry.group, self.bodyWidth)
-    self.blocks.y = self.blocks.y + diagramHeight + 8
-    if #boss.abilities > 0 then
-        self.blocks:title(L.dungeonGuideAbilities)
-        for _, ability in ipairs(boss.abilities) do
-            self.blocks:card(ability)
+    local blocks = self.blocks
+    local function cards(list)
+        for _, ability in ipairs(list) do
+            blocks:card(ability)
+        end
+    end
+    if boss.steps then
+        blocks:title(L.dungeonGuideSteps)
+        for index, step in ipairs(boss.steps) do
+            blocks:step(step, index)
+        end
+    end
+    -- Each phase has its drawing and its abilities together.
+    for _, phase in ipairs(boss.phases or {}) do
+        blocks:title(phase.title)
+        self:drawing(phase.draw, entry.group)
+        blocks:text(phase.text)
+        cards(phase.abilities)
+    end
+    if not boss.phases then
+        blocks:title(L.dungeonGuidePositions)
+        self:drawing(boss.draw or Diagram.scenes[boss.plan], entry.group)
+    end
+    if #boss.common > 0 then
+        blocks:title(boss.phases and L.dungeonGuideAlways or L.dungeonGuideAbilities)
+        cards(boss.common)
+    end
+    if boss.mistakes then
+        blocks:title(L.dungeonGuideMistakes)
+        for _, mistake in ipairs(boss.mistakes) do
+            blocks:step(mistake, nil, "watch", colors.danger)
         end
     end
     self.blocks:title(L.dungeonGuideRoleTitle)
@@ -325,7 +389,7 @@ function View:layoutPanel()
     Theme.setText(self.bossName, entry.name)
     local meta = entry.kind == "overview" and L.dungeonGuideOverviewInfo or L.dungeonGuideMobsInfo
     if entry.group then
-        meta = L.dungeonLootPosition:format(entry.group.index, self.count)
+        meta = L.dungeonLootPosition:format(entry.position, self.count)
         if entry.group.rare then
             meta = meta .. " · " .. L.dungeonLootRare
         end
@@ -333,7 +397,6 @@ function View:layoutPanel()
     end
     Theme.setText(self.bossMeta, meta)
     self.blocks:begin(self.bodyWidth)
-    self.diagram.pane:Hide()
     if entry.kind == "overview" then
         self:layoutOverview()
     elseif entry.kind == "mobs" then
