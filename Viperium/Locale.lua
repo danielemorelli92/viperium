@@ -1892,6 +1892,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.11.0",
+            lines = {
+                "Per me: gli incantamenti non contano più nel confronto, e contano gli effetti degli oggetti.",
+                "Guidami non si ferma più sui materiali senza provenienza e sceglie meglio la ricetta che conviene.",
+                "App per PC: due pulsanti aprono Discord e Telegram della gilda.",
+            },
+        },
+        {
             version = "3.10.0",
             lines = {
                 "Per me: una build scelta a mano mostra di nuovo le migliorie, anche se indossi oggetti incantati.",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.11.0
 
 - Guidami no longer stands still on "Controlla … in …" when the recipe asks for a material without a documented source, such as Turtle Scale: it says where to gather it, from which merchant or that it is to be looked for at the auction house.
 - The cheapest recipe: one that needs more units than the auction house has steps aside. Between recipes that pay for themselves, what a merchant pays decides, not what the auction house might.
