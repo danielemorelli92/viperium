@@ -219,6 +219,14 @@ GuideHyjalSummit.lua
 ClassTalents.lua
 ClassGuide.lua
 ClassGuideScenes.lua
+ClassGuideWarrior.lua
+ClassGuidePaladin.lua
+ClassGuideHunter.lua
+ClassGuideRogue.lua
+ClassGuidePriest.lua
+ClassGuideShaman.lua
+ClassGuideMage.lua
+ClassGuideWarlock.lua
 ClassGuideDruid.lua
 ClassGuideDruidPvp.lua
 RewardEvidence.lua

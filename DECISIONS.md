@@ -1244,7 +1244,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 ## Class guides (owner request, 2026-12-25)
 
-- Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid is the complete example; the other classes follow after the owner's review.
+- Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid was the example; approved the same day ("molto meglio, implementa pure"), the other eight classes follow its format.
 - **Second round (owner, same day)**: every build has a guide of its own and play against players is included; the rotation must be clearer, with a way back to the phases of the fight; the rest must explain more with images. Hence the PvE/PvP switch, the phases and the strip of abilities in `RotationPlayer`, and `GuidePictures`. Tests require phases in every rotation and a picture for every situation.
 - **Pace**: an ability stays on screen for the time its note takes to read, not for its time in the fight; the meters follow the computed time.
 - **Against players** no weights exist: the statistics are an order with reasons, taken from the guides. The build is never proposed as the player's own, only chosen.
@@ -1254,5 +1254,6 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Statistics** come from the weights of `Upgrade`, so the two pages cannot disagree. Shares under 5% are not listed.
 - **Talents**: `ClassTalents.lua` is generated from the client's talents (1.60.1.71427) by `scripts/generate_class_talents.py`. Tests check rows, requirements and ranks, at each level for the levelling order.
 - **Texts** live in the class file, like the dungeon guides. Names of abilities and talents come from the client; the English name is only a fallback.
-- A character whose class has no guide yet sees the Druid's, without a comparison. This must not ship: the version that brings the tab needs all nine classes.
+- **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
+- **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
 - Simulated tests only: **NOT RUN** on Forever.

@@ -17,7 +17,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # The classes with a guide (ClassGuide<Class>.lua).
-CLASSES = {"druid": 11}
+CLASSES = {
+    "warrior": 1,
+    "paladin": 2,
+    "hunter": 3,
+    "rogue": 4,
+    "priest": 5,
+    "shaman": 7,
+    "mage": 8,
+    "warlock": 9,
+    "druid": 11,
+}
 
 
 def trees(name: str, client: Path, sim: Path, names: dict[int, str]) -> list[str]:

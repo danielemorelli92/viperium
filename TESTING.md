@@ -827,7 +827,7 @@ Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready
 
 ## Class guides (owner, 2026-12-25)
 
-Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `progressione-classe*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid:
+Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `progressione-classe*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid and then on each other class at hand:
 
 1. Open **Progressione › Classe**: the build you play is chosen (under level 60 a Cat gets **Per salire**). **PvE**/**PvP** and the builds change the whole guide. Every ability has a real icon, not a question mark.
 2. **Talenti**: names, places and ranks match the game's talent window; your own points are the first number. Change a point: the page follows.
@@ -835,5 +835,6 @@ Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `p
 4. **Statistiche**: "Tu: …%" is the value on the character sheet; every statistic has a real icon.
 5. **Consumabili**: hover the items; the tooltip is the item named.
 6. Shrink the window to the minimum: the chapters become icons with a tooltip.
-7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that Pounce, Bash and Feral Charge last as written.
-8. Report any advice that does not match what you see while playing, with the ability's name.
+7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
+8. On two characters of different classes, each sees only the guide of its own class.
+9. Report any advice that does not match what you see while playing, with the ability's name.

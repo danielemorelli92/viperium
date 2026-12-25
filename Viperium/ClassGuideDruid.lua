@@ -15,9 +15,13 @@ local _, addon = ...
 -- - `rotations`: { name, rotation }: the animations (ClassGuide.timeline).
 --   A step with `phase` starts a phase of the fight.
 -- - `priority`: the list in words: { spell, when, from = level }.
--- - `play`: { title, lines, draw or flow }; `draw` names a scene.
--- - `versus` (pvp): advice against each class.
+-- - `play`: { title, lines, draw or flow }; `draw` names a scene and `icons`
+--   gives its abilities (ClassGuide.scene).
+-- - `versus` (pvp): { class, what to do }, for each class.
 -- - `kit`: { item, when }. `mistakes`: { spell, wrong, instead }.
+if not addon.ClassGuide.wanted(11) then
+    return
+end
 local spells = {
     rake = 9904,
     rip = 9896,

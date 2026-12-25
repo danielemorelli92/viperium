@@ -156,6 +156,27 @@ local consumables = {
     [13446] = { "Major Healing Potion", "", 0, 0, "Consumabile", 1 },
     [5634] = { "Free Action Potion", "", 0, 0, "Consumabile", 1 },
     [14530] = { "Heavy Runecloth Bandage", "", 0, 0, "Consumabile", 1 },
+    [2459] = { "Swiftness Potion", "", 0, 0, "Consumabile", 1 },
+    [3776] = { "Crippling Poison II", "", 0, 0, "Consumabile", 1 },
+    [6373] = { "Elixir of Fire Power", "", 0, 0, "Consumabile", 1 },
+    [6947] = { "Instant Poison", "", 0, 0, "Consumabile", 1 },
+    [8410] = { "R.O.I.D.S.", "", 0, 0, "Consumabile", 1 },
+    [8928] = { "Instant Poison VI", "", 0, 0, "Consumabile", 1 },
+    [9187] = { "Elixir of Greater Agility", "", 0, 0, "Consumabile", 1 },
+    [9206] = { "Elixir of Greater Strength", "", 0, 0, "Consumabile", 1 },
+    [9264] = { "Elixir of Shadow Power", "", 0, 0, "Consumabile", 1 },
+    [12404] = { "Dense Sharpening Stone", "", 0, 0, "Consumabile", 1 },
+    [13442] = { "Mighty Rage Potion", "", 0, 0, "Consumabile", 1 },
+    [13454] = { "Greater Arcane Elixir", "", 0, 0, "Consumabile", 1 },
+    [13455] = { "Greater Stoneshield Potion", "", 0, 0, "Consumabile", 1 },
+    [13459] = { "Greater Shadow Protection Potion", "", 0, 0, "Consumabile", 1 },
+    [13511] = { "Flask of Distilled Wisdom", "", 0, 0, "Consumabile", 1 },
+    [13512] = { "Flask of Supreme Power", "", 0, 0, "Consumabile", 1 },
+    [15993] = { "Thorium Grenade", "", 0, 0, "Consumabile", 1 },
+    [17708] = { "Elixir of Frost Power", "", 0, 0, "Consumabile", 1 },
+    [20747] = { "Lesser Mana Oil", "", 0, 0, "Consumabile", 1 },
+    [20749] = { "Brilliant Wizard Oil", "", 0, 0, "Consumabile", 1 },
+    [20844] = { "Deadly Poison V", "", 0, 0, "Consumabile", 1 },
 }
 local maraudon = {
     [17707] = { "Gemshard Heart", "INVTYPE_NECK", 4, 0, "Varie", 3 },
@@ -3492,7 +3513,8 @@ local classGuideViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = classGuideViews(ui, client)
     local core, addon = ui.core, Fixtures.context.addon
-    local function guide(name, section, build, after)
+    -- `classID`: of another class, without points spent.
+    local function guide(name, section, build, after, classID)
         local member, profile, kept, api
         list[#list + 1] = {
             name = name,
@@ -3507,8 +3529,8 @@ function Fixtures.views(ui, client)
                     snapshot = core.profiles.buildSnapshot,
                     spells = api.C_Spell,
                 }
-                member.classID, member.level = 11, 51
-                local ranks = addon.ClassGuide.parse(11, "05-50230032123012125000-05")
+                member.classID, member.level = classID or 11, 51
+                local ranks = classID and {} or addon.ClassGuide.parse(11, "05-50230032123012125000-05")
                 local values = {}
                 for spell, rank in pairs(ranks) do
                     values[#values + 1] = { spellID = spell, rank = rank, entryID = spell }
@@ -3579,6 +3601,25 @@ function Fixtures.views(ui, client)
     guide("progressione-classe-pvp-cura", "play", "pvpRestoration")
     guide("progressione-classe-pvp-classi", "versus", "pvpCat")
     guide("progressione-classe-pvp-oggetti", "kit", "pvpCat")
+    -- The other classes: the page of a build, its rotation, its situations
+    -- and, against players, what to do against each class.
+    for _, row in ipairs({
+        { 1, "guerriero", "warriorArms", "pvpArms" },
+        { 2, "paladino", "retribution", "pvpRetribution" },
+        { 3, "cacciatore", "hunterBeast", "pvpHunterMarksman" },
+        { 4, "ladro", "rogueCombat", "pvpRogueSubtlety" },
+        { 5, "sacerdote", "priestShadow", "pvpPriestDiscipline" },
+        { 7, "sciamano", "shamanEnhancement", "pvpShamanElemental" },
+        { 8, "mago", "mageFire", "pvpMageFrost" },
+        { 9, "stregone", "warlockDemonology", "pvpWarlockAffliction" },
+    }) do
+        local name = "progressione-" .. row[2]
+        guide(name, "overview", nil, nil, row[1])
+        guide(name .. "-rotazione", "rotation", row[3], at(9), row[1])
+        guide(name .. "-situazioni", "play", row[3], nil, row[1])
+        guide(name .. "-pvp-situazioni", "play", row[4], nil, row[1])
+        guide(name .. "-pvp-classi", "versus", row[4], nil, row[1])
+    end
     return list
 end
 

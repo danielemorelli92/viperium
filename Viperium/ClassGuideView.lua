@@ -655,7 +655,7 @@ function draw.play(self, build)
     for _, part in ipairs(build.play) do
         self.blocks:title(part[1])
         if part.draw then
-            self.blocks:drawing(Guide.scenes[part.draw])
+            self.blocks:drawing(Guide.scene(part))
         end
         if part.flow then
             self:flow(part.flow)
@@ -670,13 +670,11 @@ end
 function draw.versus(self, build)
     self.blocks:text(L.classGuideVersusIntro)
     for _, row in ipairs(build.versus) do
-        local classID, id = row[1], row[2]
-        local name, texture = Guide.spell(self.core.platform, id)
-        if name == "" then
-            name = row[3]
-        end
+        local classID, threat = row[1], Guide.threats[row[1]]
+        local name, texture = Guide.spell(self.core.platform, threat[1])
+        name = name ~= "" and name or threat[2]
         local entry =
-            self:entry(L.classGuideOpponents[classID], row[4], nil, L.classGuideFear:format(name), "red")
+            self:entry(L.classGuideClassNames[classID], row[2], nil, L.classGuideFear:format(name), "red")
         entry.name:SetTextColor(unpack(Theme.classColor(classID)))
         entry.itemLink = nil
         entry.itemIcon:SetTexture(texture)

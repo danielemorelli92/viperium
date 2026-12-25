@@ -9,6 +9,21 @@ local Guide = {}
 addon.ClassGuide = Guide
 
 local classes, order = {}, {}
+-- The ability of each class to fear in a fight between players, with a name
+-- for a client that does not answer.
+Guide.threats = {
+    [1] = { 21553, "Mortal Strike" },
+    [2] = { 10308, "Hammer of Justice" },
+    [3] = { 5116, "Concussive Shot" },
+    [4] = { 8643, "Kidney Shot" },
+    [5] = { 10890, "Psychic Scream" },
+    [7] = { 8012, "Purge" },
+    [8] = { 12826, "Polymorph" },
+    [9] = { 5782, "Fear" },
+    [11] = { 8983, "Bash" },
+}
+-- The trinket against loss of control: one item for each faction.
+Guide.insignia = { Horde = 274444, Alliance = 274445 }
 local firstTalentLevel = 10
 
 --- Registers the guide of a class: { cover, names, spells, builds } (format in
@@ -19,6 +34,35 @@ function Guide.add(classID, data)
         order[#order + 1] = classID
     end
     classes[classID] = data
+end
+
+--- Whether to build the guide of a class: in the game only the character's own
+--- is ever shown, and the others would only take memory.
+function Guide.wanted(classID)
+    local own = _G.UnitClass and select(3, _G.UnitClass("player"))
+    return own == nil or own == classID
+end
+
+--- The drawing of a situation, with its own abilities: `icons` lists { spell,
+--- caption } for the spell tokens in order; those beyond the list are left out.
+function Guide.scene(part)
+    local base = Guide.scenes[part.draw]
+    if not part.icons then
+        return base
+    end
+    if not part.scene then
+        local tokens, used = {}, 0
+        for _, token in ipairs(base.tokens) do
+            if token[1] == "spell" then
+                used = used + 1
+                local icon = part.icons[used]
+                token = icon and { "spell", token[2], token[3], spell = icon[1], text = icon[2] or "" }
+            end
+            tokens[#tokens + 1] = token or nil
+        end
+        part.scene = { ground = base.ground, height = base.height, shapes = base.shapes, tokens = tokens }
+    end
+    return part.scene
 end
 
 --- Adds builds to a registered class, from a second file.

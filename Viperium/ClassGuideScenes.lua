@@ -1,6 +1,8 @@
 local _, addon = ...
 -- The drawings of the class guides, by name (format in DungeonGuideDiagram).
--- The enemy looks left; "Tu" is the player.
+-- The enemy looks left; "Tu" is the player. The spells are those of the first
+-- guide that used the drawing: `icons` of a situation puts its own in their
+-- place, in order (ClassGuide.scene).
 local scenes = {}
 addon.ClassGuide.scenes = scenes
 
@@ -197,5 +199,65 @@ scenes.healerFirst = {
         enemy(0.6, 0.8),
         you(0.56, 0.5),
         { "spell", 0.8, 0.5, spell = 9827, text = "Pounce" },
+    },
+}
+
+-- Getting to the enemy.
+scenes.charge = {
+    height = 170,
+    shapes = { { "lane", 0.45, 0.5, 190, 40, "gold" } },
+    tokens = {
+        you(0.2, 0.5),
+        { "spell", 0.44, 0.24, spell = 11578 },
+        enemy(0.7, 0.5, "Nemico"),
+        { "spell", 0.83, 0.5, spell = 7373 },
+    },
+}
+-- The ability that stops a cast.
+scenes.interrupt = {
+    height = 170,
+    shapes = { { "lane", 0.36, 0.5, 170, 40, "danger", true } },
+    tokens = {
+        { "range", 0.62, 0.5, text = "Chi lancia", color = "danger" },
+        { "ranged", 0.16, 0.5, text = "Un compagno" },
+        you(0.76, 0.5),
+        { "spell", 0.62, 0.18, spell = 6554, text = "Fermalo" },
+    },
+}
+-- The pet holds the enemy, the player stays away.
+scenes.pet = {
+    height = 180,
+    shapes = { { "lane", 0.58, 0.5, 120, 40, "gold", true }, { "ring", 0.2, 0.5, 100, 100, "danger" } },
+    tokens = {
+        enemy(0.2, 0.5, "Nemico"),
+        { "spell", 0.4, 0.5, spell = 0, text = "Il tuo compagno" },
+        you(0.76, 0.5, "ranged"),
+        { "spell", 0.88, 0.5, spell = 0 },
+    },
+}
+-- An aura or totems: who stands inside gets them.
+scenes.circle = {
+    height = 200,
+    shapes = { { "area", 0.42, 0.5, 190, 180, "safe" } },
+    tokens = {
+        enemy(0.2, 0.5, "Nemico"),
+        { "tank", 0.3, 0.32 },
+        { "melee", 0.34, 0.72 },
+        { "spell", 0.44, 0.5, spell = 0 },
+        you(0.53, 0.3),
+        { "spell", 0.53, 0.7, spell = 0 },
+        { "ranged", 0.8, 0.5, text = "Troppo lontano" },
+    },
+}
+-- One enemy out of the fight while the group kills the others.
+scenes.control = {
+    height = 180,
+    shapes = { { "ring", 0.24, 0.3, 80, 80, "safe" }, { "arrow", 0.62, 0.62, 38, 38, "gold", true } },
+    tokens = {
+        enemy(0.24, 0.3, "Fuori gioco"),
+        { "spell", 0.37, 0.3, spell = 0 },
+        enemy(0.46, 0.62, "Prima lui"),
+        { "melee", 0.74, 0.4 },
+        you(0.84, 0.66, "ranged"),
     },
 }

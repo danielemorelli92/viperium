@@ -78,6 +78,18 @@ return function(addon, test, equal)
         end)
     end)
 
+    test("Only the guide of the player's own class is built", function()
+        local before = _G.UnitClass
+        _G.UnitClass = function()
+            return "Mago", "MAGE", 8
+        end
+        local mage, rogue = Guide.wanted(8), Guide.wanted(4)
+        _G.UnitClass = nil
+        local unknown = Guide.wanted(4)
+        _G.UnitClass = before
+        assert(mage and not rogue and unknown)
+    end)
+
     test("The comparison counts right, missing and other points", function()
         local right, missing, elsewhere = Guide.compare({ [1] = 5, [2] = 3 }, { [1] = 2, [2] = 4, [9] = 1 })
         equal(right, 5)
@@ -251,6 +263,14 @@ return function(addon, test, equal)
                 if part.flow then
                     flow(part.flow)
                 end
+                if part.draw then
+                    for _, token in ipairs(Guide.scene(part).tokens) do
+                        if token[1] == "spell" then
+                            spell(token.spell, "x")
+                            assert(#(token.text or "") <= 24, where .. " caption")
+                        end
+                    end
+                end
                 for _, line in ipairs(part) do
                     text(line, where)
                 end
@@ -260,13 +280,10 @@ return function(addon, test, equal)
                 local met = {}
                 for _, row in ipairs(build.versus) do
                     met[row[1]] = true
-                    assert(
-                        L.classGuideOpponents[row[1]] and (row[3] or Guide.spell(platform, row[2]) ~= ""),
-                        where
-                    )
-                    text(row[4], where)
+                    equal(#row, 2)
+                    text(row[2], where)
                 end
-                for opponent in pairs(L.classGuideOpponents) do
+                for opponent in pairs(L.classGuideClassNames) do
                     assert(met[opponent], where .. " says nothing against " .. opponent)
                 end
                 equal(#build.versus, 9)
@@ -276,7 +293,8 @@ return function(addon, test, equal)
         for name, drawing in pairs(Guide.scenes) do
             for _, token in ipairs(drawing.tokens) do
                 assert(
-                    token[1] == "spell" and Guide.spell(platform, token.spell) ~= ""
+                    -- 0: the situation names the ability.
+                    token[1] == "spell" and (token.spell == 0 or Guide.spell(platform, token.spell) ~= "")
                         or Diagram.known("token", token[1])
                         or Diagram.known("glyph", token[1]),
                     name .. " " .. token[1]
@@ -288,8 +306,11 @@ return function(addon, test, equal)
                 assert(Diagram.known("tint", shape[6]), shape[6])
             end
         end
+        -- Every class of the game has its guide.
+        equal(#Guide.classes(), 9)
         for _, classID in ipairs(Guide.classes()) do
             assert(L.classGuideClassNames[classID] and #L.classGuideTrees[classID] == 3)
+            assert(Guide.spell(platform, Guide.threats[classID][1]) ~= "" or Guide.threats[classID][2])
         end
     end)
 end

@@ -1,6 +1,9 @@
 local _, addon = ...
 -- The Druid builds against players (format in ClassGuideDruid.lua).
 local Guide = addon.ClassGuide
+if not Guide.wanted(11) then
+    return
+end
 local spells = Guide.get(11).spells
 
 local bearRotation = {
@@ -167,49 +170,32 @@ local healRotation = {
     },
 }
 
--- What each class does to a Druid ({ class, its spell, name, what to do }).
+-- How to answer each class: { class, what to do }.
 local meleeVersus = {
-    { 1, 21553, "Mortal Strike", "Barkskin quando ti colpisce. Bloccalo con le radici: non può toglierle." },
-    {
-        2,
-        10308,
-        "Hammer of Justice",
-        "Da Orso. Tieni Feral Charge e Bash per Holy Light, e riapri dopo lo scudo.",
-    },
-    { 3, 5116, "Concussive Shot", "Stagli addosso e cambia forma se ti rallenta. Hibernate sull’animale." },
-    { 4, 8643, "Kidney Shot", "Subito Faerie Fire: non può più nascondersi. Combatti da Orso." },
-    { 5, 10890, "Psychic Scream", "Feral Charge su Mind Blast, Bash sulla cura dopo." },
-    { 7, 8012, "Purge", "Hibernate se diventa lupo. Non scambiare colpi da Gatto." },
-    { 8, 12826, "Polymorph", "Aprigli da nascosto. Cambiando forma esci da Polymorph e dal gelo." },
-    { 9, 5782, "Fear", "Feral Charge e Bash per interrompere Fear. Scontro breve: a lungo vince." },
-    { 11, spells.bash, nil, "Faerie Fire perché non si nasconda. Mai inseguire un Orso da davanti." },
+    { 1, "Barkskin quando ti colpisce. Bloccalo con le radici: non può toglierle." },
+    { 2, "Da Orso. Tieni Feral Charge e Bash per Holy Light, e riapri dopo lo scudo." },
+    { 3, "Stagli addosso e cambia forma se ti rallenta. Hibernate sull’animale." },
+    { 4, "Subito Faerie Fire: non può più nascondersi. Combatti da Orso." },
+    { 5, "Feral Charge su Mind Blast, Bash sulla cura dopo." },
+    { 7, "Hibernate se diventa lupo. Non scambiare colpi da Gatto." },
+    { 8, "Aprigli da nascosto. Cambiando forma esci da Polymorph e dal gelo." },
+    { 9, "Feral Charge e Bash per interrompere Fear. Scontro breve: a lungo vince." },
+    { 11, "Faerie Fire perché non si nasconda. Mai inseguire un Orso da davanti." },
 }
 local casterVersus = {
-    {
-        1,
-        21553,
-        "Mortal Strike",
-        "Dimezza le tue cure: Swiftmend presto e stai lontano. Le radici lo fermano.",
-    },
-    { 2, 10308, "Hammer of Justice", "Passa a Orso prima che ti stordisca. Aspetta la fine dello scudo." },
-    { 3, 5116, "Concussive Shot", "Da lontano vince: usa un ostacolo e cambia forma se ti rallenta." },
-    { 4, 8643, "Kidney Shot", "Cure nel tempo su di te prima che arrivi. Faerie Fire e poi Orso." },
-    { 5, 10890, "Psychic Scream", "Toglie le tue cure nel tempo: rimetti solo quella che serve." },
-    { 7, 8012, "Purge", "Earth Shock ferma i tuoi incantesimi: usa quelli istantanei." },
-    {
-        8,
-        12826,
-        "Polymorph",
-        "Non lanciare Starfire davanti a lui: Counterspell. Cambia forma se ti trasforma.",
-    },
-    { 9, 5782, "Fear", "Stai oltre i 20 metri. Remove Curse sulle sue maledizioni." },
-    { 11, spells.bash, nil, "Faerie Fire perché non si nasconda. Tieni attive le cure nel tempo." },
+    { 1, "Dimezza le tue cure: Swiftmend presto e stai lontano. Le radici lo fermano." },
+    { 2, "Passa a Orso prima che ti stordisca. Aspetta la fine dello scudo." },
+    { 3, "Da lontano vince: usa un ostacolo e cambia forma se ti rallenta." },
+    { 4, "Cure nel tempo su di te prima che arrivi. Faerie Fire e poi Orso." },
+    { 5, "Toglie le tue cure nel tempo: rimetti solo quella che serve." },
+    { 7, "Earth Shock ferma i tuoi incantesimi: usa quelli istantanei." },
+    { 8, "Non lanciare Starfire davanti a lui: Counterspell. Cambia forma se ti trasforma." },
+    { 9, "Stai oltre i 20 metri. Remove Curse sulle sue maledizioni." },
+    { 11, "Faerie Fire perché non si nasconda. Tieni attive le cure nel tempo." },
 }
 
--- The trinket has one item for each faction.
-local insignia = { Horde = 274444, Alliance = 274445 }
 local trinket =
-    { insignia, "Libera da stordimenti e paura. Non usarla su un rallentamento: basta cambiare forma." }
+    { Guide.insignia, "Libera da stordimenti e paura. Non usarla su un rallentamento: basta cambiare forma." }
 local freedom = { 5634, "Niente radici né rallentamenti per un po’. Prima di prendere la bandiera." }
 local healing = { 13446, "Si beve anche in forma." }
 local bandage = { 14530, "Dietro un ostacolo, quando non hai più mana." }

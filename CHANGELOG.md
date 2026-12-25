@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New tab Progressione › Classe, a guide to play one's class better; first the Druid. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling), Gatto, Orso, Gatto e Orso, Equilibrio and Cura; against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player.
+- New tab Progressione › Classe, a guide to play one's class better, for all nine classes. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling) and the builds of the class; for the Druid Gatto, Orso, Gatto e Orso, Equilibrio and Cura, against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player and shows only the player's class.
 - Each guide explains with pictures: the play in a row of icons, three rules on cards, drawings of where to stand, what is learned at each level, mistakes crossed out with what to do instead. Against players also what to fear from each class and how to answer.
 - Its talents are drawn as in the game with the player's own points beside those advised. The levelling guide says where the next point goes.
 - Its rotation plays like a video, one ability at a time, with the reason, the next one, energy or rage, points and effects. The fight is divided into phases: a click on a phase or on any ability goes back to it, and "Ripeti fase" plays the phase again.
