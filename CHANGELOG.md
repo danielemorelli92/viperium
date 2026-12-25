@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.10.0
 
 - "Assegna o togli", in every race and tournament, for the administrator and the guild leader only: give or take points and Scaglie, with a reason. It works while the race is on and after it is closed, also from Storico and in the races of others. Before the closing the points decide places and prizes; after it they change the member's total, not the places nor the prizes already won.
 - The same page enrols a member or puts one out, without asking them. The level range does not count. Who is put out leaves the standings and cannot come back alone.
