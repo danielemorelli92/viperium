@@ -25,7 +25,7 @@ local work = {
     [FISHING] = { 45, 0.4, 3 },
 }
 local RARE = 0.1 -- a rare vein in a place where it may appear
-local ISLAND, GUARDED = 2521, 1431 -- Zephras Isle, far from everything; Duskwood, an Alliance town
+local ISLAND, GUARDED = 2521, 1431 -- Zephras Isle, a paid pack; Duskwood, an Alliance town
 Advisor.maximumAreas = 8
 local HERDS = 4 -- areas for Skinning: creatures come back while one hunts
 local ABOVE = 2 -- levels a creature or a zone may be above the character
@@ -365,13 +365,12 @@ function Advisor.zones(core, goal)
         local platform, values, result, above = core.platform, {}, {}, {}
         local continent = parentOf(platform, here)
         for map, zone in pairs(Spots.zones) do
-            local rows = sources(core, goal, map, values)
+            -- Who has no pack cannot reach the isle: only for those already there.
+            local rows = (map ~= ISLAND or map == here) and sources(core, goal, map, values) or {}
             if rows[1] then
                 local score, places = rate(core, goal, map, rows)
                 if map == here then
                     score = score * 1.25
-                elseif map == ISLAND then
-                    score = score * 0.5
                 elseif continent and parentOf(platform, map) ~= continent then
                     score = score * 0.9
                 end

@@ -773,7 +773,7 @@ addon.GatheringSpots = {
                 { "Ironfur Patriarch", 48, 49, "4", "Yh2ZSAZhvaJhaZba57bZnbgxbh6b47cJucY8dR7diAdqFd6CeR7fS_fiRfqgfqrf6Qf6XgSg" },
                 { "Longtooth Howler", 43, 44, "43", "gj1g7whbqhbyhz9iL5ijyiz7jb7j7ukbwkr6ksCl0Hm8Am8FnsFrkrr0CsE0sE4sc7slFs0vtMstU2tszt09t8tt84uUwvUOvUWvss" },
                 { "Longtooth Runner", 40, 41, "43", "QjxRDyRLtRTnRbfRbvRjsRryRr3SDpSDwSD4STlSbuSb9SrxTD3TD9TkATr8TsNTz4T0ET0HUL9UcCpT4r7Yr76sLbsbhszas7XtS5tTOtTotTttbXtbhtjetrbt7TuDpuTevjIvjNv65wTFwa9wzGxDMxLHxbTxjLyDCyLkyzBy7Ny7uzLDzLnzbuzjIzjqz7H0jn07G07i07l1bq2Lp2TD2bO2zr27A27l3LE3TW3bP3bn3jB3jL4La4Lf4bE4jA47I5DN" },
-                { "Rabid Longtooth", 8, 48, "4", "YhvZZkZZ0Z5cZ5fahOapoa5lbR3bSEbhsbpAb5nb51cYucY4cZEcx7dRwdyXfSIfS-falfqcgar" },
+                { "Rabid Longtooth", 47, 48, "4", "YhvZZkZZ0Z5cZ5fahOapoa5lbR3bSEbhsbpAb5nb51cYucY4cZEcx7dRwdyXfSIfS-falfqcgar" },
                 { "Rage Scar Yeti", 46, 47, "4", "hKdhiYhqih6biCjjCpjKm" },
                 { "Rogue Vale Screecher", 44, 46, "43", "a65bi9cK6cq5dT8dbAdkAdrJdzQdzzd74esdesvfr_hb7iDvjrwkb2lsFm7-" },
                 { "Sprite Darter", 43, 45, "43", "pT3pr1p7yqb2qzxrL2rj2rzjsD7sLusbmsbwsb2s7us70" },

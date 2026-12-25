@@ -58,6 +58,7 @@ test("the zones advised suit the rank and the level of the character", function(
                 assert(skill == 393 or zone.above or Spots.zones[zone.map].low <= case[1] + 2)
                 assert(not zone.high or zone.high <= case[1] + 2)
                 assert(zone.names[1] and zone.places > 0)
+                assert(zone.map ~= 2521, "Zephras Isle needs a paid pack")
             end
             assert(zones[1] or skill == 356, skill .. " has a zone at level " .. case[1])
         end

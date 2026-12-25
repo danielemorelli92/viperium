@@ -216,6 +216,8 @@ def main():
     for key, (scalars, spawns) in entities(args.questiedb, "Npc", 7).items():
         name, low, high = scalars.get(1), scalars.get(4, 0), scalars.get(5, 0)
         # Only ordinary creatures the Horde can attack.
+        # Rabid Longtooth is 8-48 in the source: a typing error for the low end.
+        low = high - 1 if high - low > 10 else low
         if not name or low < 1 or scalars.get(6) or "H" in scalars.get(13, ""):
             continue
         presumed = key not in yields and low > 1 and BEAST.search(name)
