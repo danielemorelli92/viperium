@@ -1155,7 +1155,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - Owner: optimize and improve. After the dungeon items, the others: 1,161 of the 1,228 equippable items with an effect are settled (engine version 13); the 67 left are old or unused.
 - **One spell of a class** has its own file, `ItemEffectSpells.lua`: cost, amount, cooldown and duration of 31 spells at level 60, read from the WoWSims Forever spell data, and nine kinds of bonus. A line that names a spell not listed there stays open instead of getting a guess.
-- **Light in game**: lines are still read once and cached, and the rules are now found by the first word of the line instead of trying them all. With three times the rules, reading a line takes no longer than before on the development machine.
+- **Light in game**: lines are still read once and cached, and the rules are now found by the first word of the line instead of trying them all. With four times the rules, reading a line takes no longer than before on the development machine.
 - **`physicalCrit`**: a critical strike bonus "with melee and ranged attacks" counts for who fights that way, not for casters.
 - Bonuses that serve only against players, in one place, one school of magic or to travel are known and worth nothing.
 - Simulated tests only: **NOT RUN** on Forever.
