@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- "Portami qui" and every map button of a quest follow the quest. Not taken yet, it leads to who gives it; in progress, to the place the game marks on its map; finished, to who takes it back. Before, a quest already in the journal, such as the first one of the sleeping bag, still led to where it had been taken.
+- The same in Collezione, Eventi mondiali, Reputazioni, Esperienza, the dungeon keys, Professioni and Guidami.
+- Collezione shows "Consegna a", the coordinates and "Da consegnare" for a finished quest, and "Portami qui" works again when the quest changes state. The map opens on the right point.
+
 ## 3.14.0
 
 - Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.

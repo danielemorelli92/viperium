@@ -30,8 +30,10 @@ local function currentStep(platform, entry)
                 return false
             end
             done[index] = done[index] or finished
-            if not finished and platform:read(log.IsOnQuest, id) == true then
-                following = following or { index = index, id = id, active = true, done = done }
+            local stage = not finished and addon.Navigation.questStage(platform, id)
+            -- One to hand in comes before one still in progress.
+            if stage and (not following or stage == "ready" and following.stage ~= "ready") then
+                following = { index = index, id = id, active = true, stage = stage, done = done }
             end
         end
     end
@@ -112,6 +114,34 @@ local function ordered(a, b)
     return a.special.key < b.special.key
 end
 
+-- Where the current step leads: to its starter, to the objective or to who
+-- takes it back.
+local function locate(platform, row, step)
+    local quest = row.special.steps[step.index]
+    local start = { map = quest[3], x = quest[4], y = quest[5], npc = quest[6] }
+    local place, stage = addon.Navigation.questPlace(platform, step.id, start, start)
+    place = place or {}
+    row.id, row.step = step.id, step.index
+    row.active, row.ready = stage ~= nil, stage == "ready" or nil
+    row.source = not stage and "special" or nil
+    row.map, row.x, row.y, row.npc = place.map, place.x, place.y, place.npc
+    row.finished = row.special.free and step.done or nil
+end
+
+--- Brings a row up to date with the journal: a quest may have been taken or
+--- finished since the list was read. The rows of a rehearsal stay as they are.
+function Special.update(platform, row)
+    local step = row.state == "now" and not row.invented and currentStep(platform, row.special)
+    if step then
+        if step.id ~= row.id then
+            local quest = row.special.steps[step.index]
+            row.name = addon.NameCatalog.questName(platform, step.id)
+                or addon.GameNames.quest(step.id, quest[2])
+        end
+        locate(platform, row, step)
+    end
+end
+
 -- The row of one reward, or nil when it says nothing to this character: a
 -- bag already carried or no bigger, a level gone by, a catalogue error.
 -- `smallest()` returns the size of the smallest bag worn.
@@ -138,26 +168,18 @@ local function reward(platform, entry, level, smallest, title)
     local quest = entry.steps[step.index]
     -- Bags first by what they add, then the sought-after rewards.
     local priority = gain and 20 + gain or entry.first and 24 or entry.kind == "tool" and 14 or 10
-    return {
+    local row = {
         kind = "quest",
-        id = step.id,
         name = now and title(step.id) or addon.GameNames.quest(step.id, quest[2]),
-        source = not step.active and "special" or nil,
-        ready = step.active and platform:read(platform.api.C_QuestLog.ReadyForTurnIn, step.id) == true or nil,
-        map = quest[3],
-        x = quest[4],
-        y = quest[5],
-        npc = quest[6],
         goal = "extra",
         state = now and "now" or "later",
-        active = step.active == true,
         suited = level >= entry.level,
         priority = priority - (entry.group and 3 or 0),
         special = entry,
-        step = step.index,
-        finished = entry.free and step.done or nil,
         worn = gain and worn or nil,
     }
+    locate(platform, row, step)
+    return row
 end
 
 --- What the collection holds for a character: every reward with its state

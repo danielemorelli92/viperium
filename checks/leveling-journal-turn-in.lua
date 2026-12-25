@@ -1,6 +1,6 @@
 unpack = table.unpack
 local addon = {}
-for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","BagUpgrade","SpecialQuestData","SpecialQuests","QuestZones","RewardExperience"}) do
+for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","BagUpgrade","SpecialQuestData","SpecialQuests","QuestEnds","Navigation","QuestZones","RewardExperience"}) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 

@@ -100,6 +100,71 @@ function Navigation.openQuest(platform, id)
     return true
 end
 
+--- How a quest stands in the journal: nil when it is not there, "ready" when
+--- it only waits to be handed in, else "active". A quest that asks for
+--- nothing but reaching its end has no objectives and is ready at once.
+function Navigation.questStage(platform, id)
+    local log = platform.api.C_QuestLog
+    if not addon.Profile.id(id) or type(log) ~= "table" or platform:read(log.IsOnQuest, id) ~= true then
+        return nil
+    end
+    if platform:read(log.ReadyForTurnIn, id) == true or platform:read(log.IsComplete, id) == true then
+        return "ready"
+    end
+    local objectives = platform:read(log.GetQuestObjectives, id)
+    return type(objectives) == "table" and #objectives == 0 and "ready" or "active"
+end
+
+-- Where the client's own map marks a journal quest: its objectives, then the
+-- character to hand it in to.
+local function marked(platform, id)
+    local api = platform.api
+    local map = platform:read(api.GetQuestUiMapID, id, true)
+    if not addon.isInteger(map, 1, 100000) then
+        return nil
+    end
+    local pins = platform:read(api.C_QuestLog.GetQuestsOnMap, map)
+    for index = 1, type(pins) == "table" and math.min(#pins, 128) or 0 do
+        local pin = platform:plain(pins[index])
+        if type(pin) == "table" and platform:plain(pin.questID) == id then
+            local x, y = platform:plain(pin.x), platform:plain(pin.y)
+            if type(x) == "number" and type(y) == "number" and x > 0 and x < 1 and y > 0 and y < 1 then
+                return { map = map, x = x * 100, y = y * 100 }
+            end
+        end
+    end
+end
+
+--- Where a quest leads now, { map, x?, y?, npc? }, and its stage. Not taken
+--- yet: `start`. In the journal the client's own mark wins; without one a
+--- finished quest goes to QuestEnds, else to `finish`, and one still in
+--- progress has no place: never the character who gave it.
+function Navigation.questPlace(platform, id, start, finish)
+    local stage = Navigation.questStage(platform, id)
+    if not stage then
+        return start, nil
+    end
+    local place = marked(platform, id)
+    if stage == "ready" then
+        local known = addon.QuestEnds[id] or finish
+        if place and known and known.map == place.map then
+            place.npc = known.npc
+        end
+        place = place or known
+    end
+    return place, stage
+end
+
+--- Opens the map on questPlace, or the journal page of a quest in progress
+--- whose place nobody knows. What every map button of a quest calls.
+function Navigation.openQuestPlace(platform, id, start, finish, label)
+    local place, stage = Navigation.questPlace(platform, id, start, finish)
+    if place and place.map then
+        return addon.WorldMap.open(platform, place.map, place.x, place.y, not stage and label or place.npc)
+    end
+    return stage ~= nil and Navigation.openQuest(platform, id)
+end
+
 -- Tracks a Progressione destination ({ quest?, map?, x?, y? }): the journal
 -- quest goes to the objective tracker, verified coordinates get a user
 -- waypoint, and the map opens on the zone. Returns what was done.

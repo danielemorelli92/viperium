@@ -153,6 +153,22 @@ function Events.status(platform, event, card, level, at)
     return "todo"
 end
 
+local function spot(place)
+    return place and { map = place[1], x = place[2], y = place[3] }
+end
+
+--- Where a card leads now, { map, x, y }, or nil: to who gives the quest, to
+--- where it is done or, once finished, to who takes it back.
+function Events.place(platform, card)
+    local place = spot(card.place)
+    if not card.quest or not place then
+        return place
+    end
+    local start = spot(card.start) or place
+    local lead = addon.Navigation.questPlace(platform, card.quest, start, start)
+    return lead and lead.x and lead or place
+end
+
 --- How many quests of the event this character can still do, and how many
 --- quests the guide has. A quest that asks for a profession rank is optional
 --- and does not count.

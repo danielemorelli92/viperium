@@ -1209,3 +1209,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Percentage**: it stays a share of the whole gear, which makes the slots comparable. The detail says so and adds the same gain as an amount of the build's main attribute.
 - Weapon procs in Cat and Bear Form keep counting: they work on Forever.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Where a quest leads (owner report, 2026-12-25)
+
+- A member with the first sleeping bag quest in the journal was sent back to where it had been taken. The catalogue knew only the starters.
+- **One function for every page**: `Navigation.questPlace` answers from the state of the quest: starter, objective or turn-in. A map button of a quest never decides by itself.
+- **The client first**: its own quest mark wins over our table, so a wrong row of `QuestEnds` does not matter where the game knows better.
+- A quest in progress without a mark opens the journal: no place is better than the wrong one.
+- A quest without objectives counts as ready even when the client does not say so.
+- Simulated tests only: **NOT RUN** on Forever.

@@ -193,10 +193,15 @@ local function facts(platform, row)
     end
     local zone = row.map and addon.NameCatalog.zoneName(platform, row.map)
     if zone then
-        parts[#parts + 1] = L.specialFacts.zone .. ": " .. addon.Widgets.display(zone)
+        zone = addon.Widgets.display(zone)
+        parts[#parts + 1] = L.specialFacts.zone
+            .. ": "
+            .. (row.x and L.worldEventPlace:format(zone, row.x, row.y) or zone)
     end
     if row.npc then
-        parts[#parts + 1] = L.specialFacts.npc .. ": " .. addon.Widgets.display(addon.GameNames.npc(row.npc))
+        parts[#parts + 1] = (row.ready and L.specialFacts.turnIn or L.specialFacts.npc)
+            .. ": "
+            .. addon.Widgets.display(addon.GameNames.npc(row.npc))
     end
     return table.concat(parts, " · ")
 end
@@ -290,16 +295,21 @@ function View:drawDetail(row, width)
     Theme.setText(self.trackQuest, tracked and L.experienceTracked or L.experienceTrack)
     self.place:SetShown(actions)
     self.place:SetEnabled(not fighting)
-    Theme.setText(self.place, row.active and L.activityOpenQuest or L.activityOpenMap)
+    Theme.setText(self.place, row.active and not map and L.activityOpenQuest or L.activityOpenMap)
 end
 
--- A quest in the journal follows the client; an offer keeps the mark of the
--- waypoint placed from here.
+-- A place counts as tracked while the last waypoint placed from here is still
+-- the right one: the same quest leads elsewhere once taken or finished. A
+-- quest in progress without a place follows the client.
+local function stop(row)
+    return ("%d:%s:%s"):format(row.id, tostring(row.active), tostring(row.ready))
+end
+
 function View:isTracked(row)
-    if row.active then
+    if row.active and not row.map then
         return addon.Navigation.isTracked(self.core.platform, row.id)
     end
-    return row.id ~= nil and self.tracked[row.id] == true
+    return row.id ~= nil and self.tracked[stop(row)] == true
 end
 
 function View:track()
@@ -311,14 +321,17 @@ function View:track()
         addon.Widgets.printLine(L.experienceTrackCombat)
         return
     end
+    addon.SpecialQuests.update(self.core.platform, row)
     local done = addon.Navigation.track(self.core, {
         quest = row.active and row.id or nil,
         map = row.map,
         x = row.x,
         y = row.y,
     })
-    if done.watched or done.waypoint == "placed" then
-        self.tracked[row.id] = true
+    if done.waypoint == "placed" then
+        self.tracked[stop(row)] = true
+    elseif row.active and not done.map then
+        done.map = addon.Navigation.openQuest(self.core.platform, row.id)
     end
     local followed = done.watched or done.waypoint or done.map
     addon.Widgets.printLine(
@@ -329,14 +342,17 @@ function View:track()
     self:refresh(true)
 end
 
--- The journal page of a quest already taken, else the map of its starter.
+-- The map where the quest leads now, else its page in the journal.
 function View:openPlace()
     local row, platform = self.current, self.core.platform
-    if not row or row.active and addon.Navigation.openQuest(platform, row.id) then
+    if not row or not row.id then
         return
     end
+    addon.SpecialQuests.update(platform, row)
     if row.map then
-        addon.Navigation.openMap(platform, row.map, row.x and row.x / 100, row.y and row.y / 100)
+        addon.WorldMap.open(platform, row.map, row.x, row.y, row.npc)
+    elseif row.active then
+        addon.Navigation.openQuest(platform, row.id)
     end
 end
 

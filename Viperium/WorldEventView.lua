@@ -94,15 +94,15 @@ local function newCard(parent)
     card.text = Theme.text(card, "body", colors.text)
     card.text:SetWordWrap(true)
     card.map = Theme.actionButton(card, "secondary", L.dungeonLootMap, mapWidth, function()
-        local place = card.place
-        addon.WorldMap.open(card.platform, place[1], place[2], place[3], card.label)
+        local place = Events.place(card.platform, card.block)
+        addon.WorldMap.open(card.platform, place.map, place.x, place.y, card.label)
     end, 26)
     card.map:SetPoint("BOTTOMRIGHT", -10, 9)
     card.items = {}
     return card
 end
 
-local chips = { done = "green", active = "gold", todo = "sky", soon = "grey", level = "grey" }
+local chips = { done = "green", active = "gold", ready = "gold", todo = "sky", soon = "grey", level = "grey" }
 
 local function dayMonth(at)
     local _, month, day = Date.parts(Date.toRome(at))
@@ -126,13 +126,16 @@ function View:chip(event, block)
     elseif status == "todo" and block.skill then
         return chips.todo, ("%s %d"):format(block.skill[1], block.skill[2])
     end
+    if status == "active" and addon.Navigation.questStage(self.core.platform, block.quest) == "ready" then
+        status = "ready"
+    end
     return chips[status], L.worldEventStates[status]
 end
 
 function View:addCard(event, block)
     local blocks, platform = self.blocks, self.core.platform
     local card = blocks:block("event", newCard)
-    local width, place = blocks.width, block.place
+    local width, place = blocks.width, Events.place(platform, block)
     card:SetWidth(width)
     local style, caption = self:chip(event, block)
     card.chip:SetShown(style ~= nil)
@@ -143,9 +146,9 @@ function View:addCard(event, block)
     Theme.setText(card.name, Widgets.display(name))
     card.name:SetWidth(math.max(40, width - 34 - (style and card.chip:GetWidth() or 0)))
     local parts = {}
-    local zone = place and addon.NameCatalog.zoneName(platform, place[1])
+    local zone = place and addon.NameCatalog.zoneName(platform, place.map)
     if zone then
-        parts[1] = L.worldEventPlace:format(Widgets.display(zone), place[2], place[3])
+        parts[1] = L.worldEventPlace:format(Widgets.display(zone), place.x, place.y)
     end
     if block.quest and block.level then
         parts[#parts + 1] = L.worldEventLevel:format(block.level)
@@ -158,7 +161,7 @@ function View:addCard(event, block)
     card.meta:SetWidth(width - 24)
     local y = meta ~= "" and 48 or 32
     local mapped = place ~= nil and addon.WorldMap.available(platform)
-    card.platform, card.place, card.label = platform, place, block.card
+    card.platform, card.block, card.label = platform, block, block.card
     card.map:SetShown(mapped)
     local room = width - 24 - (mapped and mapWidth + 12 or 0)
     card.text:ClearAllPoints()
@@ -368,7 +371,8 @@ function View:refresh(force)
             if block.quest then
                 local status = Events.status(platform, event, block, self.level, at)
                 self.states[block.quest] = status
-                mark[#mark + 1] = status
+                mark[#mark + 1] = status == "active" and addon.Navigation.questStage(platform, block.quest)
+                    or status
             end
         end
     end
