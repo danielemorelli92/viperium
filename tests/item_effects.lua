@@ -63,32 +63,43 @@ test("item effects: Use bonuses are averaged over their cooldown", function()
         { spellPower = 10 }
     )
     check("Use: Restores 300 mana. (5 Min Cooldown)", use, "counted", { mana = 5 })
-    -- Without a cooldown there is no average, and no number is made up.
-    check("Use: Increases your Agility by 40 for 30 sec.", use, "unknown")
-    check("Use: Instantly restores 750 life. (5 Min Cooldown)", use, "unknown")
+    -- Without a cooldown in the text: the client's, the item's own, then five minutes.
+    check("Use: Increases your Agility by 40 for 30 sec.", use, "counted", { agility = 4 })
+    local id, seconds = next(addon.ItemEffectRates.cooldowns)
+    check(
+        "Use: Increases your Agility by 40 for 30 sec.",
+        { trigger = "onUse", id = id },
+        "counted",
+        { agility = math.floor(4000 * math.min(1, 30 / seconds) + 0.5) / 100 }
+    )
 end)
 
-test("item effects: a weapon proc is damage per second at one proc per minute", function()
+test("item effects: a weapon proc is damage per second at the rate of the weapon", function()
     local proc = { trigger = "onProc", weapon = true, speed = 2.5, dps = 40 }
-    check("Chance on hit: Blasts a target for 120 Frost damage.", proc, "counted", { weaponDps = 2 })
+    check("Chance on hit: Blasts a target for 120 Frost damage.", proc, "counted", { weaponDps = 4 })
+    -- Measured on Forever: Dragon's Call goes off 4.5 times a minute and then waits 45 seconds.
+    proc.id = 10847
+    check("Chance on hit: Blasts a target for 120 Frost damage.", proc, "counted", { weaponDps = 2.06 })
+    proc.id = nil
     check(
         "Chance on hit: Poisons target for 10 Nature damage every 3 sec for 18 sec.",
         proc,
         "counted",
-        { weaponDps = 1 }
+        { weaponDps = 2 }
     )
     check(
         "Chance on hit: Hurls a fiery ball that causes 100 Fire damage and an additional 20 damage over 6 sec.",
         proc,
         "counted",
-        { weaponDps = 2 }
+        { weaponDps = 4 }
     )
-    check("Chance on hit: Increases Strength by 200 for 12 sec.", proc, "counted", { strength = 40 })
+    check("Chance on hit: Increases Strength by 200 for 12 sec.", proc, "counted", { strength = 80 })
     check("Chance on hit: Stuns target for 3 sec.", proc, "neutral")
     check(
         "Chance on hit: Shields the wielder from physical damage, absorbing 105 damage. Lasts 20 sec.",
         proc,
-        "unknown"
+        "counted",
+        { survival = 5.6 }
     )
     check(
         "Melee attacks with this weapon deal 25 Frost damage.",
@@ -108,12 +119,7 @@ test("item effects: what the score does not weigh is neutral, what it cannot rea
         equip,
         "unknown"
     )
-    check("Equip: Reduces the Mana cost of Riptide by 5%.", equip, "unknown")
-    check(
-        "Use: Channels 79 health into mana every 1 sec for 10 sec. (2 Min Cooldown)",
-        { trigger = "onUse" },
-        "unknown"
-    )
+    check("Equip: Reduces the Mana cost of Entangling Roots by 5%.", equip, "unknown")
     check("Effetto osservato", equip, "unknown")
     check("", equip, "unknown")
     equal(Effects.read(nil, equip), "unknown")
@@ -127,6 +133,60 @@ test("item effects: what the score does not weigh is neutral, what it cannot rea
     }) do
         equal(Effects.read(line, equip), "unknown")
     end
+end)
+
+test("item effects: creatures, healing, weaknesses and class spells get an estimate", function()
+    local equip, use = { trigger = "onEquip" }, { trigger = "onUse" }
+    local proc = { trigger = "onProc", weapon = true, speed = 2, dps = 45 }
+    for _, row in ipairs({
+        {
+            "Use: Summons a Skeleton that will protect you for 1 min. (15 Min Cooldown)",
+            { trigger = "onUse", level = 60 },
+            { attackPower = 36.4, spellDamage = 9.1 },
+        },
+        {
+            "Chance on hit: Calls forth an Emerald Dragon Whelp to protect you in battle for a short period of time.",
+            { trigger = "onProc", weapon = true, id = 10847, level = 52 },
+            { weaponDps = 11.4 },
+        },
+        { "Use: Instantly restores 750 life. (5 Min Cooldown)", use, { survival = 4 } },
+        {
+            "Use: Channels 60 health into mana every 1 sec for 10 sec. (5 Min Cooldown)",
+            use,
+            { mana = 10, survival = -3.2 },
+        },
+        {
+            "Chance on hit: Reduces target enemy's attack power by 84 for 30 sec.",
+            proc,
+            { survival = 9.6 },
+        },
+        {
+            "Chance on hit: Punctures target's armor lowering it by 100. Can be applied up to 3 times.",
+            proc,
+            { weaponDps = 1 },
+        },
+        {
+            "Chance on hit: Leave lacerations on the target, increasing physical damage taken by 1 for 1 min. Stacks up to 5 times.",
+            proc,
+            { weaponDps = 1 },
+        },
+        { "Equip: Reduces the Mana cost of Riptide by 5%.", equip, { healerMana = 7.19 } },
+        {
+            "Equip: Increases damage dealt by your pet by 3%.",
+            equip,
+            { petAttack = 29.4, petSpell = 7.35 },
+        },
+        { "Equip: Increased Feral Combat +1.", equip, { feralHit = 1 } },
+        {
+            "Equip: Each swing alternates your attack speed between 100% faster and 50% slower.",
+            equip,
+            { attackSpeed = -200 },
+        },
+    }) do
+        check(row[1], row[2], "counted", row[3])
+    end
+    check("Equip: Restores 9 mana per 5 sec to your Imp.", equip, "neutral")
+    check("Use: Reach into the bag and hope for the best.", use, "neutral")
 end)
 
 test("item effects: what spells, blows and blocks set off counts once a minute", function()
@@ -179,17 +239,17 @@ test("item effects: what spells, blows and blocks set off counts once a minute",
         {
             "Chance on hit: Drains target for 21 Shadow damage every 1 sec and transfers it to the caster. Lasts for 10 sec.",
             proc,
-            { weaponDps = 3.5 },
+            { weaponDps = 7 },
         },
         {
             "Chance on hit: Knocks target silly for 2 sec and increases Strength by 60 for 20 sec.",
             proc,
-            { strength = 20 },
+            { strength = 40 },
         },
         {
             "Chance on hit: All attacks are guaranteed to land and will be critical strikes for the next 3 sec.",
             proc,
-            { crit = 70 },
+            { crit = 140 },
         },
     }) do
         check(row[1], row[2], "counted", row[3])
@@ -336,6 +396,16 @@ test("bonuses of one attack kind count only for a model that attacks that way", 
     equal(gain(1, "generic:physical", struck), 0)
     assert(gain(8, "generic:caster", mana) > 0)
     equal(gain(5, "generic:HEALER", mana), 0)
+    -- Healer mana, pet damage and the off hand reach only who uses them.
+    assert(gain(7, "generic:HEALER", { healerMana = 5 }) > 0)
+    equal(gain(7, "generic:caster", { healerMana = 5 }), 0)
+    assert(gain(3, "generic:physical", { petAttack = 14 }) > 0)
+    equal(gain(4, "generic:physical", { petAttack = 14 }), 0)
+    assert(gain(9, "generic:caster", { petSpell = 7 }) > 0)
+    equal(gain(8, "generic:caster", { petSpell = 7 }), 0)
+    assert(gain(4, "generic:physical", { offhandHit = 5 }) > 0)
+    equal(gain(3, "generic:physical", { offhandHit = 5 }), 0)
+    assert(gain(1, "generic:TANK", { survival = 5 }) > gain(1, "generic:physical", { survival = 5 }))
 end)
 
 test("equipment never shows incomplete data or partial estimates", function()

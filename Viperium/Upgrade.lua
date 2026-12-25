@@ -13,8 +13,9 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- Druid its own healing weights. Version 10 values the "Use:", "Equip:"
 -- and "Chance on hit:" lines as average stats (ItemEffects) and ignores
 -- enchants on both sides of a comparison. Version 11 also values what spells,
--- blows and blocks set off.
-local Upgrade = { version = 11 }
+-- blows and blocks set off. Version 12 uses the rates measured on Forever and
+-- estimates creatures, healing, weaknesses of the target and class spells.
+local Upgrade = { version = 12 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -846,11 +847,20 @@ local statOrder = {
     "meleePower",
     "reflected",
     "fightMana",
+    "survival",
+    "healerMana",
+    "tankPower",
+    "feralHit",
+    "offhandHit",
+    "petAttack",
+    "petSpell",
 }
 
 -- Bonuses of one attack kind (ItemEffects), in points of the stat that weighs
--- them: they count only for a model that attacks that way, for a tank, or for
--- who attacks at all.
+-- them: they count only for a model that attacks that way, for a tank, for a
+-- healer, for who attacks at all or for everyone, and with `classes` only for
+-- the classes that can use them. `survival` is damage avoided or healed, in
+-- points of Stamina.
 local kindStats = {
     attackSpeed = { stat = "haste", melee = true, ranged = true },
     spellHit = { stat = "hit", spell = true },
@@ -860,6 +870,13 @@ local kindStats = {
     meleePower = { stat = "attackPower", melee = true },
     reflected = { stat = "attackPower", tank = true },
     fightMana = { stat = "mana", attacker = true },
+    survival = { stat = "stamina", all = true },
+    healerMana = { stat = "mana", healer = true },
+    tankPower = { stat = "attackPower", tank = true },
+    feralHit = { stat = "hit", melee = true, classes = { [11] = true } },
+    offhandHit = { stat = "hit", melee = true, classes = { [1] = true, [4] = true, [7] = true } },
+    petAttack = { stat = "attackPower", all = true, classes = { [3] = true } },
+    petSpell = { stat = "spellDamage", all = true, classes = { [9] = true } },
 }
 Upgrade.kindStats = kindStats
 
@@ -904,8 +921,14 @@ for _, stat in ipairs(ratingStats) do
 end
 
 local function countsFor(only, context)
+    local identity = context.buildIdentity
+    if only.classes and not only.classes[identity and identity.classID] then
+        return false
+    end
     local hit = context.caps and context.caps.hit
-    return only[hit and hit.kind]
+    return only.all
+        or only[hit and hit.kind]
+        or only.healer and context.role == "HEALER"
         or only.tank and context.role == "TANK"
         or only.attacker and context.role ~= "HEALER"
 end

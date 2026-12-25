@@ -1137,5 +1137,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Crowded hunts.** A hunt sent one result per kill: a race holds 1024 and a client keeps 64 waiting, so a crowded or long hunt refused kills. Kills now add up like catches (`Competitions.addCatch`) and travel as totals every 30 seconds, with a last one at the end. The event carries the mark `T` (`totals`), its last optional field. Versions up to 3.11 refuse such an event, so their members do not see the hunt: showing it to them would give wrong standings. A hunt created by an earlier version keeps one result per kill for everybody.
 - **Item effects.** What spells, attacks and blocks set off has an average value: see docs/research/gear/scoring/item-effects.md. Damage to who strikes counts for tanks only, mana from attacks not for healers, damage added in melee only in melee.
 - **Texts.** The pages the earlier pass left out (calendar, reputations, dungeon access, dungeon guide, profile) no longer say that something is unknown or to be checked without saying what to do.
-- **Left out, with the reason.** 81 dungeon items keep an effect without a number: summons, heals, absorbs, bonuses of one class spell and effects on the target have no sourced value. Set bonuses are not valued: that is a new part of the score, not a correction.
+- **Left out, with the reason** (estimated later, see "Item effects that are hard to estimate"). 81 dungeon items keep an effect without a number: summons, heals, absorbs, bonuses of one class spell and effects on the target have no sourced value. Set bonuses are not valued: that is a new part of the score, not a correction.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Item effects that are hard to estimate (owner request, 2026-12-25)
+
+- Owner: estimate the items with effects that are hard to estimate too. Every dungeon item now has a value or a reason to be worth nothing (engine version 12).
+- **Measured first**: `ItemEffectRates.lua` holds how often an effect goes off, its cooldown and the damage of a summon, by item ID, from the WoWSims Forever logs. It replaces the flat "one proc per minute" of the weapons; a weapon nobody measured gets two, the most common rate.
+- **Estimated where nothing is measured**: `ItemEffectEstimates.lua`, one rule for each kind of line, with every assumption named at the top so that it can be corrected with what members see.
+- **`survival`**: healing, absorption and damage avoided share one unit, points of Stamina, so tanks weigh them most and the others a little.
+- **Only who uses it**: healer mana, bear and cat bonuses, pet damage and the off hand count only for the classes and roles that have them.
+- Costs are subtracted: a slower swing, the Intellect or the health an effect takes.
+- Set bonuses are still not valued. Raid, player-versus-player and crafted items keep 456 effects without a rule, unused items included.
 - Simulated tests only: **NOT RUN** on Forever.

@@ -761,6 +761,8 @@ local function valueEffects(platform, item, spell)
         native[stat] = native[base]
     end
     local facts = {
+        id = item.id,
+        level = item.minLevel and item.minLevel > 1 and item.minLevel or item.itemLevel,
         weapon = item.weapon,
         speed = item.speed,
         dps = item.stats.weaponDps,
