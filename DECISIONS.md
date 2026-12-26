@@ -1389,3 +1389,9 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Deleting notices, and found recipes (owner request, 2026-12-26)
+
+- "Cancella lette (N)" in Notifiche deletes the read notices of the character in the current guild, without a confirmation. "Vecchie" was taken as "already read". Notices that stop a repeat (an unchanged opportunity, a change recovered at login) stay saved as `deleted`, unseen, until the 30 days pass: without them the same notice would come back.
+- `noticeRecipeFound` is not sent when the finder can use the recipe (has the profession at any skill and is not known to have learned it) and nobody in the guild asked for it. When the learned recipes were never read, the finder counts as able to use it. A recipe of another specialization than the finder's is not theirs to use.
+- Simulated tests only: **NOT RUN** on Forever.

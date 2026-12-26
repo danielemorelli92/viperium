@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
