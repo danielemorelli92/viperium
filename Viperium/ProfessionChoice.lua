@@ -874,17 +874,22 @@ end
 --- What is left to do for a batch of { { item, quantity } }: the
 --- AuctionPrices.plan with bags, bank and mail, plus `bank` and `mail` =
 --- { [item] = units to take from there } and `sources` = { [item] = "vendor" | "gather" |
---- "auction" }. `place(item)` says whether a material can be gathered.
-function Choice.plan(prices, skillID, materials, crafts, stock, place)
+--- "auction" }. `place(item)` says whether a material can be gathered and
+--- `bought(item)`, when given, whether the player chose to buy it all the same
+--- (`chosen` = { [item] = true }).
+function Choice.plan(prices, skillID, materials, crafts, stock, place, bought)
     local owned = ownedStock(prices.platform, stock, mailOf(prices))
     local makes = allMakes(prices, skillID, savedRecipes(prices, skillID))
+    local chosen = {}
     for _, row in ipairs(materials) do
-        if makes[row[1]] then
+        if bought and bought(row[1]) then
+            chosen[row[1]], makes[row[1]] = true, nil
+        elseif makes[row[1]] then
             markOwn(prices, makes, place, row[1], 3)
         end
     end
     local plan = prices:plan(materials, crafts, owned, makes)
-    plan.bank, plan.mail, plan.sources = {}, {}, {}
+    plan.bank, plan.mail, plan.sources, plan.chosen = {}, {}, {}, chosen
     for id, units in pairs(plan.used) do
         local bags = stock(id)
         if addon.isInteger(bags, 0, units - 1) then
@@ -897,7 +902,7 @@ function Choice.plan(prices, skillID, materials, crafts, stock, place)
     for _, row in ipairs(plan.missing) do
         local unit = prices:unit(row[1])
         plan.sources[row[1]] = unit and unit.source == "vendor" and "vendor"
-            or place(row[1]) and "gather"
+            or not chosen[row[1]] and place(row[1]) and "gather"
             or "auction"
     end
     return plan

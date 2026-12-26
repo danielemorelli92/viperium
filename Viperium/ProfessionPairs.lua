@@ -88,6 +88,7 @@ function Pairs.need(gathering, plan)
         local skill, rank = addon.GatheringPlaces.requirement(row[1])
         if
             plan.sources[row[1]] == "auction"
+            and not plan.chosen[row[1]]
             and skill == gathering.id
             and gathering.rank < rank
             and (not best or rank < best.rank)

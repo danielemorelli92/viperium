@@ -2368,6 +2368,11 @@ function Fixtures.views(ui, client)
     local joined = { { id = 164, name = "Forgiatura", rank = 75, maximum = 150 }, miner }
     local ores = { [2770] = { 40, 900 }, [2771] = { 70, 900 }, [2840] = { 55, 900 } }
     profession("progressione-professioni-forgiatura-estrazione", joined, 164, nil, ores)
+    local low = {
+        { id = 164, name = "Forgiatura", rank = 12, maximum = 75 },
+        { id = 186, name = "Estrazione", rank = 12, maximum = 75 },
+    }
+    profession("progressione-professioni-forgiatura-scelta", low, 164, nil, { [2835] = { 12, 900 } })
     profession("guidami-forgiatura-estrazione", {
         { id = 164, name = "Forgiatura", rank = 1, maximum = 75 },
         { id = 186, name = "Estrazione", rank = 1, maximum = 75 },

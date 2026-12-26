@@ -632,8 +632,20 @@ function View:layout(width)
     place(self.reagentTitle, self.reagentTitle:GetStringHeight() + 4)
     for _, row in ipairs(self.reagentRows) do
         local compact = self.batch and width < 320 and type(row.batchColumns) == "table"
+        local right = self.batch and not compact and type(row.batchColumns) == "table" and -215 or -8
+        local switched = type(row.source) == "table"
+        if switched then
+            row.source:SetPoint("RIGHT", right, 0)
+            row.label:SetPoint(
+                "TOPRIGHT",
+                right - (row.source:IsShown() and row.source:GetWidth() + 8 or 0),
+                -4
+            )
+        end
         if type(row.batchColumns) == "table" then
-            row.label:SetPoint("TOPRIGHT", self.batch and not compact and -215 or -8, -4)
+            if not switched then
+                row.label:SetPoint("TOPRIGHT", right, -4)
+            end
             for index, column in ipairs(row.batchColumns) do
                 column:ClearAllPoints()
                 column:SetPoint(
@@ -705,6 +717,8 @@ function View.new(core, frame, heading)
         contentHeight = 1,
         tabs = {},
         reagentRows = {},
+        -- Raccogli or Asta, as chosen for each material.
+        farmSource = {},
     }, View)
     self.choiceMessage = wrapped(content, "GameFontHighlight", Theme.colors.muted, 4)
     self.learning = addon.ProfessionLearning.new(content, core)
