@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Home no longer asks again to open a profession window it has already read. Learning any recipe erased the saved reading of every profession, so Cooking and First Aid came back in "Completa i dati di Viperium" after a Leatherworking lesson. Now only the profession of the new recipe is read again, at its next opening, and Home asks only for windows never opened.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
