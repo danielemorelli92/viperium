@@ -1398,3 +1398,9 @@ Owner: redo the icons of the menu and the similar ones elsewhere, nicer and clos
 - `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
 - New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
 - The proposal waits for the owner's opinion on the preview. Offline preview only: **NOT RUN** on Forever.
+
+## Avventure becomes Dungeon & Raid (owner request, 2026-12-26)
+
+- The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
+- Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
+- Checked in the offline preview only: **NOT RUN** on Forever.

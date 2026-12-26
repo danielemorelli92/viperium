@@ -2578,7 +2578,7 @@ function UI:navigate(page, card, target)
     if page == "rewardEquipment" then
         page, card, target = "upgrades", "personal", nil
     end
-    -- Recommendations open on their page: expeditions in Avventure, quests
+    -- Recommendations open on their page: expeditions in Dungeon & Raid, quests
     -- and zones in Esperienza (also at the level cap for a quest link).
     if page == "activities" or page == "rewardExperience" then
         if card == "exactRecommendation" then
@@ -3103,7 +3103,7 @@ function UI:combatEnded()
 end
 
 -- Progressione › Esperienza: "Cerca aiuto in gilda" opens the help request
--- of Avventure › Gruppi with the journal quest already chosen.
+-- of Dungeon & Raid › Gruppi with the journal quest already chosen.
 function UI:openGroupHelp(quest)
     self:leavePreloadScreen()
     if not quest or not addon.Profile.id(quest.id) or not addon.pageAvailable("groups") then

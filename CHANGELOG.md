@@ -4,6 +4,7 @@
 
 - New icons in the menu, the title bar and the pages, painted in gold and emerald like the emblem. Gilda has the banner with the V, Guida di classe the book, Curiosità & Mondo the viper around the world instead of a plain lozenge, Tesoro the Scaglia in green.
 - Missions have their own sign, no longer the book of the class guides. Small or colored signs are redrawn in the same shapes.
+- The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 
 ## 3.18.2
 
