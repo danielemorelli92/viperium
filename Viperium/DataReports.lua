@@ -37,7 +37,7 @@ Reports.questDistance = 4
 -- What was dealt with is remembered, far beyond what can wait at once.
 local maxDone, maxTold, maxQueue = 5000, 2000, 60
 local maxAsked = 12 -- ids in one packet
-local retries = { 60, 300, 1800, 21600 }
+local retries = { 60, 180, 600, 1800 }
 
 -- What each kind is about, and whether it has a place.
 --   start, finish  who gives a quest and who takes it back
@@ -401,11 +401,29 @@ local function ids(message)
     return #result <= maxAsked and result or nil
 end
 
+-- Queues ids for somebody, together with those of the same kind that already
+-- wait for the same member. Returns whether there was room.
 function Reports:push(kind, list, recipient)
-    if list[1] and #self.queue < maxQueue then
-        self.queue[#self.queue + 1] =
-            { message = kind .. "|" .. table.concat(list, ","), recipient = recipient }
+    if not list[1] then
+        return true
     end
+    for _, packet in ipairs(self.queue) do
+        if packet.kind == kind and packet.recipient == recipient and packet.size + #list <= maxAsked then
+            packet.message = packet.message .. "," .. table.concat(list, ",")
+            packet.size = packet.size + #list
+            return true
+        end
+    end
+    if #self.queue >= maxQueue then
+        return false
+    end
+    self.queue[#self.queue + 1] = {
+        message = kind .. "|" .. table.concat(list, ","),
+        recipient = recipient,
+        kind = kind,
+        size = #list,
+    }
+    return true
 end
 
 -- The administrator's answer: what is known is over, what is wanted leaves.
@@ -456,13 +474,16 @@ function Reports:receive(message, channel, sender, now)
             if self:known(id, sender) then
                 known[#known + 1] = id
             elseif room and now >= (self.expected[id] or 0) then
-                -- One member sends it; the others ask again and it is known.
-                self.expected[id] = now + 60
                 wanted[#wanted + 1] = id
             end
         end
         self:push("K", known, sender)
-        self:push("W", wanted, sender)
+        if self:push("W", wanted, sender) then
+            -- One member sends it; the others ask again and it is known.
+            for _, id in ipairs(wanted) do
+                self.expected[id] = now + 60
+            end
+        end
         return
     end
     local digest, index, total, part = Records.fragment(message, Reports.maxParts)
@@ -486,6 +507,8 @@ function Reports:look(now)
     end
     local member = addon.Permissions.administrator(core.roster)
     if not member or not core.sync or not core.sync.peers[member.guid] then
+        -- Back after a while, the administrator is asked at once.
+        self.tries = 0
         return
     end
     -- A version with other data may agree now, or be wrong in another way.
@@ -494,6 +517,8 @@ function Reports:look(now)
         local row = own.rows[index]
         if not at or not valid(row, at) or Reports.corrected(row) then
             table.remove(own.rows, index)
+            -- Waited too long: whoever meets it again tells it again.
+            own.told[row.id] = nil
         elseif row.version ~= addon.version then
             row.version = addon.version
             row.mark = addon.sha256(Reports.mark(row)):sub(1, 8)
@@ -506,7 +531,8 @@ function Reports:look(now)
     end
     self:push("Q", list, member.guid)
     self.tries = math.min(self.tries + 1, #retries)
-    self.nextLook = now + retries[self.tries]
+    -- Many wait for the same administrator: not all at the same second.
+    self.nextLook = now + retries[self.tries] + 4 * core.platform.jitter()
 end
 
 function Reports:tick(now, allowed)

@@ -301,6 +301,99 @@ test("a difference the administrator knows is never sent again, by anybody", fun
     place.x, place.y = before[1], before[2]
 end)
 
+test("a difference that waited too long is told again by whoever meets it again", function()
+    local world, cores, players = guild({ "Muzio", "Beta" }, true)
+    local reports = cores[2].dataReports
+    meet(cores[2])
+    reports:own().rows[1].at = cores[2].platform:serverTime() - Reports.lifetime - 10
+    players[1].presence = 1
+    local admin = world:connect(players[1])
+    cores[2]:rosterChanged()
+    world:step(60)
+    equal(#reports:own().rows, 0)
+    equal(#inbox(admin), 0)
+    meet(cores[2])
+    world:step(60)
+    equal(#inbox(admin), 1)
+end)
+
+test("the administrator back after a long absence receives everything from a full guild", function()
+    local _, cores = guild({ "Muzio" })
+    local core, members = cores[1], {}
+    local now, wire, longest = core.platform:time(), {}, 0
+    local function client(host, guid)
+        host.sendAddon = function(_, message, recipient)
+            wire[#wire + 1] = { message, recipient, guid }
+            return "sent"
+        end
+        local reports = Reports.new(host)
+        reports:start(now)
+        return reports
+    end
+    local admin = client(core, core.character)
+    -- 60 members with 25 differences each: more than the list can hold.
+    for index = 1, 60 do
+        local guid = ("Player-1-%08X"):format(4096 + index)
+        local reports = client({
+            guild = {},
+            character = guid,
+            roster = core.roster,
+            platform = core.platform,
+            sync = { peers = { [core.character] = true } },
+            localAdministrator = function()
+                return false
+            end,
+            ready = function()
+                return true
+            end,
+        }, guid)
+        for quest = 1, 25 do
+            reports:file({
+                kind = "start",
+                subject = "quest:" .. 1000000 + index * 100 + quest,
+                map = 1440,
+                x = 1,
+                y = 2,
+                npc = 777,
+                text = "Mastok Wrilehiss",
+            })
+        end
+        members[guid] = reports
+    end
+    local function run(seconds)
+        for _ = 1, seconds do
+            now = now + 1
+            admin:tick(now, true)
+            longest = math.max(longest, #admin.queue)
+            for _, reports in pairs(members) do
+                reports:tick(now, true)
+            end
+            local sent = wire
+            wire = {}
+            for _, packet in ipairs(sent) do
+                local to = packet[2] == core.character and admin or members[packet[2]]
+                to:receive(packet[1], "WHISPER", packet[3], now)
+            end
+        end
+        local waiting = 0
+        for _, reports in pairs(members) do
+            waiting = waiting + #reports:own().rows
+        end
+        return waiting
+    end
+    equal(run(900), 500)
+    equal(addon.count(admin:inbox().rows), Reports.total)
+    -- Taken out, the rest arrives.
+    local keys = {}
+    for _, row in ipairs(admin:list()) do
+        keys[#keys + 1] = row.id
+    end
+    admin:remove(keys)
+    equal(run(3600), 0)
+    equal(addon.count(admin:inbox().rows), 500)
+    assert(longest <= 60)
+end)
+
 test("a waiting difference that a new version corrects is not sent", function()
     local world, cores, players = guild({ "Muzio", "Beta" }, true)
     meet(cores[2])

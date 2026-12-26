@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- When Muzio comes back after a long absence, the differences that waited arrive in minutes instead of hours, also from a large guild, and none is lost: what does not fit in the list waits on the members until there is room.
+- A difference that waited more than 90 days is told again when somebody meets it again. Until now it was gone for good for that member.
+- Impostazioni › Diagnostica › Differenze shows the first 100 differences and says how many there are, so that a long list does not slow the game. "Esporta" still copies all of them.
+
 ## 3.17.0
 
 - The addon compares its data with the game by itself while the guild plays: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in. Nobody has anything to do.

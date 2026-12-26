@@ -10,6 +10,8 @@ addon.ReportListView = View
 
 -- Comparing the data again while it keeps arriving waits this long.
 local RECHECK = 30
+-- Rows drawn at once: after a long absence hundreds can arrive.
+View.shown = 100
 
 function View.new(core, parent, main)
     local frame = CreateFrame("Frame", nil, parent)
@@ -64,8 +66,8 @@ function View:read()
     if
         not self.list
         or self.guild ~= core.guild
-        or self.revision ~= reports.revision
-        or self.compared ~= field.revision and now >= (self.nextCheck or 0)
+        or (self.revision ~= reports.revision or self.compared ~= field.revision)
+            and now >= (self.nextCheck or 0)
     then
         self.list = addon.ReportList.rows(core)
         self.compared, self.nextCheck = field.revision, now + RECHECK
@@ -87,6 +89,7 @@ end
 
 function View:remove(keys)
     self.core.dataReports:remove(keys)
+    self.list = nil
 end
 
 function View:row(index)
@@ -122,9 +125,10 @@ end
 function View:draw()
     local width = math.max(1, self.scroll:GetWidth() or 1)
     local list, y = self.list or {}, 0
+    local size = math.min(#list, View.shown)
     local room = math.max(40, width - 2 * sizes.panelPadding - 36)
-    for index, data in ipairs(list) do
-        local row = self:row(index)
+    for index = 1, size do
+        local data, row = list[index], self:row(index)
         row.keys = data.keys
         for _, name in ipairs({ "title", "detail", "meta" }) do
             row[name]:SetWidth(room)
@@ -144,7 +148,7 @@ function View:draw()
         row:Show()
         y = y + height
     end
-    for index = #list + 1, #self.rows do
+    for index = size + 1, #self.rows do
         self.rows[index]:Hide()
     end
     self.body:SetSize(width, math.max(1, y))
@@ -156,5 +160,6 @@ function View:refresh()
     self.copy:SetEnabled(size > 0)
     self.clear:SetShown(self.exported ~= nil and #self.exported > 0 and size > 0)
     self.empty:SetShown(size == 0)
+    self.note:SetText(size > View.shown and L.reportNoteMany:format(View.shown, size) or L.reportNote)
     self:draw()
 end

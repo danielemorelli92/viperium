@@ -2647,6 +2647,7 @@ addon.L = {
     discordInVoice = "In vocale",
     reports = "Differenze",
     reportNote = "Quello che i membri hanno visto giocando e che non coincide con i dati dell’addon.",
+    reportNoteMany = "Le prime %d differenze su %d. «Esporta» le comprende tutte.",
     reportNone = "Tutto ciò che la gilda ha visto finora coincide con i dati.",
     reportExport = "Esporta",
     reportClear = "Togli le esportate",
