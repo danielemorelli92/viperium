@@ -328,6 +328,20 @@ function View:layoutBanner(width)
     return beside and 58 or below and 130 or 88
 end
 
+-- The sentences of the step, then its facts; returns the height of the card.
+function View:stepHeight(width)
+    local text = self.body:GetText() or ""
+    local height = text ~= "" and 34 + self.body:GetStringHeight() or 24
+    local facts = self.stepFacts
+    if facts:IsShown() then
+        height = height + 10
+        facts:ClearAllPoints()
+        facts:SetPoint("TOPLEFT", 12, -height)
+        height = height + facts:arrange(width - 24) + 7
+    end
+    return height + 9
+end
+
 -- Guided path (board Professioni): "Il tuo percorso" with the current step
 -- card and the following steps on the left, "Materiali" on the right with
 -- the Raccogli/Asta sources and the buy-all action at its foot. Below 620
@@ -357,13 +371,8 @@ function View:layoutFarming(farm, width, top)
         action.label:SetPoint("TOPLEFT", 46, -32)
         action.label:SetPoint("TOPRIGHT", -12, -32)
         local labelHeight = action.label:GetStringHeight()
-        action.detail:SetPoint("TOPLEFT", 46, -36 - labelHeight)
-        action.detail:SetPoint("TOPRIGHT", -12, -36 - labelHeight)
-        local detailHeight = action.detail:GetStringHeight()
-        farm.batchSummary:SetPoint("TOPLEFT", 46, -40 - labelHeight - detailHeight)
-        farm.batchSummary:SetPoint("TOPRIGHT", -12, -40 - labelHeight - detailHeight)
-        local summaryHeight = farm.batchSummary:IsShown() and farm.batchSummary:GetStringHeight() + 4 or 0
-        local inside = 44 + labelHeight + detailHeight + summaryHeight
+        action.facts:SetPoint("TOPLEFT", 46, -38 - labelHeight)
+        local inside = 46 + labelHeight + action.facts:arrange(inner - 58)
         inside = self:layoutStepLines(action, inside, inner)
         -- The map actions sit in the card, wrapping as needed.
         local x, rowTop, any = 12, inside + 6, false
@@ -402,12 +411,15 @@ function View:layoutFarming(farm, width, top)
         put(farm.zone.frame, pad, y, inner, height)
         y = y + height + 8
     end
-    for _, widget in ipairs({ farm.complete, farm.lastReading }) do
-        if widget:IsShown() then
-            local height = widget:GetStringHeight() + 12
-            put(widget, pad, y, inner, height)
-            y = y + height + 8
-        end
+    if farm.complete:IsShown() then
+        local height = farm.complete:GetStringHeight() + 12
+        put(farm.complete, pad, y, inner, height)
+        y = y + height + 8
+    end
+    if farm.lastReading:IsShown() then
+        local height = farm.lastReading:arrange(inner)
+        put(farm.lastReading, pad, y + 4, inner, height)
+        y = y + height + 16
     end
     if farm.routeToggle:IsShown() then
         put(farm.routeToggle, pad, y, math.min(inner, 234), 28)
@@ -434,10 +446,9 @@ function View:layoutFarming(farm, width, top)
         end
     end
     if farm.priceNote:IsShown() then
-        farm.priceNote:SetWidth(rightWidth - 2 * pad)
-        local height = farm.priceNote:GetStringHeight() + 4
-        put(farm.priceNote, rightX + pad, ry + 8, rightWidth - 2 * pad, height)
-        ry = ry + height + 12
+        local height = farm.priceNote:arrange(rightWidth - 2 * pad)
+        put(farm.priceNote, rightX + pad, ry + 12, rightWidth - 2 * pad, height)
+        ry = ry + height + 16
     end
     local materialsShown = farm.materialsTitle:IsShown()
     farm.materialsBox:SetShown(materialsShown)
@@ -595,7 +606,7 @@ function View:layout(width)
     end
     local stepFirst = not self.batch or prominentStep[self.selectedSkill]
     if stepFirst then
-        place(self.step, 39 + self.body:GetStringHeight())
+        place(self.step, self:stepHeight(width))
     end
     place(self.recipeRow, math.max(58, self.recipeRow.label:GetStringHeight() + 8))
     place(self.routeNav, math.max(54, 35 + self.routeCaption:GetStringHeight()))
@@ -635,7 +646,7 @@ function View:layout(width)
         place(row, math.max(compact and 58 or 34, row.label:GetStringHeight() + (compact and 34 or 8)))
     end
     if not stepFirst then
-        place(self.step, 39 + self.body:GetStringHeight())
+        place(self.step, self:stepHeight(width))
     end
     place(self.openMaterialPlan, 28)
     place(self.merchantSources, self.merchantSources:GetStringHeight() + 8)
@@ -888,6 +899,8 @@ function View.new(core, frame, heading)
     body:SetPoint("TOPRIGHT", -12, -34)
     body:SetJustifyH("LEFT")
     body:SetWordWrap(true)
+    body:SetSpacing(3)
+    self.stepFacts = addon.Facts.new(step)
     self.threadChoice = Theme.button(guide, L.rewardThreadChooseAuction, 200, 26, function()
         local hint = self.threadHint
         local activities = self.core.activities

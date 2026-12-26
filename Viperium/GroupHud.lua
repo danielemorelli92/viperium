@@ -274,9 +274,11 @@ function Hud:button()
     control:SetScript("OnEnter", function(owner)
         local lines = {}
         for _, state in ipairs(self.states or {}) do
-            lines[#lines + 1] = Widgets.display(state.name) .. " · " .. state.waiting
+            lines[#lines + 1] = { Widgets.display(state.name), state.waiting }
         end
-        lines[#lines + 1] = L.groupHudMinimapHint
+        for _, action in ipairs(L.groupHudMinimapActions) do
+            lines[#lines + 1] = action
+        end
         Theme.showTooltip(owner, L.groupHudMinimap, lines)
     end)
     control:SetScript("OnLeave", Theme.hideTooltip)

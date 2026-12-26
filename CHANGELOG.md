@@ -18,6 +18,10 @@
 - "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
 - Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
 - The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
+- The dense blocks of text are rows now: a name on the left, its value on the right, a title for each subject. In Professioni this is what stood under "Materiali" and in the step and hints of every profession: what is left to spend, why the recipe is the cheapest, where it is learned, where to gather, what comes next. The same in the detail of the Registro, of a recipe in Artigianato and of the Discord answers in Calendario.
+- The list of the materials is no longer repeated in the first step of Conciatura, and quantities, reserves and price each have their line.
+- Item tooltips in Equipaggiamento keep each source apart, and Curiosità & Mondo lists the coordinates in columns.
+- The tooltips of the minimap buttons (Viperium, Guidami, group search) have a title and one row per action: the click in gold, what it does in white.
 
 ## 3.18.2
 
