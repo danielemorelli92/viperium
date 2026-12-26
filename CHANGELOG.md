@@ -4,6 +4,7 @@
 
 - Seguimi counts what you bought in the auction house and have not taken from the mail yet. A material bought there is done and the next one is shown; with everything bought the step is to take it from the mail, then the craft. It holds after a /reload or a logout, for every profession. A bid is not a purchase until it is won.
 - The professions other than Leatherworking count what waits in the mail too, once the mailbox has been opened.
+- Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
 - Impostazioni del personaggio: a character can have more than one role (Tank, Guaritore, Danni). All of them are shown in the profile and in Gilda › Membri, and each counts for the filters and for "Mi serve". Members with an earlier version keep reading one of them.
 - Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.
 - Gruppi offers the roles of the profile, until others are chosen there. Calendario proposes the role of the character instead of always Danni: an event still has one role for each member.
