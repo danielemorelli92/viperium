@@ -1558,7 +1558,11 @@ test("loot is valued for both builds of a dual specialization", function()
     local Loot = addon.DungeonLoot
     local member = { guid = "own", classID = 11, level = 50 }
     local second = { combat = { name = "Restoration" } }
-    local profiles = { buildSnapshot = { combat = { name = "Feral" } }, otherBuild = second }
+    local profiles = {
+        buildSnapshot = { combat = { name = "Feral" } },
+        otherBuild = second,
+        memberProfile = function() end,
+    }
     local values = {
         [1] = { cat = 3 },
         [2] = { heal = 5 },

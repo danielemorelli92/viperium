@@ -563,7 +563,7 @@ do
                 levelInputs[#levelInputs + 1] = widget
             elseif widget.template == "WowStyle1DropdownTemplate" then
                 dropdowns[#dropdowns + 1] = widget
-            elseif widget.role and widget.avatar then
+            elseif widget.roles and widget.avatar then
                 rows[#rows + 1] = widget
             elseif widget.tooltip == runtime.L.membersNext then
                 nextPage = widget
@@ -583,13 +583,12 @@ do
     end
     local function choose(dropdown, label)
         local options = {}
-        dropdown.menuGenerator(dropdown, {
-            CreateRadio = function(_, text, _, callback, value)
-                options[text] = function()
-                    callback(value)
-                end
-            end,
-        })
+        local function option(_, text, _, callback, value)
+            options[text] = function()
+                callback(value)
+            end
+        end
+        dropdown.menuGenerator(dropdown, { CreateRadio = option, CreateCheckbox = option })
         assert(options[label])()
     end
     local function typeLevel(field, value)
@@ -833,7 +832,11 @@ do
     end
     choose(settings[1], runtime.L.profileCharacterAlt:format(cached.name))
     profileText(runtime.L.profileCharacterAlt:format(cached.name))
+    choose(settings[2], runtime.L.combatRoles.TANK)
     choose(settings[2], runtime.L.combatRoles.HEALER)
+    profileText(runtime.L.combatRoles.TANK .. ", " .. runtime.L.combatRoles.HEALER)
+    -- A second click takes the role off.
+    choose(settings[2], runtime.L.combatRoles.TANK)
     profileText(runtime.L.combatRoles.HEALER)
     profileTab(runtime.L.profileRecipes)
     profileText(runtime.L.profileRecipesPending)

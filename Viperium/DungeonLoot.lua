@@ -73,6 +73,28 @@ local function buildLabel(member, context)
     return roleLabel(member.classID, roleOf[context.scale] or context.scale)
 end
 
+-- The role an item may be good for beside the one played: another role the
+-- member declared, else the usual companion.
+local function companionMode(service, member, mode)
+    local Profile = addon.Profile
+    local profiles = service.core and service.core.profiles
+    local profile = profiles and profiles:memberProfile(member.guid)
+    local combat = profile and type(profile.combat) == "table" and profile.combat
+    local declared = combat and Profile.rolesOf(Profile.declaredRoles(combat)) or {}
+    local played = (mode == "TANK" or mode == "HEALER") and mode or "DAMAGER"
+    local available = {}
+    for _, other in ipairs(addon.UpgradeSuggestions.roleModes[member.classID] or {}) do
+        available[other] = true
+    end
+    for _, role in ipairs(#declared > 1 and declared or {}) do
+        local other = role == "DAMAGER" and companions[mode] or role
+        if role ~= played and available[other] then
+            return other
+        end
+    end
+    return available[companions[mode]] and companions[mode] or nil
+end
+
 --- The second talent group beside the active `loadout`: `{ loadout, label }`
 --- and the label of the active build. Nil without a second build, or when both
 --- are valued alike.
@@ -101,8 +123,8 @@ end
 
 --- The builds an item is valued for. With two talent groups (dual
 --- specialization): the active build and the second one. Otherwise the
---- profile chosen in Equipaggiamento › Per me, else the active build and its
---- companion role.
+--- profile chosen in Equipaggiamento › Per me, else the active build and
+--- another role of the player (companionMode).
 ---
 --- Returns `active` (loadout), `label`, and when known `second` or `other`
 --- (`{ loadout, label }`), or `selection` with its `loadout`.
@@ -125,13 +147,10 @@ function Loot.builds(service, member)
     -- the other role, which stays marked as such.
     if not builds.second then
         local mode = roleOf[context.scale] or context.scale
-        for _, other in ipairs(addon.UpgradeSuggestions.roleModes[member.classID] or {}) do
-            if other == companions[mode] then
-                local companion = service:loadout(member, other)
-                if companion and companion.context then
-                    builds.other = { loadout = companion, label = roleLabel(member.classID, other) }
-                end
-            end
+        local other = companionMode(service, member, mode)
+        local companion = other and service:loadout(member, other)
+        if companion and companion.context then
+            builds.other = { loadout = companion, label = roleLabel(member.classID, other) }
         end
     end
     return builds

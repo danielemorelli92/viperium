@@ -1389,3 +1389,14 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Several roles for one character (owner request, 2026-12-26)
+
+Owner: he is both tank and healer, and wants to choose more than one role.
+
+- **Saved** as `combat.preferredRoles`, a mask with the bits of `SignalModel.roles`, next to `combat.preferred`, one valid role. The mask exists only with two or more roles.
+- **On the wire** the mask is a skill line with a reserved ID (4294967295). The decoder of every version since 3.0.0 refuses a profile with an unknown record, but skips an unknown skill line, so earlier versions still read the profile, with one role.
+- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Guaritore, Danni (`Profile.playedRole`).
+- **Gruppi**: choosing roles in the profile replaces the last ones offered there. **Calendario** keeps one role for each answer, since a member takes one seat.
+- **Members list** (owner): when only one profession is shown it is a main one. If only a secondary one is registered as artisan, the highest main one is shown. With too little room the tags of several roles become their initials.
+- Simulated tests only: **NOT RUN** on Forever.

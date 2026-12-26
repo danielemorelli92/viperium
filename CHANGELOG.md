@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Impostazioni del personaggio: a character can have more than one role (Tank, Guaritore, Danni). All of them are shown in the profile and in Gilda › Membri, and each counts for the filters and for "Mi serve". Members with an earlier version keep reading one of them.
+- Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.
+- Gruppi offers the roles of the profile, until others are chosen there. Calendario proposes the role of the character instead of always Danni: an event still has one role for each member.
+- Gilda › Membri names a main profession in the list; Cucina, Pesca and Primo soccorso only for who has no main one. The growth panel shows the main ones first too.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
