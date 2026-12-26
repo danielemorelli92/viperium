@@ -19,6 +19,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -96,28 +97,29 @@ end
 -- Owner decision B (2026-12-22): the gathering advice of Avventure moved to
 -- Professioni. Herbalism and Mining below the cap name their gathering zone.
 local function gather(zone)
-    return addon.L.activityGather:format(zone)
+    return addon.L.professionNext.gatherZone:format(zone)
 end
 view:showSkill(182)
 assert(view.selectedSkill == 182, "Home tiles open the chosen profession")
-assert(view.body.text:find(gather("The Barrens"), 1, true), view.body.text)
+assert(pathText(view):find(gather("The Barrens"), 1, true), pathText(view))
 herbalism.rank, herbalism.maximum = 190, 225
 view:showSkill(182)
-assert(view.body.text:find(gather("Stranglethorn Vale"), 1, true), view.body.text)
+assert(pathText(view):find(gather("Stranglethorn Vale"), 1, true), pathText(view))
 view:showSkill(186)
 assert(view.selectedSkill == 186)
-assert(view.body.text:find(gather("Arathi Highlands"), 1, true), view.body.text)
--- Copper and Tin keep their own hint, without a second zone line.
+assert(pathText(view):find(gather("Arathi Highlands"), 1, true), pathText(view))
+-- Copper and Tin name their vein; the zone is in the title alone.
 mining.rank, mining.maximum = 30, 75
 view:showSkill(186)
-assert(view.body.text:find(addon.L.rewardMiningCopper, 1, true) and not view.body.text:find(gather("Durotar"), 1, true))
+assert(pathText(view):find("Cerca: Copper Vein", 1, true) and pathText(view):find(gather("Durotar"), 1, true)
+    and not pathText(view):find("Dove: ", 1, true))
 -- At the cap only the rank unlock shows; other factions get no Horde zones.
 herbalism.rank, herbalism.maximum = 150, 150
 view:showSkill(182)
-assert(not view.body.text:find(gather("Stranglethorn Vale"), 1, true))
+assert(not pathText(view):find(gather("Stranglethorn Vale"), 1, true))
 herbalism.rank, herbalism.maximum = 80, 150
 faction = "Alliance"
 view:showSkill(182)
-assert(not view.body.text:find(gather("The Barrens"), 1, true))
+assert(not pathText(view):find(gather("The Barrens"), 1, true))
 assert(addon.ProfessionAdvice.gatheringZone(182, 0) == nil and addon.ProfessionAdvice.gatheringZone(171, 100) == nil)
 print("PASS Raccolta in Professioni: zona per Erbalismo ed Estrazione sotto il limite, Rame/Stagno e cap invariati")

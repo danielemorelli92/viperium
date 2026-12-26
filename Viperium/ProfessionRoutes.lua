@@ -504,15 +504,10 @@ function Routes.step(skill, faction, inspected)
     return step
 end
 
--- The steps after `index`, at most `limit`, as { minimum, name, disenchant }.
-function Routes.following(id, index, limit)
-    local rows = {}
-    local route = routes[id] or {}
-    for position = index + 1, math.min(#route, index + limit) do
-        local row = route[position]
-        rows[#rows + 1] = { minimum = row[1], name = row[3], disenchant = row.disenchant }
-    end
-    return rows
+--- The stage `index` of a route, whatever the rank.
+function Routes.stage(id, index)
+    local route = routes[id]
+    return route and route[index] and describe(id, route, index) or nil
 end
 
 -- Where the recipe of a step is learned: its vendor, creature or quest

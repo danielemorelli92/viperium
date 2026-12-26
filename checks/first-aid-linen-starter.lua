@@ -17,6 +17,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -96,19 +97,19 @@ end
 
 refreshGuide()
 assert(progress().recipe and progress().recipe.id == 3275, "Linen Bandage assente a 1/75")
-assert(view.recipeRow.shown and view.body.text:find("Linen Bandage", 1, true))
-assert(view.body.text:find("1 Linen Cloth", 1, true))
-assert(view.body.text:find("Se non è tra le tue ricette", 1, true) and not view.body.text:find("Puoi provare", 1, true))
+assert(craftShown(view) and pathText(view):find("Linen Bandage", 1, true))
+assert(pathText(view):find("Per crearne una: 1 × Linen Cloth", 1, true))
+assert(pathText(view):find("Se ti manca: istruttore di Primo Soccorso", 1, true) and not pathText(view):find("Puoi provare", 1, true))
 skill.rank = 39
 assert(progress().recipe.id == 3275)
 skill.rank = 40
 refreshGuide()
-assert(progress().recipe.id == 3276 and view.recipeRow.shown and view.body.text:find("Heavy Linen Bandage", 1, true))
+assert(progress().recipe.id == 3276 and craftShown(view) and pathText(view):find("Heavy Linen Bandage", 1, true))
 
 skill.rank = 1
 profile.recipes = { [129] = { values = { [3275] = { name = "Linen Bandage" } } } }
 refreshGuide()
-assert(not view.body.text:find("istruttore", 1, true) and not view.body.text:find("Puoi provare", 1, true))
+assert(not pathText(view):find("istruttore", 1, true) and not pathText(view):find("Puoi provare", 1, true))
 core.activities = { professionOwner = core.character, professionRecipes = { [129] = {
     rank = 1, maximum = 75, recipes = {
         { id = 3275, name = "Linen Bandage", difficulty = "medium", skillUpConfirmed = true, gates = "clear",
@@ -116,13 +117,14 @@ core.activities = { professionOwner = core.character, professionRecipes = { [129
     },
 } } }
 refreshGuide()
-assert(view.body.text:find(addon.L.rewardProfessionStretchUnknown, 1, true))
-assert(not view.body.text:find("istruttore", 1, true) and not view.body.text:find("Puoi provare", 1, true))
+assert(pathText(view):find("Crea 45 × Linen Bandage", 1, true) and pathText(view):find("per 45 creazioni", 1, true))
+checkMaterial(view, 1, 45, nil)
+assert(not pathText(view):find("istruttore", 1, true) and not pathText(view):find("Puoi provare", 1, true))
 bags[2589] = 1
 refreshGuide()
-assert(view.recipeRow.label.text:find("45 da creare", 1, true))
+assert(pathText(view):find("Crea 45 × ", 1, true))
 skill.rank = 75
 refreshGuide()
 assert(progress().state == "trainer" and progress().trainer == "Arnok")
-assert(not view.recipeRow.shown and view.body.text:find("Arnok", 1, true))
+assert(not craftShown(view) and pathText(view):find("Arnok", 1, true))
 print("PASS Linen Bandage a 1/75, 39/40, osservazione, borsa ignota e cap 75")

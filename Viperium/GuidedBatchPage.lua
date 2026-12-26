@@ -2,6 +2,7 @@ local _, addon = ...
 -- The page of the guided Leatherworking batch, step by step, and what the
 -- Guidami window shows of it.
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
+local Board = addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local bagCount, convertText, destinationName, farmingAction =
@@ -10,116 +11,24 @@ local farmingArea, farmingMapButtons, gatherRequest, itemLabel =
     ui.farmingArea, ui.farmingMapButtons, ui.gatherRequest, ui.itemLabel
 local leatherLearningFacts, procuring, professionArt, recipeLearned =
     ui.leatherLearningFacts, ui.procuring, ui.professionArt, ui.recipeLearned
-local showTrainer, skillName, stepCard, styled = ui.showTrainer, ui.skillName, ui.stepCard, ui.styled
-local trainerSource, wrapped = ui.trainerSource, ui.wrapped
-
--- A panel background inside the guide: fill, edge and a header strip with
--- a title and a meta text. It sits at the guide's frame level, so the
--- widgets placed over it draw above.
-local function farmBox(parent, title)
-    local box = CreateFrame("Frame", nil, parent)
-    local level = parent.GetFrameLevel and parent:GetFrameLevel()
-    if type(level) == "number" then
-        box:SetFrameLevel(level)
-    end
-    Theme.rectangle(box, Theme.colors.surface):SetAllPoints()
-    Theme.outline(box, Theme.colors.panelEdge)
-    local strip = CreateFrame("Frame", nil, box)
-    strip:SetPoint("TOPLEFT", 1, -1)
-    strip:SetPoint("TOPRIGHT", -1, -1)
-    strip:SetHeight(34)
-    Theme.rectangle(strip, Theme.colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(strip, "BOTTOM", Theme.colors.frame, 1, "ARTWORK")
-    box.title = Theme.text(strip, "panel", Theme.colors.goldTitle)
-    box.title:SetPoint("LEFT", 12, 0)
-    box.title:SetText(title)
-    box.meta = Theme.text(strip, "body", Theme.colors.text)
-    box.meta:SetPoint("RIGHT", -12, 0)
-    box.meta:SetJustifyH("RIGHT")
-    box:Hide()
-    return box
-end
-
-local function stepLine(card, index)
-    local line = card.lines[index]
-    if line then
-        return line
-    end
-    line = CreateFrame("Frame", nil, card)
-    line:SetHeight(24)
-    line:EnableMouse(true)
-    addon.Widgets.itemIcon(line, 22, 0)
-    line.dot = Theme.rectangle(line, Theme.colors.gold, "ARTWORK")
-    line.dot:SetSize(6, 6)
-    line.dot:SetPoint("LEFT", 8, 0)
-    line.count = Theme.text(line, "body", Theme.colors.text)
-    line.count:SetPoint("RIGHT")
-    line.count:SetJustifyH("RIGHT")
-    line.name = Theme.text(line, "body", Theme.colors.text)
-    line.name:SetPoint("LEFT", 30, 0)
-    line.name:SetPoint("RIGHT", line.count, "LEFT", -8, 0)
-    line.name:SetWordWrap(false)
-    card.lines[index] = line
-    return line
-end
-
-local function stepCardFrame(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    card.edges = Theme.outline(card, Theme.colors.dividerStrong)
-    card.number = Theme.text(card, "panel", Theme.colors.muted)
-    card.number:SetPoint("TOPLEFT", 12, -9)
-    card.tag = Theme.text(card, "label", Theme.colors.gold)
-    card.tag:SetPoint("LEFT", card.number, "RIGHT", 8, 0)
-    card.title = Theme.text(card, "body", Theme.colors.secondary)
-    card.title:SetPoint("LEFT", card.tag, "RIGHT", 8, 0)
-    card.title:SetWordWrap(false)
-    card.place = Theme.text(card, "meta", Theme.colors.muted)
-    card.place:SetPoint("TOPRIGHT", -12, -11)
-    card.place:SetJustifyH("RIGHT")
-    card.title:SetPoint("RIGHT", card.place, "LEFT", -8, 0)
-    card.lines = {}
-    return card
-end
-
-local stepTagColors = {
-    gather = "success",
-    purchase = "info",
-    craft = "gold",
-    withdraw = "goldTitle",
-    verify_reserve = "goldTitle",
-    convert = "goldTitle",
-}
+local showTrainer, skillName, trainerSource, wrapped =
+    ui.showTrainer, ui.skillName, ui.trainerSource, ui.wrapped
 
 -- The material lines of a step: icon, name and source, bags/total.
 local function fillStepLines(view, card, entries)
     local platform = view.core.platform
     for index, entry in ipairs(entries) do
-        local line = stepLine(card, index)
         local material = entry.material
+        local line = { name = entry.name, count = entry.count }
         if material then
-            addon.Widgets.setItem(line, material.id)
-            line.dot:Hide()
             local name = itemLabel(platform, material.id)
-            local text = name
-            if entry.source then
-                text = ("%s · %s"):format(text, entry.source)
-            end
-            Theme.setText(line.name, text)
-            Theme.setText(
-                line.count,
-                ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
-            )
-        else
-            addon.Widgets.setItem(line, nil)
-            line.dot:Show()
-            Theme.setText(line.name, entry.name)
-            Theme.setText(line.count, entry.count or "")
+            line.id = material.id
+            line.name = entry.source and ("%s · %s"):format(name, entry.source) or name
+            line.count = ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
         end
-        line:Show()
+        Board.setLine(card, index, line)
     end
-    for index = #entries + 1, #card.lines do
-        card.lines[index]:Hide()
-    end
+    Board.hideLines(card, #entries + 1)
 end
 
 -- The kind of step a material belongs to, by its planned actions and the
@@ -222,9 +131,7 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     end
     local action = farm.action
     local kinds = L.professionStepKinds
-    Theme.setText(action.number, "1")
-    Theme.setText(action.heading, activeKind and kinds[activeKind] or kinds.next)
-    action.heading:SetTextColor(unpack(Theme.colors[stepTagColors[activeKind] or "success"] or {}))
+    Board.setKind(action, activeKind)
     Theme.setText(action.place, place(activeKind, groups[activeKind]) or "")
     -- The zone of a gathering step opens on the map while Guidami is off.
     local first = groups[activeKind] and groups[activeKind][1]
@@ -241,11 +148,11 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
             after = true
         elseif after and groups[kind] and not (kind == "verify_reserve" and groups.withdraw) then
             count, number = count + 1, number + 1
-            local card = farm.steps[count] or stepCardFrame(farm.frame)
+            local card = farm.steps[count] or Board.laterCard(farm.frame)
             farm.steps[count] = card
             Theme.setText(card.number, tostring(number))
             Theme.setText(card.tag, kinds[kind])
-            card.tag:SetTextColor(unpack(Theme.colors[stepTagColors[kind]] or {}))
+            card.tag:SetTextColor(unpack(Theme.colors[Board.tagColors[kind]] or {}))
             local titles = L.professionStepTitles
             Theme.setText(
                 card.title,
@@ -794,34 +701,10 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         local frame = CreateFrame("Frame", nil, self.guide)
         frame:SetAllPoints(self.guide)
         -- Panel backgrounds first, below the path and material widgets.
-        local pathBox = farmBox(frame, L.professionPathTitle)
-        local materialsBox = farmBox(frame, L.farmMaterials)
-        local action = stepCard(Theme.plate(frame))
-        addon.Widgets.itemIcon(action, 26, 12)
-        action.itemIcon:ClearAllPoints()
-        action.itemIcon:SetPoint("TOPLEFT", 12, -30)
-        action.number = Theme.text(action, "panel", Theme.colors.goldTitle)
-        action.number:SetPoint("TOPLEFT", 12, -9)
-        local title = Theme.text(action, "label", Theme.colors.success)
-        title:SetPoint("LEFT", action.number, "RIGHT", 8, 0)
-        Theme.setText(title, L.professionStepKinds.next)
-        action.heading = title
-        action.place = Theme.text(action, "meta", Theme.colors.muted)
-        action.place:SetPoint("TOPRIGHT", -12, -11)
-        action.place:SetJustifyH("RIGHT")
-        action.lines = {}
-        action.label = wrapped(action, "GameFontHighlight", Theme.colors.text, 46)
-        Theme.font(action.label, "body")
-        action.label:SetPoint("TOPLEFT", 46, -32)
-        action.label:SetPoint("TOPRIGHT", -12, -32)
-        action.facts = addon.Facts.new(action)
-        local progressTrack = Theme.plate(frame)
-        local progressFill = Theme.rectangle(progressTrack, Theme.colors.gold, "ARTWORK")
-        progressFill:SetPoint("TOPLEFT", 1, -1)
-        progressFill:SetPoint("BOTTOMLEFT", 1, 1)
+        local pathBox = Board.box(frame, L.professionPathTitle)
+        local materialsBox = Board.box(frame, L.farmMaterials)
+        local action = Board.currentCard(frame)
         farm = {
-            progressTrack = progressTrack,
-            progressFill = progressFill,
             frame = frame,
             pathBox = pathBox,
             materialsBox = materialsBox,
@@ -837,8 +720,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             self:refresh(true)
         end)
         farm.toggle = self.guideToggle
-        styled(farm.routeToggle, "secondary", true)
-        farm.placeMapButton = styled(
+        Board.button(farm.routeToggle, "secondary")
+        farm.placeMapButton = Board.button(
             Theme.button(frame, L.experienceZoneMap, 180, 30, function()
                 if not farm.frame:IsShown() then
                     return
@@ -848,33 +731,23 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     addon.Navigation.openMap(self.core.platform, farm.placeMap)
                 end
             end),
-            "primary",
-            true
+            "primary"
         )
         farm.placeMapButton:Hide()
         -- Materials of the current batch, each with its own Raccogli/Asta
         -- source when both are possible, and one button that buys them all.
-        farm.materialsTitle = Theme.section(frame, L.farmMaterials)
         farm.materialRows = {}
-        farm.buyAll = styled(
-            Theme.button(frame, L.farmBuyAll, 234, 30, function()
-                for _, id in ipairs(farm.switchable or {}) do
-                    self.farmSource[id] = "auction"
-                end
-                self:refresh(true)
-            end),
-            "primary",
-            true
-        )
+        farm.buyAll = Board.buyAll(frame, function()
+            self:buyAll(farm.switchable)
+        end)
         -- The Skinning or Leatherworking rank NPC of the current action.
-        farm.trainerMap = styled(
+        farm.trainerMap = Board.button(
             Theme.button(frame, L.experienceZoneMap, 210, 28, function()
                 if farm.frame:IsShown() then
                     showTrainer(self.core, farm.trainerSource)
                 end
             end),
-            "secondary",
-            true
+            "primary"
         )
         farm.trainerMap:Hide()
         if addon.FarmZoneMap then
@@ -913,27 +786,33 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     farmingMapButtons(farm, platform)
                     self:layout()
                 end)
-                styled(button, "secondary", true)
+                Board.button(button, "secondary")
                 button:Hide()
                 farm.mapButtons[slot] = button
             end
         end
-        -- Board buttons: centered captions.
-        local controls = { farm.routeToggle, farm.placeMapButton, farm.buyAll, farm.trainerMap }
+        farm.buttons = { farm.placeMapButton, farm.trainerMap }
         for _, button in ipairs(farm.mapButtons or {}) do
-            controls[#controls + 1] = button
+            farm.buttons[#farm.buttons + 1] = button
         end
-        for _, control in ipairs(controls) do
-            if type(control.label) == "table" then
-                control.label:SetJustifyH("CENTER")
-            end
-        end
+        farm.extras = {
+            {
+                widget = farm.complete,
+                height = function(text)
+                    return text:GetStringHeight() + 12
+                end,
+            },
+            {
+                widget = farm.lastReading,
+                height = function(facts, width)
+                    return facts:arrange(width) + 8
+                end,
+            },
+        }
         self.farmingPanel = farm
     end
     farm.frame:Show()
     self.farmSource = self.farmSource or {}
-    farm.progress = skill.rank / skill.maximum
-    farm.progressFill:SetShown(skill.rank > 0)
     self.legacyGuide:Hide()
     self.guide:Show()
     local guidamiAvailable = not self.core.settings or self.core.settings.guidamiEnabled ~= false

@@ -351,6 +351,7 @@ ReputationRewards.lua
 ReputationDetailView.lua
 ReputationView.lua
 ProfessionLearning.lua
+ProfessionBoard.lua
 RewardRecipeMaterialsView.lua
 ProfessionCards.lua
 ProfessionSteps.lua

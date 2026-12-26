@@ -17,8 +17,10 @@ local function frame()
         IsVisible = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         ClearAllPoints = function(self) self.points = {} end,
         SetPoint = function(self, point, relative, _, x, y)
+            if type(relative) == "number" then x, y, relative = relative, _, nil end
             self.points = rawget(self, "points") or {}
             self.points[point] = { relative = relative, x = x, y = y }
         end,
@@ -152,40 +154,36 @@ combat = true
 view.trainerMap.click()
 assert(#calls == 0, "no map action in combat")
 
--- Layout: the compact button sits below the destination, without overlaps.
-local function placed()
-    local rows = {}
-    local function collect(widget)
-        local points = rawget(widget, "points")
-        local top = points and points.TOPLEFT
-        if widget.shown and top and top.relative == view.guide and rawget(widget, "height") then
-            rows[#rows + 1] = { widget = widget, top = -top.y, bottom = -top.y + widget.height }
-        end
-    end
-    for _, widget in pairs(view) do
-        if type(widget) == "table" and getmetatable(widget) and rawget(widget, "points") then
-            collect(widget)
-        end
-    end
-    for _, row in ipairs(view.reagentRows) do
-        collect(row)
-    end
-    return rows
-end
+-- Layout: the button of the place sits inside the card of the step, and
+-- nothing in the two panels overlaps at any width.
 for _, width in ipairs({ 360, 460, 620 }) do
     view:layout(width)
-    local rows = placed()
-    local destination, button
-    for _, row in ipairs(rows) do
-        destination = row.widget == view.destination and row or destination
-        button = row.widget == view.trainerMap and row or button
+    local board, rows = view.board, {}
+    local function collect(widget)
+        local top = widget.shown and (rawget(widget, "points") or {}).TOPLEFT
+        if not top or top.relative ~= view.guide then return end
+        rows[#rows + 1] = {
+            widget = widget, top = -top.y, bottom = -top.y + widget.height,
+            left = top.x, right = top.x + widget.width,
+        }
+        return rows[#rows]
     end
-    assert(destination and button and button.top >= destination.bottom, "button below the destination")
-    assert(view.trainerMap.width <= width and view.trainerMap.width == math.min(width, 170))
+    local action = assert(collect(board.action), "the step has a card")
+    local button = assert(collect(view.trainerMap), "the button of the place is on the page")
+    rows[#rows] = nil
+    assert(button.top >= action.top and button.bottom <= action.bottom, "button inside the card, above and below")
+    assert(button.left >= action.left and button.right <= action.right, "button inside the card, on the sides")
+    for _, list in ipairs({ board.steps, board.routeRows, board.materialRows }) do
+        for _, widget in ipairs(list) do collect(widget) end
+    end
+    for _, extra in ipairs(board.extras) do collect(extra.widget) end
+    collect(board.routeToggle)
     for i = 1, #rows do
+        assert(rows[i].right <= width, ("too wide at %d"):format(width))
         for j = i + 1, #rows do
             local a, b = rows[i], rows[j]
-            assert(a.bottom <= b.top or b.bottom <= a.top, ("overlap at width %d"):format(width))
+            assert(a.bottom <= b.top or b.bottom <= a.top or a.right <= b.left or b.right <= a.left,
+                ("overlap at width %d"):format(width))
         end
     end
 end
@@ -251,25 +249,31 @@ end
 -- The step card takes the mouse for its item tooltip: its map buttons must
 -- stand above it, or the clicks never reach them.
 do
-    local farm = setmetatable({ mapButtons = { frame() }, steps = {}, routeRows = {}, materialRows = {} }, {
+    -- Every guide is laid out by layoutBoard, the Leatherworking batch too.
+    local function plain()
+        local widget = frame()
+        widget.label, widget.remark, widget.facts, widget.lines = frame(), frame(), frame(), {}
+        widget.facts.list = {}
+        widget.arrange, widget.facts.arrange = function() return 20 end, function() return 20 end
+        return widget
+    end
+    local buttons = { frame(), frame(), frame() }
+    local board = setmetatable({ buttons = buttons, extras = {}, steps = {}, routeRows = {}, materialRows = {} }, {
         __index = function(self, key)
-            local widget = frame()
-            widget.label, widget.facts, widget.lines = frame(), frame(), {}
-            widget.arrange, widget.facts.arrange = function() return 20 end, function() return 20 end
-            rawset(self, key, widget)
-            return widget
+            rawset(self, key, plain())
+            return rawget(self, key)
         end,
     })
-    farm.zone = { frame = frame(), layout = function() return 20 end }
-    farm.action.GetFrameLevel = function() return 7 end
-    local buttons = { farm.placeMapButton, farm.trainerMap, farm.mapButtons[1] }
+    board.zone = { frame = frame(), layout = function() return 20 end }
+    board.action.GetFrameLevel = function() return 7 end
     for _, button in ipairs(buttons) do
         button.SetFrameLevel = function(self, level) self.level = level end
     end
     local owner = setmetatable({ guide = frame(), scroll = frame(), finishLayout = function() end }, {
         __index = addon.RewardRecipeMaterialsView,
     })
-    owner:layoutFarming(farm, 500, 0)
+    owner.scroll.GetHeight = function() return 400 end
+    owner:layoutBoard(board, 500, 0)
     for _, button in ipairs(buttons) do
         assert(button.level and button.level > 7, "map button above the step card")
     end

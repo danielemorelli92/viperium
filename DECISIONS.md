@@ -1500,3 +1500,26 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - **Gather or buy, always both** (owner, same day): "Poni sempre la scelta tra farmare e comprare, indicando dove farmare come scelta principale ma fornendo anche i costi stimati dall'asta", as with Skinning. Every gathering step has the auction cost of what is missing, and that of the finished bars when known; a rank to raise has it too. `farmSource` holds the choice for each material until the interface reloads, as in Leatherworking; `Choice.plan` receives it as `bought`. Fish raised with Cooking has the price without the switch: catching it is what raises Fishing.
 - Engineering and Mining stay two cards: not asked.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## One look for every guide (owner request, 2026-12-26)
+
+- Owner: "Assicurati che tutte le guide di tutte le professioni siano allineati graficamente. Le differenze di stile devono essere giustificate da esigenze documentate di UX", and to organise long texts and make them schematic wherever possible.
+- **Reference**: the two panels Leatherworking already had. `ProfessionBoard.lua` holds the parts and `View:layoutBoard` is the only layout, for single and joined professions, gathering and secondary ones. A new guide uses them; a part that changes, changes for all.
+- **Same step everywhere**: the cards are drawn from the state Seguimi uses, so page and window cannot disagree.
+- **Texts**: a short name and a value, one title for each subject (`Facts.lua`). A sentence stays only where it is a single remark on the step, such as why a recipe cannot be confirmed. A place is said once, in the title or in the corner of the card.
+
+A guide may differ only in these points. Anything else is a defect.
+
+| Difference | Where | Reason for the player |
+|---|---|---|
+| No "Materiali", the path takes the whole width | Gathering, a rank to learn, disenchanting, recipes never read | There is nothing to buy or count: an empty panel would look like missing data. |
+| "Materiali" below the path | Every guide, page narrower than 620 points | Side by side the names of the materials would be cut. |
+| Two rank bars and "Percorso condiviso" | Joined professions | Two ranks grow together, and one explains why the other waits. |
+| No "Mostra tutte le tappe" | Cooking, Fishing, First Aid, gathering | They have no fixed route: the next recipe or zone depends on the rank and on what the character knows. A list would promise steps that change. |
+| Map of the zone and counts of bank and mail in the step | Leatherworking | Its batch is planned on bank, mail and bags together, and its leather comes from one zone chosen for it. |
+| Strip "Precedente / Attuale / Successiva" | Leatherworking without the guided batch | Only there can another stage be opened to read how its recipe is learned. |
+| "Venditore" instead of Raccogli/Asta | What a merchant sells | There is no choice to make. |
+| No Raccogli/Asta for the fish | Fishing with Cooking | Catching it is what raises Fishing. |
+| Icon and picture in the heading | Each profession | It tells at a glance which guide is open. |
+
+- Simulated tests only: **NOT RUN** on Forever.

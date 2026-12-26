@@ -226,6 +226,75 @@ local function lessonFacts(self, recipe, npc, zone)
     return facts
 end
 
+--- The procurement of a batch as the stops to make, in order, the groups they
+--- come from and the function that titles one of them.
+function View:procurementOrder(result, skillID)
+    local platform, titles = self.core.platform, L.professionStepTitles
+    local groups = self:procurement(result, skillID)
+    -- The mail comes after the last purchase in the auction house or the
+    -- last material to gather: one visit takes everything.
+    local later = groups.gather ~= nil
+    for _, row in ipairs(groups.purchase or {}) do
+        later = later or row.auction == true
+    end
+    local order = {}
+    for _, kind in ipairs({ "withdraw", "mail", "gather", "purchase", "later", "convert" }) do
+        local rows = groups[kind]
+        if kind == "mail" or kind == "later" then
+            rows = (kind == "later") == later and groups.mail or nil
+        end
+        order[#order + 1] = rows
+    end
+    local function titleOne(row)
+        local text = row.kind == "gather" and L.guidamiProcure
+            or row.swap and L.guidamiSwap
+            or titles[row.kind .. "One"]
+        return text:format(row.missing, itemLabel(platform, row.item))
+    end
+    -- Conversions go one at a time, each with its own materials.
+    local function titleOf(rows)
+        return rows[2] and rows[1].kind ~= "convert" and titles[rows[1].mail and "mailbox" or rows[1].kind]
+            or titleOne(rows[1])
+    end
+    return order, groups, titleOf
+end
+
+--- One card of the page for each stop: its kind, title, place and materials.
+function View:stepCards(order, titleOf)
+    local cards, kinds = {}, L.professionStepKinds
+    for index, rows in ipairs(order) do
+        local first, lines = rows[1], {}
+        for position, row in ipairs(rows) do
+            local name = itemLabel(self.core.platform, row.item)
+            -- A stop with several materials says where each one comes from.
+            local place = row.kind == "gather" and row.place
+            lines[position] = {
+                id = row.item,
+                name = place and ("%s · %s"):format(name, place) or name,
+                count = ("%d/%d"):format(row.have or 0, row.total or row.missing),
+            }
+        end
+        cards[index] = {
+            kind = first.kind,
+            tag = first.mail and L.guidamiKinds.mailbox or kinds[first.kind],
+            title = titleOf(rows),
+            place = first.place,
+            lines = lines,
+        }
+    end
+    return cards
+end
+
+-- The last card of the path: what to craft and how far the profession gets.
+local function craftCard(skill, title, target)
+    return {
+        kind = "craft",
+        tag = L.professionStepKinds.craft,
+        title = title,
+        lines = { { name = skillName(skill), count = ("%d/%d"):format(skill.rank, target or skill.maximum) } },
+    }
+end
+
 -- The current step of a profession for the Guidami window, from what the page
 -- just worked out. Nil when there is nothing left to do.
 local function stepState(self, selected, profile, faction, level, evidence)
@@ -273,6 +342,10 @@ local function stepState(self, selected, profile, faction, level, evidence)
         end
         state.facts[#state.facts + 1] = self:marketFact({ pattern = pending.recipe, source = "vendor" })
         state.item = pending.recipe
+        state.steps = {
+            { lines = {} },
+            craftCard(skill, step.craft:format(addon.Widgets.display(Names.recipe(pending.batch.name)))),
+        }
     elseif
         shared
         and shared.state ~= "cap"
@@ -297,6 +370,18 @@ local function stepState(self, selected, profile, faction, level, evidence)
             title = step.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))),
             item = stage.batch.item,
         }
+        state.steps = {
+            {
+                lines = {
+                    need and {
+                        id = stage.raw,
+                        name = fish,
+                        count = ("%d/%d"):format(state.goal.have, state.goal.need),
+                    } or nil,
+                },
+            },
+            craftCard(selected.cooking, state.next.title, craft and craft.target),
+        }
     elseif recipe and (lesson or progress.state == "trainer") then
         local place = result.place or progress.source or {}
         local source = lesson or evidence.recipe or recipe
@@ -306,43 +391,33 @@ local function stepState(self, selected, profile, faction, level, evidence)
         state.facts = lessonFacts(self, source, npc, state.place)
         state.item = source.pattern or recipe.item
         state.next = { title = step.craft:format(name), item = recipe.item }
+        -- What to get for it is known already: its cards follow.
+        state.steps = { { lines = {} } }
+        if result.reagents and result.reagents[1] then
+            local order, _, titleOf = self:procurementOrder(result, skill.id)
+            for _, card in ipairs(self:stepCards(order, titleOf)) do
+                state.steps[#state.steps + 1] = card
+            end
+        end
+        state.steps[#state.steps + 1] = craftCard(
+            skill,
+            result.craftCount and titles.craft:format(result.craftCount, name) or state.next.title,
+            result.target
+        )
         if self:patternInMail(source) then
             state.next = { title = state.title, item = state.item }
             to("withdraw", titles.withdrawOne:format(1, itemLabel(platform, source.pattern)))
             state.kind, state.facts = L.guidamiKinds.mailbox, nil
         end
     elseif recipe and result.reagents and result.reagents[1] then
-        local groups, count = self:procurement(result, skill.id), result.craftCount or 1
+        local count = result.craftCount or 1
         local craft = titles.craft:format(count, name)
-        -- The mail comes after the last purchase in the auction house or the
-        -- last material to gather: one visit takes everything.
-        local later = groups.gather ~= nil
-        for _, row in ipairs(groups.purchase or {}) do
-            later = later or row.auction == true
-        end
-        local order = {}
-        for _, kind in ipairs({ "withdraw", "mail", "gather", "purchase", "later", "convert" }) do
-            local rows = groups[kind]
-            if kind == "mail" or kind == "later" then
-                rows = (kind == "later") == later and groups.mail or nil
-            end
-            order[#order + 1] = rows
-        end
-        local function titleOne(row)
-            local text = row.kind == "gather" and L.guidamiProcure
-                or row.swap and L.guidamiSwap
-                or titles[row.kind .. "One"]
-            return text:format(row.missing, itemLabel(platform, row.item))
-        end
-        -- Conversions go one at a time, each with its own materials.
-        local function titleOf(rows)
-            return rows[2]
-                    and rows[1].kind ~= "convert"
-                    and titles[rows[1].mail and "mailbox" or rows[1].kind]
-                or titleOne(rows[1])
-        end
+        local order, groups, titleOf = self:procurementOrder(result, skill.id)
+        local craftStep = craftCard(skill, craft, result.target)
         local rows = order[1]
         if rows then
+            state.steps = self:stepCards(order, titleOf)
+            state.steps[#state.steps + 1] = craftStep
             local first = rows[1]
             to(first.kind, titleOf(rows), first.map)
             state.place, state.item, state.left = first.place, first.item, first.missing
@@ -410,6 +485,7 @@ local function stepState(self, selected, profile, faction, level, evidence)
                 or { title = craft, item = recipe.item }
         else
             to("craft", craft)
+            state.steps = { craftStep }
             state.item, state.recipe, state.openProfession = recipe.item, recipe.id, true
             state.linesTitle = L.guidamiMaterials
             for index, reagent in ipairs(result.reagents) do
@@ -491,10 +567,12 @@ local function stepState(self, selected, profile, faction, level, evidence)
                 names[index] = skill.id == 393 and Names.npc(resource, true)
                     or addon.Widgets.display(resource)
             end
-            local hint = progress.fishingHint and L[progress.fishingHint]
-                or skill.id == 393 and not progress.npc and L.rewardSkinningStart
-                or nil
-            state.facts = { names and { labels.lookFor, table.concat(names, ", ") } or hint }
+            state.facts = names and { { labels.lookFor, table.concat(names, ", ") } }
+                or addon.copy(
+                    progress.fishingHint and L[progress.fishingHint]
+                        or skill.id == 393 and not progress.npc and L.rewardSkinningStart
+                        or {}
+                )
         else
             to("next", text, progress.map, progress.trainer, progress.source)
             state.openProfession = skill.rank < skill.maximum
@@ -545,6 +623,16 @@ local function gathererState(self, selected, state, profile, faction, level)
         own.facts[#own.facts + 1] = { L.guidamiFacts.orAuction, self:auctionText(need.item, need.missing) }
     end
     own.next = state and { title = state.title, item = state.item } or nil
+    if state then
+        -- The steps of the crafting half follow, on the page too.
+        own.steps = { { lines = {} } }
+        for index, entry in ipairs(state.steps or {}) do
+            local following = addon.copy(entry)
+            following.kind, following.tag = entry.kind or state.action, entry.tag or state.kind
+            following.title, following.place = entry.title or state.title, entry.place or state.place
+            own.steps[index + 1] = following
+        end
+    end
     return own
 end
 
@@ -555,10 +643,15 @@ end
 
 -- Guidami for the professions without the guided Leatherworking batch.
 function View:presentGuidami(selected, profile, faction, level)
-    self:presentSources(selected, not self.inspectedStage and self.evidence and self.evidence.result)
-    if self.inspectedStage or not self.evidence then
+    -- Another stage picked from the strip is only looked at.
+    local route = self.route
+    local elsewhere = self.inspectedStage and not (route and route.index == route.current)
+    self:presentSources(selected, not elsewhere and self.evidence and self.evidence.result)
+    if elsewhere or not self.evidence then
         -- Another stage is on show: the followed step does not change.
+        self:presentStep(nil, selected.cooking or selected)
         self:presentToggle()
+        self:layout()
         return
     end
     -- The page stands on its own: a fault here must not take the button away.
@@ -584,6 +677,7 @@ function View:presentGuidami(selected, profile, faction, level)
             maximum = skill.maximum,
         }
     end
+    self:presentStep(state, selected.cooking or selected)
     self.guidamiState, self.guidamiInputsPending = state, nil
     self.farmDiagnostic = state
             and {

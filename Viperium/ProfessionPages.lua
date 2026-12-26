@@ -7,9 +7,9 @@ local bagCount, destinationName, farmCacheMatches, farmingAvailable =
     ui.bagCount, ui.destinationName, ui.farmCacheMatches, ui.farmingAvailable
 local guardianOpener, hasPrintableAuctionAlternative, itemLabel, localUnlocks =
     ui.guardianOpener, ui.hasPrintableAuctionAlternative, ui.itemLabel, ui.localUnlocks
-local materialLines, professionArt, professionCaptures, prominentStep =
-    ui.materialLines, ui.professionArt, ui.professionCaptures, ui.prominentStep
-local routeLearning, skillName = ui.routeLearning, ui.skillName
+local materialLines, professionArt, professionCaptures =
+    ui.materialLines, ui.professionArt, ui.professionCaptures
+local addGroup, routeLearning, skillName = ui.addGroup, ui.routeLearning, ui.skillName
 
 local function leatherworkingRow(lines, name, stock)
     if stock and stock.have ~= nil then
@@ -177,7 +177,7 @@ function View:refresh(force)
     self.farmWithdrawal = withdrawal
     self.legacyGuide:Show()
     self.guideToggle:Hide()
-    self.previewItem = nil
+    self.previewItem, self.previewTitle = nil, nil
     self.nativeRecipeID = nil
     self.nativeRecipe:Hide()
     self.nativeRecipeStatus:Hide()
@@ -317,10 +317,29 @@ function View:refresh(force)
     self:presentGuidami(selected, profile, faction, level)
 end
 
+-- How to check a recipe nobody has read yet: { "Prima", "apri Cucina…" }, where
+-- to learn it and what it takes, one fact each.
+local function checkFacts(facts, skill, source, reagents, fire)
+    local words = L.professionGuide
+    facts[#facts + 1] = { words.before, words.open:format(skillName(skill)) }
+    facts[#facts + 1] = source or nil
+    facts[#facts + 1] = reagents and { words.perCraft, reagents } or nil
+    facts[#facts + 1] = fire and { words.needs, words.fire } or nil
+end
+
+-- "Se ti manca": who teaches or sells a recipe, and where or how.
+local function missingFact(value, detail)
+    return { L.professionGuide.missing, value, detail = detail }
+end
+
 -- The page of a profession without the guided Leatherworking batch.
 function View:presentPath(selected, profile, faction, level, captured)
     local core, platform, model = self.core, self.core.platform, addon.RewardRecipeMaterials
     self.gather:Hide()
+    self:hideStages(1)
+    self.placeFacts = nil
+    self.board.priceNote:setFacts({})
+    local words = L.professionGuide
     local recipes = profile and profile.recipes
     local function bagStock(id)
         return bagCount(platform, id)
@@ -363,19 +382,16 @@ function View:presentPath(selected, profile, faction, level, captured)
             if faction == "Horde" then
                 self:presentGather(selected.fishing or selected)
             end
-            self:presentCombined(localUnlocks(step, self.capital), choice)
+            self:presentCombined(localUnlocks(step, self.capital), choice, selected.cooking.maximum)
             return
         end
         -- Another recipe than the fish one: the rest is the page of Cooking.
         selected = selected.cooking
     end
     local routes = addon.ProfessionRoutes
-    local routeStep = routes
-        and selected.rank ~= selected.maximum
-        and routes.step(selected, faction, self.inspectedStage)
+    local routeStep = routes and selected.rank ~= selected.maximum and routes.step(selected, faction)
     if routeStep then
         self.route = routeStep
-        self.routeNav:Show()
         self:presentRoute(selected, routeStep, recipes, bagStock)
         return
     end
@@ -419,12 +435,11 @@ function View:presentPath(selected, profile, faction, level, captured)
     if not selected then
         lines[#lines + 1] = L.rewardProfessionNone
     elseif progress.state == "miningGather" then
-        lines[#lines + 1] = L[progress.miningHint]
+        addGroup(facts, nil, L.miningHints[progress.miningHint])
     elseif progress.state == "miningUnknown" then
         lines[#lines + 1] = L.rewardMiningUnknown
     elseif state == "learn" then
         local learn, place = nextPoints.learn, nextPoints.place
-        lines[1] = L.farmLearnRecipe:format(addon.Widgets.display(Names.recipe(learn.name)))
         facts = routeLearning(platform, { recipe = learn }, place, self:learningText(learn))
         progress = {
             skill = selected,
@@ -442,36 +457,20 @@ function View:presentPath(selected, profile, faction, level, captured)
         and nextPoints.recipe.id == 10840
     then
         local reagent = nextPoints.reagents[1]
-        local count = nextPoints.craftCount
-        local cloth = addon.NameCatalog.itemName(platform, reagent.id) or L.rewardFirstAidMageweaveCloth
-        cloth = addon.Widgets.display(cloth)
         if reagent.have == nil then
-            lines[1] = L.rewardFirstAidVerifyCloth:format(cloth)
-        elseif reagent.have < reagent.need * count then
-            lines[1] = L.rewardFirstAidGetCloth:format(reagent.need * count - reagent.have, cloth)
-        else
-            lines[1] =
-                L.farmCraftAction:format(count, addon.Widgets.display(Names.recipe(nextPoints.recipe.name)))
+            local cloth = addon.NameCatalog.itemName(platform, reagent.id) or L.rewardFirstAidMageweaveCloth
+            lines[1] = L.rewardFirstAidVerifyCloth:format(addon.Widgets.display(cloth))
         end
     elseif state == "savedBatch" then
         lines[#lines + 1] = L.rewardGuardianSavedBatch
-    elseif state == "covered" then
-        if not nextPoints.orangeBatch or prominentStep[self.selectedSkill] then
-            lines[#lines + 1] = L.rewardProfessionStretchCovered:format(
-                addon.Widgets.display(Names.recipe(nextPoints.recipe.name))
-            )
-        end
-    elseif state == "short" then
-        if not nextPoints.orangeBatch or prominentStep[self.selectedSkill] then
-            lines[#lines + 1] = L.rewardProfessionStretchShort:format(
-                addon.Widgets.display(Names.recipe(nextPoints.recipe.name))
-            )
-        end
-
+    elseif state == "covered" or state == "short" then
+        -- The step card and "Materiali" say what to make and what is missing.
         if nextPoints.coveredAlternative then
-            lines[#lines + 1] = L.rewardProfessionCoveredAlternative:format(
-                addon.Widgets.display(Names.recipe(nextPoints.coveredAlternative.name))
-            )
+            facts[#facts + 1] = {
+                words.instead,
+                addon.Widgets.display(Names.recipe(nextPoints.coveredAlternative.name)),
+                detail = words.covered,
+            }
         end
         local _, _, materials = model.mediumKitSources(nextPoints, profile, faction, level)
         if not self.guardianSources and materials and #materials > 0 then
@@ -488,153 +487,127 @@ function View:presentPath(selected, profile, faction, level, captured)
                 self.threadChoice:Hide()
             end
         end
-        if (not materials or #materials == 0) and progress.state == "craft" and selected.id ~= 165 then
-            local ids = {}
-            for id in pairs(nextPoints.shortages) do
-                ids[#ids + 1] = id
-            end
-            table.sort(ids)
-            for _, id in ipairs(ids) do
-                lines[#lines + 1] =
-                    L.rewardMaterialSourceUnknown:format(itemLabel(platform, id), nextPoints.shortages[id])
-            end
-        end
     elseif progress.state == "firstAidStarter" then
         local recipe = progress.recipe
-        lines[#lines + 1] = L.rewardProfessionCheckCraft:format(
-            skillName(selected),
-            addon.Widgets.display(Names.recipe(recipe.name))
-        )
-        lines[#lines + 1] = recipe.cloth
-                and L.rewardFirstAidBandageReagent:format(recipe.clothCount, Names.item(recipe.cloth))
-            or L.rewardFirstAidLinenReagents
         local group = recipes and recipes[selected.id]
-        local bandageLearned = group and group.values and group.values[recipe.id]
-        local bandageObserved = nextPoints and nextPoints.recipe and nextPoints.recipe.id == recipe.id
-        if state == "unknown" then
-            lines[#lines + 1] = L.rewardProfessionStretchUnknown
-        elseif state == "gated" then
+        local known = group and group.values and group.values[recipe.id]
+            or nextPoints and nextPoints.recipe and nextPoints.recipe.id == recipe.id
+        local source = not known
+            and (
+                recipe.pattern and missingFact(Names.npc(progress.trainer), words.brackenwall)
+                or missingFact(words.trainer:format(skillName(selected)))
+            )
+        local cloth = recipe.cloth and Names.item(recipe.cloth) or Names.item("Linen Cloth")
+        checkFacts(facts, selected, source, ("%d × %s"):format(recipe.clothCount or 1, cloth))
+        if state == "gated" then
             lines[#lines + 1] = L.rewardProfessionStretchGated
-        end
-        if not bandageLearned and not bandageObserved then
-            lines[#lines + 1] = recipe.pattern
-                    and L.rewardFirstAidBandageManual:format(recipe.pattern, Names.npc(progress.trainer))
-                or L.rewardFirstAidLinenTrainer
         end
     elseif progress.state == "fishingPractice" then
-        lines[#lines + 1] = L.rewardFishingArtisanPractice
+        addGroup(facts, nil, L.rewardFishingArtisanPractice)
     elseif progress.state == "cookingPractice" then
         local recipe = progress.recipe
-        lines[#lines + 1] = L.rewardProfessionCheckCraft:format(
-            skillName(selected),
-            addon.Widgets.display(Names.recipe(recipe.name))
-        )
-        if state == "unknown" then
-            lines[#lines + 1] = L.rewardProfessionStretchUnknown
-        elseif state == "gated" then
+        if state == "gated" then
             lines[#lines + 1] = L.rewardProfessionStretchGated
         end
-        if
-            recipe.sourceHint and not (nextPoints and nextPoints.recipe and nextPoints.recipe.id == recipe.id)
-        then
-            lines[#lines + 1] = L[recipe.sourceHint]
-        end
+        local seller = recipe.sourceHint
+            and not (nextPoints and nextPoints.recipe and nextPoints.recipe.id == recipe.id)
+            and L[recipe.sourceHint]
         local ingredients = {}
         for _, id in ipairs(recipe.reagents) do
             local name = addon.NameCatalog.itemName(platform, id) or L.rewardCookingPracticeItems[id]
             ingredients[#ingredients + 1] =
                 L.rewardCookingPracticeMaterial:format(addon.Widgets.display(name))
         end
-        lines[#lines + 1] = L.rewardCookingPracticeReagents:format(table.concat(ingredients, ", "))
+        checkFacts(
+            facts,
+            selected,
+            seller and missingFact(seller[1], seller[2]),
+            table.concat(ingredients, ", "),
+            true
+        )
     elseif progress.state == "gather" then
         if progress.npc then
-            local zone = destinationName(platform, progress.map)
-            if selected.rank >= 295 then
-                lines[#lines + 1] = L.rewardSkinningFinal:format(Names.npc(progress.npc, true), zone)
-            else
-                lines[#lines + 1] = L.rewardSkinningTarget:format(
-                    Names.npc(progress.npc, true),
-                    zone,
-                    progress.minimumLevel,
-                    progress.maximumLevel
-                )
-            end
+            local final = selected.rank >= 295
+            facts[1] = { words.creature, Names.npc(progress.npc, true) }
+            facts[2] = {
+                words.levels,
+                final and "59" or ("%d–%d"):format(progress.minimumLevel, progress.maximumLevel),
+            }
+            facts[3] = { words.check, words.checkSkin }
         else
-            lines[#lines + 1] = L.rewardSkinningStart
+            addGroup(facts, nil, L.rewardSkinningStart)
         end
     elseif progress.state == "craft" then
         if state == "unknown" then
-            lines[#lines + 1] = L.rewardProfessionStretchUnknown
-            lines[#lines + 1] = L.rewardProfessionVerifyBags:format(
-                addon.Widgets.display(Names.recipe(nextPoints.recipe.name))
-            )
+            facts[1] = { words.before, words.open:format(skillName(selected)) }
+            facts[2] = { words.check, words.checkBags }
         else
             if state == "gated" then
                 lines[#lines + 1] = L.rewardProfessionStretchGated
             end
             local recipe = progress.recipe
-            local name = addon.Widgets.display(Names.recipe(recipe.name))
-            lines[#lines + 1] = L.rewardProfessionCheckCraft:format(skillName(selected), name)
+            local source
             if recipe.source == "trainer" then
-                lines[#lines + 1] = progress.trainer
-                        and L.rewardProfessionCheckCraftAtTrainer:format(Names.npc(progress.trainer))
-                    or L.rewardProfessionCheckCraftTrainer
+                source = missingFact(
+                    progress.trainer and Names.npc(progress.trainer)
+                        or words.trainer:format(skillName(selected))
+                )
             elseif recipe.pattern then
-                local source = recipe.source == "vendor" and L.rewardProfessionPatternVendor
-                    or L.rewardProfessionPatternDrop
+                local name = addon.Widgets.display(Names.recipe(recipe.name))
                 local pattern = addon.NameCatalog.itemName(platform, recipe.pattern)
                 pattern = pattern and addon.Widgets.display(pattern) or L.rewardProfessionPattern:format(name)
-                lines[#lines + 1] = source:format(pattern, Names.npc(recipe.npc))
+                local seller = Names.npc(recipe.npc)
+                source = missingFact(
+                    pattern,
+                    recipe.source == "vendor" and words.sellsFew:format(seller) or words.drops:format(seller)
+                )
             end
-            if state == "uncaptured" and model.canReadCrafts(platform, selected.id) then
-                lines[#lines + 1] = L.rewardProfessionAcquireData
-            end
+            checkFacts(facts, selected, source)
         end
     elseif progress.state == "book" then
         local source = progress.book
-        local zone = destinationName(platform, progress.map)
         local title = addon.NameCatalog.itemName(platform, source.item) or Names.item(source.title)
-        lines[#lines + 1] = zone
-                and L.rewardProfessionBookZone:format(
-                    addon.Widgets.display(title),
-                    Names.npc(source.npc),
-                    addon.Widgets.display(zone)
-                )
-            or L.rewardProfessionBook:format(addon.Widgets.display(title), Names.npc(source.npc))
+        facts[1] = { words.book, addon.Widgets.display(title) }
+        facts[2] = { L.guidamiFacts.vendor, Names.npc(source.npc) }
     elseif progress.state == "quest" then
         local source = progress.source
-        local zone = destinationName(platform, progress.map)
         local title = addon.NameCatalog.questName(platform, source.quest)
             or Names.quest(source.quest, source.title)
-        lines[#lines + 1] = zone
-                and L.rewardProfessionQuestZone:format(
-                    Names.npc(source.npc),
-                    addon.Widgets.display(zone),
-                    addon.Widgets.display(title)
-                )
-            or L.rewardProfessionQuest:format(Names.npc(source.npc), addon.Widgets.display(title))
+        facts[1] = { words.quest, addon.Widgets.display(title) }
+        facts[2] = { words.from, Names.npc(source.npc) }
     elseif progress.state == "trainer" then
-        local zone = destinationName(platform, progress.map)
-        lines[#lines + 1] = zone
-                and L.rewardProfessionTrainerZone:format(
-                    Names.npc(progress.trainer),
-                    addon.Widgets.display(zone)
-                )
-            or L.rewardProfessionTrainer:format(Names.npc(progress.trainer))
+        facts[1] = { L.guidamiFacts.trainer, Names.npc(progress.trainer) }
+        local cost = core.private
+            and core.prices
+            and progress.target
+            and core.private:rankCost(selected.id, progress.target)
+        facts[2] = cost and { L.guidamiFacts.cost, core.prices:money(cost) } or nil
     elseif rankAction or not belowCap then
         local status = L.rewardProfessionProgressState[progress.state]
-        lines[#lines + 1] = progress.requirement and status:format(progress.requirement) or status
+        local at = progress.requirement and words[progress.state == "skill" and "rankAt" or "levelAt"]
+        if at then
+            facts[#facts + 1] = { words.nextRank, at:format(progress.requirement) }
+        else
+            lines[#lines + 1] = status
+        end
     elseif state == "unknown" then
-        lines[#lines + 1] = L.rewardProfessionStretchUnknown
+        facts[#facts + 1] = { words.before, words.open:format(skillName(selected)) }
     elseif state == "gated" then
         lines[#lines + 1] = L.rewardProfessionStretchGated
     elseif state == "uncaptured" and model.canReadCrafts(platform, selected.id) then
         lines[#lines + 1] = L.rewardOpenProfession:format(skillName(selected))
-    elseif not progress.fishingHint then
+    elseif not progress.fishingHint and selected.id ~= 182 and selected.id ~= 186 then
         lines[#lines + 1] = L.rewardProfessionStretchUnconfirmed
     end
     if progress.fishingHint then
-        table.insert(lines, 1, L[progress.fishingHint])
+        if progress.state == "trainer" or progress.state == "book" or progress.state == "quest" then
+            -- The next rank comes first: where to fish is for the meantime.
+            addGroup(facts, words.meanwhile, L[progress.fishingHint])
+        else
+            for index, fact in ipairs(L[progress.fishingHint]) do
+                table.insert(facts, index, fact)
+            end
+        end
     end
     -- Below the cap, Herbalism and Mining past the Copper/Tin hints get the
     -- representative gathering zone for their rank.
@@ -648,17 +621,22 @@ function View:presentPath(selected, profile, faction, level, captured)
     end
     local gatherName = gatherZone and destinationName(platform, gatherZone)
     if gatherName then
-        table.insert(lines, 1, L.activityGather:format(addon.Widgets.display(gatherName)))
+        -- The zone is the title of the step, unless the next rank comes first.
+        local where = {}
+        if progress.state == "trainer" then
+            local go = L.professionNext.gatherZone:format(addon.Widgets.display(gatherName))
+            table.insert(facts, { words.meanwhile, go })
+        end
         local otherName = destinationName(platform, other)
-        if names and otherName then
+        if names and names[1] then
             for index, name in ipairs(names) do
                 names[index] = addon.Widgets.display(name)
             end
-            table.insert(
-                lines,
-                2,
-                L.gatherLookFor:format(table.concat(names, ", "), addon.Widgets.display(otherName))
-            )
+            where[1] = { L.guidamiFacts.lookFor, table.concat(names, ", ") }
+            where[2] = otherName and { words.alsoIn, addon.Widgets.display(otherName) } or nil
+        end
+        for index, fact in ipairs(where) do
+            table.insert(facts, index, fact)
         end
     end
     if gatherName and progress.state ~= "trainer" then
@@ -666,9 +644,6 @@ function View:presentPath(selected, profile, faction, level, captured)
         progress = { skill = progress.skill, state = "gather", map = gatherZone }
     end
     self:presentEvidence(progress, nextPoints, recipes)
-    if self.batch and not prominentStep[self.selectedSkill] and (state == "covered" or state == "short") then
-        lines[1] = ""
-    end
     local stock = not self.batch and nextPoints and nextPoints.leatherworkingStock
     if stock and (state == "covered" or state == "short") then
         leatherworkingRow(lines, itemLabel(platform, 4304), stock.thick)
@@ -682,20 +657,21 @@ function View:presentPath(selected, profile, faction, level, captured)
         end
     end
     if nextPoints and nextPoints.fire then
-        lines[#lines + 1] = L.professionNeedsFire
+        facts[#facts + 1] = { words.needs, words.fire }
     end
     if state ~= "learn" then
-        self:addPlaceFacts(facts, nextPoints, selected.id)
+        self:addPlaceFacts(nextPoints, selected.id)
     end
     self:addGathererFacts(facts, selected, nextPoints, self:pairWaits(selected, progress))
     if faction == "Horde" then
         self:presentGather(selected, state ~= "learn" and nextPoints, progress.state == "gather")
     end
-    self:addPriceFacts(facts, nextPoints, choice)
+    local costs = {}
+    self:addPriceFacts(costs, nextPoints, choice, true)
+    self.board.priceNote:setFacts(costs)
     self.stepFacts:setFacts(facts)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
     Theme.setText(self.body, detailsText)
-    self.step:SetShown(not self.batch or detailsText ~= "" or #facts > 0)
     local smithSelected = belowCap and selected.id == 164
     self.details:SetShown(smithSelected == true)
     self.materials:SetShown(smithSelected == true and self.showRecipe == true)

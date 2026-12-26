@@ -21,6 +21,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         SetTexture = function(self, value) self.texture = value end,
         SetWidth = function(self, value) self.width = value end,
         SetHeight = function(self, value) self.height = value end,
@@ -39,7 +40,7 @@ local function frame()
         GetVerticalScroll = function(self) return tonumber(self.scrollY) or 0 end,
     }
     methods.CreateTexture = frame
-    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
+    return setmetatable({ shown = true }, { __index = function(_, key) return methods[key] or function() end end })
 end
 
 CreateFrame = frame
@@ -155,18 +156,16 @@ local saved = {schemaVersion = 2, ["local"] = {profiles = {guild = {
     [main] = snapshot(materials), [alt] = {professions = {values = {skill}}},
 }}}, guilds = {}}
 local function batch(view)
-    assert(view.recipeRow.label.text:find("Fino a 185 · 20 da creare", 1, true))
+    assert(pathText(view):find("Crea 20 × ", 1, true))
     for row, expected in ipairs({{"80","43","37"},{"20","0","20"},{"20","0","20"}}) do
-        for column, value in ipairs(expected) do
-            local label = view.reagentRows[row].batchColumns[column]
-            assert(label.shown and label.text:match("\n(.+)$") == value)
-        end
+        local total, have = tonumber(expected[1]), tonumber(expected[2])
+        checkMaterial(view, row, total, have)
+        assert(tonumber(expected[3]) == math.max(0, total - have))
     end
 end
 local view = enter(saved)
 batch(view)
-assert(view.body.text:find("postazione", 1, true))
-assert(view.stepCaption.text == "Indicazioni")
+assert(pathText(view):find("postazione", 1, true))
 view.back.click()
 assert(not view.guide.shown and view.tabs[1].shown)
 view.tabs[1].click(view.tabs[1])
@@ -178,7 +177,7 @@ core.character = alt
 ui:refresh()
 assert(not view.guide.shown)
 view.tabs[1].click(view.tabs[1])
-assert(not view.recipeRow.label.text:find("20 da creare", 1, true))
+assert(not pathText(view):find("Crea 20 × ", 1, true))
 core.character = main
 ui:refresh()
 view.tabs[1].click(view.tabs[1])
@@ -187,12 +186,12 @@ local current = saved["local"].profiles.guild[main]
 local complete = current.recipes
 current.recipes = snapshot({materials[1], materials[2]}).recipes
 ui:refresh()
-assert(not view.recipeRow.label.text:find("20 da creare", 1, true))
+assert(not pathText(view):find("Crea 20 × ", 1, true))
 current.recipes = complete
 bags[4234] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.reagentRows[1].batchColumns[3].shown == false)
+checkMaterial(view, 1, 80, nil)
 bags[4234] = 43
 core.upgrades:bagChanged()
 ui:refresh()
@@ -230,13 +229,13 @@ local function capture(materialsObserved)
 end
 capture(materials)
 batch(view)
-assert(not view.body.text:find("Ricetta salvata", 1, true))
+assert(not pathText(view):find("Ricetta salvata", 1, true))
 capture(nil)
 batch(view)
-assert(view.body.text:find("Ricetta salvata", 1, true))
+assert(pathText(view):find("Ricetta salvata", 1, true))
 current.recipes = snapshot({materials[1]}).recipes
 ui:refresh()
-assert(not view.recipeRow.label.text:find("20 da creare", 1, true))
+assert(not pathText(view):find("Crea 20 × ", 1, true))
 print("PASS Guardian Gloves from saved own profile, current bags, incomplete read and alt isolation")
 
 local previousRuntime = arg[2]
@@ -278,7 +277,7 @@ current.professions = {values = {{id = 393, name = "Scuoiatura", rank = 1, maxim
 ui:refresh()
 assert(not view.guide.shown and view.tabs[1].skillID == 393)
 view.tabs[1].click(view.tabs[1])
-assert(view.guide.shown and not view.recipeRow.shown and view.body.text:find("Durotar", 1, true))
+assert(view.guide.shown and not craftShown(view) and pathText(view):find("Durotar", 1, true))
 current.professions = leatherProfessions
 print("PASS Skinning opens a gathering step without a craft")
 
@@ -294,11 +293,11 @@ local function click(control)
 end
 assert(view.routeNav.shown and view.route.index == view.route.current)
 click(view.routeButtons[3])
-assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
-assert(view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
+assert(pathText(view):find("Thick Armor Kit", 1, true))
+assert(pathText(view):find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
 assert(factsText(view.stepFacts):find("Come: Istruttore", 1, true) and not view.reagentRows[1].shown)
 click(view.routeButtons[3])
-assert(view.recipeRow.label.text:find("Nightscape Pants", 1, true))
+assert(pathText(view):find("Nightscape Pants", 1, true))
 local inspected = view.route.index
 local priorCurrent = view.route.current
 bags[4234] = 9
@@ -309,15 +308,15 @@ skill.rank = 185
 current.professions = {values = {skill}}
 ui:refresh()
 assert(view.route.index == inspected and view.route.current == priorCurrent + 1)
-assert(view.recipeRow.label.text:find("Nightscape Pants", 1, true))
+assert(pathText(view):find("Nightscape Pants", 1, true))
 click(view.routeButtons[3])
-assert(view.recipeRow.label.text:find("Rugged Armor Kit", 1, true))
-assert(view.body.text:find("225", 1, true))
+assert(pathText(view):find("Rugged Armor Kit", 1, true))
+assert(pathText(view):find("225", 1, true))
 click(view.routeButtons[1])
 assert(view.route.index == inspected)
 click(view.routeButtons[2])
 assert(view.route.current == priorCurrent + 1 and not view.inspectedStage)
-assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
+assert(pathText(view):find("Thick Armor Kit", 1, true))
 
 -- Thick Armor Kits only have a documented exact count until 195.
 -- Following the live rank swaps to the next existing recommendation at 205.
@@ -332,11 +331,11 @@ local function setRank(value, difficulty)
     ui:refresh()
 end
 setRank(185, "optimal")
-assert(view.recipeRow.label.text:find("Fino a 195 · 10 da creare", 1, true))
+assert(pathText(view):find("Crea 10 × ", 1, true))
 setRank(195, "medium")
-assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
+assert(pathText(view):find("per una creazione", 1, true))
 setRank(205)
-assert(view.route.current == inspected and view.recipeRow.label.text:find("Nightscape Pants", 1, true))
+assert(view.route.current == inspected and pathText(view):find("Nightscape Pants", 1, true))
 assert(not view.inspectedStage)
 print("PASS Leatherworking navigation, pinned preview, cap, advancing recommendation and 195–205 coverage gap")
 
@@ -422,9 +421,9 @@ core.activities.invalidate = function() end
 -- Shared observations are covered by tests/field_data.lua and inert here.
 core.fieldData = {moved = function() end}
 local function contextEvent(name)
-    local recipeLabel = view.recipeRow.label.text
+    local recipeLabel = pathText(view)
     dispatch(eventFrame, name)
-    assert(view.recipeRow.label.text == recipeLabel)
+    assert(pathText(view) == recipeLabel)
     batch(view)
 end
 local beforeZone = view.merchantSources.text
@@ -467,7 +466,7 @@ bags[4291], bags[4304] = 24, nil
 view = enter(saved)
 click(view.routeButtons[3])
 local selectedStage = view.route.index
-assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
+assert(pathText(view):find("Thick Armor Kit", 1, true))
 local counts = {}
 api.GetItemCount = function(id)
     counts[id] = (counts[id] or 0) + 1
@@ -510,7 +509,7 @@ prep("Guardian Gloves · 170–185")
 prep("Silken Thread · Totale 95 · In borsa 28 · Da procurare 67")
 click(view.materialPlan.back)
 assert(view.guide.shown and not view.materialPlan.frame.shown)
-assert(view.route.index == selectedStage and view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
+assert(view.route.index == selectedStage and pathText(view):find("Thick Armor Kit", 1, true))
 click(view.routeButtons[2])
 assert(not view.inspectedStage)
 skill.rank = 165
@@ -675,13 +674,12 @@ local kit = {id = 10487, item = 8173, name = "Thick Armor Kit", difficulty = "op
 core.activities.professionRecipes = {[165] = {rank = 185, maximum = 225, recipes = {kit}}}
 ui:refresh()
 local function liveKit()
-    assert(view.recipeRow.itemID == 8173, tostring(view.recipeRow.itemID) .. " " .. tostring(view.recipeRow.label.text))
-    assert(view.recipeRow.label.text:find("Fino a 195 · 10 da creare · +10 competenza", 1, true))
+    assert(view.step.itemID == 8173, tostring(view.step.itemID) .. " " .. tostring(pathText(view)))
+    assert(pathText(view):find("Crea 10 × ", 1, true))
     for row, expected in ipairs({{"10","10","0"},{"50","29","21"}}) do
-        for column, value in ipairs(expected) do
-            local label = view.reagentRows[row].batchColumns[column]
-            assert(label.shown and label.text:match("\n(.+)$") == value)
-        end
+        local total, have = tonumber(expected[1]), tonumber(expected[2])
+        checkMaterial(view, row, total, have)
+        assert(tonumber(expected[3]) == math.max(0, total - have))
     end
 end
 liveKit()
@@ -703,20 +701,20 @@ tradeAPI.GetRecipeInfo = function(id) return {recipeID = id, learned = false} en
 tradeAPI.GetChildProfessionInfo = owned
 tradeAPI.GetProfessionInfoByRecipeID = owned
 click(view.routeButtons[3])
-assert(view.recipeRow.itemID == 8193 and view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
+assert(view.step.itemID == 8193 and pathText(view):find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
 assert(factsText(view.stepFacts):find("Dove: Hahrana Ironhide · Feralas\nServe: Conciatura 205", 1, true))
 assert(view.materials.text:find("Thick Leather ×14", 1, true))
 assert(view.materials.text:find("Silken Thread ×4", 1, true))
-assert(view.recipeRow.itemIcon.texture == 133611 and requested[8193] == 1)
+assert(view.step.itemIcon.texture == 133611 and requested[8193] == 1)
 openBook = true
 view:refresh(true)
-assert(view.body.text:find("Ricetta non appresa.", 1, true))
+assert(pathText(view):find("Ricetta non appresa.", 1, true))
 assert(requested[8193] == 1 and not view.nativeRecipe.shown)
 icons[8193] = 123456
 dispatch(eventFrame, "ITEM_DATA_LOAD_RESULT", 8173, true)
-assert(view.recipeRow.itemIcon.texture == 133611)
+assert(view.step.itemIcon.texture == 133611)
 dispatch(eventFrame, "ITEM_DATA_LOAD_RESULT", 8193, true)
-assert(view.recipeRow.itemIcon.texture == 123456 and requested[8193] == 1)
+assert(view.step.itemIcon.texture == 123456 and requested[8193] == 1)
 for _, expected in ipairs({
     {15564, "Rugged Armor Kit", "Hahrana Ironhide", "Rugged Leather ×5"},
     {15083, "Wicked Leather Gauntlets", "Werg Thickblade", "Rugged Leather ×8"},
@@ -724,7 +722,7 @@ for _, expected in ipairs({
     {15094, "Runic Leather Headband", "Jase Farlane", "Runecloth ×10"},
 }) do
     click(view.routeButtons[3])
-    assert(view.recipeRow.itemID == expected[1] and view.recipeRow.label.text:find(expected[2], 1, true))
+    assert(view.step.itemID == expected[1] and pathText(view):find(expected[2], 1, true))
     assert(factsText(view.stepFacts):find(expected[3], 1, true) and view.materials.text:find(expected[4], 1, true))
     local _, sourceLines = factsText(view.stepFacts):gsub("Dove impararla", "")
     assert(sourceLines == 1 and not view.nativeRecipe.shown and not view.reagentRows[1].shown)
@@ -747,5 +745,5 @@ prep("Thick Leather · Totale 50 · In borsa 29 · Da procurare 21")
 assert(not view.materialPlan.summary.text:find("300", 1, true))
 assert(not view.materialPlan.summary.text:find("Rugged Leather", 1, true))
 click(view.materialPlan.back)
-assert(view.route.index == runicStage and view.guide.shown and view.recipeRow.itemID == 15094)
+assert(view.route.index == runicStage and view.guide.shown and view.step.itemID == 15094)
 print("PASS live 185/225 selection ending at 285, limited subtotal and return to Runic Headband")

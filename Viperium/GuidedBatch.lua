@@ -1,6 +1,7 @@
 local _, addon = ...
 -- The guided Leatherworking batch: its actions, map and materials.
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
+local Board = addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local destinationName, itemLabel, itemRow, leatherLearningSource =
@@ -457,42 +458,46 @@ function View.currentAction(current, preferred)
     return choice, material
 end
 
-local function materialRow(view, farm, index)
-    local row = farm.materialRows[index]
-    if row then
-        return row
+--- The row `index` of the materials of a board, made when it is first asked.
+function View:materialRow(board, index)
+    local row = board.materialRows[index]
+    if not row then
+        row = Board.materialRow(board.frame, function(id, key)
+            self.farmSource[id] = key
+            self:refresh(true)
+        end)
+        board.materialRows[index] = row
     end
-    row = Theme.tableRow(farm.frame)
-    addon.Widgets.itemIcon(row, 24, 10)
-    row.name = Theme.text(row, "body", Theme.colors.text)
-    row.name:SetPoint("TOPLEFT", 42, -6)
-    row.name:SetWordWrap(false)
-    -- Name above, bags/total below, so long names keep room beside the source.
-    row.count = Theme.text(row, "meta", Theme.colors.secondary)
-    row.count:SetPoint("BOTTOMLEFT", 42, 6)
-    row.count:SetJustifyH("LEFT")
-    row.count:SetWordWrap(false)
-    row.source = Theme.segmented(
-        row,
-        { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
-        function(key)
-            view.farmSource[row.materialID] = key
-            view:refresh(true)
-        end,
-        26
-    )
-    row.source:SetPoint("RIGHT", -8, 0)
-    row.vendor = Theme.chip(row, "sky", L.farmSourceVendor)
-    row.vendor:SetPoint("RIGHT", -8, 0)
-    farm.materialRows[index] = row
     return row
+end
+
+--- "12/20 · 5a", the line under the name of a material: what the bags hold of
+--- the total ("× 20" when nobody knows), the unit price and how many are on sale
+--- when they are fewer than the missing ones.
+function View:countText(id, total, have, missing)
+    local prices = self.core.prices
+    local unit = prices and prices:unit(id)
+    local text = have and ("%d/%d"):format(math.min(have, total), total) or ("× %d"):format(total)
+    text = unit and text .. " · " .. prices:money(unit.price) or text
+    if unit and missing and unit.quantity and unit.quantity < missing then
+        text = text .. " · " .. L.priceListed:format(unit.quantity)
+    end
+    return text
+end
+
+--- Buys in the auction house every material of `rows` ({ id, quantity }).
+function View:buyAll(rows)
+    for _, row in ipairs(rows or {}) do
+        self.farmSource[row[1]] = "auction"
+    end
+    self:refresh(true)
 end
 
 -- Materials of the current batch: icon, name, bags/total and the source.
 -- Returns the set of materials whose source the player can switch.
 function View:presentFarmMaterials(farm, current, preview, choice)
     local platform = self.core.platform
-    local switchable, order, priced, price = {}, {}, true, 0
+    local switchable, order = {}, {}
     local count = 0
     local prices = self.core.prices
     local reagents, batch = {}, true
@@ -502,7 +507,7 @@ function View:presentFarmMaterials(farm, current, preview, choice)
     end
     for _, material in ipairs(materials) do
         count = count + 1
-        local row = materialRow(self, farm, count)
+        local row = self:materialRow(farm, count)
         local gather, auction, vendor
         for _, action in ipairs(material.actions or {}) do
             local source = sourceOf(action)
@@ -513,55 +518,40 @@ function View:presentFarmMaterials(farm, current, preview, choice)
         local canSwitch = gather and auction and (material.uncovered or 0) > 0
         if canSwitch then
             switchable[material.id] = true
-            order[#order + 1] = material.id
-            local unit = prices and prices:unit(material.id)
-            if unit then
-                price = price + unit.price * (auction.quantity or 0)
-            else
-                priced = false
-            end
+            order[#order + 1] = { material.id, auction.quantity or 0 }
         end
         row.materialID = material.id
         addon.Widgets.setItem(row, material.id)
         local name = itemLabel(platform, material.id)
         Theme.setText(row.name, name)
-        local counts = material.perCraft and ("× %d"):format(material.total)
-            or ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
-        local unit = prices and prices:unit(material.id)
-        Theme.setText(row.count, unit and counts .. " · " .. prices:money(unit.price) or counts)
+        Theme.setText(
+            row.count,
+            self:countText(
+                material.id,
+                material.total,
+                not material.perCraft and (material.inBags or 0) or nil,
+                material.uncovered
+            )
+        )
         batch = batch and not material.perCraft
         -- What the bags, bank and conversions do not cover, once planned.
         reagents[count] = { id = material.id, need = material.total, have = material.inBags }
         if material.actions then
             reagents[count] = { id = material.id, need = material.missing or material.uncovered or 0 }
         end
-        row.source:SetShown(canSwitch and true or false)
-        row.vendor:SetShown(not canSwitch and vendor and (material.uncovered or 0) > 0 or false)
-        local right = canSwitch and row.source or row.vendor:IsShown() and row.vendor or nil
-        if right then
-            row.name:SetPoint("RIGHT", right, "LEFT", -8, 0)
-            row.count:SetPoint("RIGHT", right, "LEFT", -8, 0)
-            row.source.select(self.farmSource[material.id] or "gather")
-        else
-            row.name:SetPoint("RIGHT", -12, 0)
-            row.count:SetPoint("RIGHT", -12, 0)
-        end
+        Board.setSource(
+            row,
+            canSwitch and (self.farmSource[material.id] or "gather") or nil,
+            vendor and (material.uncovered or 0) > 0 or false
+        )
         Theme.stripeRow(row, count)
         row:Show()
     end
     for index = count + 1, #farm.materialRows do
         farm.materialRows[index]:Hide()
     end
-    farm.materialsTitle:SetShown(count > 0)
     farm.switchable = order
-    local pending = false
-    for _, id in ipairs(order) do
-        pending = pending or self.farmSource[id] ~= "auction"
-    end
-    local coin = priced and #order > 0 and prices and prices:money(price)
-    Theme.setText(farm.buyAll, coin and L.farmBuyAllPrice:format(coin) or L.farmBuyAll)
-    farm.buyAll:SetShown(count > 0 and #order > 0)
-    farm.buyAll:SetEnabled(pending)
+    Board.presentBuyAll(farm.buyAll, prices, order, self.farmSource)
     local facts = {}
     -- One craft of a preview has unit prices only; its total would mislead.
     if batch then

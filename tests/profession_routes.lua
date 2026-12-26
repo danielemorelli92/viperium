@@ -77,11 +77,17 @@ test("the profession progress follows the route below the cap and the rank-up at
     assert(progress(171, 75, 75).state ~= "craft")
 end)
 
-test("the steps that follow are listed in order and end with the route", function()
-    local rows = Routes.following(171, 5, 3)
-    equal(#rows, 3)
-    equal(rows[1].minimum, 120)
-    equal(rows[1].name, "Lesser Mana Potion")
-    local last = Routes.step(skill(171, 299), "Horde").last
-    equal(#Routes.following(171, last, 3), 0)
+test("the stages of a route are read by their place, in order up to the last", function()
+    local step = Routes.step(skill(171, 0, 75), "Horde") or Routes.step(skill(171, 90), "Horde")
+    local previous = 0
+    for index = step.index, step.last do
+        local stage = Routes.stage(171, index)
+        equal(stage.index, index)
+        assert(stage.minimum >= previous and stage.target > stage.minimum)
+        previous = stage.minimum
+    end
+    equal(Routes.stage(171, 6).minimum, 120)
+    equal(Routes.stage(171, 6).recipe.name, "Lesser Mana Potion")
+    equal(Routes.stage(171, step.last + 1), nil)
+    equal(Routes.stage(1, 1), nil)
 end)
