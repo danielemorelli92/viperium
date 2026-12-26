@@ -838,3 +838,11 @@ Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `g
 7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
 8. On two characters of different classes, each sees only the guide of its own class.
 9. Report any advice that does not match what you see while playing, with the ability's name.
+
+## Where to find every recipe (owner, 2026-12-26)
+
+Automated tests (`tests/recipes.lua`, preview pages `artigianato-ricette*`) cover every item of the catalogue, the order of the sources and a merchant seen by the guild. **NOT RUN** on Forever. In game:
+
+1. Open **Artigianato › Ricette › Ricette mancanti** and a rank group: every row says where the recipe is found. Click one: the panel lists its sources with names.
+2. Visit a merchant the page names for a recipe you miss: it sells it. Report a recipe it does not sell.
+3. Open a merchant that sells a recipe the page gives another source for: back on the page that merchant is the first source, also for another member after the next exchange of guild data.

@@ -1258,3 +1258,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
 - **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Where to find every recipe (owner request, 2026-12-26)
+
+- Owner: every recipe gets a published source first, even an uncertain one, and what the guild sees in game corrects it. The correction uses the merchants `FieldData` already records; no new packet.
+- Order of the sources: merchant seen by the guild, merchant, reputation, quest, dungeon journal, common enemies, random drop, creature, chest, container, maker, fishing. Trainer, Alliance merchant or quest and "nobody found it yet" show only when nothing else is known.
+- A recipe dropped by more than eight creatures is a random drop: the page gives the range of their levels, without the lowest and highest tenth, and one creature seen dropping it.
+- The list column is narrow, so it shows kind and place; names are in the recipe's own panel.

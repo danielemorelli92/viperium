@@ -1,0 +1,36 @@
+{
+  "raidTrash": {
+    "sources": "https://www.zockify.com/forever/professions/ (blacksmithing, leatherworking, tailoring, engineering and enchanting recipe lists), read on 2026-12-26",
+    "Hyjal Summit": [279295, 279297, 279298, 279299, 279300, 279301, 279302, 279305, 279306, 279307, 279308, 279315, 279317, 279318, 279320, 279322],
+    "The Barrow Deeps": [279295, 279297, 279298, 279299, 279300, 279301, 279302, 279303, 279305, 279306, 279307, 279308, 279310, 279311, 279315, 279317, 279318, 279320, 279322]
+  },
+  "bothFactions": {
+    "sources": "Zockify names no faction for this merchant of Mount Hyjal, and Horde characters meet her in the Guardians of Hyjal reputation",
+    "creatures": [264797]
+  },
+  "objects": {
+    "Gordok Tribute": "Dire Maul (North)",
+    "Knot Thimblejack's Cache": "Dire Maul (North)",
+    "Matrix Punchograph 3005-B": "Gnomeregan",
+    "Matrix Punchograph 3005-D": "Gnomeregan"
+  },
+  "quests": [
+    { "source": "https://www.zockify.com/forever/professions/alchemy/recipes/", "id": 2203, "name": "Badlands Reagent Run II", "place": "Badlands", "items": [250991] },
+    { "source": "Horde version of the rogue quest, https://warcraft.wiki.gg/wiki/Recipe:_Thistle_Tea", "id": 2478, "name": "Mission: Possible But Not Probable", "place": "Orgrimmar", "items": [7678] },
+    { "source": "assumed: the other colours of the same schematics come from this quest of the Lunar Festival", "id": 8876, "name": "Small Rockets", "place": "Moonglade", "items": [286076, 286077, 286078] },
+    { "source": "assumed, as above", "id": 8879, "name": "Large Rockets", "place": "Moonglade", "items": [286079, 286080, 286081] },
+    { "source": "assumed, as above", "id": 8880, "name": "Cluster Rockets", "place": "Moonglade", "items": [286082, 286083, 286084] },
+    { "source": "assumed, as above", "id": 8881, "name": "Large Cluster Rockets", "place": "Moonglade", "items": [286085, 286086, 286087] }
+  ],
+  "merchants": [
+    { "source": "Season of Discovery, https://warcraft.wiki.gg/wiki/Plans:_Tempered_Interference-Negating_Helmet", "id": 217689, "name": "Ziri \"The Wrench\" Littlesprocket", "place": "Gnomeregan", "items": [215155] }
+  ],
+  "unfound": {
+    "source": "no list of Forever recipes read on 2026-12-26 names a source: absent, or marked as not known yet (Zockify, Warcraft Wiki); 8547 and 254683 were cut before the release of the game (Warcraft Wiki)",
+    "items": [
+      4295, 8547, 254683, 250174, 251450, 280324, 264236, 264238, 264239, 264240,
+      251735, 251736, 251737, 251738, 251739, 251740, 251741, 251742, 251743, 251744, 251745, 251746, 251747, 251748,
+      251749, 251750, 251751, 251752, 251753, 251754, 251755, 251756, 251757, 251758, 251759, 251760, 251761
+    ]
+  }
+}
