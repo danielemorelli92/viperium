@@ -110,6 +110,8 @@ local definitions = {
         run = function(preload, step)
             local core = preload.core
             if not step.job then
+                -- The faces of the bosses load by themselves from here on.
+                addon.BossPortrait.prepare(core)
                 local platform = core.platform
                 step.job = coroutine.create(function()
                     local count = 0
