@@ -4302,6 +4302,13 @@ addon.L = {
     professionBack = "‹ Professioni",
     professionPath = "Percorso",
     professionSharedPath = "Percorso condiviso",
+    professionPairs = {
+        [164] = "Forgiatura ed Estrazione",
+        [171] = "Alchimia ed Erbalismo",
+    },
+    pairRaise = "Porta a %d",
+    pairRaiseFor = "per raccogliere %s",
+    pairMeanwhile = "Intanto",
     professionBannerRank = "%d » %d",
     professionPathTitle = "Il tuo percorso",
     professionPathTarget = "fino a %d",
@@ -4469,6 +4476,7 @@ addon.L = {
     makeTitle = "Da creare tu",
     makeYourself = "creane %d",
     makeYourselfWhy = "ti costa meno che comprarli",
+    makeSmeltWhy = "li fondi dal minerale che estrai",
     makeSwap = "ricavane %d",
     makeSwapWhy = "dalle essenze che hai",
     -- "Dove farmare", the window of the richest areas.

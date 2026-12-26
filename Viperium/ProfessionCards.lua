@@ -59,11 +59,19 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
     local state = progress.state
     local zone = destinationName(platform, progress.map)
     zone = zone and addon.Widgets.display(zone)
+    -- A joined pair goes on with gathering while the crafting one waits.
+    if skill.gathering and View.pairWaits(nil, skill, progress) then
+        local line = nextStepLine(core, profile, faction, level, skill.gathering, capital)
+        return line, { "gold", L.professionChips.shared }
+    end
     local chip = skill.farmingSkinning and { "gold", L.professionChips.guided } or nil
     local craft = (state == "craft" or state == "cookingPractice" or state == "firstAidStarter")
         and Choice.summary(core, skill, faction, profile, progress, capture)
     if progress.route then
         chip = { "gold", L.professionChips.route }
+    end
+    if skill.gathering then
+        chip = { "gold", L.professionChips.shared }
     end
     if state == "complete" then
         return next.complete, { "green", L.professionChips.complete }
@@ -201,13 +209,15 @@ function View:presentSkills(skills)
             card.label,
             combined and L.rewardProfessionCombinedChoice
                 or skill.farmingSkinning and L.farmLeatherworkingCombined
+                or skill.gathering and L.professionPairs[skill.id]
                 or skillName(skill)
         )
-        setCardRank(card.ranks[1], combined and skill.fishing or skill, combined or skill.farmingSkinning)
+        local gathering = skill.farmingSkinning or skill.gathering
+        setCardRank(card.ranks[1], combined and skill.fishing or skill, combined or gathering)
         if combined then
             setCardRank(card.ranks[2], skill.cooking, true)
-        elseif skill.farmingSkinning then
-            setCardRank(card.ranks[2], skill.farmingSkinning, true)
+        elseif gathering then
+            setCardRank(card.ranks[2], gathering, true)
         else
             local extra = card.ranks[2]
             extra.label:Hide()

@@ -2,8 +2,8 @@ local _, addon = ...
 local Choice = {}
 addon.ProfessionChoice = Choice
 
-local copy = addon.copy
-local COOKING = 185
+local copy, Pairs = addon.copy, addon.ProfessionPairs
+local COOKING, MINING = 185, 186
 
 -- The one recipe the addon recommends for the next skill points. Home, the
 -- profession cards, the guide page and Guidami all ask here, so they never
@@ -107,6 +107,9 @@ local function allMakes(prices, skillID, saved)
             if not result[item] then
                 result[item] = { quantity = make.quantity, materials = make.materials, skill = row.id }
             end
+        end
+        if row.id == MINING and skillID ~= MINING then
+            Pairs.smelts(row.rank, result)
         end
     end
     for _, pair in ipairs(essences) do
@@ -852,14 +855,35 @@ function Choice.rows(result)
     return rows
 end
 
+-- Marks as `own` the bars whose ore this character can dig: they are smelted,
+-- not looked for or bought finished. True when the item needs no auction.
+local function markOwn(prices, makes, place, item, depth)
+    local make = depth > 0 and makes[item]
+    if not make or make.skill ~= MINING then
+        local unit = prices:unit(item)
+        return unit and unit.source == "vendor" or place(item) ~= nil
+    end
+    local own = true
+    for _, row in ipairs(make.materials) do
+        own = markOwn(prices, makes, place, row[1], depth - 1) and own
+    end
+    make.own = own or nil
+    return own
+end
+
 --- What is left to do for a batch of { { item, quantity } }: the
 --- AuctionPrices.plan with bags, bank and mail, plus `bank` and `mail` =
 --- { [item] = units to take from there } and `sources` = { [item] = "vendor" | "gather" |
 --- "auction" }. `place(item)` says whether a material can be gathered.
 function Choice.plan(prices, skillID, materials, crafts, stock, place)
     local owned = ownedStock(prices.platform, stock, mailOf(prices))
-    local plan =
-        prices:plan(materials, crafts, owned, allMakes(prices, skillID, savedRecipes(prices, skillID)))
+    local makes = allMakes(prices, skillID, savedRecipes(prices, skillID))
+    for _, row in ipairs(materials) do
+        if makes[row[1]] then
+            markOwn(prices, makes, place, row[1], 3)
+        end
+    end
+    local plan = prices:plan(materials, crafts, owned, makes)
     plan.bank, plan.mail, plan.sources = {}, {}, {}
     for id, units in pairs(plan.used) do
         local bags = stock(id)

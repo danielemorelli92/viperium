@@ -2363,6 +2363,19 @@ function Fixtures.views(ui, client)
     profession("guidami-erbalismo-grado", { full }, 182, nil, nil, true)
     local smith = { id = 164, name = "Forgiatura", rank = 130, maximum = 150 }
     profession("guidami-forgiatura", { smith }, 164, nil, nil, true)
+    -- A crafting profession with the one that gathers for it.
+    local miner = { id = 186, name = "Estrazione", rank = 104, maximum = 150 }
+    local joined = { { id = 164, name = "Forgiatura", rank = 75, maximum = 150 }, miner }
+    local ores = { [2770] = { 40, 900 }, [2771] = { 70, 900 }, [2840] = { 55, 900 } }
+    profession("progressione-professioni-forgiatura-estrazione", joined, 164, nil, ores)
+    profession("guidami-forgiatura-estrazione", {
+        { id = 164, name = "Forgiatura", rank = 1, maximum = 75 },
+        { id = 186, name = "Estrazione", rank = 1, maximum = 75 },
+    }, 164, nil, ores, true)
+    profession("progressione-professioni-alchimia-erbalismo", {
+        { id = 171, name = "Alchimia", rank = 20, maximum = 75 },
+        { id = 182, name = "Erbalismo", rank = 12, maximum = 75 },
+    }, 171)
     profession(
         "progressione-professioni-cucina-pesca",
         { cooking, { id = 356, name = "Pesca", rank = 190, maximum = 225 } },
@@ -3876,11 +3889,33 @@ function Fixtures.sweep(ui)
         cases[#cases + 1] = { id }
     end
     cases[#cases + 1] = { 185, 356 }
+    cases[#cases + 1] = { 164, 186 }
+    cases[#cases + 1] = { 171, 182 }
+    -- Every recipe of the Blacksmithing route learned, so that it asks for bars.
+    local smithing = { name = "Forgiatura", values = {} }
+    for rank = 1, 299 do
+        local addon = Fixtures.context.runtime or Fixtures.context.addon
+        local step = addon.ProfessionRoutes.step({ id = 164, rank = rank, maximum = 300 }, "Horde")
+        smithing.values[step.recipe.id] = {}
+    end
+    -- Mining read, with the smelts that Blacksmithing uses.
+    local smelts = { name = "Estrazione", values = {} }
+    for recipe, bar in pairs({ [2657] = { 2840, 2770 }, [3304] = { 3576, 2771 }, [3307] = { 3575, 2772 } }) do
+        smelts.values[recipe] = {
+            output = {
+                item = bar[1],
+                minimum = 1,
+                maximum = 1,
+                materials = { { quantity = 1, options = { { id = bar[2] } } } },
+            },
+        }
+    end
     table.sort(cases, function(a, b)
         return (a[1] * 1000 + (a[2] or 0)) < (b[1] * 1000 + (b[2] or 0))
     end)
     profile.recipes = {}
     for _, case in ipairs(cases) do
+        profile.recipes = case[2] == 186 and { [164] = smithing, [186] = smelts } or {}
         for _, level in ipairs({ 5, 30, 60 }) do
             member.level = level
             for _, maximum in ipairs({ 75, 150, 225, 300 }) do
@@ -3891,7 +3926,7 @@ function Fixtures.sweep(ui)
                         values[index] = { id = id, name = titles[id], rank = rank, maximum = maximum }
                     end
                     profile.professions = { observedAt = 1, values = values }
-                    local where = ("%s%s"):format(titles[case[1]], case[2] and " + Pesca" or "")
+                    local where = ("%s%s"):format(titles[case[1]], case[2] and " + " .. titles[case[2]] or "")
                     local ok, problem = pcall(function()
                         view:setGuidamiActive(false)
                         view:showSkill(case[1])
@@ -3900,6 +3935,8 @@ function Fixtures.sweep(ui)
                     local state = view.guidamiState
                     if not ok then
                         note(where, "error " .. tostring(problem))
+                    elseif state and state.fault then
+                        note(where, ("a fault at %d/%d"):format(rank, maximum))
                     elseif rank == 300 then
                         if state and state.path then
                             note(where, "a step at 300: " .. tostring(state.title))

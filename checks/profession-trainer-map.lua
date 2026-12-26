@@ -78,6 +78,7 @@ addon.NameCatalog = {
 }
 assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
 assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
 assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
 assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
 assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)

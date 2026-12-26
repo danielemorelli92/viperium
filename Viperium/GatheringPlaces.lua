@@ -402,6 +402,14 @@ function Places.source(item)
     return found and found.from or item, found and found.name
 end
 
+--- The profession and the rank that gather a herb, an ore or what comes from it.
+function Places.requirement(item)
+    local found = nodes[madeFrom[item] or item]
+    if found then
+        return found.skill, found.rank
+    end
+end
+
 --- Where a material is gathered by this character: { kind = "herb" | "ore" |
 --- "skin" | "kill" | "fish", name, low, high, rank, skill, maps }. `skills` is
 --- { [profession] = rank }. Nil when nothing is known, or when the character

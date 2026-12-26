@@ -1,6 +1,6 @@
 local _, addon = ...
 -- Guidami for the professions without the guided Leatherworking batch.
-local L, Names = addon.L, addon.GameNames
+local L, Names, Pairs = addon.L, addon.GameNames, addon.ProfessionPairs
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local bagCount, destinationName, gatherRequest, itemLabel, nextStepLine =
@@ -13,7 +13,7 @@ function View:keepGuided(skills)
     if not self.guided then
         return
     end
-    local joined = { [185] = "combined", [356] = "combined", [393] = 165 }
+    local joined = { [185] = "combined", [356] = "combined", [393] = 165, [186] = 164, [182] = 171 }
     local ids = {}
     for _, skill in ipairs(skills) do
         ids[skill.id] = true
@@ -24,6 +24,47 @@ function View:keepGuided(skills)
         self.lastGuided = self.guided
     end
     self.farmingEnabled = self.guided ~= nil and self.guided == self.selectedSkill or nil
+end
+
+--- The row that stands for a profession in the joined list: its pair, or the
+--- gathering one once the followed crafting profession is finished.
+function View:joinedSkill(skills, id)
+    for _, skill in ipairs(skills) do
+        if skill.gathering and skill.gathering.id == id then
+            return skill.id
+        end
+    end
+    local successor = self.guided and Pairs.successor(skills, self.guided)
+    if successor then
+        id = id == self.guided and successor or id
+        self.guided, self.lastGuided = successor, successor
+    end
+    return id
+end
+
+--- Whether the crafting half of a pair can do nothing now: it is at its cap and
+--- the next rank asks for a higher level. The gathering half goes on, if it can.
+function View.pairWaits(_, skill, progress)
+    local gathering, state = skill.gathering, progress and progress.state
+    return gathering ~= nil
+        and gathering.rank < gathering.maximum
+        and skill.rank >= skill.maximum
+        and state ~= "trainer"
+        and state ~= "book"
+        and state ~= "quest"
+end
+
+--- The reading of one of this character's professions: the catalogue has no
+--- name of its own for all of them, Mining among others.
+function View:ownSkill(id)
+    local profiles = self.core.profiles
+    local profile = profiles and profiles:localProfile(self.core.character)
+    for _, row in ipairs(profile and profile.professions and profile.professions.values or {}) do
+        if row.id == id then
+            return row
+        end
+    end
+    return { id = id, name = "" }
 end
 
 -- What is left to do for a batch, by kind: { kind, item, missing, total, have,
@@ -119,7 +160,7 @@ function View:procurement(result, skillID)
             inputs = inputs,
             facts = not entry.make.swap
                     and {
-                        skill ~= skillID and { L.guidamiFacts.profession, skillName({ id = skill }) }
+                        skill ~= skillID and { L.guidamiFacts.profession, skillName(self:ownSkill(skill)) }
                             or L.guidamiFacts.cheaper,
                     }
                 or nil,
@@ -180,8 +221,8 @@ end
 
 -- The current step of a profession for the Guidami window, from what the page
 -- just worked out. Nil when there is nothing left to do.
-function View:pathState(selected, profile, faction, level)
-    local evidence, platform = self.evidence, self.core.platform
+local function stepState(self, selected, profile, faction, level, evidence)
+    local platform = self.core.platform
     local labels = L.guidamiFacts
     local prices = self.core.prices
     local kinds, titles, step = L.professionStepKinds, L.professionStepTitles, L.professionNext
@@ -377,7 +418,13 @@ function View:pathState(selected, profile, faction, level)
         end
     else
         -- No recipe: gathering, a rank to learn, or a level to reach.
-        local text = nextStepLine(self.core, profile, faction, level, skill, self.capital, self.capture)
+        local alone = skill
+        if skill.gathering then
+            -- What the crafting half itself waits for.
+            alone = addon.copy(skill)
+            alone.gathering = nil
+        end
+        local text = nextStepLine(self.core, profile, faction, level, alone, self.capital, self.capture)
         progress = addon.RewardRecipeMaterials.localProgress(
             addon.RewardRecipeMaterials.progress(profile, faction, level, skill.id),
             skill.id,
@@ -456,6 +503,46 @@ function View:pathState(selected, profile, faction, level)
     return state
 end
 
+-- The step of the gathering half of a pair, when it comes before `state`, the
+-- step of the crafting one: a rank to learn or to raise for a missing material,
+-- or the only thing to do while the crafting half waits.
+local function gathererState(self, selected, state, profile, faction, level)
+    local gathering, evidence = selected.gathering, self.evidence
+    local waits = self:pairWaits(selected, evidence.progress)
+    local digs = state
+        and state.action == "gather"
+        and state.gather
+        and state.gather.skill == gathering.id
+        and gathering.rank == gathering.maximum
+    local settled = state
+        and (state.action == "purchase" or state.action == "convert")
+        and state.kind ~= L.guidamiKinds.learn
+    local need = settled and Pairs.need(gathering, evidence.result and evidence.result.plan)
+    if not waits and not digs and not need then
+        return nil
+    end
+    local own = stepState(self, gathering, profile, faction, level, { progress = {} })
+    if not own or own.action ~= "trainer" and (digs or own.action ~= "gather") then
+        return nil
+    end
+    own.facts = own.facts or {}
+    if need then
+        local prices, item = self.core.prices, itemLabel(self.core.platform, need.item)
+        local unit = prices and prices:unit(need.item)
+        table.insert(own.facts, 1, { L.pairRaise:format(need.rank), L.pairRaiseFor:format(item) })
+        if unit then
+            own.facts[#own.facts + 1] = { L.guidamiFacts.orAuction, prices:money(unit.price * need.missing) }
+        end
+    end
+    own.next = state and { title = state.title, item = state.item } or nil
+    return own
+end
+
+function View:pathState(selected, profile, faction, level)
+    local state = stepState(self, selected, profile, faction, level, self.evidence)
+    return selected.gathering and gathererState(self, selected, state, profile, faction, level) or state
+end
+
 -- Guidami for the professions without the guided Leatherworking batch.
 function View:presentGuidami(selected, profile, faction, level)
     if self.inspectedStage or not self.evidence then
@@ -463,7 +550,29 @@ function View:presentGuidami(selected, profile, faction, level)
         self:presentToggle()
         return
     end
-    local state = self:pathState(selected, profile, faction, level)
+    -- The page stands on its own: a fault here must not take the button away.
+    local ok, state = pcall(self.pathState, self, selected, profile, faction, level)
+    if not ok then
+        if addon.DebugLog then
+            addon.DebugLog.capture(state, true)
+        end
+        local skill = selected.cooking or selected
+        state = {
+            path = true,
+            fault = true,
+            action = "next",
+            kind = L.professionStepKinds.next,
+            title = L.farmReadProfession:format(skillName(skill)),
+            lines = {},
+            left = 1,
+            openProfession = true,
+            icon = professionArt[skill.id],
+            profession = skillName(skill),
+            skill = skill.id,
+            rank = skill.rank,
+            maximum = skill.maximum,
+        }
+    end
     self.guidamiState, self.guidamiInputsPending = state, nil
     self.farmDiagnostic = state
             and {

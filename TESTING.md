@@ -915,3 +915,12 @@ Restart the game after the update: there is a new file. **NOT RUN** on Forever.
 5. With every quest taken the line on top turns green: "Sei pronto per cercare gruppo".
 
 Native coverage is **NOT RUN**.
+
+## Blacksmithing with Mining, Alchemy with Herbalism (owner, 2026-12-26)
+
+Automated: `tests/profession_pairs.lua`, the sweep of `tests/preview.lua` and the previews `progressione-professioni-forgiatura-estrazione`, `progressione-professioni-alchimia-erbalismo` and `guidami-forgiatura-estrazione`. In the game, **NOT RUN**:
+
+1. With both professions, Progressione › Professioni shows one card with two ranks. Open it: **Seguimi** is there, also after opening the Mining window once.
+2. Follow a step with bars missing: ore to gather, then the smelting (**Professione** opens Mining), then the craft.
+3. With Mining too low for the bar: the step raises Mining, or sends to its trainer at the cap.
+4. The same with Alchemy and Herbalism.

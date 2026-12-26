@@ -261,6 +261,7 @@ GatheringAdvisor.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
 RecipeOffers.lua
+ProfessionPairs.lua
 ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua

@@ -1489,3 +1489,13 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - **Left out**: Zul'Gurub, Ahn'Qiraj, Naxxramas and what starts in Molten Core (Benediction, Rhok'delar); the equipment sets every class has (Mokvar, Loren Ravenlock); the letters of level 1; quests that only give experience.
 - **Sunken Temple gives all three rewards** (Icy Veins, Conquest Capped, comments on Wowhead); ForeverDB still lists a choice. The dungeon catalogue follows the first.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Crafting and gathering professions followed together (owner request, 2026-12-26)
+
+- Owner: Blacksmithing had no Seguimi button and was not joined with Mining as Leatherworking is with Skinning; "stessa cosa per alchemy e herbalism, da convergere insieme quando hai entrambi".
+- **Cause of the missing button**: the step that smelts named Mining through the rank catalogue, which has no label for it. The error stopped the page before the button was shown, only once the Mining recipes had been read. The sweep of the offline preview now covers the pairs with those recipes read.
+- **Joined list** (`ProfessionPairs.lua`): the crafting row carries `gathering`, the other row leaves the list. Only for the Horde, below 300 in the crafting profession and with both ranks readable. At 300 the gathering one is a row of its own again and Seguimi passes to it.
+- **Order**: what is owned, then the gathering trainer when its rank is full or must rise, raising the rank a missing material asks for, digging, buying, smelting, crafting. The auction price stays beside a rank to raise.
+- **Ore instead of bars**: for a miner a bar whose ore can be dug is always smelted, also when the finished one costs less. The common smelts are written in the addon, so the Mining window need not be read first; a reading replaces them.
+- Engineering and Mining stay two cards: not asked.
+- Simulated tests only: **NOT RUN** on Forever.
