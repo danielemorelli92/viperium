@@ -1360,3 +1360,16 @@ Owner, before the official release: check that every class and build is treated 
 - Bonuses that serve only against players (shorter stuns, for example) still have no value.
 - Shaman tank stays an experiment of the owner, not a gap.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Refactoring and performance before the release (owner request, 2026-12-26)
+
+Owner: after the completeness check, a refactoring and optimizations where they serve, never at the cost of performance. Everything was measured first and only what gave a real gain was changed.
+
+- **Measured and left alone**: loading (about 170 ms of compilation and 13 MB for the whole addon), the client with the window closed (about 0.1 ms every half second), the open pages once settled (about 300 views: 0.8 ms every half second for the median one, under 2 ms for all, 3 while Bottini compares its items), the login preload and its budgets, the traffic (nothing in a quiet guild; a login costs about 9 packets and 160 bytes more than 3.17.0, for the public records of offline members).
+- **Screens on demand** (`PageParts.lazy`, `CraftingView:need`): five pages built every screen when they opened. Widgets created on the first opening: Competizioni 3,748 to 945, Ordini 2,419 to 1,037, Calendario 3,806 to 2,495, Tornei 1,784 to 1,262, Gruppi 2,215 to 1,741. The month grid and the lists need theirs.
+- **Home**: `ProfessionStep.read` was about 85% of the redraw every five seconds. The answer is kept 30 seconds, 5 while an item is loading, and dropped by every event that redraws Home.
+- **Events of the game**: `WorldEvents.window` keeps what it found for the hour, since every event begins and ends on the hour.
+- **Professions page**: `RewardRecipeMaterialsView.lua` (4,648 lines) is now seven files; no line of logic changed.
+- **Guides**: the dungeon guides weigh about 1 MB in memory, mostly text that is read. Loading them later would keep the same text in the compiled code, so nothing was gained by it.
+- **Pictures** stay uncompressed TGA (39 MB on disk, loaded only when shown): lighter formats show bands in the dark gradients, as already noted.
+- **Check**: the 736 page dumps of the offline preview, both window sizes, are identical element by element before and after. Times are from a PC outside the game: **NOT RUN** on Forever.

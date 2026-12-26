@@ -2414,6 +2414,8 @@ do
 end
 local competitionsTab = assert(findControl(runtime.L.competitions))
 competitionsTab.scripts.OnClick(competitionsTab)
+-- Opening a page builds its board; the other screens wait to be needed.
+assert(mainUi.competitions.board and not mainUi.competitions.form and not mainUi.competitions.history)
 env.C_Map = {
     GetBestMapForUnit = function()
         return 42
