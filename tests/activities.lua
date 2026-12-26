@@ -1384,6 +1384,11 @@ test("an English-client profession read persists per character until the rank or
     skill.rank = 206
     equal(status(session("Muzio")), "await_recipe_observation")
     skill.rank = 205
+    -- Only of the profession the recipe belongs to: the others keep theirs.
+    equal(addon.RecipeReader.professionOf(platform, 10548), 165)
+    local cook = session("Muzio")
+    cook.activities:forgetProfessionCaptures(185)
+    assert(session("Muzio").activities:professionCaptures()[165])
     local learner = session("Muzio")
     assert(learner.activities:professionCaptures()[165])
     equal(learner.activities:forgetProfessionCaptures(), true)

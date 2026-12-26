@@ -49,7 +49,8 @@ function Service:observeProfession(skill, rows)
 end
 
 -- Drops reads that no longer describe the profession window: one skill
--- (the profession was dropped), or all of them (a recipe was learned).
+-- (it was dropped, or a recipe of it was learned), or all of them (a recipe
+-- of an unknown profession was learned).
 function Service:forgetProfessionCaptures(skill)
     local captures = self.professionOwner == self.core.character and self.professionRecipes
     local changed = false

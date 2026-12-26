@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home no longer asks again to open a profession window it has already read. Learning any recipe erased the saved reading of every profession, so Cooking and First Aid came back in "Completa i dati di Viperium" after a Leatherworking lesson. Now only the profession of the new recipe is read again, at its next opening, and Home asks only for windows never opened.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 - Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.

@@ -569,9 +569,11 @@ local handlers = {
     end,
     TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
     NEW_RECIPE_LEARNED = function(_, recipeID, _, baseRecipeID)
-        core.recipes:recordLearning(platform:plain(recipeID))
-        -- Saved profession reads predate the new recipe: the next open reads again.
-        if core.activities:forgetProfessionCaptures() then
+        local learned = addon.Profile.id(platform:plain(recipeID))
+        core.recipes:recordLearning(learned)
+        -- The saved read of its profession predates the new recipe: the next
+        -- open reads again. The other professions keep theirs.
+        if core.activities:forgetProfessionCaptures(addon.RecipeReader.professionOf(platform, learned)) then
             core.guidamiInputsChanged = true
         end
         addon.UpgradeRecipeNotice.learned(
