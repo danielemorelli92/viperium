@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "Viperium" / "WorldGearData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "WorldGearData.lua"
 ALLIANCE = 1
 SLOTS = {
     1: "Head", 2: "Neck", 3: "Shoulder", 4: "Back", 5: "Chest", 6: "Wrist", 7: "Hands", 8: "Waist",
@@ -38,7 +38,7 @@ OFF_HAND = 3
 
 def loot():
     """The items the dungeon catalogue already lists."""
-    text = (ROOT / "Viperium" / "DungeonData.lua").read_text(encoding="utf-8")
+    text = (ROOT / "ViperiumDB" / "DungeonData.lua").read_text(encoding="utf-8")
     found = set()
     for block in re.findall(r"equipment = \{(.*?)\}", text, re.S):
         found.update(int(value) for value in re.findall(r"\d+", block))

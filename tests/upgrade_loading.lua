@@ -16,6 +16,7 @@ local measure = arg and arg[1] == "--measure"
 local addon = {}
 local files = {}
 do
+    assert(loadfile("tests/database.lua"))()()
     local toc = assert(io.open("Viperium/Viperium.toc", "r"))
     for line in toc:lines() do
         if line:match("%.lua$") then
@@ -353,6 +354,7 @@ end
 
 local runtime = {}
 local mainUi
+assert(loadfile("tests/database.lua"))()(env)
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
     setfenv(chunk, env)("Viperium", runtime)

@@ -23,7 +23,7 @@ def drawable(character):
 class FontGlyphs(unittest.TestCase):
     def test_strings_use_drawable_characters(self):
         problems = []
-        for path in sorted((ROOT / "Viperium").glob("*.lua")):
+        for path in sorted([*ROOT.glob("Viperium/*.lua"), *ROOT.glob("ViperiumDB/*.lua")]):
             text = path.read_text(encoding="utf-8")
             for match in STRING.finditer(text):
                 bad = sorted({c for c in match.group(0) if ord(c) > 0x7F and not drawable(c)})

@@ -17,14 +17,14 @@ SNAPSHOT = ROOT / "catalogues" / "zone_quests.json"
 # Reviewed rows that the pinned reference export misses or misdescribes. A row
 # whose ID is already in the snapshot updates that row; any other row is added.
 SUPPLEMENT = ROOT / "catalogues" / "zone_quest_supplement.json"
-OUTPUT = ROOT / "Viperium" / "ZoneQuestData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "ZoneQuestData.lua"
 RACES = {2, 5, 6, 8, 34}
 REFERENCE = "1.1.17"
 WITHDRAWN = b"no longer available within the game"
 
 
 def zone_ids():
-    text = (ROOT / "Viperium" / "QuestZones.lua").read_text(encoding="utf-8")
+    text = (ROOT / "ViperiumDB" / "QuestZonesData.lua").read_text(encoding="utf-8")
     return {int(zone) for zone in re.findall(r"^    \{ (\d+), \d+, \d+ \},$", text, re.M)}
 
 

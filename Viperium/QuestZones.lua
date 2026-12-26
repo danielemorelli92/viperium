@@ -1,6 +1,10 @@
 local _, addon = ...
 local Zones = {}
 addon.QuestZones = Zones
+
+-- The facts are in ViperiumDB/QuestZonesData.lua.
+local Data = addon.QuestZonesData
+local ranges = Data.ranges
 -- Quests of the catalogue proposed for each zone.
 local pickupLimit = 6
 local byQuest = {}
@@ -9,40 +13,6 @@ for _, quests in pairs(addon.ZoneQuestData) do
         byQuest[quest.id] = quest
     end
 end
-
--- UI map IDs and approximate outdoor questing ranges for the Horde.
-local ranges = {
-    { 1411, 1, 12 },
-    { 1412, 1, 12 },
-    { 1420, 1, 12 },
-    { 2521, 1, 15 },
-    { 1413, 10, 25 },
-    { 1421, 10, 20 },
-    { 1442, 15, 27 },
-    { 1440, 19, 30 },
-    { 1424, 20, 32 },
-    { 1441, 24, 35 },
-    { 1417, 30, 40 },
-    { 1443, 30, 40 },
-    { 1434, 30, 47 },
-    { 1418, 35, 45 },
-    { 1445, 35, 45 },
-    { 1444, 40, 50 },
-    { 1446, 40, 50 },
-    { 1425, 42, 52 },
-    { 1427, 43, 53 },
-    { 1435, 38, 48 },
-    { 2548, 36, 46 },
-    { 2652, 38, 46 },
-    { 1448, 48, 57 },
-    { 1449, 48, 57 },
-    { 1428, 50, 58 },
-    { 1422, 51, 60 },
-    { 1452, 53, 60 },
-    { 1423, 54, 60 },
-    { 2482, 54, 60 },
-    { 1451, 56, 60 },
-}
 
 function Zones.plan(platform, level, current, faction, quests, readOffers, eligible, loadTitle, step)
     if level >= 60 or faction ~= "Horde" then

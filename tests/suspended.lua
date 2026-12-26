@@ -4,7 +4,7 @@
 bit = require("bit")
 local Client = assert(loadfile("tests/preview_client.lua"))()
 
-local function boot(suspended)
+local function boot(suspended, database)
     local client = Client.new({ width = 1600, height = 1000 })
     local env = setmetatable(client.env, { __index = _G })
     env._G = env
@@ -13,6 +13,10 @@ local function boot(suspended)
     env.ViperiumDB = { untouched = true }
     env.ViperiumDesktop = { format = 1, suspended = suspended }
     local runtime = {}
+    if database ~= false then
+        assert(loadfile("tests/database.lua"))()(env)
+        env.ViperiumData.databaseVersion = database or env.ViperiumData.databaseVersion
+    end
     for line in io.lines("Viperium/Viperium.toc") do
         if line:match("%.lua$") then
             local chunk = assert(loadfile("Viperium/" .. line))
@@ -42,4 +46,16 @@ for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT" }) do
     root._scripts.OnEvent(root, event)
 end
 assert(env.ViperiumDB.untouched and env.ViperiumDB.schemaVersion == nil, "the saved data stay as they are")
+
+-- Without ViperiumDB, or with that of another version, only its notice appears.
+for _, database in ipairs({ false, "3.0.0" }) do
+    root, env, runtime = boot(nil, database)
+    assert(env.ViperiumWithoutData and env.ViperiumWithoutData:IsShown(), "the notice is on screen")
+    assert(runtime.activeCore == nil and env.SLASH_VIPERIUM1 == nil, "nothing else starts")
+    root._scripts.OnEvent(root, "PLAYER_LOGOUT")
+    assert(
+        env.ViperiumDB.untouched and env.ViperiumDB.schemaVersion == nil,
+        "the saved data stay as they are"
+    )
+end
 print("suspended version: notice only, data untouched")

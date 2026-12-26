@@ -79,6 +79,11 @@ local function initialize(loadedName)
         addon.SuspendedView.new(suspended)
         return
     end
+    if addon.databaseMissing then
+        addon.releaseBlocked = true
+        addon.SuspendedView.newWithoutData()
+        return
+    end
     core = addon.Core.new(platform, _G.ViperiumDB)
     -- Frames drive the long computations; without this everything runs at once.
     core.slices = addon.Slices.new(platform, CreateFrame("Frame"))

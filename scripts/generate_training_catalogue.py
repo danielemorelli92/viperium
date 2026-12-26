@@ -10,7 +10,7 @@ from generate_dungeon_catalogue import ids, lua, positive_id, text
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "catalogues" / "trainer_spells.json"
-OUTPUT = ROOT / "Viperium" / "TrainingData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "TrainingData.lua"
 CLASSES = {1, 2, 3, 4, 5, 7, 8, 9, 11}
 
 

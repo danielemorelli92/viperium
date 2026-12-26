@@ -89,12 +89,13 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.tga
-## OptionalDeps: Viperium_Dati
+## OptionalDeps: ViperiumDB, Viperium_Dati
 ## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
 
 Base.lua
+Database.lua
 Locale.lua
 ReputationText.lua
 ReputationJourneyText.lua
@@ -118,7 +119,6 @@ ProfileCodec.lua
 ProfileSync.lua
 ContainerReader.lua
 AuctionPurchases.lua
-TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 ReputationGuide.lua
@@ -156,11 +156,9 @@ PaladinUpgrade.lua
 PvpWeights.lua
 Upgrade.lua
 BagUpgrade.lua
-ItemEffectRates.lua
 ItemEffectSpells.lua
 ItemEffectEstimates.lua
 ItemEffects.lua
-ItemSetBonuses.lua
 ItemEffectValues.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua
@@ -169,13 +167,11 @@ GearOffers.lua
 UpgradeSuggestions.lua
 RecipeItemReader.lua
 RecipeExchangeModel.lua
-RecipeItems.lua
 RecipeChecklist.lua
 RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
 WorldEvents.lua
-WorldEventGuides.lua
 CalendarNative.lua
 RewardWorldSources.lua
 CalendarEvent.lua
@@ -194,69 +190,31 @@ Discord.lua
 Calendar.lua
 GameNames.lua
 NameCatalog.lua
-DungeonData.lua
-QuestData.lua
-ZoneQuestData.lua
 DungeonCatalogue.lua
-EncounterData.lua
 DataWatch.lua
 SignalModel.lua
 SignalWire.lua
 SignalReader.lua
 ActivityReader.lua
-SpecialQuestData.lua
-QuestPlaceData.lua
 QuestPlaces.lua
 SpecialQuests.lua
 QuestZones.lua
 ProfessionAdvice.lua
 ProfessionRoutes.lua
-TrainerRecipes.lua
 ProfessionCosts.lua
-RecipeSourceData.lua
 RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
-WorldGearData.lua
 WorldGear.lua
 DungeonGuide.lua
-DungeonGuideLow.lua
-DungeonGuideMid.lua
-DungeonGuideHigh.lua
-GuideSunkenTemple.lua
-GuideOnyxiasLair.lua
-GuideBarrowDeeps.lua
-GuideHyjalSummit.lua
-ClassTalents.lua
 ClassGuide.lua
-ClassGuideScenes.lua
-ClassGuideWarrior.lua
-ClassGuidePaladin.lua
-ClassGuideHunter.lua
-ClassGuideRogue.lua
-ClassGuidePriest.lua
-ClassGuideShaman.lua
-ClassGuideMage.lua
-ClassGuideWarlock.lua
-ClassGuideDruid.lua
-ClassGuideDruidPvp.lua
 ClassGuideQuests.lua
-ClassGuideQuestsWarrior.lua
-ClassGuideQuestsPaladin.lua
-ClassGuideQuestsHunter.lua
-ClassGuideQuestsRogue.lua
-ClassGuideQuestsPriest.lua
-ClassGuideQuestsShaman.lua
-ClassGuideQuestsMage.lua
-ClassGuideQuestsWarlock.lua
-ClassGuideQuestsDruid.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
 RewardKeys.lua
 RewardEquipment.lua
 GatheringPlaces.lua
-GatheringSpots.lua
 GatheringAdvisor.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
@@ -286,7 +244,6 @@ AwardLog.lua
 CompetitionEvidence.lua
 BattlegroundHonor.lua
 CompetitionLoot.lua
-FishingData.lua
 FishingLoot.lua
 GatheringSource.lua
 LootEvidence.lua

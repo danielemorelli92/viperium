@@ -2,6 +2,9 @@
 -- luacheck: globals CreateFrame
 local addon = {}
 assert(loadfile("Viperium/Locale.lua"))("Viperium", addon)
+for _, file in ipairs({ "RewardAccessData", "RewardDalaranData", "RewardKeysData" }) do
+    assert(loadfile("ViperiumDB/" .. file .. ".lua"))("ViperiumDB", addon)
+end
 assert(loadfile("Viperium/RewardAccess.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardDalaran.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardKeys.lua"))("Viperium", addon)

@@ -2,56 +2,11 @@ local _, addon = ...
 local Loot = {}
 addon.CompetitionLoot = Loot
 
+-- The facts are in ViperiumDB/CompetitionLootData.lua.
+local Data = addon.CompetitionLootData
+local materials = Data.materials
+
 local maxZones, maxItems = 48, 48
-local materials = {
-    2770,
-    2771,
-    2772,
-    2775,
-    2776,
-    3858,
-    7911,
-    10620,
-    11370,
-    765,
-    2447,
-    2449,
-    785,
-    2450,
-    2453,
-    3355,
-    3356,
-    3357,
-    3358,
-    3820,
-    3821,
-    3818,
-    3819,
-    4625,
-    8831,
-    8836,
-    8838,
-    8839,
-    8845,
-    8846,
-    13463,
-    13464,
-    13465,
-    13466,
-    13467,
-    13468,
-    2934,
-    2318,
-    2319,
-    4234,
-    4304,
-    8170,
-    783,
-    4232,
-    4235,
-    8169,
-    8171,
-}
 local storage = { [1] = "fishingLoot", [2] = "gatheringLoot" }
 local boarDrops = { 769, 2886 }
 

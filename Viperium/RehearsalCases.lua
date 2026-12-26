@@ -455,6 +455,12 @@ add("notices", "suspended", function(stage)
     stage.message = L.rehearsalShown.popup
 end)
 
+add("notices", "withoutData", function(stage)
+    stage.withoutData = stage.withoutData or addon.SuspendedView.newWithoutData()
+    stage.withoutData:Show()
+    stage.message = L.rehearsalShown.popup
+end)
+
 -- Pages -----------------------------------------------------------------------
 
 local function manyRaces(stage)

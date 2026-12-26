@@ -14,7 +14,7 @@ DUNGEONS = ROOT / "catalogues" / "dungeons.json"
 # The runtime prefers the dungeon record when both catalogues list a quest, so
 # the fields that gate eligibility must agree.
 SHARED_FIELDS = ("minimum", "faction", "all", "any", "excluded", "class", "maximum")
-OUTPUT = ROOT / "Viperium" / "QuestData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "QuestData.lua"
 CLASSES = {1, 2, 3, 4, 5, 7, 8, 9, 11}
 FIELDS = ("name", "npc", "map", "minimum", "level", "class", "races", "faction",
           "recommend", "all", "any", "active", "excluded", "maximum", "reward", "choice", "spells", "goal", "next")

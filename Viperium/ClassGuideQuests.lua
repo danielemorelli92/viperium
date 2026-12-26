@@ -1,8 +1,8 @@
 local _, addon = ...
 -- The class quests of Guida di classe › Missioni: one file per class
--- (ClassGuideQuests<Class>.lua) holds the texts, this one the rules.
+-- (ViperiumDB/ClassGuideQuests<Class>.lua) holds the texts, this one the rules.
 --
--- Quests.add(classID, { names = { [spell] = "English name" }, chains = { chain, ... } })
+-- ClassGuideContent.addQuests(classID, { names = { [spell] = "English name" }, chains = { chain, ... } })
 --
 -- A chain is one goal, from the first quest to the reward:
 --   id       short key, unique in the class
@@ -49,12 +49,8 @@ local _, addon = ...
 local Quests = {}
 addon.ClassGuideQuests = Quests
 
-local classes = {}
+local classes = addon.ClassGuideContent.quests
 Quests.groups = { alone = true, help = true, dungeon = true, solo = true }
-
-function Quests.add(classID, data)
-    classes[classID] = data
-end
 
 function Quests.get(classID)
     return classes[classID]

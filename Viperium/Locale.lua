@@ -2765,6 +2765,12 @@ addon.L = {
     suspendedText = "Questa versione non funziona correttamente. Attendi la prossima: i tuoi dati sono al sicuro.",
     suspendedReason = "Motivo: %s",
     suspendedReload = "Quando l’app avrà installato la nuova versione, ricarica l’interfaccia.",
+    databaseTitle = "Mancano i dati del gioco",
+    databaseLines = {
+        "Viperium funziona solo insieme a ViperiumDB, alla stessa versione. I tuoi dati sono al sicuro.",
+        "Chiudi il gioco e riaprilo: ricaricare l’interfaccia non basta.",
+        "Se questo avviso torna, controlla che ViperiumDB sia attivo nell’elenco degli AddOn, oppure reinstalla Viperium dall’app per PC.",
+    },
     suspendedClose = "Chiudi",
     announcements = "Annunci",
     announcementNew = "Nuovo annuncio",
@@ -4826,6 +4832,10 @@ addon.L = {
         suspended = {
             "Versione sospesa",
             "La finestra che vede chi ha una versione che hai sospeso, con il motivo.",
+        },
+        withoutData = {
+            "Senza i dati del gioco",
+            "La finestra che vede chi ha Viperium senza ViperiumDB, o con una versione diversa.",
         },
         fullGuild = {
             "Gilda piena",
