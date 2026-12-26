@@ -3972,6 +3972,7 @@ local classGuideViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = classGuideViews(ui, client)
     local core, addon = ui.core, Fixtures.context.addon
+    local missionKept
     -- `classID`: of another class, without points spent.
     local function guide(name, section, build, after, classID)
         local member, profile, kept, api
@@ -4054,6 +4055,74 @@ function Fixtures.views(ui, client)
     guide("guida-classe-situazioni-gatto", "play", "feralCat")
     guide("guida-classe-consumabili", "kit", "feralCat")
     guide("guida-classe-errori", "mistakes", "feralCat")
+    -- The class quests: `quests` are done (true) or in the journal ("active").
+    local function missions(name, classID, race, level, quest, quests, offset, way)
+        guide(name, "overview", nil, function(view)
+            local log, member = core.platform.api.C_QuestLog, core.roster.members[core.character]
+            missionKept = {
+                race = member.raceID,
+                IsQuestFlaggedCompleted = log.IsQuestFlaggedCompleted,
+                IsOnQuest = log.IsOnQuest,
+                GetQuestObjectives = log.GetQuestObjectives,
+                GetTitleForQuestID = log.GetTitleForQuestID,
+            }
+            log.IsQuestFlaggedCompleted = function(id)
+                return quests[id] == true
+            end
+            log.IsOnQuest = function(id)
+                return quests[id] == "active"
+            end
+            log.GetQuestObjectives = function()
+                return { { type = "monster", text = "0/1", finished = false } }
+            end
+            log.GetTitleForQuestID = function() end
+            member.raceID, member.level = race, level
+            view:refresh()
+            view:openQuest(quest)
+            if way then
+                view:chooseQuest(view.quest, way)
+            end
+            client.settle()
+            view.scroll:SetVerticalScroll(offset or 0)
+        end, classID)
+        local case, clean = list[#list], list[#list].after
+        case.after = function()
+            local log = core.platform.api.C_QuestLog
+            for key, value in pairs(missionKept) do
+                if key ~= "race" then
+                    log[key] = value
+                end
+            end
+            for _, key in ipairs({ "GetTitleForQuestID", "GetQuestObjectives" }) do
+                log[key] = missionKept[key]
+            end
+            core.roster.members[core.character].raceID = missionKept.race
+            clean()
+        end
+    end
+    missions("missioni-classe", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" })
+    missions("missioni-classe-mappa", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 420)
+    missions("missioni-classe-passi", 1, 2, 12, 1498, { [1505] = true, [1498] = "active" }, 1000)
+    missions("missioni-classe-druido", 11, 6, 17, 30, { [27] = true, [28] = true, [30] = "active" })
+    missions(
+        "missioni-classe-druido-mappa",
+        11,
+        6,
+        17,
+        30,
+        { [27] = true, [28] = true, [30] = "active" },
+        380
+    )
+    missions("missioni-classe-strade", 9, 5, 20, 1472, {})
+    missions(
+        "missioni-classe-dungeon",
+        7,
+        2,
+        52,
+        8413,
+        { [8410] = true, [8412] = true, [8413] = "active" },
+        700
+    )
     guide("guida-classe-pvp", "overview", "pvpCat")
     guide("guida-classe-pvp-statistiche", "stats", "pvpCat")
     guide("guida-classe-pvp-rotazione", "rotation", "pvpCat", at(4.5))
