@@ -1384,3 +1384,8 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - **Make or buy** (owner): `Prices:worthMaking` compares, unit by unit, the finished material with its own ones at auction prices. Owned units count at what they would sell for, so prices moving a little while buying do not turn the advice around. Making out of bought materials only has to save a tenth. What the player gathers is never replaced by bought materials. A material without a price, or not on sale, never blocks the guide: the finished one is bought.
 - Left as they are: a change of level, talents or equipment (4–9 ms once, then spread over five seconds) and a guild list of 600 members (5–8 ms at each change).
 - Times are from the simulator: **NOT RUN** on Forever.
+
+## First page after an update (owner request, 2026-12-26)
+
+- The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
+- Simulated tests only: **NOT RUN** on Forever.
