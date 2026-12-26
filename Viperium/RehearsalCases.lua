@@ -707,6 +707,8 @@ add("scenes", "collection", function(stage)
     local work = addon.QuestPlaces.work(progress.id) or {}
     progress.map, progress.x, progress.y, progress.npc = work.map, work.x, work.y, nil
     reward("torch", "now", 1)
+    -- The quests are over, the pieces are still to be joined.
+    reward("disguise", "now", 4, { held = 1, suited = true })
     reward("talisman", "later", 1)
     reward("symbols", "later", 1)
     reward("compass", "done", 5)

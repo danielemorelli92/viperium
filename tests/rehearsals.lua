@@ -281,7 +281,7 @@ end
 -- Collezione follows the row that is clicked and the names that arrive late.
 list:start("collection")
 local collection = list.rehearsal.window.views.collection
-assert(collection.list.count:GetText() == runtime.L.specialObtained:format(2, 7))
+assert(collection.list.count:GetText() == runtime.L.specialObtained:format(2, 8))
 assert(collection.current.special.key == "cortelloBag" and collection.trackQuest:IsShown())
 for _, row in ipairs(collection.listRows) do
     if row:IsShown() and row.key == "compass" then
@@ -299,6 +299,16 @@ assert(
 collection:showRecommendation(collection.listRows[3].entry)
 assert(collection.current.special.key == "stopwatch" and collection.current.map ~= nil)
 assert(collection.place:GetText() == runtime.L.activityOpenMap)
+for _, row in ipairs(collection.listRows) do
+    if row:IsShown() and row.key == "disguise" then
+        row:Click()
+    end
+end
+assert(collection.status:GetText() == runtime.L.specialPiecesHeld:format(1, 6))
+assert(collection.steps[4]:IsShown() and collection.steps[4].name:GetText():find("6 × ", 1, true) == 1)
+assert(collection.steps[3].state:IsShown() and not collection.steps[4].state:IsShown())
+assert(collection.steps[4].hint:GetText() == runtime.L.specialQuests.disguise.pieces)
+assert(not collection.trackQuest:IsShown())
 collection:showRecommendation(collection.listRows[2].entry)
 collection.requested[211527] = true
 collection:itemInfoUpdated(211527)

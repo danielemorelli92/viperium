@@ -44,7 +44,6 @@ local function stepRow(parent)
     row.name:SetWordWrap(false)
     row.state = Theme.text(row, "meta", colors.successText)
     row.state:SetPoint("TOPRIGHT", -12, -11)
-    row.state:SetText(L.specialStepDone)
     row.hint = Theme.text(row, "meta", colors.secondary)
     row.hint:SetPoint("TOPLEFT", 36, -30)
     row.hint:SetWordWrap(true)
@@ -126,12 +125,22 @@ function View:itemName(row)
     return name and addon.Widgets.display(name) or L.activityLootItemLoading
 end
 
+local function piecesName(platform, pieces)
+    return addon.Widgets.display(addon.NameCatalog.itemName(platform, pieces.item) or pieces.name)
+end
+
+local function piecesHeld(row)
+    return L.specialPiecesHeld:format(row.held, row.special.pieces.count)
+end
+
 local function listMeta(row)
     local kind = L.specialKinds[row.special.kind]
     if row.state == "done" then
         return kind
     elseif row.state == "later" then
         return L.signalListRow:format(kind, L.specialFromLevel:format(row.special.minimum))
+    elseif row.held then
+        return L.signalListRow:format(kind, piecesHeld(row))
     end
     return L.signalListRow:format(kind, addon.HomeAdvice.specialBenefit(row))
 end
@@ -189,7 +198,7 @@ local function facts(platform, row)
     if row.state == "now" and not row.suited then
         parts[#parts + 1] = L.specialLevel:format(row.special.level)
     end
-    if row.special.group then
+    if row.special.group and not row.held then
         parts[#parts + 1] = L.specialGroup
     end
     local zone = row.map and addon.NameCatalog.zoneName(platform, row.map)
@@ -209,7 +218,11 @@ end
 
 function View:drawSteps(row, width, y)
     local texts, entry = L.specialQuests[row.special.key], row.special
-    for index, step in ipairs(entry.steps) do
+    local pieces = entry.pieces
+    local count = #entry.steps + (pieces and 1 or 0)
+    for index = 1, count do
+        -- After the quests, the pieces to put together.
+        local step = entry.steps[index]
         local card = self.steps[index]
         if not card then
             card = stepRow(self.body)
@@ -223,13 +236,18 @@ function View:drawSteps(row, width, y)
         Theme.setText(card.number, tostring(index))
         Theme.setText(
             card.name,
-            addon.Widgets.display(current and row.name or addon.GameNames.quest(step[1], step[2]))
+            step and addon.Widgets.display(current and row.name or addon.GameNames.quest(step[1], step[2]))
+                or L.specialPieces:format(pieces.count, piecesName(self.core.platform, pieces))
         )
+        Theme.setText(card.state, step and L.specialStepDone or L.specialPiecesDone)
         card.name:SetTextColor(unpack(done and colors.muted or colors.text))
         card.state:SetShown(done == true)
         card.name:SetPoint("RIGHT", done and -70 or -10, 0)
         -- A finished quest keeps its line only: what to do there is over.
         local hint = not done and (texts[index] or current and texts.continue) or nil
+        if not step and not done then
+            hint = row.held and row.held >= pieces.count and L.specialPiecesReady or texts.pieces
+        end
         card.hint:SetShown(hint ~= nil)
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", 0, -y)
@@ -244,7 +262,7 @@ function View:drawSteps(row, width, y)
         card:Show()
         y = y + height + 6
     end
-    for index = #entry.steps + 1, #self.steps do
+    for index = count + 1, #self.steps do
         self.steps[index]:Hide()
     end
     return y
@@ -252,7 +270,10 @@ end
 
 local statusText = {
     now = function(row)
-        return row.ready and L.rewardQuestEvidence.turnIn or row.active and L.rewardQuestEvidence.active or ""
+        return row.held and piecesHeld(row)
+            or row.ready and L.rewardQuestEvidence.turnIn
+            or row.active and L.rewardQuestEvidence.active
+            or ""
     end,
     later = function(row)
         return L.specialFromLevel:format(row.special.minimum)
