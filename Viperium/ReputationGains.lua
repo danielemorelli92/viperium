@@ -175,9 +175,14 @@ function Gains:background()
     if preload and (preload:running() or (preload.started and preload:inCombat())) then
         return
     end
-    local rows, context = addon.ReputationGuide.read(core)
-    if not rows or not self:pending(context) then
+    -- The standings are read only when there is something to compare: every
+    -- kill changes one of them, and reading all of them again costs a frame.
+    local level = core.platform:read(core.platform.api.UnitLevel, "player")
+    if not addon.isInteger(level, 1, 65535) or not self:pending({ level = level }) then
         return
     end
-    self:step(rows, context)
+    local rows, context = addon.ReputationGuide.read(core)
+    if rows then
+        self:step(rows, context)
+    end
 end

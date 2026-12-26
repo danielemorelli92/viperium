@@ -876,3 +876,13 @@ Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`) cover own kills
 2. Prove › "Personaggio di livello 5: il primo dungeon": Ragefire Chasm, "ti mancano 8 livelli" and its quests with who gives them.
 3. With a character of level 1–10: Progressione › Esperienza with an empty log shows quests to take; "Portami qui" leads to the giver. After learning the first profession, Professioni shows its card and the second to choose.
 4. Avventure › Bottini: until a face loads there is a skull, never a letter.
+
+## Stutters and advice of Seguimi (owner, 2026-12-26)
+
+Restart the game after the update: there is a new file. **NOT RUN** on Forever.
+
+1. Start Seguimi on Conciatura, open the profession window and craft ten pieces in a row: no stutter, and the CPU of Viperium in the addon list shows no jump. Repeat with Seguimi off.
+2. Buy materials at the auction house with Seguimi on: no stutter, and the counts follow within a second.
+3. After the first craft of "Crea 5 × …" the recipe stays the same until its last rank, also when another one becomes cheaper.
+4. With a recipe that needs Cured Thick Hide: when Thick Hide and Deeprock Salt together cost at least a tenth less than the finished one, Seguimi asks for them ("Serve per creare tu …"), then to convert them all. When they cost more, it asks for the finished ones, but still uses a hide already owned if curing it pays.
+5. Leave some Thick Hide in the bank: the first step is to take them.

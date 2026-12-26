@@ -549,6 +549,87 @@ test("supplies cost what a merchant asks, also before the first visit", function
     equal(prices:unit(4291).price, 450)
 end)
 
+-- 26 December 2026: from "Crea 5 Nightscape Pants" to "Impara Wild Leather
+-- Boots" after three of them, as every craft had used some of the leather.
+test("a step that was started is finished before another recipe is advised", function()
+    local Choice = addon.ProfessionChoice
+    local prices = fixture()
+    local record = {}
+    prices.core.private = {
+        record = function()
+            return record
+        end,
+    }
+    local skill = { id = 165, rank = 210, maximum = 225 }
+    local first, second = known(11, "optimal", { { 1, 10 } }), known(12, "optimal", { { 2, 10 } })
+    first.grey, second.grey = 260, 260
+    local capture = { rank = 210, maximum = 225, recipes = { first, second } }
+    local owned = { [1] = 50 }
+    local function ask()
+        capture.rank = skill.rank
+        return Choice.compare(prices, skill, capture, nil, function(id)
+            return owned[id] or 0
+        end, false, true)
+    end
+    prices:store().items = { [1] = { p = 100, q = 999, t = NOW }, [2] = { p = 60, q = 999, t = NOW } }
+    local choice = ask()
+    equal(choice.recipe.id, 11)
+    equal(choice.held, false)
+    equal(choice.steps[1].to, 215)
+    -- Three crafts later the other one costs less for the next five points.
+    skill.rank, owned[1] = 213, 20
+    choice = ask()
+    equal(choice.recipe.id, 11)
+    equal(choice.held, true)
+    equal(choice.steps[1].to, 215)
+    equal(choice.steps[1].crafts, 2)
+    assert(Choice.line(prices, choice):find("Finisci prima il passo", 1, true))
+    -- The step is over: the choice is free again.
+    skill.rank, owned[1] = 215, 0
+    choice = ask()
+    equal(choice.recipe.id, 12)
+    equal(choice.held, false)
+    equal(record.professionSteps[165].id, 12)
+    -- Nothing crafted and nothing in the bags: a better price still counts.
+    prices:store().items[1].p = 10
+    equal(ask().recipe.id, 11)
+    -- Not a recipe that cannot be made any more.
+    skill.rank = 216
+    capture.recipes = { second }
+    equal(ask().recipe.id, 12)
+    -- A damaged saved step is no step.
+    record.professionSteps[165] = { id = "x", from = 1, to = 900 }
+    capture.recipes = { first, second }
+    equal(ask().recipe.id, 11)
+end)
+
+test("the running addon keeps a comparison until something it used changes", function()
+    local Choice = addon.ProfessionChoice
+    local prices = fixture()
+    prices.core.slices = {}
+    prices:store().items = { [1] = { p = 100, q = 999, t = NOW }, [2] = { p = 60, q = 999, t = NOW } }
+    local skill = { id = 165, rank = 210, maximum = 225 }
+    local capture = { rank = 210, maximum = 225, recipes = { known(11, "optimal", { { 1, 10 } }) } }
+    local owned = {}
+    local function ask()
+        return Choice.compare(prices, skill, capture, nil, function(id)
+            return owned[id] or 0
+        end, false, true)
+    end
+    local before = Choice.computed
+    local choice = ask()
+    equal(choice.cost, 1000)
+    owned[99] = 5
+    equal(ask(), choice)
+    equal(Choice.computed, before + 1)
+    owned[1] = 10
+    equal(ask().cost, 800)
+    prices:store().items[1].p = 200
+    prices:changed()
+    equal(ask().cost, 1600)
+    equal(Choice.computed, before + 3)
+end)
+
 test("professions that work at an anvil are compared too, a missing tool is not", function()
     local prices = fixture()
     prices:store().items = {
@@ -650,7 +731,7 @@ end)
 
 -- The owner's screenshots: Leatherworking 210, 21 Thick Leather of 210, 99
 -- Heavy Leather, six of which make one Thick Leather.
-local function pantsBatch(prices, bags, recipes)
+local function pantsBatch(prices, bags, recipes, reagents)
     local function saved(item, materials)
         return {
             name = "R" .. item,
@@ -677,8 +758,15 @@ local function pantsBatch(prices, bags, recipes)
         slots[#slots + 1] = { id = id, count = count }
     end
     local skill = { id = 165, rank = 210, maximum = 300 }
-    local pants = known(10548, "optimal", { { 4304, 14 }, { 4291, 4 } })
+    local pants = known(10548, "optimal", reagents or { { 4304, 14 }, { 4291, 4 } })
+    local route
+    if reagents then
+        route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, "Horde")
+        route.advised, route.target, route.lot, route.firstYellow = true, 225, 15, 230
+        route.materials = reagents
+    end
     local coverage = addon.FarmLeatherworkingSlice.coverage(skill, "Horde", 50, {
+        route = route,
         capture = { rank = 210, maximum = 300, recipes = { pants } },
         record = {
             farmInventory = {
@@ -687,6 +775,9 @@ local function pantsBatch(prices, bags, recipes)
         },
         conversion = addon.ProfessionChoice.conversion(prices, 165),
     })
+    if reagents then
+        return nil, nil, coverage.current
+    end
     local entry = coverage.current.materials[1]
     equal(entry.id, 4304)
     equal(entry.total, 210)
@@ -721,6 +812,106 @@ test("owned leather is converted for the batch when that saves money", function(
     entry, converts = pantsBatch(prices, { [4304] = 21, [4234] = 99 })
     equal(#converts, 1)
     equal(entry.missing, 173)
+end)
+
+-- The owner's Wild Leather Boots at 223: Cured Thick Hide (8172) is made of a
+-- Thick Hide (8169) and a Deeprock Salt (8150). One hide in the bags, no salt.
+test("a material is made with what is owned, buying only what lacks for it", function()
+    local prices = fixture()
+    local items = {
+        [4304] = { p = 100, q = 900, t = NOW },
+        [8172] = { p = 1300, q = 900, t = NOW },
+        [8169] = { p = 1000, q = 900, t = NOW },
+        [8150] = { p = 200, q = 900, t = NOW },
+    }
+    prices:store().items = items
+    local cured = { [10482] = { 8172, { { 8169, 1 }, { 8150, 1 } } } }
+    local wanted = { { 8172, 2 } }
+    local function boots(bags)
+        local _, _, current = pantsBatch(prices, bags, cured, wanted)
+        local rows = {}
+        for _, entry in ipairs(current.materials) do
+            rows[entry.id] = entry
+        end
+        return rows, addon.RewardRecipeMaterialsView.currentAction(current)
+    end
+    local all = 2 * 15
+    local rows, action = boots({ [8169] = 1 })
+    local material
+    equal(rows[8172].missing, all - 1)
+    equal(rows[8150].missing, 1)
+    equal(rows[8150].makes.item, 8172)
+    equal(rows[8169].missing, nil)
+    equal(action.kind, "purchase")
+    -- With both in the bags the hide is cured; the others are bought.
+    rows, action = boots({ [8169] = 1, [8150] = 1 })
+    equal(action.kind, "convert")
+    equal(rows[8172].missing, all - 1)
+    equal(rows[8150], nil)
+    -- Hides that nobody has to buy, in the bank the addon has not read yet.
+    local bank = { [8169] = 3 }
+    prices.platform.api.C_Item = {
+        GetItemCount = function(id, withBank)
+            return withBank and bank[id] or 0
+        end,
+    }
+    rows = boots({})
+    equal(rows[8169].actions[1].kind, "withdraw")
+    equal(rows[8169].actions[1].quantity, 3)
+    equal(rows[8150].missing, 3)
+    equal(rows[8172].missing, all - 3)
+    bank[8169] = nil
+    -- A salt without a price may not be on sale: the guide never waits for it.
+    items[8150] = nil
+    rows, action, material = boots({ [8169] = 1 })
+    equal(rows[8150], nil)
+    equal(rows[8172].missing, all)
+    equal(rows[8172].lacking[1].id, 8150)
+    equal(action.kind, "purchase")
+    equal(material.id, 8172)
+    -- Raw hides and salt for much less than the cured ones: all are made.
+    items[8150], items[8169].p = { p = 100, q = 900, t = NOW }, 500
+    rows = boots({ [8169] = 1, [8150] = 1 })
+    equal(rows[8172].missing, nil)
+    equal(rows[8169].missing, all - 1)
+    equal(rows[8169].inBags, 1)
+    equal(rows[8150].missing, all - 1)
+    -- Everything in the bags: all of them are cured at once.
+    action = select(2, boots({ [8169] = all, [8150] = all }))
+    equal(action.kind, "convert")
+    equal(action.quantity, all)
+    -- The owner's auction house: 6s 13c and 2s 50c against 12s 99c.
+    items[8172].p, items[8169].p, items[8150].p = 1299, 613, 250
+    rows, action, material = boots({ [8169] = 1, [8150] = 1, [8172] = 1 })
+    equal(rows[8172].missing, nil)
+    equal(rows[8169].missing, all - 2)
+    equal(action.kind, "purchase")
+    assert(material.makes and material.makes.quantity == all - 1)
+    -- Too few on sale: only what they are enough for.
+    items[8150].q = 5
+    rows = boots({})
+    equal(rows[8150].missing, 5)
+    equal(rows[8172].missing, all - 5)
+    items[8150].q = 900
+    -- Bought in part, then the cured ones become as cheap: it is finished.
+    items[8172].p = 900
+    rows = boots({ [8169] = all })
+    equal(rows[8172].missing, nil)
+    equal(rows[8150].missing, all)
+    items[8172].p = 1300
+    -- The page of the other professions counts the same way.
+    items[8169].p, items[8150].p = 1200, 200
+    local makes = Prices.makes(165, prices.core.profiles:localProfile("A").recipes[165].values)
+    local plan = prices:plan(wanted, 15, function(id)
+        return id == 8169 and 1 or 0
+    end, makes)
+    equal(plan.used[8169], 1)
+    equal(plan.made[1].quantity, 1)
+    equal(#plan.missing, 2)
+    local total = prices:spend(wanted, 15, function(id)
+        return id == 8169 and 1 or 0
+    end, makes)
+    equal(total, (all - 1) * 1300 + 200)
 end)
 
 test("conversions go through several steps and spare what later steps need", function()

@@ -300,6 +300,8 @@ env.GameTooltip.Hide = function(self)
     self.visible, self.owner = false, nil
 end
 local frames, lines, tick = {}, {}
+-- The UI that Main creates, for fixtures that drive its real callbacks.
+local mainUi
 env.CreateFrame = function(kind, _, parent, template)
     local frame = makeWidget()
     frame.kind, frame.parent, frame.template = kind, parent, template
@@ -308,7 +310,14 @@ env.CreateFrame = function(kind, _, parent, template)
 end
 env.C_Timer = {
     NewTicker = function(_, fn)
-        tick = fn
+        -- The frames up to the next tick are over too.
+        tick = function()
+            fn()
+            local slices = mainUi and mainUi.core.slices
+            while slices and slices.jobs[1] do
+                slices:pump()
+            end
+        end
     end,
     After = function() end,
 }
@@ -317,8 +326,6 @@ env.print = function(line)
 end
 
 local runtime = {}
--- The UI that Main creates, for fixtures that drive its real callbacks.
-local mainUi
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
     setfenv(chunk, env)("Viperium", runtime)
@@ -837,6 +844,9 @@ do
         outputs = { [101] = { recipeID = 101, quantityMin = 1, quantityMax = 2, outputItemID = 123 } },
     }
     fire("TRADE_SKILL_SHOW")
+    world.now = world.now + 0.5
+    tick()
+    -- The window is read over the frames after the tick, then shown by the next one.
     world.now = world.now + 0.5
     tick()
     profileText("Spada di prova")

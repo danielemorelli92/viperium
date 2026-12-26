@@ -1373,3 +1373,14 @@ Owner: after the completeness check, a refactoring and optimizations where they 
 - **Guides**: the dungeon guides weigh about 1 MB in memory, mostly text that is read. Loading them later would keep the same text in the compiled code, so nothing was gained by it.
 - **Pictures** stay uncompressed TGA (39 MB on disk, loaded only when shown): lighter formats show bands in the dark gradients, as already noted.
 - **Check**: the 736 page dumps of the offline preview, both window sizes, are identical element by element before and after. Times are from a PC outside the game: **NOT RUN** on Forever.
+
+## Stutters with Seguimi, and what it advises (owner report, 2026-12-26)
+
+The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant while crafting and buying materials.
+
+- **Cause**: with Seguimi on, every change of the bags, zone or skill compared all the recipes and worked out the steps to the cap in one frame, often twice: 73 ms and 8.7 MB of garbage for a craft with data like the owner's. With the profession window open the whole profession was read again too, also with Seguimi off.
+- **Cure**: the prices are read once for each comparison, the answers are kept while nothing they depend on changes, and what is left runs in slices (`Slices`) of 2 ms a frame. The page on the screen stays as it is until the new one is ready. A craft now takes 2–5 ms of a frame. A click still gets its answer at once.
+- **A step begun is finished** (owner): the advised recipe stays until its last rank once a craft is done, something is paid or its materials are in the bags, unless it turns green or cannot be made. Saved with the character for a day (`professionSteps`).
+- **Make or buy** (owner): `Prices:worthMaking` compares, unit by unit, the finished material with its own ones at auction prices. Owned units count at what they would sell for, so prices moving a little while buying do not turn the advice around. Making out of bought materials only has to save a tenth. What the player gathers is never replaced by bought materials. A material without a price, or not on sale, never blocks the guide: the finished one is bought.
+- Left as they are: a change of level, talents or equipment (4–9 ms once, then spread over five seconds) and a guild list of 600 members (5–8 ms at each change).
+- Times are from the simulator: **NOT RUN** on Forever.

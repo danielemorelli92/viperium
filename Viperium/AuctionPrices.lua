@@ -36,6 +36,10 @@ end
 
 -- Storage -------------------------------------------------------------------
 
+function Prices:clock()
+    return self.platform:serverTime()
+end
+
 function Prices:server()
     local guid = self.platform:read(self.platform.api.UnitGUID, "player")
     return type(guid) == "string" and guid:match("^Player%-(%d+)%-%x+$") or nil
@@ -117,6 +121,42 @@ function Prices.expected(row, now)
     return row.p
 end
 
+-- The same prices for one computation: each is looked up once, where a choice
+-- of recipe asks for them thousands of times. A view is thrown away with the
+-- computation it was made for.
+local Snapshot = {}
+
+function Prices:snapshot()
+    return setmetatable({ origin = self.origin or self, held = {} }, {
+        __index = function(view, name)
+            local value = Snapshot[name] or self[name]
+            if type(value) == "function" then
+                rawset(view, name, value)
+            end
+            return value
+        end,
+    })
+end
+
+-- `owner`: "origin" for what keeps notes on the prices object itself.
+local function hold(name, owner)
+    Snapshot[name] = function(self, id)
+        local held = self.held[name]
+        if not held then
+            held = {}
+            self.held[name] = held
+        end
+        local key = id == nil and 0 or id
+        if held[key] == nil then
+            local value = self.origin[name](owner == "origin" and self.origin or self, id)
+            held[key] = value == nil and Snapshot or value
+        end
+        if held[key] ~= Snapshot then
+            return held[key]
+        end
+    end
+end
+
 -- Sources -------------------------------------------------------------------
 
 -- World of Tools 1.3.6 keeps its readings in its SavedVariables, by server,
@@ -194,7 +234,7 @@ end
 -- The auction price read last. Auctionator only knows whole days, so sources
 -- of the same day rank by this order.
 function Prices:auction(id)
-    local now = self.platform:serverTime()
+    local now = self:clock()
     if not now or not addon.Profile.id(id) then
         return nil
     end
@@ -301,6 +341,14 @@ function Prices:unit(id)
     return auction
 end
 
+for _, name in ipairs({ "clock", "server", "store", "worldOfToolsStore", "auctionatorAPI" }) do
+    hold(name)
+end
+for _, name in ipairs({ "auction", "vendor", "unit", "pattern" }) do
+    hold(name)
+end
+hold("soldPatterns", "origin")
+
 -- Costs ---------------------------------------------------------------------
 
 -- What is left to buy for `crafts` crafts of { id, need, have } reagents.
@@ -337,6 +385,16 @@ local POINTS = 5
 local cooldowns = { [14342] = true } -- Mooncloth
 local ALCHEMY = 171 -- its intermediate products are transmutes, on a cooldown
 
+-- The crafts of a missing material for which one of its materials is all owned:
+-- they may pay where making every unit does not. Nil when that is none or all.
+local function partial(make, times, have, owned)
+    local most = 0
+    for _, row in ipairs(make.materials) do
+        most = math.max(most, math.floor(have(owned, row[1]) / row[2]))
+    end
+    return most > 0 and most < times and most or nil
+end
+
 --- What it takes to have `crafts` crafts of { { item, quantity } }: owned units
 --- are free and used once, the rest is bought, or made with `makes` when that
 --- costs less. `crafts` may be an average, not a whole number. Returns the
@@ -345,12 +403,25 @@ local ALCHEMY = 171 -- its intermediate products are transmutes, on a cooldown
 --- the rest cannot be bought at that price.
 function Prices:spend(materials, crafts, stock, makes)
     local units = {}
-    local function take(id, quantity, owned, depth)
+    local take
+    local function have(owned, id)
         if owned[id] == nil then
             local count = stock and stock(id)
             owned[id] = addon.isInteger(count, 0, 10000000) and count or 0
         end
-        local used = math.min(owned[id], quantity)
+        return owned[id]
+    end
+    -- The cost of `times` crafts of a material, and what is left after them.
+    local function produce(make, times, owned, depth)
+        local left, total, short = addon.copy(owned), 0, false
+        for _, row in ipairs(make.materials) do
+            local part, few = take(row[1], row[2] * times, left, depth - 1)
+            total, short = part and total and total + part or nil, short or few
+        end
+        return total, short, left
+    end
+    function take(id, quantity, owned, depth)
+        local used = math.min(have(owned, id), quantity)
         owned[id], quantity = owned[id] - used, quantity - used
         if quantity <= 0 then
             return 0, false
@@ -362,10 +433,17 @@ function Prices:spend(materials, crafts, stock, makes)
         local buy = unit and unit.price * quantity
         local make = depth > 0 and makes and makes[id]
         if make then
-            local left, total, short = addon.copy(owned), 0, false
-            for _, row in ipairs(make.materials) do
-                local part, few = take(row[1], row[2] * quantity / make.quantity, left, depth - 1)
-                total, short = part and total and total + part or nil, short or few
+            local times = quantity / make.quantity
+            local total, short, left = produce(make, times, owned, depth)
+            local some = buy and partial(make, times, have, owned)
+            if some then
+                local rest = quantity - some * make.quantity
+                local part, few, after = produce(make, some, owned, depth)
+                part = part and part + unit.price * rest
+                if part and part < (total or buy) and part < buy then
+                    total, left = part, after
+                    short = few or unit.quantity ~= nil and unit.quantity < rest
+                end
             end
             if total and (not buy or total < buy) then
                 for item, count in pairs(left) do
@@ -382,6 +460,48 @@ function Prices:spend(materials, crafts, stock, makes)
         total, known, scarce = total + (part or 0), known and part ~= nil, scarce or few
     end
     return total, known, scarce
+end
+
+-- What an owned unit is worth: the merchant's price, or a sale at the auction.
+function Prices:value(id)
+    local vendor, auction = self:vendor(id), self:auction(id)
+    return vendor or auction and auction.price * (1 - Prices.auctionCut) or 0
+end
+
+--- For how many of `crafts` crafts a missing material is better made than
+--- bought, when some of its own materials have to be bought: `owned(item)` are
+--- the units at hand, worth what they would sell for. With `bought` also the
+--- crafts for which every material is bought, if they save enough. The second
+--- result are the materials without a price, or not on sale, that stopped it.
+function Prices:worthMaking(id, make, crafts, owned, bought)
+    local unit = self:unit(id)
+    local limit = unit and unit.price * make.quantity
+    for craft = 1, crafts do
+        local cost, whole, lacking = 0, false, {}
+        for _, row in ipairs(make.materials) do
+            local item, quantity = row[1], row[2]
+            local have = math.max(0, math.min(quantity, owned(item) - (craft - 1) * quantity))
+            local short, price = quantity - have, nil
+            whole = whole or short == 0
+            if short > 0 then
+                price = self:unit(item)
+                local needed = craft * quantity - owned(item)
+                if not price or price.source ~= "vendor" and (price.quantity or needed) < needed then
+                    lacking[#lacking + 1] = { id = item, quantity = short }
+                    price = nil
+                end
+            end
+            cost = cost + have * self:value(item) + (price and price.price * short or 0)
+        end
+        if not whole and not bought then
+            return craft - 1
+        elseif lacking[1] then
+            return craft - 1, whole and lacking or nil
+        elseif limit and cost >= (whole and limit or limit * (1 - Prices.trip)) then
+            return craft - 1
+        end
+    end
+    return crafts
 end
 
 --- What to do for `crafts` whole crafts, by the same rule as `spend`: units
@@ -413,14 +533,29 @@ function Prices:plan(materials, crafts, stock, makes)
         if make then
             local times, unit = math.ceil(quantity / make.quantity), self:unit(id)
             local cost, known = self:spend(make.materials, times, count, makes)
-            if known and (not unit or cost < unit.price * quantity) or not unit and not make.swap then
+            local worth = known and (not unit or cost < unit.price * quantity) or not unit and not make.swap
+            local some = unit
+                and partial(make, times, function(_, item)
+                    return count(item)
+                end)
+            if some then
+                local rest = unit.price * (quantity - some * make.quantity)
+                local part, sure = self:spend(make.materials, some, count, makes)
+                if sure and part + rest < (worth and cost or unit.price * quantity) then
+                    worth, times = true, some
+                end
+            end
+            if worth then
                 for _, row in ipairs(make.materials) do
                     need(row[1], row[2] * times, depth - 1)
                 end
                 local units = times * make.quantity
-                owned[id] = count(id) + units - quantity
+                local spent = math.min(units, quantity)
+                owned[id], quantity = count(id) + units - spent, quantity - spent
                 result.made[#result.made + 1] = { item = id, quantity = units, crafts = times, make = make }
-                return
+                if quantity <= 0 then
+                    return
+                end
             end
         end
         if not lacking[id] then
@@ -596,6 +731,8 @@ function Prices:sellPrice(item)
     return nil
 end
 
+hold("sellPrice", "origin")
+
 --- The client has loaded an item: its sell price may change the choice.
 function Prices:itemChanged(item)
     if self.awaited and self.awaited[item] then
@@ -732,9 +869,11 @@ function Prices:cheapest(capture, stock, options)
     end
     for _, recipe in ipairs(capture and capture.recipes or {}) do
         compare(recipe)
+        addon.breathe()
     end
     for _, recipe in ipairs(options.offers or {}) do
         compare(recipe)
+        addon.breathe()
     end
     -- A trip for a few coppers is not worth it.
     if

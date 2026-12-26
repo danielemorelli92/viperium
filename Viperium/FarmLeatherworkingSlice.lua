@@ -704,15 +704,66 @@ local function routeBatch(
     local function use(id, quantity)
         spare[id] = free(id) - quantity
     end
+    -- What a bank or mailbox holds: the units, the units not yet read by this
+    -- plan (`saved`), or nil and true when it has to be opened first.
+    local function reserved(source, id)
+        if inventory[source] then
+            local saved = not pending[source] and materialInBags(reserveSnapshot(inventory, source), id)
+            return saved or nil, not saved
+        elseif source == "bank" and not pending.bank and conversion and conversion.bank then
+            local units = conversion.bank(id)
+            return units and units > 0 and units or nil, false
+        end
+        return nil, false
+    end
     local rows, shortages = {}, {}
     local verify, withdraw, converted = false, false, false
+    -- Making a material when only some of its own are at hand. The others get a
+    -- row each (`makes` = { item, quantity }). Returns the units it will give.
+    local inputs, byInput, direct = {}, {}, {}
     for _, material in ipairs(expected) do
-        local id, total = material[1], material[2] * count
-        local inBags, locations = materialInBags(inventory.bags, id)
-        if inBags == nil then
-            result.status = "await_inventory"
-            return result
+        direct[material[1]] = true
+    end
+    local function produce(row, wanted)
+        local make = makes[row.id]
+        for _, input in ipairs(make.materials) do
+            if direct[input[1]] then
+                return 0
+            end
         end
+        local crafts, lacking = conversion.part(row.id, make, math.ceil(wanted / make.quantity), function(id)
+            local units = free(id)
+            for _, source in ipairs(reserveSources) do
+                units = units + (reserved(source, id) or 0)
+            end
+            return units - (byInput[id] and byInput[id].quantity or 0)
+        end)
+        row.lacking = lacking
+        local ready = crafts
+        for _, input in ipairs(make.materials) do
+            ready = math.min(ready, math.floor(free(input[1]) / input[2]))
+        end
+        -- With everything in the bags it is a conversion to do at once.
+        if crafts <= ready then
+            return 0
+        end
+        local units = math.min(wanted, crafts * make.quantity)
+        for _, input in ipairs(make.materials) do
+            local id = input[1]
+            local entry = byInput[id]
+            if not entry then
+                entry = { id = id, quantity = 0, inBags = free(id) }
+                entry.target = { item = row.id, quantity = 0 }
+                byInput[id], inputs[#inputs + 1] = entry, entry
+            end
+            entry.quantity = entry.quantity + input[2] * crafts
+            if entry.target.item == row.id then
+                entry.target.quantity = entry.target.quantity + units
+            end
+        end
+        return units
+    end
+    local function add(id, total, inBags, locations, purpose)
         local remaining = total - math.min(inBags, total)
         local inReserve = reserve and materialInBags(reserve, id)
         local row = {
@@ -721,6 +772,7 @@ local function routeBatch(
             inBags = inBags,
             bagsObservedAt = inventory.bags.observedAt,
             locations = locations,
+            makes = purpose,
             actions = {},
         }
         local actions = row.actions
@@ -745,11 +797,11 @@ local function routeBatch(
         -- changed since, or that lacks the item's count, has to be opened.
         local unread
         for _, source in ipairs(reserveSources) do
-            if inventory[source] and (not reserve or source ~= observation.source or inReserve == nil) then
-                local saved = not pending[source] and materialInBags(reserveSnapshot(inventory, source), id)
-                if not saved then
+            if not reserve or source ~= observation.source or inReserve == nil then
+                local saved, closed = reserved(source, id)
+                if closed then
                     unread = unread or source
-                else
+                elseif saved then
                     row.reserves = row.reserves or {}
                     row.reserves[source] = saved
                     local quantity = math.min(remaining, saved)
@@ -761,11 +813,16 @@ local function routeBatch(
                 end
             end
         end
+        local made = 0
         -- What the bags can be turned into, also when it covers only a part.
         -- Production counts only after an actual bag read. An unread bank or
         -- mailbox may hold the item itself: it is opened first.
-        if remaining > 0 and not unread and makes[id] then
-            local made = convert(id, remaining, makes, free, use, worth, actions, 3)
+        if remaining > 0 and not unread and makes[id] and not purpose and conversion and conversion.part then
+            made = produce(row, remaining)
+            remaining = remaining - made
+        end
+        if remaining > 0 and not unread and makes[id] and made == 0 then
+            made = convert(id, remaining, makes, free, use, worth, actions, 3)
             if made > 0 then
                 remaining, converted = math.max(0, remaining - made), true
             elseif not worth(id, makes[id]) then
@@ -796,6 +853,20 @@ local function routeBatch(
         end
         rows[#rows + 1] = row
     end
+    for _, material in ipairs(expected) do
+        local id = material[1]
+        local inBags, locations = materialInBags(inventory.bags, id)
+        if inBags == nil then
+            result.status = "await_inventory"
+            return result
+        end
+        add(id, material[2] * count, inBags, locations)
+    end
+    -- The materials to complete before making another one, after those above.
+    for _, input in ipairs(inputs) do
+        local _, locations = materialInBags(inventory.bags, input.id)
+        add(input.id, input.quantity, input.inBags, locations, input.target)
+    end
     local profile
     -- The catalog recommends Feralas. Use its documented level 43–44 yeti
     -- example only with the conservative 220 Skinning band and level 44.
@@ -813,6 +884,10 @@ local function routeBatch(
     end
     for _, row in ipairs(rows) do
         local zones = Adapter.gatheringZones(route.recipe.id, row.id, skinning, level, localMap)
+        if row.makes then
+            -- Chosen by its price: it is bought, not gathered.
+            zones = nil
+        end
         local candidate = zones and zones[1]
         row.zones = zones
         if shortages[row.id] then
@@ -833,7 +908,9 @@ local function routeBatch(
                 quantity = row.missing,
                 priceKnown = false,
             }
-            if candidate then
+            if row.makes then
+                row.gatheringSource = "price"
+            elseif candidate then
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
@@ -971,7 +1048,7 @@ local function futureProjection(bands, current, observed, forSupply)
     local remaining = {}
     if not blocked then
         for _, row in ipairs(current.materials) do
-            remaining[row.id] = math.max(0, row.inBags - row.total)
+            remaining[row.id] = math.max(0, (materialInBags(bags, row.id) or 0) - row.total)
         end
         for _, row in ipairs(current.materials) do
             for _, action in ipairs(row.actions) do
