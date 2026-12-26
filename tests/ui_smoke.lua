@@ -3442,6 +3442,67 @@ do
             end
         end
     end
+    -- Missioni: every class, race and way draws, also in a small window; the
+    -- page follows the journal and opens the quest Home asks for.
+    local done = {}
+    core.platform.api.C_QuestLog = {
+        IsQuestFlaggedCompleted = function(id)
+            return done[id] == true
+        end,
+        IsOnQuest = function(id)
+            return done[id] == "active"
+        end,
+        GetQuestObjectives = function()
+            return { {} }
+        end,
+    }
+    local member = core.roster.members.druid
+    for _, size in ipairs({ { 900, 700 }, { 500, 460 } }) do
+        for _, classID in ipairs(Guide.classes()) do
+            for _, race in ipairs({ 2, 5, 6, 8, 34 }) do
+                member.classID, member.raceID = classID, race
+                local page = runtime.ClassGuideView.new(core, frame, frame)
+                page.pane:SetSize(size[1], size[2])
+                page:refresh()
+                page:arrange(size[1], size[2])
+                equal(page.modes.buttons.quests ~= nil, page:hasQuests())
+                if page:hasQuests() then
+                    page.modes.buttons.quests.scripts.OnClick(page.modes.buttons.quests)
+                    for _, row in ipairs(page.quests) do
+                        for way = 1, #row.paths do
+                            page:chooseQuest(row.chain.id, way)
+                            equal(page.title:GetText(), row.chain.name)
+                            equal(page.blocks.used.questStep, #row.paths[way].steps)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    member.classID, member.raceID = 11, 6
+    local page = runtime.ClassGuideView.new(core, frame, frame)
+    page.pane:SetSize(900, 700)
+    page:refresh()
+    page:arrange(900, 700)
+    done[27], done[28] = true, "active"
+    page:openQuest(30)
+    equal(page:currentQuest().reading.current, 2)
+    equal(page.questCount:GetText(), L.classQuestSummary:format(0, #page.quests))
+    local card = page.blocks.pools.questNow[1]
+    equal(card.name:GetText(), "Trial of the Lake")
+    done[28] = true
+    page:refresh()
+    equal(card.name:GetText(), "Trial of the Sea Lion")
+    -- A step done opens with a click and closes with another.
+    local first = page.blocks.pools.questStep[1]
+    local closed = first:GetHeight()
+    first.scripts.OnClick(first)
+    assert(first:GetHeight() > closed)
+    first.scripts.OnClick(first)
+    equal(first:GetHeight(), closed)
+    page.modes.buttons.pve.scripts.OnClick(page.modes.buttons.pve)
+    equal(page.title:GetText(), L.classGuideSections.overview[1])
+    assert(not page.questCount:IsShown())
 end
 local function homeToggle(section, wanted)
     local toggle = assert(homeSettings.toggles[section])

@@ -13674,7 +13674,7 @@
       "map": 1447,
       "minimum": 50,
       "class": 3,
-      "choice": [
+      "reward": [
         19991,
         19992,
         20083
@@ -13721,7 +13721,7 @@
       "map": 1447,
       "minimum": 50,
       "class": 4,
-      "choice": [
+      "reward": [
         19982,
         19984,
         20255
@@ -13768,7 +13768,7 @@
       "map": 1447,
       "minimum": 50,
       "class": 8,
-      "choice": [
+      "reward": [
         20035,
         20036,
         20037
@@ -13815,7 +13815,7 @@
       "map": 1447,
       "minimum": 50,
       "class": 5,
-      "choice": [
+      "reward": [
         19990,
         20006,
         20082
@@ -13944,7 +13944,7 @@
         34
       ],
       "class": 7,
-      "choice": [
+      "reward": [
         20369,
         20503,
         20556
@@ -14022,7 +14022,7 @@
       "map": 1448,
       "minimum": 50,
       "class": 9,
-      "choice": [
+      "reward": [
         20530,
         20534,
         20536
@@ -14069,7 +14069,7 @@
       "map": 1435,
       "minimum": 50,
       "class": 1,
-      "choice": [
+      "reward": [
         20130,
         20517,
         20521
@@ -14693,7 +14693,7 @@
       "map": 1449,
       "minimum": 50,
       "class": 11,
-      "choice": [
+      "reward": [
         22272,
         22274,
         22458
@@ -14773,7 +14773,7 @@
     },
     {
       "id": 79361,
-      "npc": "Bath'rah the Windwatcher",
+      "npc": "Prate Cloudseer",
       "name": "Storm, Earth, and Fire",
       "map": 1416,
       "minimum": 30,
@@ -14822,7 +14822,7 @@
     },
     {
       "id": 79366,
-      "npc": "Rau Cliffrunner",
+      "npc": "Prate Cloudseer",
       "name": "Heed My Call",
       "map": 1441,
       "minimum": 30,

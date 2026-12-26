@@ -59,12 +59,14 @@ local function leveling(input, add)
     end
     for _, row in ipairs(snapshot.class or {}) do
         if row.unlock then
+            -- Its guide, when there is one.
+            local guided = input.classID and addon.ClassGuideQuests.find(input.classID, input.raceID, row.id)
             add({
                 icon = "quest",
                 title = L.homeClassQuest:format(display(row.name)),
                 meta = L.activityUnlock:format(display(row.unlock)),
-                page = "rewardExperience",
-                target = row,
+                page = guided and "classGuide" or "rewardExperience",
+                target = guided and row.id or row,
             })
             break
         end

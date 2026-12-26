@@ -574,6 +574,8 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
     if not context then
         return {}
     end
+    local members = core.roster and core.roster.members
+    local member = members and members[core.character]
     local hidden = {}
     for _, id in ipairs(Settings.advice) do
         hidden[id] = not Settings.shown(layout, id)
@@ -581,6 +583,8 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
     local rows = addon.HomeAdvice.list({
         platform = core.platform,
         level = context.level,
+        classID = member and member.classID,
+        raceID = member and member.raceID,
         snapshot = snapshot,
         loading = loading,
         skills = context.skills,

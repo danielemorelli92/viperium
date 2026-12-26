@@ -4372,7 +4372,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 8231 },
-            choice = { 19991, 19992, 20083 },
+            reward = { 19991, 19992, 20083 },
         },
         [8234] = {
             name = "Sealed Azure Bag",
@@ -4402,7 +4402,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 8235 },
-            choice = { 19982, 19984, 20255 },
+            reward = { 19982, 19984, 20255 },
         },
         [8251] = {
             name = "Magic Dust",
@@ -4432,7 +4432,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 8252 },
-            choice = { 20035, 20036, 20037 },
+            reward = { 20035, 20036, 20037 },
         },
         [8255] = {
             name = "Of Coursers We Know",
@@ -4462,7 +4462,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 8256 },
-            choice = { 19990, 20006, 20082 },
+            reward = { 19990, 20006, 20082 },
         },
         [8258] = {
             name = "The Darkreaver Menace",
@@ -4525,7 +4525,7 @@ addon.DungeonData = {
             dungeons = { "sunkenTemple" },
             all = { 8412 },
             races = { 2, 5, 6, 8, 34 },
-            choice = { 20369, 20503, 20556 },
+            reward = { 20369, 20503, 20556 },
         },
         [8417] = {
             name = "A Troubled Spirit",
@@ -4575,7 +4575,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 8421 },
-            choice = { 20530, 20534, 20536 },
+            reward = { 20530, 20534, 20536 },
         },
         [8423] = {
             name = "Warrior Kinship",
@@ -4605,7 +4605,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 8424 },
-            choice = { 20130, 20517, 20521 },
+            reward = { 20130, 20517, 20521 },
         },
         [8945] = {
             name = "Dead Man's Plea",
@@ -4795,7 +4795,7 @@ addon.DungeonData = {
             objective = true,
             dungeons = { "sunkenTemple" },
             all = { 9051 },
-            choice = { 22272, 22274, 22458 },
+            reward = { 22272, 22274, 22458 },
         },
         [78261] = {
             name = "The Horn of Xelthos",
@@ -4840,7 +4840,7 @@ addon.DungeonData = {
         },
         [79361] = {
             name = "Storm, Earth, and Fire",
-            npc = "Bath'rah the Windwatcher",
+            npc = "Prate Cloudseer",
             map = 1416,
             minimum = 30,
             faction = "Horde",
@@ -4865,7 +4865,7 @@ addon.DungeonData = {
         },
         [79366] = {
             name = "Heed My Call",
-            npc = "Rau Cliffrunner",
+            npc = "Prate Cloudseer",
             map = 1441,
             minimum = 30,
             faction = "Horde",
@@ -5934,7 +5934,7 @@ addon.DungeonData = {
         [8961] = { name = "Three Kings of Flame", npc = "Bodley", map = 1415, minimum = 58, any = { 8960 } },
         [8978] = { name = "Return to Mokvar", npc = "Mux Manascrambler", map = 1446, minimum = 58, any = { 8928 } },
         [9015] = { name = "The Challenge", npc = "Falrin Treeshaper", map = 1444, minimum = 58, any = { 8950 } },
-        [79360] = { name = "Elemental Aid", npc = "Rau Cliffrunner", map = 1441, minimum = 30, class = 7, any = { 1531, 1532, 96136 } },
+        [79360] = { name = "Elemental Aid", npc = "Prate Cloudseer", map = 1441, minimum = 30, class = 7, any = { 1531, 1532, 96136 } },
         [84155] = { name = "An Earnest Proposition", npc = "Mokvar", map = 1454, minimum = 58, class = 11, excluded = { 84156, 84157, 84158, 84159, 84160, 84161, 84162, 97411 } },
         [84156] = { name = "An Earnest Proposition", npc = "Mokvar", map = 1454, minimum = 58, class = 3, excluded = { 84155, 84157, 84158, 84159, 84160, 84161, 84162, 97411 } },
         [84157] = { name = "An Earnest Proposition", npc = "Mokvar", map = 1454, minimum = 58, class = 8, excluded = { 84155, 84156, 84158, 84159, 84160, 84161, 84162, 97411 } },

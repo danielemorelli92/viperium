@@ -88,3 +88,8 @@ function Places.work(id, objectives)
         end
     end
 end
+
+--- Every place of a quest: { start, finish, work = { ... } }, or nil.
+function Places.all(id)
+    return find(id)
+end

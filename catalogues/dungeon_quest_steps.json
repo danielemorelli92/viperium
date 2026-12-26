@@ -49,7 +49,7 @@
   {"id": 8961, "name": "Three Kings of Flame", "npc": "Bodley", "map": 1415, "minimum": 58, "any": [8960]},
   {"id": 8978, "name": "Return to Mokvar", "npc": "Mux Manascrambler", "map": 1446, "minimum": 58, "any": [8928]},
   {"id": 9015, "name": "The Challenge", "npc": "Falrin Treeshaper", "map": 1444, "minimum": 58, "any": [8950]},
-  {"id": 79360, "name": "Elemental Aid", "npc": "Rau Cliffrunner", "map": 1441, "minimum": 30, "class": 7, "any": [1531, 1532, 96136]},
+  {"id": 79360, "name": "Elemental Aid", "npc": "Prate Cloudseer", "map": 1441, "minimum": 30, "class": 7, "any": [1531, 1532, 96136]},
   {"id": 84155, "name": "An Earnest Proposition", "npc": "Mokvar", "map": 1454, "minimum": 58, "class": 11, "excluded": [8913, 8914, 8915, 8916, 8917, 8918, 8919, 8920, 84156, 84157, 84158, 84159, 84160, 84161, 84162, 97411]},
   {"id": 84156, "name": "An Earnest Proposition", "npc": "Mokvar", "map": 1454, "minimum": 58, "class": 3, "excluded": [8913, 8914, 8915, 8916, 8917, 8918, 8919, 8920, 84155, 84157, 84158, 84159, 84160, 84161, 84162, 97411]},
   {"id": 84157, "name": "An Earnest Proposition", "npc": "Mokvar", "map": 1454, "minimum": 58, "class": 8, "excluded": [8913, 8914, 8915, 8916, 8917, 8918, 8919, 8920, 84155, 84156, 84158, 84159, 84160, 84161, 84162, 97411]},
