@@ -62,7 +62,7 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
 
     local main = gear(50, "INVTYPE_WEAPON", { weaponDps = 10 })
     local off = gear(51, "INVTYPE_WEAPON", { weaponDps = 8 })
-    local two = gear(52, "INVTYPE_2HWEAPON", { weaponDps = 12 })
+    local two = gear(52, "INVTYPE_2HWEAPON", { weaponDps = 11 })
     local result = assert(Upgrade.compare(two, { MainHandSlot = main, SecondaryHandSlot = off }, context))
     equal(#result.replace, 2)
     equal(result.offhandCovered, false)
@@ -73,11 +73,11 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     result = assert(Upgrade.compare(otherTwo, equipped, context))
     equal(result.offhandCovered, true)
     equal(#result.replace, 1)
-    assert(math.abs(result.baseline - 12 * 5.3) < 1e-9)
+    assert(math.abs(result.baseline - 11 * 5.3) < 1e-9)
     equal(result.gearLevel, two.itemLevel)
     result = assert(Upgrade.compare(main, equipped, context))
     equal(result.offhandCovered, true)
-    assert(math.abs(result.baseline - 12 * 5.3) < 1e-9)
+    assert(math.abs(result.baseline - 11 * 5.3) < 1e-9)
     local offOnly = gear(34, "INVTYPE_WEAPONOFFHAND", { agility = 100 })
     offOnly.weapon = true
     equal(Upgrade.compare(offOnly, { MainHandSlot = two, SecondaryHandSlot = false }, context), nil)
@@ -1136,18 +1136,18 @@ test("weapon slots follow class roles: off-hand talents, ranged weapons, wands a
     equal(warriorMelee, 70)
     assert(hunterMelee > 0 and hunterMelee < warriorMelee / 20)
 
-    -- Off-hand: half weight, raised by the matching Forever talent ranks.
+    -- Off-hand: the measured value, reached with the matching Forever talent.
     local dual = { MainHandSlot = gear(62, "INVTYPE_WEAPON", { weaponDps = 20 }), SecondaryHandSlot = false }
     local offhand = gear(63, "INVTYPE_WEAPON", { weaponDps = 10 })
     offhand.unique = false
     local rogue = context(4, "DAMAGER", 2)
     local plain = assert(Upgrade.compare(offhand, dual, rogue))
     equal(plain.slot, "SecondaryHandSlot")
-    equal(plain.delta, 26.5)
+    equal(plain.delta, 7.35)
     local specialized = context(4, "DAMAGER", 2, nil, { { spellID = 13715, rank = 2 } })
-    equal(assert(Upgrade.compare(offhand, dual, specialized)).delta, 53)
+    equal(assert(Upgrade.compare(offhand, dual, specialized)).delta, 14.7)
     local fury = context(1, "DAMAGER", 1, nil, { { spellID = 23584, rank = 5 } })
-    equal(assert(Upgrade.compare(offhand, dual, fury)).delta, 39.375)
+    assert(math.abs(assert(Upgrade.compare(offhand, dual, fury)).delta - 13.3) < 1e-9)
 
     -- Relics use the ranged slot and compare only through readable stats.
     equal(Upgrade.slotOptions("INVTYPE_RELIC")[1], "RangedSlot")
@@ -1206,7 +1206,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 1.3) < 1e-9)
-    equal(Upgrade.version, 16)
+    equal(Upgrade.version, 17)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()

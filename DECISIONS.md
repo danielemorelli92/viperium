@@ -1258,3 +1258,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
 - **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Item scores checked against the class guides (owner request, 2026-12-26)
+
+Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se bisogna migliorare i punteggi sugli oggetti". Rotations, talents, advice and sources of the guides were compared with the weights; the statistic bars were not, because they come from the weights. Engine version 17.
+
+- **Weapon speed.** The guides ask for slow weapons; the score ignored speed outside Seal of Command. The share of a weapon's value that follows its average blow is now fitted on the item runs of WoWSims Forever. This replaces the earlier rule that speed alone never ranks weapons, which held for lack of evidence; it still holds for a character whose build is not recognized. The total weight of a weapon at the usual speed does not change.
+- **Seal of Command** no longer has a value of its own: the measured share includes the strikes, and both together counted them twice.
+- **Off hand.** Half the main hand before talents was the damage of the swing, not its value: strikes use the main hand. The simulated weights replace it, from the same sets as the main hand.
+- **Weapon type talents** follow the main hand only, and only ranks observed in committed talents.
+- **Caps below 60** are those of an enemy two levels above. A dungeon boss can be three levels above for a character at the low end of the dungeon: then some more hit would still help.
+- **Not changed**: the other statistics, on which guides and weights agree; Hunter bows, where simulations give speed no clear value; healers, whose guides give no numbers. The builds against players still have an order and no weights, because no source measures them.
+- Simulated tests only: **NOT RUN** on Forever.
