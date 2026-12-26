@@ -641,7 +641,7 @@ if arg[2] == "guidami-overlay" then
     assert(background.width == 20 and background.height == 20 and background.left == 7 and background.topOffset == -5)
     assert(background.texture == ui.minimap.textures.BACKGROUND.texture)
     assert(ring.width == 53 and ring.height == 53 and ring.texture == ui.minimap.textures.OVERLAY.texture)
-    assert(art.width == 17 and art.height == 17 and art.artwork == "crafting" and art.centerAnchor == background)
+    assert(art.width == 18 and art.height == 18 and art.artwork == "crafting" and art.centerAnchor == background)
     local function expectRim(width, height)
         assert(minimapButton.centerAnchor == Minimap and ui.minimap.centerAnchor == Minimap)
         local x, y = minimapButton.offsetX + 1.5, minimapButton.offsetY + 0.5
