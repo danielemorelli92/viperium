@@ -1334,6 +1334,7 @@ Owner: every built-in feature must be complete. Until now a record came only fro
 - **Traffic**: nothing in a quiet guild; at most 120 packets answer one member in five minutes. Simulated evening of four hours, 40 members, 60 to 69 logins, about 30 online at the peak, 5 events, 2 races, 1 tournament, 1 announcement and 10 orders: 1150 to 1420 packets of this kind in total, about 20 for each login, at most 230 sent by one member and 127 in the busiest minute for the whole guild. All the traffic of the addon went from about 5500 to 7500-8000 packets, partly because records that used to be missing now arrive and are answered. Versions up to 3.17 ignore the prefix and keep working as before.
 - **Raids** in the calendar follow the moderation capability (Capitano and above, and the administrator): they give no points, so the rule on races does not apply. Earlier versions refuse them.
 - The page "Dati di chi è offline" stays for finished races and planned signals.
+- Simulated tests only: **NOT RUN** on Forever.
 
 ## Builds against players (owner request, 2026-12-26)
 
