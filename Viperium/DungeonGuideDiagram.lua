@@ -1,0 +1,388 @@
+local _, addon = ...
+local L, Theme = addon.L, addon.Theme
+local colors = Theme.colors
+-- Drawings of the guides, seen from above: where to stand in an encounter
+-- (the scenes below, one per plan, or one of its own) and the maps of a way
+-- through. Shapes and glyphs are white in GuideTokens.tga, the grounds grey
+-- in GuideFloor.tga; both take their color here.
+local Diagram = {}
+Diagram.__index = Diagram
+addon.DungeonGuideDiagram = Diagram
+
+local texture = "Interface\\AddOns\\Viperium\\GuideTokens.tga"
+local floorTexture = "Interface\\AddOns\\Viperium\\GuideFloor.tga"
+local glyphs = {
+    tank = 0,
+    heal = 1,
+    melee = 2,
+    range = 3,
+    kill = 4,
+    interrupt = 5,
+    dispel = 6,
+    move = 7,
+    face = 8,
+    spread = 9,
+    stack = 10,
+    control = 11,
+    slow = 12,
+    kite = 13,
+    watch = 14,
+    arrow = 15,
+    stairs = 32,
+    door = 33,
+    snake = 34,
+    flame = 35,
+    egg = 36,
+    totem = 37,
+    sleep = 38,
+    knock = 39,
+    blood = 40,
+    fear = 41,
+    crack = 42,
+    wing = 43,
+}
+-- Cells of 128 pixels: column and row.
+local shapes = {
+    cone = { 0, 1 },
+    area = { 1, 1 },
+    puddle = { 2, 1 },
+    ring = { 3, 1 },
+    lane = { 0, 3 },
+    corridor = { 1, 3 },
+    pit = { 2, 3 },
+    fall = { 3, 3 },
+}
+local danger, safe = colors.danger, colors.success
+local tints = {
+    danger = danger,
+    safe = safe,
+    gold = colors.gold,
+    stone = Theme.hex("#7F9187"),
+    path = Theme.hex("#4A5A52"),
+    dark = Theme.hex("#050807"),
+    water = Theme.hex("#3E8FA8"),
+    acid = Theme.hex("#7FA83E"),
+    fire = Theme.hex("#E0763A"),
+}
+-- Grounds: half of the texture (0 flagstones, 1 rock) and tint.
+local grounds = {
+    stone = { 0, 0.33, 0.40, 0.36 },
+    temple = { 0, 0.32, 0.40, 0.30 },
+    water = { 0, 0.20, 0.36, 0.40 },
+    cave = { 1, 0.36, 0.33, 0.29 },
+    lava = { 1, 0.48, 0.27, 0.21 },
+}
+local tokens = {
+    tank = { "tank", Theme.roleColors.TANK },
+    healer = { "heal", Theme.roleColors.HEALER },
+    melee = { "melee", Theme.roleColors.DAMAGER },
+    ranged = { "range", Theme.roleColors.DAMAGER },
+    add = { "kill", danger },
+}
+
+--- A glyph of the atlas, tinted; flipped turns arrows to the left.
+function Diagram.glyph(region, name, color, flipped)
+    local index = glyphs[name] or glyphs.watch
+    local x, y = index % 8 * 64, math.floor(index / 8) * 64
+    local left, right = (x + 1) / 512, (x + 63) / 512
+    if flipped then
+        left, right = right, left
+    end
+    region:SetTexture(texture)
+    region:SetTexCoord(left, right, (y + 1) / 512, (y + 63) / 512)
+    region:SetVertexColor(unpack(color))
+end
+
+local function shape(region, name, color, flipped)
+    local x, y = shapes[name][1] * 128, shapes[name][2] * 128
+    local left, right = (x + 1) / 512, (x + 127) / 512
+    local top, bottom = (y + 1) / 512, (y + 127) / 512
+    -- The fall points down: flipped, it points up.
+    if flipped and name == "fall" then
+        top, bottom = bottom, top
+    elseif flipped then
+        left, right = right, left
+    end
+    region:SetTexture(texture)
+    region:SetTexCoord(left, right, top, bottom)
+    region:SetVertexColor(unpack(color))
+end
+
+-- A drawing: { ground, height, shapes, tokens, boss, bossY }. Positions are
+-- fractions of it; sizes are units on a drawing 530 wide.
+-- Shapes: { kind, x, y, width, height, color, flipped }; "wall" is a plain
+-- rectangle, with its opacity in place of `flipped`.
+-- Tokens: { kind, x, y, glyph shown beside it }. The kind is a role, a glyph
+-- or the ID of an encounter, shown with its portrait. `text` is the label,
+-- `number` replaces the glyph, `color` its ring. The kind "spell" shows the
+-- icon of the spell in `spell`.
+local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
+local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
+local function scene(shapeList, tokenList, boss)
+    for _, token in ipairs(party) do
+        tokenList[#tokenList + 1] = token
+    end
+    return { shapes = shapeList, tokens = tokenList, boss = boss or 0.5 }
+end
+
+local scenes = {
+    simple = scene({}, { { "tank", 0.33, 0.5 }, { "melee", 0.63, 0.5 } }),
+    cleave = scene({ front }, { { "tank", 0.3, 0.5 }, { "melee", 0.63, 0.5 } }),
+    sides = {
+        shapes = { front, { "cone", 0.705, 0.5, 200, 110, danger } },
+        tokens = {
+            { "tank", 0.3, 0.5 },
+            { "melee", 0.5, 0.86 },
+            { "healer", 0.62, 0.16 },
+            { "ranged", 0.38, 0.16 },
+        },
+        boss = 0.5,
+    },
+    wall = scene(
+        { { "wall", 0.12, 0.5, 14, 150, colors.frame } },
+        { { "tank", 0.2, 0.5 }, { "melee", 0.52, 0.5 } },
+        0.36
+    ),
+    range = scene(
+        { { "area", 0.4, 0.5, 170, 170, danger } },
+        { { "tank", 0.28, 0.5 }, { "melee", 0.52, 0.5 } },
+        0.4
+    ),
+    spread = {
+        shapes = {
+            { "ring", 0.74, 0.22, 66, 66, safe },
+            { "ring", 0.9, 0.5, 66, 66, safe },
+            { "ring", 0.74, 0.78, 66, 66, safe },
+            { "ring", 0.57, 0.5, 66, 66, safe },
+        },
+        tokens = {
+            { "tank", 0.24, 0.5 },
+            { "melee", 0.57, 0.5 },
+            { "healer", 0.74, 0.22 },
+            { "ranged", 0.9, 0.5 },
+            { "ranged", 0.74, 0.78 },
+        },
+        boss = 0.4,
+    },
+    stack = {
+        shapes = { { "area", 0.7, 0.5, 156, 156, safe } },
+        tokens = {
+            { "tank", 0.29, 0.5 },
+            { "melee", 0.65, 0.68 },
+            { "healer", 0.7, 0.3 },
+            { "ranged", 0.76, 0.62 },
+        },
+        boss = 0.45,
+    },
+    adds = scene({ { "arrow", 0.6, 0.22, 34, 34, danger, true } }, {
+        { "tank", 0.27, 0.5 },
+        { "add", 0.5, 0.2 },
+        { "add", 0.5, 0.8 },
+        { "melee", 0.66, 0.5 },
+    }, 0.4),
+    control = scene(
+        {},
+        { { "tank", 0.27, 0.5 }, { "add", 0.55, 0.2, "control" }, { "melee", 0.6, 0.62 } },
+        0.4
+    ),
+    interrupt = scene({}, { { "tank", 0.27, 0.5 }, { "melee", 0.6, 0.5, "interrupt" } }, 0.42),
+    move = scene({
+        { "puddle", 0.64, 0.76, 104, 84, danger },
+        { "arrow", 0.72, 0.5, 40, 40, safe },
+    }, { { "tank", 0.33, 0.5 }, { "melee", 0.63, 0.44 } }, 0.48),
+    kite = {
+        shapes = {
+            { "ring", 0.34, 0.5, 190, 150, safe },
+            { "kite", 0.34, 0.5, 52, 52, safe },
+        },
+        tokens = {
+            { "tank", 0.19, 0.68 },
+            { "melee", 0.72, 0.5 },
+            { "healer", 0.86, 0.28 },
+            { "ranged", 0.86, 0.72 },
+        },
+        boss = 0.46,
+        bossY = 0.24,
+    },
+    swap = scene({ front, { "kite", 0.28, 0.76, 36, 36, safe } }, {
+        { "tank", 0.33, 0.34 },
+        { "tank", 0.18, 0.6 },
+        { "melee", 0.63, 0.5 },
+    }),
+}
+Diagram.scenes = scenes
+
+local vocabulary = {
+    glyph = glyphs,
+    shape = setmetatable({ wall = true }, { __index = shapes }),
+    token = tokens,
+    tint = tints,
+    ground = grounds,
+}
+
+--- Whether a drawing may use a name; for the checks of the guide data.
+function Diagram.known(kind, name)
+    return vocabulary[kind][name] ~= nil
+end
+
+local canvasWidth, canvasHeight = 530, 190
+
+local function newToken(parent, size)
+    local token = CreateFrame("Frame", nil, parent)
+    token:SetSize(size, size)
+    token.ring = Theme.disc(token, size, colors.frame, "BORDER", 0)
+    token.ring:SetPoint("CENTER")
+    Theme.disc(token, size - 5, Theme.hex("#0E1713"), "BORDER", 1):SetPoint("CENTER")
+    token.glyph = token:CreateTexture(nil, "ARTWORK")
+    token.glyph:SetSize(math.floor(size * 0.56), math.floor(size * 0.56))
+    token.glyph:SetPoint("CENTER")
+    token.number = Theme.text(token, "body", colors.goldBright)
+    token.number:SetPoint("CENTER")
+    token.mark = token:CreateTexture(nil, "OVERLAY")
+    token.mark:SetSize(24, 24)
+    token.mark:SetPoint("CENTER", token, "TOPRIGHT", 4, 0)
+    return token
+end
+
+-- An encounter on a drawing; a click opens it where the page allows.
+local function newBoss(parent, size)
+    local token = addon.BossPortrait.new(parent, size)
+    token.badge:SetAlpha(0)
+    token:SetScript("OnMouseUp", function(control, button)
+        if button == "LeftButton" and control.choose then
+            control.choose(control.group)
+        end
+    end)
+    token:SetScript("OnEnter", function(control)
+        Theme.showTooltip(control, control.title)
+    end)
+    token:SetScript("OnLeave", Theme.hideTooltip)
+    return token
+end
+
+function Diagram.new(parent)
+    local pane = CreateFrame("Frame", nil, parent)
+    local floor = pane:CreateTexture(nil, "BACKGROUND")
+    floor:SetTexture(floorTexture)
+    floor:SetAllPoints()
+    Theme.outline(pane, colors.divider)
+    local top = CreateFrame("Frame", nil, pane)
+    top:SetAllPoints()
+    top:SetFrameLevel((pane:GetFrameLevel() or 1) + 2)
+    return setmetatable({ pane = pane, top = top, floor = floor, shapes = {}, pools = {} }, Diagram)
+end
+
+-- Tokens are made once per size and kind and used again.
+function Diagram:take(kind, size, create)
+    local key = kind .. size
+    local pool = self.pools[key] or {}
+    self.pools[key] = pool
+    local index = (self.used[key] or 0) + 1
+    self.used[key] = index
+    local token = pool[index]
+    if not token then
+        token = create(self.top, size)
+        token.label = Theme.text(token, "label", colors.text)
+        token.label:SetPoint("TOP", token, "BOTTOM", 0, -1)
+        pool[index] = token
+    end
+    token:Show()
+    return token
+end
+
+function Diagram:place(region, x, y)
+    region:ClearAllPoints()
+    region:SetPoint("CENTER", self.pane, "TOPLEFT", self.left + x * self.width, -y * self.height)
+end
+
+function Diagram:drawShape(index, row)
+    local region = self.shapes[index]
+    if not region then
+        region = self.pane:CreateTexture(nil, "ARTWORK", nil, math.min(7, index - 8))
+        self.shapes[index] = region
+    end
+    local kind, base = row[1], tints[row[6]] or row[6]
+    local color = { base[1], base[2], base[3], kind == "wall" and row[7] or 0.85 }
+    if kind == "wall" then
+        region:SetTexture(nil)
+        region:SetTexCoord(0, 1, 0, 1)
+        region:SetVertexColor(1, 1, 1, 1)
+        region:SetColorTexture(unpack(color))
+    elseif shapes[kind] then
+        shape(region, kind, color, row[7])
+    else
+        Diagram.glyph(region, kind, color, row[7])
+    end
+    region:SetSize(row[4] * self.scale, row[5] * self.scale)
+    self:place(region, row[2], row[3])
+    region:Show()
+end
+
+function Diagram:drawBoss(platform, group, x, y, size, title, choose)
+    local token = self:take("boss", size, newBoss)
+    addon.BossPortrait.set(token, platform, group)
+    token.group, token.choose = group, choose
+    token.title = addon.Widgets.display(addon.DungeonCatalogue.sourceName(group))
+    token:EnableMouse(choose ~= nil)
+    Theme.setText(token.label, title or "")
+    self:place(token, x, y)
+end
+
+--- Draws a scene on a width; returns its height. `group` is the encounter in
+--- the middle, `resolve(id)` finds the others, `choose(group)` opens one.
+function Diagram:set(platform, drawing, width, group, resolve, choose)
+    self.scale = math.min(1.35, width / canvasWidth)
+    self.width = canvasWidth * self.scale
+    self.height = math.floor((drawing.height or canvasHeight) * self.scale)
+    self.left = (width - self.width) / 2
+    self.used = {}
+    self.pane:SetSize(width, self.height)
+    local ground = grounds[drawing.ground or "stone"]
+    self.floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
+    self.floor:SetVertexColor(ground[2], ground[3], ground[4], 1)
+    for index, row in ipairs(drawing.shapes) do
+        self:drawShape(index, row)
+    end
+    for index = #drawing.shapes + 1, #self.shapes do
+        self.shapes[index]:Hide()
+    end
+    -- A small window has smaller tokens and only the labels of its own.
+    local small = self.scale < 0.8
+    local named = {}
+    for _, row in ipairs(drawing.tokens) do
+        local kind = row[1]
+        if type(kind) == "number" then
+            self:drawBoss(platform, resolve(kind), row[2], row[3], small and 32 or 44, row.text, choose)
+        else
+            local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
+            local token = self:take("token", small and 26 or 36, newToken)
+            token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
+            token.glyph:SetShown(row.number == nil)
+            if kind == "spell" then
+                token.glyph:SetTexture((select(2, addon.ClassGuide.spell(platform, row.spell))))
+                token.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                token.glyph:SetVertexColor(1, 1, 1, 1)
+            else
+                Diagram.glyph(token.glyph, look[1], colors.text)
+            end
+            Theme.setText(token.number, row.number and tostring(row.number) or "")
+            token.mark:SetShown(row[4] ~= nil)
+            if row[4] then
+                Diagram.glyph(token.mark, row[4], colors.goldTitle)
+            end
+            local text = row.text or not named[kind] and L.dungeonGuideTokens[kind] or ""
+            Theme.setText(token.label, text)
+            named[kind] = true
+            self:place(token, row[2], row[3])
+        end
+    end
+    if drawing.boss then
+        self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, small and 44 or 62)
+    end
+    for key, pool in pairs(self.pools) do
+        for index = (self.used[key] or 0) + 1, #pool do
+            pool[index]:Hide()
+        end
+    end
+    return self.height
+end

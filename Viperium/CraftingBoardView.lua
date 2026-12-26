@@ -7,7 +7,7 @@ local Board = {}
 Board.__index = Board
 addon.CraftingBoardView = Board
 
-local rowHeight, maxRows, sideWidth = 48, 14, 270
+local rowHeight, maxRows, sideWidth = 56, 14, 270
 local steps = { open = 1, assigned = 2, materials = 2, working = 3, shipped = 4, partial = 4, completed = 5 }
 Board.steps = steps
 
@@ -43,22 +43,25 @@ local function orderRow(board, parent)
         view:selectListing(control.entry)
     end)
     row:SetHeight(rowHeight)
-    row.seal = view.ui.seal(row, 30)
+    row.seal = view.ui.seal(row, 32)
     row.seal:SetPoint("LEFT", 12, 0)
-    row.lead = Theme.itemSlot(row, 30)
+    row.lead = Theme.itemSlot(row, 32)
     row.lead:SetPoint("LEFT", 12, 0)
     row.item = Theme.itemSlot(row, 22)
-    row.item:SetPoint("TOPLEFT", 52, -5)
+    row.item:SetPoint("TOPLEFT", 54, -7)
     for _, slot in ipairs({ row.seal, row.lead, row.item }) do
         slot:SetScript("OnClick", function()
             view:selectListing(row.entry)
         end)
     end
     row.title = Theme.text(row, "body", colors.text)
-    row.title:SetPoint("TOPLEFT", 80, -9)
+    row.title:SetPoint("TOPLEFT", 82, -11)
     row.title:SetWordWrap(false)
+    -- The quantity follows the item name in plain text: [icon] Name ×N.
+    row.quantity = Theme.text(row, "meta", colors.text)
+    row.quantity:SetPoint("BOTTOMLEFT", row.title, "BOTTOMRIGHT", 5, 0)
     row.subtitle = Theme.text(row, "meta", colors.muted)
-    row.subtitle:SetPoint("BOTTOMLEFT", 52, 7)
+    row.subtitle:SetPoint("BOTTOMLEFT", 54, 9)
     row.subtitle:SetWordWrap(false)
     row.chips = { Theme.chip(row, "gold", ""), Theme.chip(row, "green", "") }
     row.chips[1]:SetPoint("RIGHT", -12, 0)
@@ -128,16 +131,7 @@ function Board.new(view, pane)
     self.loader.pane:SetPoint("TOPLEFT", 12, -12)
     self.loader.pane:SetPoint("TOPRIGHT", -12, -12)
     self.loader.pane:SetHeight(108)
-    self.empty = CreateFrame("Frame", nil, list)
-    self.empty:SetPoint("TOPLEFT", 1, -1)
-    self.empty:SetPoint("TOPRIGHT", -1, -1)
-    self.empty:SetHeight(64)
-    local icon = Theme.icon(self.empty, "crafting", 24, colors.gold)
-    icon:SetPoint("LEFT", 14, 0)
-    self.emptyText = Theme.text(self.empty, "body", colors.muted)
-    self.emptyText:SetPoint("LEFT", 50, 0)
-    self.emptyText:SetPoint("RIGHT", -14, 0)
-    self.emptyText:SetWordWrap(true)
+    self.empty = addon.PageParts.notice(list, "crafting")
     for index = 1, maxRows do
         local row = orderRow(self, list)
         row:SetPoint("TOPLEFT", 1, -1 - (index - 1) * rowHeight)
@@ -196,8 +190,7 @@ function Board:buildSide(pane)
         self.sideMaterials[index] = slot
     end
     self.sideProvider = Theme.text(body, "meta", colors.mint)
-    self.sideProvider:SetPoint("TOPLEFT", 0, -148)
-    self.sideProvider:SetPoint("TOPRIGHT", 0, -148)
+    self.sideProvider:SetPoint("TOPRIGHT", 0, -122)
     self.sideProvider:SetWordWrap(false)
     self.sideOpen = Theme.link(body, L.craftOpenDetail, function()
         local order = self.previewed
@@ -349,6 +342,7 @@ function Board:refresh()
     self.listPanel:ClearAllPoints()
     self.listPanel:SetPoint("TOPLEFT", 0, -listTop)
     self.listPanel:SetPoint("BOTTOMRIGHT", side and -(sideWidth + sizes.gap) or 0, 22)
+    self.listWidth = (self.width or 600) - (side and sideWidth + sizes.gap or 0)
     local rows, empty
     local now = view.core.platform:serverTime()
     if isBoard then
@@ -394,8 +388,12 @@ function Board:refresh()
                 or L.craftNoArtisanRecipe
         end
     end
-    self.empty:SetShown(empty ~= nil)
-    Theme.setText(self.emptyText, empty or "")
+    self.empty:say(empty, isBoard and L.craftEmptyHint or nil)
+    if side and #rows == 0 then
+        -- Nothing to preview: the list takes the whole page.
+        self.listPanel:SetPoint("BOTTOMRIGHT", 0, 22)
+        self.listWidth = self.width or 600
+    end
     local pageCount = math.max(1, math.ceil(#rows / self.capacity))
     view.page = math.max(1, math.min(view.page, pageCount))
     for _, control in ipairs({ self.pageText, self.previous, self.next }) do
@@ -424,7 +422,7 @@ function Board:refresh()
                 self:drawRecipe(row, entry, choosing)
             end
             Theme.stripeRow(row, index)
-            Theme.selectRow(row, selected)
+            Theme.markRow(row, selected)
         end
     end
     if side and not previewed then
@@ -432,7 +430,7 @@ function Board:refresh()
         previewed = first and first.entry
         if previewed then
             self.previewKey = previewed.owner .. ":" .. previewed.id
-            Theme.selectRow(self.rows[1], true)
+            Theme.markRow(self.rows[1], true)
         end
     end
     self.previewed = side and previewed or nil
@@ -448,8 +446,11 @@ function Board:drawOrder(row, entry, matching, now)
     row.lead:Hide()
     local color = Theme.setItemSlot(row.item, entry.item ~= 0 and entry.item or nil, entry.variant)
     row.item:SetShown(row.item.itemLink ~= nil)
-    row.title:SetPoint("TOPLEFT", row.item:IsShown() and 80 or 52, -9)
-    Theme.setText(row.title, view:orderLabel(entry))
+    row.title:SetPoint("TOPLEFT", row.item:IsShown() and 82 or 54, -11)
+    row.title:SetWidth(0)
+    Theme.setText(row.title, display(view:orderTitle(entry)))
+    Theme.setText(row.quantity, entry.service and "" or L.craftQuantityShort:format(entry.quantity))
+    row.quantity:Show()
     row.title:SetTextColor(unpack(entry.service and Theme.qualityColor(4) or color))
     local own = view.core.character
     local subtitle = entry.owner == own and L.craftAsRequester
@@ -465,7 +466,8 @@ function Board:drawOrder(row, entry, matching, now)
     end
     row.status:Hide()
     local right = 12 + row.chips[1]:GetWidth() + (matching and row.chips[2]:GetWidth() + 6 or 0) + 10
-    row.title:SetPoint("RIGHT", -right, 0)
+    local room = (self.listWidth or 500) - right - (row.item:IsShown() and 82 or 54) - 36
+    row.title:SetWidth(math.max(40, math.min(room, math.ceil(Theme.textWidth(row.title, 8)) + 2)))
     row.subtitle:SetPoint("RIGHT", -right, 0)
 end
 
@@ -474,8 +476,10 @@ function Board:drawRecipe(row, entry, choosing)
     row.item:Hide()
     row.lead:Show()
     local color = Theme.setItemSlot(row.lead, entry.item, entry.variant)
-    row.title:SetPoint("TOPLEFT", 52, -9)
-    Theme.setText(row.title, display(entry.name))
+    row.title:SetPoint("TOPLEFT", 54, -11)
+    row.quantity:Hide()
+    row.title:SetWidth(math.max(40, (self.listWidth or 500) - 54 - 150))
+    Theme.setText(row.title, display(addon.GameNames.recipe(entry.name)))
     row.title:SetTextColor(unpack(entry.service and Theme.qualityColor(4) or color))
     local subtitle = entry.service and (entry.professionName .. " · " .. L.craftServiceLabel)
         or entry.professionName
@@ -489,7 +493,6 @@ function Board:drawRecipe(row, entry, choosing)
         or entry.member
     row.status:Show()
     Theme.setText(row.status, display(status or ""))
-    row.title:SetPoint("RIGHT", -150, 0)
     row.subtitle:SetPoint("RIGHT", -150, 0)
 end
 
@@ -523,6 +526,16 @@ function Board:drawSide(order, now)
         end
     end
     self.sideProvider:SetShown(#materials > 0)
+    -- Who brings the materials reads on the icons' line where there is room.
+    local shown = math.min(#materials, #self.sideMaterials)
+    self.sideProvider:ClearAllPoints()
+    if shown <= 3 then
+        self.sideProvider:SetPoint("LEFT", self.sideMaterials[1], "LEFT", shown * 32 + 6, 0)
+        self.sideProvider:SetPoint("RIGHT", self.side.body, "RIGHT")
+    else
+        self.sideProvider:SetPoint("TOPLEFT", 0, -150)
+        self.sideProvider:SetPoint("TOPRIGHT", 0, -150)
+    end
     Theme.setText(
         self.sideProvider,
         promised > 0 and L.craftMaterialsFrom:format(owner) or L.craftMaterialsArtisan

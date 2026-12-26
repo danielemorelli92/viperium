@@ -498,6 +498,16 @@ test("recipe discoveries survive late item metadata without treating login conte
     local world = World.new()
     local player = world:player("Collector", 1)
     local core = connect(world, player)
+    player.learned = { [504] = true }
+    -- Another blacksmith in the guild could use what the collector finds.
+    local smith = connect(world, world:player("Smith", 2))
+    world:step(4)
+    local seen = addon.Store.remoteProfile(core.guild, smith.character, true)
+    local at = core.platform:serverTime()
+    seen.professions = {
+        observedAt = at,
+        values = { { slot = 1, id = 164, name = "Forgiatura", rank = 120, maximum = 150, observedAt = at } },
+    }
     player.loading = { [100] = true, [105] = true }
     snapshot(core, "bags", true, { copy(100, false) })
     world:step(6)
@@ -515,4 +525,369 @@ test("recipe discoveries survive late item metadata without treating login conte
     equal(#found, 2)
     equal(found[1].recipe.item, 105)
     equal(notices(core, "noticeRecipeFound"), 1)
+    local list = addon.Notifications.list(core.settings, core.character, core.platform:serverTime())
+    local entry = list[#list]
+    equal(
+        addon.Notifications.text(entry.key, entry.subject),
+        addon.L.noticeRecipeFoundNamed:format(entry.subject)
+    )
+end)
+
+test("a found recipe is not announced when nobody else in the guild could use it", function()
+    local world = World.new()
+    local player = world:player("Loner", 1)
+    local core = connect(world, player)
+    local tailor = connect(world, world:player("Tailor", 2))
+    world:step(4)
+    local seen = addon.Store.remoteProfile(core.guild, tailor.character, true)
+    local at = core.platform:serverTime()
+    seen.professions = {
+        observedAt = at,
+        values = { { slot = 1, id = 197, name = "Sartoria", rank = 120, maximum = 150, observedAt = at } },
+    }
+    snapshot(core, "bags", true)
+    world:step(4)
+    snapshot(core, "bags", true, { copy(105, false) })
+    world:step(6)
+    equal(#core.recipes:find("bags"), 1)
+    equal(notices(core, "noticeRecipeFound"), 0)
+end)
+
+test("a found recipe the finder can learn is announced only when somebody asked for it", function()
+    local function found(prepare)
+        local world = World.new()
+        local player = world:player("Finder", 1)
+        local core = connect(world, player)
+        local smith = connect(world, world:player("Smith", 2))
+        world:step(5)
+        local seen = addon.Store.remoteProfile(core.guild, smith.character, true)
+        local at = core.platform:serverTime()
+        seen.professions = {
+            observedAt = at,
+            values = {
+                { slot = 1, id = 164, name = "Forgiatura", rank = 120, maximum = 150, observedAt = at },
+            },
+        }
+        snapshot(core, "bags", true)
+        snapshot(smith, "bags", true)
+        snapshot(smith, "bank", true)
+        if prepare then
+            prepare(player, smith, core)
+        end
+        world:step(8)
+        snapshot(core, "bags", true, { copy(105, false) })
+        world:step(6)
+        equal(#core.recipes:find("bags"), 1)
+        return notices(core, "noticeRecipeFound")
+    end
+    -- A smith at skill 20 will learn it later: nothing to say.
+    equal(found(), 0)
+    equal(
+        found(function(_, smith)
+            equal(smith.recipes:publish("W", 105, 7), "recipeSaved")
+        end),
+        1
+    )
+    -- Of no use to the finder: known already, or another profession.
+    equal(
+        found(function(player)
+            player.learned = { [504] = true }
+        end),
+        1
+    )
+    equal(
+        found(function(player)
+            player.professions = { [20] = { id = 197, name = "Sartoria", rank = 20, maximum = 75 } }
+        end),
+        1
+    )
+end)
+
+test("a recipe of another specialization is of no use to the finder", function()
+    local world = World.new()
+    local core = connect(world, world:player("Finder", 1))
+    world:step(4)
+    local ids = {}
+    for spell, profession in pairs(addon.Profile.professionSpecializations) do
+        ids[profession] = ids[profession] or {}
+        table.insert(ids[profession], spell)
+    end
+    local own, other = ids[164][1], ids[164][2]
+    local specs
+    core.profiles.memberProfile = function()
+        return { combat = { professionSpecs = specs } }
+    end
+    local recipe = { spell = 504, profession = 164, specialization = other }
+    equal(core.recipes:usable(recipe), true)
+    specs = { [own] = true }
+    equal(core.recipes:usable(recipe), false)
+    specs = { [own] = true, [other] = true }
+    equal(core.recipes:usable(recipe), true)
+end)
+
+test("recipe sources name the dungeon boss or the route vendor of a pattern", function()
+    local Sources, L = addon.RecipeSources, addon.L
+    local drop = Sources.of({ item = 7453 })
+    equal(drop.kind, "drop")
+    equal(drop.name, "Baelog")
+    equal(drop.place, "Uldaman")
+    equal(Sources.text(drop), L.recipeSourceDrop:format("Baelog, Uldaman"))
+    local vendor = Sources.of({ item = 9303 })
+    equal(vendor.kind, "vendor")
+    equal(Sources.text(vendor), L.recipeSourceVendor:format("Alchemist Pestlezugg, Tanaris"))
+    equal(Sources.of({ item = 1 }), nil)
+    equal(#Sources.all({ item = 1 }), 0)
+    equal(Sources.text(nil), nil)
+end)
+
+test("recipe sources cover merchants, reputations, quests, random and raid drops", function()
+    local Sources, L = addon.RecipeSources, addon.L
+    local function first(item)
+        return Sources.text(Sources.of({ item = item }))
+    end
+    equal(first(15734), L.recipeSourceVendor:format("Jangdor Swiftstrider, Feralas"))
+    equal(first(276971), L.recipeSourceVendor:format("Vayn Moongaze, Zephras Isle, Friendly"))
+    equal(first(7985), L.recipeSourceQuest:format("The Art of the Imbue, Stranglethorn Vale"))
+    equal(first(14489), L.recipeSourceWorld:format(52, 61))
+    equal(first(279303), L.recipeSourceTrash:format("The Barrow Deeps"))
+    equal(first(251332), L.recipeSourceTrainer)
+    equal(first(10713), L.recipeSourceMaker:format("Engineering"))
+    equal(first(5482), L.recipeSourceAllianceQuest:format("Recipe of the Kaldorei, Teldrassil"))
+    equal(first(16084), L.recipeSourceVendor:format("Balai Lok'Wein, Dustwallow Marsh"))
+    equal(first(251738), L.recipeSourceUnfound)
+    equal(first(2697), L.recipeSourceAlliance:format("Kendor Kabonka, Stormwind City"))
+    equal(Sources.of({ item = 22703 }).kind, "reputation")
+    equal(first(22703), L.recipeSourceReputation:format("Argent Dawn, Exalted"))
+    local function brief(item)
+        return Sources.brief(Sources.of({ item = item }))
+    end
+    equal(brief(15734), "Venditore, Feralas")
+    equal(brief(14489), "Nemici di livello 52-61")
+    equal(brief(2697), "Asta (solo Alleanza)")
+    equal(brief(251332), L.recipeSourceTrainer)
+    equal(brief(1), nil)
+    equal(Sources.dropsIn({ item = 7453 }, "Uldaman"), true)
+    equal(Sources.dropsIn({ item = 7453 }, "Maraudon"), false)
+end)
+
+test("every recipe of the catalogue has a source and a text", function()
+    local Sources = addon.RecipeSources
+    local total = 0
+    for _, ids in pairs(addon.RecipeItems) do
+        for _, item in ipairs(ids) do
+            local rows = Sources.all({ item = item })
+            total = total + 1
+            assert(#rows >= 1 and #rows <= Sources.limit, item)
+            for _, row in ipairs(rows) do
+                local text = Sources.text(row)
+                assert(type(text) == "string" and not text:find("%", 1, true), item)
+            end
+        end
+    end
+    equal(total, 1701)
+end)
+
+test("a merchant the guild saw selling a recipe comes before the published sources", function()
+    local Sources = addon.RecipeSources
+    local core = {
+        platform = {
+            api = {
+                C_Map = {
+                    GetMapInfo = function(map)
+                        return { name = "Map " .. map }
+                    end,
+                },
+            },
+            read = function(_, run, ...)
+                return run(...)
+            end,
+            plain = function(_, value)
+                return value
+            end,
+        },
+        fieldData = {
+            seen = function(_, kind, item)
+                return kind == "R" and item ~= 15734 and { price = 5, npc = item == 9303 and 2 or 1 } or nil
+            end,
+            npc = function(_, id)
+                return id == 1 and { name = "Test Merchant", map = 1413 }
+                    or { name = "Glyx Brewright", map = 1434 }
+            end,
+        },
+    }
+    for _, item in ipairs({ 7453, 2697, 1 }) do
+        local row = Sources.of({ item = item }, core)
+        equal(row.name, "Test Merchant")
+        equal(row.place, "Map 1413")
+    end
+    -- An Alliance merchant no longer matters.
+    equal(#Sources.all({ item = 2697 }, core), 1)
+    -- One already known keeps its own row, now first and only once.
+    local rows, count = Sources.all({ item = 9303 }, core), 0
+    equal(rows[1].name, "Glyx Brewright")
+    for _, row in ipairs(rows) do
+        count = count + (row.name == "Glyx Brewright" and 1 or 0)
+    end
+    equal(count, 1)
+    equal(Sources.of({ item = 15734 }, core).name, "Jangdor Swiftstrider")
+    -- The shared rows of the table are left as they were.
+    equal(Sources.of({ item = 7453 }).name, "Baelog")
+end)
+
+test("the missing checklist uses the saved learned recipes at login and updates them in place", function()
+    local world = World.new()
+    local player = world:player("Learner", 1)
+    local core = connect(world, player)
+    local api = core.platform.api
+    api.Enum.ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3 }
+    api.C_Item.GetItemInfo = function(item)
+        return unpack({ [1] = api.C_Item.GetItemNameByID(item), [14] = 2 }, 1, 14)
+    end
+    player.professions[20].rank, player.professions[20].maximum = 160, 225
+    -- The profession window is closed: the client cannot tell what is learned.
+    player.unread = { [500] = true, [501] = true, [504] = true, [505] = true, [506] = true }
+    world:step(4)
+    snapshot(core, "bags", true)
+    snapshot(core, "bank", true)
+    local source = addon.RecipeItems[164]
+    addon.RecipeItems[164] = { 100, 101, 102, 105, 106, 107 }
+    local checklist = core.recipes.checklist
+    local function settle()
+        for _ = 1, 8 do
+            world:step(4)
+            checklist:preload(core.platform:time())
+        end
+        local skill = checklist:professions(core.platform:time())[1]
+        return checklist:rows(skill, core.platform:serverTime())
+    end
+    local function spells(rows)
+        local found = {}
+        for _, row in ipairs(rows) do
+            found[#found + 1] = row.recipe.spell
+        end
+        table.sort(found)
+        return table.concat(found, ",")
+    end
+
+    -- First time, nothing saved: the unknown recipes stay out and the page
+    -- offers to open the profession once.
+    local rows, status, initial = settle()
+    equal(spells(rows), "")
+    equal(status, "recipeLearnedUnknown")
+    equal(initial, false)
+
+    -- The window is read once (MemberProfiles saves the set): the list
+    -- completes in place, the job is not read again.
+    local job = checklist.jobs[164]
+    local profile = addon.Store.profile(core.db, core.identity.key, core.identity.guid, true)
+    profile.recipes = { [164] = { name = "Forgiatura", values = { [501] = { name = "Nota" } } } }
+    core.recipes:learnedChanged()
+    local skill = checklist:professions(core.platform:time())[1]
+    rows, status, initial = checklist:rows(skill, core.platform:serverTime())
+    equal(checklist.jobs[164], job)
+    equal(job.input, nil)
+    equal(spells(rows), "500,504,505,506")
+    equal(status, nil)
+    equal(initial, false)
+
+    -- A later login with the saved set: the full list at once, no unknowns.
+    core.recipes.checklist = addon.RecipeChecklist.new(core.recipes)
+    checklist = core.recipes.checklist
+    rows, status, initial = settle()
+    equal(spells(rows), "500,504,505,506")
+    equal(status, nil)
+    equal(initial, false)
+
+    -- The player opens the window: live reads update the list in place.
+    job = checklist.jobs[164]
+    player.unread = nil
+    player.learned = { [501] = true, [504] = true }
+    core.recipes:itemChanged()
+    rows, status, initial = checklist:rows(skill, core.platform:serverTime())
+    equal(checklist.jobs[164], job)
+    equal(spells(rows), "500,505,506")
+    equal(status, nil)
+    equal(initial, false)
+    addon.RecipeItems[164] = source
+end)
+
+test("Apri professione opens the window from a click and closes it once the read is saved", function()
+    local world = World.new()
+    local player = world:player("Learner", 1)
+    local core = connect(world, player)
+    local api = core.platform.api
+    local opened, closed = {}, 0
+    api.C_TradeSkillUI.OpenTradeSkill = function(skill)
+        opened[#opened + 1] = skill
+        return true
+    end
+    api.C_TradeSkillUI.CloseTradeSkill = function()
+        closed = closed + 1
+    end
+    world:step(4)
+    local combat = true
+    api.InCombatLockdown = function()
+        return combat
+    end
+    equal(core.recipes:openProfession(164), false)
+    equal(core.recipes.openState, "refused")
+    combat = false
+    equal(core.recipes:openProfession(164), true)
+    equal(opened[1], 164)
+    equal(core.recipes.openState, "opening")
+    -- A save without this profession does not close it.
+    core.recipes:learnedChanged()
+    equal(closed, 0)
+    local profile = addon.Store.profile(core.db, core.identity.key, core.identity.guid, true)
+    profile.recipes = { [164] = { name = "Forgiatura", values = { [501] = { name = "Nota" } } } }
+    core.recipes:learnedChanged()
+    equal(closed, 1)
+    equal(core.recipes.openState, "read")
+    equal(core.recipes.opening, nil)
+    -- A window that never gets read closes after the limit.
+    equal(core.recipes:openProfession(165), true)
+    core.recipes:settleOpening(core.platform:time() + addon.RecipeExchange.openLimit)
+    equal(closed, 2)
+    equal(core.recipes.openState, "timeout")
+    local lines = addon.ForeverProbe.lines(core.platform, core)
+    local found
+    for _, line in ipairs(lines) do
+        found = found or line:match("^PROBE learned | .*")
+    end
+    assert(found and found:find("164=saved:1", 1, true) and found:find("open=timeout", 1, true), found)
+end)
+
+test("the owned recipe list joins bags, bank and inbox with the place of each copy", function()
+    local world = World.new()
+    local core = connect(world, world:player("Owner", 1))
+    world:step(4)
+    local seen = core.platform:serverTime() - 600
+    snapshot(core, "bags", true, { copy(105, false) })
+    snapshot(core, "bank", true, { copy(106, true), copy(105, true) }, seen)
+    local record = core.private:record()
+    record.farmInventory = record.farmInventory or {}
+    record.farmInventory.mailbox = { slots = { [1] = { id = 107, count = 1 } }, observedAt = seen }
+    local rows = core.recipes:find("bags")
+    equal(#rows, 3)
+    local places = {}
+    for _, row in ipairs(rows) do
+        local names = {}
+        for _, place in ipairs(row.places) do
+            names[#names + 1] = place.place
+        end
+        places[row.recipe.item] = table.concat(names, ",")
+    end
+    equal(places[105], "bags,bank")
+    equal(places[106], "bank")
+    equal(places[107], "mailbox")
+    for _, row in ipairs(rows) do
+        for _, place in ipairs(row.places) do
+            if place.place ~= "bags" then
+                equal(place.at, seen)
+            end
+        end
+    end
+    -- A new inbox read replaces the list without a stale cache.
+    record.farmInventory.mailbox = { slots = {}, observedAt = seen + 60 }
+    equal(#core.recipes:find("bags"), 2)
 end)

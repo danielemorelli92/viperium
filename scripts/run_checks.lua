@@ -28,6 +28,77 @@ if _VERSION == "Lua 5.1" then
     end
 end
 
+-- The fixtures load the few files they were written for. The pages now ask
+-- GatheringAdvisor for zones: here it knows no places and answers with the
+-- documented ones, as it does in the addon when nothing better is known.
+local loadfile51 = loadfile
+function loadfile(path, ...)
+    local chunk, message = loadfile51(path, ...)
+    -- The long readings pause between frames: nothing pauses in a fixture.
+    if chunk and (path:find("RecipeReader.lua", 1, true) or path:find("Main.lua", 1, true)) then
+        return function(name, addon)
+            if not addon.Slices then
+                assert(loadfile51((path:gsub("[%w_]+%.lua$", "Slices.lua"))))(name, addon)
+            end
+            chunk(name, addon)
+        end
+    end
+    if not chunk or not path:find("RewardRecipeMaterialsView.lua", 1, true) then
+        return chunk, message
+    end
+    return function(name, addon)
+        addon.GatheringAdvisor = addon.GatheringAdvisor
+            or {
+                skills = {},
+                source = function() end,
+                available = function()
+                    return false
+                end,
+                material = function(_, _, place)
+                    return place
+                end,
+                zone = function(_, skill, rank)
+                    local map = addon.ProfessionAdvice.gatheringZone(skill, rank)
+                    if map and addon.GatheringPlaces then
+                        return map, addon.GatheringPlaces.leveling(skill, rank)
+                    end
+                    return map
+                end,
+            }
+        addon.ProfileReader = addon.ProfileReader or { professions = function() end }
+        -- The professions to learn have their own tests: nothing is missing here.
+        addon.ProfessionLearning = addon.ProfessionLearning
+            or {
+                missing = function() end,
+                new = function()
+                    return {
+                        frame = {
+                            IsShown = function()
+                                return false
+                            end,
+                        },
+                        show = function()
+                            return false
+                        end,
+                    }
+                end,
+            }
+        chunk(name, addon)
+        -- The rest of the page is in files of its own.
+        for _, part in ipairs({
+            "ProfessionCards",
+            "ProfessionSteps",
+            "GuidedBatch",
+            "GuidedBatchPage",
+            "GuidamiPath",
+            "ProfessionPages",
+        }) do
+            local file = path:gsub("RewardRecipeMaterialsView", part)
+            assert(loadfile51(file))(name, addon)
+        end
+    end
+end
+
 local forwarded = { [0] = fixture }
 for index = 2, #arg do
     forwarded[index - 1] = arg[index]

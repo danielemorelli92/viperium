@@ -214,19 +214,19 @@ local function tileReward(row, reward, xp, service)
                 row.profession.rank,
                 row.profession.maximum
             )
-        return display(best and best.recipe.name or row.name), benefit
+        return display(best and addon.GameNames.recipe(best.recipe.name) or row.name), benefit
     elseif reward then
         if reward.comparisonResult then
             local p = addon.ComparisonPresentation
             if p.personalStale(reward.comparisonResult, service) then
-                return display(reward.name), L.comparisonUpdating
+                return display(addon.GameNames.item(reward.name)), L.comparisonUpdating
             end
             local labels = p.labels(reward.comparisonResult)
             table.insert(labels, 1, (p.gain(reward.comparisonResult)))
-            return display(reward.name), table.concat(labels, " · ")
+            return display(addon.GameNames.item(reward.name)), table.concat(labels, " · ")
         end
         local gain = reward.metric == "capacity" and L.upgradeCapacityGain or L.upgradePointGain
-        return display(reward.name), gain:format(reward.delta)
+        return display(addon.GameNames.item(reward.name)), gain:format(reward.delta)
     elseif row.unlock then
         return display(row.unlock), L.dashboardUnlock
     elseif row.futureUnlock then
@@ -248,9 +248,10 @@ local function tileSource(row, reward)
     if row.kind == "zone" then
         return L.activityGoals.level, addon.DungeonDraftView.range(row.low, row.high)
     elseif row.family == "profession" then
-        return L.activityGoals.profession, row.source and row.source.npc or row.profession.name
+        return L.activityGoals.profession,
+            row.source and addon.GameNames.npc(row.source.npc) or row.profession.name
     elseif row.kind == "dungeon" then
-        if reward and row.loot and row.loot.upgrades[1] == reward then
+        if reward and row.loot and (row.loot.upgrades[1] == reward or reward.builds) then
             return L.dashboardDungeonLoot, row.name
         elseif reward and row.rewardQuest then
             return L.dashboardDungeonQuest, row.rewardQuest

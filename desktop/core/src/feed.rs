@@ -1,0 +1,174 @@
+//! The data addon `Viperium_Dati`: the only folder where the app leaves
+//! something for the game to read, at login or on `/reload`.
+
+use crate::events::Answer;
+use crate::lua::quote;
+use crate::presence::Presence;
+use crate::{io, Result};
+use std::collections::BTreeMap;
+use std::fmt::Write;
+use std::fs;
+use std::path::Path;
+
+pub const FOLDER: &str = "Viperium_Dati";
+const TOC: &str = "## Interface: 16001\n## Title: Viperium: dati dell'app\n## Notes: File scritto dall'app Viperium per PC\n## X-Viperium-Data: 1\n\nDati.lua\n";
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Feed {
+    pub written: u64,
+    pub app: String,
+    pub presence: Option<Presence>,
+    pub answers: Option<Answers>,
+    /// Suspended versions of the addon, with the reason.
+    pub suspended: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Answers {
+    pub at: u64,
+    /// Answers by event key.
+    pub events: BTreeMap<String, Vec<Answer>>,
+}
+
+fn list(names: &[String]) -> String {
+    let quoted: Vec<String> = names.iter().map(|name| quote(name)).collect();
+    format!("{{ {} }}", quoted.join(", "))
+}
+
+impl Feed {
+    /// Nothing to tell the addon.
+    pub fn is_empty(&self) -> bool {
+        self.presence.is_none() && self.answers.is_none() && self.suspended.is_empty()
+    }
+
+    pub fn render(&self) -> String {
+        let mut text = String::from("-- Scritto dall'app Viperium per PC. Le modifiche a mano vanno perse.\nViperiumDesktop = {\n");
+        let _ = write!(text, "format = 1,\nwritten = {},\napp = {},\n", self.written, quote(&self.app));
+        if let Some(presence) = &self.presence {
+            let _ = write!(
+                text,
+                "discord = {{\nat = {},\nserver = {},\nonline = {},\nvoice = {{\n",
+                presence.at,
+                quote(&presence.server),
+                presence.online
+            );
+            for channel in &presence.voice {
+                let _ = writeln!(text, "{{ name = {}, members = {} }},", quote(&channel.name), list(&channel.members));
+            }
+            let _ = write!(text, "}},\nothers = {},\n}},\n", list(&presence.others));
+        }
+        if let Some(answers) = &self.answers {
+            let _ = write!(text, "answers = {{\nat = {},\nevents = {{\n", answers.at);
+            for (key, rows) in &answers.events {
+                let _ = writeln!(text, "[{}] = {{", quote(key));
+                for row in rows {
+                    let account = row
+                        .account
+                        .as_ref()
+                        .map(|account| format!(", account = {}", quote(account)))
+                        .unwrap_or_default();
+                    let _ = writeln!(text, "{{ name = {}{account}, state = \"{}\" }},", quote(&row.name), row.state);
+                }
+                text.push_str("},\n");
+            }
+            text.push_str("},\n},\n");
+        }
+        if !self.suspended.is_empty() {
+            text.push_str("suspended = {\n");
+            for (version, reason) in &self.suspended {
+                let _ = writeln!(text, "[{}] = {},", quote(version), quote(reason));
+            }
+            text.push_str("},\n");
+        }
+        text.push_str("}\n");
+        text
+    }
+
+    pub fn save(&self, addons: &Path) -> Result<()> {
+        let folder = addons.join(FOLDER);
+        fs::create_dir_all(&folder).map_err(|e| io("Cartella dei dati", e))?;
+        if fs::read(folder.join("Viperium_Dati.toc")).ok().as_deref() != Some(TOC.as_bytes()) {
+            replace(&folder.join("Viperium_Dati.toc"), TOC.as_bytes())?;
+        }
+        replace(&folder.join("Dati.lua"), self.render().as_bytes())
+    }
+}
+
+/// Removes the data addon, for who turns every Discord feature off.
+pub fn remove(addons: &Path) -> Result<()> {
+    let folder = addons.join(FOLDER);
+    for name in ["Dati.lua", "Viperium_Dati.toc"] {
+        match fs::remove_file(folder.join(name)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io("Dati dell'app", e)),
+            _ => {}
+        }
+    }
+    let _ = fs::remove_dir(folder);
+    Ok(())
+}
+
+/// Writes a file so that a reader sees the old or the new content, never half.
+pub fn replace(path: &Path, content: &[u8]) -> Result<()> {
+    let partial = path.with_extension("tmp");
+    fs::write(&partial, content).map_err(|e| io("Scrittura del file", e))?;
+    fs::rename(&partial, path).map_err(|e| {
+        let _ = fs::remove_file(&partial);
+        io("Scrittura del file", e)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lua;
+    use crate::presence::Channel;
+
+    pub fn sample() -> Feed {
+        let answers = vec![Answer { name: "Alba".into(), account: Some("alba_x".into()), state: 'C' }];
+        Feed {
+            written: 1000,
+            app: "0.1.0".into(),
+            presence: Some(Presence {
+                at: 990,
+                server: "La \"gilda\"".into(),
+                online: 3,
+                voice: vec![Channel { name: "Generale".into(), members: vec!["Alba".into(), "Zoé".into()] }],
+                others: vec!["Carla".into()],
+            }),
+            answers: Some(Answers { at: 980, events: BTreeMap::from([("Player-1-2:ab".into(), answers)]) }),
+            suspended: BTreeMap::from([("3.4.9".into(), "Il calendario non si apre".into())]),
+        }
+    }
+
+    #[test]
+    fn the_file_reads_back_as_plain_data() {
+        let addons = tempfile::tempdir().unwrap();
+        let feed = sample();
+        feed.save(addons.path()).unwrap();
+        let folder = addons.path().join(FOLDER);
+        let source = fs::read(folder.join("Dati.lua")).unwrap();
+        let value = lua::global(&source, "ViperiumDesktop").unwrap().unwrap();
+        let discord = value.get("discord").unwrap();
+        assert_eq!(discord.get("server").unwrap().text(), Some("La \"gilda\""));
+        assert_eq!(discord.get("voice").unwrap().values().count(), 1);
+        assert!(value.get("answers").unwrap().get("events").unwrap().get("Player-1-2:ab").is_some());
+        let mut files: Vec<_> = fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
+        files.sort();
+        assert_eq!(files, ["Dati.lua", "Viperium_Dati.toc"]);
+        remove(addons.path()).unwrap();
+        remove(addons.path()).unwrap();
+        assert!(!folder.exists());
+    }
+
+    /// The addon tests read this same file, so both sides agree on the format.
+    #[test]
+    fn the_shared_sample_is_current() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/desktop_dati.txt");
+        if std::env::var_os("UPDATE_FIXTURES").is_some() {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, sample().render()).unwrap();
+        }
+        let saved = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+        assert_eq!(saved, sample().render());
+    }
+}

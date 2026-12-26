@@ -153,6 +153,7 @@ return function(runtime, ui, result)
             opened[#opened + 1] = source
         end)
         view:refreshList()
+        -- One scrolling list: the entry, then the heading without rows.
         eq(view.visible[2], entry)
         click(view.rows[2].control)
         local panel = assert(view.itemDetail)
@@ -160,7 +161,8 @@ return function(runtime, ui, result)
         eq(panel.result, result)
         eq(panel.link, result.item.link)
         eq(panel.pane:GetFrameLevel(), view.pane:GetFrameLevel() + 10)
-        assert(panel.why:GetText():find(P.gain(result), 1, true))
+        eq(panel.gain:GetText(), P.percent(result) or (P.gain(result)))
+        assert(panel.why:GetText():find(L.upgradeDetailInstead:format(P.replaced(result)), 1, true))
         local function detailRows()
             local rows, count = {}, 0
             for _, row in ipairs(panel.rows) do
@@ -176,16 +178,14 @@ return function(runtime, ui, result)
         local rows = detailRows()
         assert(rows[d1.key].action:IsEnabled() and rows[d2.key].action:IsEnabled())
         assert(not rows[q.key].action:IsEnabled() and not rows.bank.action:IsEnabled())
-        assert(
-            rows[d1.key].body
-                :GetText()
-                :find(L.upgradeDetailRequirements .. ": " .. L.upgradeDetailUnknown, 1, true)
-        )
+        -- Unknown prerequisites are left out instead of spelled as unknown.
+        assert(rows[d1.key].body:GetText() ~= "")
+        assert(not rows[d1.key].body:GetText():find(L.upgradeDetailRequirements, 1, true))
         swap(panel.scroll, "width", rawget(panel.scroll, "width"))
         panel.scroll:SetWidth(280)
         panel.scroll.scripts.OnSizeChanged(panel.scroll, 280)
         eq(panel.content:GetWidth(), 280)
-        assert(panel.content:GetHeight() > panel.header:GetHeight())
+        assert(panel.content:GetHeight() > panel.band:GetHeight())
         local tip = assert(core.platform.api.GameTooltip)
         panel.header.scripts.OnEnter(panel.header)
         eq(tip.link, result.item.link)
@@ -202,7 +202,8 @@ return function(runtime, ui, result)
         allowed = true
         click(panel.back)
         assert(not panel.pane:IsShown())
-        eq(view.page, 2)
+        -- The whole list fits: it stays scrolled to the top.
+        eq(view.page, 1)
         eq(view.pilotKind, "dungeon")
         eq(view.personalProjection, saved)
         eq(view.visible[2], entry)

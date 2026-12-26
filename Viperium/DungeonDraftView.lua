@@ -1,13 +1,17 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Reader = addon.SignalModel, addon.SignalReader
+local Model, Reader, Parts = addon.SignalModel, addon.SignalReader, addon.GroupParts
 local Draft = {}
 Draft.__index = Draft
 addon.DungeonDraftView = Draft
 
 local colors = Theme.colors
-local roleAtlas = { T = "tank", H = "heal", D = "dps" }
-local rowHeight = 24
+-- The dungeon list of the search form, with the picture of each dungeon and
+-- what the player finds there, then the role and the goals.
+local rowHeight, listRows = 46, 2
+local optionsHeight = 120
+Draft.rowHeight = rowHeight
+Draft.height = 30 + math.floor(rowHeight * listRows) + optionsHeight
 
 local function label(parent, caption, x, y, color, style)
     local text = Theme.text(parent, style or "body", color)
@@ -54,95 +58,32 @@ end
 
 function Draft.new(view, form)
     local pane = CreateFrame("Frame", nil, form)
-    pane:SetPoint("TOPLEFT", 0, -48)
-    pane:SetPoint("BOTTOMRIGHT", 0, 79)
+    pane:SetAllPoints()
     local self = setmetatable({ pane = pane, view = view, rows = {}, viewport = 96, offset = 0 }, Draft)
-    self:buildRoles()
     self:buildCatalogue()
-    self:buildGoals()
+    self:buildOptions()
     return self
 end
 
-function Draft:buildRoles()
-    local pane = self.pane
-    label(pane, L.signalOfferedRoles:upper(), 0, -11, colors.muted, "label")
-    local strip = CreateFrame("Frame", nil, pane)
-    strip:SetPoint("TOPLEFT", 77, 0)
-    strip:SetPoint("TOPRIGHT")
-    strip:SetHeight(34)
-    self.roles = {}
-    for index, role in ipairs(Model.roles) do
-        local caption = L.calendarRoles[role.name]
-        local control = Theme.surface(strip, function()
-            local input = self.input
-            local selected = Model.hasRole(input.roles, role.bit)
-            input.roles = input.roles + (selected and -role.bit or role.bit)
-            self:drawOptions()
-        end)
-        control:SetHeight(34)
-        control.lip:Hide()
-        control.edge:Hide()
-        control.edges = Theme.outline(control, colors.panelEdge)
-        local icon = control:CreateTexture(nil, "ARTWORK")
-        icon:SetAtlas("groupfinder-icon-role-large-" .. roleAtlas[role.name], false)
-        icon:SetSize(23, 23)
-        icon:SetPoint("LEFT", 8, 0)
-        control.label = Theme.text(control, "body")
-        control.label:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-        control.label:SetPoint("RIGHT", -5, 0)
-        control.label:SetWordWrap(false)
-        control:SetFontString(control.label)
-        control:SetText(caption)
-        control.icon = icon
-        local mark = Theme.rectangle(control, colors.gold, "ARTWORK")
-        mark:SetPoint("TOPLEFT")
-        mark:SetPoint("BOTTOMLEFT")
-        mark:SetWidth(2)
-        control.mark = mark
-        self.roles[index] = control
-    end
-    local function arrange(_, width)
-        if width <= 12 then
-            return
-        end
-        local size = (width - 12) / #self.roles
-        for index, control in ipairs(self.roles) do
-            control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", (index - 1) * (size + 6), 0)
-            control:SetWidth(size)
-        end
-    end
-    strip:SetScript("OnSizeChanged", arrange)
-    local width = strip:GetWidth()
-    arrange(strip, width and width > 12 and width or 380)
-end
-
 function Draft:buildCatalogue()
-    local shell = CreateFrame("Frame", nil, self.pane)
-    shell:SetPoint("TOPLEFT", 0, -42)
-    shell:SetPoint("BOTTOMRIGHT", 0, 34)
-    Theme.rectangle(shell, colors.surface):SetAllPoints()
-    Theme.outline(shell, colors.panelEdge)
-    local header = Theme.rectangle(shell, colors.panelHeader, "BORDER")
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(27)
-    local headerLine = Theme.rectangle(shell, colors.frame, "ARTWORK")
-    headerLine:SetPoint("TOPLEFT", header, "BOTTOMLEFT")
-    headerLine:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT")
-    headerLine:SetHeight(1)
-    label(shell, L.signalKinds.dungeon, 10, -7, colors.goldTitle, "panel")
-    self.filter = Widgets.checkbox(shell, L.signalDungeonAllLevels, 92, function(checked)
+    local caption = Theme.caption(self.pane, L.groupsWhichDungeon)
+    caption:SetPoint("TOPLEFT", 0, -6)
+    self.filter = Widgets.checkbox(self.pane, L.signalDungeonAllLevels, 104, function(checked)
         self.input.allDungeons = checked
         self:refresh(self.input)
     end)
-    self.filter:SetPoint("TOPRIGHT", -102, -2)
-    self.empty = label(shell, "", 10, -41, colors.muted)
-    self.empty:SetPoint("TOPRIGHT", -10, -41)
+    self.filter:SetPoint("TOPRIGHT", -108, 0)
+    local shell = CreateFrame("Frame", nil, self.pane)
+    shell:SetPoint("TOPLEFT", 0, -28)
+    shell:SetPoint("BOTTOMRIGHT", 0, optionsHeight)
+    Theme.rectangle(shell, colors.content):SetAllPoints()
+    Theme.outline(shell, colors.panelEdge)
+    self.empty = label(shell, "", 10, -14, colors.muted)
+    self.empty:SetPoint("TOPRIGHT", -10, -14)
 
     local scroll = CreateFrame("ScrollFrame", nil, shell, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 3, -28)
-    scroll:SetPoint("BOTTOMRIGHT", -25, 3)
+    scroll:SetPoint("TOPLEFT", 1, -1)
+    scroll:SetPoint("BOTTOMRIGHT", -21, 1)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
@@ -162,57 +103,97 @@ function Draft:buildCatalogue()
     end)
 end
 
+--- Chooses a dungeon for the draft: the journal quests of that dungeon and
+--- the goals that make sense for this character come already selected.
 function Draft.select(view, activity)
-    local input = view.input
+    local input, level = view.input, view.service:level()
     input.activity = activity.id
     input.quests, input.questNames = Reader.dungeonQuests(view.core.platform, activity)
+    local at = view.core.platform:serverTime()
+    local needs = at and view.service.needs:dungeon(activity, at)
+    input.xp = Model.level(level) and level < 60 and level >= activity.low and level <= activity.high
+    input.loot = needs ~= nil and #needs.items > 0
+    if not input.xp and not input.loot and #input.quests == 0 then
+        input.loot = true
+    end
     view.message = nil
 end
 
 function Draft:row()
-    local control = Theme.surface(self.content, function(button)
+    local control = CreateFrame("Button", nil, self.content)
+    control:SetScript("OnClick", function(button)
         local activity = button.activity
         if activity and self.input.activity ~= activity.id then
             Draft.select(self.view, activity)
             self.view:refresh()
         end
     end)
-    control:SetHeight(rowHeight - 1)
-    control.label = label(control, "", 11, -5)
-    control.label:SetPoint("TOPRIGHT", -165, -5)
+    control:SetHeight(rowHeight)
+    control.band = Parts.band(control, self.view.core)
+    control.band:SetPoint("TOPLEFT", 0, 0)
+    control.band:SetPoint("BOTTOMRIGHT", 0, 1)
+    local top = control.band.top
+    control.shade = Theme.rectangle(top, colors.selected, "BACKGROUND")
+    control.shade:SetAllPoints()
+    control.shade:SetAlpha(0.55)
+    control.label = label(top, "", 14, -7, colors.text)
+    control.label:SetPoint("TOPRIGHT", -124, -7)
     control.label:SetWordWrap(false)
-    control.lip:Hide()
-    control.edge:SetColorTexture(unpack(colors.divider))
-    control.range = Theme.text(control, "meta", colors.muted)
-    control.range:SetPoint("TOPRIGHT", -9, -6)
-    control.range:SetPoint("TOPLEFT", control.label, "TOPRIGHT", 5, -1)
-    control.range:SetJustifyH("RIGHT")
+    control.needs = label(top, "", 14, -26, colors.successText, "meta")
+    control.needs:SetPoint("TOPRIGHT", -10, -26)
+    control.needs:SetWordWrap(false)
+    control.range = Theme.text(top, "meta", colors.railText)
+    control.range:SetPoint("TOPRIGHT", -10, -9)
     control.range:SetWordWrap(false)
-    local mark = Theme.rectangle(control, colors.gold, "ARTWORK")
-    mark:SetPoint("TOPLEFT", 0, -2)
-    mark:SetPoint("BOTTOMLEFT", 0, 2)
-    mark:SetWidth(3)
+    control.hover = Theme.rectangle(top, colors.hover, "ARTWORK")
+    control.hover:SetAllPoints()
+    control.hover:Hide()
+    control:SetScript("OnEnter", function()
+        control.hover:Show()
+    end)
+    control:SetScript("OnLeave", function()
+        control.hover:Hide()
+    end)
+    control.edges = Theme.outline(top, colors.goldTitle)
+    local mark = Theme.rectangle(top, colors.goldTitle, "ARTWORK")
+    mark:SetPoint("TOPLEFT")
+    mark:SetPoint("BOTTOMLEFT")
+    mark:SetWidth(4)
     control.mark = mark
     return control
 end
 
-function Draft:buildGoals()
-    local pane = self.pane
-    local heading = Theme.text(pane, "label", colors.muted)
-    heading:SetPoint("BOTTOMLEFT", 0, 7)
-    heading:SetText(L.signalGoals:upper())
-    self.xp = Widgets.checkbox(pane, L.signalXp, 76, function(checked)
+function Draft:buildOptions()
+    local pane = CreateFrame("Frame", nil, self.pane)
+    pane:SetPoint("BOTTOMLEFT", 0, 0)
+    pane:SetPoint("BOTTOMRIGHT", 0, 0)
+    pane:SetHeight(optionsHeight - 10)
+    local caption = Theme.caption(pane, L.signalOfferedRoles)
+    caption:SetPoint("TOPLEFT", 0, 0)
+    self.roles = Parts.roleChoice(pane, 32, function(mask)
+        self.input.roles = mask
+        self.view.service:chooseRoles(mask)
+        self.view:refresh()
+        self:drawOptions()
+    end)
+    self.roles:SetPoint("TOPLEFT", 0, -17)
+    self.roles:SetPoint("TOPRIGHT", 0, -17)
+    local goals = Theme.caption(pane, L.signalGoals)
+    goals:SetPoint("TOPLEFT", 0, -61)
+    self.xp = Widgets.checkbox(pane, L.signalXp, 84, function(checked)
         self.input.xp = checked
+        self.view:refresh()
     end)
-    self.xp:SetPoint("BOTTOMLEFT", 73, 1)
-    self.loot = Widgets.checkbox(pane, L.signalLoot, 63, function(checked)
+    self.xp:SetPoint("TOPLEFT", 0, -80)
+    self.loot = Widgets.checkbox(pane, L.signalLoot, 70, function(checked)
         self.input.loot = checked
+        self.view:refresh()
     end)
-    self.loot:SetPoint("BOTTOMLEFT", 181, 1)
+    self.loot:SetPoint("TOPLEFT", 118, -80)
     self.quests = Theme.actionButton(pane, "secondary", L.signalChooseQuest, 160, function()
         self.view:pickQuests()
     end, 28)
-    self.quests:SetPoint("BOTTOMRIGHT", -36, 0)
+    self.quests:SetPoint("TOPRIGHT", -36, -78)
     tooltip(self.quests, function()
         local names = {}
         for _, id in ipairs(self.input.quests) do
@@ -222,9 +203,9 @@ function Draft:buildGoals()
     end)
     self.clear = Theme.actionButton(pane, "secondary", "×", 30, function()
         self.input.quests, self.input.questNames = {}, {}
-        self:drawOptions()
+        self.view:refresh()
     end, 28)
-    self.clear:SetPoint("BOTTOMRIGHT")
+    self.clear:SetPoint("TOPRIGHT", 0, -78)
     tooltip(self.clear, function()
         return L.signalClearQuests
     end)
@@ -235,7 +216,9 @@ function Draft:drawRows()
     if not activities or not self.input then
         return
     end
-    self.drawnActivity = self.input.activity
+    local view = self.view
+    local at = view.core.platform:serverTime()
+    self.drawnActivity, self.drawnAt = self.input.activity, at
     local first = math.floor(self.offset / rowHeight) + 1
     local count = math.min(#activities, math.ceil(self.viewport / rowHeight) + 1)
     for index = 1, count do
@@ -252,29 +235,27 @@ function Draft:drawRows()
                 control.position = position
             end
             local selected = self.input.activity == activity.id
-            control.fill:SetColorTexture(unpack(selected and colors.selected or { 0, 0, 0, 0 }))
-            control.label:SetTextColor(unpack(selected and colors.selectedText or colors.text))
+            local key = self.keys[activity.id]
+            control.band:show(activity.id, key and addon.Art.dungeonSubject(key) or { icon = "dungeon" })
+            control.label:SetTextColor(unpack(selected and colors.goldBright or colors.text))
             control.mark:SetShown(selected)
+            control.shade:SetShown(selected)
+            Theme.showOutline(control.edges, selected)
             Theme.setText(control.label, Widgets.display(activity.name))
             Theme.setText(control.range, rowRange(activity))
+            local needs = at and view.service.needs:dungeon(activity, at)
+            Theme.setText(control.needs, needs and Parts.needsLine(needs) or "")
         end
     end
 end
 
 function Draft:drawOptions()
     local input = self.input
-    for index, role in ipairs(Model.roles) do
-        local control = self.roles[index]
-        local selected = Model.hasRole(input.roles, role.bit)
-        control.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
-        Theme.setOutline(control.edges, selected and colors.selectedEdge or colors.panelEdge)
-        control.label:SetTextColor(unpack(selected and colors.selectedText or colors.muted))
-        control.icon:SetAlpha(selected and 1 or 0.65)
-        control.mark:SetShown(selected)
-    end
+    self.roles:set(input.roles)
     local quests = #input.quests
     self.drawnQuestCount = quests
     Theme.setText(self.quests, quests > 0 and L.signalQuestCount:format(quests) or L.signalChooseQuest)
+    self.quests:SetEnabled(input.activity ~= nil)
     self.clear:SetShown(quests > 0)
     self.xp:SetChecked(input.xp == true)
     self.loot:SetChecked(input.loot == true)
@@ -293,6 +274,7 @@ function Draft:refresh(input)
         self.input, self.level, self.all = input, level, all
         local activities = Reader.dungeons(view.core.platform, level, all)
         self.activities = activities or {}
+        self.keys = addon.DungeonCatalogue.forActivities(view.core.platform, self.activities)
         self.retry = not activities and at and at + 3 or nil
         local exists
         for _, activity in ipairs(self.activities) do
@@ -314,10 +296,11 @@ function Draft:refresh(input)
                 or ""
         )
     end
-    if changed or self.drawnQuestCount ~= #input.quests then
+    if changed or self.drawnQuestCount ~= #input.quests or self.drawnActivity ~= input.activity then
         self:drawOptions()
     end
-    if changed or self.drawnActivity ~= input.activity then
+    -- What the player needs is still being read in the first seconds.
+    if changed or self.drawnActivity ~= input.activity or (at and at >= (self.drawnAt or 0) + 2) then
         self:drawRows()
     end
 end

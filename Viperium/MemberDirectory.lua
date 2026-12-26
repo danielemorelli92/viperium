@@ -1,4 +1,5 @@
 local _, addon = ...
+local Profile = addon.Profile
 local Directory = {}
 addon.MemberDirectory = Directory
 
@@ -10,11 +11,41 @@ function Directory.professionRows(profile)
     return type(values) == "table" and values or {}
 end
 
-function Directory.combatRole(profile)
+--- The roles a member plays, in the order they are shown: the declared ones,
+--- else the role of the active build.
+function Directory.combatRoles(profile)
     local combat = profile and profile.combat
-    if type(combat) == "table" then
-        return combat.preferred or combat.role
+    if type(combat) ~= "table" then
+        return {}
     end
+    local declared = Profile.declaredRoles(combat)
+    return Profile.rolesOf(declared > 0 and declared or Profile.roleBits[combat.role] or 0)
+end
+
+function Directory.hasRole(profile, wanted)
+    for _, role in ipairs(Directory.combatRoles(profile)) do
+        if role == wanted then
+            return true
+        end
+    end
+    return false
+end
+
+-- Cooking, Fishing and First Aid.
+local secondaryProfessions = { [185] = true, [356] = true, [129] = true }
+
+function Directory.isSecondary(skill)
+    return secondaryProfessions[skill.id] or false
+end
+
+--- Whether profession `a` is shown before `b`: a main one first, then the
+--- higher rank.
+function Directory.professionBefore(a, b)
+    local left, right = Directory.isSecondary(a), Directory.isSecondary(b)
+    if left ~= right then
+        return right
+    end
+    return a.rank > b.rank
 end
 
 local function sortMembers(rows, field, descending)
@@ -68,7 +99,9 @@ local function matchesRecipe(profile, query)
                         and not numeric
                         and type(recipe) == "table"
                         and type(recipe.name) == "string"
-                        and addon.asciiLower(recipe.name):find(query, 1, true)
+                        and addon.GameNames
+                            .searchKey(addon.GameNames.recipe(recipe.name), recipe.name)
+                            :find(addon.NameCatalog.key(query), 1, true)
                     )
                 then
                     return true
@@ -107,7 +140,7 @@ function Directory.select(members, filters, profileFor)
             local profile = byProfile and profileFor(member.guid) or nil
             if
                 (not filters.profession or matchesProfession(profile, filters.profession))
-                and (not filters.role or Directory.combatRole(profile) == filters.role)
+                and (not filters.role or Directory.hasRole(profile, filters.role))
                 and (filters.recipe == "" or matchesRecipe(profile, filters.recipe))
             then
                 rows[#rows + 1] = member

@@ -80,6 +80,11 @@ addon.Widgets = {
     setItem = function(row, id) row.itemID = id end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
@@ -97,7 +102,7 @@ local core = {
 addon.Theme.colors.gold = {}
 addon.ProfileReader = {}
 addon.BattlegroundHonor = { maintain = function() end }
-for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
+for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "ClassSpecs", "DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
@@ -186,7 +191,7 @@ current.recipes = complete
 bags[4234] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.reagentRows[1].batchColumns[3].text:match("\n(.+)$") == "—")
+assert(view.reagentRows[1].batchColumns[3].shown == false)
 bags[4234] = 43
 core.upgrades:bagChanged()
 ui:refresh()
@@ -289,7 +294,7 @@ end
 assert(view.routeNav.shown and view.route.index == view.route.current)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
-assert(view.body.text:find("Ricetta appresa non rilevata", 1, true))
+assert(view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
 assert(view.body.text:find("Istruttore", 1, true) and not view.reagentRows[1].shown)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Nightscape Pants", 1, true))
@@ -328,7 +333,7 @@ end
 setRank(185, "optimal")
 assert(view.recipeRow.label.text:find("Fino a 195 · 10 da creare", 1, true))
 setRank(195, "medium")
-assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true))
+assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
 setRank(205)
 assert(view.route.current == inspected and view.recipeRow.label.text:find("Nightscape Pants", 1, true))
 assert(not view.inspectedStage)
@@ -355,7 +360,7 @@ assert(view.merchantSources.text:find("13 mancanti · 5850 rame", 1, true))
 bags[4291] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.merchantSources.text:find("Borsa da verificare", 1, true))
+assert(view.merchantSources.text:find("Apri le borse", 1, true))
 assert(not view.merchantSources.text:find("Costo a listino per", 1, true))
 print("PASS static Tamar price, known and unknown stock, no merchant API calls")
 
@@ -413,6 +418,8 @@ local handlers = upvalue(dispatch, "handlers")
 local craftingContextChanged = upvalue(handlers.ZONE_CHANGED, "craftingContextChanged")
 upvalue(craftingContextChanged, "ui", ui)
 core.activities.invalidate = function() end
+-- Shared observations are covered by tests/field_data.lua and inert here.
+core.fieldData = {moved = function() end}
 local function contextEvent(name)
     local recipeLabel = view.recipeRow.label.text
     dispatch(eventFrame, name)
@@ -479,7 +486,7 @@ local function chooseInterval(text)
     end
     error(text)
 end
-prep("Seleziona le fasce")
+prep("Scegli le tappe")
 assert(next(counts) == nil and not view.guide.shown)
 chooseInterval("Guardian Gloves · 165–185")
 counts = {}
@@ -487,7 +494,7 @@ chooseInterval("Nightscape Pants · 205–225")
 prep("Inclusa 165–185")
 prep("Inclusa 205–225")
 prep("Silken Thread · Totale 100 · In borsa 24 · Da procurare 76")
-prep("Thick Leather · Totale 280 · In borsa — · Da procurare —")
+prep("Thick Leather · Totale 280")
 for _, id in ipairs({4234, 4236, 4291, 4304}) do assert(counts[id] == 1) end
 assert(not view.materialPlan.summary.text:find("Thick Armor Kit", 1, true))
 bags[4291] = 28
@@ -511,7 +518,7 @@ print("PASS explicit non-contiguous selections, one stock subtraction, unknown a
 
 local nativeSource = arg[3]
 if nativeSource then
-    local build, combat, learned = "71542", false, true
+    local build, combat, learned, version = "71542", false, true, "1.60.1"
     local open, selected, response, openings = false, nil, nil, 0
     local trades = core.platform.api.C_TradeSkillUI or {}
     C_TradeSkillUI = trades
@@ -545,7 +552,7 @@ if nativeSource then
     api.ProfessionsUtil = ProfessionsUtil
     api.C_TradeSkillUI = trades
     api.WOW_PROJECT_ID = addon.project
-    api.GetBuildInfo = function() return "1.60.1", build end
+    api.GetBuildInfo = function() return version, build end
     api.InCombatLockdown = function() return combat end
     bags[4291] = 0
 
@@ -557,7 +564,15 @@ if nativeSource then
     build = "71427"
     view = enter(saved)
     assert(not view.nativeRecipe.shown)
-    build = "71542"
+    -- Verified on 1.60.1.71542: later builds of the same client keep the
+    -- shortcut, another client version does not.
+    build = "71619"
+    view = enter(saved)
+    assert(view.nativeRecipe.shown)
+    version = "1.60.2"
+    view = enter(saved)
+    assert(not view.nativeRecipe.shown)
+    version, build = "1.60.1", "71542"
     view = enter(saved)
     assert(view.nativeRecipe.shown)
     combat = true
@@ -614,7 +629,7 @@ assert(not combined.marker.shown)
 combined.click(combined)
 assert(view.guide.shown and not combined.shown and view.selectedSkill == "combined")
 view.back.click()
-assert(not view.guide.shown and combined.shown and combined.marker.text == "✓")
+assert(not view.guide.shown and combined.shown and combined.marker.text == "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
 local previousRank = combined.ranks[1]
 fishing.rank = 92
 current.professions = {values = {leather, firstAid, skinning, cooking, fishing}}
@@ -687,7 +702,7 @@ tradeAPI.GetRecipeInfo = function(id) return {recipeID = id, learned = false} en
 tradeAPI.GetChildProfessionInfo = owned
 tradeAPI.GetProfessionInfoByRecipeID = owned
 click(view.routeButtons[3])
-assert(view.recipeRow.itemID == 8193 and view.body.text:find("Ricetta appresa non rilevata", 1, true))
+assert(view.recipeRow.itemID == 8193 and view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
 assert(view.body.text:find("Hahrana Ironhide · Feralas · Conciatura 205", 1, true))
 assert(view.materials.text:find("Thick Leather ×14", 1, true))
 assert(view.materials.text:find("Silken Thread ×4", 1, true))
@@ -723,9 +738,9 @@ chooseInterval("Thick Armor Kit · 185–195")
 chooseInterval("Thick Armor Kit · 195–205")
 chooseInterval("Runic Leather Headband · 275–285")
 prep("Inclusa 185–195")
-prep("Da stimare 195–205")
+prep("Apri Conciatura al grado 195 per contarla")
 prep("Da sbloccare 275–285")
-prep("Subtotale delle fasce incluse")
+prep("Totale delle tappe scelte")
 prep("Silken Thread · Totale 10 · In borsa 10 · Da procurare 0")
 prep("Thick Leather · Totale 50 · In borsa 29 · Da procurare 21")
 assert(not view.materialPlan.summary.text:find("300", 1, true))

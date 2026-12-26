@@ -15,7 +15,7 @@ local function sourceText(source)
     if data.kind == "dungeon" and data.ordinaryEntrance == true and source.state == "unknown" and name then
         parts[1] = L.rewardGroupDungeonLoot:format(
             addon.Widgets.display(name),
-            addon.Widgets.display(data.name or "")
+            addon.Widgets.display(addon.GameNames.source(data) or "")
         )
     else
         parts = { L.rewardSourceKind[data.kind] or L.rewardEquipment, L.rewardSourceState[source.state] }
@@ -23,10 +23,10 @@ local function sourceText(source)
             parts[#parts + 1] = addon.Widgets.display(name)
         end
         if data.name and data.name ~= "" then
-            parts[#parts + 1] = addon.Widgets.display(data.name)
+            parts[#parts + 1] = addon.Widgets.display(addon.GameNames.source(data))
         end
     end
-    parts[#parts + 1] = L.rewardEffort[source.effort] or L.rewardUnknownEffort
+    parts[#parts + 1] = L.rewardEffort[source.effort]
     if source.effortReason then
         parts[#parts + 1] = source.effortReason
     end
@@ -85,28 +85,4 @@ function View.appendEquipmentChecks(core, lines)
     local reader = addon.RewardEquipmentReader
     lines[#lines + 1] = collectSlot(core, "ShoulderSlot", reader.pilotShoulder)
     lines[#lines + 1] = collectSlot(core, "NeckSlot", reader.pilotNeck)
-end
-
-function View:equipmentReportLine(trace)
-    local kinds = 0
-    for _ in pairs(self.kinds) do
-        kinds = kinds + 1
-    end
-    local result = self.result
-    local all = result and (#(result.slots[self.slot] or {}) + #result.verify) or 0
-    local profileDetail = trace.slot and (" | profile=" .. (trace.profileState or "unknown")) or ""
-    return ("Equip %s | slot=%s%s | state=%s | filter=%s | all=%d | visible=%d | sources=%d | %s"):format(
-        self.slot,
-        trace.equipped or "unknown",
-        profileDetail,
-        self.reason
-            or (result and result.pending and "loading")
-            or (result and result.incomplete and "partial")
-            or "read",
-        self.kind or "all",
-        all,
-        trace.visible or 0,
-        kinds,
-        candidateSummary(trace)
-    )
 end

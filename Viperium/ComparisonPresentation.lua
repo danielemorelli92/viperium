@@ -48,6 +48,15 @@ local function values(result)
     return result.delta, result.baseline, result.value
 end
 
+-- The builds an item improves, for a character with two; nil otherwise.
+function Presentation.buildNote(result)
+    local builds = result and result.builds
+    if not builds or not builds[1] then
+        return nil
+    end
+    return builds[2] and addon.L.activityLootBoth:format(builds[1], builds[2]) or builds[1]
+end
+
 function Presentation.isPartial(result)
     local raw, baseline, candidate = values(result)
     return not result.contractVersion
@@ -63,8 +72,8 @@ end
 function Presentation.gain(result)
     local raw = values(result)
     local metric = Presentation.metric(result)
-    if metric ~= "score" and metric ~= "capacity" then
-        return L.comparisonUnknown, nil
+    if metric ~= "score" and metric ~= "capacity" or not finite(raw) then
+        return L.comparisonUpdating, nil
     end
     local formatted, sign = Presentation.number(raw, metric == "capacity" and 0 or 2, true)
     local gain = (metric == "capacity" and L.comparisonCapacity or L.comparisonPoints):format(formatted)
@@ -74,20 +83,48 @@ function Presentation.gain(result)
     return gain, sign
 end
 
+-- The gain as a share of the whole worn score ("+2,4%"), or nil when the
+-- comparison carries no such base.
+function Presentation.percent(value)
+    if type(value) == "table" then
+        value = value.comparisonMetric == "score" and value.gainPercent or nil
+    end
+    if not finite(value) then
+        return nil
+    end
+    local formatted = Presentation.number(value, 1, true)
+    return (formatted:gsub("%.", ",")) .. "%"
+end
+
+--- What the percentage is a share of, and the gain told as an amount of the
+--- stat the build values most ("come +3,4 Agilità").
+function Presentation.gainMeaning(result)
+    local caption = result.simulation and L.upgradeDetailForChosen or L.upgradeDetailForBuild
+    if not Presentation.percent(result) then
+        return caption
+    end
+    if not result.simulation then
+        caption = L.upgradeDetailOfGear
+    end
+    local stat = L.upgradeStats[result.equivalentStat]
+    local amount, sign = Presentation.number(result.equivalentAmount, 1, true)
+    if not stat or not sign or sign == 0 then
+        return caption
+    end
+    return caption .. " · " .. L.upgradeDetailEquivalent:format((amount:gsub("%.", ",")), stat)
+end
+
+-- The value alone: whether some of its evidence is partial only decides the
+-- order of the lists, and never becomes a label on screen.
 function Presentation.summary(result)
     local metric = Presentation.metric(result)
     local gain, sign = Presentation.gain(result)
     local raw, baseline, candidate = values(result)
     local precision = metric == "capacity" and 0 or 2
-    local status = Presentation.isPartial(result) or not sign
-    local knownBagPartial = metric == "capacity"
-        and result.partial
-        and not result.deltaPartial
-        and finite(raw)
-        and finite(baseline)
-        and finite(candidate)
-    local key = status and (knownBagPartial and "comparisonBagSearchPartial" or "upgradePartialScore")
-        or sign > 0 and (metric == "capacity" and "comparisonCapacityPositive" or "upgradePositive")
+    if not sign or not finite(baseline) or not finite(candidate) then
+        return gain, 0
+    end
+    local key = sign > 0 and (metric == "capacity" and "comparisonCapacityPositive" or "upgradePositive")
         or sign < 0 and (metric == "capacity" and "comparisonCapacityNegative" or "upgradeNegative")
         or raw ~= 0 and "comparisonTiny"
         or metric == "capacity" and "comparisonEqualCapacity"
@@ -100,28 +137,20 @@ function Presentation.summary(result)
         Presentation.number(baseline, precision, false),
         (Presentation.number(candidate, precision, false))
     ),
-        not status and sign or 0
+        sign
 end
 
 -- Scalar evidence only: neither row nor selected detail needs the expensive
 -- context, fingerprint, or provenance to describe its model and scenario.
 function Presentation.labels(result)
     local labels = {}
-    if Presentation.isPartial(result) then
-        labels[#labels + 1] = L.activityEstimate
-    end
     if not result.contractVersion then
         labels[#labels + 1] = L.comparisonLegacy
         return labels
     end
-    if result.partialAlternative then
-        labels[#labels + 1] = L.comparisonAlternative
-    end
     if result.modelConfidence == "generic" or result.modelKind == "generic" then
         labels[#labels + 1] = L.comparisonGeneric
-    elseif result.modelConfidence == "heuristic" then
-        labels[#labels + 1] = L.comparisonHeuristic
-    elseif result.modelConfidence ~= "notApplicable" then
+    elseif result.modelConfidence ~= "heuristic" and result.modelConfidence ~= "notApplicable" then
         labels[#labels + 1] = L.comparisonModelUnknown
     end
     if result.modelSource == "inferred" then
@@ -137,21 +166,10 @@ function Presentation.labels(result)
 end
 
 -- Only detail presentation consumes the reason codes already attached by the
--- service. Reasons covered by the existing stat/set/hand panels are not repeated.
+-- service, and only those the player can do something about.
 local reasonLabels = {
-    buildEvidenceUnverified = L.comparisonBuildUnverified,
-    buildTransitionPartial = L.comparisonBuildUnverified,
-    buildInferredOrIncomplete = L.comparisonBuildUnverified,
-    genericInputsInferredOrIncomplete = L.comparisonBuildUnverified,
-    observationAgeUnknown = L.comparisonAgeUnknown,
     observationOld = L.comparisonAgeOld,
     eligibilityNotVerified = L.comparisonEligibilityUnverified,
-    itemPartial = L.comparisonProjectionPartial,
-    statProjectionPartial = L.comparisonProjectionPartial,
-    setIdentityUnverified = L.comparisonSetIdentityUnknown,
-    enchantInclusionUnverified = L.comparisonEnchantInclusionUnknown,
-    contributionMismatch = L.comparisonContributionMismatch,
-    healingPowerPartial = L.comparisonHealingPowerUnknown,
 }
 
 function Presentation.reasons(result, lines)
@@ -192,12 +210,12 @@ function Presentation.replaced(result)
         if Presentation.metric(result) == "capacity" then
             local bag = result.bag
             local item = bag and bag.id and bag
-            return item and item.name and Widgets.display(item.name)
+            return item and item.name and Widgets.display(addon.GameNames.item(item.name))
                 or Presentation.slotStatus(result, nil, item)
         end
         for _, slot in ipairs(result.replacementSlots or {}) do
             local item = result.equipped and result.equipped[slot]
-            names[#names + 1] = item and item.name and Widgets.display(item.name)
+            names[#names + 1] = item and item.name and Widgets.display(addon.GameNames.item(item.name))
                 or Presentation.slotStatus(result, slot, item)
         end
     else
@@ -217,7 +235,7 @@ function Presentation.itemLevel(result, item, slot)
         level = item and item.itemLevel
     end
     if not finite(level) then
-        return L.comparisonItemLevelUnknown
+        return nil
     end
     return L.pickerItemLevel:format(level)
 end

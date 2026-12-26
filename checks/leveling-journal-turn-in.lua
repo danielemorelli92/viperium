@@ -1,6 +1,6 @@
 unpack = table.unpack
 local addon = {}
-for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","QuestZones","RewardExperience"}) do
+for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","BagUpgrade","SpecialQuestData","SpecialQuests","QuestPlaceData","QuestPlaces","Navigation","QuestZones","RewardExperience"}) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 
@@ -78,10 +78,13 @@ addon.Widgets = {
     setItem = function() end,
 }
 
+assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
 addon.DashboardHighlights = {new = function() return {} end}
-for _, name in ipairs({"Dashboard", "UI"}) do
+addon.ReputationGains = {new = function() return {step = function() return {}, false end} end}
+for _, name in ipairs({"Art", "Dashboard", "UI"}) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 for _, name in ipairs({"SignalReader", "Activities"}) do
@@ -124,13 +127,9 @@ local ui = setmetatable({
     equipCheckButton=frame(), summaryScroll=frame(), arrangeSummary=noop,
     heading=frame(), pageAccent=frame(), pageIcon=frame(), applyWindowBounds=noop,
 }, addon.UI)
-local overview = addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end)
-local goal
-for _, card in ipairs(overview.goals) do
-    if card.rewardGoal == "rewardExperience" then goal = card end
-end
-assert(goal)
-goal.click(goal)
+-- Home builds; Livellamento opens from the Progressione rail group.
+assert(addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end))
+ui:navigate("rewardExperience")
 assert(ui.page == "rewardExperience")
 local view = assert(ui.activeView)
 
@@ -170,9 +169,11 @@ local now = 200
 platform.time = function() return now end
 core.roster = {members = {[core.character] = {classID = 1, raceID = 8}}}
 core.groups = {level = function() return level end}
-core.tick, core.private, ui.releaseNotices = noop, {tick = noop}, noop
+core.tick, core.private, ui.releaseNotices = noop, {tick = noop, leveled = noop}, noop
 core.activities = service
+addon.DesktopData = { suspended = function() end }
 addon.Platform = {new = function() return platform end}
+core.competitions = {}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end
 local events, dispatch, ticker = {}
@@ -187,6 +188,7 @@ CreateFrame = function()
 end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
+addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = create
 dispatch(nil, "ADDON_LOADED", "Viperium")

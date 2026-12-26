@@ -4,21 +4,9 @@ local Service = {}
 Service.__index = Service
 addon.Tournaments = Service
 
-local function copy(row)
-    local result = {}
-    for key, value in pairs(row) do
-        result[key] = value
-    end
-    return result
-end
+local copy = addon.copy
 
-local function count(rows)
-    local result = 0
-    for _ in pairs(rows) do
-        result = result + 1
-    end
-    return result
-end
+local count = addon.count
 
 function Service.new(competitions)
     return setmetatable({ competitions = competitions, core = competitions.core }, Service)
@@ -57,38 +45,91 @@ function Service:list()
     return rows
 end
 
-function Service:canEdit(record)
-    return record
-        and not record.header.closed
-        and record.header.owner == self.core.character
-        and self.competitions:canCreate()
+-- Whether `actor` may publish any tournament: who may create one, or the
+-- addon administrator (owner, 2026-12-24).
+function Service:manages(actor)
+    local comp = self.competitions
+    return comp:managesRaces(actor)
 end
 
-function Service:accept(row, actor)
+function Service:canEdit(record, preview)
+    local comp, me = self.competitions, self.core.character
+    if not record or record.header.closed or not comp:ready() or not self:manages(me) then
+        return false
+    end
+    return not preview or record.header.owner == me or self.core.policy:displayManagesRaces()
+end
+
+-- Two people may change a tournament at the same time, so every client needs
+-- the same order: a closed tournament wins over an open one, then the higher
+-- revision, then a fixed order of the contents.
+local function supersedes(row, before)
+    if (row.closed ~= nil) ~= (before.closed ~= nil) then
+        return row.closed ~= nil
+    end
+    if row.revision ~= before.revision then
+        return row.revision > before.revision
+    end
+    return Codec.headerBody(row) > Codec.headerBody(before)
+end
+
+-- A header from whoever wrote the copied one replaces what a third member
+-- handed over.
+function Service.unwrap(record, actor)
+    local base = record.base
+    if (not record.copied and not base) or (actor ~= record.header.owner and actor ~= record.editor) then
+        return
+    end
+    record.header, record.stages = base and base.header or nil, base and base.stages or {}
+    record.editor = base and base.editor or nil
+    record.copied, record.base, record.publication = nil, nil, nil
+end
+
+--- Forgets the copies of the tournaments of `actor`, who did not confirm them.
+function Service:forgetCopies(actor)
+    local data = self:data() or {}
+    for key, record in pairs(data) do
+        if (record.copied or record.base) and (record.editor or record.header.owner) == actor then
+            Service.unwrap(record, actor)
+            if not record.header then
+                data[key] = nil
+            end
+        end
+    end
+end
+
+function Service:accept(row, actor, copied)
     local comp = self.competitions
-    if not comp:ready() or actor ~= row.owner or not comp:can(actor, "createRestrictedEvent") then
+    if not comp:ready() or not self:manages(actor) then
         return false
     end
     if row.packet == "T" then
         local key = Model.key(row)
         local data = self:data(true)
         local record = data[key]
+        if copied and row.closed then
+            return false
+        elseif copied and record and not record.copied and not record.base then
+            if supersedes(row, record.header) then
+                record.base =
+                    { header = record.header, stages = addon.copy(record.stages), editor = record.editor }
+            end
+        elseif record and actor == self.core.character then
+            -- This client now answers for the whole tournament.
+            record.copied, record.base = nil, nil
+        elseif record and not copied then
+            Service.unwrap(record, actor)
+            if not record.header then
+                record.header = row
+                record.editor = actor ~= row.owner and actor or nil
+                comp.adjustments:apply("T", key)
+                return true
+            end
+        end
         if record then
             local before = record.header
-            if
-                before.closed
-                or row.revision <= before.revision
-                or row.first ~= before.first
-                or row.finish ~= before.finish
-                or row.title ~= before.title
-                or not addon.Scaglie.same(row.prizes, before.prizes)
-            then
+            if row.placement ~= before.placement or not supersedes(row, before) then
                 return false
-            end
-            for id, revision in pairs(row.stages) do
-                if before.stages[id] and revision < before.stages[id] then
-                    return false
-                end
             end
             for id in pairs(before.stages) do
                 if not row.stages[id] then
@@ -96,22 +137,35 @@ function Service:accept(row, actor)
                 end
             end
             record.header = row
+            -- What this client was about to send belongs to the old header.
+            record.publication = nil
+            self:changed(record, before, actor)
         elseif count(data) < Model.maximumTournaments then
-            data[key] = { header = row, stages = {} }
+            record = { header = row, stages = {}, copied = copied or nil }
+            data[key] = record
         else
             return false
         end
+        -- Who has the change besides the organizer, who may be offline.
+        record.editor = actor ~= row.owner and actor or nil
+        comp.adjustments:apply("T", key)
         if row.closed then
             addon.Scaglie.notify(self.core)
+            addon.AwardLog.touch(self.core)
         end
         return true
     end
 
     local record = self:get(row.owner .. ":" .. row.tournament)
+    if copied and not (record and (record.copied or record.base)) then
+        return false
+    end
     if
         not record
         or record.header.stages[row.id] ~= row.revision
-        or (record.stages[row.id] and record.stages[row.id].revision >= row.revision)
+        or (record.stages[row.id] and record.stages[row.id].revision == row.revision and Codec.stageBody(
+            record.stages[row.id]
+        ) >= Codec.stageBody(row))
         or row.start < record.header.first
         or row.start >= record.header.finish
         or (
@@ -131,6 +185,7 @@ function Service:accept(row, actor)
     self:moved(record, before, row)
     if record.header.closed then
         addon.Scaglie.notify(self.core)
+        addon.AwardLog.touch(self.core)
     end
     return true
 end
@@ -158,9 +213,107 @@ function Service:view(record, stage)
 end
 
 function Service:stages(record, first, finish)
-    return Model.stages(record, first, finish, function(stage)
+    local rows, complete = Model.stages(record, first, finish, function(stage)
         return self:view(record, stage)
     end)
+    if not record.header.closed then
+        -- The stage of a deleted race goes at once, before the header follows.
+        for index = #rows, 1, -1 do
+            if self:orphan(rows[index]) then
+                table.remove(rows, index)
+            end
+        end
+    end
+    return rows, complete
+end
+
+--- The standings of the whole tournament. `display` adds the points given or
+--- taken after it was closed, which move neither places nor prizes.
+function Service:standings(record, stages, display)
+    local header, adjusted = record.header, record.adjusted
+    local rows, byMember = Model.board(
+        stages or (self:stages(record, header.first, header.finish)),
+        function(stage)
+            return (self:awarded(record, stage))
+        end,
+        adjusted
+    )
+    for guid, points in pairs(display ~= false and adjusted and adjusted.later or {}) do
+        local row = byMember[guid]
+        if not row then
+            row = { guid = guid, total = 0, stages = {}, rank = #rows + 1 }
+            byMember[guid], rows[#rows + 1] = row, row
+        end
+        row.total, row.adjusted = row.total + points, (row.adjusted or 0) + points
+    end
+    return rows, byMember
+end
+
+--- The races of an open tournament that are not closed yet, by their key.
+function Service:openRaces(record)
+    local races = {}
+    for id in pairs(record.header.stages) do
+        local stage = record.stages[id]
+        local live = stage and not stage.void and self:linked(stage)
+        if live and not live.cancelled and not live.seal then
+            races[stage.source] = live
+        end
+    end
+    return races
+end
+
+--- Whether a member has an enrolment or a result in one of the stages.
+function Service:enlists(record, guid)
+    for id in pairs(record.header.stages) do
+        local stage = record.stages[id]
+        local live = stage and self:linked(stage)
+        if stage and ((live and live.players[guid]) or self:points(stage)[guid]) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Whether the race of a linked stage was deleted from the guild.
+function Service:orphan(stage)
+    return stage.source ~= nil and self.competitions.removals:has("C", stage.source)
+end
+
+-- Whether a tournament still open has this race among its stages.
+function Service:links(source)
+    for _, record in pairs(self:data() or {}) do
+        for id in pairs(record.header.closed and {} or record.header.stages) do
+            if record.stages[id] and record.stages[id].source == source then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Tells a participant that the dates, the title or the prizes changed.
+function Service:changed(record, before, actor)
+    local header = record.header
+    if
+        actor == self.core.character
+        or header.closed
+        or (header.first == before.first and header.finish == before.finish and header.title == before.title and addon.Scaglie.same(
+            header.prizes,
+            before.prizes
+        ))
+        or not self:participates(record)
+    then
+        return
+    end
+    local key = Model.key(header)
+    self.core:notify(
+        "noticeTournamentChanged",
+        false,
+        header.title,
+        key .. ":" .. header.revision,
+        "tournaments",
+        key
+    )
 end
 
 -- Whether this character takes part in the tournament: points in a stage or
@@ -217,6 +370,7 @@ function Service:create(title, first, finish, prizes)
         finish = finish,
         stages = {},
         prizes = addon.Scaglie.normalize(prizes),
+        placement = true,
     }
     if not addon.Scaglie.valid(header.prizes) then
         return "scagliePrizeInvalid"
@@ -238,7 +392,7 @@ end
 
 function Service:publish(record)
     local pending = record.publication
-    if not pending or not self.competitions:canCreate() or record.header.owner ~= self.core.character then
+    if not pending or not self.competitions:ready() or not self:manages(self.core.character) then
         return
     end
     local transport = self.competitions.transport
@@ -258,22 +412,36 @@ function Service:publish(record)
     record.publication = nil
 end
 
-function Service:change(record, stage, removed, closed)
+-- `removed` is the id of a stage or a list of them; `fields` replaces the
+-- title, the dates and the prizes.
+function Service:change(record, stage, removed, closed, fields)
     local header = copy(record.header)
     header.stages, header.revision = copy(header.stages), header.revision + 1
     header.closed = closed
+    removed = type(removed) == "string" and { removed } or removed or {}
     if stage then
         header.stages[stage.id] = stage.revision
-    elseif removed then
-        header.stages[removed] = nil
+    end
+    for _, id in ipairs(removed) do
+        header.stages[id] = nil
+    end
+    if fields then
+        header.title, header.first, header.finish = fields.title, fields.first, fields.finish
+        header.prizes = fields.prizes
     end
     record.header = header
+    if closed then
+        self.competitions.adjustments:apply("T", Model.key(header))
+    end
+    local me = self.core.character
+    record.editor = me ~= header.owner and me or nil
     local pending = record.publication or { stages = {} }
     pending.header, record.publication = true, pending
     if stage then
         record.stages[stage.id], pending.stages[stage.id] = stage, true
-    elseif removed then
-        record.stages[removed], pending.stages[removed] = nil, nil
+    end
+    for _, id in ipairs(removed) do
+        record.stages[id], pending.stages[id] = nil, nil
     end
     self:publish(record)
     return "tournamentSaved"
@@ -285,7 +453,9 @@ end
 function Service:sourceScores(key)
     local archive = self.core.guild.competitionResults
     local row = archive and archive[key]
-    return row and row.hidden == false and row.tournamentScores or nil
+    if row and row.hidden == false and row.tournamentScores then
+        return row.tournamentScores, row.tournamentPlaces
+    end
 end
 
 function Service:sources(tournament)
@@ -300,7 +470,7 @@ function Service:sources(tournament)
         -- A hidden competition becomes a candidate once its seal makes it
         -- public, through its archived outcome below.
         if not event.hidden and not entry.record.cancelled and not used[entry.key] then
-            rows[#rows + 1] = { key = entry.key, start = event.start, title = event.title }
+            rows[#rows + 1] = { key = entry.key, start = event.start, title = event.title, kind = event.kind }
             used[entry.key] = true
         end
     end
@@ -312,7 +482,7 @@ function Service:sources(tournament)
             and row.start >= header.first
             and row.start < header.finish
         then
-            rows[#rows + 1] = { key = key, start = row.start, title = row.title }
+            rows[#rows + 1] = { key = key, start = row.start, title = row.title, kind = row.competitionKind }
         end
     end
     table.sort(rows, function(a, b)
@@ -342,7 +512,10 @@ function Service:addStage(record, title, start, source)
         end
         title, start = candidate.title, candidate.start
     end
-    local scores = source and self:sourceScores(source)
+    local scores, places
+    if source then
+        scores, places = self:sourceScores(source)
+    end
     local stage = {
         packet = "U",
         owner = header.owner,
@@ -354,6 +527,7 @@ function Service:addStage(record, title, start, source)
         source = source,
         confirmed = scores ~= nil,
         scores = scores or {},
+        places = places,
     }
     if not Model.validStage(stage) or start < header.first or start >= header.finish then
         return "tournamentInvalidStage"
@@ -403,6 +577,21 @@ function Service:confirm(record, id)
     return self:change(record, stage)
 end
 
+--- Makes a stage count double, or normally again, while the tournament is
+--- open.
+function Service:setDouble(record, id, double)
+    local stage = record and record.stages[id]
+    if not self:canEdit(record) or not stage or not record.header.placement then
+        return "competitionDenied"
+    end
+    if (stage.double == true) == (double == true) then
+        return "tournamentSaved"
+    end
+    stage = copy(stage)
+    stage.double, stage.revision = double and true or nil, stage.revision + 1
+    return self:change(record, stage)
+end
+
 function Service:removeStage(record, id)
     if not self:canEdit(record) or not record.header.stages[id] then
         return "competitionDenied"
@@ -410,28 +599,114 @@ function Service:removeStage(record, id)
     return self:change(record, nil, id)
 end
 
-function Service:close(record)
+--- Changes the title, the dates and the prizes of an open tournament. Every
+--- stage stays inside the dates.
+function Service:edit(record, title, first, finish, prizes)
     local at = self.core.platform:serverTime()
     if not at or not self:canEdit(record) then
         return "competitionDenied"
     end
+    prizes = addon.Scaglie.normalize(prizes)
+    if not addon.Scaglie.valid(prizes) then
+        return "scagliePrizeInvalid"
+    end
+    local header = record.header
+    local fields = { title = title, first = first, finish = finish, prizes = prizes }
+    local candidate = copy(header)
+    candidate.title, candidate.first, candidate.finish, candidate.prizes = title, first, finish, prizes
+    if not Model.validHeader(candidate, at) then
+        return "tournamentInvalidDates"
+    end
+    if
+        header.title == title
+        and header.first == first
+        and header.finish == finish
+        and addon.Scaglie.same(header.prizes, prizes)
+    then
+        return "tournamentSaved"
+    end
+    if not select(2, Model.stages(record, header.first, header.finish)) then
+        return "tournamentSyncing"
+    end
+    for id in pairs(header.stages) do
+        local stage = record.stages[id]
+        if stage.start < first or stage.start >= finish then
+            return "tournamentStagesOutside"
+        end
+    end
+    return self:change(record, nil, nil, nil, fields)
+end
+
+--- Deletes a tournament, open or closed, for the whole guild. Its races stay.
+function Service:remove(key)
+    local removed, reason = self.competitions.removals:remove("T", { key })
+    return removed and "tournamentRemoved" or reason or "competitionDenied"
+end
+
+--- The stages that would not count if the tournament closed now, and how
+--- many would.
+function Service:unready(record, at)
+    local rows, ready = {}, 0
+    for _, stage in ipairs(self:stages(record, record.header.first, record.header.finish)) do
+        if not stage.void and (not stage.confirmed or stage.start > at) then
+            rows[#rows + 1] = stage
+        elseif stage.confirmed then
+            ready = ready + 1
+        end
+    end
+    return rows, ready
+end
+
+--- Closes the tournament. With `early` the stages without a confirmed result
+--- leave it and the others make the final standings.
+function Service:close(record, early)
+    local at = self.core.platform:serverTime()
+    if not at or not self:canEdit(record) then
+        return "competitionDenied"
+    end
+    -- The organizer's client does it by itself; another one does it now.
+    self:settle(record)
     local stages, complete = Model.stages(record, record.header.first, record.header.finish)
     if not complete or #stages == 0 then
         return "tournamentStageNotReady"
     end
-    for _, stage in ipairs(stages) do
-        if not stage.void and (not stage.confirmed or stage.start > at) then
-            return "tournamentStageNotReady"
-        end
+    local waiting, ready = self:unready(record, at)
+    if #waiting > 0 and (not early or ready == 0) then
+        return "tournamentStageNotReady"
     end
-    self:change(record, nil, nil, at)
+    if at < record.header.first then
+        return "tournamentStageNotReady"
+    end
+    local dropped = {}
+    for index, stage in ipairs(waiting) do
+        dropped[index] = stage.id
+    end
+    self:change(record, nil, dropped, at)
+    addon.AwardLog.touch(self.core)
     if addon.DebugLog then
         addon.DebugLog.event("tournament_finalized")
     end
     return "tournamentClosed"
 end
 
--- Points are recomputed from the linked competition's current state: a
+--- Tournament points of a stage and, in a tournament by placement, the places
+--- by member. A live competition gives its current places.
+function Service:awarded(record, stage)
+    local places
+    if stage.confirmed or not stage.source then
+        places = stage.places
+    else
+        local live = self.competitions:get(stage.source)
+        if live and not live.event.hidden then
+            places = Model.teamPlaces(live)
+        else
+            places = select(2, self:sourceScores(stage.source))
+        end
+    end
+    return Model.award(record.header, stage, self:points(stage), places)
+end
+
+-- Competition points of a stage. They are recomputed from the linked competition's current state: a
 -- cancelled or outside stage scores nothing, a hidden competition shows only
 -- its final totals, public from the seal.
 function Service:points(stage)
@@ -450,7 +725,7 @@ end
 
 -- Confirms a linked stage with the sealed totals. The sealed start is final,
 -- so the stage takes it unless it lies outside the tournament.
-function Service:confirmLinked(record, stage, scores, start)
+function Service:confirmLinked(record, stage, scores, start, places)
     local header, updated = record.header, copy(stage)
     if start and (start < header.first or start >= header.finish) then
         if stage.void == "outside" then
@@ -459,7 +734,7 @@ function Service:confirmLinked(record, stage, scores, start)
         updated.void, updated.scores = "outside", {}
     else
         updated.start, updated.void = start or stage.start, nil
-        updated.scores, updated.confirmed = scores, true
+        updated.scores, updated.places, updated.confirmed = scores, places, true
     end
     updated.revision = stage.revision + 1
     self:change(record, updated)
@@ -525,7 +800,7 @@ function Service:acceptSource(row, actor)
         if self:canEdit(record) then
             for _, stage in pairs(record.stages) do
                 if stage.source == source and not stage.confirmed and stage.void ~= "cancelled" then
-                    self:confirmLinked(record, stage, row.scores, row.start)
+                    self:confirmLinked(record, stage, row.scores, row.start, row.places)
                     accepted = true
                 end
             end
@@ -549,35 +824,65 @@ function Service:recoverSource(row, actor, now)
     end
 end
 
-function Service:maintain(at)
+-- Brings the linked stages of an open tournament up to date with their
+-- races: dates and titles, final results, deleted races. With `at` it also
+-- asks for the results that are missing.
+function Service:settle(record, at)
+    local linked, orphans = {}, {}
+    for id in pairs(record.header.stages) do
+        local stage = record.stages[id]
+        if stage and self:orphan(stage) then
+            orphans[#orphans + 1] = id
+        elseif stage and stage.source and not stage.confirmed then
+            linked[#linked + 1] = stage
+        end
+    end
+    if #orphans > 0 then
+        self:change(record, nil, orphans)
+    end
+    for _, stage in ipairs(linked) do
+        stage = self:follow(record, stage)
+        if stage.void ~= "cancelled" then
+            local scores, places = self:sourceScores(stage.source)
+            local archive = scores and self.core.guild.competitionResults[stage.source]
+            if scores then
+                self:confirmLinked(record, stage, scores, archive.start, places)
+            elseif at then
+                self:requestSource(stage, at)
+            end
+        end
+    end
+end
+
+-- Somebody else may have changed a tournament while this client was away: it
+-- asks first, and touches its own tournaments once the answers had time.
+Service.settleDelay = 25
+
+function Service:start(now)
+    if next(self:data() or {}) then
+        self.probe, self.settleAt = now + self.core.platform.jitter(), now + Service.settleDelay
+    end
+end
+
+function Service:maintain(at, now)
     local me = self.core.character
-    if not self.competitions:canCreate() then
+    if self.probe and now and now >= self.probe and self:discover(now) then
+        self.probe = nil
+    end
+    if self.settleAt and now and now < self.settleAt then
         return
     end
+    self.settleAt = nil
     for _, record in pairs(self:data() or {}) do
-        if record.header.owner == me then
-            if not record.header.closed then
-                local linked = {}
-                for _, stage in pairs(record.stages) do
-                    if stage.source and not stage.confirmed then
-                        linked[#linked + 1] = stage
-                    end
-                end
-                for _, stage in ipairs(linked) do
-                    stage = self:follow(record, stage)
-                    if stage.void ~= "cancelled" then
-                        local scores = self:sourceScores(stage.source)
-                        local archive = scores and self.core.guild.competitionResults[stage.source]
-                        if scores then
-                            self:confirmLinked(record, stage, scores, archive.start)
-                        else
-                            self:requestSource(stage, at)
-                        end
-                    end
-                end
+        local header = record.header
+        if header.owner == me and not header.closed and self:canEdit(record) then
+            if record.editor and not select(2, Model.stages(record, header.first, header.finish)) then
+                self:request(record, now)
+            else
+                self:settle(record, at)
             end
-            self:publish(record)
         end
+        self:publish(record)
     end
 end
 
@@ -598,25 +903,26 @@ function Service:request(record, now)
     local header = record.header
     local key, me = Model.key(header), self.core.character
     self.requests = self.requests or {}
-    local owner = self.core.roster.members[header.owner]
-    if
-        now
-        and header.owner ~= me
-        and owner
-        and owner.presence ~= "memberStatusOffline"
-        and now >= (self.requests[key] or 0)
-        and self.competitions.transport:enqueue({ "K|" .. key }, header.owner)
-    then
-        self.requests[key] = now + 30
+    if not now or now < (self.requests[key] or 0) then
+        return
+    end
+    -- The last to change it, then the organizer.
+    for _, guid in ipairs({ record.editor or header.owner, header.owner }) do
+        local member = self.core.roster.members[guid]
+        if guid ~= me and member and member.presence ~= "memberStatusOffline" then
+            if self.competitions.transport:enqueue({ "K|" .. key }, guid) then
+                self.requests[key] = now + 30
+            end
+            return
+        end
     end
 end
 
 function Service:recover(row, recipient, now, channel)
     local me, transport = self.core.character, self.competitions.transport
     if
-        not self.competitions:canCreate()
-        or (row and (channel ~= "WHISPER" or row.owner ~= me))
-        or (not row and channel ~= "GUILD")
+        (row and (channel ~= "WHISPER" or not self:manages(me)))
+        or (not row and (channel ~= "GUILD" or not self:manages(me)))
     then
         return
     end
@@ -636,7 +942,8 @@ function Service:recover(row, recipient, now, channel)
         end
     else
         for _, item in ipairs(self:list()) do
-            if item.header.owner == me then
+            -- A manager also hands out what somebody changed for the organizer.
+            if item.header.owner == me or (item.editor and self.competitions:managesRaces(me)) then
                 transport:enqueue(Codec.header(item.header), recipient)
             end
         end

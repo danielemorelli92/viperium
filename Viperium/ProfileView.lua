@@ -1,5 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local Profile = addon.Profile
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = {}
 ProfileView.__index = ProfileView
@@ -153,15 +154,17 @@ function ProfileView:buildHeader(back, openCrafting)
     end, 30)
     self.order:SetPoint("RIGHT", self.contact, "LEFT", -6, 0)
 
-    local hero = Theme.plate(pane)
-    hero:SetPoint("TOPLEFT", 0, -34)
-    hero:SetPoint("TOPRIGHT", 0, -34)
-    hero:SetHeight(67)
-    self.avatar = Theme.avatar(hero, 42)
+    local band = addon.PageParts.band(pane, core, 67)
+    band:SetPoint("TOPLEFT", 0, -34)
+    band:SetPoint("TOPRIGHT", 0, -34)
+    band:show(addon.Art.picture("GuildFire"))
+    self.band = band
+    local hero = band.top
+    self.avatar = Theme.roundAvatar(hero, 42)
     self.avatar:SetPoint("LEFT", 12, 0)
     self.name = label(hero, "GameFontNormalLarge", colors.text, 64, -13, 144)
     Theme.font(self.name, "panel")
-    self.bio = label(hero, "GameFontHighlight", colors.muted, 64, -36, 144)
+    self.bio = label(hero, "GameFontHighlight", colors.railText, 64, -36, 144)
     self.status = label(hero, "GameFontHighlight", colors.mint, 0, -14, 11)
     self.status:SetPoint("TOPLEFT", hero, "TOPRIGHT", -139, -14)
     self.status:SetJustifyH("RIGHT")
@@ -267,17 +270,26 @@ function ProfileView:buildCharacterSettings()
         if not saved then
             return
         end
-        local function selected(value)
+        local function declared()
             local combat = saved.combat
-            return (type(combat) == "table" and combat.preferred or false) == value
+            return type(combat) == "table" and Profile.declaredRoles(combat) or 0
         end
-        local function set(value)
-            core.profiles:setPreferredRole(value)
+        local function set(mask)
+            core.profiles:setPreferredRoles(mask)
             self:render(self.selected, self.width)
         end
-        menu:CreateRadio(L.profileAutomaticRole, selected, set, false)
-        for _, value in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
-            menu:CreateRadio(L.combatRoles[value], selected, set, value)
+        menu:CreateRadio(L.profileAutomaticRole, function()
+            return declared() == 0
+        end, set, 0)
+        -- One or more roles; without any the choice is automatic again.
+        local function selected(bit)
+            return math.floor(declared() / bit) % 2 == 1
+        end
+        local function toggle(bit)
+            set(declared() + (selected(bit) and -bit or bit))
+        end
+        for _, value in ipairs(Profile.roleOrder) do
+            menu:CreateCheckbox(L.combatRoles[value], selected, toggle, Profile.roleBits[value])
         end
     end)
     self.characterLinks, self.roleOverride = chooser, role
@@ -290,6 +302,7 @@ function ProfileView:buildList()
     self.listTitle = label(list, "GameFontNormalLarge", colors.gold, 0, -3)
     self.listNote = label(list, "GameFontHighlightSmall", colors.muted, 0, -27)
     self.listNote:SetWordWrap(true)
+    self.vacant = addon.PageParts.notice(list, "members", 24)
     self.listDate = label(list, "GameFontHighlightSmall", colors.muted, 0, -52)
     local function trainingTab(mode)
         self.trainingMode, self.page = mode, 1
@@ -410,7 +423,11 @@ end
 function ProfileView:renderSummary(member, saved, current, width)
     local core = self.core
     local combat = saved and saved.combat
-    local role = L.combatRoles[addon.MemberDirectory.combatRole(saved)]
+    local roles = addon.MemberDirectory.combatRoles(saved)
+    for index, value in ipairs(roles) do
+        roles[index] = L.combatRoles[value]
+    end
+    local role = roles[1] and table.concat(roles, ", ")
     setText(
         self.specialization,
         type(combat) == "table" and type(combat.name) == "string" and display(combat.name) or L.profileUnknown
@@ -490,7 +507,7 @@ end
 local function equipment(saved, current)
     local title = L.profileOpenEquipment
     if not saved or type(saved.equipment) ~= "table" then
-        return title, L.profileUnknown, {}, 1
+        return title, L.profileWaiting, {}, 1
     end
     local entries = {}
     for index, slot in ipairs(addon.Profile.slots) do
@@ -543,7 +560,7 @@ function ProfileView:talentEntries(saved)
             }
         end
     end
-    local note = valid and L.profileTalentGroup:format(talents.group) or L.profileUnknown
+    local note = valid and L.profileTalentGroup:format(talents.group) or L.profileWaiting
     if valid and #talents.values == 0 then
         note = L.profileTalentsEmpty
     elseif not valid and #entries > 0 then
@@ -571,7 +588,7 @@ end
 function ProfileView:recipes(saved, current)
     local recipes = saved and saved.recipes
     if type(recipes) ~= "table" then
-        return L.profileRecipes, current and L.profileRecipesPending or L.profileUnknown, {}, 1
+        return L.profileRecipes, current and L.profileRecipesPending or L.profileWaiting, {}, 1
     end
     if self.recipeSource ~= recipes then
         local rows = {}
@@ -583,7 +600,7 @@ function ProfileView:recipes(saved, current)
                         local profession = display(group.name)
                         rows[#rows + 1] = {
                             id = id,
-                            title = display(recipe.name),
+                            title = display(addon.GameNames.recipe(recipe.name)),
                             profession = profession,
                             detail = recipeYield(output, profession),
                             item = output and addon.Profile.id(output.item),
@@ -719,7 +736,13 @@ function ProfileView:renderList(saved, current, width, progress)
     local height = top + math.ceil(count / columns) * 43
     local stamp = observedLine(self.core.platform, observedAt)
     setText(self.listTitle, title)
-    setText(self.listNote, note)
+    -- A section with nothing in it says so in the middle of the page.
+    local vacant = #entries == 0 and not training
+    setText(self.listNote, vacant and "" or note)
+    self.vacant:say(vacant and note or nil, not current and L.profileVacantHint or nil)
+    if vacant then
+        height = math.max(height, 200)
+    end
     self.listDate:SetShown(stamp ~= nil)
     setText(self.listDate, stamp or "")
     self.listDate:SetPoint("TOPLEFT", 0, -height - 2)
@@ -769,12 +792,13 @@ function ProfileView:render(member, width)
     end
     setText(self.name, display(member.target))
     self.name:SetTextColor(unpack(Theme.classColor(member.classID)))
-    Theme.setAvatar(
+    Theme.setRoundAvatar(
         self.avatar,
         member.target,
         Theme.classColor(member.classID),
         member.presence == "memberStatusOnline"
     )
+    addon.Art.setPortrait(self.avatar, member.classID)
     setText(self.bio, table.concat(details, " · "))
     setText(self.status, ProfileView.memberStatus(member))
     self.status:SetTextColor(unpack(ProfileView.presenceColor(member)))

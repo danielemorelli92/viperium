@@ -11,13 +11,17 @@ python3 scripts/generate_dungeon_catalogue.py --check
 python3 scripts/generate_quest_catalogue.py --check
 python3 scripts/generate_zone_quest_catalogue.py --check
 python3 scripts/generate_training_catalogue.py --check
+python3 scripts/generate_quest_places.py --check
 "$tools/bin/luacheck" Viperium tests
 for file in Viperium/*.lua tests/*.lua; do
   "$tools/bin/luac" -p "$file"
 done
 LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/run.lua
+# Offline preview layout lint; accepted findings are in tests/preview_allowlist.txt.
+LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/preview.lua --lint --quiet
 # Standalone view fixtures that stub their own globals.
-for file in tests/attunement_barrow.lua tests/members_layout_regression.lua; do
+for file in tests/attunement_barrow.lua tests/members_layout_regression.lua tests/upgrade_loading.lua tests/login_preload.lua \
+  tests/page_loading.lua tests/suspended.lua tests/rehearsals.lua; do
   LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" "$file"
 done
 # Handoff fixtures (written for Lua 5.3, run under 5.1 through a compat runner).

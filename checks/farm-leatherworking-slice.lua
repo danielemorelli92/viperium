@@ -38,18 +38,20 @@ assert(run(ready).from == 31 and run(ready).craftCount == 1)
 
 bag.slots[4] = nil
 local short = run().materials[1]
-assert(short.inBags == 0 and short.uncovered == 1 and #short.actions == 1)
-assert(short.actions[1].kind == "verify_reserve" and short.actions[1].source == "bank" and short.actions[1].saved == 10)
+-- The last read of the bank, then of the mail, counts as stock.
+assert(short.inBags == 0 and not short.uncovered and #short.actions == 1 and run().status == "withdraw")
+assert(short.actions[1].kind == "withdraw" and short.actions[1].source == "bank" and short.actions[1].quantity == 1)
+assert(short.actions[1].saved and short.reserves.bank == 10)
 record.farmInventory.bank.containers[6].slots = {}
 short = run().materials[1]
-assert(short.actions[1].source == "mailbox" and short.actions[1].saved == 5)
+assert(short.actions[1].source == "mailbox" and short.actions[1].saved and short.reserves.mailbox == 5)
 record.farmInventory.mailbox.slots = {}
 short = run().materials[1]
 assert(#short.actions == 1 and short.actions[1].kind == "purchase" and not short.actions[1].priceKnown)
 skinning = { id = 393, rank = 1 }
 short = run().materials[1]
 assert(#short.actions == 2 and short.actions[2].kind == "gather")
-assert(short.actions[2].map == 1411 and short.actions[2].alternative == 1412)
+assert(short.actions[2].map == 1411 and short.actions[2].zone.npcName == "Dire Mottled Boar")
 skinning.rank = 0
 assert(#run().materials[1].actions == 1)
 
@@ -103,24 +105,41 @@ end
 local result = batch(nil, 44, withdrawal)
 local leather, thread = table.unpack(result.materials)
 assert(result.scope == "slice" and result.craftCount == 20 and result.target == 225 and result.skillGainGuaranteed)
-assert(leather.total == 280 and leather.inBags == 100 and leather.uncovered == 130)
+assert(leather.total == 280 and leather.inBags == 100 and not leather.uncovered)
 assert(action(leather, "in_bags").quantity == 100 and action(leather, "withdraw").quantity == 50)
-assert(action(leather, "withdraw").source == "bank" and action(leather, "verify_reserve").quantity == 130)
-assert(action(leather, "verify_reserve").source == "mailbox" and action(leather, "verify_reserve").saved == 999)
+assert(action(leather, "withdraw").source == "bank" and not action(leather, "withdraw").saved)
+local mail = leather.actions[3]
+assert(mail.kind == "withdraw" and mail.source == "mailbox" and mail.quantity == 130 and mail.saved)
 assert(not action(leather, "purchase") and not action(leather, "gather"))
 assert(thread.total == 80 and thread.inBags == 50 and action(thread, "withdraw").quantity == 30)
 assert(not thread.uncovered and not action(thread, "purchase"))
 
 result = batch({ id = 393, rank = 220 }, 44)
 leather, thread = table.unpack(result.materials)
-assert(leather.uncovered == 180 and not action(leather, "withdraw"), "same timestamp is insufficient")
-assert(action(leather, "verify_reserve").source == "bank" and not action(leather, "gather"))
+assert(action(leather, "withdraw").saved, "same timestamp is not a live read")
+assert(result.status == "withdraw" and not leather.uncovered and not action(leather, "gather"))
+-- A stock read earlier shortens the search instead of blocking it.
+inv.mailbox.slots = {}
+result = batch({ id = 393, rank = 220 }, 44)
+leather, thread = table.unpack(result.materials)
+assert(result.status == "withdraw" and leather.uncovered == 130 and leather.missing == 130)
+assert(action(leather, "gather").quantity == 130 and action(leather, "purchase").quantity == 130)
+assert(action(leather, "withdraw").quantity == 50 and leather.reserves.bank == 50)
+assert(not action(leather, "verify_reserve"))
+assert(not thread.missing and not action(thread, "purchase"), "the bank covers the thread")
+record.farmPending = { bank = true }
+result = batch({ id = 393, rank = 220 }, 44)
+assert(result.status == "verify_reserves" and not action(result.materials[1], "gather"), "unknown stock comes first")
+record.farmPending = nil
 inv.bank.containers[6].slots, inv.mailbox.slots = {}, {}
 leather, thread = table.unpack(batch({id = 393, rank = 220}, 44).materials)
 assert(action(leather, "gather").map == 1444 and action(leather, "gather").npc == 5292)
 assert(action(thread, "purchase").source == "vendor" and action(thread, "purchase").quantity == 30)
-assert(not action(batch({ id = 393, rank = 219 }, 44).materials[1], "gather"))
-assert(not action(batch({ id = 393, rank = 220 }, 43).materials[1], "gather"))
+-- Before the yetis are within reach: the hyenas of Tanaris, then nothing.
+assert(action(batch({ id = 393, rank = 219 }, 44).materials[1], "gather").npc == 5425)
+assert(action(batch({ id = 393, rank = 220 }, 43).materials[1], "gather").map == 1446)
+assert(not action(batch({ id = 393, rank = 209 }, 44).materials[1], "gather"))
+assert(not action(batch({ id = 393, rank = 220 }, 39).materials[1], "gather"))
 
 skill.rank, capture.rank = 218, 218
 skill.maximum, capture.maximum = 220, 220

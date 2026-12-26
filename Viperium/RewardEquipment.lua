@@ -12,6 +12,10 @@ local sourceKinds = {
     craft = true,
     reputation = true,
     event = true,
+    recipe = true,
+    vendor = true,
+    world = true,
+    pvp = true,
 }
 
 local function byKey(a, b)
@@ -41,8 +45,10 @@ local function better(a, b)
     return byKey(a, b)
 end
 
--- Measure each resolved variant once for the current profile.
-function Rewards.buildCache(rows, measure, current)
+-- Measure each resolved variant once for the current profile. A profile
+-- chosen by hand passes accept: its estimates are never observed, and accept
+-- alone says which are listed, partial ones included.
+function Rewards.buildCache(rows, measure, current, accept)
     local cache = {}
     local variants, keys = {}, {}
     for _, row in ipairs(rows) do
@@ -92,15 +98,15 @@ function Rewards.buildCache(rows, measure, current)
         if
             not comparison
             or not current(comparison)
-            or comparison.dataConfidence ~= "observed"
-            or comparison.partial
-            or comparison.deltaPartial
+            or accept and not accept(comparison)
+            or not accept
+                and (comparison.dataConfidence ~= "observed" or comparison.partial or comparison.deltaPartial)
         then
             variant.verify = not notApplicable
         elseif
             comparison.slot
             and comparison.comparisonMetric == "score"
-            and addon.Upgrade.isRecommendation(comparison)
+            and (accept or addon.Upgrade.isRecommendation(comparison))
         then
             variant.comparison = comparison
         end
@@ -119,7 +125,8 @@ function Rewards.buildCache(rows, measure, current)
 end
 
 -- A nil kind selects all routes. Cached route records and comparisons are read-only.
-function Rewards.project(cache, kind)
+-- `all` keeps every choice of a slot, for a list that ranks them by gain.
+function Rewards.project(cache, kind, all)
     local result = { slots = {}, verify = {} }
     for _, variant in ipairs(cache) do
         local sources = {}
@@ -152,7 +159,7 @@ function Rewards.project(cache, kind)
     end
     for _, choices in pairs(result.slots) do
         table.sort(choices, better)
-        for i = #choices, 4, -1 do
+        for i = #choices, all and math.huge or 4, -1 do
             choices[i] = nil
         end
     end

@@ -2,8 +2,8 @@ std = "lua51"
 max_line_length = false -- StyLua handles layout.
 
 files["Viperium"] = {
-    read_globals = { "bit", "CreateColor", "CreateFrame", "GameTooltip", "UIParent", "Minimap", "C_Timer", "date" },
-    globals = { "SlashCmdList", "ViperiumDB", "SLASH_VIPERIUM1", "SLASH_VIPERIUM2", "ViperiumToggle" },
+    read_globals = { "bit", "CreateColor", "CreateFrame", "GameTooltip", "UIParent", "Minimap", "C_Timer", "date", "PixelUtil" },
+    globals = { "SlashCmdList", "ViperiumDB", "ViperiumExport", "SLASH_VIPERIUM1", "SLASH_VIPERIUM2", "ViperiumToggle" },
 }
 files["tests"] = {
     globals = { "bit" },

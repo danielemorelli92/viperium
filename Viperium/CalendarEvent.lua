@@ -15,6 +15,9 @@ Event.maxRepeats = 8
 Event.patterns = { "daily", "weekly", "biweekly", "monthly" }
 Event.roles = { "T", "H", "D" }
 Event.rsvps = { "C", "U", "R", "N" }
+-- Players of the raids open on Forever: Barrow Deeps, Hyjal Summit and
+-- Onyxia's Lair (REFERENCES.md).
+Event.raidSizes = { 10, 20, 40 }
 Event.kindOrder = { "dungeon", "pvp", "progression", "social", "custom", "raid", "competition" }
 Event.kinds = {
     dungeon = "createEvent",
@@ -22,7 +25,8 @@ Event.kinds = {
     progression = "createEvent",
     social = "createEvent",
     custom = "createEvent",
-    raid = "createRestrictedEvent",
+    -- A raid gives no points: who moderates the calendar organizes it.
+    raid = "moderatePublic",
     competition = "createRestrictedEvent",
 }
 
@@ -85,6 +89,27 @@ function Event.valid(event, at)
         and (event.assistant == nil or (event.assistant ~= event.owner and addon.isGUID(event.assistant)))
         and (event.series == nil or addon.isHex(event.series, 16))
         and type(event.cancelled) == "boolean"
+end
+
+--- The next number of seats one step up or down, with at least `reserved`:
+--- a raid only has the sizes of the game, unless its roles need others.
+function Event.stepCapacity(kind, capacity, delta, reserved)
+    local floor = math.max(1, reserved)
+    if kind ~= "raid" then
+        return math.max(floor, math.min(40, capacity + delta))
+    end
+    local best
+    for _, size in ipairs(Event.raidSizes) do
+        local beyond = delta > 0 and size > capacity or delta < 0 and size < capacity
+        if
+            beyond
+            and size >= floor
+            and (not best or math.abs(size - capacity) < math.abs(best - capacity))
+        then
+            best = size
+        end
+    end
+    return best or capacity
 end
 
 --- Starts and signup deadlines of a recurring series, first occurrence

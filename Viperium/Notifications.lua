@@ -36,6 +36,7 @@ local registry = {
     noticeCalendar60 = { "calendar", "high" },
     noticeCalendar15 = { "calendar", "high" },
     noticeCalendarChanged = { "calendar", "high" },
+    noticeCalendarRemoved = { "calendar", "high" },
     noticeCalendarStart = { "calendar", "high" },
     noticeCalendarEnd = { "calendar", "high" },
     noticeCalendarSeated = { "calendar", "high" },
@@ -48,16 +49,24 @@ local registry = {
     noticeSignalDungeon = { "groups", "medium" },
     noticeSignalPvp = { "groups", "medium" },
     noticeSignalBattleground = { "groups", "medium" },
-    noticeSignalWorldPvp = { "groups", "medium" },
+    -- The player has something to do there: quests, loot, recipes.
+    noticeSignalDungeonNeeded = { "groups", "high" },
+    noticeSignalHelpNeeded = { "groups", "high" },
+    noticeGroupInterest = { "groups", "high" },
     noticeSignalQuesting = { "quests", "low" },
     noticeCompetition = { "competitions", "medium" },
     noticeCompetitionStart = { "competitions", "high" },
     noticeCompetitionEnd = { "competitions", "high" },
     noticeCompetitionChanged = { "competitions", "high" },
+    noticeCompetitionRemoved = { "competitions", "high" },
+    noticeCompetitionEnrolled = { "competitions", "high" },
+    noticeCompetitionExpelled = { "competitions", "high" },
+    noticeTournamentChanged = { "competitions", "high" },
     noticeTournamentStageMoved = { "competitions", "high" },
     noticeCompetitionPoints = { "competitionPoints", "medium" },
     noticeCompetitionResult = { "results", "low" },
     noticeScaglieWon = { "scaglie", "medium" },
+    noticeScaglieGiven = { "scaglie", "medium" },
     noticeEvent = { "events", "low" },
 }
 
@@ -73,7 +82,9 @@ local opportunities = {
     noticeSignalDungeon = true,
     noticeSignalPvp = true,
     noticeSignalBattleground = true,
-    noticeSignalWorldPvp = true,
+    noticeSignalDungeonNeeded = true,
+    noticeSignalHelpNeeded = true,
+    noticeGroupInterest = true,
     noticeSignalQuesting = true,
     noticeCompetition = true,
     noticeEvent = true,
@@ -122,10 +133,6 @@ function Notifications.tier(key)
     return entry and entry[2] or "low"
 end
 
-function Notifications.isOpportunity(key)
-    return opportunities[key] == true
-end
-
 local noticePages = {
     orders = "crafting",
     recipes = "recipeExchange",
@@ -135,8 +142,28 @@ local noticePages = {
     scaglie = "treasury",
 }
 
+local categoryIcons = {
+    orders = "crafting",
+    recipes = "recipeExchange",
+    calendar = "calendar",
+    upgrades = "upgrades",
+    announcements = "announcements",
+    groups = "groups",
+    quests = "quest",
+    competitions = "competitions",
+    competitionPoints = "competitions",
+    results = "competitions",
+    scaglie = "treasury",
+    events = "calendar",
+}
+
+--- The name of the icon (Theme.icon) for a notice.
+function Notifications.icon(key, page)
+    return page == "tournaments" and page or categoryIcons[Notifications.category(key)]
+end
+
 -- Notices whose text carries an amount (points or Scaglie).
-local counted = { noticeCompetitionPoints = true, noticeScaglieWon = true }
+local counted = { noticeCompetitionPoints = true, noticeScaglieWon = true, noticeScaglieGiven = true }
 
 function Notifications.page(key, page)
     return page or noticePages[Notifications.category(key)]
@@ -339,7 +366,9 @@ function Notifications.visible(core, entry)
     return true
 end
 
-function Notifications.list(settings, guid, at)
+--- The saved notices that are valid at `at`, oldest first. The deleted ones
+--- still kept against a repeat come only with `deleted`.
+function Notifications.list(settings, guid, at, deleted)
     local entries = settings and type(settings.notices) == "table" and settings.notices[guid]
     local valid = {}
     if type(entries) == "table" and at then
@@ -348,6 +377,7 @@ function Notifications.list(settings, guid, at)
             if
                 type(entry) == "table"
                 and registry[entry.key]
+                and (deleted or not entry.deleted)
                 and (not counted[entry.key] or addon.isInteger(entry.points, 1, 1000000))
                 and addon.isInteger(entry.at, 1, at)
                 and at - entry.at <= RETENTION
@@ -361,23 +391,88 @@ function Notifications.list(settings, guid, at)
     return valid
 end
 
+local function readHere(entry, guild)
+    return entry.read and (entry.guild == nil or entry.guild == guild)
+end
+
+--- Deletes the read notices of the character in this guild. The ones whose
+--- record stops a repeat (an unchanged opportunity, a change recovered at
+--- login) stay saved as deleted until they expire, or they would come back.
+function Notifications.deleteRead(settings, guid, guild, at)
+    local kept, removed = {}, 0
+    if not settings or not guid or not at then
+        return removed
+    end
+    for _, entry in ipairs(Notifications.list(settings, guid, at, true)) do
+        if entry.deleted or not readHere(entry, guild) then
+            kept[#kept + 1] = entry
+        else
+            removed = removed + 1
+            if (opportunities[entry.key] and entry.scope ~= nil) or (entry.offline and entry.occurredAt) then
+                entry.deleted = true
+                kept[#kept + 1] = entry
+            end
+        end
+    end
+    if removed > 0 then
+        settings.notices[guid] = kept
+    end
+    return removed
+end
+
 function Notifications.isCalendar(key)
     return type(key) == "string" and key:match("^noticeCalendar") ~= nil
 end
 
-function Notifications.text(key, subject, points)
+local function message(key, points)
     local text = addon.L[key]
-    if key == "noticeCompetitionPoints" and addon.isInteger(points, 1, 1000000) then
-        text = points == 1 and addon.L.noticeCompetitionOnePoint or text:format(points)
-    elseif key == "noticeScaglieWon" and addon.isInteger(points, 1, 1000000) then
-        text = text:format(points)
+    if counted[key] and addon.isInteger(points, 1, 1000000) then
+        if key == "noticeCompetitionPoints" and points == 1 then
+            return addon.L.noticeCompetitionOnePoint
+        end
+        return text:format(points)
     end
+    return text
+end
+
+local function subjectLimit(key)
+    local category = Notifications.category(key)
+    return (key == "noticeRecipeWanted" or category == "groups" or category == "quests") and 260 or 70
+end
+
+--- The three texts of a card: the category, what happened and the names with
+--- what to do about it (nil when there is nothing more to say).
+function Notifications.parts(key, subject, points, importance)
+    local L, category = addon.L, Notifications.category(key)
+    local kicker = L.noticeCategories[category]
+    if category == "calendar" then
+        kicker = kicker
+            .. " · "
+            .. (importance == "important" and L.noticeImportant or L.noticeInformational)
+    end
+    -- "Gara modificata: controlla orario": the first words are the title.
+    local title = L.noticeCardTitles[key] or message(key, points)
+    local head, rest = title:match("^(.-)[%.:]%s+(.+)$")
+    local details = {}
+    if addon.Profile.validText(subject, subjectLimit(key)) then
+        details[1] = addon.Widgets.display(subject)
+    end
+    if head then
+        title = head
+        details[#details + 1] = rest:gsub("^%l", string.upper)
+    end
+    return kicker, (title:gsub("%.$", "")), details[1] and table.concat(details, "\n") or nil
+end
+
+function Notifications.text(key, subject, points)
+    local text = message(key, points)
     if key == "noticeRecipeWanted" and addon.Profile.validText(subject, 260) then
         return addon.Widgets.display(subject)
     end
-    local category = Notifications.category(key)
-    local limit = (category == "groups" or category == "quests") and 260 or 70
-    if addon.Profile.validText(subject, limit) then
+    if key == "noticeRecipeFound" and addon.Profile.validText(subject, 70) then
+        return addon.L.noticeRecipeFoundNamed:format(addon.Widgets.display(subject))
+    end
+    if addon.Profile.validText(subject, subjectLimit(key)) then
         text = text .. " · " .. addon.Widgets.display(subject)
     end
     return text
@@ -412,7 +507,7 @@ function Notifications.add(
     then
         return false
     end
-    local entries = Notifications.list(settings, guid, at)
+    local entries = Notifications.list(settings, guid, at, true)
     for _, entry in ipairs(entries) do
         if
             opportunities[key]
@@ -431,7 +526,7 @@ function Notifications.add(
             and entry.guild == guild
             and (
                 (offline and occurredAt and entry.offline and entry.occurredAt == occurredAt)
-                or at - entry.at < COOLDOWN
+                or (not entry.deleted and at - entry.at < COOLDOWN)
             )
         then
             entry.count = math.min(999, (entry.count or 1) + 1)

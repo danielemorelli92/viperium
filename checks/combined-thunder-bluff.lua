@@ -165,6 +165,11 @@ addon.Widgets = {
     setItem = function() end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
@@ -198,7 +203,9 @@ view:refresh(true)
 assert(view.body.text:find("Pesca 205", 1, true) and not view.mapID)
 cooking.rank = 300
 view:refresh(true)
-assert(view.body.text == addon.L.rewardProfessionCombinedOutside)
+-- Cooking is complete: Fishing goes on alone.
+assert(#view.skills == 2 and view.selectedSkill == 356 and not view.combined)
+cooking.rank = 225
 local leather = { id = 165, name = "Conciatura", rank = 25, maximum = 75, slot = 1 }
 cooking.slot, fishing.slot = 5, 6
 local function update(values, at, removed)

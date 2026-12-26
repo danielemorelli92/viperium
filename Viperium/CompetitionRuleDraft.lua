@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Model, Catalog = addon.L, addon.CompetitionModel, addon.NameCatalog
+local L, Model = addon.L, addon.CompetitionModel
 local Draft = {}
 Draft.__index = Draft
 addon.CompetitionRuleDraft = Draft
@@ -58,7 +58,7 @@ function Draft:itemName(id)
             self.pending[#self.pending + 1] = id
         end
     end
-    return name or L.pickerUnknownItem
+    return addon.GameNames.item(name) or L.pickerUnknownItem
 end
 
 function Draft:itemInfoUpdated(id)
@@ -72,7 +72,7 @@ function Draft:name(kind, id, index)
     if kind <= 2 then
         return self:itemName(id)
     elseif kind == 3 then
-        return self.creatures[id] or L.competitionCreatureUnknown
+        return addon.GameNames.npc(self.creatures[id], true) or L.competitionCreatureUnknown
     elseif kind == 4 then
         return L.competitionDuelWin
     elseif kind == Model.battleground then
@@ -81,16 +81,15 @@ function Draft:name(kind, id, index)
     return L.competitionCustomRules[id] or L.competitionGenericRule:format(index or 1)
 end
 
-function Draft:catalogue(kind, zone, zoneName, creatureDrops, selectedOnly, query)
+function Draft:catalogue(kind, zone, creatureDrops, selectedOnly, query)
     local keys, selected = {}, {}
     local rules = self.drafts[kind]
     for _, rule in ipairs(rules) do
         selected[rule.id] = rule.points
     end
     local candidates = {}
-    if kind <= 2 then
-        candidates =
-            addon.CompetitionLoot.candidates(self.core.settings, kind, zone, zoneName, rules, creatureDrops)
+    if kind == 2 then
+        candidates = addon.CompetitionLoot.candidates(self.core.settings, zone, rules, creatureDrops)
     else
         for _, rule in ipairs(rules) do
             candidates[#candidates + 1] = { id = rule.id, localLoot = true }
@@ -110,7 +109,8 @@ function Draft:catalogue(kind, zone, zoneName, creatureDrops, selectedOnly, quer
         local points = selected[entry.id]
         if not selectedOnly or points then
             local name = self:name(kind, entry.id, index)
-            local key = Catalog.key(name)
+            local original = kind <= 2 and self.names[entry.id] or kind == 3 and self.creatures[entry.id]
+            local key = addon.GameNames.searchKey(name, original)
             if (points or name ~= L.pickerUnknownItem) and key:find(query, 1, true) then
                 entry.name, entry.points = name, points
                 keys[entry.id] = key

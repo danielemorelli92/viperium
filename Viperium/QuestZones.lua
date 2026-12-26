@@ -1,6 +1,8 @@
 local _, addon = ...
 local Zones = {}
 addon.QuestZones = Zones
+-- Quests of the catalogue proposed for each zone.
+local pickupLimit = 6
 local byQuest = {}
 for _, quests in pairs(addon.ZoneQuestData) do
     for _, quest in ipairs(quests) do
@@ -30,12 +32,15 @@ local ranges = {
     { 1425, 42, 52 },
     { 1427, 43, 53 },
     { 1435, 38, 48 },
+    { 2548, 36, 46 },
+    { 2652, 38, 46 },
     { 1448, 48, 57 },
     { 1449, 48, 57 },
     { 1428, 50, 58 },
     { 1422, 51, 60 },
     { 1452, 53, 60 },
     { 1423, 54, 60 },
+    { 2482, 54, 60 },
     { 1451, 56, 60 },
 }
 
@@ -74,7 +79,6 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
         end
     end
     local seen, parentZones = {}, {}
-    local riverglades
     local log = platform.api.C_QuestLog
     local map = platform.api.C_Map
     local function matchingZone(id)
@@ -137,9 +141,9 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
                         end
                     end
                 end
-                if slot <= 4 then
+                if slot <= pickupLimit then
                     table.insert(pickups, slot, fact)
-                    pickups[5] = nil
+                    pickups[pickupLimit + 1] = nil
                 end
             elseif quest.source then
                 row.available = row.available + 1
@@ -153,7 +157,7 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
             end
             if not quest.zoneFact and #row.examples < 4 then
                 row.examples[#row.examples + 1] =
-                    { name = quest.name, start = started, id = not quest.source and quest.id }
+                    { name = quest.name, start = started, id = quest.id, offered = quest.source ~= nil }
             end
         end
     end
@@ -166,19 +170,12 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
     end
     for _, quest in ipairs(quests) do
         if appropriate(quest) then
-            -- Borrowed Blades is a Horde journal observation, not a zone offer.
-            -- Forever 71346: everlookdb.com/zone/2548/riverglades; foreverdb.net/quest/93788-borrowed-blades.
-            if quest.id == 93788 and not quest.source and not quest.dungeon then
-                riverglades = quest
-            else
-                local row = quest.source and matchingZone(quest.map)
-                    or byName[addon.NameCatalog.key(quest.area)]
-                if not row and not quest.source and quest.area then
-                    local nativeMap = platform:read(platform.api.GetQuestUiMapID, quest.id, true)
-                    row = matchingZone(nativeMap)
-                end
-                record(destination(quest, row), quest)
+            local row = quest.source and matchingZone(quest.map) or byName[addon.NameCatalog.key(quest.area)]
+            if not row and not quest.source and quest.area then
+                local nativeMap = platform:read(platform.api.GetQuestUiMapID, quest.id, true)
+                row = matchingZone(nativeMap)
             end
+            record(destination(quest, row), quest)
         end
         step()
     end
@@ -231,45 +228,17 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
             for _, quest in ipairs(row.pickups) do
                 local name = loadTitle(quest.id)
                 if name then
-                    row.examples[#row.examples + 1] =
-                        { name = name, start = quest.start, catalogued = true, elite = quest.elite }
+                    row.examples[#row.examples + 1] = {
+                        id = quest.id,
+                        name = name,
+                        start = quest.start,
+                        catalogued = true,
+                        elite = quest.elite,
+                    }
                 end
             end
             if #suggested == 3 then
                 break
-            end
-        end
-    end
-    if riverglades then
-        local ready = riverglades.ready == true
-        local row = {
-            id = 2548,
-            name = "Riverglades",
-            kind = "zone",
-            goal = "level",
-            source = "journal",
-            map = 2548,
-            active = ready and 0 or 1,
-            available = 0,
-            potential = 0,
-            potentialWork = 0,
-            pickups = {},
-            remoteStarts = {},
-            priority = ready and 110 or 96,
-            readyCount = ready and 1 or 0,
-            examples = {
-                { id = riverglades.id, name = riverglades.name, ready = ready, xp = riverglades.xp },
-            },
-        }
-        if #suggested < 3 then
-            suggested[#suggested + 1] = row
-        else
-            for i = #suggested, 1, -1 do
-                local previous = suggested[i]
-                if previous.readyCount == 0 and (ready or previous.active == 0) then
-                    suggested[i] = row
-                    break
-                end
             end
         end
     end

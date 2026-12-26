@@ -21,6 +21,7 @@ local warning = hex("#E6A090")
 local dimmed = hex("#9AA59C")
 local roleColors = { T = colors.info, H = colors.success, D = hex("#D0533F") }
 local statusChips = { C = "green", W = "gold", R = "gold", U = "gold", N = "red", I = "grey" }
+local roleIndexes = { TANK = 1, HEALER = 2, DAMAGER = 3 }
 
 local function display(text)
     return Widgets.display(text)
@@ -96,9 +97,7 @@ function View.new(core, parent, heading, openCompetition)
     }, View)
     self:buildBoard()
     self:buildOffline()
-    self:buildDetail()
-    self:buildLineup()
-    self.form = addon.CalendarForm.new(self)
+    self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT", 0, 0)
     self.status:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -110,6 +109,12 @@ function View.new(core, parent, heading, openCompetition)
         end
     end)
     return self
+end
+
+addon.PageParts.lazy(View, { detail = "buildDetail", lineup = "buildLineup", form = "buildForm" })
+
+function View:buildForm()
+    self.form = addon.CalendarForm.new(self)
 end
 
 --- The pane size, with a fallback from the window before the first layout.
@@ -176,7 +181,19 @@ function View:buildLegend(board)
         control.label:ClearAllPoints()
         control.label:SetPoint("LEFT", 24, 0)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 6)) + 34)
-        control.key = key
+        control.key, control.caption = key, caption
+        control:SetScript("OnEnter", function(anchor)
+            if anchor.compact and GameTooltip then
+                GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
+                GameTooltip:SetText(anchor.caption)
+                GameTooltip:Show()
+            end
+        end)
+        control:SetScript("OnLeave", function()
+            if GameTooltip then
+                GameTooltip:Hide()
+            end
+        end)
         self.legend[#self.legend + 1] = control
         return control
     end
@@ -190,14 +207,27 @@ function View:buildLegend(board)
     self.nativeToggle = chip("game", L.calendarGameEvents, gameColor, function()
         self:toggleNative()
     end)
-    self.reminders = Theme.button(board, "", 150, 24, function()
+    -- Reminders: a bell in the toolbar; the tooltip names the mode.
+    self.reminders = Theme.iconButton(board, "notifications", "", 32, function()
         self.service:cycleReminders()
         self:refresh()
-    end, true)
-    self.reminders.lip:Hide()
-    self.reminders.edge:Hide()
-    self.reminders.fill:SetColorTexture(0, 0, 0, 0)
-    Theme.buttonFont(self.reminders, "meta")
+    end)
+    Theme.styleButton(self.reminders, "secondary", true)
+end
+
+-- Legend chips show their caption when the whole legend fits on one row,
+-- otherwise only the swatch, with the caption as tooltip.
+local function setLegendCompact(chip, compact)
+    chip.compact = compact
+    chip.label:SetShown(not compact)
+    chip.swatch:ClearAllPoints()
+    if compact then
+        chip.swatch:SetPoint("CENTER")
+        chip:SetWidth(26)
+    else
+        chip.swatch:SetPoint("LEFT", 8, 0)
+        chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 6)) + 34)
+    end
 end
 
 function View:toggleNative()
@@ -401,8 +431,7 @@ function View:buildBoard()
     -- Week and agenda: one table of events.
     self.listHeading = Theme.text(self.rows, "panel", colors.goldTitle)
     self.listHeading:SetPoint("TOPLEFT", sizes.panelPadding, -10)
-    self.listEmpty = Theme.text(self.rows, "body", colors.muted)
-    self.listEmpty:SetPoint("TOPLEFT", sizes.panelPadding, -40)
+    self.listEmpty = addon.PageParts.notice(self.rows, "calendar", 40)
     self.eventButtons = {}
     for index = 1, 12 do
         local row = Theme.tableRow(self.rows, function()
@@ -502,12 +531,16 @@ end
 
 -- Detail and lineup ---------------------------------------------------------
 
-local function factLine(parent)
+-- A caption and its value on one line. Both hang from the parent's top so
+-- the value keeps its row (a RIGHT anchor on the parent would center it).
+local function factLine(parent, y)
     local key = Theme.text(parent, "label", colors.muted)
     key:SetWidth(110)
+    key:SetPoint("TOPLEFT", 0, y)
+    key:SetWordWrap(false)
     local value = Theme.text(parent, "body", colors.text)
-    value:SetPoint("LEFT", key, "RIGHT", 8, 0)
-    value:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    value:SetPoint("TOPLEFT", 118, y + 2)
+    value:SetPoint("TOPRIGHT", 0, y + 2)
     value:SetWordWrap(false)
     return { key = key, value = value }
 end
@@ -523,20 +556,36 @@ function View:buildDetail()
     card:SetPoint("TOPLEFT", 0, -34)
     card:SetPoint("BOTTOMLEFT", 0, 22)
     self.detailCard = card
+    -- A picture on top: the dungeon named in the place or the title, or one
+    -- that fits the kind of event.
+    self.detailCover = addon.Art.banner(card, self.core.platform, Theme.hex("#19261F"), true)
+    self.detailCover:SetPoint("TOPLEFT", card.header, "BOTTOMLEFT", 0, -1)
+    self.detailCover:SetPoint("TOPRIGHT", card.header, "BOTTOMRIGHT", 0, -1)
+    self.detailCover:SetHeight(96)
+    local info = CreateFrame("Frame", nil, card.body)
+    info:SetPoint("BOTTOMRIGHT")
+    -- A short window keeps the room for the facts and drops the picture.
+    local function fitCover(height)
+        local shown = (height or 0) >= 400
+        self.detailCover:SetShown(shown)
+        info:SetPoint("TOPLEFT", 0, shown and -(96 - sizes.panelPadding + 8) or 0)
+    end
+    fitCover(card:GetHeight())
+    card:HookScript("OnSizeChanged", function(_, _, height)
+        fitCover(height)
+    end)
     self.detailChips = {}
     for index = 1, 3 do
-        self.detailChips[index] = Theme.chip(card.body, "grey", "")
+        self.detailChips[index] = Theme.chip(info, "grey", "")
     end
     self.detailChips[1]:SetPoint("TOPLEFT")
     self.detailChips[2]:SetPoint("LEFT", self.detailChips[1], "RIGHT", 6, 0)
     self.detailChips[3]:SetPoint("LEFT", self.detailChips[2], "RIGHT", 6, 0)
     self.facts = {}
     for index = 1, 7 do
-        local fact = factLine(card.body)
-        fact.key:SetPoint("TOPLEFT", 0, -34 - (index - 1) * 26)
-        self.facts[index] = fact
+        self.facts[index] = factLine(info, -34 - (index - 1) * 26)
     end
-    self.detailText = Theme.text(card.body, "body", colors.secondary)
+    self.detailText = Theme.text(info, "body", colors.secondary)
     self.detailText:SetPoint("TOPLEFT", 0, -34 - 7 * 26 - 6)
     self.detailText:SetPoint("RIGHT", 0, 0)
     self.detailText:SetJustifyV("TOP")
@@ -547,7 +596,14 @@ function View:buildDetail()
     signup:SetWidth(280)
     card:SetPoint("RIGHT", signup, "LEFT", -sizes.gap, 0)
     self.signup = signup
-    local body = signup.body
+    -- Seats, role and answer scroll above the action buttons when short.
+    local upper = CreateFrame("ScrollFrame", nil, signup.body, "UIPanelScrollFrameTemplate")
+    upper:SetPoint("TOPLEFT")
+    upper:SetPoint("BOTTOMRIGHT", -20, 0)
+    local body = CreateFrame("Frame", nil, upper)
+    body:SetSize(236, 176)
+    upper:SetScrollChild(body)
+    self.signupScroll, self.signupContent = upper, body
     self.seats = serif(Theme.text(body, "page", colors.goldBright), 26)
     self.seats:SetPoint("TOPLEFT", 0, -2)
     self.seatsCaption = Theme.text(body, "meta", colors.muted)
@@ -576,6 +632,7 @@ function View:buildDetail()
         self:result(self.service:respond(self.service:get(self.key), code, Event.roles[self.roleIndex]))
     end, false, 28)
     self.rsvp:SetPoint("TOPLEFT", 0, -142)
+    body = signup.body
     self.participants = Theme.actionButton(body, "secondary", L.calendarParticipants, 120, function()
         self.screen, self.memberPage, self.selectedMember, self.message = "lineup", 1, nil, nil
         self:refresh()
@@ -583,31 +640,82 @@ function View:buildDetail()
     self.edit = Theme.actionButton(body, "secondary", L.calendarEdit, 120, function()
         self:openForm(self.service:get(self.key))
     end, 30)
-    self.cancel = Theme.actionButton(body, "red", L.calendarCancel, 120, function()
-        local record = self.service:get(self.key)
-        if self.awaitingCancel then
-            self.awaitingCancel = nil
-            self:result(self.service:cancel(record))
-        else
-            self.awaitingCancel = true
-            self:refresh()
-        end
+    self.endNow = Theme.actionButton(body, "secondary", L.eventEndNow, 120, function()
+        self:askEnd()
     end, 30)
-    self.cancelSeries = Theme.actionButton(body, "red", L.calendarCancelSeries, 248, function()
-        local record = self.service:get(self.key)
-        if self.awaitingSeries then
-            self.awaitingSeries = nil
-            self:result(self.service:cancelFollowing(record))
-        else
-            self.awaitingSeries = true
-            self:refresh()
-        end
+    self.cancel = Theme.actionButton(body, "red", L.eventRemove, 120, function()
+        self:askRemove(false)
+    end, 30)
+    self.cancelSeries = Theme.actionButton(body, "red", L.calendarRemoveSeries, 248, function()
+        self:askRemove(true)
     end, 30)
     self.cancelSeries:SetPoint("BOTTOMLEFT")
     self.cancelSeries:SetPoint("BOTTOMRIGHT")
     self.cancel:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
     self.edit:SetPoint("LEFT", self.cancel, "RIGHT", 8, 0)
     self.participants:SetPoint("BOTTOMLEFT", self.cancel, "TOPLEFT", 0, 8)
+end
+
+function View:askEnd()
+    local record = self.service:get(self.key)
+    if record then
+        self.confirm:ask({
+            title = L.eventEndTitle:format(display(record.current.title)),
+            text = L.calendarEndHelp,
+            actions = {
+                {
+                    L.eventEndNow,
+                    "primary",
+                    function()
+                        self:result(self.service:endNow(self.service:get(self.key)))
+                    end,
+                },
+            },
+        })
+    end
+end
+
+--- Asks how to call off an event, or with `following` this and the later ones
+--- of its series: cancelled events stay in the calendar, deleted ones do not.
+function View:askRemove(following)
+    local record, at = self.service:get(self.key), self.core.platform:serverTime()
+    if not record or not at then
+        return
+    end
+    local event = record.current
+    local count = following and #self.service:following(record, at, true, true) or 1
+    local text, actions = { L.eventRemoveHelp }, {}
+    if not event.cancelled and at < event.start + event.duration * 60 then
+        text[2] = L.calendarCancelHelp
+        actions[1] = {
+            following and L.calendarCancelAll:format(count) or L.calendarCancel,
+            "secondary",
+            function()
+                local current = self.service:get(self.key)
+                self:result(
+                    following and self.service:cancelFollowing(current) or self.service:cancel(current)
+                )
+            end,
+        }
+    end
+    if self.service:canRemove(event) then
+        actions[#actions + 1] = {
+            following and L.calendarRemoveAll:format(count) or L.eventRemove,
+            "red",
+            function()
+                local status = self.service:remove(self.service:get(self.key), following)
+                if status == "calendarRemoved" then
+                    self:openBoard()
+                end
+                self:result(status)
+            end,
+        }
+    end
+    self.confirm:ask({
+        title = L.eventRemoveTitle:format(display(event.title)),
+        text = table.concat(text, "\n\n"),
+        actions = actions,
+    })
 end
 
 --- Lay out the role seat markers: one square per reserved seat, filled
@@ -722,16 +830,20 @@ function View:result(key)
 end
 
 function View:openBoard()
-    self.screen, self.message, self.awaitingCancel, self.awaitingSeries = "board", nil, nil, nil
+    self.screen, self.message = "board", nil
+    self.confirm:Hide()
     self:refresh()
 end
 
 function View:openEvent(key)
-    self.screen, self.key, self.message, self.awaitingCancel, self.awaitingSeries =
-        "detail", key, nil, nil, nil
+    self.screen, self.key, self.message = "detail", key, nil
+    self.confirm:Hide()
     local record = self.service:get(key)
     local own = record and record.responses[self.core.character]
-    self.roleIndex = 3
+    -- Before an answer: the role the player declared or plays.
+    local profile = self.core.profiles and self.core.profiles:localProfile(self.core.character)
+    local combat = profile and type(profile.combat) == "table" and profile.combat or {}
+    self.roleIndex = roleIndexes[addon.Profile.playedRole(combat) or combat.role] or 3
     for i, role in ipairs(Event.roles) do
         if own and own.role == role then
             self.roleIndex = i
@@ -743,7 +855,9 @@ end
 function View:openForm(record)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
-        self.screen, self.message, self.awaitingCancel, self.awaitingSeries = "form", nil, nil, nil
+        self.screen, self.message = "form", nil
+        self.confirm:Hide()
+        self:need("form")
         self.form:open(record, at, self.day)
         self:refresh()
     end
@@ -806,7 +920,7 @@ function View:layoutBoard(width)
     self.boardCaption:ClearAllPoints()
     self.boardCaption:SetPoint("LEFT", self.next, "RIGHT", 12, 0)
     local modes = Theme.layoutChoices(self.modes, nil) and self.modes:GetWidth()
-    local right = modes + (self.create:IsShown() and self.create:GetWidth() + 8 or 0)
+    local right = modes + 40 + (self.create:IsShown() and self.create:GetWidth() + 8 or 0)
     -- Narrow windows move the mode strip and the new button to a second row.
     local stacked = width - right < 300
     local top
@@ -829,24 +943,24 @@ function View:layoutBoard(width)
         end
         top = -42
     end
-    self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
-    -- Legend chips wrap; the reminder switch closes the last row.
-    local x, y = 0, top
-    for _, chip in ipairs(self.legend) do
-        local size = chip:GetWidth()
-        if x > 0 and x + size > width then
-            x, y = 0, y - 30
-        end
-        chip:ClearAllPoints()
-        chip:SetPoint("TOPLEFT", x, y)
-        x = x + size + 6
-    end
     self.reminders:ClearAllPoints()
-    if x + self.reminders:GetWidth() > width then
-        y = y - 30
+    self.reminders:SetPoint("RIGHT", self.modes, "LEFT", -8, 0)
+    self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
+    -- The legend is one row: full chips when they fit, swatches otherwise.
+    local total = 0
+    for _, chip in ipairs(self.legend) do
+        setLegendCompact(chip, false)
+        total = total + chip:GetWidth() + 6
     end
-    self.reminders:SetPoint("TOPRIGHT", 0, y)
-    self.boardTop = y - 32
+    local compact = total - 6 > width
+    local x = 0
+    for _, chip in ipairs(self.legend) do
+        setLegendCompact(chip, compact)
+        chip:ClearAllPoints()
+        chip:SetPoint("TOPLEFT", x, top)
+        x = x + chip:GetWidth() + 6
+    end
+    self.boardTop = top - 32
     return self.boardTop
 end
 
@@ -861,11 +975,9 @@ function View:refreshLegend()
         chip.swatch:SetAlpha(off and 0.35 or 1)
         chip.label:SetTextColor(unpack(off and colors.placeholder or colors.railText))
     end
-    Theme.setText(
-        self.reminders,
-        L.calendarReminderMode:format(L.calendarReminderLabels[self.service:reminderMode()])
-    )
-    self.reminders.label:SetTextColor(unpack(colors.goldTitle))
+    local mode = self.service:reminderMode()
+    self.reminders.tooltip = L.calendarReminderMode:format(L.calendarReminderLabels[mode])
+    self.reminders.icon:SetAlpha(mode == "off" and 0.4 or 1)
 end
 
 function View:refreshGrid(at, width, height)
@@ -877,7 +989,7 @@ function View:refreshGrid(at, width, height)
     local rows = math.ceil(((first - gridStart) / Date.day + length) / 7)
     local gap = 3
     local columnWidth = math.floor((width - 6 * gap) / 7)
-    local cellHeight = math.max(30, math.floor((height - 18 - (rows - 1) * gap) / rows))
+    local cellHeight = math.max(20, math.floor((height - 18 - (rows - 1) * gap) / rows))
     local lines = math.max(0, math.min(#self.cells[1].lines, math.floor((cellHeight - 24) / 18)))
     local finish = gridStart + rows * 7 * Date.day
     local byDay = {}
@@ -1109,7 +1221,9 @@ function View:refreshSide(day, at, height)
     self.agendaLoader:set(reading and L.calendarGameLoading or nil)
     Theme.setText(self.agendaStatus, reading and "" or dayStatus or (#entries == 0 and L.calendarEmpty or ""))
     -- Entries fill the panel above the upcoming footer, page by page.
-    local available = height - 64 - 8 - 70
+    -- A short panel drops the upcoming footer before it squeezes an entry.
+    local footer = height - 64 - 8 >= 70 + 120
+    local available = height - 64 - 8 - (footer and 70 or 0)
     local views, pagesList, used = {}, { 1 }, 0
     for index, row in ipairs(entries) do
         local view = self:describe(row, at)
@@ -1227,8 +1341,11 @@ function View:refreshSide(day, at, height)
             )
         end
     end
-    self.upcomingTitle:SetShown(shownUpcoming > 0)
-    self.upcomingRule:SetShown(shownUpcoming > 0)
+    for _, line in ipairs(self.upcoming) do
+        line:SetShown(footer and line:IsShown())
+    end
+    self.upcomingTitle:SetShown(footer and shownUpcoming > 0)
+    self.upcomingRule:SetShown(footer and shownUpcoming > 0)
 end
 
 function View:refreshList(first, finish, width, height)
@@ -1258,7 +1375,7 @@ function View:refreshList(first, finish, width, height)
             )
         end
     end
-    Theme.setText(self.listEmpty, #entries == 0 and L.calendarEmpty or "")
+    self.listEmpty:say(#entries == 0 and L.calendarEmpty or nil)
     self.pageCaption:SetText(total > 1 and ("%d / %d"):format(self.page, total) or "")
     self.listPrev:SetShown(total > 1)
     self.listNext:SetShown(total > 1)
@@ -1336,6 +1453,9 @@ function View:refreshDetail(record, at)
         organizer = organizer .. " · " .. display(assistant.target)
     end
     Theme.setText(self.detailCard.title, display(event.title))
+    self.detailCover:set(
+        addon.Art.eventSubject(event.kind, (event.location or "") .. " " .. (event.title or ""))
+    )
     Theme.setTrail(self.detailBack, display(event.title))
     local color = View.kindColors[event.kind] or colors.gold
     Theme.setChip(self.detailChips[1], "gold", L.calendarKinds[event.kind])
@@ -1353,6 +1473,13 @@ function View:refreshDetail(record, at)
     self.detailChips[3]:SetShown(#following > 1)
     if #following > 1 then
         Theme.setChip(self.detailChips[3], "sky", L.calendarSeriesChip:format(#following))
+        -- In a narrow window the series is told by its own button.
+        local used = 12
+        for _, chip in ipairs(self.detailChips) do
+            used = used + chip:GetWidth()
+        end
+        local room = self.detailCard:GetWidth() or 0
+        self.detailChips[3]:SetShown(room == 0 or used <= room - 2 * sizes.panelPadding)
     end
     local facts = {
         { L.calendarFactWhen, Date.formatRome(event.start) },
@@ -1390,9 +1517,11 @@ function View:refreshDetail(record, at)
     if event.description ~= "" then
         notes[#notes + 1] = display(event.description)
     end
+    self:discordNotes(record, notes)
     self.detailText:ClearAllPoints()
     self.detailText:SetPoint("TOPLEFT", 0, -34 - #facts * 26 - 6)
-    self.detailText:SetPoint("RIGHT", 0, 0)
+    -- A low window cuts the last notes instead of writing over its edge.
+    self.detailText:SetPoint("BOTTOMRIGHT")
     self.detailText:SetText(table.concat(notes, "\n"))
     -- Signup panel.
     Theme.setText(self.seats, ("%d/%d"):format(seated, event.capacity))
@@ -1403,7 +1532,9 @@ function View:refreshDetail(record, at)
     self.signup.count:SetText(mine and L.calendarStates[mine] or "")
     self.role:SetShown(active)
     self.roleCaption:SetShown(active)
-    Theme.layoutChoices(self.role, 248)
+    local inner = (self:size() >= 700 and 280 or 240) - 2 * sizes.panelPadding - 20
+    self.signupContent:SetWidth(inner)
+    Theme.layoutChoices(self.role, inner)
     Theme.selectChoice(self.role, self.roleIndex)
     for _, control in ipairs(self.role.buttons) do
         control:SetEnabled(active)
@@ -1417,7 +1548,7 @@ function View:refreshDetail(record, at)
             active and (code == "N" or (at <= event.cutoff and Event.eligible(event, level))) or false
         )
     end
-    Theme.layoutChoices(self.rsvp, 248)
+    Theme.layoutChoices(self.rsvp, inner)
     local selected
     for index, code in ipairs(Event.rsvps) do
         if own and own.status == code then
@@ -1426,13 +1557,12 @@ function View:refreshDetail(record, at)
     end
     Theme.selectChoice(self.rsvp, selected)
     self.edit:SetShown(manage == true)
-    self.cancel:SetShown(manage == true)
-    self.cancel:SetText(self.awaitingCancel and L.calendarCancelConfirm or L.calendarCancel)
+    self.endNow:SetShown(self.service:canEndNow(event, at, true) == true)
+    -- An event that is over or cancelled can still be deleted.
+    local removable = manage or self.service:canRemove(event)
+    self.cancel:SetShown(removable == true)
     local series = manage and #following > 1 and #self.service:following(record, at, true, true) or 0
     self.cancelSeries:SetShown(series > 1)
-    self.cancelSeries:SetText(
-        self.awaitingSeries and L.calendarCancelSeriesConfirm:format(series) or L.calendarCancelSeries
-    )
     -- Stack the action buttons from the bottom, skipping hidden ones.
     self.cancel:ClearAllPoints()
     if series > 1 then
@@ -1441,12 +1571,49 @@ function View:refreshDetail(record, at)
         self.cancel:SetPoint("BOTTOMLEFT")
     end
     self.participants:ClearAllPoints()
-    if manage then
+    self.endNow:ClearAllPoints()
+    self.endNow:SetPoint("LEFT", self.participants, "RIGHT", 8, 0)
+    if removable then
         self.participants:SetPoint("BOTTOMLEFT", self.cancel, "TOPLEFT", 0, 8)
     elseif series > 1 then
         self.participants:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
     else
         self.participants:SetPoint("BOTTOMLEFT")
+    end
+    local width = self:size()
+    local signupWidth = width >= 700 and 280 or 240
+    self.signup:SetWidth(signupWidth)
+    local half = math.floor((signupWidth - 2 * sizes.panelPadding - 8) / 2)
+    for _, control in ipairs({ self.participants, self.endNow, self.cancel, self.edit }) do
+        control:SetWidth(half)
+    end
+    local rows = 1 + (removable and 1 or 0) + (series > 1 and 1 or 0)
+    local upper = self.signupScroll
+    upper:SetPoint("BOTTOMRIGHT", -20, rows * 38 + 4)
+    local room = upper:GetHeight() or 0
+    local bar = upper.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then
+        bar:SetShown(room > 0 and room < 176)
+    end
+end
+
+--- Who answered on Discord. The answers count only once confirmed in game.
+function View:discordNotes(record, notes)
+    local event, names, own = record.current, {}, nil
+    self.core.discord:touch()
+    for _, row in ipairs(self.core.discord:answers(event.owner .. ":" .. event.id)) do
+        local member = row.member
+        names[#names + 1] =
+            L.discordAnswer:format(display(member and member.target or row.name), L.calendarStates[row.state])
+        if member and member.guid == self.core.character then
+            own = row.state
+        end
+    end
+    if #names > 0 then
+        notes[#notes + 1] = L.discordAnswers:format(table.concat(names, ", "))
+    end
+    if own and not record.responses[self.core.character] and not event.cancelled then
+        table.insert(notes, 1, L.discordConfirm:format(L.calendarStates[own]))
     end
 end
 
@@ -1516,9 +1683,7 @@ function View:refresh()
         end
     end
     self.board:SetShown(ready and self.screen == "board" or false)
-    self.detail:SetShown(ready and self.screen == "detail" or false)
-    self.lineup:SetShown(ready and self.screen == "lineup" or false)
-    self.form.frame:SetShown(ready and self.screen == "form" or false)
+    self:showBuilt(ready and self.screen or nil)
     if not ready then
         self.status:SetText(L.unavailable)
         return

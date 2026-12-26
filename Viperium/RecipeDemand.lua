@@ -85,8 +85,10 @@ function Demand.check(exchange, bags, bank, at)
             if previous[spell] ~= wish.revision then
                 previous[spell], seen[owner] = wish.revision, previous
                 local entity = owner .. "/" .. spell
-                local subject =
-                    addon.L.recipeWantedBy:format(entry.name, copy.name or entry.recipe.name or "")
+                local subject = addon.L.recipeWantedBy:format(
+                    entry.name,
+                    addon.GameNames.item(copy.name or entry.recipe.name) or ""
+                )
                 core:notify(
                     "noticeRecipeWanted",
                     false,

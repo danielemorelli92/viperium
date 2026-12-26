@@ -85,6 +85,7 @@ local signals = {
     competition_created = true,
     competition_finalized = true,
     competition_edited = true,
+    event_removed = true,
     order_created = true,
     craft_catalogue_ready = true,
     gear_offer_changed = true,
@@ -471,6 +472,7 @@ function Log.showReport(report, instruction)
         frame:SetSize(680, 420)
         frame:SetPoint("CENTER")
         frame:SetFrameStrata("DIALOG")
+        addon.Theme.solid(frame)
         frame:SetClampedToScreen(true)
         frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
         frame:SetBackdropColor(0.08, 0.11, 0.095, 0.99)

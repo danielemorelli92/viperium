@@ -50,6 +50,42 @@ local statNames = {
     DAMAGE_PER_SECOND = "weaponDps",
 }
 
+-- Magic resistances come as a school name and as RESISTANCEn_NAME with the
+-- same value (Forever probe, 1.60.1.71619: 17749 NATURE_RESISTANCE:10 and
+-- RESISTANCE3_NAME:10; 12602 FIRE_RESISTANCE:8 and RESISTANCE2_NAME:8). They
+-- matter only in some encounters: known stats with no weight in any role,
+-- so an item that carries one is no longer partial.
+for index, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+    local stat = school .. "Resistance"
+    statNames[school:upper() .. "_RESISTANCE"] = stat
+    statNames["RESISTANCE" .. index .. "_NAME"] = stat
+end
+
+-- Attack power against one creature type (probe: neck 274385 carries
+-- ATTACK_POWER_VS_HUMANOID:6). No source values it for a role, so it is a
+-- known stat with no weight, kept apart from the general attack power.
+local creatureTypes = {
+    BEAST = "Beast",
+    DEMON = "Demon",
+    DRAGONKIN = "Dragonkin",
+    ELEMENTAL = "Elemental",
+    GIANT = "Giant",
+    HUMANOID = "Humanoid",
+    MECHANICAL = "Mechanical",
+    UNDEAD = "Undead",
+}
+for key, name in pairs(creatureTypes) do
+    statNames["ATTACK_POWER_VS_" .. key] = "attackPowerVs" .. name
+end
+
+--- The canonical stat a GetItemStats key maps to, or nil (Diagnostica).
+function Reader.statName(key)
+    if type(key) ~= "string" then
+        return nil
+    end
+    return statNames[key:match("^ITEM_MOD_(.+)_SHORT$") or key]
+end
+
 -- Canonical rating fields and the scoring key each one projects to.
 local scoreNames = {
     critRating = "crit",
@@ -109,12 +145,25 @@ local function numeric(value, low, high)
     return type(value) == "number" and value >= low and value <= high
 end
 
+-- Percent per rating point, read from the client. Melee keys are the
+-- scoring stats; ranged and spell conversions keep their own keys and
+-- Upgrade.applyRatingFactors picks the kind the model scores. The 3.2.1
+-- probe (1.60.1.71619, level 50) read the level-60 table for every one of
+-- them, melee, ranged and spell alike.
 local ratingGlobals = {
     dodge = "CR_DODGE",
+    parry = "CR_PARRY",
+    blockRating = "CR_BLOCK",
     hit = "CR_HIT_MELEE",
     crit = "CR_CRIT_MELEE",
     haste = "CR_HASTE_MELEE",
     expertise = "CR_EXPERTISE",
+    rangedHit = "CR_HIT_RANGED",
+    rangedCrit = "CR_CRIT_RANGED",
+    rangedHaste = "CR_HASTE_RANGED",
+    spellHit = "CR_HIT_SPELL",
+    spellCrit = "CR_CRIT_SPELL",
+    spellHaste = "CR_HASTE_SPELL",
 }
 
 function Reader.ratingFactors(platform)
@@ -129,6 +178,104 @@ function Reader.ratingFactors(platform)
         end
     end
     return factors
+end
+
+-- What the client answers about defense, parry and block, for Diagnostica.
+-- The 3.2.1 probe (1.60.1.71619) read CR_DEFENSE_SKILL per100 = 100 (one
+-- rating is one defense point) but GetCombatRating = 0 with 9 rating worn,
+-- and UnitDefense is missing from that client: the skill pair below stays NA
+-- there. Defense keeps its sourced per-rating weight until the pending
+-- in-game test confirms what a point gives (Upgrade.defensePerPoint).
+local defenseGlobals = {
+    { "defense", "CR_DEFENSE_SKILL" },
+    { "parry", "CR_PARRY" },
+    { "block", "CR_BLOCK" },
+}
+
+local function shown(value)
+    if type(value) ~= "number" then
+        return "NA"
+    end
+    return (("%.3f"):format(value):gsub("0+$", ""):gsub("%.$", ""))
+end
+
+function Reader.defenseValues(platform)
+    local api, values = platform.api, { ratings = {} }
+    values.level = platform:read(api.UnitLevel, "player")
+    for _, entry in ipairs(defenseGlobals) do
+        local stat, global = entry[1], entry[2]
+        local rating = platform:plain(api[global])
+        if addon.isInteger(rating, 1, 100) then
+            values.ratings[stat] = {
+                id = rating,
+                per100 = platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100),
+                rating = platform:read(api.GetCombatRating, rating),
+                bonus = platform:read(api.GetCombatRatingBonus, rating),
+            }
+        end
+    end
+    local ok, base, modifier = pcall(api.UnitDefense or error, "player")
+    if ok then
+        values.skillBase, values.skillBonus = platform:plain(base), platform:plain(modifier)
+    end
+    values.dodge = platform:read(api.GetDodgeChance)
+    values.parry = platform:read(api.GetParryChance)
+    values.block = platform:read(api.GetBlockChance)
+    return values
+end
+
+function Reader.defenseReadout(platform)
+    local values, parts = Reader.defenseValues(platform), {}
+    parts[#parts + 1] = "level=" .. shown(values.level)
+    for _, entry in ipairs(defenseGlobals) do
+        local stat, read = entry[1], values.ratings[entry[1]]
+        if read then
+            parts[#parts + 1] = ("%s=id%d per100=%s rating=%s bonus=%s"):format(
+                stat,
+                read.id,
+                shown(read.per100),
+                shown(read.rating),
+                shown(read.bonus)
+            )
+        else
+            parts[#parts + 1] = stat .. "=NA"
+        end
+    end
+    parts[#parts + 1] = ("skill=%s+%s"):format(shown(values.skillBase), shown(values.skillBonus))
+    parts[#parts + 1] = ("chance dodge=%s parry=%s block=%s"):format(
+        shown(values.dodge),
+        shown(values.parry),
+        shown(values.block)
+    )
+    return "defense ratings | " .. table.concat(parts, " | ")
+end
+
+--- Two short rows for the Diagnostica table: the conversions per 100
+--- rating, then the character's current defense values.
+function Reader.defenseRows(platform, L)
+    local values = Reader.defenseValues(platform)
+    local function conversion(stat, label)
+        local read = values.ratings[stat]
+        if not read then
+            return label .. " NA"
+        end
+        return ("%s %s (%s)"):format(label, shown(read.per100), shown(read.rating))
+    end
+    return {
+        L.diagnosticsDefenseConversion:format(
+            conversion("defense", L.diagnosticsDefenseSkill),
+            conversion("parry", L.diagnosticsDefenseParry),
+            conversion("block", L.diagnosticsDefenseBlock)
+        ),
+        L.diagnosticsDefenseCurrent:format(
+            shown(values.skillBase),
+            shown(values.skillBonus),
+            shown(values.dodge),
+            shown(values.parry),
+            shown(values.block),
+            shown(values.level)
+        ),
+    }
 end
 
 -- The Forever character pane (Camelot PaperDollFrameStats, build 71139) shows
@@ -213,6 +360,56 @@ local function observation(value, source, unit, state)
     }
 end
 
+-- Stats Forever shows as green "Equip:" lines rather than "+N Stat" lines.
+local equipLineStats = {
+    attackPower = true,
+    rangedAttackPower = true,
+    feralAttackPower = true,
+    spellPower = true,
+    spellDamage = true,
+    holyDamage = true,
+    healing = true,
+    critRating = true,
+    hitRating = true,
+    expertiseRating = true,
+    hasteRating = true,
+    defenseRating = true,
+    dodgeRating = true,
+    parryRating = true,
+    blockRating = true,
+    blockValue = true,
+    mana = true,
+}
+-- "Equip: +N Attack Power when fighting <creatures>." is that stat too.
+for _, stat in pairs(statNames) do
+    if stat:find("^attackPowerVs") then
+        equipLineStats[stat] = true
+    end
+end
+
+-- Whether every number of an "Equip:" line is the value of a known equip
+-- stat read from GetItemStats.
+local function coveredByStats(item, text)
+    if type(text) ~= "string" or not item.statData then
+        return false
+    end
+    local found = false
+    for number in text:gmatch("%d+") do
+        local value, matched = tonumber(number), false
+        for stat, field in pairs(item.statData) do
+            if equipLineStats[stat] and field.state == "known" and field.value == value then
+                matched = true
+                break
+            end
+        end
+        if not matched then
+            return false
+        end
+        found = true
+    end
+    return found
+end
+
 local function readTooltip(platform, link, item)
     local api = platform.api
     local reader, enum = api.C_TooltipInfo, api.Enum
@@ -224,11 +421,12 @@ local function readTooltip(platform, link, item)
         return
     end
     item.requirementsRead = type(types.UsageRequirement) == "number"
+    item.tooltipComplete = true
     local requirements = enum.TooltipDataUsageRequirementType
     for _, raw in ipairs(lines) do
         local line = platform:plain(raw)
         if type(line) ~= "table" then
-            item.requirementsRead, item.partial = false, true
+            item.requirementsRead, item.partial, item.tooltipComplete = false, true, false
         else
             local kind = platform:plain(line.type)
             local left, right = platform:plain(line.leftText), platform:plain(line.rightText)
@@ -277,8 +475,21 @@ local function readTooltip(platform, link, item)
                 elseif kind == types.GemSocket or kind == types.GemSocketEnchantment then
                     effect = "socket"
                 end
+                -- An "Equip:" line whose amount is already a GetItemStats
+                -- stat (Forever renders spell power, attack power and
+                -- ratings this way) is that stat, not an extra effect.
+                if
+                    effect == "trigger"
+                    and kind == types.ItemSpellTriggerOnEquip
+                    and coveredByStats(item, left)
+                then
+                    effect = nil
+                end
                 if effect then
-                    item.partial = true
+                    -- Triggers are weighed by `valueEffects`; enchants do not count.
+                    if effect == "socket" then
+                        item.partial = true
+                    end
                     local description = addon.Profile.validText(left, 240) and left or nil
                     if (description or effect == "trigger") and #item.effects < 12 then
                         local trigger = effect == "trigger"
@@ -291,7 +502,7 @@ local function readTooltip(platform, link, item)
                             source = "C_TooltipInfo.GetHyperlink",
                         }
                     elseif effect == "trigger" then
-                        item.triggerOverflow = true
+                        item.triggerOverflow, item.partial = true, true
                     end
                 end
             end
@@ -305,6 +516,9 @@ local function readTooltip(platform, link, item)
                     end
                 end
             end
+            if type(left) == "string" and left:find("%(%d+/%d+%)%s*$") then
+                item.setLineSeen = true
+            end
             tooltipStat(item, "armor", amountIn(left, api.ARMOR_TEMPLATE))
             if item.invType == "INVTYPE_SHIELD" and type(api.SHIELD_BLOCK_TEMPLATE) == "string" then
                 -- "%d Block": the shield's block value when GetItemStats has none.
@@ -312,7 +526,9 @@ local function readTooltip(platform, link, item)
                 tooltipStat(item, "blockValue", amountIn(left, template))
             end
             if item.weapon then
-                local dps = amountIn(left, api.DPS_TEMPLATE)
+                -- The line of an enchanted weapon may include the enchant.
+                local dps = not (item.enchantIgnored and item.statData.weaponDps)
+                    and amountIn(left, api.DPS_TEMPLATE)
                 if dps then
                     local tooltipDps = item.tooltipDps
                     if not tooltipDps then
@@ -429,34 +645,9 @@ local function itemStats(platform, link)
     return stats, partial, data, partial and issues or nil
 end
 
-local function readEnhancements(platform, item, sourceStats)
-    local api = platform.api.C_Item
-    local data = platform:read(api.GetItemUpgradeInfo, item.link)
-    if type(data) == "table" then
-        local current, maximum = platform:plain(data.currentLevel), platform:plain(data.maxLevel)
-        if addon.isInteger(current, 1, 100) and addon.isInteger(maximum, current, 100) then
-            item.upgradeRank = { current = current, maximum = maximum }
-        end
-    end
+-- What the enchant adds to the client's stats, only to name it on screen.
+local function describeEnchant(platform, item, bare, sourceStats, base, basePartial)
     local source = "itemLink / C_Item.GetItemInfo / C_Item.GetItemStats"
-    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d+)(.*)$")
-    if
-        not stem
-        or not addon.isInteger(tonumber(enchant), 0, 4294967295)
-        or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
-    then
-        item.permanentEnchant = observation(nil, "itemLink", "enchantID", "missing")
-        item.partial = true
-        return
-    end
-    local enchantID = tonumber(enchant)
-    item.permanentEnchant = observation(enchantID, "itemLink", "enchantID")
-    if enchantID == 0 then
-        return
-    end
-    -- Attribution is descriptive only: the original variant already supplies scoring stats.
-    item.partial = true
-    local bare = stem .. "0" .. suffix
     local name, returned, _, _, _, _, _, _, bareItemLevel = readInfo(platform, bare)
     local _, identity = addon.Order.item(returned)
     if not name or identity ~= bare then
@@ -472,7 +663,6 @@ local function readEnhancements(platform, item, sourceStats)
         item.enchantDelta = observation(nil, source, "nativeStatDifference", "conflict")
         return
     end
-    local base, basePartial = itemStats(platform, bare)
     if not base or basePartial or item.partialStats then
         item.enchantDelta = observation(nil, source, "nativeStatDifference", "missing")
         return
@@ -495,7 +685,136 @@ local function readEnhancements(platform, item, sourceStats)
     item.enchantStats = next(deltas) and deltas or nil
     item.enchantDelta =
         observation(deltas, source, "nativeStatDifference", incomplete and "missing" or "known")
-    -- Even an equal native reading cannot establish that all enchant effects are included.
+end
+
+-- The same enchant can be put on any other item of the slot, so a comparison
+-- ignores it on both sides (owner, 2026-12-25): the item is scored with the
+-- stats of its own link without the enchant.
+local function readEnhancements(platform, item, sourceStats)
+    local api = platform.api.C_Item
+    local data = platform:read(api.GetItemUpgradeInfo, item.link)
+    if type(data) == "table" then
+        local current, maximum = platform:plain(data.currentLevel), platform:plain(data.maxLevel)
+        if addon.isInteger(current, 1, 100) and addon.isInteger(maximum, current, 100) then
+            item.upgradeRank = { current = current, maximum = maximum }
+        end
+    end
+    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d+)(.*)$")
+    if
+        not stem
+        or not addon.isInteger(tonumber(enchant), 0, 4294967295)
+        or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
+    then
+        item.permanentEnchant = observation(nil, "itemLink", "enchantID", "missing")
+        item.partial = true
+        return
+    end
+    local enchantID = tonumber(enchant)
+    item.permanentEnchant = observation(enchantID, "itemLink", "enchantID")
+    if enchantID == 0 then
+        return
+    end
+    local bare = stem .. "0" .. suffix
+    local base, basePartial, baseData, baseIssues = itemStats(platform, bare)
+    describeEnchant(platform, item, bare, sourceStats, base, basePartial)
+    if base then
+        item.stats, item.statData = base, baseData
+        item.partial, item.partialStats, item.statProjectionIssues = basePartial, basePartial, baseIssues
+        item.enchantIgnored = true
+    else
+        item.partial = true
+    end
+end
+
+local function addValues(item, values, permanent)
+    local added
+    for stat, value in pairs(values) do
+        -- A permanent bonus the client already gives as a stat of the item
+        -- (as a rating, when the line is in percent) is not added twice.
+        if not permanent or stat == "weaponDps" or (permanent[stat] or 0) == 0 then
+            item.stats[stat] = (item.stats[stat] or 0) + value
+            added = added or {}
+            added[stat] = value
+        end
+    end
+    return added
+end
+
+local kindBases = {
+    attackSpeed = "haste",
+    spellHit = "hit",
+    rangedHit = "hit",
+    spellCrit = "crit",
+    rangedCrit = "crit",
+}
+
+-- Gives the triggers of a read item their average value in stats
+-- (ItemEffects). What no rule describes keeps the item partial, which
+-- only sorts it after the others.
+local function valueEffects(platform, item, spell)
+    local Effects = addon.ItemEffects
+    local native = {}
+    for stat, value in pairs(item.stats) do
+        native[stat] = value
+    end
+    for stat, base in pairs(kindBases) do
+        native[stat] = native[base]
+    end
+    local facts = {
+        id = item.id,
+        level = item.minLevel and item.minLevel > 1 and item.minLevel or item.itemLevel,
+        itemLevel = item.itemLevel,
+        weapon = item.weapon,
+        speed = item.speed,
+        dps = item.stats.weaponDps,
+    }
+    local base = platform.api.GetSpellBaseCooldown
+    if spell and type(base) == "function" then
+        local ok, milliseconds = pcall(base, spell)
+        milliseconds = ok and platform:plain(milliseconds)
+        if numeric(milliseconds, 1000, 86400000) then
+            facts.cooldown = milliseconds / 1000
+        end
+    end
+    local reads, unread = {}, {}
+    for index, effect in ipairs(item.effects) do
+        if effect.kind == "trigger" then
+            facts.trigger = effect.trigger
+            local state, values, average = "unknown", {}, nil
+            if effect.trigger then
+                state, values, average = Effects.read(effect.text, facts)
+                if state == "unknown" then
+                    unread[effect.trigger] = unread[effect.trigger] or index
+                end
+            end
+            reads[index] = { state = state, values = values, average = average }
+        end
+    end
+    -- The client can give the line of an effect without its text (the spell is
+    -- not loaded yet) or in another language: a known item keeps the value its
+    -- effects of that kind have by the same rules.
+    for index, effect in ipairs(item.effects) do
+        local first = effect.trigger and unread[effect.trigger]
+        local known = first and addon.ItemEffectValues.read(item.id, effect.trigger)
+        if reads[index] and known then
+            reads[index] = {
+                state = next(known) and "counted" or "neutral",
+                values = index == first and known or {},
+                average = true,
+            }
+        end
+    end
+    for index, effect in ipairs(item.effects) do
+        if reads[index] then
+            local state, values, average = reads[index].state, reads[index].values, reads[index].average
+            effect.state = state
+            effect.values =
+                addValues(item, values, effect.trigger == "onEquip" and not average and native or nil)
+            if state == "unknown" then
+                item.partial = true
+            end
+        end
+    end
 end
 
 function Reader.item(platform, input)
@@ -630,10 +949,22 @@ function Reader.item(platform, input)
     if type(classes.Weapon) == "number" then
         weaponClass = item.weapon
     end
+    -- GetItemInfo gives no setID for an item outside any set. A complete
+    -- tooltip without a "Set name (n/m)" line confirms that absence.
+    local setValue = item.setID
+    if
+        setValue == nil
+        and not setSecret
+        and not item.setIdentityUnknown
+        and item.tooltipComplete
+        and not item.setLineSeen
+    then
+        setValue = false
+    end
     item.metadata = {
         identity = identityData,
         set = observation(
-            item.setID,
+            setValue,
             info,
             "setID",
             setSecret and "missing" or item.setIdentityUnknown and "conflict" or nil
@@ -708,14 +1039,17 @@ function Reader.item(platform, input)
     if item.unique == nil then
         item.partial = true
     end
-    local itemSpell = platform:read(items.GetItemSpell, variantLink)
+    local spellRead, itemSpell, spellID = pcall(items.GetItemSpell or error, variantLink)
+    itemSpell = spellRead and platform:plain(itemSpell) or nil
+    spellID = spellRead and platform:plain(spellID)
+    valueEffects(platform, item, itemSpell and addon.Profile.id(spellID) or nil)
     if itemSpell then
-        item.partial = true
         local hasTrigger = false
         for _, effect in ipairs(item.effects) do
             hasTrigger = hasTrigger or effect.kind == "trigger"
         end
         if not hasTrigger then
+            item.partial = true
             if #item.effects < 12 then
                 item.effects[#item.effects + 1] = {
                     kind = "trigger",
@@ -738,7 +1072,11 @@ end
 
 function Reader.player(platform, item, level)
     local player = platform.api.C_PlayerInfo
-    local usable = player and platform:read(player.CanUseItem, item.id)
+    -- A saved answer of this character and level (ReadCache) stands for the read.
+    local usable = item.savedUsable
+    if usable == nil then
+        usable = player and platform:read(player.CanUseItem, item.id)
+    end
     local source = "C_PlayerInfo.CanUseItem + C_TooltipInfo.GetHyperlink + level"
     if item.minLevel and type(level) == "number" then
         local enough = level >= item.minLevel

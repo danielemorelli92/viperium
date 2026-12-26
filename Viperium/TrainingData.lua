@@ -432,6 +432,7 @@ addon.TrainingData = {
         { "Eviscerate", 5, 32, 13000, { 8623 } },
         { "Gouge", 3, 32, 13000, { 8629 } },
         { "Ambush", 3, 34, 14000, { 8725 } },
+        { "Blind", 0, 34, 14000, { 2094 } },
         { "Sprint", 2, 34, 14000, { 8696 } },
         { "Backstab", 5, 36, 15000, { 8721 } },
         { "Expose Armor", 3, 36, 15000, { 8650 } },
@@ -1297,5 +1298,61 @@ addon.TrainingData = {
         { "Rip", 6, 60, 28000, { 9896 } },
         { "Tranquility", 4, 60, 28000, { 9863 } },
         { "Wild Growth", 3, 60, 28000, { 1238215 } },
+    },
+}
+
+-- Spells whose first rank is a talent, with its spell ID.
+-- stylua: ignore
+addon.TrainingTalents = {
+    [1] = {
+        ["Bloodthirst"] = 23881,
+        ["Mortal Strike"] = 12294,
+        ["Shield Slam"] = 23922,
+    },
+    [2] = {
+        ["Holy Shield"] = 20925,
+        ["Holy Shock"] = 1311606,
+        ["Light's Vigil"] = 1310911,
+        ["Seal of Command"] = 20375,
+    },
+    [3] = {
+        ["Counterattack"] = 19306,
+        ["Sniper Shot"] = 1310687,
+        ["Summon Hawk"] = 1293241,
+        ["Trueshot Aura"] = 1299346,
+    },
+    [4] = {
+        ["Death Mark"] = 1316709,
+        ["Mutilate"] = 399956,
+    },
+    [5] = {
+        ["Holy Nova"] = 15237,
+        ["Mind Flay"] = 15407,
+        ["Penance"] = 402174,
+        ["Prayer of Mending"] = 401859,
+    },
+    [7] = {
+        ["Mana Tide Totem"] = 16190,
+        ["Riptide"] = 408521,
+    },
+    [8] = {
+        ["Arcane Blast"] = 400574,
+        ["Arcane Wrath"] = 1326079,
+        ["Blast Wave"] = 11113,
+        ["Ice Barrier"] = 11426,
+        ["Ice Lance"] = 1312002,
+        ["Pyroblast"] = 11366,
+    },
+    [9] = {
+        ["Conflagrate"] = 1293817,
+        ["Incinerate"] = 412758,
+        ["Shadowburn"] = 17877,
+        ["Siphon Life"] = 18265,
+    },
+    [11] = {
+        ["Insect Swarm"] = 5570,
+        ["Lacerate"] = 1328617,
+        ["Primal Bite"] = 407995,
+        ["Wild Growth"] = 408120,
     },
 }

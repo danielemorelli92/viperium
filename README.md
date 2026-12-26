@@ -20,6 +20,8 @@ Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Wa
 | AGENTS.md | Istruzioni permanenti per gli agenti |
 | REFERENCES.md | API, fonti, addon da studiare e verifiche richieste |
 | TESTING.md | Piano di test e criteri di accettazione |
+| docs/APP.md | Guida dell'app Viperium per PC, per i membri |
+| docs/PRIVACY.md | Informativa sulla privacy dell'app per PC |
 | docs/TESTER.md | Guida al collaudo in gioco per i tester (3.0.0) |
 | RELEASE.md | GitHub, distribuzione e aggiornamenti |
 | PROMPT.md | Prompt iniziale per Codex |
@@ -39,6 +41,6 @@ VIPERIUM_GUILD_HASH=<digest> python3 scripts/package.py --mode debug
 python3 scripts/package.py --mode debug --unconfigured
 ```
 
-L'hash si ottiene in gioco con `/vm hash`; su un pacchetto `--unconfigured` si imposta con `/vm autorizza <hash>`.
+L'hash si ottiene in gioco con `/vm hash`. Un pacchetto `--unconfigured` resta chiuso: per provarlo in gioco crealo con `VIPERIUM_GUILD_HASH`.
 
 Le [istruzioni di sviluppo e installazione](docs/DEVELOPMENT.md) includono i passaggi per la futura prova con due client. La [matrice delle API Forever](docs/FOREVER-API.md) riporta le fonti e lo stato delle verifiche.

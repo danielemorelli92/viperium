@@ -40,6 +40,11 @@ local function materialInBags(bags, itemID)
     end
 end
 
+-- Count of an item in a complete bag snapshot, nil when it is not readable.
+function Adapter.inBags(bags, itemID)
+    return (materialInBags(bags, itemID))
+end
+
 local SCRAPS, LIGHT_LEATHER, THICK_LEATHER = 2934, 2318, 4304
 local vendorReagents =
     { [2320] = true, [2321] = true, [4340] = true, [2325] = true, [4291] = true, [14341] = true }
@@ -125,7 +130,7 @@ local verifiedReagents = {
     [3780] = { { 4234, 5 }, { 2321, 1 } },
     [7151] = { { 4234, 8 }, { 4236, 1 }, { 2321, 2 } },
 }
-local firstGray = {
+Adapter.firstGray = {
     [2881] = 40,
     [2152] = 60,
     [3756] = 100,
@@ -151,11 +156,17 @@ local function batchEvidence(route, start, cap)
     local id = route.recipe.id
     local target = math.min(route.target, cap)
     local materials = route.materials or verifiedReagents[id]
-    local estimate = published[id] or route.estimate
+    -- The recipe worked out by ProfessionChoice brings its own crafts.
+    local estimate = not route.advised and (published[id] or route.estimate) or nil
     if estimate and start == estimate.start and target == estimate.target and materials then
         return "estimate", target, estimate.crafts, materials, estimate.source
     end
     local orangeEnd = math.min(route.firstYellow, target)
+    -- Its number of crafts comes from the chance of a point at each rank; it is
+    -- sure only while the recipe is orange.
+    if route.advised and orangeEnd < target then
+        return "estimate", target, route.lot, materials
+    end
     if orangeEnd > start then
         if materials then
             return "exact", orangeEnd, orangeEnd - start, materials
@@ -165,7 +176,7 @@ local function batchEvidence(route, start, cap)
     if estimate and start < estimate.start then
         target = math.min(estimate.start, target)
     end
-    local gray = firstGray[id]
+    local gray = Adapter.firstGray[id]
     if materials and gray and start < gray then
         return "conditional", math.min(gray, target), 1, materials
     end
@@ -297,6 +308,55 @@ local leatherZones = {
     },
 }
 
+-- Beside the documented goals above: a creature for Light Leather, and one for
+-- Thick Leather before the yetis of Feralas are within reach. From the hardest.
+-- https://db.icy-veins.com/wow-forever/npcs/3099 (3246, 5425), 24 December 2026
+local easierZones = {
+    [LIGHT_LEATHER] = {
+        {
+            rank = 30,
+            level = 11,
+            zones = {
+                {
+                    map = 1413,
+                    material = LIGHT_LEATHER,
+                    npc = 3246,
+                    npcName = "Fleeting Plainstrider",
+                    materialName = "Light Leather",
+                },
+            },
+        },
+        {
+            rank = 1,
+            level = 5,
+            zones = {
+                {
+                    map = 1411,
+                    material = LIGHT_LEATHER,
+                    npc = 3099,
+                    npcName = "Dire Mottled Boar",
+                    materialName = "Light Leather",
+                },
+            },
+        },
+    },
+    [THICK_LEATHER] = {
+        {
+            rank = 210,
+            level = 40,
+            zones = {
+                {
+                    map = 1446,
+                    material = THICK_LEATHER,
+                    npc = 5425,
+                    npcName = "Starving Blisterpaw",
+                    materialName = "Thick Leather",
+                },
+            },
+        },
+    },
+}
+
 function Adapter.gatheringZones(recipeID, materialID, skinning, level, localMap)
     if
         not skinning
@@ -309,8 +369,14 @@ function Adapter.gatheringZones(recipeID, materialID, skinning, level, localMap)
     if recipeID == 2881 and materialID == SCRAPS then
         return localMap == starterZones[2].map and starterZonesMulgoreFirst or starterZones
     end
-    if recipeID == 10548 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
+    -- The Thick Armor Kit keeps the documented sources of its own guide step.
+    if recipeID ~= 10487 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
         return feralasZones
+    end
+    for _, row in ipairs(recipeID ~= 10487 and easierZones[materialID] or {}) do
+        if skinning.rank >= row.rank and level >= row.level then
+            return row.zones
+        end
     end
     local entry = leatherZones[materialID]
     if not entry or skinning.rank < entry.rank or level < entry.level then
@@ -448,7 +514,115 @@ local function ruggedConversion(capture)
         and matchesMaterials(recipe.materials, { { THICK_LEATHER, THICK_PER_RUGGED } })
 end
 
-local function routeBatch(skill, capture, record, route, faction, skinning, level, observation, localMap)
+-- The conversions the reading confirms as neutral, as { [item] = { quantity,
+-- materials } }. `makes` adds what the saved recipes make (AuctionPrices.makes).
+local function conversionsFor(capture, makes)
+    local result = addon.copy(makes or {})
+    -- Light Leather #2881 is already catalogued as three scraps per craft.
+    -- Require a current, neutral schematic and a verified single-item yield.
+    local light = capture.recipes and capture.recipes.lightConversion
+    if
+        light
+        and light.id == 2881
+        and light.conversionOnly == true
+        and light.item == LIGHT_LEATHER
+        and light.outputMinimum == 1
+        and light.outputMaximum == 1
+        and matchesMaterials(light.materials, { { SCRAPS, 3 } })
+    then
+        result[LIGHT_LEATHER] = { quantity = 1, materials = { { SCRAPS, 3 } } }
+    end
+    if ruggedConversion(capture) then
+        result[RUGGED_LEATHER] = { quantity = 1, materials = { { THICK_LEATHER, THICK_PER_RUGGED } } }
+    end
+    return result
+end
+
+-- What the later steps take: the ones worked out from the context
+-- (`route.later`), then those of the guide, at least one craft for each point.
+local function laterNeeds(skill, faction, route)
+    local steps = route.steps or {}
+    local current, from = route.current, steps[1] and steps[#steps].to or 0
+    local needs = addon.copy(route.later or {})
+    local routeSkill = { id = skill.id, rank = skill.rank, maximum = skill.maximum }
+    for index = (current or 300) + 1, 300 do
+        local band = addon.RewardRecipeMaterials.leatherworkingRoute(routeSkill, faction, index)
+        if not band then
+            break
+        end
+        for _, row in ipairs(band.materials or verifiedReagents[band.recipe.id] or {}) do
+            needs[row[1]] = (needs[row[1]] or 0)
+                + row[2] * math.max(0, band.target - math.max(band.minimum, from))
+        end
+    end
+    return needs
+end
+
+-- Up to `wanted` units of an item from what `free(id)` says is spare in the
+-- bags, through other conversions too. Appends the convert actions in the
+-- order to do them, takes the materials with `use(id, count)` and returns the
+-- units made. `worth(id, make)` refuses a conversion that wastes money.
+local function convert(id, wanted, makes, free, use, worth, actions, depth)
+    -- What can be had of an item: spare units plus what can be made of them.
+    local function potential(item, left)
+        local count, make = free(item), left > 0 and makes[item]
+        if not make or #make.materials ~= 1 or not worth(item, make) then
+            return count
+        end
+        local input = make.materials[1]
+        return count + math.floor(potential(input[1], left - 1) / input[2]) * make.quantity
+    end
+    local make = makes[id]
+    if not make or wanted <= 0 or not worth(id, make) then
+        return 0
+    end
+    local crafts = math.ceil(wanted / make.quantity)
+    -- Only a conversion of one material goes through others: with more, two
+    -- chains could count the same units.
+    local deeper = #make.materials == 1 and depth or 0
+    for _, row in ipairs(make.materials) do
+        crafts = math.min(crafts, math.floor(potential(row[1], deeper) / row[2]))
+    end
+    if crafts < 1 then
+        return 0
+    end
+    local inputs = {}
+    for index, row in ipairs(make.materials) do
+        local need = row[2] * crafts
+        local short = need - free(row[1])
+        if short > 0 then
+            use(row[1], -convert(row[1], short, makes, free, use, worth, actions, deeper - 1))
+        end
+        use(row[1], need)
+        inputs[index] = { id = row[1], quantity = need }
+    end
+    actions[#actions + 1] = {
+        kind = "convert",
+        item = id,
+        quantity = crafts * make.quantity,
+        consumed = inputs[1].quantity,
+        input = inputs[1].id,
+        inputs = inputs,
+    }
+    return crafts * make.quantity
+end
+
+local function always()
+    return true
+end
+
+local function routeBatch(
+    skill,
+    capture,
+    record,
+    route,
+    faction,
+    skinning,
+    level,
+    observation,
+    localMap,
+    conversion
+)
     local result = { scope = "slice", status = "outside_slice" }
     if skill.rank == skill.maximum then
         result.status = "at_cap"
@@ -487,15 +661,15 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
         return result
     end
     if evidence == "conditional" then
-        if route.recipe.id == 10487 and skill.rank == 195 and target == 205 then
+        if not route.advised and route.recipe.id == 10487 and skill.rank == 195 and target == 205 then
             -- Crix's Forever guide estimates 15+ kits from 195 to 205.
             evidence, count, detail = "estimate", 15, "Crix: Thick Armor Kit 195–205 (15+)"
         else
             for _, material in ipairs(expected) do
-                if vendorReagents[material[1]] then
+                if route.advised or vendorReagents[material[1]] then
                     -- Bundle supplies for up to five attempts. This is a shopping
-                    -- budget, independent of how many skill points the crafts yield.
-                    count = math.min(5, target - skill.rank)
+                    -- budget; a chosen recipe brings its average crafts for them.
+                    count = route.advised and route.lot or math.min(5, target - skill.rank)
                     break
                 end
             end
@@ -511,41 +685,85 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     local reserve = observation
         and not pending[observation.source]
         and observedReserve(inventory, observation)
-    -- Light Leather #2881 is already catalogued as three scraps per craft.
-    -- Require a current, neutral schematic and a verified single-item yield.
-    local converter = capture.recipes and capture.recipes.lightConversion
-    local conversions = {}
-    if
-        converter
-        and converter.id == 2881
-        and converter.conversionOnly == true
-        and converter.item == LIGHT_LEATHER
-        and converter.outputMinimum == 1
-        and converter.outputMaximum == 1
-        and matchesMaterials(converter.materials, { { SCRAPS, 3 } })
-    then
-        conversions[LIGHT_LEATHER] = { input = SCRAPS, cost = 3 }
-    end
-    if ruggedConversion(capture) then
-        conversions[RUGGED_LEATHER] = { input = THICK_LEATHER, cost = THICK_PER_RUGGED }
-    end
-    for _, conversion in pairs(conversions) do
-        conversion.available = materialInBags(inventory.bags, conversion.input)
-        for _, material in ipairs(expected) do
-            if conversion.available and material[1] == conversion.input then
-                conversion.available = conversion.available - material[2] * count
+    -- Spare units of an item: neither this batch nor a later step takes them.
+    local makes = conversionsFor(capture, conversion and conversion.makes)
+    local worth = conversion and conversion.worth or always
+    local spare, later = {}, laterNeeds(skill, faction, route)
+    local function free(id)
+        if spare[id] == nil then
+            local units = (materialInBags(inventory.bags, id) or 0) - (later[id] or 0)
+            for _, material in ipairs(expected) do
+                if material[1] == id then
+                    units = units - material[2] * count
+                end
             end
+            spare[id] = math.max(0, units)
         end
+        return spare[id]
+    end
+    local function use(id, quantity)
+        spare[id] = free(id) - quantity
+    end
+    -- What a bank or mailbox holds: the units, the units not yet read by this
+    -- plan (`saved`), or nil and true when it has to be opened first.
+    local function reserved(source, id)
+        if inventory[source] then
+            local saved = not pending[source] and materialInBags(reserveSnapshot(inventory, source), id)
+            return saved or nil, not saved
+        elseif source == "bank" and not pending.bank and conversion and conversion.bank then
+            local units = conversion.bank(id)
+            return units and units > 0 and units or nil, false
+        end
+        return nil, false
     end
     local rows, shortages = {}, {}
-    local verify, withdraw, convert = false, false, false
+    local verify, withdraw, converted = false, false, false
+    -- Making a material when only some of its own are at hand. The others get a
+    -- row each (`makes` = { item, quantity }). Returns the units it will give.
+    local inputs, byInput, direct = {}, {}, {}
     for _, material in ipairs(expected) do
-        local id, total = material[1], material[2] * count
-        local inBags, locations = materialInBags(inventory.bags, id)
-        if inBags == nil then
-            result.status = "await_inventory"
-            return result
+        direct[material[1]] = true
+    end
+    local function produce(row, wanted)
+        local make = makes[row.id]
+        for _, input in ipairs(make.materials) do
+            if direct[input[1]] then
+                return 0
+            end
         end
+        local crafts, lacking = conversion.part(row.id, make, math.ceil(wanted / make.quantity), function(id)
+            local units = free(id)
+            for _, source in ipairs(reserveSources) do
+                units = units + (reserved(source, id) or 0)
+            end
+            return units - (byInput[id] and byInput[id].quantity or 0)
+        end)
+        row.lacking = lacking
+        local ready = crafts
+        for _, input in ipairs(make.materials) do
+            ready = math.min(ready, math.floor(free(input[1]) / input[2]))
+        end
+        -- With everything in the bags it is a conversion to do at once.
+        if crafts <= ready then
+            return 0
+        end
+        local units = math.min(wanted, crafts * make.quantity)
+        for _, input in ipairs(make.materials) do
+            local id = input[1]
+            local entry = byInput[id]
+            if not entry then
+                entry = { id = id, quantity = 0, inBags = free(id) }
+                entry.target = { item = row.id, quantity = 0 }
+                byInput[id], inputs[#inputs + 1] = entry, entry
+            end
+            entry.quantity = entry.quantity + input[2] * crafts
+            if entry.target.item == row.id then
+                entry.target.quantity = entry.target.quantity + units
+            end
+        end
+        return units
+    end
+    local function add(id, total, inBags, locations, purpose)
         local remaining = total - math.min(inBags, total)
         local inReserve = reserve and materialInBags(reserve, id)
         local row = {
@@ -554,6 +772,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             inBags = inBags,
             bagsObservedAt = inventory.bags.observedAt,
             locations = locations,
+            makes = purpose,
             actions = {},
         }
         local actions = row.actions
@@ -571,46 +790,82 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             withdraw = true
             remaining = remaining - quantity
         end
-        -- Only offer conversion when it can cover the entire remaining deficit.
-        -- Credit production only after an actual bag read.
-        local conversion = conversions[id]
-        if
-            remaining > 0
-            and conversion
-            and conversion.available
-            and conversion.available >= remaining * conversion.cost
-        then
-            local consumed = remaining * conversion.cost
-            actions[#actions + 1] =
-                { kind = "convert", quantity = remaining, consumed = consumed, input = conversion.input }
-            conversion.available = conversion.available - consumed
-            remaining, convert = 0, true
+        if inReserve then
+            row.reserves = { [observation.source] = inReserve }
         end
-        if remaining > 0 then
-            row.uncovered = remaining
-            for _, source in ipairs(reserveSources) do
-                if
-                    inventory[source] and (not reserve or source ~= observation.source or inReserve == nil)
-                then
-                    local saved = not pending[source]
-                        and materialInBags(reserveSnapshot(inventory, source), id)
-                    if saved ~= 0 then
-                        actions[#actions + 1] = {
-                            kind = "verify_reserve",
-                            source = source,
-                            quantity = remaining,
-                            saved = saved or nil,
-                        }
-                        row.needsReserve, verify = true, true
-                        break
+        -- The last complete read of bank and mail counts as stock. One that
+        -- changed since, or that lacks the item's count, has to be opened.
+        local unread
+        for _, source in ipairs(reserveSources) do
+            if not reserve or source ~= observation.source or inReserve == nil then
+                local saved, closed = reserved(source, id)
+                if closed then
+                    unread = unread or source
+                elseif saved then
+                    row.reserves = row.reserves or {}
+                    row.reserves[source] = saved
+                    local quantity = math.min(remaining, saved)
+                    if quantity > 0 then
+                        actions[#actions + 1] =
+                            { kind = "withdraw", source = source, quantity = quantity, saved = true }
+                        withdraw, remaining = true, remaining - quantity
                     end
                 end
             end
-            if not row.needsReserve then
-                shortages[id] = remaining
+        end
+        local made = 0
+        -- What the bags can be turned into, also when it covers only a part.
+        -- Production counts only after an actual bag read. An unread bank or
+        -- mailbox may hold the item itself: it is opened first.
+        if remaining > 0 and not unread and makes[id] and not purpose and conversion and conversion.part then
+            made = produce(row, remaining)
+            remaining = remaining - made
+        end
+        if remaining > 0 and not unread and makes[id] and made == 0 then
+            made = convert(id, remaining, makes, free, use, worth, actions, 3)
+            if made > 0 then
+                remaining, converted = math.max(0, remaining - made), true
+            elseif not worth(id, makes[id]) then
+                -- Possible, but dearer than buying: the view says so.
+                local refused = {}
+                local possible = convert(
+                    id,
+                    remaining,
+                    { [id] = makes[id] },
+                    free,
+                    function() end,
+                    always,
+                    refused,
+                    0
+                )
+                row.refused = possible > 0 and refused[1] or nil
+            end
+        end
+        if remaining > 0 then
+            row.uncovered = remaining
+            if unread then
+                -- What is missing is unknown until that reserve is read.
+                actions[#actions + 1] = { kind = "verify_reserve", source = unread, quantity = remaining }
+                row.needsReserve, verify = true, true
+            else
+                row.missing, shortages[id] = remaining, remaining
             end
         end
         rows[#rows + 1] = row
+    end
+    for _, material in ipairs(expected) do
+        local id = material[1]
+        local inBags, locations = materialInBags(inventory.bags, id)
+        if inBags == nil then
+            result.status = "await_inventory"
+            return result
+        end
+        add(id, material[2] * count, inBags, locations)
+    end
+    -- The materials to complete before making another one, after those above.
+    for _, input in ipairs(inputs) do
+        local _, locations = materialInBags(inventory.bags, input.id)
+        add(input.id, input.quantity, input.inBags, locations, input.target)
     end
     local profile
     -- The catalog recommends Feralas. Use its documented level 43–44 yeti
@@ -629,25 +884,37 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     end
     for _, row in ipairs(rows) do
         local zones = Adapter.gatheringZones(route.recipe.id, row.id, skinning, level, localMap)
+        if row.makes then
+            -- Chosen by its price: it is bought, not gathered.
+            zones = nil
+        end
         local candidate = zones and zones[1]
         row.zones = zones
         if shortages[row.id] then
             local known = sourceEvidence[row.id] or {}
-            local vendor = known.vendor or vendorReagents[row.id]
-            if vendor or tradeableReagents[row.id] then
-                row.actions[#row.actions + 1] = {
-                    kind = "purchase",
-                    conditional = true,
-                    source = vendor and "vendor" or "auction",
-                    quantity = row.uncovered,
-                    priceKnown = false,
-                }
-            end
-            if candidate then
+            local sold = conversion and conversion.vendor
+            local vendor = known.vendor
+                or vendorReagents[row.id]
+                or not tradeableReagents[row.id]
+                    and (sold and sold(row.id) or addon.ProfessionCosts.supply(row.id) ~= nil)
+            -- A recipe chosen by price may ask for any material. What no merchant
+            -- sells is looked for at the auction house, also without a documented
+            -- source: a missing material always has a step, or the guide would
+            -- stand still.
+            row.actions[#row.actions + 1] = {
+                kind = "purchase",
+                conditional = true,
+                source = vendor and "vendor" or "auction",
+                quantity = row.missing,
+                priceKnown = false,
+            }
+            if row.makes then
+                row.gatheringSource = "price"
+            elseif candidate then
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     map = candidate.map,
                     npc = candidate.npc,
                     zone = candidate,
@@ -657,7 +924,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     map = 1444,
                     npc = 5292,
                 }
@@ -673,7 +940,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                     row.actions[#row.actions + 1] = {
                         kind = "gather",
                         conditional = true,
-                        quantity = row.uncovered,
+                        quantity = row.missing,
                         map = map,
                         alternative = alternative,
                     }
@@ -685,14 +952,27 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 end
             elseif row.id == THICK_LEATHER then
                 row.gatheringSource = "unknown"
+            elseif not vendor and conversion and conversion.place then
+                -- Scales, cloth, elements: where GatheringPlaces documents them.
+                local place = conversion.place(row.id)
+                if place then
+                    row.actions[#row.actions + 1] = {
+                        kind = "gather",
+                        conditional = true,
+                        quantity = row.missing,
+                        map = place.map,
+                        text = place.text,
+                        spot = place.how and place.how .. " · " .. place.zones or nil,
+                    }
+                end
             end
         end
     end
 
     result.status = withdraw and "withdraw"
-        or verify and "verify_reserves"
-        or convert and "convert"
+        or verify and not next(shortages) and "verify_reserves"
         or next(shortages) and "needs_materials"
+        or converted and "convert"
         or "covered"
     result.from, result.target, result.craftCount = skill.rank, target, count
     result.skillGainGuaranteed, result.recipe, result.materials = evidence == "exact", route.recipe.id, rows
@@ -708,8 +988,20 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     return result
 end
 
-function Adapter.plan(skill, capture, record, faction, skinning, level, observation, previous, localMap)
-    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
+function Adapter.plan(
+    skill,
+    capture,
+    record,
+    faction,
+    skinning,
+    level,
+    observation,
+    previous,
+    localMap,
+    route,
+    conversion
+)
+    route = route or addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
     if not route or skill.rank == 300 then
         return { scope = "slice", status = "outside_slice" }
     end
@@ -723,7 +1015,18 @@ function Adapter.plan(skill, capture, record, faction, skinning, level, observat
             return { scope = "slice", status = "await_craft_observation" }
         end
     end
-    return routeBatch(skill, capture, record, route, faction, skinning, level, observation, localMap)
+    return routeBatch(
+        skill,
+        capture,
+        record,
+        route,
+        faction,
+        skinning,
+        level,
+        observation,
+        localMap,
+        conversion
+    )
 end
 
 local function futureProjection(bands, current, observed, forSupply)
@@ -745,14 +1048,14 @@ local function futureProjection(bands, current, observed, forSupply)
     local remaining = {}
     if not blocked then
         for _, row in ipairs(current.materials) do
-            remaining[row.id] = math.max(0, row.inBags - row.total)
+            remaining[row.id] = math.max(0, (materialInBags(bags, row.id) or 0) - row.total)
         end
         for _, row in ipairs(current.materials) do
             for _, action in ipairs(row.actions) do
-                if action.kind == "convert" then
-                    local input = action.input
-                    remaining[input] =
-                        math.max(0, (remaining[input] or materialInBags(bags, input)) - action.consumed)
+                for _, input in ipairs(action.kind == "convert" and action.inputs or {}) do
+                    local id = input.id
+                    remaining[id] =
+                        math.max(0, (remaining[id] or materialInBags(bags, id) or 0) - input.quantity)
                 end
             end
         end
@@ -965,6 +1268,26 @@ function Adapter.coverage(skill, faction, level, observed)
     end
     local result = { scope = "catalog", from = skill.rank, target = 300, bands = {} }
     local routeSkill = { id = skill.id, maximum = 300, rank = skill.rank }
+    -- Up to the cap the steps worked out from the context, when there are any.
+    for _, row in ipairs(observed and observed.route and observed.route.steps or {}) do
+        local crafts = math.ceil(row.crafts)
+        local step = {
+            from = row.from,
+            target = row.to,
+            state = "estimate",
+            recipe = { id = row.recipe.id, name = row.recipe.name, item = row.recipe.item },
+            learn = row.recipe.learn,
+            craftCount = crafts,
+            beyondCap = false,
+            materials = {},
+            requiresRecipeObservation = true,
+        }
+        for _, material in ipairs(row.materials) do
+            step.materials[#step.materials + 1] = { id = material[1], total = material[2] * crafts }
+        end
+        result.bands[#result.bands + 1] = step
+        routeSkill.rank = row.to
+    end
     while routeSkill.rank < 300 do
         local band = model.leatherworkingRoute(routeSkill, faction)
         local finish = band.target
@@ -1031,7 +1354,9 @@ function Adapter.coverage(skill, faction, level, observed)
             level,
             observed.withdrawal,
             observed.previous,
-            observed.localMap
+            observed.localMap,
+            observed.route,
+            observed.conversion
         )
         if observed.project then
             result.projection = futureProjection(result.bands, result.current, observed)

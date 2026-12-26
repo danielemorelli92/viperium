@@ -121,7 +121,8 @@ function Reader.dungeonSteps(platform, key, questID, member, level, faction)
             and log
             and not completed(platform, id)
         then
-            names[#names + 1] = addon.NameCatalog.questName(platform, id) or quest.name
+            names[#names + 1] = addon.NameCatalog.questName(platform, id)
+                or addon.GameNames.quest(id, quest.name)
             seen[id] = true
         end
     end
@@ -143,6 +144,29 @@ local function catalogueRequirements(platform, quest, log)
         end
     end
     return prerequisites(platform, quest.all, quest.any)
+end
+
+--- The objectives of a quest in the log as the game words them, with the
+--- counts done and needed when it has any.
+function Reader.objectives(platform, id)
+    local log = platform.api.C_QuestLog
+    local rows = platform:read(log and log.GetQuestObjectives, id)
+    local objectives = {}
+    for index = 1, type(rows) == "table" and math.min(#rows, 8) or 0 do
+        local row = rows[index]
+        local text = type(row) == "table" and platform:plain(row.text)
+        if addon.Profile.validText(text, 200) then
+            local have, need = platform:plain(row.numFulfilled), platform:plain(row.numRequired)
+            local counted = addon.isInteger(have, 0, 1000000) and addon.isInteger(need, 1, 1000000)
+            objectives[#objectives + 1] = {
+                text = text,
+                done = platform:plain(row.finished) == true,
+                have = counted and math.min(have, need) or nil,
+                need = counted and need or nil,
+            }
+        end
+    end
+    return #objectives > 0 and objectives or nil
 end
 
 function Reader.canSuggest(platform, offer, member, level, faction)
@@ -196,7 +220,7 @@ function Reader.catalogueOffer(platform, id, member, level, faction)
     local offer =
         { id = id, source = "catalogue", map = quest.map, npc = quest.npc, progression = standalone }
     if Reader.canSuggest(platform, offer, member, level, faction) then
-        offer.name = addon.NameCatalog.questName(platform, id) or quest.name
+        offer.name = addon.NameCatalog.questName(platform, id) or addon.GameNames.quest(id, quest.name)
         return offer, true
     end
     return nil, true
@@ -221,7 +245,7 @@ local function offers(platform, rows, zone, source, npc, limit)
                 local map = source == "map" and platform:plain(row.startMapID)
                 result[#result + 1] = {
                     id = id,
-                    name = name,
+                    name = addon.GameNames.quest(id, name),
                     source = source,
                     map = addon.Profile.id(map) and map or zone,
                     npc = npc,
@@ -259,7 +283,8 @@ function Reader.followUp(platform, completedID)
     if nextQuest then
         return {
             id = reviewed.next,
-            name = addon.NameCatalog.questName(platform, reviewed.next) or nextQuest.name,
+            name = addon.NameCatalog.questName(platform, reviewed.next)
+                or addon.GameNames.quest(reviewed.next, nextQuest.name),
             source = "chain",
             map = nextQuest.map,
             npc = nextQuest.npc,
@@ -268,7 +293,8 @@ function Reader.followUp(platform, completedID)
     local database = questDatabase(platform.api)
     local id = type(database) == "table" and platform:read(database.nextQuestInChain, completedID)
     if addon.Profile.id(id) and id ~= completedID then
-        local title = addon.NameCatalog.questName(platform, id) or platform:read(database.name, id)
+        local title = addon.NameCatalog.questName(platform, id)
+            or addon.GameNames.quest(id, platform:read(database.name, id))
         if addon.Profile.validText(title, 160) then
             local lines = platform.api.C_QuestLine
             local data = lines and platform:read(lines.GetQuestLineInfo, id)

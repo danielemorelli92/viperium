@@ -4,6 +4,7 @@ return function(runtime, ui, fire)
     local reader, native = runtime.RewardEquipmentReader, runtime.UpgradeReader
     local member = assert(core.roster.members[core.character])
     local view = assert(ui.upgrades, "run after equip_per_me_r2")
+    local catalogueItem
     local restore = {}
     local function swap(object, key, value)
         local old = rawget(object, key)
@@ -74,11 +75,6 @@ return function(runtime, ui, fire)
         end
         error("automatic catalogue result missing")
     end
-    local function assertManualIsolation()
-        local rows = assert(view.inventory.rows)
-        assert(rows.pilot == nil and #rows == 0 and type(rows.manualEstimates) == "table")
-        assert(not view.personalProjection.sourceGroups)
-    end
     local function checkVisibleResult(result)
         local pages = view.pilotProjection and view.pilotProjection.pages or view.personalProjection.pages
         for _, page in ipairs(pages) do
@@ -89,6 +85,38 @@ return function(runtime, ui, fire)
             end
         end
         error("manual estimate not projected by the real Per me UI")
+    end
+    -- A profile chosen by hand scores the catalogue as the automatic build
+    -- does, with its own estimates: no automatic row, no activity route.
+    local function manualCatalogueResult(id, selection)
+        local group = assert(view.inventory.rows.pilot and view.inventory.rows.pilot.NeckSlot)
+        for _, row in ipairs(group.cache) do
+            if row.comparison and row.comparison.item.id == id then
+                assert(S.manualEstimate(service, row.comparison, selection))
+                return row.comparison
+            end
+        end
+        error("manual catalogue estimate missing")
+    end
+    -- The other sources of the automatic build, scored for the profile:
+    -- a journal quest reward, an artisan offer and a guild listing.
+    local function acquireResult(kind, id, selection)
+        for _, row in ipairs(view.personalProjection.acquire) do
+            local result = row.comparisonResult or row.comparison
+            if row.kind == kind and row.id == id then
+                assert(S.manualEstimate(service, result, selection), kind .. " row is not a manual estimate")
+                return result
+            end
+        end
+        error("manual " .. kind .. " estimate missing")
+    end
+    local function assertManualIsolation()
+        local rows = assert(view.inventory.rows)
+        assert(#rows == 0 and type(rows.manualEstimates) == "table" and type(rows.manualAcquire) == "table")
+        assert(not view.personalProjection.sourceGroups)
+        assert(not rows.equipment and not rows.roles and not rows.pilotDiagnostic)
+        local estimate = manualCatalogueResult(catalogueItem.id, view.manualSelection)
+        checkVisibleResult(estimate)
     end
     local ok, err = pcall(function()
         -- Reuse a real source record from the catalogue; only item stats are synthetic.
@@ -237,9 +265,18 @@ return function(runtime, ui, fire)
                 partialStats = false,
             }
         end
-        local bagItem, catalogueItem = item(900501), item(catalogueFixture.id)
+        local bagItem = item(900501)
+        catalogueItem = item(catalogueFixture.id)
         assert(bagItem.id ~= catalogueItem.id)
-        local items = { [bagItem.id] = bagItem, [catalogueItem.id] = catalogueItem }
+        local questItem, offerItem, guildItem = item(900503), item(900504), item(900505)
+        offerItem.transferable = true
+        local items = {
+            [bagItem.id] = bagItem,
+            [catalogueItem.id] = catalogueItem,
+            [questItem.id] = questItem,
+            [offerItem.id] = offerItem,
+            [guildItem.id] = guildItem,
+        }
         swap(service, "resolve", function(_, input)
             local id = tonumber(input) or type(input) == "string" and tonumber(input:match("item:(%d+)"))
             return items[id], "upgradeNotComparable"
@@ -283,9 +320,70 @@ return function(runtime, ui, fire)
             return realCache(...)
         end)
         local activityReads, offerReads, gearReads = 0, 0, 0
-        swap(core.activities, "snapshot", function()
+        local questRow = {
+            id = 990001,
+            name = "Manual fixture quest",
+            kind = "quest",
+            rewards = { choice = { questItem.id } },
+        }
+        local activityResult = { quests = {}, dungeons = {}, rewardQuests = { questRow } }
+        swap(core.activities, "result", nil)
+        swap(core.activities, "snapshot", function(self)
             activityReads = activityReads + 1
-            return nil, false
+            -- The automatic build saw no gain in the quest: it is listed in
+            -- rewardQuests only.
+            self.result = activityResult
+            return activityResult, false
+        end)
+        -- An artisan with one eligible recipe and a guild listing, both
+        -- from another member of the roster.
+        local other
+        for guid in pairs(core.roster.members) do
+            if guid ~= core.character then
+                other = guid
+                break
+            end
+        end
+        assert(other, "fixture requires another roster member")
+        local artisanProfile = {
+            recipes = {
+                [164] = {
+                    values = {
+                        [990002] = {
+                            name = "Manual fixture recipe",
+                            output = {
+                                item = offerItem.id,
+                                minimum = 1,
+                                maximum = 1,
+                                requirementsKnown = true,
+                            },
+                        },
+                    },
+                },
+            },
+        }
+        swap(core, "visibleMembers", function()
+            return { core.roster.members[other] }
+        end)
+        swap(core.crafting, "isArtisan", function(_, guid)
+            return guid == other
+        end)
+        swap(core.crafting, "eligible", function(_, guid)
+            return guid == other
+        end)
+        local memberProfile = profiles.memberProfile
+        swap(profiles, "memberProfile", function(self, guid, ...)
+            if guid == other then
+                return artisanProfile
+            end
+            return memberProfile(self, guid, ...)
+        end)
+        local listing =
+            { owner = other, id = guildItem.id, variant = guildItem.link, state = "A", expires = at + 3600 }
+        local listings = { listing }
+        swap(core.gearOffers, "outbox", core.gearOffers.outbox or {})
+        swap(core.gearOffers, "list", function()
+            return listings
         end)
         swap(core.activities, "invalidate", function() end)
         swap(service, "offersChunk", function()
@@ -331,22 +429,12 @@ return function(runtime, ui, fire)
         for _, key in ipairs({ "GetCombatConfigIDForSpecGroup", "GetNumSpecGroups" }) do
             forbidden(api.C_SpecializationInfo, key, "getter")
         end
-        local rating = native.ratingFactors
-        if type(rating) == "function" then
-            swap(native, "ratingFactors", function(...)
-                if view.manualSelection then
-                    activeInputs = activeInputs + 1
-                    error("native rating input in manual mode")
-                end
-                return rating(...)
-            end)
-        end
+        -- The level and the client rating conversions are the character's,
+        -- not the build's (3.1.0): a manual profile may read them. Talent and
+        -- specialization getters stay forbidden.
         local read = core.platform.read
         local blocked = {}
         for _, fn in pairs({
-            api.CanDualWield,
-            api.UnitLevel,
-            native.ratingFactors,
             api.C_SpecializationInfo and api.C_SpecializationInfo.GetActiveSpecGroup,
             api.C_Traits and api.C_Traits.GetNodeInfo,
         }) do
@@ -378,9 +466,11 @@ return function(runtime, ui, fire)
                         and not next(context.skills)
                         and not next(context.armor)
                 )
+                -- Dual wield and the rating conversions are the character's,
+                -- as for the automatic build.
                 assert(
-                    context.dualWield == nil
-                        and context.ratingFactors == nil
+                    (context.dualWield == nil or type(context.dualWield) == "boolean")
+                        and (context.ratingFactors == nil or loadout.ratingCache == service.ratingFactors)
                         and context.combatObservedAt == nil
                 )
             end
@@ -461,11 +551,7 @@ return function(runtime, ui, fire)
                 and rows.auto.label == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralBear)
         )
         assert(view.pilotBuildMenu.defaultText == rows.auto.label)
-        assert(
-            titles[L.upgradeDetectedBuilds]
-                and titles[L.upgradeManualProfiles]
-                and titles[L.upgradeManualGenericProfiles]
-        )
+        assert(titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
         assert(rows["model:feralBear"] and rows["model:feralCat"] and not rows["model:retribution"])
         local beforeActivity, beforeOffers, beforeGear = activityReads, offerReads, gearReads
         local automaticCacheCalls, automaticCatalogueReads = cacheCalls, catalogueReads
@@ -493,8 +579,12 @@ return function(runtime, ui, fire)
         assert(clicked)
         local detail = assert(view.itemDetail)
         assert(view.screen == "personal" and detail.pane:IsShown() and detail.result == first)
-        assert(detail.link == first.item.link and detail.noRoutes:IsShown())
-        assert(detail.status:GetText() == L.upgradeDetailEstimate and detail.compare:IsEnabled())
+        -- The estimate still says where the copy is: in the bags.
+        assert(detail.link == first.item.link and detail.howTitle:IsShown())
+        assert(
+            detail.gainCaption:GetText():find(L.upgradeDetailForChosen, 1, true) == 1
+                and detail.compare:IsEnabled()
+        )
         detail.compare.scripts.OnClick(detail.compare)
         assert(not detail.pane:IsShown())
         assert(clicked and view.screen == "compare" and view.result == first)
@@ -507,8 +597,16 @@ return function(runtime, ui, fire)
         drain()
         assert(view.screen == "personal" and view.manualSelection == firstSelection)
         assertManualIsolation()
-        assert(cacheCalls == automaticCacheCalls)
-        assert(catalogueReads == automaticCatalogueReads)
+        for _, row in ipairs({ { "quest", questItem }, { "artisan", offerItem }, { "guild", guildItem } }) do
+            local result = acquireResult(row[1], row[2].id, firstSelection)
+            assert(result.modelId == "feralBear" and math.abs(result.delta - deltaA) < 1e-8)
+            checkVisibleResult(result)
+        end
+        assert(activityReads > beforeActivity, "the activity snapshot stays current in manual mode")
+        assert(cacheCalls > automaticCacheCalls)
+        assert(catalogueReads > automaticCatalogueReads)
+        local bearEstimate = manualCatalogueResult(catalogueItem.id, firstSelection)
+        assert(bearEstimate.modelId == "feralBear" and math.abs(bearEstimate.delta - deltaA) < 1e-8)
         local rejected = runtime.RewardEquipment.buildCache({
             {
                 key = first.item.identity,
@@ -523,7 +621,6 @@ return function(runtime, ui, fire)
         assert(#rejected == 1 and rejected[1].verify and not rejected[1].comparison)
         local projection = runtime.RewardEquipment.project(rejected)
         assert(not next(projection.slots) and #projection.verify == 1)
-        automaticCacheCalls = cacheCalls
         rows = menu()
         assert(rows["model:feralBear"].selected() and not rows.auto.selected())
         assert(
@@ -537,13 +634,23 @@ return function(runtime, ui, fire)
         assert(not service:currentPersonalResult(first, secondSelection))
         assert(view.inventory.selection == secondSelection and firstSelection ~= secondSelection)
         assertManualIsolation()
-        assert(cacheCalls == automaticCacheCalls and catalogueReads == automaticCatalogueReads)
-        assert(activityReads == beforeActivity and offerReads == beforeOffers and gearReads == beforeGear)
+        local catEstimate = manualCatalogueResult(catalogueItem.id, secondSelection)
+        assert(catEstimate.modelId == "feralCat" and math.abs(catEstimate.delta - deltaB) < 1e-8)
+        assert(not service:currentPersonalResult(bearEstimate, secondSelection))
+        for _, row in ipairs({ { "quest", questItem }, { "artisan", offerItem }, { "guild", guildItem } }) do
+            local result = acquireResult(row[1], row[2].id, secondSelection)
+            assert(result.modelId == "feralCat" and math.abs(result.delta - deltaB) < 1e-8)
+        end
+        -- Offers and listings are scored by the profile's own pass: the
+        -- automatic offer and guild scans are not read.
+        assert(offerReads == beforeOffers and gearReads == beforeGear)
         -- Retain the manual choice across a real profile-invalidation entry point;
         -- commit B synthetically, without calling any inactive or mutating native API.
         fire("ACTIVE_TALENT_GROUP_CHANGED")
         view:refresh()
-        assert(view.manualSelection == secondSelection and not view.personalProjection)
+        -- The list waits for the new build: its rows stay as updating.
+        assert(view.manualSelection == secondSelection)
+        assert(not view.personalProjection or view:refreshingList(view.personalProjection))
         assert(not service:currentPersonalResult(second, secondSelection))
         rows = menu()
         assert(rows.auto.label == L.upgradeAutomaticBuildUnknown and rows["model:feralCat"].selected())
@@ -554,10 +661,10 @@ return function(runtime, ui, fire)
         assert(after.modelId == "feralCat" and math.abs(after.delta - deltaB) < 1e-8)
         assert(view.manualSelection == secondSelection and lastLoadout.manualSelection == secondSelection)
         assertManualIsolation()
-        assert(cacheCalls == automaticCacheCalls and catalogueReads == automaticCatalogueReads)
         rows = menu()
         assert(rows.auto.label == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralCat))
-        assert(activityReads == beforeActivity and offerReads == beforeOffers and gearReads == beforeGear)
+        acquireResult("quest", questItem.id, secondSelection)
+        assert(offerReads == beforeOffers and gearReads == beforeGear)
         rows.auto.click()
         drain()
         assert(
@@ -567,7 +674,6 @@ return function(runtime, ui, fire)
         )
         assert(not service:currentPersonalResult(after))
         assert(view.inventory.rows.manualEstimates == nil)
-        assert(cacheCalls > automaticCacheCalls and catalogueReads > automaticCatalogueReads)
         local automatic = catalogueResult(catalogueItem.id)
         assert(not automatic.simulation and automatic.dataConfidence == "observed")
         assert(
@@ -583,7 +689,9 @@ return function(runtime, ui, fire)
         member.classID = 1
         rows, titles = menu()
         assert(not rows["model:retribution"] and not rows["model:feralBear"] and not rows["model:feralCat"])
-        assert(titles[L.upgradeNoSpecificModels] and titles[L.upgradeManualGenericProfiles])
+        assert(rows["model:warriorArms"] and rows["model:warriorFury"] and rows["model:warriorProtection"])
+        assert(not rows["model:mageFire"] and not rows["model:rogueCombat"])
+        assert(titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
         for _, key in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             assert(rows["generic:" .. key])
         end

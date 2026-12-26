@@ -80,6 +80,7 @@ local function inert()
     widget.buttons, widget.select, widget.rename = {}, function() end, function() end
     return widget
 end
+addon.Theme.textWidth = function(region) return type(region) == "table" and #(region.text or "") * 7 or 0 end
 addon.Theme.hex = function() return {} end
 addon.Theme.font = function(region) return region end
 addon.Theme.styleButton = function(control) return control end
@@ -91,8 +92,14 @@ addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
     setItem = function(row, id) row.itemID = id end,
+    itemTexture = function(id) return id and id + 20000 end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
@@ -138,7 +145,7 @@ if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "g
     setmetatable(addon.Theme, { __index = function() return surface end })
     assert(loadfile(source .. "/ReleaseView.lua"))("Viperium", addon)
 end
-for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "UI"}) do
+for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "GuidamiFrame", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
@@ -155,7 +162,7 @@ local ui = setmetatable({
 }, addon.UI)
 
 
-for _, name in ipairs({"Platform", "ContainerReader", "TrainingReader", "Private"}) do
+for _, name in ipairs({"Platform", "ContainerReader", "TrainingReader", "ProfessionRoutes", "ProfessionCosts", "Private"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local main, alt = "Player-1-AAAA", "Player-1-BBBB"
@@ -361,8 +368,8 @@ assert(not farm.mapButtons[1]:IsShown())
 -- Exercise a narrower content area than the standard 840px guide window.
 view:layout(300)
 assert(farm.action.topOffset < 0 and farm.action.height >= 76)
-assert(farm.action.topOffset - farm.action.height > farm.toggle.topOffset)
-assert(farm.toggle.topOffset > farm.routeRows[1].topOffset and view.scroll:GetVerticalScroll() == 0)
+-- Guidami stays in the page banner, above the steps.
+assert(farm.toggle:IsShown() and farm.action.topOffset > farm.routeRows[1].topOffset and view.scroll:GetVerticalScroll() == 0)
 assert(farm.batchSummary:IsShown() and farm.batchSummary.text:find("280 × Thick Leather", 1, true))
 assert(not farm.routeRows[1].label.text:find("205–225", 1, true))
 if arg[2] == "guidami-minimap" or arg[2] == "guidami-overlay" or arg[2] == "guidami-world-map" then
@@ -392,12 +399,14 @@ assert(farm.action.itemID == 4304 and view.scroll:GetVerticalScroll() == 0)
 assert(farm.action.detail.text:find("In borsa: 100", 1, true))
 local mapButton = farm.mapButtons[1]
 assert(mapButton.text:find("Apri mappa", 1, true))
-view:layout(620)
-assert(mapButton.left == 410 and mapButton.topOffset < farm.action.topOffset
-    and mapButton.topOffset > farm.action.topOffset - farm.action.height)
-view:layout(300)
-assert(mapButton.left == 0 and mapButton.topOffset < farm.action.topOffset - farm.action.height)
-assert(farm.progressTrack.topOffset > farm.action.topOffset and farm.routeRows[1].topOffset < farm.action.topOffset)
+-- The map action stays inside the action card, in the path column, at any width.
+for _, width in ipairs({620, 300}) do
+    view:layout(width)
+    assert(mapButton.left > 0 and mapButton.left + mapButton.width <= farm.pathBox.width)
+    assert(mapButton.topOffset < farm.action.topOffset
+        and mapButton.topOffset - mapButton.height > farm.action.topOffset - farm.action.height)
+end
+assert(not farm.progressTrack:IsShown() and farm.routeRows[1].topOffset < farm.action.topOffset)
 assert(farm.routeToggle:IsShown())
 local shortRoute, currentAction = farm.routeRows[1].label.text, farm.action.label.text
 local viewport = view.scroll:GetHeight()
@@ -508,7 +517,7 @@ assert(farm.mapButtons[1]:IsShown() and not farm.zone and artReads == 0)
 farm.mapButtons[1]:Click()
 local zone = assert(farm.zone)
 local mapTop = zone.frame.topOffset
-assert(zone.frame:IsShown() and zone.note.text:find("Mappa non disponibile", 1, true))
+assert(zone.frame:IsShown() and zone.note.text ~= "")
 assert(zone.caption.text:find("180", 1, true) and artReads == 1)
 assert(zone.icon.atlas == "QuestNormal")
 farm.mapButtons[1]:Click()
@@ -550,7 +559,7 @@ if arg[2] == "guidami-world-map" then
         hooks = hooks + 1
         target[method] = callback
     end
-    core.build = {project = addon.project, build = "71542"}
+    core.build = {project = addon.project, version = "1.60.1", build = "71542"}
     ui:refreshGuidamiWorldMap(view)
     assert(not ui.guidamiWorldMap)
     api.WorldMapFrame = map
@@ -572,10 +581,18 @@ if arg[2] == "guidami-world-map" then
     callbacks.WorldMapOnShow()
     assert(indicator:IsShown())
 
-    core.build.build = "71543"
+    -- Verified on 1.60.1.71542: an earlier build or another client hides
+    -- the layer, a later build of the same client keeps it.
+    core.build.build = "71541"
     ui:refreshGuidamiWorldMap(view)
     assert(not indicator:IsShown() and farm.mapButtons[1]:IsShown() and zone.frame:IsShown())
-    core.build.build = "71542"
+    core.build.build = "71619"
+    ui:refreshGuidamiWorldMap(view)
+    assert(indicator:IsShown())
+    core.build.version = "1.60.2"
+    ui:refreshGuidamiWorldMap(view)
+    assert(not indicator:IsShown())
+    core.build.version, core.build.build = "1.60.1", "71542"
     wardrobe[0][1].stackCount = 101
     core.private:dirty("bags")
     tick()
@@ -590,7 +607,7 @@ if arg[2] == "guidami-world-map" then
     ui:toggle()
     local hud, minimap = assert(ui.guidamiObjective), assert(ui.guidamiMinimap)
     assert(not ui.frame:IsShown() and map:IsShown() and indicator:IsShown())
-    assert(minimap:IsShown() and hud:IsShown() and hud.progress.text == "Feral Scar Yeti · 101/280")
+    assert(minimap:IsShown() and hud:IsShown() and hud.goal.count.text == "101/280" and hud.facts[1].value.text == "Feralas · Feral Scar Yeti")
 
     wardrobe[0][1].stackCount = 280
     core.private:dirty("bags")
@@ -598,7 +615,7 @@ if arg[2] == "guidami-world-map" then
     assert(core.private:tick())
     ui:refresh(true)
     assert(not ui.frame:IsShown() and map:IsShown() and not indicator:IsShown())
-    assert(hud:IsShown() and hud.title.text == "Crea 20 × Nightscape Pants" and not hud.progress:IsShown())
+    assert(hud:IsShown() and hud.title.text == "Crea 20 × Nightscape Pants" and not hud.goal:IsShown() and hud.lines[1].name.text == "Thick Leather")
     assert(minimap:IsShown() and core.settings.guidamiEnabled ~= false)
 
     ui:toggle()
@@ -643,40 +660,56 @@ if arg[2] == "guidami-overlay" then
     UIParent.GetCenter = function() return width / 2, height / 2 end
     core.settings = core.db["local"]
     core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
-    local handle
-    local makeFrame = CreateFrame
-    CreateFrame = function(kind)
-        local result = makeFrame()
-        if kind == "Button" then handle = result end
-        return result
-    end
+    -- The Guidami window (GuidamiFrame.lua) moves by its header only, saves
+    -- its place, size and collapsed state per character, and re-clamps on
+    -- screen changes. Positions are the TOP anchor's offsets from the screen
+    -- center (card.anchorX/anchorY), saved as screen fractions.
     ui:toggle()
-    CreateFrame = makeFrame
     local card = assert(ui.guidamiObjective)
-    assert(not card.mouseEnabled and handle.mouseEnabled and not handle.scripts.OnClick)
+    local handle = assert(card.header)
+    assert(handle.mouseEnabled and not handle.scripts.OnClick and not (card.scripts or {}).OnDragStart)
+    -- Default place: right side, left of the minimap/tracker column, below the buffs.
+    assert(card.width == 290 and card.anchorX == (1000 - 290) / 2 - 250 and card.anchorY == 400 - 230)
     handle.scripts.OnDragStart()
     assert(card.moving and card.dragging)
-    card.centerX, card.centerY = 800, 700
-    local oldX = card.offsetX
+    card.centerX, card.centerY = 800, 600
+    local oldX = card.anchorX
     ui:refreshGuidamiObjective(view)
-    assert(card.moving and card.offsetX == oldX)
+    assert(card.moving and card.anchorX == oldX)
     handle.scripts.OnDragStop()
     assert(not card.moving and not card.dragging)
-    local position = assert(core.settings.guidamiObjectivePosition)
-    assert(position.x == 0.3 and position.y == 0.375)
-    assert(card.offsetX == 300 and card.offsetY == 300)
+    assert(core.settings.guidamiObjectivePosition == nil, "the place is per character")
+    local saved = assert(core.private:record().guidami)
+    local expectedTop = (600 + card.shownHeight / 2 - 400) / 800
+    assert(saved.x == 0.3 and math.abs(saved.y - expectedTop) < 1e-9)
+    assert(card.anchorX == 300 and math.abs(card.anchorY - math.min(400, expectedTop * 800)) < 1e-9)
+    -- Resize from the corner: bounds apply, the size is saved.
+    card.grip.scripts.OnMouseDown(card.grip, "LeftButton")
+    assert(card.sizing)
+    card.grip.scripts.OnMouseUp(card.grip)
+    assert(not card.sizing and saved.width == 460 and saved.height == 420 and card.width == 460)
+    -- Collapse to one line and back.
+    local full = card.shownHeight
+    addon.GuidamiFrame.toggleCollapsed(card)
+    assert(saved.collapsed == true and card.shownHeight == 26 + 38 and card.height == card.shownHeight)
+    addon.GuidamiFrame.toggleCollapsed(card)
+    assert(saved.collapsed == nil and card.shownHeight == full)
+    saved.width = 290
     width, height = 360, 360
     card.scripts.OnEvent(card, "DISPLAY_SIZE_CHANGED")
-    assert(card.offsetX == 30 and card.offsetY == 135)
+    local clampedX, clampedY = card.anchorX, card.anchorY
+    assert(clampedX == 35 and clampedY <= 180 and clampedY - card.shownHeight >= -180)
     card:Hide()
-    ui.guidamiObjective = nil -- a fresh session restores position from settings
+    ui.guidamiObjective = nil -- a fresh session restores the place from the character record
     ui:refreshGuidamiObjective(view)
     card = assert(ui.guidamiObjective)
-    assert(card.offsetX == 30 and card.offsetY == 135)
+    assert(card.anchorX == clampedX and card.anchorY == clampedY)
     print("PASS Guidami placement: minimap rim at both sizes, drag handle, reload and screen clamp")
-    assert(card:IsShown() and card.title.text:find("Thick Leather · Feralas", 1, true))
+    assert(card:IsShown() and card.title.text:find("Procurati 180 × Thick Leather", 1, true))
     view:previewItemInfoUpdated(4304)
-    assert(card.progress.text == "Feral Scar Yeti · 100/280" and card.icon.texture == 24304)
+    assert(card.goal.count.text == "100/280" and card.facts[1].label.text == "Raccogli"
+        and card.facts[1].value.text == "Feralas · Feral Scar Yeti"
+        and card.icon.texture == 24304)
 
     local function changeBags(count)
         wardrobe[0][1].stackCount = count
@@ -688,7 +721,7 @@ if arg[2] == "guidami-overlay" then
         assert(not ui.frame:IsShown() and ui.activeView == view)
     end
     changeBags(101)
-    assert(card.progress.text == "Feral Scar Yeti · 101/280" and card.title.text:find("179", 1, true))
+    assert(card.goal.count.text == "101/280" and card.title.text:find("179", 1, true))
     local refreshes = updates
     ui:refresh()
     assert(updates == refreshes)
@@ -702,7 +735,7 @@ if arg[2] == "guidami-overlay" then
     assert(not card:IsShown() and updates == refreshes)
     minimapButton.scripts.OnClick(minimapButton)
     assert(card:IsShown() and card.title.text == "Crea 20 × Nightscape Pants")
-    assert(not card.progress:IsShown() and not ui.frame:IsShown())
+    assert(not card.goal:IsShown() and not ui.frame:IsShown())
 
     ui:toggle()
     assert(not card:IsShown())
@@ -752,10 +785,11 @@ if arg[2] == "guidami-minimap" then
     assert(not view.farmingEnabled)
     preference:Click()
     assert(minimapButton:IsShown() and not view.farmingEnabled)
+    -- Normal builds carry Guidami too.
     addon.debugBuild = false
     ui:refreshGuidamiMinimap(view)
-    assert(not minimapButton:IsShown())
-    print("PASS Guidami minimap: explicit start, pause/resume closed without replan, next step, OFF/ON and normal guard")
+    assert(minimapButton:IsShown())
+    print("PASS Guidami minimap: explicit start, pause/resume closed without replan, next step, OFF/ON and normal build")
     return
 end
 
@@ -790,14 +824,14 @@ if arg[2] == "guidami-preference" then
     farm.toggle:Click()
     assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 
+    -- Normal builds carry Guidami and its preference too.
     addon.debugBuild = false
-    pants.name = "Nightscape Pants"
     ui.options = nil
     ui:navigate("options")
-    assert(not ui.activeView.guidamiPreference)
+    assert(ui.activeView.guidamiPreference)
     ui:navigate("rewardRecipeMaterials")
-    assert(view.legacyGuide:IsShown() and not farm.frame:IsShown())
-    print("PASS Guidami preference: default, stop with guide closed, saved OFF, explicit start after ON, normal mode")
+    assert(farm.frame:IsShown() and not view.legacyGuide:IsShown())
+    print("PASS Guidami preference: default, stop with guide closed, saved OFF, explicit start after ON, normal build")
     return
 end
 
@@ -821,7 +855,7 @@ if arg[2] == "guidami-vendor" then
     local function expectVendor(name, city, priceText)
         assert(farm.action.label.text == ("Compra 80 × Silken Thread da %s · %s"):format(name, city),
             farm.action.label.text)
-        assert(farm.action.detail.text:find(priceText, 1, true), farm.action.detail.text)
+        assert(not priceText or farm.action.detail.text:find(priceText, 1, true), farm.action.detail.text)
     end
 
     wardrobe[0][1].stackCount, wardrobe[0][2] = 280, nil
@@ -829,7 +863,7 @@ if arg[2] == "guidami-vendor" then
     tick()
     expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
     assert(view.farmDiagnostic.vendor.x == 0.630 and view.farmDiagnostic.vendor.y == 0.452)
-    core.build = {project = addon.project, build = "71542"}
+    core.build = {project = addon.project, version = "1.60.1", build = "71542"}
     local mapFrame, container, canvas = frame(), frame(), frame()
     local canvasLeft, shownMap = 0, 1454
     local function noop() end
@@ -879,6 +913,8 @@ if arg[2] == "guidami-vendor" then
         -- 3.0 also maintains battleground competitions on zone change; that is
         -- covered by tests/battleground_honor.lua and is inert here.
         addon.BattlegroundHonor = {maintain = noop}
+        -- Shared observations are covered by tests/field_data.lua.
+        core.fieldData = {moved = noop}
         core.platform.serverTime = core.platform.serverTime or function() return 0 end
         core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
         ui:toggle()
@@ -898,7 +934,7 @@ if arg[2] == "guidami-vendor" then
 
         map, shownMap = 1456, 1456
         changeZone()
-        expectVendor("Shadi Mistrunner", "Picco del Tuono", addon.L.farmVendorPriceUnknown)
+        expectVendor("Shadi Mistrunner", "Picco del Tuono")
         assert(point:IsShown() and math.abs(point.offsetX - 203) < 0.001)
 
         local readPlayerPosition = api.C_Map.GetPlayerMapPosition
@@ -912,7 +948,7 @@ if arg[2] == "guidami-vendor" then
         end
         map, shownMap = 1454, 1454
         changeZone()
-        expectVendor("Shadi Mistrunner", "Picco del Tuono", addon.L.farmVendorPriceUnknown)
+        expectVendor("Shadi Mistrunner", "Picco del Tuono")
         assert(not view.farmDiagnostic.vendor.x and not destination:IsShown() and not point:IsShown())
 
         api.C_Map.GetPlayerMapPosition = readPlayerPosition
@@ -925,7 +961,7 @@ if arg[2] == "guidami-vendor" then
 
     playerX, playerY = 0.48, 0.80
     view:refresh(true)
-    expectVendor("Shimra", "Orgrimmar", "Prezzo da verificare.")
+    expectVendor("Shimra", "Orgrimmar")
     assert(not view.farmDiagnostic.vendor.price)
     assert(destination.vendorPoint == point and point:IsShown()
         and point.offsetX == 240 and math.abs(point.offsetY - 99) < 0.001
@@ -942,7 +978,7 @@ if arg[2] == "guidami-vendor" then
     expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
     map = 1412
     view:refresh(true)
-    expectVendor("Shadi Mistrunner", "Picco del Tuono", addon.L.farmVendorPriceUnknown)
+    expectVendor("Shadi Mistrunner", "Picco del Tuono")
     assert(not destination:IsShown())
     shownMap = 1456
     mapFrame:OnMapChanged()
@@ -1097,21 +1133,26 @@ if arg[2] == "guidami-current-batch" then
     local card = expect("Ritira dalla banca")
     for _, material in ipairs({"15 × Thick Leather", "5 × Silken Thread"}) do
         assert(farm.action.detail.text:find(material, 1, true), farm.action.detail.text)
-        assert(card.progress.text:find(material, 1, true), card.progress.text)
+        local count, name = material:match("^(%d+) × (.+)$")
+        local listed = false
+        for _, line in ipairs(card.lines) do
+            listed = listed or line:IsShown() and line.name.text == name and line.count.text == "× " .. count
+        end
+        assert(listed, material)
     end
     wardrobe[6] = {}
     core.private:dirty("bank")
     stock(75, 6)
     expect("Compra 9 × Silken Thread")
     stock(75, 15)
-    expect("Crea 15 × Thick Armor Kit (stima)")
+    expect("Crea 15 × Thick Armor Kit")
 
     stage(200, kit)
     stock(25, 1)
     expect("Compra 4 × Silken Thread")
-    assert(farm.action.detail.text:find("Lotto indicativo: 5", 1, true))
+    assert(farm.action.detail.text:find("Totale: 5", 1, true))
     stock(25, 5)
-    expect("Crea 5 × Thick Armor Kit (lotto indicativo)")
+    expect("Crea 5 × Thick Armor Kit")
 
     stage(205, pants)
     stock(280, 79)
@@ -1131,13 +1172,19 @@ if arg[2] == "reserve" then
     expect("Raccogli 180 × Thick Leather", "action=gather reason=needs_materials")
     openBank()
     tick()
-    expect("Ritira 50 × Thick Leather", "action=withdraw reason=observed_bank")
+    -- What is missing beyond the bank comes first; the withdrawal is a stop.
+    expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw")
+    assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
+    assert(view.guidamiState.title == "Procurati 130 × Thick Leather")
+    assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
     bankOpen = false
     core.private:bank(false)
     core.private:dirty("bags")
     tick()
-    expect("Verifica Banca personale", "action=verify_reserve reason=bank_saved item=4304 left=180")
-    assert(farm.action.label.text:find("Scorta da lettura salvata: 50.", 1, true))
+    -- The saved bank stock still counts once the bank is closed.
+    expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw item=4304 left=130")
+    assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
+    assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
 
     openBank()
     tick()
@@ -1147,13 +1194,13 @@ if arg[2] == "reserve" then
     bankOpen = false
     core.private:bank(false)
     tick()
-    expect("Verifica Banca personale", "action=verify_reserve reason=bank_unverified item=4304 left=130")
+    expect("Controlla Banca personale", "action=verify_reserve reason=bank_unverified item=4304 left=130")
     assert(inventory().bags.containers[0].slots[1].count == 150
         and inventory().bank.containers[6].slots[1].count == 50)
     local replans = updates
     for _ = 1, 10 do ui:refresh() end
     assert(updates == replans)
-    expect("Verifica Banca personale", "action=verify_reserve reason=bank_unverified")
+    expect("Controlla Banca personale", "action=verify_reserve reason=bank_unverified")
     openBank()
     wardrobe[6][1] = {itemID = 4304, stackCount = 130}
     tick()
@@ -1190,7 +1237,7 @@ if arg[2] == "reserve" then
     wardrobe[0][1].stackCount = 150
     core.private:dirty("bags")
     tick()
-    expect("Verifica Posta", "action=verify_reserve reason=mailbox_unverified item=4304 left=130")
+    expect("Controlla Posta", "action=verify_reserve reason=mailbox_unverified item=4304 left=130")
     replans = updates
     for _ = 1, 10 do ui:refresh() end
     assert(updates == replans)
@@ -1265,7 +1312,7 @@ end
 
 openBank()
 tick()
-assert(farm.action.label.text:find("Ritira 50 × Thick Leather", 1, true), farm.action.label.text)
+assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
 assert(core.private:farmWithdrawal(core.private:record()).source == "bank")
 assert(zone.caption.text:find("130", 1, true) and zone.frame:IsShown())
 wardrobe[0][1].stackCount, wardrobe[6][1] = 150, nil
@@ -1286,7 +1333,7 @@ view.farmSource[4304] = nil
 local observedRecord = core.private:record()
 observedRecord.farmPending.bank = true
 ui:refresh()
-assert(zone.frame:IsShown() and zone.caption.text:find("da verificare", 1, true))
+assert(zone.frame:IsShown() and zone.caption.text:find("non so", 1, true))
 assert(zone.frame.topOffset == mapTop and artReads == 2)
 observedRecord.farmPending.bank = nil
 ui:refresh()
@@ -1343,7 +1390,7 @@ local delayed = addon.FarmZoneMap.new(frame(), core.platform, function() end)
 delayed:open(addon.FarmLeatherworkingSlice.gatheringZones(10548, 4304, skinning, 44)[1], "Feralas")
 delayed.frame.scripts.OnUpdate(delayed.frame, 2)
 assert(not delayed.artReady and not delayed.frame.scripts.OnUpdate)
-assert(delayed.note.text:find("Mappa non disponibile", 1, true))
+assert(delayed.note.text ~= "")
 delayed:close()
 print("PASS FARM-03B explicit zone map, delayed art, transfer counter, OFF and stage change")
 
@@ -1451,7 +1498,8 @@ for rank = 1, 300 do
     core.activities.professionRecipes[165] = {rank = rank, maximum = cap, recipes = {}}
     ui:refresh()
     if rank < cap then
-        assert(farm.action.label.text:find("Apri Conciatura", 1, true), rank)
+        -- The read lacks the route recipe: learn it (from the trainer), no farming.
+        assert(farm.action.label.text:find("Impara ", 1, true), rank)
         assert(not farm.mapButtons[1]:IsShown(), rank)
     end
 
@@ -1488,8 +1536,8 @@ assert(not inventory().bank and not inventory().mailbox)
 wardrobe[6] = {{itemID = 2934, stackCount = 6}}
 openBank()
 tick()
-assert(farm.action.label.text:find("Ritira 6 × Ruined Leather Scraps", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
+assert(farm.action.label.text:find("Raccogli 99 × Ruined Leather Scraps", 1, true))
+assert(farm.action.detail.text:find("Borse 0 · Banca 6 · Mancano 99 su 105", 1, true), farm.action.detail.text)
 wardrobe[6], wardrobe[0] = {}, {{itemID = 2934, stackCount = 6}}
 core.private:dirty("bank")
 core.private:dirty("bags")
@@ -1512,7 +1560,8 @@ mailCount, totalMail = 3, 1
 inbox("MAIL_SHOW")
 inbox("MAIL_INBOX_UPDATE")
 tick()
-assert(farm.action.label.text:find("Ritira 3 × Ruined Leather Scraps", 1, true), farm.action.label.text)
+assert(farm.action.label.text:find("Raccogli 96 × Ruined Leather Scraps", 1, true), farm.action.label.text)
+assert(farm.action.detail.text == "Borse 6 · Posta 3 · Mancano 96 su 105", farm.action.detail.text)
 wardrobe[0][1].stackCount = 9
 mailCount, totalMail = 0, 0
 inbox("MAIL_INBOX_UPDATE")
@@ -1530,11 +1579,12 @@ assert(core.private:farmMissing() == "" and view.tabs[1]:IsShown())
 view.tabs[1]:Click()
 farm = assert(view.farmingPanel)
 local readsBefore = artReads
-farm.toggle:Click()
+-- The list of professions does not stop Guidami.
+assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
 assert(farm.action.label.text:find("Mottled Boar", 1, true)
     and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
+assert(farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
 assert(farm.mapButtons[1]:IsShown() and farm.mapButtons[2]:IsShown() and not farm.zone and artReads == readsBefore)
 local bestMap, locationReads = 9001, 0
 local oldBestMap, oldMapInfo = api.C_Map.GetBestMapForUnit, api.C_Map.GetMapInfo
@@ -1579,14 +1629,14 @@ wardrobe[0] = {{itemID = 2934, stackCount = 100}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
-    and farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
-assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("residuo: 5", 1, true))
+    and farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
+assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true))
 wardrobe[0][1].stackCount = 105
 core.private:dirty("bags")
 tick()
-assert(farm.action:IsShown() and farm.action.label.text == "Crea 35 × Light Leather (stima)"
+assert(farm.action:IsShown() and farm.action.label.text == "Crea 35 × Light Leather"
     and farm.action.itemID == 2318)
-assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("residuo: 0", 1, true))
+assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true))
 assert(artReads == readsBefore and farm.mapButtons[1]:IsShown())
 farm.mapButtons[2]:Click()
 assert(not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown())
@@ -1600,7 +1650,7 @@ assert(not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown())
 profile.professions = {values = {skill, skinning}}
 core.activities.professionRecipes[165] = {rank = 1, maximum = 75, recipes = {}}
 ui:refresh()
-assert(farm.action.label.text:find("Apri Conciatura", 1, true) and not farm.mapButtons[1]:IsShown())
+assert(farm.action.label.text:find("Impara Light Leather", 1, true) and not farm.mapButtons[1]:IsShown())
 assert(activeCalls == 0)
 print("PASS FARM-03D: new empty character, verified starter alternatives, 105 estimate held, and farm-to-craft")
 
@@ -1618,9 +1668,11 @@ view.back:Click()
 tick()
 view.tabs[1]:Click()
 assert(not farm.routeRows[1].label.text:find("30–40", 1, true))
-assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Armor Kit (stima)")
-farm.toggle:Click()
-assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)" and farm.action.itemID == 2304)
+assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Armor Kit")
+if not view.farmingEnabled then
+    farm.toggle:Click()
+end
+assert(farm.action.label.text == "Crea 14 × Light Armor Kit" and farm.action.itemID == 2304)
 
 inventory().bags = {complete = false}
 ui:refresh()
@@ -1634,8 +1686,8 @@ assert(not farm.mapButtons[1]:IsShown())
 profile.professions = {values = {skill, skinning}}
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 14 × Light Leather · Durotar", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 40: 14 (stima)", 1, true))
-assert(not farm.mapButtons[1]:IsShown(), "the generic Light Leather hint does not claim a verified map marker")
+assert(farm.action.detail.text:find("Totale fino a 40: 14", 1, true))
+assert(farm.mapButtons[1]:IsShown(), "Light Leather names its creature and zone: the map opens there")
 
 local lightConversion = {id = 2881, item = 2318, outputMinimum = 1, outputMaximum = 1,
     conversionOnly = true, materials = {{quantity = 3, options = {{id = 2934}}}}}
@@ -1644,23 +1696,24 @@ core.activities.professionRecipes[165] = {rank = 30, maximum = 75,
 wardrobe[0] = {{itemID = 2934, stackCount = 35}, {itemID = 2318, stackCount = 2}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Raccogli 12 × Light Leather", 1, true))
+assert(farm.action.label.text:find("Crea 11 × Light Leather con 33 × Ruined Leather Scraps", 1, true),
+    farm.action.label.text)
 wardrobe[0][1].stackCount = 36
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true),
+assert(farm.action.label.text:find("Crea 12 × Light Leather con 36 × Ruined Leather Scraps", 1, true),
     farm.action.label.text)
 assert(not farm.mapButtons[1]:IsShown())
 ui:refresh()
-assert(farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true))
+assert(farm.action.label.text:find("Crea 12 × Light Leather con 36 × Ruined Leather Scraps", 1, true))
 wardrobe[0] = {{itemID = 2934, stackCount = 18}, {itemID = 2318, stackCount = 8}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Converti 18 × Ruined Leather Scraps in 6 × Light Leather", 1, true))
+assert(farm.action.label.text:find("Crea 6 × Light Leather con 18 × Ruined Leather Scraps", 1, true))
 wardrobe[0] = {{itemID = 2318, stackCount = 14}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)")
+assert(farm.action.label.text == "Crea 14 × Light Armor Kit")
 print("PASS FARM-CURRENT-CONVERSION: actual unit balance, neutral conversion and craft after observed results")
 
 -- An observed alternative alone is not evidence that Light Armor Kit can be crafted.
@@ -1668,7 +1721,21 @@ local curedHide = {id = 3816, difficulty = "medium", skillUpConfirmed = true, ga
     materials = {{quantity = 1, options = {{id = 783}}}, {quantity = 1, options = {{id = 4289}}}}}
 core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
 ui:refresh()
-assert(farm.action.label.text:find("Apri Conciatura e verifica Light Armor Kit", 1, true))
+assert(farm.action.label.text:find("Impara Light Armor Kit", 1, true))
+assert(farm.action.detail.text:find("Karolek", 1, true))
+-- Once learned (persisted recipe list) but absent from the read, the step
+-- asks to check it in the window, named as the client names the profession.
+local recipesBefore = profile.recipes
+profile.recipes = {[165] = {values = {[2152] = {name = "Light Armor Kit"}}}}
+skill.name = "Leatherworking"
+ui:refresh()
+assert(farm.action.label.text == "Controlla Light Armor Kit in Leatherworking", farm.action.label.text)
+profile.recipes, skill.name = recipesBefore, "Conciatura"
+core.activities.professionRecipes[165] = nil
+ui:refresh()
+assert(farm.action.label.text == "Apri Conciatura per leggere ricette e colori", farm.action.label.text)
+core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
+ui:refresh()
 assert(not farm.mapButtons[1]:IsShown() and activeCalls == 0)
 print("PASS FARM-RC rank 30: consultation, 14-kit estimate, unknown stock, auction/gather alternatives, unverified kit")
 
@@ -1676,14 +1743,14 @@ print("PASS FARM-RC rank 30: consultation, 14-kit estimate, unknown stock, aucti
 -- action is driven by the verified source under test.
 local sourceScenarios = {
     { rank = 75, cap = 150, recipe = 2165, name = "Medium Armor Kit", difficulty = "optimal",
-        map = 1413, zone = "Savane", skin = 100, level = 20, npc = "Thunderhawk Hatchling",
+        map = 1413, zone = "The Barrens", skin = 100, level = 20, npc = "Thunderhawk Hatchling",
         leather = "Medium Leather", costs = {{2319, 4}, {2320, 1}}, crafts = 15 },
     { rank = 150, cap = 225, recipe = 7151, name = "Barbaric Shoulders", difficulty = "optimal",
-        map = 1441, zone = "Mille Picchi", skin = 135, level = 27, npc = "Pesterhide Hyena",
+        map = 1441, zone = "Thousand Needles", skin = 135, level = 27, npc = "Pesterhide Hyena",
         leather = "Heavy Leather", costs = {{4234, 8}, {4236, 1}, {2321, 2}}, crafts = 15 },
     { rank = 225, cap = 300, recipe = 19058, name = "Rugged Armor Kit", difficulty = "medium",
-        map = 1449, zone = "Cratere di Un’Goro", skin = 250, level = 50, npc = "Ravasaur Runner",
-        leather = "Rugged Leather", costs = {{8170, 5}}, crafts = 20, estimate = " (stima)" },
+        map = 1449, zone = "Un'Goro Crater", skin = 250, level = 50, npc = "Ravasaur Runner",
+        leather = "Rugged Leather", costs = {{8170, 5}}, crafts = 20, estimate = "" },
 }
 api.C_Container.GetContainerNumSlots = function(id)
     return id == 0 and math.max(1, #wardrobe[0]) or id == 6 and 1 or 0
@@ -1713,7 +1780,7 @@ for _, test in ipairs(sourceScenarios) do
     assert(not farm.mapButtons[1]:IsShown() and not farm.action.label.text:find("Raccogli", 1, true))
 
     if test.map == 1413 then
-        assert(farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane", farm.action.label.text)
+        assert(farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · The Barrens", farm.action.label.text)
         assert(farm.batchSummary.text:find("60 × Medium Leather", 1, true))
         local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
         assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
@@ -1727,17 +1794,17 @@ for _, test in ipairs(sourceScenarios) do
         assert(mediumSkinning(74, 20):find("Cerca 10 × Medium Leather all’asta", 1, true))
         assert(mediumSkinning(75, 20, 75):find("Sblocca Skinning fino a 150 · Thuwd", 1, true))
         for _, rank in ipairs({75, 79}) do
-            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 80 · Ornery Plainstrider · Savane")
+            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 80 · Ornery Plainstrider · The Barrens")
             local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
             assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         end
         for _, rank in ipairs({80, 84}) do
-            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 85 · Zhevra Charger · Savane")
+            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 85 · Zhevra Charger · The Barrens")
             local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
             assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         end
         assert(mediumSkinning(80, 19):find("Cerca 10 × Medium Leather all’asta", 1, true))
-        assert(mediumSkinning(85, 20) == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane")
+        assert(mediumSkinning(85, 20) == "Alza Skinning fino a 100 · Ornery Plainstrider · The Barrens")
     end
 
     profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = test.skin, maximum = 300}}}
@@ -1759,15 +1826,15 @@ for _, test in ipairs(sourceScenarios) do
 
     farm.mapButtons[1]:Click()
     assert(artMap == test.map and farm.zone.frame:IsShown())
-    assert(farm.zone.note.text:find("Mappa non disponibile", 1, true)
+    assert(farm.zone.note.text ~= ""
         and farm.zone.note.text:find(test.npc, 1, true) and farm.zone.note.text:find(test.zone, 1, true))
-    assert(farm.zone.caption.text:find("residuo: 10", 1, true))
+    assert(farm.zone.caption.text:find("ancora da raccogliere: 10", 1, true))
     local reads = artReads
     wardrobe[0][1].stackCount = required
     core.private:dirty("bags")
     tick()
     assert(farm.action.label.text == ("Crea %d × %s%s"):format(test.crafts, test.name, test.estimate or ""))
-    assert(farm.zone.frame:IsShown() and farm.zone.caption.text:find("residuo: 0", 1, true)
+    assert(farm.zone.frame:IsShown() and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true)
         and artReads == reads and artMap == test.map)
     farm.mapButtons[1]:Click()
     assert(not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown())
@@ -1812,10 +1879,10 @@ assert(projected:IsShown() and unknown:IsShown())
 assert(projected.label.text:find("275–285 · Crea 10 × Runic Leather Headband", 1, true))
 assert(projected.itemIcon.texture == 119082)
 assert(projected.label.text:find("10 da conversione", 1, true))
-assert(unknown.label.text == "285–290 · Runic Leather Headband\nQuantità ignota")
+assert(unknown.label.text == "285–290 · Runic Leather Headband")
 assert(farm.action:IsShown() and not farm.mapButtons[1]:IsShown())
 
-farm.toggle:Click()
+if not view.farmingEnabled then farm.toggle:Click() end
 local actionBefore = farm.action.label.text
 assert(actionBefore == "Crea 5 × Wicked Leather Headband")
 local artBefore = artReads
@@ -1877,10 +1944,10 @@ tick()
 assert(farm.action.label.text:find("Cerca 10 × Heavy Leather", 1, true))
 skinAt(120, 150, 27)
 ui:refresh()
-assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · Savane")
+assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · The Barrens")
 skinAt(134, 150, 27)
 ui:refresh()
-assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · Savane")
+assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · The Barrens")
 assert(farm.action.itemIcon.texture == 134366 and not farm.mapButtons[1]:IsShown())
 local skillupReport = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
 assert(skillupReport:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
@@ -1891,10 +1958,10 @@ assert(not farm.mapButtons[1]:IsShown())
 skinAt(75, 75, 27)
 ui:refresh()
 assert(farm.action.label.text:find("Sblocca Skinning fino a 150 · Thuwd · Orgrimmar", 1, true))
-assert(farm.action.label.text:find("Livello richiesto da verificare", 1, true))
+assert(farm.action.label.text:find("controlla il livello richiesto", 1, true))
 skinAt(135, 150, 27)
 ui:refresh()
-assert(farm.action.label.text:find("Raccogli 10 × Heavy Leather · Mille Picchi", 1, true))
+assert(farm.action.label.text:find("Raccogli 10 × Heavy Leather · Thousand Needles", 1, true))
 assert(farm.mapButtons[1]:IsShown())
 skinAt(134, 150, 27)
 wardrobe[0][3].stackCount = 29
@@ -1937,7 +2004,7 @@ local ruggedReport = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, pro
 assert(ruggedReport:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
 skinAt(250, 300, 50)
 ui:refresh()
-assert(farm.action.label.text:find("Raccogli 10 × Rugged Leather · Cratere di Un’Goro", 1, true))
+assert(farm.action.label.text:find("Raccogli 10 × Rugged Leather · Un'Goro Crater", 1, true))
 assert(farm.mapButtons[1]:IsShown())
 skinAt(225, 225, 50)
 ui:refresh()

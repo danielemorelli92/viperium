@@ -75,6 +75,20 @@ local routes = {
             return core.gearOffers.outbox and core.gearOffers
         end,
     },
+    [addon.FieldData.prefix] = {
+        service = function(core)
+            return core.fieldData.registered and core.fieldData
+        end,
+        broadcast = function(message)
+            return not isWhisperPacket("Q", message)
+        end,
+    },
+    [addon.DataReports.prefix] = {
+        service = function(core, channel)
+            return channel == "WHISPER" and core.dataReports.registered and core.dataReports
+        end,
+        whisperOnly = true,
+    },
     [addon.CalendarWire.prefix] = {
         service = function(core)
             return core.calendar.transport
@@ -96,6 +110,19 @@ local routes = {
     [addon.Announcements.prefix] = {
         service = function(core)
             return core.announcements.transport
+        end,
+    },
+    [addon.GuildCopies.prefix] = {
+        service = function(core)
+            return core.guildCopies.transport
+        end,
+        broadcast = function(message)
+            return message:sub(1, 2) == "D|"
+        end,
+    },
+    [addon.Discord.prefix] = {
+        service = function(core)
+            return core.discord.transport
         end,
     },
 }
@@ -149,7 +176,11 @@ end
 
 function Transport.receive(core, prefix, packet, channel, sender)
     local route = routes[prefix]
-    if not route or (channel ~= "GUILD" and channel ~= "WHISPER") or core.release.blocked then
+    if core.release.blocked then
+        core.release:listen(prefix, packet, channel, sender)
+        return
+    end
+    if not route or (channel ~= "GUILD" and channel ~= "WHISPER") then
         return
     end
     local required = core.release.required

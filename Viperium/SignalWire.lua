@@ -16,6 +16,21 @@ function Codec.decodeInterest(packet)
     end
 end
 
+-- The roles an interested member can play, sent right after the interest
+-- with the same revision. Older versions ignore the packet, and their members
+-- simply show no role.
+function Codec.interestRoles(owner, id, revision, roles)
+    return table.concat({ "R", owner, id, revision, roles }, "|")
+end
+
+function Codec.decodeInterestRoles(packet)
+    local owner, id, revision, roles = packet:match("^R|([^|]+)|([0-9a-f]+)|(%d+)|([0-7])$")
+    local number = owner and Framing.number(revision)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number, tonumber(roles)
+    end
+end
+
 -- A moderator (the addon administrator, Signore or Vicario) withdraws someone
 -- else's signal. The sender is the moderator; receivers check the authority.
 function Codec.moderation(owner, id, at)
@@ -78,7 +93,7 @@ function Codec.unpack(body, at)
         closed = flags:sub(1, 1) == "1",
         xp = flags:sub(2, 2) == "1",
         loot = flags:sub(3) == "1",
-        activityName = Framing.unescape(fields[17]),
+        activityName = Framing.clean(Framing.unescape(fields[17])),
         quests = {},
         questNames = {},
     }
@@ -95,7 +110,7 @@ function Codec.unpack(body, at)
         end
     end
     for index = 18, #fields do
-        local name = Framing.unescape(fields[index])
+        local name = Framing.clean(Framing.unescape(fields[index]))
         if not name then
             return
         end

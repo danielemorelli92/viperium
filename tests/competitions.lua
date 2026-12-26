@@ -41,6 +41,14 @@ local function setTime(world, core, at)
     world:step(2)
 end
 
+-- Sends every catch at once, for tests of the loot evidence itself.
+local function everyCatch(service)
+    service.catchInterval = 0
+    service.catchAllowance = function()
+        return Model.maximumLedger
+    end
+end
+
 local function scoreNotices(core)
     local notices = {}
     for _, entry in
@@ -83,13 +91,13 @@ end)
 
 test("competition permissions and calendar links preserve the existing event authority", function()
     local world = World.new()
-    local leader, knight, regular, novice =
+    local leader, vice, captain, novice =
         world:player("Leader", 1),
-        world:player("Knight", 4),
-        world:player("Regular", 5),
+        world:player("Vice", 2),
+        world:player("Captain", 3),
         world:player("Novice", 6)
     local a, b, c, d =
-        world:connect(leader), world:connect(knight), world:connect(regular), world:connect(novice)
+        world:connect(leader), world:connect(vice), world:connect(captain), world:connect(novice)
     novice.level = 12
     world:step(8)
     equal(c.competitions:create(draft(c)), "competitionDenied")
@@ -132,11 +140,16 @@ test(
         equal(a.competitions:get(key).head, 0)
         local saved = a.db
         owner.core = nil
-        b.platform.api.CombatLogGetCurrentEventInfo = function()
-            return 1, "PARTY_KILL", false, hunter.guid, "Hunter", 0, 0, creature
+        local secret = {}
+        b.platform.api.issecretvalue = function(value)
+            return value == secret
         end
-        Evidence.combat(b.competitions)
-        Evidence.combat(b.competitions)
+        Evidence.kill(b.competitions, secret, creature)
+        Evidence.kill(b.competitions, hunter.guid, secret)
+        Evidence.kill(b.competitions, owner.guid, creature)
+        assert(not next(b.competitions:get(key).pending))
+        Evidence.kill(b.competitions, hunter.guid, creature)
+        Evidence.kill(b.competitions, hunter.guid, creature)
         assert(next(b.competitions:get(key).pending))
         world:step(14)
         a = world:connect(owner, saved)
@@ -145,7 +158,7 @@ test(
         equal(rec.head, 1)
         equal(rec.ledger[1].source, "N")
         equal(next(b.competitions:get(key).pending), nil)
-        Evidence.combat(b.competitions)
+        Evidence.kill(b.competitions, hunter.guid, creature)
         world:step(14)
         equal(rec.head, 1)
         for _, frame in ipairs(world.traffic) do
@@ -191,31 +204,11 @@ test("fishing context and duel endings are assisted hints with no automatic poin
         "competitionInvalidScore"
     )
     equal(
-        a.competitions:score(
-            a.competitions:get(duel),
-            owner.guid,
-            1,
-            1,
-            "Conferma",
-            now,
-            41,
-            false,
-            opponent.guid
-        ),
+        a.competitions:score(a.competitions:get(duel), owner.guid, 1, 1, "Conferma", now, 41, opponent.guid),
         "competitionSaved"
     )
     equal(
-        a.competitions:score(
-            a.competitions:get(duel),
-            opponent.guid,
-            1,
-            1,
-            "Doppione",
-            now,
-            41,
-            false,
-            owner.guid
-        ),
+        a.competitions:score(a.competitions:get(duel), opponent.guid, 1, 1, "Doppione", now, 41, owner.guid),
         "competitionDuelRecorded"
     )
 end)
@@ -235,6 +228,7 @@ test("native loot scoring corroborates context, slot and personal receipt before
     world:step(12)
     setTime(world, a, a.competitions:get(fish).event.start + 1)
     local api, service, loot = b.platform.api, b.competitions, addon.LootEvidence
+    everyCatch(service)
     local fishing, origin = true, "Creature-0-1-2-3-7-000000AB"
     local link = "|Hitem:77:0|h[Fixture]|h"
     api.IsFishingLoot = function()
@@ -303,6 +297,7 @@ test("early gathering scores a known node and rejects ordinary and ambiguous sou
     world:step(8)
     local key = create(core, { kind = 2, rules = { { id = 2770, points = 3 } } })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -385,6 +380,7 @@ test("Peacebloom scores from a verified node and personal receipt without a prof
     world:step(8)
     local key = create(core, { kind = 2, creatureDrops = true, rules = { { id = 2447, points = 3 } } })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -493,6 +489,7 @@ test("Forever Cultivation identifies copied herb loot independently of the cast 
     world:step(8)
     local key = create(core, { kind = 2, rules = { { id = 2447, points = 3 } } })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -658,6 +655,7 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     world:step(8)
     local key = create(core, { kind = 1 })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -721,13 +719,16 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     loot.chat(service, message, 5, player.guid)
     equal(record.head, 2)
     equal(Model.board(record)[1].total, 20)
-    local suggestions = addon.CompetitionLoot.candidates(core.settings, 1, player.zone, "Mulgore", {})
-    equal(suggestions[1].id, 77)
-    equal(suggestions[1].localLoot, true)
-    equal(#core.settings.fishingLoot[1].items, 1)
-    for _, suggestion in ipairs(addon.CompetitionLoot.candidates(core.settings, 1, player.zone + 1, nil, {})) do
-        assert(suggestion.id ~= 77 and not suggestion.localLoot)
+    local function entry(zone)
+        for _, row in ipairs(addon.FishingLoot.entries(core.settings, zone)) do
+            if row.id == 77 then
+                return row
+            end
+        end
     end
+    equal(entry(player.zone).seen, 2)
+    equal(#core.settings.fishingLoot[1].items, 1)
+    equal(entry(player.zone + 1), nil)
 end)
 
 test("positive credits use the same personal notice for every competition kind", function()
@@ -758,16 +759,13 @@ test("positive credits use the same personal notice for every competition kind",
         assert(a.competitions:nativeScore(kind, 1, 1, 41, at, "Fixture " .. kind))
     end
     equal(
-        a.competitions:score(records[4], owner.guid, 1, 1, "Duello", at, 41, false, opponent.guid),
+        a.competitions:score(records[4], owner.guid, 1, 1, "Duello", at, 41, opponent.guid),
         "competitionSaved"
     )
     equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
     equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
-    equal(
-        a.competitions:score(records[5], owner.guid, nil, 2, "Aggiunta", nil, nil, true),
-        "competitionSaved"
-    )
-    equal(a.competitions:score(records[5], owner.guid, nil, -1, "Storno", nil, nil, true), "competitionSaved")
+    equal(World.correct(a, records[5], owner.guid, 2, "Aggiunta"), true)
+    equal(World.correct(a, records[5], owner.guid, -1, "Storno"), true)
     equal(a.competitions:battlegroundGain("honor", 1, at), 1)
     assert(a.competitions:flushBattleground(records[6]))
 
@@ -798,7 +796,8 @@ end)
 test("hidden competitions keep moderator corrections, personal awards and final results private", function()
     local world = World.new()
     local owner, officer, player =
-        world:player("Owner", 1), world:player("Officer", 3), world:player("Player", 6)
+        world:player("Owner", 1), world:player("Officer", 2), world:player("Player", 6)
+    world:administrator(officer)
     local a, b, c = world:connect(owner), world:connect(officer), world:connect(player)
     world:step(8)
     local key = create(a, { hidden = true })
@@ -819,19 +818,7 @@ test("hidden competitions keep moderator corrections, personal awards and final 
         c.competitions:score(c.competitions:get(key), player.guid, 77, 1, "Verifica", now, 41),
         "competitionDenied"
     )
-    equal(
-        b.competitions:score(
-            b.competitions:get(key),
-            player.guid,
-            nil,
-            -3,
-            "Motivo riservato",
-            nil,
-            nil,
-            true
-        ),
-        "competitionSubmitted"
-    )
+    equal(World.correct(b, b.competitions:get(key), player.guid, -3, "Motivo riservato"), true)
     world:step(20)
     equal(rec.head, 2)
     equal(Model.board(rec)[1].total, 17)
@@ -957,7 +944,7 @@ test(
         setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
         equal(a.competitions:finalize(rec, "2", ""), "competitionInvalidTie")
         equal(a.competitions:finalize(rec, "2", "Spareggio verificato"), "competitionFinalized")
-        equal(a.competitions:score(rec, first.guid, nil, 5, "Rettifica", nil, nil, true), "competitionDenied")
+        equal(World.correct(a, rec, first.guid, 5, "Rettifica"), false)
         world:step(14)
         local archive = assert(b.guild.competitionResults[key])
         equal(archive.participants[first.guid].won, false)
@@ -1021,7 +1008,8 @@ test(
         setTime(world, a, rec.event.start + 2)
         local firstCreature = "Creature-0-1-2-3-77-000000FA"
         local secondCreature = "Creature-0-1-2-3-77-000000FB"
-        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. ":" .. secondCreature):sub(1, 16)
+        everyCatch(b.competitions)
+        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. ":catches:2:N77:1"):sub(1, 16)
         local waiting = true
         world.drop = function(packet)
             return waiting
@@ -1179,7 +1167,7 @@ test("a moderator cancellation stays final whether the organizer seal arrives be
     local world = World.new()
     local organizer, moderator, participant, observer =
         world:player("Organizer", 1),
-        world:player("Moderator", 3),
+        world:player("Moderator", 2),
         world:player("Participant", 6),
         world:player("Observer", 6)
     local a, b, c, d =
@@ -1246,7 +1234,7 @@ test("a moderator cancellation stays final whether the organizer seal arrives be
     equal(a.competitions:finalize(a.competitions:get(key), nil, ""), "competitionDenied")
 end)
 
-test("hunting credits killing blows from the player's own pet or guardian once per creature", function()
+test("a pet's killing blow counts through the character's own count of killing blows", function()
     local world = World.new()
     local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
     local a, b = world:connect(owner), world:connect(hunter)
@@ -1255,90 +1243,389 @@ test("hunting credits killing blows from the player's own pet or guardian once p
     world:step(8)
     local key = create(a, { kind = 3 })
     world:step(8)
-    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
-    world:step(8)
-    local row = a.competitions:get(key).event
-    setTime(world, a, row.start + 1)
-    local api = b.platform.api
-    local unitGUID = api.UnitGUID
-    local pet = "Pet-0-1-2-3-416-000000AA"
-    api.UnitGUID = function(unit)
-        if unit == "pet" then
-            return pet
-        end
-        return unitGUID(unit)
+    local service, watched, blows = b.competitions, {}, 5412
+    service.watchDeaths = function(on)
+        watched[#watched + 1] = on
     end
-    local ownPet, otherPet = 0x1111, 0x1112
-    local function log(...)
-        local values = { ... }
-        api.CombatLogGetCurrentEventInfo = function()
-            return unpack(values)
-        end
-        Evidence.combat(b.competitions)
+    b.platform.api.GetStatistic = function(id)
+        return id == 1487 and tostring(blows) or nil
     end
+    everyCatch(service)
+    equal(service:join(service:get(key), 0), "competitionJoined")
+    world:step(14)
+    -- Long before the start nothing is followed.
+    equal(#watched, 0)
     local function creature(index)
         return ("Creature-0-1-2-3-77-%08X"):format(index)
     end
-    local function petBlow(source, flags, target, overkill)
-        log(
-            1,
-            "SPELL_DAMAGE",
-            false,
-            source,
-            "Pet",
-            flags,
-            0,
-            target,
-            "Boar",
-            0,
-            0,
-            3110,
-            "Fire",
-            4,
-            12,
-            overkill
-        )
+    local function rise(by)
+        blows = blows + by
+        Evidence.blow(service)
     end
-    -- A pet killing blow corroborated by the death counts.
-    petBlow(pet, ownPet, creature(1), 4)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(1), "Boar", 0, 0)
-    -- Ordinary pet damage, another player's pet and a death without a blow do not.
-    petBlow(pet, ownPet, creature(2), -1)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(2), "Boar", 0, 0)
-    petBlow("Pet-0-1-2-3-416-000000BB", otherPet, creature(3), 2)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(3), "Boar", 0, 0)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(4), "Boar", 0, 0)
-    -- A guardian's melee killing blow counts like a pet's.
-    log(
-        1,
-        "SWING_DAMAGE",
-        false,
-        "Creature-0-1-2-3-89-000000CC",
-        "Infernal",
-        0x2111,
-        0,
-        creature(5),
-        "Boar",
-        0,
-        0,
-        30,
-        0
-    )
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(5), "Boar", 0, 0)
-    -- A party kill reported for the pet counts once even if the player also gets it.
-    log(1, "PARTY_KILL", false, pet, "Pet", 0x1111, 0, creature(6), "Boar", 0, 0)
-    log(1, "PARTY_KILL", false, hunter.guid, "Hunter", 0x511, 0, creature(6), "Boar", 0, 0)
-    petBlow(pet, ownPet, creature(6), 1)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(6), "Boar", 0, 0)
-    -- A delayed death beyond the window is not attributed to the pet.
-    petBlow(pet, ownPet, creature(7), 3)
-    world.now = world.now + Evidence.companionWindow + 1
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(7), "Boar", 0, 0)
+    local row = a.competitions:get(key).event
+    setTime(world, a, row.start + 1)
+    world:step(14)
+    equal(#watched, 1)
+    equal(watched[1], true)
+    -- The count rises, then the creature dies: the pet's kill.
+    rise(1)
+    Evidence.died(service, creature(1))
+    -- Someone else's creature: no rise, or a rise already used.
+    Evidence.died(service, creature(2))
+    world:step(1)
+    Evidence.died(service, creature(3))
+    -- The player's own kill, whichever event comes first, counts once.
+    Evidence.kill(service, hunter.guid, creature(4))
+    rise(1)
+    Evidence.died(service, creature(4))
+    Evidence.died(service, creature(5))
+    world:step(1)
+    rise(1)
+    Evidence.died(service, creature(6))
+    Evidence.kill(service, hunter.guid, creature(6))
+    Evidence.died(service, creature(7))
+    world:step(1)
+    -- Three at once, told together; the fourth is not ours.
+    rise(3)
+    for index = 8, 11 do
+        Evidence.died(service, creature(index))
+    end
+    world:step(1)
+    -- A death without its criteria event reads the count by itself.
+    blows = blows + 1
+    Evidence.died(service, creature(12))
+    world:step(1)
+    -- A rise whose death never came does not wait for a stranger's.
+    rise(1)
+    world:step(1)
+    Evidence.died(service, creature(13))
+    -- The statistics arriving late are not kills.
+    rise(5000)
+    Evidence.died(service, creature(14))
     world:step(14)
     local rec = a.competitions:get(key)
-    equal(rec.head, 3)
+    equal(rec.head, 7)
     for _, entry in pairs(rec.ledger) do
         equal(entry.target, hunter.guid)
         equal(entry.source, "N")
+    end
+    -- After the end the deaths are no longer followed.
+    setTime(world, a, Model.finish(row) + 1)
+    world:step(14)
+    equal(#watched, 2)
+    equal(watched[2], false)
+    rise(1)
+    Evidence.died(service, creature(15))
+    equal(service.blows, nil)
+end)
+
+test("without the statistic a hunt still counts the player's own killing blows", function()
+    local world = World.new()
+    local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
+    local a, b = world:connect(owner), world:connect(hunter)
+    hunter.zone = 41
+    location(b, hunter)
+    world:step(8)
+    local key = create(a, { kind = 3 })
+    world:step(8)
+    local service = b.competitions
+    everyCatch(service)
+    equal(service:join(service:get(key), 0), "competitionJoined")
+    setTime(world, a, a.competitions:get(key).event.start + 1)
+    world:step(14)
+    Evidence.blow(service)
+    Evidence.died(service, "Creature-0-1-2-3-77-00000001")
+    Evidence.kill(service, hunter.guid, "Creature-0-1-2-3-77-00000002")
+    world:step(14)
+    equal(a.competitions:get(key).head, 1)
+end)
+
+-- A guild race of half an hour: forty members, about ninety catches each.
+test("a crowded half-hour fishing race keeps every catch within its results and traffic", function()
+    local world = World.new()
+    local organizer = world:player("Organizer", 1)
+    local a = world:connect(organizer)
+    local peers = {}
+    for index = 1, 39 do
+        peers[index] = world:connect(world:player("Angler" .. index, 6))
+    end
+    world:step(20)
+    local items = { 6289, 6308, 6291, 6309, 6645 }
+    local rules = {}
+    for index, id in ipairs(items) do
+        rules[index] = { id = id, points = index }
+    end
+    local key = create(a, { kind = 1, duration = 30, start = a.platform:serverTime() + 400, rules = rules })
+    world:step(40)
+    local record = a.competitions:get(key)
+    local cores = { a }
+    for _, core in ipairs(peers) do
+        cores[#cores + 1] = core
+    end
+    for _, core in ipairs(cores) do
+        core.competitions.zone = function()
+            return 41
+        end
+        equal(core.competitions:join(core.competitions:get(key), 0), "competitionJoined")
+        world:step(2)
+    end
+    world:step(60)
+    local players = 0
+    for _ in pairs(record.players) do
+        players = players + 1
+    end
+    equal(players, 40)
+    setTime(world, a, record.event.start + 1)
+    local expected = {}
+    for round = 1, 88 do
+        for index, core in ipairs(cores) do
+            local item = round % 40 == index % 40 and 4
+                or round == 50 and index == 7 and 5
+                or (round * 7 + index) % 3 + 1
+            local at = core.platform:serverTime()
+            local taken =
+                core.competitions:lootScore(1, items[item], 1, 41, at, ("catch:%d:%d"):format(round, index))
+            equal(taken, true)
+            local me = core.character
+            expected[me] = (expected[me] or 0) + item
+        end
+        world:step(20)
+    end
+    -- Before the end the standings already hold most of the race.
+    local early = 0
+    for _, row in ipairs(Model.board(record)) do
+        early = early + row.total
+    end
+    assert(early > 0)
+    setTime(world, a, Model.finish(record.event))
+    world:step(28)
+    local total = 0
+    for _, row in ipairs(Model.board(record)) do
+        equal(row.total, expected[row.key])
+        total = total + row.total
+    end
+    assert(total > 6000)
+    assert(record.head <= 512, "ledger " .. record.head)
+    world:step(4)
+    equal(a.competitions:finalize(record, nil, ""), "competitionFinalized")
+    -- Every client ends with the same complete outcome.
+    world:step(900)
+    for _, core in ipairs(cores) do
+        local own = core.competitions:get(key)
+        equal(own.head, record.head)
+        local size = 0
+        for _ in pairs(own.ledger) do
+            size = size + 1
+        end
+        equal(size, record.head)
+    end
+end)
+
+-- More kills than the results a race can hold, some of them in one blow.
+test("a crowded hunt keeps every kill, and a hunt of an earlier version still works", function()
+    local world = World.new()
+    local a = world:connect(world:player("Organizer", 1))
+    local cores = { a }
+    for index = 1, 11 do
+        cores[index + 1] = world:connect(world:player("Hunter" .. index, 6))
+    end
+    world:step(20)
+    local rules = { { id = 77, points = 2 }, { id = 78, points = 5 } }
+    local key = create(a, { kind = 3, duration = 30, start = a.platform:serverTime() + 200, rules = rules })
+    world:step(20)
+    local record = a.competitions:get(key)
+    equal(record.event.totals, true)
+    for _, core in ipairs(cores) do
+        core.competitions.zone = function()
+            return 41
+        end
+        equal(core.competitions:join(core.competitions:get(key), 0), "competitionJoined")
+        world:step(2)
+    end
+    world:step(20)
+    setTime(world, a, record.event.start + 1)
+    local expected, serial = {}, 0
+    for round = 1, 30 do
+        for index, core in ipairs(cores) do
+            for _ = 1, 5 do
+                serial = serial + 1
+                local npc = (round + index) % 4 == 0 and 78 or 77
+                local creature = ("Creature-0-1-2-3-%d-%08X"):format(npc, serial)
+                core.competitions:hunt(core.character, creature)
+                core.competitions:hunt(core.character, creature)
+                expected[core.character] = (expected[core.character] or 0) + (npc == 78 and 5 or 2)
+            end
+        end
+        world:step(50)
+    end
+    assert(serial > Model.maximumLedger)
+    setTime(world, a, Model.finish(record.event))
+    world:step(28)
+    local board = Model.board(record)
+    equal(#board, 12)
+    for _, row in ipairs(board) do
+        equal(row.total, expected[row.key])
+    end
+    assert(record.head <= 512, "ledger " .. record.head)
+    equal(a.competitions:finalize(record, nil, ""), "competitionFinalized")
+    world:step(300)
+    for _, core in ipairs(cores) do
+        equal(core.competitions:get(key).head, record.head)
+    end
+
+    -- Without the mark each kill is a result of its own, as before 3.12.
+    local old = draft(a, { kind = 3 })
+    old.owner, old.id, old.created = a.character, ("b"):rep(16), a.platform:serverTime()
+    for _, core in ipairs(cores) do
+        local copy = { packet = "E" }
+        for field, value in pairs(old) do
+            copy[field] = value
+        end
+        local at = core.platform:serverTime()
+        assert(core.competitions:acceptSnapshot(copy, a.character, at, "GUILD"))
+    end
+    key = Model.key(old)
+    local hunter = cores[2]
+    equal(hunter.competitions:join(hunter.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    setTime(world, a, old.start + 1)
+    hunter.competitions:hunt(hunter.character, "Creature-0-1-2-3-77-0000FF01")
+    hunter.competitions:hunt(hunter.character, "Creature-0-1-2-3-77-0000FF02")
+    world:step(14)
+    record = a.competitions:get(key)
+    equal(record.event.totals, nil)
+    equal(record.head, 2)
+    equal(record.ledger[2].amount, 1)
+end)
+
+test("catches wait in a run, count at once for their owner and survive a team departure", function()
+    local world = World.new()
+    local organizer, member = world:player("Organizer", 1), world:player("Participant", 6)
+    local a, b = world:connect(organizer), world:connect(member)
+    world:step(8)
+    local key =
+        create(a, { kind = 1, duration = 30, teams = 2, zone = 41, rules = { { id = 77, points = 4 } } })
+    world:step(10)
+    equal(b.competitions:join(b.competitions:get(key), 1), "competitionJoined")
+    world:step(5)
+    local record, own = a.competitions:get(key), b.competitions:get(key)
+    setTime(world, a, record.event.start + 60)
+    local function catch(name)
+        return b.competitions:lootScore(1, 77, 2, 41, b.platform:serverTime(), name)
+    end
+    equal(catch("one"), true)
+    equal(catch("one"), false)
+    world:step(5)
+    equal(record.head, 1)
+    equal(b.competitions:waitingPoints(own), 0)
+    -- The next ones stay together until the interval has passed.
+    equal(catch("two"), true)
+    equal(catch("three"), true)
+    equal(record.head, 1)
+    equal(b.competitions:waitingPoints(own), 16)
+    equal(addon.RaceHud.read(b, own, b.platform:serverTime()).points, 24)
+    -- Leaving sends them, and the team keeps the points.
+    equal(b.competitions:leave(own), "competitionLeft")
+    world:step(20)
+    equal(record.players[member.guid], nil)
+    equal(record.head, 2)
+    equal(record.ledger[2].amount, 4)
+end)
+
+test("a full outbox delays accepted results instead of dropping them", function()
+    local world = World.new()
+    local organizer, member = world:player("Organizer", 1), world:player("Participant", 6)
+    local a, b = world:connect(organizer), world:connect(member)
+    world:step(8)
+    local key = create(a, { kind = 5, duration = 30 })
+    equal(a.competitions:join(a.competitions:get(key), 0), "competitionJoined")
+    world:step(15)
+    local record = a.competitions:get(key)
+    setTime(world, a, record.event.start + 1)
+    for _ = 1, 100 do
+        local at = a.platform:serverTime()
+        equal(a.competitions:score(record, organizer.guid, 77, 1, "Prova", at, 41), "competitionSaved")
+    end
+    assert(next(record.unsent))
+    world:step(400)
+    equal(record.unsent, nil)
+    equal(b.competitions:get(key).head, 100)
+end)
+
+local fishing = addon.FishingLoot
+
+test("fishing data name real items and never more than a zone's catches", function()
+    for zone, data in pairs(addon.FishingData.zones) do
+        local total, seen = 0, {}
+        for _, row in ipairs(data.forever or {}) do
+            total = total + row[2]
+        end
+        assert(total <= 101, "zone " .. zone)
+        assert(not data.catches or data.forever and addon.isInteger(data.catches, 1, 1000000))
+        for _, entry in ipairs(fishing.entries({}, zone)) do
+            assert(addon.Profile.id(entry.id) and not seen[entry.id])
+            seen[entry.id] = true
+        end
+        local rules = fishing.rules(fishing.entries({}, zone), 30)
+        assert(Model.validRules(rules, 1), "rules of zone " .. zone)
+    end
+end)
+
+test("suggested fishing points grow faster than rarity and mark the rarest as special", function()
+    equal(fishing.catches(30), 80)
+    local thunderBluff = fishing.entries({}, 1456)
+    local points, special = fishing.suggest(thunderBluff, 30)
+    equal(points[6289], 1) -- half of the catches
+    assert(points[6291] / points[6289] > 50 / 18)
+    equal(special[6291], nil)
+    equal(points[6311], 150)
+    equal(special[6311], true)
+    equal(points[8350], 200)
+    equal(points[858], nil) -- potions score nothing
+    -- A known but very rare catch is special in half an hour, not in a day.
+    local rows = { { id = 1, group = "fish", percent = 60 }, { id = 2, group = "fish", percent = 1 } }
+    points, special = fishing.suggest(rows, 30)
+    equal(special[2], true)
+    assert(points[2] >= 100)
+    points, special = fishing.suggest(rows, 1440)
+    equal(special[2], nil)
+    assert(points[2] > 60)
+    -- A fish common on the coast is not rare because few fish there.
+    points = fishing.suggest(fishing.entries({}, 1420), 30)
+    equal(points[6303], 1)
+    -- Missing percentages stay missing.
+    local hyjal = {}
+    for _, entry in ipairs(fishing.entries({}, 2482)) do
+        hyjal[entry.id] = entry
+    end
+    equal(hyjal[13889].percent, 35)
+    assert(hyjal[13891] and hyjal[13891].percent == nil)
+end)
+
+test("the character's own catches replace the published percentages", function()
+    local settings = {}
+    equal(fishing.source(settings, 1451), "forever")
+    local silithus = addon.FishingData.zones[1451]
+    local shares = silithus.forever
+    silithus.forever = nil
+    equal(fishing.source(settings, 1451), "classic")
+    silithus.forever = shares
+    equal(fishing.source(settings, 1416), "forever")
+    equal(select(2, fishing.source(settings, 1416)), 17690)
+    -- A source without the number of catches still counts as Forever.
+    equal(fishing.source(settings, 1456), "forever")
+    equal(select(2, fishing.source(settings, 1456)), nil)
+    for index = 1, 250 do
+        fishing.count(settings, 1456, index % 5 == 0 and 6291 or 6289)
+    end
+    local source, total = fishing.source(settings, 1456)
+    equal(source, "mine")
+    equal(total, 250)
+    for _, entry in ipairs(fishing.entries(settings, 1456)) do
+        if entry.id == 6291 then
+            equal(entry.percent, 20)
+        elseif entry.id == 6289 then
+            equal(entry.percent, 80)
+        end
     end
 end)

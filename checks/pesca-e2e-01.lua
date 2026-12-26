@@ -59,10 +59,10 @@ addon.CalendarForm = {new = function() return {frame = frame()} end}
 
 for _, file in ipairs({
     "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
-    "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "NameCatalog",
-    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
-    "CompetitionEvidence", "CompetitionLoot", "GatheringSource", "LootEvidence",
-    "CompetitionRuleDraft", "ScaglieUI", "CompetitionView", "CalendarView",
+    "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "GameNames", "NameCatalog",
+    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Removals", "Adjustments", "AwardLog", "Tournaments", "Competitions",
+    "CompetitionEvidence", "CompetitionLoot", "FishingData", "FishingLoot", "GatheringSource", "LootEvidence",
+    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "NamePicker", "FishingLootView", "AdjustmentView", "CompetitionView", "CalendarView",
 }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end
@@ -100,10 +100,13 @@ local function boot(saved)
         guild = addon.Store.associate(db, guildKey, owner), platform = platform,
         roster = {members = {[owner] = {guid = owner, level = 44, name = "Organizzatore", target = "Organizzatore", nameKey = "organizzatore"}},
             leader = owner, byName = {["organizzatore forever"] = owner}},
-        policy = {displayCan = function() return true end},
+        policy = {displayCan = function() return true end, displayAdjusts = function() return true end, displayModerates = function() return true end},
         ready = function() return true end, verified = function() return true end,
         notify = function() notifications = notifications + 1 end,
     }
+    -- Shared observations are covered by tests/field_data.lua and inert here.
+    core.fieldData = {loot = noop, cast = noop, catch = noop, moved = noop, fishing = noop}
+    addon.DataWatch = {window = noop}
     core.competitions = addon.Competitions.new(core)
     core.competitions.transport = transport
     core.calendar = addon.Calendar.new(core)
@@ -211,10 +214,10 @@ end
 local function assertEmptyResults()
     fromCalendar()
     click(view.resultsButton)
-    assert(view.resultHeading:GetText():find(addon.L.competitionNoScores, 1, true))
-    for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
+    assert(view.resultsEmpty.title:GetText():find(addon.L.competitionNoScores, 1, true))
+    for _, row in ipairs(view.resultRows) do assert(not row:IsShown()) end
     click(view.toggleAudit)
-    for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
+    for _, row in ipairs(view.auditRows) do assert(not row:IsShown()) end
     click(view.toggleAudit)
 end
 
@@ -243,11 +246,14 @@ assert(competition().head == 1 and notifications == 1)
 local function totals(points, rows)
     if view.screen ~= "detail" then fromCalendar() end
     click(view.resultsButton)
-    assert(view.resultRows[1]:GetText() == addon.L.competitionResultRow:format(1, "Organizzatore", points, ""))
-    assert(view.resultRows[2]:GetText() == "")
+    local first = view.resultRows[1]
+    assert(first:IsShown() and first.rank:GetText() == "1")
+    assert(first.name:GetText() == "Organizzatore")
+    assert(first.points:GetText() == addon.L.competitionPointsValue:format(points))
+    assert(not view.resultRows[2]:IsShown())
     click(view.toggleAudit)
-    assert(view.resultRows[rows]:GetText():find("+6", 1, true))
-    assert(view.resultRows[rows + 1]:GetText() == "")
+    assert(view.auditRows[rows]:IsShown() and view.auditRows[rows].delta:GetText() == "+6")
+    assert(not view.auditRows[rows + 1]:IsShown())
     click(view.toggleAudit)
 end
 
@@ -281,19 +287,17 @@ assert(competition().head == 1 and notifications == 1)
 totals(6, 1)
 print("PASS PESCA-E2E-01: Calendar, join, loot event, single confirmed score, Board, reload and replay")
 
--- The organizer uses the existing correction form. The native receipt stays
--- in the audit trail and the resulting board reflects the signed adjustment.
+-- The guild leader takes points by hand. The native receipt stays in the
+-- audit trail and the resulting board reflects the decision.
 fromCalendar()
-click(view.manual)
-assert(view.screen == "score")
-click(view.scoreMode)
-assert(view.correction)
-view.scoreFields.target:SetText("Organizzatore Forever")
-view.scoreFields.amount:SetText("-2")
-view.scoreFields.reason:SetText("Rettifica di collaudo")
-click(findButton(view.score, addon.L.calendarSave))
-assert(view.screen == "detail" and view.message == "competitionSaved")
-assert(competition().head == 2 and competition().ledger[1].delta == 6)
-assert(competition().ledger[2].source == "C" and competition().ledger[2].delta == -2)
+click(view.adjust)
+assert(view.screen == "adjustment")
+local adjustment = view.adjustment
+adjustment.action, adjustment.target = "take", owner
+adjustment.points:SetText("2")
+adjustment.reason:SetText("Rettifica di collaudo")
+click(adjustment.save)
+assert(view.screen == "detail" and view.message == "adjustSaved")
+assert(competition().head == 1 and competition().ledger[1].delta == 6)
 totals(4, 2)
-print("PASS PESCA-E2E-01 organizer correction: native +6 preserved, correction -2, Board 4")
+print("PASS PESCA-E2E-01 adjustment: native +6 preserved, taken 2, Board 4")

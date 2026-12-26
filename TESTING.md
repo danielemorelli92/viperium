@@ -18,13 +18,13 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T12 | Mail send, pickup, partial attachments, return, duplicate events; an item order is completed when its full quantity is shipped (pickup is recorded but not required, DECISIONS "Order revival and shipment notice"); a partial shipment never completes it; missing API fallback manual, no automatic transfer. |
 | T13 | Upgrade score validates eligibility, class/talents/role, slot, weapons, ring/trinket slots, negative changes, unknown stats; explanations and lower-quality recipients prioritized. |
 | T14 | Recipe candidate ranking around required skill, explicit wants, stale/unknown, already learned, incompatibility; own bags/bank block duplicate requests, stale bank warning; acquired or learned/expired/manual close. |
-| T15 | Calendar ordinary vs restricted types, capacity/waitlist, edits, cancellation, reminders, roles and time zone; Novizio cannot create, Armigero cannot create competitions/raid. |
+| T15 | Calendar ordinary vs restricted types, capacity/waitlist, edits, cancellation, reminders, roles and time zone; Novizio cannot create, Armigero cannot create competitions/raid, Capitano can create a raid. |
 | T16 | All ranks search/assist; matching quests/roles, expiry and offline requests, no unauthorized invites, moderation restricted. |
 | T17 | Fishing/gathering/hunting provenance counted only within valid event; trade/mail/purchased items excluded; disconnection and duplicates, teams/ties and corrections; unsupported detection assisted. |
 | T18 | Duel and custom competition assisted, organizer finalization, score/visibility, history; excluded types absent in 1.0. |
 | T18b | Battleground competition: Honor, wins and honorable kills scored only inside a battleground instance, inside the window and after enrolment; duplicate chat lines dropped; one win per visit; runs flushed on leaving or at the end within wire limits; hidden scores and sealing unchanged. A competition limited to one battleground scores only when the instance ID matches, nothing when it is unreadable; unknown IDs are refused; the choice survives the wire and can be edited before the start only. |
 | T19 | Finalized event IDs deduped and preserved after compaction; no points balance other than Scaglie, which are credited only from race prizes (S13a) and never assigned manually. |
-| T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
+| T20 | Dashboard switches, leading subject, reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
 | T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
 | T22 | Stress simulated roster, repeated logins, large recipe catalog; report CPU/memory/network/UI metrics and fixes; no excessive messages or frame stalls. |
 | T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
@@ -135,7 +135,7 @@ The debug report runs 20 isolated cases for authorization, migration, permission
 
 The automated suite exercises dashboard ordering and local layout isolation, notice filtering and read state, announcement permissions, author recovery, expiry and anti-replay behavior, and deduplication and privacy of finalizations. The UI harness opens the overview, announcements, and notification screens. A synthetic recipe board with 100 roster members and 12,800 listings uses 20 scans of at most five roster members each. This measures a work bound. Game frame times are pending. Forever 1.60.1 build 71139 and coexistence with World of Tools remain **NOT RUN** under the agreed 1.0 client gate.
 
-During the acceptance session, change the dashboard layout and character scope, drag cards and reload. Open a notification linked to a calendar event, order, group or announcement and confirm that it opens the right panel. Verify the category preferences and deferred popups in combat. Use three characters to publish, update and withdraw an announcement with a second authorized officer, and verify that a member without permission can only read it. Measure the live ticker while opening the dashboard on a large populated guild and while World of Tools runs.
+During the acceptance session, change the Home settings and character scope and reload. Open a notification linked to a calendar event, order, group or announcement and confirm that it opens the right panel. Verify the category preferences and deferred popups in combat. Use three characters to publish, update and withdraw an announcement with a second authorized officer, and verify that a member without permission can only read it. Measure the live ticker while opening the dashboard on a large populated guild and while World of Tools runs.
 
 ### 0.9.0-alpha.2
 
@@ -314,7 +314,7 @@ Run the following on updated clients on the verified guild roster.
 1. With A and B sharing a quest, publish **Missioni insieme** on A. Check that B receives one alert. Try with a character who has no quest in common and has an active quest in the same zone. Then check that a similar-level character in a different zone sees the signal in Overview without an alert.
 2. Select one active group quest under **Aiuto per una missione**. Check alerts on characters above and below the chosen minimum. Turn in the quest and verify the signal closes.
 3. Publish one dungeon for experience, loot and a named quest. Select two offered roles and use **Programma un orario** with a future hour. Confirm the hour in the board and Overview. Check that a character within the range gets an alert and a higher-level character gets an experience warning.
-4. Publish one specific battleground with compatible and incompatible readers. Check the gray level warning and linked-alt names when available. Try generic battlegrounds across the ordinary level 60 boundary, using Alterac Valley as the compatible activity. Publish World PvP with a named zone and verify that a low-level character can see it and receives the alert.
+4. Publish one specific battleground with compatible and incompatible readers. Check the gray level warning and linked-alt names when available. Try generic battlegrounds across the ordinary level 60 boundary, using Alterac Valley as the compatible activity.
 5. Connect C after A goes offline while B retains a confirmed scheduled signal. Verify that C sees the scheduled signal with the copy label and that the owner's later direct revision takes precedence. Withdraw the signal and check the disappearance on other clients.
 6. On the designated tester, open the debug build and change from the native role to Signore and Novizio. Reopen Administration and a feature with creation controls. Reload to restore the native role. Check a second character and the production build for the absence of the selector.
 
@@ -345,6 +345,8 @@ Open **Nuova ricerca → Spedizioni** at the narrowest and widest addon sizes. C
 The simulated client covers role toggles, filtered rows, scroll recycling, selection and publication. Native rendering and mouse behaviour remain pending.
 
 ### RC.27 Battleground and World PvP searches
+
+Superseded on 2026-12-23: open world PvP searches no longer exist. The group search session is in docs/TESTER.md, steps 9 to 12.
 
 1. Open **Nuova ricerca → Campi** at minimum window size. Check the current bracket at the top and the bracket or entry level beside each battlefield. Click an available row and verify the selection mark. With a character between levels 51 and 59, compare **Qualsiasi campo di battaglia** with **Alterac Valley**. Enable **Programma partenza** and publish the search.
 2. Open **Nuova ricerca → PvP nel mondo**. Check **Qualsiasi zona**, then choose a named zone, replace it using **Usa la zona attuale**, and remove it. Publish with the zone empty.
@@ -493,14 +495,14 @@ The 3.0.0 line has not been loaded in a client yet: compared with 2.30.1 the she
 
 | Session | Scope | Acceptance IDs and existing checks |
 | --- | --- | --- |
-| 0 · Installation | `GetBuildInfo()` and `WOW_PROJECT_ID`, installer over 2.30.1, Options "Versione 3.0.0 · Debug", `/vm hash` and, on an `--unconfigured` package, `/vm autorizza <hash>`, loading screen steps | T01, T21, T23 |
+| 0 · Installation | `GetBuildInfo()` and `WOW_PROJECT_ID`, installer over 2.30.1, Options "Versione 3.0.0 · Debug", `/vm hash`, loading screen steps | T01, T21, T23 |
 | 1 · Solo, administrator | Every rail group and tab at minimum and normal size; `/vm`, Esc, key binding, minimap left/right click and drag across `/reload` ([RC.15](#rc15-short-events-and-minimap), [RC.19](#rc19-minimap-artwork)); Administration mapping and Diagnostics technical log; equipment ([Engine version 5](#engine-version-5-hit-and-expertise-caps-tank-weights), [shield block value](#equipment-branch-tests-2026-12-21)); Esperienza chips, Professioni map button, Guidami; weekly series of one-minute events; Tesoro ([Scaglie](#scaglie-first-version-owner-2026-12-21) step 5) | T05, T06, T13, T15, T20, T21 |
 | 2 · Two clients | Policy receipt and denial for a low rank, no Administration, role preview or roster-only rows; profiles and a recipe request; mail order of 4 with two attachments and two-step pickup (completed on full shipment); trade cancelled then completed; service order; calendar invite and reserved seat; public competition with Scaglie 100/50; [hidden competition](#hidden-competitions-revealed-at-the-seal-owner-2026-12-22) with Scaglie; tournament with prizes; assisted duel; signal withdrawal and moderation ([Owner review](#owner-review-2026-12-21-notices-reserved-seats-moderation-and-administrator-seal) step 4) | T02, T05, T07, T08–T12, T14–T19 |
 | 3 · Three clients | Offline recovery from Copie condivise without the personal order; two concurrent claims; administrator seal ([Owner review](#owner-review-2026-12-21-notices-reserved-seats-moderation-and-administrator-seal) step 5); throttling and loop peaks from Diagnostics | T02, T04, T09, T10, T22 |
 | 4 · Battlegrounds | [Battleground Honor competitions](#battleground-honor-competitions-owner-2026-12-21) steps 1–9, including every instance ID (Darkspear Islands 2997 expected) | T18b |
 | 5 · Release candidate | Production package over the debug one and on a clean install (data kept, Diagnostics hidden from non-administrators); World of Tools coexistence; `/vm minimo` raised and lowered on two clients; CurseForge only after owner approval | T21, T22, T23, T24 |
 
-Minimap right click: the code (`UI:attachMinimap`) opens the **Notifiche** page, as RC.15 and RC.19 expect. The tooltip string `L.minimap` still reads "Destro: impostazioni notifiche"; the page opens on the notice list, with the preferences as a second view of the same page. Report the tooltip wording as a known text mismatch, not as a click failure.
+Minimap right click opens the **Notifiche** page, as its tooltip ("Destro: notifiche"), RC.15 and RC.19 expect.
 
 ## Personal progression advice
 
@@ -566,19 +568,331 @@ Unverified in game: that `CHAT_MSG_COMBAT_HONOR_GAIN` fires for every Honor gain
 
 Automated tests (`tests/scaglie.lua`, UI smoke additions) cover the prize model (default none, negative, over the cap, all zero, non-integer), the wire round-trip of events (also with the creature drop flag), revisions and tournament headers and the rejection of malformed fields, edits before and after the start, credit only at the seal, shared places for ties, a fourth place and an entry without points getting nothing, every client deriving the same balance, the archive carrying the awards to a client that missed the race after pruning, team competitions, cancellation, hidden competitions credited once sealed, tournament credit only after closing with every stage held, one notice per credit that does not return after a reload, and the forms, tournament banner and column and the Tesoro page in the UI smoke test. They use the simulated client. The in-game test is **NOT RUN**.
 
-1. As organizer (Cavaliere or above) create a competition with "Scaglie ai primi posti" 100, 50 and empty. Another member opens it: the card shows "Premi" with 1° 100 and 2° 50.
+1. As organizer (Signore or Vicario) create a competition with "Scaglie ai primi posti" 100, 50 and empty. Another member opens it: the card shows "Premi" with 1° 100 and 2° 50.
 2. Edit the prizes before the start (enrolled members get the change notice); after the start the field is no longer shown. Select "Nascosta": the field stays and the hint "Classifica svelata alla chiusura della gara." appears.
 3. Score two members (one more than the other), seal the competition after the end. Within a few seconds the first gets a small notice "+100 Scaglie a fine gara · <gara>", the second "+50 …". Each opens **Tesoro**: the balance and Movimenti show the prize with the place and the date. Another member's client shows the same Movimenti for them only on their own page.
 4. Create a tournament with "Premi in Scaglie" 300, 150, 75: the banner lists them and the standings show the Scaglie column (+300 for the leader, gold while open). Close it: the members on the podium get the notice and the column turns green.
 5. In **Tesoro** the Bottega shows "Non ancora attiva", the "In arrivo" band and dimmed items; Riscatta does nothing. Hovering Runecloth Bag and Flask of the Titans shows their game tooltips.
 6. `/reload`: no notice repeats and the balance is unchanged. Report anything that differs; redact names.
 
+## Races over a number of battlegrounds (owner, 2026-12-24)
+
+Automated tests (`tests/battleground_honor.lua`, `tests/race_hud.lua`, UI smoke additions) cover the three scores, missing battlegrounds at 0, the wire fields, a battleground without points, a fourth one ignored, a short exit, one left early, two in a row, a match already running at the start, the wait after the time, closing with members missing, guild points, hidden races, results by hand and edits. In game: **NOT RUN**.
+
+1. Create a battleground race of 15 minutes, "Campi da giocare" 2, "Il migliore", 1 point per Honor. Two members join.
+2. Both play a battleground. After leaving, the standings show "1 di 2 giocati" with its points.
+3. One member plays the second. The score is the better of the two, not the sum.
+4. After 15 minutes the page says "Tempo scaduto" and "DEVONO FINIRE 1 su 2". The organizer presses "Termina la gara": the warning names the other member with "ne manca 1". "Attendi" goes back.
+5. The other member plays the second battleground: the points still arrive. Close the race: no warning this time.
+6. Repeat and close with "Termina comunque": the missing battleground is worth 0.
+7. In every form with a time (competition, event, Cerca compagni) choose 00, 02, 08, 20 and 58: the field shows the number, never "...".
+
+## Tournament points by place (owner, 2026-12-24)
+
+Automated tests (`tests/tournament_placement.lua`, UI smoke additions) cover the table, ties, the floor of 1, zero and negative totals, a rare catch that changes nothing for the others, double stages, tournaments of earlier versions, the wire fields with malformed values, a team stage before and after the seal on three clients and the Scaglie of the closed tournament. In game: **NOT RUN**.
+
+1. Create a tournament for today with "Tappa manuale": three members with 95, 62 and 62 points. Confirm it. The standings show 10, 8 and 8.
+2. Open the stage: the first row shows place 1, "95 in gara" and "+10 nel torneo". Press "Vale doppio": the standings show 20, 16 and 16 and the column "T1×2". "Vale normale" goes back.
+3. Link a competition of two teams and score it: every member of the winning team gets 10, the others 8 if their team scored.
+4. Close the tournament. A second client with this version shows the same totals and Scaglie.
+5. A tournament created before this version still shows the sum of the points.
+
 ## Hidden competitions revealed at the seal (owner, 2026-12-22)
 
 Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournament_links.lua`, `tests/competition_changes.lua`, UI smoke additions) cover: during the race other members hold no hidden entries or totals while the participant keeps the sum of their whispered gains; after the seal the organizer, a moderator and the participant all hold the whole ledger, the same standings, the archived outcome with `hidden = false`, tournament totals and point totals, with no repeated gain notice; a member who comes online after the seal recovers the ledger from the organizer; a client that missed the race gets the sealed hidden outcome from the archive while a pre-3.0 hidden outcome stays with its organizer; a ledger longer than two publishing batches reaches every client; late submissions acknowledged or rejected by the published ledger; Scaglie prizes on a hidden competition credited on every client; a linked hidden stage with no provisional points confirmed from the public totals with the private request dropped; the administrator's seal of a hidden competition refused by him and by receivers; the form keeping the prizes with the hint and the "Nascosta" chip on the card. They use the simulated client. The in-game test is **NOT RUN**.
 
-1. Organizer (Cavaliere or above) creates a short competition with "Nascosta" and Scaglie 100 for first. Two members join. The card shows the "Nascosta" chip.
+1. Organizer (Signore or Vicario) creates a short competition with "Nascosta" and Scaglie 100 for first. Two members join. The card shows the "Nascosta" chip.
 2. During the race the organizer records points for both. Each member sees "Classifica nascosta fino alla fine della gara." and "Punti guadagnati: N" with only their own points; a third member sees no points at all.
 3. After the end the organizer seals it. Within a minute every client shows "Conclusa", the full standings and the Registro; the chip disappears; the winner gets "+100 Scaglie a fine gara" and no second "+N punti" notice. A member who logs in later sees the same standings.
 4. `/reload` on a member: the standings and the archive in **Storico gare** stay. Report anything that differs; redact names.
 
+## Dungeon loot page (2026-12-22, redesigned 2026-12-23)
+
+Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview views `avventure-bottini*`) cover the encounter order, completeness of the groups against the catalogue, the sections of a boss, the search, the shelves of the dungeon page, a picture for every instance, the starting dungeon, row tooltips, the measuring budget and the page layout at the default and minimum window size. They use the simulated client, which draws no portraits. The in-game test is **NOT RUN**.
+
+1. Open **Dungeon & Raid › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate, with its picture on top.
+2. Look at the boss list for five seconds. Each boss first shows its initial, then its portrait. Report by name the bosses that keep the initial, end as an empty ring or show the wrong creature. Rare bosses have a blue ring.
+3. Choose Maraudon, then a boss. Items are cards with icon, slot and gain. **Tutti** adds the items of other classes. Report any item your class can use that **Per me** hides.
+4. Click an item: its detail opens with the comparison. The button to Equipaggiamento opens the same item with the same gain. Shift-click with the chat open links it.
+5. Click the dungeon name: the page of pictures opens, with "Adatte al tuo livello" first. Scroll it all: every dungeon and raid has a picture. Choose one.
+6. Write part of an item or boss name in the search. The first search of a session reads every dungeon and should finish in about 30 seconds without a hitch.
+7. In **Consigliate** turn the pages: each expedition has its own picture and its text stays readable. **Bottino** opens the page on that dungeon.
+8. Resize the window to its minimum and maximum: nothing overlaps. At the minimum the boss list shows only the portraits.
+
+## Dungeon strategy guide (2026-12-23)
+
+Automated tests (`tests/dungeon_guide.lua`, UI smoke additions, offline preview views `avventure-guida*`) cover: a guide for every instance, a strategy or a listed gap for every encounter, valid plans, actions and texts, the client's spell names with their fallback, the switch to and from Bottini and the page at the default and minimum size. The simulated client draws no portraits and no spell icons. The in-game test is **NOT RUN**.
+
+1. In **Dungeon & Raid › Consigliate** press **Guida**. Expect the guide of that dungeon on "Panoramica".
+2. Choose a boss: portrait, drawing of the positions, ability cards. Report cards whose icon or name does not match the ability described.
+3. Press **Bottino**, then **Guida** on another boss: each page opens on the same boss.
+4. Enter a dungeon and open the page: it shows that dungeon. During the run, report every strategy that does not match the fight, with boss and ability.
+5. Sunken Temple › Gasher says that it comes from Classic.
+6. Resize the window to its minimum: the list shows only portraits and glyphs, nothing overlaps.
+7. Sunken Temple › Panoramica: three maps with the bosses' portraits, and a click on a portrait opens that boss. Shade of Eranikus is the last of the list. Onyxia's Lair › Onyxia: three phases, each with its drawing and its abilities. The colors of the ground are dark and the text on it is readable.
+8. In the temple, report where the maps and the order of the way do not match what you see.
+9. Every card has an icon, none a green square or a question mark; the cards of "Nemici" are named after the enemies.
+10. Hyjal Summit and Barrow Deeps › Panoramica: three and two maps. In the raid, report bosses, stairs and doors that are on another side.
+
+## Home suggestions, Reputazioni and Home settings (owner, 2026-12-22)
+
+Automated tests (`tests/reputations.lua`, `tests/milestone09.lua`, UI smoke, preview lint) cover: a suggestion at every level from 1 to 60, subject order and focus, hidden sections, reputation texts and steps matching, missing points and completions, and migration of sections hidden with the old menu. They run on a simulated client. Not yet verified in game: the values of `C_Reputation.GetFactionDataByID` for factions never met, the published gains, quest IDs and vendor positions.
+
+1. Open Home on a low-level character and on a level 60. "Consigliati per te" lists up to four rows on both; each button opens the matching page on that subject.
+2. Open **Progressione › Reputazioni**. Compare the standing and points of two or three reputations with the game's own reputation panel. A reputation never met says "Da iniziare".
+3. Do one listed delivery: the points gained match the "+N" of the step (without bonuses) and the bar moves. Report a different number with the reputation and step.
+4. Visit one listed vendor: the reward standings match the page.
+5. Home › **Personalizza**: choose Reputazioni in "In primo piano", it moves to the first row. Switch off Professioni: its rows disappear. Turn on "Solo per questo personaggio", change a switch and log another character: that one is unchanged. Ripristina shows everything again. `/reload` keeps the choices.
+6. With an earlier version that had a hidden card (for example Annunci), update: it stays hidden. Report anything that differs; redact names.
+
+## Contextual pictures and borders (2026-12-22)
+
+In game, with the default UI scale and then with UI scale 0.64 (Opzioni di sistema › Grafica):
+1. Dungeon & Raid › Consigliate on Maraudon, Stratholme and a Scarlet Monastery wing: the hero shows a picture of the dungeon across its whole width, dark on the left under the text. Expected: no black box with a single icon. If only the zone map shows, report which dungeon; if only the glyph shows, run `/run local t=UIParent:CreateTexture() print(t:SetTexture("Interface\\LFGFrame\\LFGIcon-Maraudon"), t:GetTextureFileID(), EJ_GetInstanceForMap and EJ_GetInstanceForMap(349))` and report the output.
+2. Home: tiles of dungeon, zone and profession suggestions show a picture or icon, not the generic book or key. On a window taller than the default the first suggestion is taller with its picture on the right.
+3. Every button, chip and panel keeps its bottom border at both UI scales.
+4. The window banner changes picture when you move between Home, Gilda, Artigianato, Dungeon & Raid, Eventi and Tesoro; the emblem, title and buttons stay readable over it.
+5. Gilda › Membri and Annunci: each member shows a round class emblem; a member of unknown class keeps the initial.
+6. Attunement, Reputazioni (a faction), Bottini and a calendar event whose place names a dungeon (for example "Maraudon"): a picture on top. On the minimum window size the event detail hides its picture and keeps the description visible.
+
+
+## Planned functions completed on 2026-12-23
+
+Automated: `tests/profession_routes.lua`, `tests/race_hud.lua`, "a suspended client hears only the administrator…" in `tests/releases.lua`, the played time tests in `tests/run.lua`, the Guidami modes of `checks/farm-inventory-gate.lua` on a normal build, and the previews `progressione-professioni-alchimia`, `-sartoria`, `-incantamento`, `gara-riquadro` and `gara-sorpasso`. The client steps are session 6 of [docs/TESTER.md](docs/TESTER.md), **NOT RUN**.
+
+## Auction prices of the materials (2026-12-23)
+
+Automated: `tests/auction_prices.lua` and the previews `progressione-professioni-prezzi` and `progressione-professioni-alchimia-prezzi`. They use a simulated client. On Forever: **NOT RUN**.
+
+1. With World of Tools active, open the auction house and wait for its scan. In Progressione › Professioni › Conciatura every material on sale shows a unit price and the note says "World of Tools". Compare two prices with its window. If the note names another source, report it.
+2. With Auctionator active and World of Tools off, make a scan in Auctionator: the note says "Auctionator" and the prices match its tooltips.
+3. With both off, `/reload`, open the auction house in Orgrimmar and touch nothing for about 10 seconds. Expected: the list shows profession materials, no error, and Professioni says "letti da Viperium".
+4. Still with both off, after 15 minutes open the auction house and search something at once: your results stay on screen.
+5. Open a merchant that sells thread or vials: that material shows "dal mercante" or its price without an auction price.
+6. Read a profession window with two or more recipes that give points: the line "Più economica tra quelle che conosci" or "È la ricetta più economica" appears when their materials have prices.
+
+## Reputation rewards (owner, 2026-12-23)
+
+Automated tests (`tests/reputations.lua`, preview lint) cover the list data, level versions, the class and profession filter and the grouping, on a simulated client. In game:
+
+1. **Progressione › Reputazioni**, choose The Defilers, tab **Ricompense**. "Per me" lists only your armor type, weapons your class can use and trinkets for your class; "Tutte" lists everything.
+2. Click a belt: the detail shows the versions by level and the game's own stats. Another level changes the item shown.
+3. At a vendor you can reach (for example Rettrick for Gadgetzan) compare the list and the standing of each item with the vendor window. Report missing or extra items with the reputation's name.
+4. Narrow the window to its minimum: a click on a reward opens it in place of the list, "Ricompense" goes back.
+
+## One recipe, grouped Home, reputation items (owner, 2026-12-23)
+
+Simulated client only so far. In game:
+
+1. Open your profession once, then Home, Progressione › Professioni and the guide: all three name the same recipe. The Materiali box says why it was chosen and names no other recipe to craft.
+2. With auction prices read, at Leatherworking 205 with Nightscape Headband learned and Nightscape Pants not, expect "Crea Nightscape Headband" everywhere. Without prices, expect "Impara Nightscape Pants" everywhere.
+3. Craft until the skill rises: the recipe may change, but always in every place.
+4. Home: suggestions of one kind stay under one caption. An item from a reputation shows its gain and the points left; "Vedi" opens it in Ricompense. Compare the gain with the item's comparison in Equipaggiamento.
+
+## Home: next step, expeditions, missing readings (owner, 2026-12-23)
+
+Automated tests (`tests/home_advice.lua`, `tests/auction_prices.lua`, UI smoke, preview lint) cover the level rule, the gathering step of the guided Leatherworking batch, open quests, items of two builds and each missing reading. They run on a simulated client. In game:
+
+1. Open Home, then the guide of each profession named there. If the guide's first step is gathering, Home says what and where; otherwise it says "Prosegui la professione al prossimo passo". Report a row that differs, with the first step of the guide.
+2. A profession whose guide makes an item above your level is not in Home. Report by name one that still is.
+3. In "Spedizioni adatte a te" hover the items: the tooltip opens. With two specializations each item names its build. The quests listed are not completed ones.
+4. On a character that never opened the bank with Viperium, "Completa i dati di Viperium" asks for it. Open the bank: the line goes away within a few seconds. Repeat with a profession window, the mailbox and the auction house. With nothing missing the box is gone, also after `/reload`.
+
+## Italian names from QuestIT
+
+Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
+
+1. With QuestIT active, open Progressione › Professioni and Guidami: recipe, trainer and materials have the same names as in the trainer's window.
+2. Dungeon & Raid › Bottini: items and bosses are in Italian. Search the same item by its Italian name, then by its English name: both find it.
+3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
+4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
+5. Disable QuestIT and `/reload`: English names, no Lua errors.
+
+## Reputation quests completed (2026-12-26)
+
+**NOT RUN** on Forever. In game:
+
+1. Hand in any quest of Ratchet, Booty Bay, Gadgetzan or Everlook and read the chat: Powderfuse should rise by about half. If it does not, report the quest: the Powderfuse guide depends on it.
+2. Progressione › Reputazioni › Powderfuse › Guida completa: after the quests of the port the next step is those of the other goblin towns.
+
+3. Ricompense: compare the level 48 prices of The Defilers or Darkspear Raiders and the Whistle of the Venomhide Ravasaur with their merchant. After the visit "circa" is gone.
+
+## Complete reputation guides
+
+Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the data and texts of all 19 guides, quest and phase states, completions and the first opening. **NOT RUN** on Forever. In game:
+
+1. Progressione › Reputazioni, choose a reputation, press **Guida completa**: picture, standing and the six chapters. Every chapter icon is a real icon, not an empty or green square. "‹ Reputazioni" returns to the same reputation.
+2. **Percorso**: the highlighted phase matches the standing in the game's own panel.
+3. **Missioni**: a quest you completed is under "Fatte". Report one that is not, with its name.
+4. Make one hand-in or kill from **Dove fare punti**: the points gained match the "+N" (without bonuses).
+5. Goblin towns: at Neutral or above, the cloth quest is no longer offered.
+6. A map button in Personaggi opens the right zone and point.
+7. Drag the window to its minimum size: the chapters become icons with a tooltip and nothing overlaps.
+
+## Fishing loot and long fishing races
+
+Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`, preview lint) cover the zone data, the suggested points, the measured percentages, the page, and a simulated 30-minute race with 40 anglers in which every client ends with the exact totals. **NOT RUN** on Forever. In game:
+
+1. Eventi › Competizioni › Nuova competizione, Pesca: the duration is 30. Open the loot in Thunder Bluff: three fish with percentages, the rare catches, and the junk closed.
+2. Press **Usa punteggi suggeriti**: every fish has points and the rare catches carry "Speciale". Change one value, go back and open the page again: the value stays.
+3. **Cambia zona** to The Barrens: the list changes, and the suggested points follow only if you did not edit them.
+4. Start a short race and catch five fish: the race window counts each at once, and the standings within about 30 seconds.
+5. `/reload` in the middle of the race: no catch is lost or counted twice.
+6. Two or more members with this version, 30 minutes: compare each member's catches with the register at the end.
+7. Compare the percentages with about 100 catches of your own in one zone, and report large differences.
+
+## Notices over the game
+
+Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehearsals.lua`) cover the column, the waiting notices, the time, the texts, the saved place and the sound switches. In the game, with Impostazioni › Diagnostica › Prove:
+
+1. Run every notice of the list: each card is at the left over the chat, its texts are inside it, and one soft sound plays.
+2. Run the notices in a row: three cards at most, one over the other, and the next comes when one goes.
+3. Drag a card, close it and `/reload`: the next notice appears where you left it. Try the upper and the lower half of the screen and the three sizes.
+4. "Un dungeon che ti serve": click the card to open it, again to close it. The check mark answers at once.
+5. Outside the rehearsals, click a real notice: Viperium opens on its page. Right click: the options open.
+6. During a fight no notice appears; it comes at the end.
+
+## Checks on what members send
+
+`tests/security.lua` covers results, deletions, waiting records and texts sent by a changed client. In the game, with two clients of the guild:
+
+1. Finish a race with Scaglie and let a member who was offline open Storico gare: the result and the Scaglie arrive.
+2. Delete an old event with an officer: it goes for the other client too.
+3. Open the profile of the other member: equipment links, talents, professions and recipes look as before.
+4. `tests/race_permissions.lua` covers who organizes races, permissions saved before and races already stored. In the game, a Capitano sees no button to create a race or a tournament, and in Amministrazione the "Gare" column can be set only for Signore and Vicario.
+5. Install a package made with `--unconfigured`: the window says that it is not a package of the guild, and the shared pages stay closed.
+## Award log (owner, 2026-12-24)
+
+Automated tests (`tests/award_log.lua`, the rehearsal `awardLog`, preview pages `tesoro-registro*`) cover credits, hand-written corrections, deletions, repricing, recounted ties, tournaments, late results, a sum equal to the balance, and that only the administrator reads and writes the log. **NOT RUN** on Forever:
+
+1. On Muzio open **Tesoro › Registro**. On another character, also of a deputy, the tab is absent.
+2. Close a race with Scaglie 100 to the first and one correction. Within a few seconds the winner has a line "+100", and the detail names organizer, who closed it and the correction with its reason.
+3. Delete that race. The first line stays, a second one says "Ritirati per eliminazione" with who deleted it, and the balance goes back. The detail still lists the correction.
+4. `/reload`: the lines are the same and none is repeated.
+
+## Where to gather (owner, 2026-12-25)
+
+Automated tests (`tests/gathering.lua`, the rehearsal `gathering`, preview pages `dove-farmare*`) cover the data, the order of the zones by rank, level and price, areas and loop, materials, the fallback and the places found by the guild. The previews have no map picture, which only the client has. **NOT RUN** on Forever:
+
+1. **Progressione › Professioni**, a gathering profession, **Dove farmare**: the picture of the zone is under the places, and they fall on land, not off it.
+2. Compare three places of the map with the herbs or veins in the zone.
+3. **Vai all'area 1**: the pin appears on the game's map at the same point. Reach the area and leave it: the pin moves to area 2.
+4. Set a pin of your own, then press the button: yours stays and the window says so.
+5. Reduce the window, move it, fight: it fades and comes back. `/reload`: same position and form.
+6. Guidami on a gathering step, **Mappa**: the window opens on the zone of the step.
+7. Gather where the map has nothing: the place is on the map of another member within three minutes, in the light colour.
+
+## Points, Scaglie and enrolments by hand (owner, 2026-12-25)
+
+Automated tests (`tests/adjustments.lua`, the rehearsals `raceEnrolled` and `scaglieGiven`, preview pages `*-assegna`, `*-togli`, `*-iscrivi`, `tesoro-registro-mano`) cover who may decide, forged and malformed packets, places and prizes before and after the closing, taking too much, enrolments, late and missing records, an organizer on an earlier version, deletion and tournaments. **NOT RUN** on Forever:
+
+1. On Muzio and on the guild leader open a race of somebody else: **Assegna o togli** is there. On a deputy it is not, and **Registra risultato** has no correction.
+2. During the race give 20 points and 50 Scaglie to an enrolled member. Within a few seconds the standings of every client change and the member gets the two notices.
+3. Put out a member. The member sees why there is no **Partecipa**. Enrol them again: their points come back.
+4. Close the race, then take 10 points from the winner. The total goes down, place and prize stay.
+5. On Muzio, **Tesoro › Registro** has a line for each step, with author and reason, and the balance is right.
+6. Log in with a member who was away: the same numbers within a few minutes, while Muzio or the guild leader is online.
+
+## Links to Discord and Telegram (owner, 2026-12-25)
+
+Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `link-*`) cover the accepted addresses, who may set them, delivery, removal and the layout. **NOT RUN** on Forever:
+
+1. On any member, at the bottom of the menu: both buttons are there. Press **Discord**, then Ctrl+C: it says "Copiato" and closes. Paste in the browser: the address is complete and opens the guild's server. The same with **Telegram**.
+2. As the administrator, **Discord**, **Cambia link**, paste another invite and press **Salva per la gilda**: a member who is online has the new one within a minute.
+3. On that member there is no **Cambia link**.
+4. Paste another site as the administrator: it is refused and the old link stays.
+5. Save an empty field: the button disappears for the members who are online.
+
+## The own Discord name (owner, 2026-12-26)
+
+Automated tests (`tests/desktop.lua`, preview pages `gilda-discord*`) cover the choice, the inheritance, false claims and the layout. **NOT RUN** on Forever:
+
+1. Gilda › Discord: select your name and press **Sono io**. Your character appears beside it, also on another member's client within a minute.
+2. Log in with another character of the same account: the page already has your name, and your new character is beside it.
+3. Create a character, join the guild and open the page: the same.
+4. Select the name of a member who already chose: the page says whose it is and **Sono io** is off.
+5. **Togli la scelta**: the name has no character any more, on all of yours.
+
+## Collezione
+
+Automated tests (`tests/special_quests.lua`, `tests/rehearsals.lua`, preview lint) cover levels, races, bags, chains, obtained rewards and the page. **NOT RUN** on Forever. In game:
+
+1. Curiosità & Mondo › Collezione: the bags listed are bigger than your smallest one. Equip a bigger bag: the smaller offers disappear.
+2. A reward you own, or whose last quest you did, is under "Ottenute".
+3. Choose Cozy Sleeping Bag: six quests in order, the current one in the gold frame. **Portami qui** opens the map on the right zone.
+4. With one of these quests in the journal the row says "Nel diario" and the second button is **Apri nel diario**.
+5. Home shows at most two "Ricompense speciali"; "Vedi" opens the chosen reward. Personalizza la Home turns them off.
+6. Report any reward the quest does not give, with its name.
+7. Diagnostica › Prove › "Collezione con ricompense in ogni stato".
+
+## Guides to the game's events (owner, 2026-12-25)
+
+Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview pages `eventi-mondo*` and `home-evento`) cover dates, hours, quest states and layout. **NOT RUN** on Forever:
+
+1. Until 2 January 06:00, open **Curiosità & Mondo › Eventi mondiali**: "In breve" shows only items for your class, level and professions; hover them and check that the tooltip has no red line except a profession rank. Choose one: the page that explains it opens. In **Missioni** quests already done say "Fatta", those in the journal "Nel diario".
+2. Press **Mappa** on Kaymard's quest: the map opens on Orgrimmar with the pin beside the tree.
+3. Finish a quest or open a present: its card changes within a few seconds and the number on Home goes down.
+4. Hover the items: the tooltip is the item named on the card.
+5. On Sunday between 14:00 and 17:00 a second bar offers **Gara di pesca**. After 17:00 it is gone.
+6. After 2 January 06:00 the tab and the Home row are gone, until the Faire on 4 January 04:00, which says Elwynn Forest.
+
+## Quests already taken
+
+Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready and handed in. **NOT RUN** on Forever. In game:
+
+1. Take the first quest of Cozy Sleeping Bag at the ruins in The Barrens. In Collezione it says "Da consegnare" and **Portami qui** opens Westfall at 37.4, 50.7.
+2. Hand it in: without `/reload`, **Portami qui** leads to the next one.
+3. With a quest that asks to collect something, half done: the map opens where it is collected, never on the giver. With two things to collect in two places it opens on the first unfinished one.
+4. With a quest that asks for a crafted item (Coolant Heads Prevail, Frost Oil): the journal opens and the chat says how to get it.
+5. Repeat 3 in Reputazioni › Guida completa › Missioni and, during an event, in Eventi mondiali.
+
+## Class guides (owner, 2026-12-25)
+
+Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `guida-*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid and then on each other class at hand:
+
+1. Open **Guida di classe** from the side menu (the name reads in full; with the menu collapsed it is the open book): the build you play is chosen (under level 60 a Cat gets **Per salire**). **PvE**/**PvP** and the builds change the whole guide. Every ability has a real icon, not a question mark.
+2. **Talenti**: names, places and ranks match the game's talent window; your own points are the first number. Change a point: the page follows.
+3. **Rotazione**: there is time to read each line; a click on a phase plays from there, a click on an icon stops there, **Ripeti fase**, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
+4. **Statistiche**: "Tu: …%" is the value on the character sheet; every statistic has a real icon.
+5. **Consumabili**: hover the items; the tooltip is the item named.
+6. Shrink the window to the minimum: the chapters become icons with a tooltip.
+7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
+8. On two characters of different classes, each sees only the guide of its own class.
+9. **PvP**: every specialization of your class has a guide. **Statistiche** names a build such as "Furia · PvP": choose it in **Progressione › Equipaggiamento › Per me**, under **Contro altri giocatori**. The list changes in favor of Tempra; the automatic build comes back with the first entry of the menu.
+10. Report any advice that does not match what you see while playing, with the ability's name.
+
+## Where to find every recipe (owner, 2026-12-26)
+
+Automated tests (`tests/recipes.lua`, preview pages `artigianato-ricette*`) cover every item of the catalogue, the order of the sources and a merchant seen by the guild. **NOT RUN** on Forever. In game:
+
+1. Open **Artigianato › Ricette › Ricette mancanti** and a rank group: every row says where the recipe is found. Click one: the panel lists its sources with names.
+2. Visit a merchant the page names for a recipe you miss: it sells it. Report a recipe it does not sell.
+3. Open a merchant that sells a recipe the page gives another source for: back on the page that merchant is the first source, also for another member after the next exchange of guild data.
+
+## Hunting races without the combat log
+
+Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`) cover own kills, pets, several deaths at once, strangers' kills, hidden values and when the events are registered. **NOT RUN** on Forever. In game, outdoors, with a hunter or a warlock if possible:
+
+1. Create a **Caccia** in the current zone with the creature you are about to kill, starting in a few minutes, and join it.
+2. After the start kill one creature yourself: the points go up by one kill, once.
+3. Run `/run print(GetStatistic(1487))`, stop attacking and let the pet finish a creature, then run it again. Expected: the number is one higher and the race has one more kill. Report both numbers. Repeat with a warlock's demon.
+4. Kill several with one area spell: all of them count.
+5. Stand beside someone else who kills the same creature without your help: nothing is added. In a group, each kill goes to whoever landed the blow.
+6. Kill the creature after the end, and one in another zone: nothing is added.
+
+## Pages of a new character
+
+1. Impostazioni › Diagnostica › Prove › "Personaggio senza professioni": nine main professions with two marked "Consigliata" for your class, then the three secondary ones. "Mappa" opens the city with a pin on the trainer.
+2. Prove › "Personaggio di livello 5: il primo dungeon": Ragefire Chasm, "ti mancano 8 livelli" and its quests with who gives them.
+3. With a character of level 1–10: Progressione › Esperienza with an empty log shows quests to take; "Portami qui" leads to the giver. After learning the first profession, Professioni shows its card and the second to choose.
+4. Dungeon & Raid › Bottini: until a face loads there is a skull, never a letter.
+
+## Stutters and advice of Seguimi (owner, 2026-12-26)
+
+Restart the game after the update: there is a new file. **NOT RUN** on Forever.
+
+1. Start Seguimi on Conciatura, open the profession window and craft ten pieces in a row: no stutter, and the CPU of Viperium in the addon list shows no jump. Repeat with Seguimi off.
+2. Buy materials at the auction house with Seguimi on: no stutter, and the counts follow within a second.
+3. After the first craft of "Crea 5 × …" the recipe stays the same until its last rank, also when another one becomes cheaper.
+4. With a recipe that needs Cured Thick Hide: when Thick Hide and Deeprock Salt together cost at least a tenth less than the finished one, Seguimi asks for them ("Serve per creare tu …"), then to convert them all. When they cost more, it asks for the finished ones, but still uses a hide already owned if curing it pays.
+5. Leave some Thick Hide in the bank: the first step is to take them.

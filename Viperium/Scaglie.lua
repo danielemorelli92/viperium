@@ -215,8 +215,8 @@ function Scaglie.tournamentStandings(record)
         return nil
     end
     local board = Model.board(stages, function(stage)
-        return stage.confirmed and stage.scores or {}
-    end)
+        return (Model.award(header, stage, stage.confirmed and stage.scores or {}, stage.places))
+    end, record.adjusted)
     for _, row in ipairs(board) do
         row.members = { row.guid }
     end
@@ -261,18 +261,33 @@ local function races(guild)
     return rows
 end
 
---- The ledger: every finalized race with prizes in chronological order
+--- The ledger: every finalized race with prizes and every amount given or
+--- taken by hand (`adjustment`, Adjustments.lua) in chronological order
 --- (finalization time, then race id for equal times), each with its
 --- `awards`, and the resulting balances (GUID -> amount). One pass with a
 --- running balance, so each race sees only the credits of earlier races.
 function Scaglie.ledger(guild)
     local list = races(guild)
+    for id, row in pairs(guild.adjustments or {}) do
+        if row.scaglie ~= 0 then
+            list[#list + 1] = {
+                id = "a:" .. id,
+                kind = row.kind == "T" and "tournament" or "competition",
+                key = row.key,
+                title = row.title,
+                at = row.at,
+                adjustment = row,
+            }
+        end
+    end
     table.sort(list, function(a, b)
         return a.at < b.at or (a.at == b.at and a.id < b.id)
     end)
     local balances = {}
     for _, race in ipairs(list) do
-        race.awards = Scaglie.award(race.standings, race.prizes, balances)
+        local given = race.adjustment
+        race.awards = given and { [given.target] = { amount = given.scaglie } }
+            or Scaglie.award(race.standings, race.prizes, balances)
         for guid, award in pairs(race.awards) do
             balances[guid] = (balances[guid] or 0) + award.amount
         end
@@ -293,7 +308,8 @@ function Scaglie.raceAwards(core, id)
     return nil
 end
 
---- Credits of `guid`, newest first: { id, kind, key, title, at, place, amount }.
+--- Credits and withdrawals of `guid`, newest first: { id, kind, key, title,
+--- at, place, amount, reason }. By hand they have a reason and no place.
 function Scaglie.movements(core, guid)
     local rows = {}
     if not core.guild or not addon.isGUID(guid) then
@@ -310,6 +326,7 @@ function Scaglie.movements(core, guid)
                 at = race.at,
                 place = award.place,
                 amount = award.amount,
+                reason = race.adjustment and race.adjustment.reason,
             }
         end
     end
@@ -343,9 +360,9 @@ function Scaglie.notify(core)
     for _, row in ipairs(Scaglie.movements(core, me)) do
         if not seen[row.id] then
             seen[row.id] = true
-            if row.at >= at - Scaglie.recent then
+            if row.at >= at - Scaglie.recent and row.amount > 0 then
                 core:notify(
-                    "noticeScaglieWon",
+                    row.place and "noticeScaglieWon" or "noticeScaglieGiven",
                     false,
                     row.title,
                     row.id,

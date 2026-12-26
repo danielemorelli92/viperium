@@ -1,6 +1,6 @@
 local _, addon = ...
 local Model = {
-    categories = { "questing", "help", "dungeon", "battleground", "world" },
+    categories = { "questing", "help", "dungeon", "battleground" },
     maxQuests = 32,
     maxSelected = 8,
 }
@@ -9,7 +9,7 @@ addon.SignalModel = Model
 local maximum, hour = 4294967295, 3600
 local kinds = { questing = true, help = true, dungeon = true, pvp = true }
 
-Model.pvp = { battleground = 1, warsong = 2, arathi = 3, darkspear = 4, alterac = 5, world = 6 }
+Model.pvp = { battleground = 1, warsong = 2, arathi = 3, darkspear = 4, alterac = 5 }
 Model.roles = { { bit = 1, name = "T" }, { bit = 2, name = "H" }, { bit = 4, name = "D" } }
 local minimums = { 10, 10, 20, 30, 51 }
 
@@ -17,10 +17,66 @@ Model.battlegrounds =
     { Model.pvp.battleground, Model.pvp.warsong, Model.pvp.arathi, Model.pvp.darkspear, Model.pvp.alterac }
 
 function Model.category(row)
-    if row.kind == "pvp" then
-        return row.activity == Model.pvp.world and "world" or "battleground"
+    return row.kind == "pvp" and "battleground" or row.kind
+end
+
+--- Whether members can answer "Mi interessa". Quest companions are matched
+--- by zone and journal instead, so there is no list to join.
+function Model.joinable(row)
+    return row.kind ~= "questing"
+end
+
+--- Whether a level fits a signal well enough to join it.
+function Model.fitsLevel(row, level)
+    if not Model.level(level) then
+        return false
     end
-    return row.kind
+    if row.kind == "pvp" then
+        return (Model.pvpCompatible(row, level))
+    end
+    return level >= row.minimum
+end
+
+-- A dungeon group: one tank, one healer and three damage dealers.
+Model.composition = { T = 1, H = 1, D = 3 }
+
+--- Seats people in a dungeon group by the roles they can play. `people` are
+--- { roles = mask, ... } in order of arrival. Who plays a single role is
+--- seated first, so a flexible member takes what is still missing. Returns
+--- the seats by role, who has no seat (no role told, or role already full)
+--- and the seats still free by role.
+function Model.seat(people)
+    local seats, others, free = {}, {}, {}
+    local order = {}
+    for role, count in pairs(Model.composition) do
+        seats[role], free[role] = {}, count
+    end
+    for index, person in ipairs(people) do
+        local options = 0
+        for _, role in ipairs(Model.roles) do
+            options = options + (Model.hasRole(person.roles or 0, role.bit) and 1 or 0)
+        end
+        order[index] = { person = person, options = options, index = index }
+    end
+    table.sort(order, function(a, b)
+        if a.options ~= b.options then
+            return a.options < b.options
+        end
+        return a.index < b.index
+    end)
+    for _, entry in ipairs(order) do
+        local seated
+        for _, role in ipairs(Model.roles) do
+            if not seated and free[role.name] > 0 and Model.hasRole(entry.person.roles or 0, role.bit) then
+                seated, free[role.name] = true, free[role.name] - 1
+                table.insert(seats[role.name], entry.person)
+            end
+        end
+        if not seated then
+            others[#others + 1] = entry.person
+        end
+    end
+    return seats, others, free
 end
 
 function Model.battlegroundMinimum(activity)
@@ -130,9 +186,6 @@ function Model.valid(row, at)
             and not row.xp
             and not row.loot
     end
-    if row.kind == "pvp" and row.activity == Model.pvp.world then
-        return row.high == 0 and #row.quests == 0 and not row.xp and not row.loot
-    end
     if row.zone ~= 0 then
         return false
     end
@@ -148,8 +201,10 @@ function Model.valid(row, at)
         return false
     end
     if row.kind == "pvp" then
+        -- Open world PvP (activity 6 of older versions) has no bracket.
         local low, high = Model.bracket(row.activity, row.level)
-        return row.minimum == low
+        return low ~= nil
+            and row.minimum == low
             and row.low == low
             and row.high == high
             and #row.quests == 0
@@ -161,9 +216,6 @@ end
 
 -- Returns the board status, dashboard eligibility, and toast eligibility.
 function Model.relevance(row, level, context)
-    if row.kind == "pvp" and row.activity == Model.pvp.world then
-        return nil, true, true
-    end
     if not Model.level(level) then
         return "signalUnknownLevel", false, false
     end

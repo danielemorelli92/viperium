@@ -130,7 +130,7 @@ function MemberProfiles:markProfileDirty(category, resetEligibility)
     end
     if category == "talents" or category == "combat" then
         self.buildTransition = self.buildTransition or self.buildSnapshot ~= nil
-        self.buildSnapshot, self.buildStatus = nil, "pending"
+        self.buildSnapshot, self.buildStatus, self.otherBuild = nil, "pending", nil
         if not resetEligibility then
             self.core.upgrades:dirty(true)
         end
@@ -144,6 +144,53 @@ function MemberProfiles:markProfileDirty(category, resetEligibility)
         end
         self.due[category] = self.due[category] or now + 0.5
     end
+end
+
+-- What a skill line change can alter for comparisons: which weapon skills
+-- are trained, the armor proficiencies and the profession specializations.
+-- Skill-ups (weapon, defense, gathering ranks) change none of them.
+local function learnedSkills(combat)
+    if type(combat) ~= "table" then
+        return nil
+    end
+    local parts = {}
+    for _, id in ipairs(Profile.weaponSkillIDs) do
+        local row = type(combat.skills) == "table" and combat.skills[id]
+        if type(row) == "table" and type(row.rank) == "number" and row.rank > 0 then
+            parts[#parts + 1] = "w" .. id
+        end
+    end
+    for _, spell in pairs(Profile.armorProficiencies) do
+        if type(combat.armor) == "table" and combat.armor[spell] then
+            parts[#parts + 1] = "a" .. spell
+        end
+    end
+    for id in pairs(type(combat.professionSpecs) == "table" and combat.professionSpecs or {}) do
+        parts[#parts + 1] = "p" .. tostring(id)
+    end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
+-- SKILL_LINES_CHANGED: true when the trained skills differ from the ones the
+-- saved profile holds (a new weapon skill, an armor proficiency), so the
+-- comparisons must be made again. A plain skill-up only refreshes the saved
+-- ranks later, without retiring the build or the item reads.
+function MemberProfiles:skillLinesChanged()
+    if not self.started or not self.core.identity then
+        return true
+    end
+    local profile = self:localProfile(self.core.identity.guid)
+    local saved = learnedSkills(profile and profile.combat)
+    local current = learnedSkills(Reader.combat(self.platform, self.platform:serverTime() or 0, nil))
+    if not saved or not current or saved ~= current then
+        return true
+    end
+    local now = self.platform:time()
+    if now then
+        self.due.skills = self.due.skills or now + 5
+    end
+    return false
 end
 
 function MemberProfiles:equipmentChanged(slot)
@@ -220,10 +267,56 @@ function MemberProfiles:itemInfoUpdated(id)
     end
 end
 
+-- What follows a reading of the open profession.
+function MemberProfiles:recipesRead(profile, data, at)
+    local core = self.core
+    profile.recipes = data
+    addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
+    -- Ricette mancanti: in place, from the saved set.
+    if core.recipes then
+        core.recipes:learnedChanged()
+    end
+    core.crafting:invalidateCatalogue()
+    core.guidamiInputsChanged = true
+    core.upgrades:dirty(false)
+end
+
+-- The open profession, read over a few frames: hundreds of recipes, and the
+-- client asks for a new reading at every craft.
+function MemberProfiles:readRecipes(at)
+    local core = self.core
+    local owner, guild = core.character, core.identity.key
+    local function saved(create)
+        return Store.profile(core.db, guild, owner, create)
+    end
+    local before = saved(false)
+    before = before and before.recipes
+    core.slices:run("recipes", function()
+        return addon.RecipeReader.scan(self.platform, at, before, function(skill, rows)
+            if core.character == owner then
+                core.activities:observeProfession(skill, rows)
+            end
+        end)
+    end, function(data)
+        if not data or not core:ready() or core.character ~= owner or core.identity.key ~= guild then
+            return
+        end
+        local profile = saved(true)
+        if profile.recipes ~= before then
+            -- Changed meanwhile, by a profession that was replaced.
+            self:markProfileDirty("recipes")
+            return
+        end
+        self:recipesRead(profile, data, at)
+    end)
+end
+
 function MemberProfiles:refreshProfile(now)
     if not next(self.due) or not self.core:ready() then
         return
     end
+    -- New keys are not added to self.due while it is traversed.
+    local retrain = false
     for category, due in pairs(self.due) do
         if now >= due then
             self.due[category] = nil
@@ -269,11 +362,27 @@ function MemberProfiles:refreshProfile(now)
                     self.buildStatus = status
                     self.buildSnapshot = status == "committed" and { talents = talents, combat = combat }
                         or nil
+                    self.otherBuild, self.otherBuildStatus = nil, nil
                     if self.buildSnapshot then
                         self.buildTransition = nil
+                        self.otherBuild, self.otherBuildStatus = Reader.otherBuild(self.platform, at, combat)
                     end
                     self.core.upgrades:dirty(true)
                     self.core.activities:invalidate()
+                elseif category == "skills" then
+                    -- Ranks only: the trained skills were checked unchanged, so
+                    -- the build and every comparison stay as they are.
+                    local combat = profile and Reader.combat(self.platform, at, profile.combat)
+                    if combat and learnedSkills(combat) == learnedSkills(profile.combat) then
+                        profile.combat = combat
+                        if self.buildSnapshot and self.buildSnapshot.combat then
+                            self.buildSnapshot.combat = combat
+                        end
+                    elseif combat then
+                        retrain = true
+                    end
+                elseif category == "recipes" and self.core.slices then
+                    self:readRecipes(at)
                 elseif category == "recipes" then
                     data = addon.RecipeReader.scan(
                         self.platform,
@@ -298,36 +407,46 @@ function MemberProfiles:refreshProfile(now)
                         if category == "professions" then
                             local retired = Profile.retireReplacedProfessions(profile, data)
                             local activity = self.core.activities
-                            if
-                                activity.professionOwner == self.core.character and activity.professionRecipes
-                            then
+                            local captures = type(activity.professionCaptures) == "function"
+                                    and activity:professionCaptures()
+                                or (
+                                    activity.professionOwner == self.core.character
+                                    and activity.professionRecipes
+                                )
+                            if captures then
                                 local former = profile.professions
-                                local cleared = false
-                                for id in pairs(activity.professionRecipes) do
+                                local dropped = {}
+                                for id in pairs(captures) do
                                     -- The reader retains old removal markers for transport; an unchanged
                                     -- marker is not a new local removal, even in the same second.
                                     local newlyRemoved = data.removed
                                         and data.removed[id]
                                         and not (former and former.removed and former.removed[id])
                                     if (retired and retired[id]) or newlyRemoved then
-                                        activity.professionRecipes[id], cleared = nil, true
+                                        dropped[#dropped + 1] = id
                                     end
                                 end
-                                if cleared then
-                                    activity:invalidate()
+                                for _, id in ipairs(dropped) do
+                                    if type(activity.forgetProfessionCaptures) == "function" then
+                                        activity:forgetProfessionCaptures(id)
+                                    else
+                                        captures[id] = nil
+                                        activity:invalidate()
+                                    end
                                 end
                             end
                         end
-                        profile[category] = data
                         if category == "recipes" then
-                            addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
+                            self:recipesRead(profile, data, at)
+                        else
+                            profile[category] = data
                         end
-                        if category == "recipes" or category == "professions" then
+                        if category == "professions" then
                             self.core.crafting:invalidateCatalogue()
                             self.core.guidamiInputsChanged = true
                         end
                     end
-                    if category ~= "equipment" or changed then
+                    if category ~= "recipes" and (category ~= "equipment" or changed) then
                         local loadout = category == "equipment"
                             or category == "combat"
                             or category == "talents"
@@ -353,6 +472,9 @@ function MemberProfiles:refreshProfile(now)
                 end
             end
         end
+    end
+    if retrain then
+        self:markProfileDirty("combat", true)
     end
 end
 
@@ -390,7 +512,12 @@ function MemberProfiles:scoringProfile(guid, profile)
     local status = own and (self.buildStatus == "committed" and "changed" or self.buildStatus)
         or "unverified-remote"
     return {
-        combat = { skills = combat.skills, armor = combat.armor, preferred = combat.preferred },
+        combat = {
+            skills = combat.skills,
+            armor = combat.armor,
+            preferred = Profile.playedRole(combat),
+            preferredRoles = combat.preferredRoles,
+        },
         buildStatus = status,
     }
 end
@@ -474,20 +601,25 @@ function MemberProfiles:outgoingProfile(owner, offset)
     return profile, owners, link
 end
 
-function MemberProfiles:setPreferredRole(role)
+--- Declares the roles the character plays, as a mask; 0 leaves the choice to
+--- the active build. Gruppi offers them too, until others are chosen there.
+function MemberProfiles:setPreferredRoles(mask)
     local at = self.platform:serverTime()
     if
         not at
         or not self.core:ready()
         or not self.platform:matches(self.core.identity)
-        or (role and not Profile.combatRoles[role])
+        or not addon.isInteger(mask, 0, 7)
     then
         return false
     end
     local profile = Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, true)
     local data = type(profile.combat) == "table" and profile.combat or {}
-    data.preferred, data.observedAt = role or nil, at
+    local roles = Profile.rolesOf(mask)
+    data.preferred, data.observedAt = roles[1], at
+    data.preferredRoles = #roles > 1 and mask or nil
     profile.combat = data
+    self.core.groups:forgetRoles()
     self.core.upgrades:dirty(true)
     self.core.activities:invalidate()
     return true

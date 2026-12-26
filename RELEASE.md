@@ -2,7 +2,7 @@
 
 **Version naming.** The internal release line is now **3.0.0** (minimum 3.0.0). The "1.0" names in this file, ROADMAP.md and TESTING.md (for example "Internal 1.0 release candidate" and `1.0.0-rc.N`) are historical scope labels for the milestone plan, not package versions.
 
-**Repository visibility (open owner decision).** The setup below assumes a private repository, but the repository is currently **public**. GitHub Actions artifacts of a public repository can be downloaded by any signed-in GitHub user, so a configured artifact exposes the guild digest. The owner has not decided between making the repository private, distributing the configured ZIP by hand without artifacts, or accepting the exposure (the digest is an access filter, not authentication, S2). Until then, treat configured artifacts as visible to anyone with a GitHub account.
+**Repository visibility (owner decision, 2026-12-22).** The repository stays **public** (owner: public source is expected for addons). Configured artifacts are produced by the `package.yml` workflow from the `VIPERIUM_GUILD_HASH` secret and can be downloaded by any signed-in GitHub user, so the guild digest is effectively public. This is accepted: the digest only lets someone confirm a guild name they already suspect; it is an access filter, not authentication (S2), and grants no access to guild data.
 
 ## Initial setup (owner)
 1. Create a private GitHub repository `Viperium`, default branch `main`. Initialize with README if needed, then replace with supplied README. Do not choose an arbitrary license: original-code project license is still undecided. Restrict repository access to collaborators. Enable 2FA on GitHub.
@@ -23,6 +23,29 @@ For a mandatory fix, set the minimum to the fixed version. Commit both values in
 The administrator can also change the floor in game without a new build: `/vm minimo <x.y.z>` (same major, not above the administrator's version) publishes a new revision, and the latest revision wins, so a floor can be lowered to roll back. A client already suspended stops listening and needs an upgrade; lowering helps only clients not yet suspended. The administration page shows the floor in force and its revision. Packaging for another administrator: set `VIPERIUM_ADMINISTRATOR="First Surname"` (or the `VIPERIUM_ADMINISTRATOR` repository variable for the workflow). Private debug artifacts and operational artifacts use the same source; share the intended build mode with recipients.
 Archive root `Viperium/` with correctly named TOC and runtime modules, approved icon converted to client-supported format, localization, bundled licensed dependencies and notices. Exclude docs, AGENTS, tests, source references, CI, local config, SavedVariables and secrets. Ensure no explicit guild name in package or metadata. Confirm target Interface/build, install on clean client and run tests. Keep project name availability provisional until slug registered.
 
+## Desktop app releases
+
+The desktop app reads the GitHub releases of this public repository, so members need no account and the app holds no credential. If the repository ever becomes private, the packages need a public repository of their own.
+
+Setup, once, by the owner on Windows: `powershell -ExecutionPolicy Bypass -File scripts\Nuove-Chiavi.ps1`. It creates the signing key on that PC and guides through the secret `TAURI_SIGNING_PRIVATE_KEY` and the variable `VIPERIUM_UPDATE_PUBKEY`. The secret `VIPERIUM_DISCORD_SERVER` holds the ID of the Discord server, so members never write it. Keep a copy of the key: installed apps accept no other. This key costs nothing and is not a Windows certificate, which the owner declined (2026-12-24): Windows says "Editore sconosciuto" at the first start.
+
+To publish, run **Viperium package** on the wanted branch with mode `production`, `publish` = `trial` or `stable`, and `notes` with two short lines in Italian separated by ` / `. The run is the owner's approval. With `publish` = `check` it builds, signs and verifies the same files without publishing or keeping them. It creates one release `vX.Y.Z` with the addon package and its signature, `Viperium-Installer.exe` and `latest.json`. Raise `version` in `desktop/Cargo.toml` when the app itself changes, or installed apps keep the old one. The app finds its new version alone and installs it when the user accepts in the window. The production package contains the guild digest and anybody can download it.
+
+- **After a release** run **Viperium app update** with the previous version: a Windows machine of GitHub installs it, presses the update button and checks that the new app opens.
+- **Trial versions** are GitHub prereleases. Only who turned on "Ricevi anche le versioni di prova" gets them, except before the first stable version, when everybody does. To make one stable, edit the release and clear "Set as a pre-release".
+- **Suspending a version**: edit the title of its release to `SOSPESA: motivo`. The apps stop installing it and, within fifteen minutes, tell the addon, which shows only a notice at the next login or `/reload` until a newer version arrives. Members without the app are not reached: for them raise the minimum version with the next release. There is no return to an older version (owner, 2026-12-24).
+
+### Microsoft Store
+
+The Store copy is the same program in an MSIX package, signed by Microsoft, so Windows shows no warning. The GitHub installer stays.
+
+1. Run **Viperium package** on the wanted branch with mode `production` and `publish` = `store`. It publishes nothing: it packs the app, installs it on a Windows machine beside the last published app and again as a first installation, and keeps the artifact `Viperium-store` for 14 days.
+2. The owner uploads `Viperium-Store.msix` in Partner Center. Texts, notes for certification and the reason for `runFullTrust` are in [desktop/store/SCHEDA.md](desktop/store/SCHEDA.md); the privacy policy is [docs/PRIVACY.md](docs/PRIVACY.md).
+
+- The package version is the app version with the first number raised by one (0.2.7 becomes 1.2.7.0): the Store wants it above zero and keeps the fourth number. Every submission needs a higher app version.
+- Addon updates reach Store users from the GitHub releases as for everybody. Only a change of the app needs a new submission.
+- Keep `docs/PRIVACY.md` true when a feature changes what leaves the PC, and its address in Partner Center reachable.
+
 ## Internal 1.0 release candidate
 
 For 3.0.0 the session plan is [TESTING.md › 3.0.0 client sessions](TESTING.md#300-client-sessions) and the tester guide is [docs/TESTER.md](docs/TESTER.md). Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
@@ -32,7 +55,7 @@ Confirm the unlisted workflow below before scheduling multi-client tests through
 
 ## Internal 0.1 review build
 
-Use `bash scripts/check.sh` from the checkout root. Packaging now requires the guild digest: `VIPERIUM_GUILD_HASH=<hash> python3 scripts/package.py --mode debug` (or `--mode production`). For a local build that must never be distributed, `python3 scripts/package.py --mode debug --unconfigured`, then `/vm autorizza <hash>` in game; the digest itself comes from `/vm hash`. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
+Use `bash scripts/check.sh` from the checkout root. Packaging now requires the guild digest: `VIPERIUM_GUILD_HASH=<hash> python3 scripts/package.py --mode debug` (or `--mode production`). For a local build that must never be distributed, `python3 scripts/package.py --mode debug --unconfigured`: it stays closed in the game. The digest itself comes from `/vm hash`. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
 
 ### Draft setup for CurseForge App updates
 

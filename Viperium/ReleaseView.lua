@@ -93,15 +93,34 @@ local function buildNews(frame)
     return shade
 end
 
-function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, window)
+function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, window)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -sizes.padX, 18)
     local self = setmetatable({ core = core, pane = pane, frame = frame, window = window, rows = {} }, View)
-    local panel = Theme.plate(pane)
-    panel:SetAllPoints()
-    self.panel = panel
+    local plate = Theme.plate(pane)
+    plate:SetAllPoints()
+    -- The rows scroll inside the panel when the window is short.
+    local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 1, -1)
+    scroll:SetPoint("BOTTOMRIGHT", -1, 1)
+    Theme.styleScrollBar(scroll)
+    local panel = CreateFrame("Frame", nil, scroll)
+    panel:SetSize(1, 1)
+    scroll:SetScrollChild(panel)
+    -- The bar sits inside the scroll area, over the room arrange() leaves for
+    -- it: the scroll frame itself is anchored once and never moved. Anchoring
+    -- it again from its own size event blanked the page after a resize.
+    if scroll.ScrollBar then
+        scroll.ScrollBar:ClearAllPoints()
+        scroll.ScrollBar:SetPoint("TOPRIGHT", plate, "TOPRIGHT", -5, -1)
+        scroll.ScrollBar:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", -5, 1)
+    end
+    scroll:HookScript("OnSizeChanged", function()
+        self:arrange()
+    end)
+    self.panel, self.plate, self.scroll = panel, plate, scroll
 
     local function section(caption)
         local strip = Theme.section(panel, caption)
@@ -138,7 +157,7 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
                     self.window.resize(preset[2], preset[3])
                 end
             end
-            self:refresh(self.lastNotes)
+            self:refresh()
         end, 32)
         return self.windowSize
     end)
@@ -161,22 +180,18 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
 
     self.homeSection = section(L.optionsHome)
     self.layoutRow = row(L.optionsHomeCards, function(line)
-        local layout = CreateFrame("DropdownButton", nil, line, "WowStyle1DropdownTemplate")
-        layout:SetSize(200, 24)
-        layout:SetDefaultText(L.dashboardLayout)
-        layout:SetSelectionText(function()
-            return L.dashboardLayout
-        end)
-        layout:SetupMenu(function(_, menu)
-            if core:ready() then
-                dashboardMenu(menu)
-            end
-        end)
-        self.layout = layout
-        return layout
+        self.layout = Theme.actionButton(line, "secondary", L.optionsHomeCustomize, 120, openHomeSettings, 30)
+        return self.layout
     end)
 
-    if addon.debugBuild and core.settings then
+    if core.settings then
+        section(L.optionsRace)
+        row(L.raceHudPreference, function(line)
+            self.racePreference = Theme.toggle(line, function(checked)
+                core.settings.raceHud = checked and true or false
+            end)
+            return self.racePreference
+        end)
         section(L.optionsGuidami)
         row(L.guidamiPreference, function(line)
             self.guidamiPreference = Theme.toggle(line, function(checked)
@@ -192,7 +207,7 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
         self.news = Theme.actionButton(line, "secondary", L.releaseNews, 96, function()
             local lines, version = currentNotes(core.release)
             if lines then
-                self:showNews(lines, version)
+                View.showNews(self.frame, lines, version)
             end
         end, 30)
         return self.news
@@ -207,9 +222,16 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
     return self
 end
 
-function View:showNews(lines, version)
-    self.newsWindow = self.newsWindow or buildNews(self.frame)
-    self.newsWindow.set(lines, versionTitle(version))
+-- Opens the "Novità" window over whatever page the frame is showing.
+function View.showNews(frame, lines, version)
+    frame.newsWindow = frame.newsWindow or buildNews(frame)
+    frame.newsWindow.set(lines, versionTitle(version))
+end
+
+-- The notes of an update, titled after the newest release among them.
+function View.showUpdate(frame, release, lines)
+    local _, version = currentNotes(release)
+    View.showNews(frame, lines, version)
 end
 
 function View:arrange()
@@ -218,14 +240,25 @@ function View:arrange()
         local region = entry.strip or entry.line
         if region:IsShown() then
             region:ClearAllPoints()
-            region:SetPoint("TOPLEFT", 1, -1 - y)
-            region:SetPoint("TOPRIGHT", -1, -1 - y)
+            region:SetPoint("TOPLEFT", 0, -y)
+            region:SetPoint("TOPRIGHT", 0, -y)
             y = y + region:GetHeight()
         end
     end
+    local scroll = self.scroll
+    local visible = scroll:GetHeight() or 0
+    local overflow = visible > 0 and y > visible + 1
+    local width = (self.plate:GetWidth() or 0) - (overflow and 19 or 2)
+    self.panel:SetSize(math.max(1, width), math.max(1, y))
+    if scroll.ScrollBar then
+        scroll.ScrollBar:SetShown(overflow)
+    end
+    if not overflow and scroll:GetVerticalScroll() > 0 then
+        scroll:SetVerticalScroll(0)
+    end
 end
 
-function View:refresh(notes)
+function View:refresh()
     local core, release = self.core, self.core.release
     Theme.setText(
         self.summary,
@@ -238,6 +271,9 @@ function View:refresh(notes)
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
+    if self.racePreference then
+        self.racePreference:SetChecked(settings.raceHud ~= false)
+    end
     if self.guidamiPreference then
         self.guidamiPreference:SetChecked(settings.guidamiEnabled ~= false)
     end
@@ -267,9 +303,4 @@ function View:refresh(notes)
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
     self.minimapToggle:SetChecked(not (settings and settings.minimapHidden))
     self:arrange()
-    if notes and self.lastNotes ~= notes then
-        local _, version = currentNotes(release)
-        self:showNews(notes, version)
-    end
-    self.lastNotes = notes
 end

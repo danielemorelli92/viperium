@@ -1,0 +1,423 @@
+local _, addon = ...
+local Rehearsal = { order = {}, cases = {}, groups = { "notices", "scenes" } }
+Rehearsal.__index = Rehearsal
+addon.Rehearsal = Rehearsal
+
+-- In-game rehearsals (Diagnostica > Prove): the notices and pages a member
+-- would see, without waiting for them to happen. A rehearsal runs the real
+-- services, notices, windows and sounds on a sandbox core: an invented guild,
+-- a copy of the player's settings and a platform that cannot send. Nothing it
+-- does reaches the guild or the SavedVariables.
+--
+-- Adding one: see "In-game rehearsals" in docs/DEVELOPMENT.md.
+
+--- Registers a rehearsal: { id, group = "notices" | "scenes", run = function(stage) }.
+--- Its title and help are L.rehearsalCases[id].
+function Rehearsal.add(case)
+    assert(not Rehearsal.cases[case.id], case.id)
+    Rehearsal.cases[case.id] = case
+    Rehearsal.order[#Rehearsal.order + 1] = case
+end
+
+local function deepCopy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local result = {}
+    for key, item in pairs(value) do
+        result[key] = deepCopy(item)
+    end
+    return result
+end
+
+--- Reads through to `source`; tables are copied on their first read and
+--- writes stay here, so the original never changes.
+function Rehearsal.isolate(source, overrides)
+    return setmetatable(overrides or {}, {
+        __index = function(self, key)
+            local value
+            if type(source) == "table" then
+                -- Kept as it is: an option turned off is stored as false.
+                value = source[key]
+            end
+            if type(value) == "table" then
+                value = deepCopy(value)
+                rawset(self, key, value)
+            end
+            return value
+        end,
+    })
+end
+
+local function nothingSent()
+    addon.Widgets.printLine(addon.L.rehearsalNothingSent)
+end
+
+-- The client as the sandbox sees it: every read works, nothing leaves it.
+local function sandboxPlatform(core, sandbox)
+    local real = core.platform
+    local api = setmetatable({
+        ChatFrameUtil = { SendTell = nothingSent },
+        C_PartyInfo = { InviteUnit = nothingSent },
+        SendChatMessage = nothingSent,
+    }, { __index = real.api })
+    api.C_ChatInfo = setmetatable({
+        SendAddonMessage = function() end,
+        SendChatMessage = function() end,
+        RegisterAddonMessagePrefix = function() end,
+    }, { __index = real.api.C_ChatInfo })
+    local platform = addon.Platform.new(api)
+    function platform.send()
+        return "failed"
+    end
+    function platform.register()
+        return true
+    end
+    function platform.matches()
+        return true
+    end
+    function platform.requestRoster() end
+    function platform.inviteToParty()
+        return false, "rehearsalNothingSent"
+    end
+    function platform.inCombat()
+        return sandbox.combat == true or real:inCombat()
+    end
+    return platform
+end
+
+local classes = { 1, 2, 3, 4, 5, 7, 8, 9, 11 }
+local first = { "Gro", "Zul", "Mor", "Tar", "Kra", "Vel", "Ash", "Dur" }
+local second = { "gash", "rok", "nak", "dil", "mira", "thos", "zan", "ka" }
+
+--- The invented guild: the player and `count` members whose surname is Prova.
+--- The first one leads it, so what they publish is always allowed.
+local function sandboxRoster(core, platform, count)
+    local real, me = core.roster, core.character
+    local own = deepCopy(real.members[me])
+    local ranks = real.automaticRanks or {}
+    if real.leader == me then
+        own.rankKey = ranks[1]
+    end
+    local roster = {
+        members = { [me] = own },
+        byName = { [own.nameKey or ""] = me },
+        byClubMember = {},
+        ranks = real.ranks,
+        rankCount = real.rankCount,
+        automaticRanks = real.automaticRanks,
+        namedMembers = { own },
+        size = count + 1,
+    }
+    local names = {}
+    local info = platform.api.C_CreatureInfo
+    for _, id in ipairs(classes) do
+        local row = info and platform:read(info.GetClassInfo, id)
+        names[id] = type(row) == "table" and platform:plain(row.className) or nil
+    end
+    local guests = {}
+    for index = 1, count do
+        local guid = ("Player-0-%08X"):format(index)
+        local class = classes[index % #classes + 1]
+        local prefix = first[(index - 1) % 8 + 1]
+        local name = prefix .. second[(math.floor((index - 1) / 8) + index) % 8 + 1] .. " Prova"
+        local level = math.max(1, math.min(60, (own.level or 60) + index % 5 - 2))
+        local member = {
+            guid = guid,
+            target = name,
+            nameKey = addon.asciiLower(name),
+            level = level,
+            classID = class,
+            className = names[class],
+            rankKey = ranks[(index - 1) % 5 + 1],
+            presence = index % 7 == 0 and "memberStatusOffline" or "memberStatusOnline",
+        }
+        roster.members[guid], roster.byName[member.nameKey] = member, guid
+        roster.namedMembers[index + 1], guests[index] = member, guid
+    end
+    roster.leader = guests[1]
+    return roster, guests
+end
+
+-- Parts of the real core that the sandbox must not inherit.
+local hidden = { db = true, sync = true, noticeSession = true, debugRole = true, rosterStaleAt = true }
+
+function Rehearsal.new(core)
+    local self = setmetatable({ real = core, steps = {} }, Rehearsal)
+    local sandbox = setmetatable({ rehearsal = true, rosterDirty = false }, {
+        __index = function(_, key)
+            if not hidden[key] then
+                return core[key]
+            end
+        end,
+    })
+    self.core = sandbox
+    sandbox.platform = sandboxPlatform(core, self)
+    function sandbox.ready()
+        return sandbox.roster ~= nil
+    end
+    sandbox.verified, sandbox.transportReady = sandbox.ready, sandbox.ready
+    function sandbox.notify(_, key, centerOnly, ...)
+        self.shown = centerOnly and "center" or addon.Notifications.presentation(sandbox.settings, key)
+        addon.Core.notify(sandbox, key, centerOnly, ...)
+    end
+    -- A card moved during a rehearsal stays there afterwards.
+    function sandbox.noticeStyle(create)
+        return addon.Notifications.preferences(core.settings, create)
+    end
+    sandbox.private = {
+        record = function()
+            return self.privateRecord
+        end,
+    }
+    -- Answers from the desktop app stay readable, requests stay here.
+    sandbox.discord = setmetatable({ touch = function() end }, { __index = core.discord })
+    sandbox.policy = addon.GuildPolicy.new(sandbox)
+    sandbox.groups = addon.Groups.new(sandbox)
+    sandbox.calendar = addon.Calendar.new(sandbox)
+    sandbox.competitions = addon.Competitions.new(sandbox)
+    sandbox.awardLog = addon.AwardLog.new(sandbox)
+    sandbox.announcements = addon.Announcements.new(sandbox)
+    self.ui = addon.UI.new(sandbox)
+    self:adaptUi()
+    return self
+end
+
+-- The sandbox has no main window: links open its own page window.
+function Rehearsal:adaptUi()
+    local ui = self.ui
+    ui.frame = {
+        IsShown = function()
+            return true
+        end,
+    }
+    function ui.refresh() end
+    function ui.show() end
+    function ui.openNotice(_, notice)
+        self:openPage(addon.Notifications.page(notice.key, notice.page), notice.entity)
+    end
+    self.core.openNoticeOptions = Rehearsal.unavailable
+    function ui.navigate(_, page, _, key)
+        self:openPage(page, key)
+    end
+end
+
+local services = { "groups", "calendar", "competitions", "announcements" }
+
+-- Seconds between the main window closing and the notice, so that the player
+-- sees it arrive; and with nothing on screen before the strip offers the way
+-- back.
+local LEAD, PAUSE = 2, 4
+
+--- Empties the sandbox: a fresh guild with `count` invented members.
+function Rehearsal:reset(count)
+    local core, real = self.core, self.real
+    self:hide()
+    self.steps, self.shown, self.combat, self.needs, self.message = {}, nil, nil, nil, nil
+    self.quiet, self.quietSince, self.over = nil, nil, nil
+    core.settings = self.isolate(real.settings, {
+        notices = {},
+        signalNotices = {},
+        eventBoundaries = {},
+        calendarReminders = {},
+    })
+    local record = real.private and real.private:record()
+    self.privateRecord = {
+        raceHud = record and deepCopy(record.raceHud),
+        groupHud = record and deepCopy(record.groupHud),
+    }
+    core.character, core.identity = real.character, real.identity
+    -- A case may invent the character's professions and the places found.
+    core.profiles, core.fieldData, core.activities = nil, nil, nil
+    core.platform.api.UnitLevel = nil
+    core.guild = { members = { [real.character] = true }, competitions = {}, calendar = {} }
+    core.roster, self.guests = sandboxRoster(real, core.platform, count or 12)
+    self.startedAt = core.platform:time()
+    for _, name in ipairs(services) do
+        core[name]:reset()
+        core[name]:start(self.startedAt)
+    end
+    core.awardLog:reset()
+    local needs = core.groups.needs
+    needs.of = function(service, row, at)
+        return self.needs or addon.GroupNeeds.of(service, row, at)
+    end
+end
+
+-- What a rehearsal can leave behind, as L.rehearsalLeft names it.
+local stores = {
+    { "races", "competitions" },
+    { "tournaments", "tournaments" },
+    { "events", "calendar" },
+    { "groups", "signals" },
+    { "announcements", "announcements" },
+}
+
+--- Ends the rehearsal and throws the invented guild away, with its records
+--- and notices. Only the sandbox is touched: the tables stay empty, never
+--- nil, because a missing one would be read from the real core. Returns what
+--- was removed, { { name, count }, ... }.
+function Rehearsal:clear()
+    local core, removed = self.core, {}
+    local function add(name, count)
+        if count > 0 then
+            removed[#removed + 1] = { name, count }
+        end
+    end
+    self:stop()
+    if self.guests then
+        add("members", #self.guests)
+        add("notices", addon.count(core.settings.notices[core.character] or {}))
+        for _, store in ipairs(stores) do
+            add(store[1], addon.count(core.guild[store[2]] or {}))
+        end
+    end
+    self.guests, self.privateRecord = nil, {}
+    core.guild = { members = {}, competitions = {}, calendar = {} }
+    core.settings = self.isolate(self.real.settings, { notices = {}, signalNotices = {} })
+    core.roster = { members = {}, byName = {}, byClubMember = {}, namedMembers = {}, size = 0 }
+    for _, name in ipairs(services) do
+        core[name]:reset()
+    end
+    return removed
+end
+
+--- Hides what the last rehearsal left on screen.
+function Rehearsal:hide()
+    local ui = self.ui
+    ui.pendingNotices = nil
+    ui:hideNotices()
+    if self.suspended then
+        self.suspended:Hide()
+    end
+    if ui.groupHud then
+        ui.groupHud:hide()
+        ui.groupHud.character = nil
+    end
+    if ui.raceHud then
+        ui.raceHud:hide()
+        ui.raceHud.dismissed = {}
+    end
+    if ui.gatheringMap then
+        ui.gatheringMap.frame:Hide()
+    end
+    if ui.linkWindow then
+        ui.linkWindow.frame:Hide()
+    end
+end
+
+function Rehearsal:available()
+    local core = self.real
+    local roster = core:ready() and core.roster
+    return roster and roster.members[core.character] ~= nil and core.settings ~= nil or false
+end
+
+--- Starts a rehearsal. Returns false when the guild is not loaded yet.
+function Rehearsal:start(id)
+    local case = Rehearsal.cases[id]
+    if not case or not self:available() then
+        return false
+    end
+    self.case = case
+    self:reset(case.members)
+    if case.group == "notices" then
+        self.startedAt = self.startedAt + LEAD
+        self:after(0, function()
+            case.run(self)
+        end)
+    else
+        case.run(self)
+    end
+    if not self.ticker then
+        self.ticker = C_Timer.NewTicker(0.5, function()
+            self:tick()
+        end)
+    end
+    self:tick()
+    return true
+end
+
+function Rehearsal:stop()
+    if self.ticker then
+        self.ticker:Cancel()
+        self.ticker = nil
+    end
+    self:hide()
+    self.case, self.steps = nil, {}
+end
+
+--- Runs `action` once, `seconds` after the start.
+function Rehearsal:after(seconds, action)
+    self.steps[#self.steps + 1] = { at = self.startedAt + seconds, action = action }
+end
+
+function Rehearsal:tick()
+    local core = self.core
+    -- The real guild may go away meanwhile (leaving it, a suspended version).
+    if not self.case or addon.releaseBlocked or not self:available() then
+        self:stop()
+        if self.changed then
+            self.changed()
+        end
+        return
+    end
+    local now, at = core.platform:time(), core.platform:serverTime()
+    if not now or not at then
+        return
+    end
+    local waiting = {}
+    local due = self.steps
+    self.steps = waiting
+    for _, step in ipairs(due) do
+        if now >= step.at then
+            step.action()
+        else
+            waiting[#waiting + 1] = step
+        end
+    end
+    -- A full page is not a reason to announce everything on it.
+    if not self.quiet then
+        core.groups.nextScan = 0
+        core.groups:tick(now, false)
+        core.competitions:prune(at, true)
+        core.calendar:remind(at)
+    end
+    self.ui:combatEnded()
+    self.ui:refreshFloating()
+    if #self.steps > 0 or self.combat or self:visible() then
+        self.quietSince = nil
+    else
+        self.quietSince = self.quietSince or now
+    end
+    self.over = self.quietSince ~= nil and now - self.quietSince >= PAUSE
+    if self.changed then
+        self.changed()
+    end
+end
+
+--- Whether a notice or a floating window is on screen.
+function Rehearsal:visible()
+    local ui = self.ui
+    if ui:noticesShown() then
+        return true
+    end
+    for _, frame in pairs({
+        ui.groupHud and ui.groupHud.card,
+        ui.raceHud and ui.raceHud.card,
+        ui.raceHud and ui.raceHud.overtaking,
+        ui.gatheringMap and ui.gatheringMap.frame,
+        ui.linkWindow and ui.linkWindow.frame,
+        self.suspended,
+    }) do
+        if frame:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
+--- What the rehearsal has shown, for the strip at its end.
+function Rehearsal:status()
+    local L = addon.L
+    return self.message or L.rehearsalShown[self.shown] or L.rehearsalSilent
+end

@@ -1,0 +1,206 @@
+local addon, equal, test = ...
+local L, Advice, Data = addon.L, addon.HomeAdvice, addon.HomeData
+
+local platform = { api = {} }
+local quiet = { leveling = true, reputations = true }
+
+local function advice(fields)
+    local input = { platform = platform, level = 50, snapshot = {}, hidden = quiet }
+    for key, value in pairs(fields) do
+        input[key] = value
+    end
+    return Advice.list(input, 4)
+end
+
+local function craft(id, name, rank)
+    return { id = id, kind = "craft", profession = { id = id, name = name, rank = rank, maximum = 300 } }
+end
+
+test("Home recommends a profession only when its next step suits the character", function()
+    local steps = {
+        [165] = { kind = "next" },
+        [185] = { kind = "gather", text = "Pesca Pinnagialla · Tanaris", item = 4603, map = 1446 },
+        [197] = { kind = "next", unusable = true },
+    }
+    local rows = advice({
+        snapshot = {
+            professions = {
+                craft(197, "Tailoring", 10),
+                craft(165, "Leatherworking", 205),
+                craft(185, "Cooking", 225),
+                {
+                    id = 333,
+                    kind = "profession",
+                    locked = true,
+                    requiredLevel = 55,
+                    profession = { id = 333, name = "Enchanting", rank = 225, maximum = 225 },
+                },
+            },
+        },
+        nextStep = function(id)
+            return steps[id]
+        end,
+    })
+    equal(#rows, 2)
+    equal(rows[1].title, "Leatherworking")
+    equal(rows[1].meta, L.homeProfessionNext)
+    equal(rows[1].item, nil)
+    equal(rows[2].title, "Cooking")
+    equal(rows[2].meta, "Pesca Pinnagialla · Tanaris")
+    equal(rows[2].item, 4603)
+    -- The gathering picture: the material, or the map without one.
+    equal(addon.Art.adviceTile(platform, rows[2]), nil)
+    rows[2].item = nil
+    equal(addon.Art.adviceTile(platform, rows[2]).map, 1446)
+end)
+
+test("an expedition shows its open quests and the items for either build", function()
+    local function item(id, builds)
+        return { id = id, name = "Oggetto " .. id, builds = builds }
+    end
+    local row = {
+        name = "Maraudon",
+        priority = 9,
+        activity = { low = 46, high = 55 },
+        quests = { { id = 1, name = "Frammenti" } },
+        preparation = {
+            { id = 2, name = "Corruzione", source = "map" },
+            { id = 3, name = "Semi", source = "map" },
+            { id = 4, name = "Principessa", source = "npc" },
+        },
+        turnIn = { { id = 5, name = "Finita" } },
+        loot = {
+            dual = true,
+            upgrades = {},
+            useful = {
+                item(10, { { label = "Gatto" } }),
+                item(11, { { label = "Orso" }, { label = "Gatto" } }),
+            },
+        },
+    }
+    local empty = { name = "Uldaman", priority = 99, quests = {}, preparation = {}, loot = { upgrades = {} } }
+    local rows = advice({ snapshot = { dungeons = { empty, row } } })
+    equal(#rows, 1)
+    equal(rows[1].title, "Maraudon")
+    equal(rows[1].meta, "Da prendere: Corruzione, Semi e un'altra · Da completare: Frammenti")
+    equal(#rows[1].items, 2)
+    equal(rows[1].items[1].build, "Gatto")
+    equal(rows[1].items[2].build, "Orso e Gatto")
+    -- One build needs no name beside the item.
+    row.loot.dual = false
+    equal(advice({ snapshot = { dungeons = { row } } })[1].items[1].build, nil)
+end)
+
+local function dataCore(skills)
+    local record, captures, store = {}, {}, { items = {} }
+    local core = {
+        character = "A",
+        platform = {
+            api = {},
+            read = function()
+                return "Horde"
+            end,
+        },
+        private = {
+            record = function()
+                return record
+            end,
+        },
+        profiles = {
+            localProfile = function()
+                return skills and { professions = { values = skills } }
+            end,
+        },
+        activities = {
+            professionCaptures = function()
+                return captures
+            end,
+        },
+        prices = {
+            store = function()
+                return store
+            end,
+            external = function()
+                return false
+            end,
+        },
+    }
+    local function missing()
+        local ids = {}
+        for index, row in ipairs(Data.missing(core)) do
+            assert(row.title ~= "" and row.meta ~= "")
+            ids[index] = row.id
+        end
+        return table.concat(ids, " ")
+    end
+    return core, missing, record, captures, store
+end
+
+test("Home asks only for useful readings and drops each one once made", function()
+    local leather, cooking = { id = 165, name = "Leatherworking" }, { id = 185, name = "Cooking" }
+    local core, missing, record, captures, store =
+        dataCore({ leather, cooking, { id = 393, name = "Skinning" } })
+    equal(missing(), "bank professions mailbox auction")
+    equal(Data.missing(core)[2].title, "Apri la finestra di Leatherworking e Cooking")
+    captures[165] = {}
+    equal(Data.missing(core)[2].title, "Apri la finestra di Cooking")
+    captures[185] = {}
+    equal(missing(), "bank mailbox auction")
+    record.farmInventory = { bank = {} }
+    equal(missing(), "mailbox auction")
+    record.farmInventory.mailbox = {}
+    store.items[4304] = { p = 1 }
+    equal(missing(), "")
+    -- Another auction addon already holds the prices.
+    store.items = {}
+    core.prices.external = function()
+        return true
+    end
+    equal(missing(), "")
+    -- Without crafting professions nothing but the bank is used; unread
+    -- professions ask for nothing yet.
+    local _, gatherer = dataCore({ { id = 393, name = "Skinning" } })
+    equal(gatherer(), "bank")
+    local _, unread = dataCore(nil)
+    equal(unread(), "")
+end)
+
+test("Home keeps the step of a profession until something changes", function()
+    local reads, at, step = 0, 1000, { kind = "next" }
+    local original = addon.ProfessionStep.read
+    addon.ProfessionStep.read = function()
+        reads = reads + 1
+        return step
+    end
+    local home = {
+        professionSteps = {},
+        core = {
+            platform = {
+                serverTime = function()
+                    return at
+                end,
+            },
+        },
+    }
+    local context = { level = 50, skills = { [165] = 205 } }
+    local function read()
+        equal(addon.Dashboard.professionStep(home, 165, context), step)
+        return reads
+    end
+    equal(read(), 1)
+    at = at + 29
+    equal(read(), 1)
+    at = at + 1
+    equal(read(), 2)
+    context.skills[165] = 206
+    equal(read(), 3)
+    context.level = 51
+    equal(read(), 4)
+    -- The level of the product is still loading: asked again soon.
+    step = { kind = "next", crafted = 4303 }
+    context.level = 52
+    equal(read(), 5)
+    at = at + 5
+    equal(read(), 6)
+    addon.ProfessionStep.read = original
+end)

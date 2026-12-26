@@ -4,13 +4,7 @@ addon.FarmSlicePlanner = Planner
 
 local MAX_ITEM = 4294967295
 
-local function copy(values)
-    local result = {}
-    for key, value in pairs(values) do
-        result[key] = value
-    end
-    return result
-end
+local copy = addon.copy
 
 local function append(values, value)
     local result = copy(values)

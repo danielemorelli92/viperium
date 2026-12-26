@@ -69,6 +69,11 @@ addon.Widgets = {
     setItem = function() end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
@@ -108,7 +113,7 @@ probe("Pesca 226/300, destinazione senza ricetta", function()
     assert(result.state == "fishingPractice" and result.map == 1445 and not result.recipe, "azione di pesca assente")
     refreshGuide()
     assert(view.selectedSkill == 356 and view.mapID == 1445 and not view.recipeRow.shown)
-    assert(view.body.text:find("Acquemorte", 1, true))
+    assert(view.body.text:find("Dustwallow Marsh", 1, true))
 end)
 
 if failures > 0 then os.exit(1) end

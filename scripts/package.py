@@ -142,11 +142,12 @@ def package(
         base = base.replace(b"addon.debugBuild = true", b"addon.debugBuild = false")
         toc = toc.replace("## X-Viperium-Mode: debug", "## X-Viperium-Mode: production")
         toc = toc.replace(
-            "## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport", "## SavedVariables: ViperiumDB"
+            "## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport",
+            "## SavedVariables: ViperiumDB, ViperiumExport"
         )
         debug_files = (
             "DebugLog.lua", "DebugRole.lua", "LiveCheckNetwork.lua",
-            "LiveSurfaceChecks.lua", "LiveChecks.lua", "LiveCheckShare.lua",
+            "LiveSurfaceChecks.lua", "LiveChecks.lua", "LiveCheckShare.lua", "ForeverProbe.lua",
         )
         for name in debug_files:
             toc = toc.replace(f"\n{name}\n", "\n")

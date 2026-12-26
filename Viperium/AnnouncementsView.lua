@@ -22,6 +22,9 @@ local function caption(parent, text)
     return label
 end
 
+-- Height of the picture over an announcement.
+local bandHeight = 72
+
 function View.new(core, frame, heading)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
@@ -57,10 +60,7 @@ function View:buildList(pane)
         self:refresh()
     end)
     self.previous:SetPoint("RIGHT", self.next, "LEFT", -4, 0)
-    self.empty = Theme.text(list, "body", colors.muted)
-    self.empty:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -14)
-    self.empty:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", -12, -14)
-    self.empty:SetText(L.announcementEmpty)
+    self.empty = addon.PageParts.notice(list, "announcements", Theme.sizes.tableHeader)
     for index = 1, maxRows do
         local row = Theme.tableRow(list, function(control)
             if control.record then
@@ -70,7 +70,7 @@ function View:buildList(pane)
         row:SetHeight(rowHeight)
         row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight)
         row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight)
-        row.avatar = Theme.avatar(row, 30)
+        row.avatar = Theme.roundAvatar(row, 30)
         row.avatar:SetPoint("LEFT", 12, 0)
         row.title = Theme.text(row, "body", colors.text)
         row.title:SetPoint("TOPLEFT", 52, -9)
@@ -86,26 +86,37 @@ function View:buildList(pane)
 end
 
 function View:buildDetail(pane)
+    local sizes = Theme.sizes
     local detail = Theme.panel(pane, L.announcementDetail)
     detail:SetPoint("TOP")
     detail:SetPoint("BOTTOM")
     detail:SetPoint("LEFT", self.list, "RIGHT", Theme.sizes.gap, 0)
     self.detail = detail
-    local body = detail.body
+    -- The guild fire on top; the announcement reads below it.
+    self.band = addon.PageParts.band(detail, self.core, bandHeight)
+    self.band:SetPoint("TOPLEFT", detail.header, "BOTTOMLEFT")
+    self.band:SetPoint("TOPRIGHT", detail.header, "BOTTOMRIGHT")
+    Theme.showOutline(self.band.edges, false)
+    Theme.line(self.band.top, "BOTTOM", colors.divider)
+    self.band:show(addon.Art.picture("GuildFire"))
+    self.vacant = addon.PageParts.notice(detail, "announcements", sizes.panelHeader)
+    local body = CreateFrame("Frame", nil, detail.body)
+    body:SetPoint("BOTTOMRIGHT")
+    self.reader = body
     self.compose = Theme.link(detail.header, L.announcementNew, function()
         self:startCompose()
     end)
     self.compose:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
-    self.author = Theme.avatar(body, 30)
+    self.author = Theme.roundAvatar(body, 32)
     self.author:SetPoint("TOPLEFT")
     self.authorName = Theme.text(body, "body", colors.text)
-    self.authorName:SetPoint("TOPLEFT", 40, -1)
+    self.authorName:SetPoint("TOPLEFT", 42, -1)
     self.presence = Theme.text(body, "meta", colors.successText)
     self.presence:SetPoint("LEFT", self.authorName, "RIGHT", 6, 0)
     self.dates = Theme.text(body, "meta", colors.muted)
-    self.dates:SetPoint("TOPLEFT", 40, -18)
+    self.dates:SetPoint("TOPLEFT", 42, -18)
     self.dates:SetPoint("RIGHT", -100, 0)
-    self.dates:SetWordWrap(false)
+    self.dates:SetWordWrap(true)
     local api = self.core.platform.api
     local chat = api.ChatFrameUtil
     self.canContact = chat and type(chat.SendTell) == "function"
@@ -246,6 +257,9 @@ function View:layout(width, height, form)
     end
     self.pageSize =
         math.max(1, math.min(maxRows, math.floor((height - Theme.sizes.tableHeader - 2) / rowHeight)))
+    self.detailWidth = width - list - Theme.sizes.gap - (form and wide and formWidth + Theme.sizes.gap or 0)
+    -- A low window keeps its height for the words.
+    self.pictured = height >= 340
     return wide
 end
 
@@ -300,16 +314,17 @@ function View:renderList(rows, at)
     self.next:SetEnabled(self.page < pages)
     self.next:SetAlpha(self.page < pages and 1 or 0.4)
     Theme.setText(self.listCaption, L.announcementActive:format(#rows))
-    self.empty:SetShown(#rows == 0)
+    self.empty:say(#rows == 0 and L.announcementEmpty or nil, L.announcementEmptyHint)
     for index, widget in ipairs(self.rows) do
         local row = index <= self.pageSize and rows[(self.page - 1) * self.pageSize + index] or nil
         widget.record = row
         widget:SetShown(row ~= nil)
         Theme.stripeRow(widget, index)
-        Theme.selectRow(widget, row ~= nil and row == self.selected)
+        Theme.markRow(widget, row ~= nil and row == self.selected)
         if row then
             local author = core.roster.members[row.owner] or {}
-            Theme.setAvatar(widget.avatar, author.target, colors.gold)
+            Theme.setRoundAvatar(widget.avatar, author.target, colors.gold)
+            addon.Art.setPortrait(widget.avatar, author.classID)
             Theme.setText(widget.title, display(row.text))
             Theme.setText(
                 widget.meta,
@@ -326,12 +341,11 @@ function View:renderDetail(active, at, publish, wide)
     for _, region in ipairs({ self.author, self.authorName, self.presence, self.dates, self.whisper }) do
         region:SetShown(shown)
     end
+    self.vacant:say(not shown and L.announcementEmpty or nil, L.announcementEmptyHint)
+    self.band:SetShown(shown and self.pictured)
+    self.reader:SetPoint("TOPLEFT", 0, shown and self.pictured and -bandHeight or 0)
     if not active then
-        self.body:ClearAllPoints()
-        self.body:SetPoint("TOPLEFT")
-        self.body:SetPoint("TOPRIGHT")
-        self.body:SetText(L.announcementEmpty)
-        self.body:SetTextColor(unpack(colors.muted))
+        self.body:SetText("")
         self.edit:Hide()
         self.remove:Hide()
         return
@@ -339,7 +353,8 @@ function View:renderDetail(active, at, publish, wide)
     local author = core.roster.members[active.owner] or {}
     local online = author.presence == "memberStatusOnline"
     local color = Theme.classColor(author.classID)
-    Theme.setAvatar(self.author, author.target, color, online)
+    Theme.setRoundAvatar(self.author, author.target, color, online)
+    addon.Art.setPortrait(self.author, author.classID)
     Theme.setText(self.authorName, display(author.target or L.none))
     self.authorName:SetTextColor(unpack(color))
     Theme.setText(self.presence, online and L.announcementOnline or "")
@@ -350,20 +365,34 @@ function View:renderDetail(active, at, publish, wide)
             addon.CalendarDate.formatRome(active.expires)
         )
     )
+    local own = active.owner == core.character
+    -- The dates take the whisper's room on an own announcement and may
+    -- wrap; the text starts below them.
+    self.dates:SetPoint("RIGHT", own and 0 or -100, 0)
+    local datesHeight = math.max(15, math.ceil(self.dates:GetStringHeight() or 15))
+    local top = -math.max(46, 18 + datesHeight + 14)
     self.body:ClearAllPoints()
-    self.body:SetPoint("TOPLEFT", 0, -46)
-    self.body:SetPoint("TOPRIGHT", 0, -46)
+    self.body:SetPoint("TOPLEFT", 0, top)
+    self.body:SetPoint("TOPRIGHT", 0, top)
     self.body:SetText(display(active.text))
     self.body:SetTextColor(unpack(colors.text))
-    local own = active.owner == core.character
     self.whisper:SetShown(not own)
     self.whisper:SetEnabled(not not self.canContact)
     local editOwn = publish and own
     local withdraw = editOwn or (at and core.policy:displayCan("moderatePublic"))
     self.edit:SetShown(editOwn == true)
     self.remove:SetShown(not not withdraw)
+    -- Buttons fit their captions, so "Ritira annuncio" is never cut.
+    local room = 0
+    for _, control in ipairs({ self.edit, self.remove }) do
+        control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
+        room = room + control:GetWidth()
+    end
     self.remove:ClearAllPoints()
-    if editOwn then
+    if editOwn and room + 8 > self.detailWidth - 2 * Theme.sizes.panelPadding then
+        -- A narrow reader stacks them.
+        self.remove:SetPoint("BOTTOMLEFT", self.edit, "TOPLEFT", 0, 6)
+    elseif editOwn then
         self.remove:SetPoint("LEFT", self.edit, "RIGHT", 8, 0)
     else
         self.remove:SetPoint("BOTTOMLEFT")

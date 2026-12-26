@@ -118,6 +118,10 @@ function Release:applyFloor()
     local floor = self.required
     if floor and self.current.code < floor.code and not self.blocked then
         self.blocked = floor
+        -- A suspended client still hears the administrator's next decision.
+        local platform = self.core.platform
+        self.registered = self.registered or platform:register(Release.prefix)
+        platform:requestRoster()
         if self.core.onReleaseBlocked then
             self.core.onReleaseBlocked(floor.text)
         end
@@ -324,6 +328,33 @@ function Release:receive(packet, guid, now)
         self.record = candidate
         self.latest = latest.code > self.current.code and latest or self.current
         self:savePolicy()
+    end
+end
+
+-- The only thing a suspended client does: hear the administrator lower the
+-- floor, save it and say once that a reload brings the addon back. It sends
+-- nothing, and any other packet stays ignored.
+function Release:listen(prefix, packet, channel, sender)
+    local core = self.core
+    if not self.blocked or self.restored or prefix ~= Release.prefix or channel ~= "GUILD" then
+        return
+    end
+    local platform = core.platform
+    if not self.guild or not core.identity or not platform:matches(core.identity) then
+        return
+    end
+    core.roster = core.roster or addon.RosterReader.read(platform, core.identity)
+    local now = platform:time()
+    local member = core.roster and addon.RosterReader.resolve(core.roster, sender)
+    if not now or not member or not addon.Permissions.isAdministrator(core.roster, member.guid) then
+        return
+    end
+    self:receive(packet, member.guid, now)
+    if self.required.code <= self.current.code then
+        self.restored = true
+        if core.onReleaseRestored then
+            core.onReleaseRestored()
+        end
     end
 end
 

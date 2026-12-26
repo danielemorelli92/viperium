@@ -1,7 +1,7 @@
 local name, addon = ...
 local frame = CreateFrame("Frame")
 local platform = addon.Platform.new(_G)
-local core, ui, private, ticker
+local core, ui, private, playedTime, ticker
 
 function addon.startBgAutoDiagnostic(session)
     if addon.debugBuild ~= true or addon.releaseBlocked or session.bgAutoDiagnostic then
@@ -60,13 +60,30 @@ local function suspend(required)
     ui:suspendRelease(required)
 end
 
+-- Deaths and counts change all the time: heard only while a hunt is open.
+local function watchDeaths(on)
+    for _, event in ipairs({ "UNIT_DIED", "CRITERIA_UPDATE" }) do
+        pcall(on and frame.RegisterEvent or frame.UnregisterEvent, frame, event)
+    end
+end
+
 local function initialize(loadedName)
     if loadedName ~= name then
         return
     end
     frame:UnregisterEvent("ADDON_LOADED")
+    -- A version the owner suspended stays off and keeps the saved data as is.
+    local suspended = addon.DesktopData.suspended(_G.ViperiumDesktop, addon.version)
+    if suspended then
+        addon.releaseBlocked = true
+        addon.SuspendedView.new(suspended)
+        return
+    end
     core = addon.Core.new(platform, _G.ViperiumDB)
+    -- Frames drive the long computations; without this everything runs at once.
+    core.slices = addon.Slices.new(platform, CreateFrame("Frame"))
     addon.startBgAutoDiagnostic(core)
+    core.competitions.watchDeaths = watchDeaths
     if core.db then
         _G.ViperiumDB = core.db
     end
@@ -76,7 +93,29 @@ local function initialize(loadedName)
     end
     ui = addon.UI.new(core)
     core.onReleaseBlocked = suspend
+    core.onReleaseRestored = function()
+        ui.releaseRestored()
+    end
+    -- The login preload works a slice every frame until it is over.
+    local preload = core.preload
+    if preload then
+        -- After the steps, the Per me scan of the equipment step goes on
+        -- here (an unfinished pass, follow-ups, retries) until it is
+        -- settled or the page takes it over.
+        preload.onFinish = function()
+            ui:refresh()
+        end
+        frame:SetScript("OnUpdate", function()
+            if not addon.releaseBlocked then
+                preload:pump()
+                if preload:idle() then
+                    frame:SetScript("OnUpdate", nil)
+                end
+            end
+        end)
+    end
     private = core.private
+    playedTime = addon.PlayedTime.new(platform)
     local api = platform.api
     if type(api.hooksecurefunc) == "function" and type(api.SendMail) == "function" then
         platform:read(api.hooksecurefunc, "SendMail", function(recipient, subject)
@@ -134,7 +173,7 @@ local function initialize(loadedName)
             local guidamiInputsChanged = farmRead or core.guidamiInputsChanged
             core.guidamiInputsChanged = nil
             ui:releaseNotices()
-            ui:refresh(guidamiInputsChanged)
+            ui:refresh(guidamiInputsChanged, true)
             if report then
                 addon.LiveChecks.sampleSurfaces(report, core)
             end
@@ -144,6 +183,14 @@ local function initialize(loadedName)
         end)
     elseif core.db then
         core.reason = "clockUnavailable"
+    end
+end
+
+-- Reputation, skill, quest or level events: the reputation plan is read
+-- again on its next use.
+local function reputationChanged()
+    if addon.ReputationGuide then
+        addon.ReputationGuide.invalidate()
     end
 end
 
@@ -206,7 +253,7 @@ local function craftingContextChanged()
 end
 
 local function zoneContextChanged()
-    if addon.debugBuild and addon.FarmLeatherworkingSlice then
+    if addon.FarmLeatherworkingSlice then
         core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(platform)
     end
     craftingContextChanged()
@@ -237,15 +284,20 @@ local function clubChanged(event, clubId, memberId)
 end
 
 local handlers = {
-    PLAYER_ENTERING_WORLD = function()
+    PLAYER_ENTERING_WORLD = function(_, login, reload)
         rewardAccessChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
         end
         core:enter()
         core.activities:invalidate()
-        addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
+        addon.BattlegroundHonor.maintain(
+            core.competitions,
+            platform:serverTime(),
+            platform:plain(login) == false and platform:plain(reload) == false
+        )
         private:enter()
+        playedTime:enter()
         zoneContextChanged()
         if core.build.project == addon.project then
             ui:attachMinimap()
@@ -263,9 +315,30 @@ local handlers = {
             private:observeProgression(record, "spells", at)
         end
         addon.NoticeSession.checkpoint(core, platform:serverTime(), true)
+        -- For the desktop companion; an unknown guild keeps the last calendar.
+        _G.ViperiumExport = addon.DesktopData.export(core) or _G.ViperiumExport
     end,
     TIME_PLAYED_MSG = function(_, total, level)
         private:played(platform:plain(total), platform:plain(level))
+        playedTime:answered()
+    end,
+    AUCTION_HOUSE_SHOW = function()
+        core.prices:opened()
+    end,
+    AUCTION_HOUSE_CLOSED = function()
+        core.prices:closed()
+    end,
+    AUCTION_HOUSE_BROWSE_RESULTS_UPDATED = function()
+        core.prices:results()
+    end,
+    AUCTION_HOUSE_BROWSE_RESULTS_ADDED = function(_, rows)
+        core.prices:observe(platform:plain(rows))
+    end,
+    AUCTION_HOUSE_THROTTLED_SYSTEM_READY = function()
+        core.prices:send()
+    end,
+    MERCHANT_SHOW = function()
+        core.prices:merchant()
     end,
     BANKFRAME_OPENED = function()
         private:bank(true)
@@ -317,11 +390,18 @@ local handlers = {
         if item and ui.rewardExperience and ui.rewardExperience.itemInfoUpdated then
             ui.rewardExperience:itemInfoUpdated(item, available)
         end
+        if available and item and ui.collection then
+            ui.collection:itemInfoUpdated(item)
+        end
+        if available and item and ui.classGuide then
+            ui.classGuide:itemInfoUpdated(item)
+        end
         if available then
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)
             core.activities:itemChanged(item)
             core.recipes:itemChanged(item)
+            core.prices:itemChanged(item)
             if item and ui.competitions then
                 ui.competitions:itemInfoUpdated(item)
             end
@@ -334,6 +414,8 @@ local handlers = {
         addon.LootEvidence.ready(core.competitions)
     end,
     LOOT_OPENED = function(_, _, fromItem)
+        core.fieldData:loot(platform:plain(fromItem))
+        addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
@@ -348,13 +430,32 @@ local handlers = {
     end,
     UNIT_SPELLCAST_SUCCEEDED = function(_, unit, cast, spell)
         addon.LootEvidence.cast(core.competitions, unit, cast, spell)
+        core.fieldData:cast(spell)
+    end,
+    PARTY_KILL = function(_, attacker, target)
+        addon.CompetitionEvidence.kill(core.competitions, attacker, target)
     end,
     DUEL_FINISHED = function()
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
+    QUEST_DETAIL = function()
+        core.dataReports:quest("start")
+    end,
+    QUEST_COMPLETE = function()
+        core.dataReports:quest("finish")
+        addon.DataWatch.finishing(core.dataReports)
+    end,
+    ENCOUNTER_LOOT_RECEIVED = function(_, encounter, item)
+        addon.DataWatch.encounter(core.dataReports, encounter, item)
+    end,
+    LOOT_HISTORY_UPDATE_DROP = function(_, encounter, key)
+        addon.DataWatch.rolled(core.dataReports, encounter, key)
+    end,
     QUEST_TURNED_IN = function(_, id)
+        reputationChanged()
         rewardAccessChanged()
         id = platform:plain(id)
+        addon.DataWatch.finished(core.dataReports, id)
         if addon.RewardEquipmentReader.rewardTurnedIn(core, id) then
             equipmentPilotSourcesChanged()
         end
@@ -412,6 +513,7 @@ local handlers = {
         private:dirty("money")
     end,
     UPDATE_FACTION = function()
+        reputationChanged()
         equipmentPilotSourcesChanged()
         private:dirty("reputation")
     end,
@@ -435,21 +537,26 @@ local handlers = {
     end,
     TRADE_SKILL_CLOSE = function()
         core.profiles:setRecipePane(false)
+        core.recipes:settleOpening(nil, true)
     end,
     SKILL_LINES_CHANGED = function()
+        reputationChanged()
         core.activities:invalidate()
         core.profiles:recipeDataChanged()
-        core.profiles:markProfileDirty("combat", true)
-        core.profiles:announceChange()
-        retireEquipmentPilot()
+        -- Skill-ups fire this constantly (weapons, defense, gathering); only
+        -- a change of the trained skills retires the build and item reads.
+        if core.profiles:skillLinesChanged() then
+            core.profiles:markProfileDirty("combat", true)
+            core.profiles:announceChange()
+            retireEquipmentPilot()
+        end
     end,
     TRADE_SKILL_LIST_UPDATE = tradeSkillsChanged,
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
         data = platform:plain(data)
         core.upgrades:recordCraft(data)
         if
-            addon.debugBuild
-            and type(data) == "table"
+            type(data) == "table"
             and platform:plain(data.isEnchant) == false
             and addon.isInteger(platform:plain(data.quantity), 1, 100000)
         then
@@ -463,6 +570,10 @@ local handlers = {
     TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
     NEW_RECIPE_LEARNED = function(_, recipeID, _, baseRecipeID)
         core.recipes:recordLearning(platform:plain(recipeID))
+        -- Saved profession reads predate the new recipe: the next open reads again.
+        if core.activities:forgetProfessionCaptures() then
+            core.guidamiInputsChanged = true
+        end
         addon.UpgradeRecipeNotice.learned(
             core.profiles,
             platform:plain(recipeID),
@@ -501,7 +612,9 @@ local handlers = {
     GUILD_ROSTER_UPDATE = function()
         core:rosterChanged(false)
     end,
-    PLAYER_LEVEL_UP = function()
+    PLAYER_LEVEL_UP = function(_, level)
+        private:leveled(platform:plain(level))
+        reputationChanged()
         rewardAccessChanged()
         talentChanged()
         core.activities:invalidate()
@@ -564,13 +677,12 @@ for event in pairs(handlers) do
         addon.DebugLog.event("event_unavailable")
     end
 end
-if
-    type(platform.api.CombatLogGetCurrentEventInfo) == "function"
-    and pcall(frame.RegisterEvent, frame, "COMBAT_LOG_EVENT_UNFILTERED")
-then
-    handlers.COMBAT_LOG_EVENT_UNFILTERED = function()
-        addon.CompetitionEvidence.combat(core.competitions)
-    end
+-- Not registered here: see watchDeaths.
+handlers.UNIT_DIED = function(_, target)
+    addon.CompetitionEvidence.died(core.competitions, target)
+end
+handlers.CRITERIA_UPDATE = function()
+    addon.CompetitionEvidence.blow(core.competitions)
 end
 if addon.LiveChecks then
     for _, event in ipairs(addon.LiveSurfaceChecks.optionalEvents) do
@@ -602,11 +714,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if handler then
             handler(event, ...)
         end
-        if addon.debugBuild and guidamiEvents[event] then
+        if guidamiEvents[event] then
             core.guidamiInputsChanged = true
         end
         if not addon.releaseBlocked and addon.LiveChecks and _G.ViperiumTestReport then
             addon.LiveChecks.observe(_G.ViperiumTestReport, core, event, ...)
         end
+    elseif core and event == "CHAT_MSG_ADDON" then
+        -- Suspended: Transport passes on only the administrator's release record.
+        handlers[event](event, ...)
     end
 end)

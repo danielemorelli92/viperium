@@ -38,11 +38,52 @@ Profile.professionSpecializations = {
     [20222] = 202,
 }
 Profile.combatRoles = { TANK = true, HEALER = true, DAMAGER = true }
+-- A choice of roles is a mask, with the bits of SignalModel.roles.
+Profile.roleOrder = { "TANK", "HEALER", "DAMAGER" }
+Profile.roleBits = { TANK = 1, HEALER = 2, DAMAGER = 4 }
 -- Forever weapon skill lines; 473 is Fist Weapons and 3014 is Feral Combat.
 Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 473, 3014 }
 Profile.weaponSkills = {}
 for _, id in ipairs(Profile.weaponSkillIDs) do
     Profile.weaponSkills[id] = true
+end
+
+local function hasBit(mask, bit)
+    return math.floor(mask / bit) % 2 == 1
+end
+
+--- The roles a member declared, as a mask; 0 when the choice is automatic.
+--- `preferredRoles` exists only next to a `preferred` role it contains: an
+--- earlier version that changes `preferred` alone wins over an old mask.
+function Profile.declaredRoles(combat)
+    local bit = Profile.roleBits[combat.preferred]
+    local mask = combat.preferredRoles
+    if bit and addon.isInteger(mask, 1, 7) and hasBit(mask, bit) then
+        return mask
+    end
+    return bit or 0
+end
+
+--- The one role that values equipment, among the declared ones: the role of
+--- the active build when the member declared it, else the first declared.
+--- Nil when the choice is automatic.
+function Profile.playedRole(combat)
+    local observed = Profile.roleBits[combat.role]
+    if observed and hasBit(Profile.declaredRoles(combat), observed) then
+        return combat.role
+    end
+    return combat.preferred
+end
+
+--- The roles of a mask, in the order they are shown.
+function Profile.rolesOf(mask)
+    local roles = {}
+    for _, role in ipairs(Profile.roleOrder) do
+        if hasBit(mask, Profile.roleBits[role]) then
+            roles[#roles + 1] = role
+        end
+    end
+    return roles
 end
 
 function Profile.validText(value, limit)

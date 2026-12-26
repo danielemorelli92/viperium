@@ -16,6 +16,7 @@ function View:openForm(row, personal)
         self:chooseRecipe("board")
         return
     end
+    self:need("create")
     self.target = personal and row.guid or nil
     local form = self.inputs
     form.quantity:SetText("1")
@@ -26,6 +27,7 @@ function View:openForm(row, personal)
 end
 
 function View:applyRecipe(row, preserve)
+    self:need("create")
     if
         not preserve
         or self.formItem ~= row.item
@@ -40,7 +42,7 @@ function View:applyRecipe(row, preserve)
     if row.service then
         self.method = 1
     end
-    self.formProfessionName, self.formRecipeName = row.professionName, row.name
+    self.formProfessionName, self.formRecipeName = row.professionName, addon.GameNames.recipe(row.name)
     self.recipeOutput, self.partialMaterials = row.output, nil
     self.supplierRows = nil
     self:setStatus(nil)
@@ -144,6 +146,7 @@ end
 
 function View:editMaterial(index, item)
     local row = index and self.formMaterials[index]
+    self:need("materials")
     self.materialEditIndex, self.materialEditItem = index, row and row.item or item
     self.materialNeeded:SetText(tostring(row and row.needed or 1))
     self.materialPromised:SetText(tostring(row and row.promised or 0))
@@ -240,7 +243,7 @@ function View:buildMaterials(parent)
     self.materialRemove:SetPoint("RIGHT", save, "LEFT", -8, 0)
 end
 
--- A − [n] + stepper around a numeric field.
+-- A - [n] + stepper around a numeric field.
 local function stepper(parent)
     local box = CreateFrame("Frame", nil, parent)
     box:SetSize(120, 34)
@@ -254,7 +257,7 @@ local function stepper(parent)
         local value = (tonumber(field:GetText()) or 0) + delta
         field:SetText(tostring(math.max(1, math.min(Order.maxQuantity, value))))
     end
-    local minus = Theme.button(box, "−", 34, 34, function()
+    local minus = Theme.button(box, "-", 34, 34, function()
         step(-1)
     end, true)
     minus:SetPoint("LEFT")
@@ -276,6 +279,7 @@ function View:buildDraft(pane)
         self:show("board")
     end)
     crumb.place:SetText(L.craftNew)
+    self.draftCrumb = crumb
     local details = Theme.panel(pane, L.craftOrderCard)
     details:SetPoint("TOPLEFT", 0, -40)
     local options = Theme.panel(pane, L.craftCreateMaterials)
@@ -416,17 +420,27 @@ function View:buildDraft(pane)
     self.materialChoice:SetPoint("TOPLEFT", 0, -2)
     self.materialChoice:SetText(L.craftNoMaterials)
     self.materialStatus = ui.text(mbody, "meta", colors.goldTitle)
-    self.materialStatus:SetPoint("BOTTOMLEFT", 0, 44)
-    self.materialStatus:SetPoint("BOTTOMRIGHT", 0, 44)
+    self.materialStatus:SetPoint("BOTTOMLEFT", 0, 50)
+    self.materialStatus:SetPoint("BOTTOMRIGHT", 0, 50)
     self.materialStatus:SetWordWrap(true)
     local submit = Theme.actionButton(mbody, "primary", L.craftCreateSubmit, 130, function()
         self:submit()
     end)
-    submit:SetPoint("BOTTOMRIGHT")
     local back = Theme.actionButton(mbody, "secondary", L.craftCancelForm, 100, function()
         self:show("board")
     end)
-    back:SetPoint("RIGHT", submit, "LEFT", -8, 0)
+    self.draftSubmit, self.draftBack = submit, back
+    -- On a narrow page one panel shows at a time: these links switch.
+    self.draftToMaterials = Theme.link(details.header, L.craftMaterialsLink, function()
+        self.draftPanel = "materials"
+        self:refresh()
+    end)
+    self.draftToMaterials:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    self.draftToOrder = Theme.link(options.header, L.craftOrderBack, function()
+        self.draftPanel = nil
+        self:refresh()
+    end)
+    self.draftToOrder:SetPoint("LEFT", options.title, "RIGHT", 12, 0)
 end
 
 -- Two field columns when the form is wide enough, one otherwise.
@@ -435,13 +449,37 @@ function View:layoutDraft(width)
         return
     end
     local side = math.max(sideMin, math.min(sideMax, math.floor(width * 0.36)))
-    self.draftOptions:SetWidth(side)
+    -- Too narrow for both columns: the order and its materials take turns.
+    local narrow = width - side - sizes.gap < 440
+    local materials = narrow and self.draftPanel == "materials"
+    self.draftDetails:SetShown(not materials)
+    self.draftOptions:SetShown(not narrow or materials)
+    self.draftToMaterials:SetShown(narrow)
+    self.draftToOrder:SetShown(materials)
+    -- Narrow: the buttons move up to the crumb row and the notes go to the
+    -- materials panel, so the order panel fits the minimum window.
+    local actions = narrow and self.draftCrumb or self.draftOptions.body
+    for _, control in ipairs({ self.draftSubmit, self.draftBack }) do
+        control:SetParent(actions)
+        control:ClearAllPoints()
+        control:SetHeight(narrow and 30 or sizes.button)
+    end
+    self.draftSubmit:SetPoint(narrow and "RIGHT" or "BOTTOMRIGHT")
+    self.draftBack:SetPoint("RIGHT", self.draftSubmit, "LEFT", -8, 0)
+    self.draftNarrow = narrow
+    self.materialStatus:ClearAllPoints()
+    self.materialStatus:SetPoint("BOTTOMLEFT", 0, narrow and 60 or 50)
+    self.materialStatus:SetPoint("BOTTOMRIGHT", 0, narrow and 60 or 50)
+    local notesParent = narrow and self.draftOptions.body or self.draftDetails.body
+    self.notesCaption:SetParent(notesParent)
+    self.inputs.notes:SetParent(notesParent)
+    self.draftOptions:SetWidth(narrow and width or side)
     self.draftDetails:ClearAllPoints()
     self.draftDetails:SetPoint("TOPLEFT", 0, -40)
-    self.draftDetails:SetPoint("BOTTOMRIGHT", -(side + sizes.gap), 22)
-    local inner = width - side - sizes.gap - 2 * sizes.panelPadding
+    self.draftDetails:SetPoint("BOTTOMRIGHT", narrow and 0 or -(side + sizes.gap), 22)
+    local inner = (narrow and width or width - side - sizes.gap) - 2 * sizes.panelPadding
     self.draftDetails.body:SetWidth(inner)
-    local two = inner >= 420
+    local two = inner >= 400
     local half = two and math.floor((inner - 16) / 2) or inner
     self.whatCaption:ClearAllPoints()
     self.whatCaption:SetPoint("TOPLEFT", 0, 0)
@@ -460,7 +498,12 @@ function View:layoutDraft(width)
     local y = -84
     for index, field in ipairs(fields) do
         local column = two and (index - 1) % 2 or 0
-        local x = column * (half + 16)
+        -- The second column starts after the first field, never under it.
+        local left = fields[index - column][2]
+        local x = column * math.max(half + 16, math.ceil(left:GetWidth() or 0) + 16)
+        if column == 1 then
+            x = math.min(x, inner - math.ceil(field[2]:GetWidth() or 0))
+        end
         field[1]:ClearAllPoints()
         field[1]:SetPoint("TOPLEFT", x, y)
         field[2]:ClearAllPoints()
@@ -471,10 +514,17 @@ function View:layoutDraft(width)
     end
     self.durationButton:SetSize(130, 30)
     self.notesCaption:ClearAllPoints()
-    self.notesCaption:SetPoint("TOPLEFT", 0, y)
     self.inputs.notes:ClearAllPoints()
-    self.inputs.notes:SetPoint("TOPLEFT", 0, y - 16)
-    self.inputs.notes:SetSize(inner, 34)
+    if narrow then
+        self.inputs.notes:SetPoint("BOTTOMLEFT", 0, 0)
+        self.inputs.notes:SetPoint("BOTTOMRIGHT", 0, 0)
+        self.inputs.notes:SetHeight(34)
+        self.notesCaption:SetPoint("BOTTOMLEFT", self.inputs.notes, "TOPLEFT", 0, 4)
+    else
+        self.notesCaption:SetPoint("TOPLEFT", 0, y)
+        self.inputs.notes:SetPoint("TOPLEFT", 0, y - 16)
+        self.inputs.notes:SetSize(inner, 34)
+    end
     self.draftCompact = not two
 end
 
@@ -482,9 +532,12 @@ function View:refreshDraftMaterials()
     local count = #self.formMaterials
     self.materialChoice:SetShown(count == 0)
     local quantity = tonumber(self.inputs.quantity:GetText()) or 1
-    self.draftOptions.count:SetText(self.formService and "" or L.craftCraftCount:format(quantity))
+    self.draftOptions.count:SetText(
+        self.formService and "" or quantity == 1 and L.craftOneCraft or L.craftCraftCount:format(quantity)
+    )
     local panelHeight = (self.draftOptions:GetHeight() or 300) - sizes.panelHeader - 2 * sizes.panelPadding
-    local fit = math.max(1, math.floor((panelHeight - 50) / materialHeight))
+    local reserved = self.draftNarrow and 104 or 50
+    local fit = math.max(1, math.floor((panelHeight - reserved) / materialHeight))
     local api, platform = self.core.platform.api, self.core.platform
     local readCount = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
     for index, row in ipairs(self.draftRows) do
@@ -558,6 +611,8 @@ function View:refreshCreate()
         self.methodChoice:select(self.method)
     end
     Picker.caption(self.durationButton, L.craftDurations[self.duration])
+    -- The segmented controls now have their widths: place the columns.
+    self:layoutDraft(self.width or 600)
     self:refreshDraftMaterials()
 end
 
@@ -630,10 +685,10 @@ end
 
 function View:refreshRecipe()
     local row = self.selectedRecipe
-    Theme.setText(self.recipeCrumb.place, display(row.name))
+    Theme.setText(self.recipeCrumb.place, display(addon.GameNames.recipe(row.name)))
     self.recipePanel.title:SetText(display(row.professionName))
     local color = Theme.setItemSlot(self.recipeItem, row.item, row.variant)
-    Theme.setText(self.recipeName, display(row.name))
+    Theme.setText(self.recipeName, display(addon.GameNames.recipe(row.name)))
     self.recipeName:SetTextColor(unpack(row.service and Theme.qualityColor(4) or color))
     Theme.setText(
         self.recipeMeta,

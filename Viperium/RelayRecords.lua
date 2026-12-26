@@ -76,6 +76,12 @@ function Records.unpack(kind, payload, at)
     }
 end
 
+-- Whether the guild deleted the event this copy describes.
+function Records.removed(core, row)
+    local kind = row.kind == "F" and "C" or row.kind
+    return (kind == "E" or kind == "C") and core.competitions.removals:has(kind, key(row))
+end
+
 function Records.direct(core, row)
     local guild, id, kind = core.guild, key(row), row.kind
     if kind == "A" then
@@ -110,7 +116,7 @@ function Records.allowed(core, kind, owner)
     return not capability or addon.Permissions.can(core.roster, core.policy.record, owner, capability)
 end
 
--- The relay reads the ordinary stores; tentative copies have no path back here.
+-- The relay reads the ordinary stores.
 function Records.visit(core, kind, at, offer, recipeStart)
     local guild = core.guild
     local function consider(owner, id, revision, observedAt, expires, active, label)
@@ -216,7 +222,7 @@ function Records.visit(core, kind, at, offer, recipeStart)
                     row.id,
                     1,
                     changed,
-                    addon.CompetitionModel.finish(row),
+                    addon.CompetitionModel.limit(row),
                     not record.cancelled and not record.seal,
                     row.title
                 )

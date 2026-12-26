@@ -348,6 +348,16 @@ test(
         assert(not a:transportReady())
         world:step(4)
         assert(a.db.guilds[key].members[alice.guid])
+        -- A pause while the client reports no guild is not a fault.
+        local function accessLogged()
+            for _, entry in ipairs(addon.TechnicalLog.list(a.settings, alice.guid, a.platform:serverTime())) do
+                if entry.kind == "access" then
+                    return true
+                end
+            end
+            return false
+        end
+        equal(accessLogged(), false)
         world:step(5)
         equal(a.reason, "noGuild")
         equal(a.db.guilds[key].members[alice.guid], nil)
@@ -366,6 +376,23 @@ test(
         equal(b.settings.statistics.minutes, 42)
     end
 )
+test("a departed organizer's open tournaments leave the saved data, the awarded ones stay", function()
+    local world = World.new()
+    local alice, alt = world:player("Alpha", 5), world:player("Alt", 6)
+    local a = world:connect(alice)
+    world:step(1)
+    local key, guild = a.identity.key, a.guild
+    guild.members[alt.guid] = guild.members[alt.guid] or {}
+    guild.tournaments = {
+        open = { header = { owner = alice.guid }, stages = {} },
+        closed = { header = { owner = alice.guid, closed = 5 }, stages = {} },
+        other = { header = { owner = alt.guid }, stages = {} },
+    }
+    addon.Store.retire(a.db, alice.guid, nil, a.identity.region)
+    equal(a.db.guilds[key], guild)
+    equal(guild.tournaments.open, nil)
+    assert(guild.tournaments.closed and guild.tournaments.other)
+end)
 test("a login that reports no guild keeps guild data until absence is confirmed", function()
     local world = World.new()
     local alice = world:player("Alpha", 5)
@@ -655,6 +682,85 @@ test("private bag, bank, and play statistics retain partial data and remain per 
     equal(played, 500)
 end)
 
+test("played time is read once per login without the native chat line", function()
+    local timers, requests = {}, 0
+    local function window(registered)
+        return {
+            registered = registered,
+            IsEventRegistered = function(self)
+                return self.registered
+            end,
+            RegisterEvent = function(self)
+                self.registered = true
+            end,
+            UnregisterEvent = function(self)
+                self.registered = false
+            end,
+        }
+    end
+    local api = {
+        NUM_CHAT_WINDOWS = 2,
+        ChatFrame1 = window(true),
+        ChatFrame2 = window(false),
+        RequestTimePlayed = function()
+            requests = requests + 1
+        end,
+        C_Timer = {
+            After = function(delay, run)
+                timers[#timers + 1] = { delay = delay, run = run }
+            end,
+        },
+    }
+    local reader = addon.PlayedTime.new(addon.Platform.new(api))
+    reader:enter()
+    reader:enter()
+    equal(#timers, 1)
+    timers[1].run()
+    equal(requests, 1)
+    equal(api.ChatFrame1.registered, false)
+    equal(reader:request(), false)
+    reader:answered()
+    equal(timers[3].delay, 0)
+    timers[3].run()
+    -- Only the window that listened listens again.
+    equal(api.ChatFrame1.registered, true)
+    equal(api.ChatFrame2.registered, false)
+    -- A lost answer gives the chat back too.
+    assert(reader:request())
+    equal(api.ChatFrame1.registered, false)
+    timers[#timers].run()
+    equal(api.ChatFrame1.registered, true)
+    api.RequestTimePlayed = nil
+    equal(reader:request(), false)
+    equal(api.ChatFrame1.registered, true)
+end)
+
+test("a level up closes the played time of the level just finished", function()
+    local world = World.new()
+    local player = world:player("Private", 6)
+    local api, level = world:api(player), 31
+    api.UnitLevel = function()
+        return level
+    end
+    local private = addon.Private.new(addon.Platform.new(api), {})
+    private:enter()
+    private:leveled(32)
+    equal(private:record().playedByLevel, nil)
+    world.now = 10
+    private:played(500, 20)
+    world.now = 70
+    level = 32
+    private:leveled(32)
+    equal(private:record().playedByLevel[31], 80)
+    world.now = 100
+    private:leveled(33)
+    equal(private:record().playedByLevel[32], 30)
+    -- A skipped level proves nothing about the one before.
+    private:leveled(35)
+    equal(private:record().playedByLevel[34], nil)
+    equal(private:record().playedByLevel[33], nil)
+end)
+
 test("profile whispers retry lost chunks and relay original observations through a local alt", function()
     local world = World.new()
     local owner, alt = world:player("Owner", 1), world:player("Local Alt", 6)
@@ -672,7 +778,7 @@ test("profile whispers retry lost chunks and relay original observations through
     local traffic = #world.traffic
     equal(a:sendAddon("profile fixture", nil, addon.ProfileSync.prefix), "dropped")
     equal(#world.traffic, traffic)
-    assert(a.profiles:setPreferredRole("HEALER"))
+    assert(a.profiles:setPreferredRoles(3))
     owner.recipePane = {
         profession = { professionID = 171, professionName = "Alchimie" },
         ids = { 101 },
@@ -712,7 +818,8 @@ test("profile whispers retry lost chunks and relay original observations through
     assert(received.syncedAt > observed)
     equal(received.professions.values[1].rank, 9)
     equal(received.combat.role, "DAMAGER")
-    equal(received.combat.preferred, "HEALER")
+    equal(received.combat.preferred, "TANK")
+    equal(received.combat.preferredRoles, 3)
     equal(received.combat.skills[43].rank, 150)
     equal(received.recipes[171].values[101].output.item, 123)
     equal(received.recipes[171].values[101].output.materials[1].options[1].id, 456)
@@ -1250,7 +1357,7 @@ test("only the administrator configures permissions and may widen or narrow them
     world:step(6)
     for _, core in ipairs({ admin, leader, member, alt }) do
         equal(core.policy.record.revision, 3)
-        equal(core.policy.record.caps, "036451")
+        equal(core.policy.record.caps, "036251")
         equal(core.policy:source(), "administrator")
     end
     assert(member.policy:can("createEvent"))
@@ -1365,7 +1472,7 @@ test("stored native leader records are discarded and only administrator records 
     local admin = world:connect(adminPlayer, nil)
     world:step(2)
     equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
-    equal(admin.policy.record.caps, "036453")
+    equal(admin.policy.record.caps, "036253")
     world:step(6)
     equal(observer.policy:source(), "administrator")
     assert(observer.policy:can("createEvent"))
@@ -1712,26 +1819,60 @@ assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
 assert(loadfile("tests/notifications.lua"))(addon, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/services.lua"))(addon, World, equal, test)
+assert(loadfile("tests/profession_routes.lua"))(addon, equal, test)
+assert(loadfile("tests/slices.lua"))(addon, equal, test)
+assert(loadfile("tests/auction_prices.lua"))(addon, equal, test)
+assert(loadfile("tests/reputations.lua"))(addon, equal, test)
+assert(loadfile("tests/home_advice.lua"))(addon, equal, test)
+assert(loadfile("tests/special_quests.lua"))(addon, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
 assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
 assert(loadfile("tests/activities.lua"))(addon, World, equal, test)
+assert(loadfile("tests/dungeon_loot.lua"))()(addon, test, equal)
+assert(loadfile("tests/newcomer.lua"))()(addon, test, equal)
+assert(loadfile("tests/dungeon_guide.lua"))()(addon, test, equal)
+assert(loadfile("tests/class_guide.lua"))()(addon, test, equal)
 assert(loadfile("tests/training.lua"))(addon, World, equal, test)
+assert(loadfile("tests/class_coverage.lua"))(addon, equal, test)
+assert(loadfile("tests/pvp_builds.lua"))(addon, equal, test)
 assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
 assert(loadfile("tests/competition_changes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/battleground_honor.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournament_links.lua"))(addon, World, equal, test)
+assert(loadfile("tests/tournament_placement.lua"))(addon, World, equal, test)
 assert(loadfile("tests/scaglie.lua"))(addon, World, equal, test)
+assert(loadfile("tests/award_log.lua"))(addon, World, equal, test)
+assert(loadfile("tests/adjustments.lua"))(addon, World, equal, test)
+assert(loadfile("tests/event_management.lua"))(addon, World, equal, test)
+assert(loadfile("tests/security.lua"))(addon, World, equal, test)
+assert(loadfile("tests/race_permissions.lua"))(addon, World, equal, test)
+assert(loadfile("tests/race_hud.lua"))(addon, World, equal, test)
 -- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
 local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)
+assert(loadfile("tests/upgrade_profiles.lua"))(addon, World, equal, test)
+assert(loadfile("tests/item_effects.lua"))(addon, World, equal, test)
+assert(loadfile("tests/world_gear.lua"))(addon, World, equal, test)
 assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/presence.lua"))(addon, World, equal, test)
+assert(loadfile("tests/member_roles.lua"))(addon, World, equal, test)
+assert(loadfile("tests/guild_copies.lua"))(addon, World, equal, test)
+assert(loadfile("tests/field_data.lua"))(addon, World, equal, test)
+assert(loadfile("tests/data_reports.lua"))(addon, World, equal, test)
+assert(loadfile("tests/gathering.lua"))(addon, World, equal, test)
+assert(loadfile("tests/navigation.lua"))(addon, equal, test)
+assert(loadfile("tests/game_names.lua"))(addon, equal, test)
+assert(loadfile("tests/desktop.lua"))(addon, World, equal, test)
+assert(loadfile("tests/world_events.lua"))()(addon, test, equal)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
+end
+if addon.ForeverProbe then
+    assert(loadfile("tests/forever_probe.lua"))(addon, equal, test)
 end
 if addon.LiveChecks then
     assert(loadfile("tests/live_checks.lua"))(addon, World, equal, test)
@@ -1740,6 +1881,20 @@ end
 test("the actual manifest and event entry point load with a simulated native UI", function()
     local testMain = assert(loadfile("tests/ui_smoke.lua"))
     testMain(addon, World, files, equal, personalEvidence)
+end)
+
+-- A file that returns its tests as a function needs a second call: with one
+-- call only, all its tests are skipped without a word.
+test("every test file listed here really runs its tests", function()
+    for line in io.lines("tests/run.lua") do
+        local path, calls = line:match('^%s*assert%(loadfile%("(tests/[%w_]+%.lua)"%)%)(.*)$')
+        if path and not calls:match("^%(%)%(") then
+            assert(
+                not io.lines(path)():match("^return function"),
+                path .. " returns its tests and nobody calls them"
+            )
+        end
+    end
 end)
 
 print(("%d Lua passed, %d failed"):format(passed, failed))

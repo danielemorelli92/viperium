@@ -15,9 +15,12 @@ local featureOrder = {
     "competitions",
     "recipes",
     "gearOffers",
+    "fieldData",
     "profiles",
     "announcements",
+    "discord",
     "publicRelay",
+    "guildCopies",
 }
 if addon.LiveCheckNetwork then
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
@@ -51,21 +54,30 @@ function Core.new(platform, saved)
     self.profiles = addon.MemberProfiles.new(self)
     self.crafting = addon.Crafting.new(self)
     self.upgrades = addon.Upgrades.new(self)
+    self.reputationGains = addon.ReputationGains.new(self)
     self.gearOffers = addon.GearOffers.new(self)
-    self.private = addon.Private.new(platform, self.settings)
+    self.fieldData = addon.FieldData.new(self)
+    self.dataReports = addon.DataReports.new(self)
+    self.private = addon.Private.new(platform, self.settings, self.fieldData)
     self.recipes = addon.RecipeExchange.new(self)
     self.calendar = addon.Calendar.new(self)
     self.groups = addon.Groups.new(self)
     self.activities = addon.Activities.new(self)
+    self.prices = addon.AuctionPrices.new(self)
     self.competitions = addon.Competitions.new(self)
+    self.awardLog = addon.AwardLog.new(self)
     self.announcements = addon.Announcements.new(self)
+    self.discord = addon.Discord.new(self)
     self.publicRelay = addon.PublicRelay.new(self)
+    self.guildCopies = addon.GuildCopies.new(self)
     if addon.LiveCheckNetwork then
         self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
     end
     if addon.LiveCheckShare then
         self.liveCheckShare = addon.LiveCheckShare.new(self)
     end
+    self.preload = addon.Preload.new(self)
+    addon.ReadCache.attach(self)
     addon.activeCore = self
     return self
 end
@@ -83,6 +95,9 @@ function Core:enter()
     self.entered = true
     self.absenceSince = nil
     self:invalidate(true)
+    if self.db then
+        self.preload:start()
+    end
 end
 
 function Core:invalidate(membership)
@@ -140,7 +155,7 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
         points
     )
     if recorded then
-        if addon.DebugLog and noticeEvidence[key] then
+        if addon.DebugLog and noticeEvidence[key] and not self.rehearsal then
             addon.DebugLog.event(noticeEvidence[key])
         end
         if popup and not offline and not centerOnly and self.toast then
@@ -166,8 +181,13 @@ function Core:localAdministrator()
     return type(name) == "string" and name == addon.administratorName
 end
 
-function Core:clearSession()
-    if self.sync then
+--- Ends the shared session. `lost` marks a real loss of access (another
+--- guild, a hash mismatch, a confirmed departure): only that goes to the
+--- technical log. A pause while the client briefly reports no guild (a
+--- loading screen, zoning, a reload) is normal and is not logged; the
+--- session comes back on the next read.
+function Core:clearSession(lost)
+    if self.sync and lost then
         self:logTechnical("access")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
@@ -183,11 +203,16 @@ function Core:clearSession()
     self.groups:reset()
     self.activities:reset()
     self.competitions:reset()
+    self.awardLog:reset()
     self.finalizationBackfill, self.nextBackfill = nil, nil
     self.noticeSession = nil
     self.announcements:reset()
+    self.discord:reset()
     self.gearOffers:reset()
+    self.fieldData:reset()
+    self.dataReports:reset()
     self.publicRelay:reset()
+    self.guildCopies:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -243,11 +268,12 @@ function Core:refresh(now)
     end
     self.state, self.reason, self.absenceSince = state, reason, absenceSince
     if self.identity and self.identity.key ~= identity.key then
-        self:clearSession()
+        -- A different guild is a real change; a missing key is a pause.
+        self:clearSession(self.identity.key ~= nil and identity.key ~= nil)
     end
     self.identity = identity
     if state ~= "authorized" then
-        self:clearSession()
+        self:clearSession(state == "denied")
         if state == "denied" and identity.kind == "absent" then
             Store.retire(self.db, identity.guid, nil, identity.region)
         elseif state == "denied" and identity.kind == "guild" then
@@ -305,8 +331,12 @@ function Core:refresh(now)
         self.groups:start(now)
         self.competitions:start(now)
         self.announcements:start()
+        self.discord:start()
         self.gearOffers:start()
+        self.fieldData:start(now)
+        self.dataReports:start(now)
         self.publicRelay:start()
+        self.guildCopies:start(now)
         self.sync:observeRoster(roster.members, now)
         addon.NoticeSession.start(self, self.platform:serverTime())
         self.retry = 1
@@ -396,6 +426,9 @@ function Core:tick()
     self.profiles:refreshProfile(now)
     if self:ready() then
         self.activities:continueScan(now)
+        -- Reputation items that improve the character, kept current after
+        -- the login preload (level, gear, build).
+        self.reputationGains:background()
     end
     if self:ready() and self.sync and not self.rosterStaleAt then
         if now >= (self.noticeCheckpointAt or 0) then
@@ -412,6 +445,7 @@ function Core:tick()
             end
         end
         addon.Finalizations.tick(self, now)
+        self.awardLog:tick(now)
         self.upgrades:tick(now)
         self.sync:tick(now)
         self.release:tick(now)
@@ -427,6 +461,8 @@ function Core:tick()
                 self.nextFeature = index % #featureOrder + 1
             end
         end
+        -- Never takes a turn from the others: it speaks when nobody else does.
+        self.dataReports:tick(now, canSend and self:ready())
     end
 end
 
@@ -530,6 +566,9 @@ function Core:report()
     end
     for _, line in ipairs(addon.TechnicalLog.lines(self.settings, self.character, self.platform:serverTime())) do
         lines[#lines + 1] = line
+    end
+    if self:ready() then
+        lines[#lines + 1] = L.reportFieldData:format(self.fieldData:totals())
     end
     if self.policy:can("guildDiagnostics") then
         local policy = self.policy

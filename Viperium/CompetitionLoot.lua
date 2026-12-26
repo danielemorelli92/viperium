@@ -3,9 +3,6 @@ local Loot = {}
 addon.CompetitionLoot = Loot
 
 local maxZones, maxItems = 48, 48
-local orgrimmar = { 6289, 6308, 6291, 6309, 6310, 6311, 6645, 3385, 858, 8350, 13757, 13759, 13760, 13889 }
-local mulgore = { 6291, 6289, 6292, 6294, 6295, 6643, 118, 2455 }
-local zoneItems = { Orgrimmar = orgrimmar, Mulgore = mulgore }
 local materials = {
     2770,
     2771,
@@ -55,7 +52,6 @@ local materials = {
     8169,
     8171,
 }
-local sets = { [1] = { orgrimmar, mulgore }, [2] = { materials } }
 local storage = { [1] = "fishingLoot", [2] = "gatheringLoot" }
 local boarDrops = { 769, 2886 }
 
@@ -104,7 +100,13 @@ function Loot.observe(settings, kind, zone, id)
     items[#items + 1] = id
 end
 
-function Loot.candidates(settings, kind, zone, name, rules, creatureDrops)
+--- Items the character looted in `zone` for this kind of competition.
+function Loot.observed(settings, kind, zone)
+    return findZone(settings and settings[storage[kind]], zone) or {}
+end
+
+--- Gathering suggestions; fishing has its own data (FishingLoot).
+function Loot.candidates(settings, zone, rules, creatureDrops)
     local entries, seen = {}, {}
     local function add(id, localLoot)
         if addon.Profile.id(id) and not seen[id] then
@@ -112,24 +114,17 @@ function Loot.candidates(settings, kind, zone, name, rules, creatureDrops)
             seen[id] = true
         end
     end
-    for _, id in ipairs(findZone(settings and settings[storage[kind]], zone) or {}) do
-        add(id, true)
-    end
-    for _, id in ipairs((kind == 1 and zoneItems[name]) or {}) do
+    for _, id in ipairs(Loot.observed(settings, 2, zone)) do
         add(id, true)
     end
     for _, rule in ipairs(rules) do
         add(rule.id, false)
     end
-    if kind == 2 and creatureDrops then
-        for _, id in ipairs(boarDrops) do
-            add(id, false)
-        end
+    for _, id in ipairs(creatureDrops and boarDrops or {}) do
+        add(id, false)
     end
-    for _, list in ipairs(sets[kind] or {}) do
-        for _, id in ipairs(list) do
-            add(id, false)
-        end
+    for _, id in ipairs(materials) do
+        add(id, false)
     end
     return entries
 end

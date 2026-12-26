@@ -4,7 +4,7 @@ local Codec = { prefix = "VIPERIUMN1", maxParts = 4 }
 local Service = {}
 Service.__index = Service
 addon.Announcements = Service
-Service.prefix = Codec.prefix
+Service.prefix, Service.codec = Codec.prefix, Codec
 
 local day, limit = 86400, 96
 
@@ -42,7 +42,7 @@ function Codec.unpack(body, at)
     return valid(row, at) and row or nil
 end
 
-local function packets(row)
+function Codec.fragments(row)
     return Wire.frames(
         table.concat({
             row.owner,
@@ -63,12 +63,15 @@ end
 
 function Service:reset()
     self.transport, self.nextProbe, self.nextReply, self.nextPrune = nil, nil, nil, nil
+    self.probe = nil
     self.listCache = nil
 end
 
 function Service:start()
     if not self.transport and self.core.platform:register(Codec.prefix) then
         self.transport = addon.RecordTransport.new(self.core, self, Codec)
+        -- The Home page shows announcements: ask at login, not when it opens.
+        self.probe = (self.core.platform:time() or 0) + self.core.platform:probeDelay()
     end
 end
 
@@ -127,8 +130,20 @@ function Service:list(at)
     return rows
 end
 
-function Service:acceptSnapshot(row, actor, at)
-    local core = self.core
+--- Forgets the provisional copies of `actor`: they were present long enough
+--- to confirm them and did not.
+function Service:forgetCopies(actor)
+    local data = self:data() or {}
+    for id, row in pairs(data) do
+        if row.copied and row.actor == actor then
+            data[id], self.listCache = row.base, nil
+        end
+    end
+end
+
+-- `channel` is "COPY" for a provisional copy handed over by a third member.
+function Service:acceptSnapshot(row, actor, at, channel)
+    local core, copied = self.core, channel == "COPY"
     if
         not self.transport
         or not core:verified()
@@ -148,7 +163,12 @@ function Service:acceptSnapshot(row, actor, at)
     end
     local id = key(row)
     local data = self:data(true)
-    local previous = data[id]
+    local held = data[id]
+    -- A packet from the author ignores what a third member handed over.
+    local previous = held
+    if held and held.copied and held.actor == actor and not copied then
+        previous = held.base
+    end
     if previous then
         if
             row.expires ~= previous.expires
@@ -157,7 +177,7 @@ function Service:acceptSnapshot(row, actor, at)
         then
             return false
         end
-    else
+    elseif not held then
         local count = 0
         self:prune(at)
         for _ in pairs(data) do
@@ -168,9 +188,13 @@ function Service:acceptSnapshot(row, actor, at)
         end
     end
     row.actor = actor
+    if copied then
+        row.copied, row.base = true, held and (held.copied and held.base or not held.copied and held) or nil
+    end
     data[id] = row
     self.listCache = nil
-    if row.state == "A" and actor ~= core.character then
+    local known = held and held.state == row.state and held.revision == row.revision
+    if row.state == "A" and actor ~= core.character and not known then
         core:notify("noticeAnnouncement", false, nil, id, "announcements", id, row.changed)
         if addon.DebugLog then
             addon.DebugLog.event("announcement_received")
@@ -221,7 +245,7 @@ function Service:save(text, hours, previous, remove)
     if not self:acceptSnapshot(row, core.character, at) then
         return "announcementLimit"
     end
-    self.transport:enqueue(packets(row), nil, id)
+    self.transport:enqueue(Codec.fragments(row), nil, id)
     return remove and "announcementRemoved" or "announcementSaved"
 end
 
@@ -255,7 +279,7 @@ function Service:recover(recipient, now, at)
     local cursor = self.replyCursor or 0
     for _ = 1, math.min(8, #rows) do
         cursor = cursor % #rows + 1
-        if not self.transport:enqueue(packets(rows[cursor]), recipient) then
+        if not self.transport:enqueue(Codec.fragments(rows[cursor]), recipient) then
             break
         end
     end
@@ -269,6 +293,10 @@ function Service:tick(now, allowed)
         if at then
             self:prune(at)
         end
+    end
+    if self.transport and self.probe and now >= self.probe then
+        self.probe = nil
+        self:touch()
     end
     return self.transport and self.transport:tick(now, allowed)
 end

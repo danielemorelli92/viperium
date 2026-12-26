@@ -152,6 +152,47 @@ function Reader.trainer(platform, observedAt)
     return { entries = entries, level = level, observedAt = observedAt }
 end
 
+-- What an open profession trainer asks for the guided routes' recipes, as
+-- { [spell] = copper }, and for the ranks it lists and the player has not
+-- learned, as { { skill, cap, cost, available } }: the client tells it only
+-- while the window is open. Nil at any other trainer; recipes are nil when
+-- none is listed.
+function Reader.recipeCosts(platform)
+    local api = platform.api
+    local kinds, provider = api.Enum and api.Enum.TrainerType, api.C_Trainer
+    local kind = provider and platform:read(provider.GetTrainerType)
+    if not kinds or kinds.Tradeskills == nil or kind ~= kinds.Tradeskills then
+        return nil
+    end
+    local count = platform:read(api.GetNumTrainerServices)
+    if
+        not addon.isInteger(count, 1, limit)
+        or type(api.GetTrainerServiceInfo) ~= "function"
+        or type(api.GetTrainerServiceCost) ~= "function"
+    then
+        return nil
+    end
+    local wanted = addon.RewardRecipeMaterials.trainerRecipes(platform)
+    local services = addon.ProfessionCosts.rankServices()
+    local costs, ranks = nil, {}
+    for index = 1, count do
+        local ok, name, state = pcall(api.GetTrainerServiceInfo, index)
+        name, state = ok and platform:plain(name), ok and platform:plain(state)
+        local spell = type(name) == "string" and wanted[name]
+        local rank = type(name) == "string" and services[name]
+        local cost = (spell or rank) and platform:read(api.GetTrainerServiceCost, index)
+        cost = addon.isInteger(cost, 1, maximumMoney) and cost or nil
+        if spell and cost then
+            costs = costs or {}
+            costs[spell] = cost
+        elseif rank and state ~= "used" then
+            ranks[#ranks + 1] =
+                { skill = rank.skill, cap = rank.cap, cost = cost, available = state == "available" }
+        end
+    end
+    return costs, ranks
+end
+
 function Reader.missing(trainer, spells)
     local known, rows, total, unpriced = {}, {}, 0, false
     for _, row in ipairs(spells or {}) do
@@ -186,9 +227,12 @@ function Reader.estimate(class, level, spells)
     if not catalogue or not addon.isInteger(level, 1, 255) or not spells then
         return nil
     end
-    local learned, highest = {}, {}
+    local learned, names, highest = {}, {}, {}
     for _, spell in ipairs(spells) do
         learned[spell.id] = true
+        if spell.name then
+            names[spell.name] = true
+        end
         if spell.base then
             learned[spell.base] = true
         end
@@ -199,13 +243,20 @@ function Reader.estimate(class, level, spells)
             highest[family] = math.max(highest[family] or 0, rank)
         end
     end
+    -- Trainers teach the later ranks of a talent only to who has it.
+    local talents = addon.TrainingTalents[class]
+    local function untrained(name)
+        local talent = talents[name]
+        return talent and not learned[talent] and not names[name] and not highest[name]
+    end
     local entries, total = {}, 0
     for _, row in ipairs(catalogue) do
         local name, rank, minimum, price, ids = unpack(row)
         if minimum > level then
             break
         end
-        if (rank == 0 or rank > (highest[name] or 0)) and not knownRank(ids, learned) then
+        local missing = (rank == 0 or rank > (highest[name] or 0)) and not knownRank(ids, learned)
+        if missing and not untrained(name) then
             entries[#entries + 1] =
                 { name = name, rankNumber = rank, minimum = minimum, cost = price, spell = ids[1] }
             total = total + price

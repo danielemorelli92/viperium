@@ -68,9 +68,11 @@ local function mapArt(platform, mapID)
     return width, height, tileWidth, tileHeight, columns, rows, textures
 end
 
+ZoneMap.art = mapArt
+
 function ZoneMap:open(zone, area)
     self.zone, self.area = zone, area
-    local source = ("%s · %s"):format(zone.npcName, area)
+    local source = ("%s · %s"):format(addon.GameNames.npc(zone.npcName, true), area)
     local platform = self.platform
     local api = platform.api
     local texture = platform:read(api.C_Item and api.C_Item.GetItemIconByID or api.GetItemIcon, zone.material)

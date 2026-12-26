@@ -15,10 +15,13 @@ These are candidate sources, not verified API contracts. Earlier conversation id
 |---|---|
 | https://www.curseforge.com/wow/addons/guildtool | distributed sync, recipe discovery, orders, events, fishing |
 | https://www.curseforge.com/wow/addons/guild-muster | permissions, roster, distributed organization; proprietary code must not be copied |
+| [AtlasLoot](https://github.com/snowflame0/AtlasLootClassic_MoP) | dungeon loot organisation: bosses, class filter, search, two columns; GPL-2, code must not be copied |
+| [DungeonSmart](https://github.com/yellmourn/DungeonSmart) | dungeon journal for Forever: encounter order, class and slot filters; GPL-3, code must not be copied |
 | Pawn | item scoring and comparison, weights |
 | Altoholic | account-wide snapshot and cache patterns |
 | Postal | mail event semantics and attachment tracking |
 | TradeSkillMaster | recipe/material indexing |
+| [Auctionator](https://www.curseforge.com/wow/addons/auctionator) 341 | auction prices through its public `Auctionator.API.v1` functions only; All Rights Reserved, the rest of its code is not a reference |
 | World of Tools | compatibility and overlapping features; do not replicate map tracking |
 | [OneForAll - Forever](https://www.curseforge.com/wow/addons/oneforall-forever) | Equipment evaluation, staged recipe sync, and scoped performance measurement |
 | GuildOS / TOGTools | candidate references if available and relevant; verify actual functionality |
@@ -51,7 +54,9 @@ The 2.4 build includes 1,701 item IDs from the Forever physical recipe lists rev
 
 ## Viperium interface artwork
 
-The 2.5 Overview uses an original generated illustration of a submerged fantasy city, based on the Viperium design mockup. The icon atlas contains original geometric symbols. Both ship as power-of-two TGA textures and render through native frame regions. The illustration is used only for The Drowned City recommendation.
+The icon atlas contains original geometric symbols and ships as a power-of-two TGA texture rendered through native frame regions. The generated Drowned City illustration of 2.5 was removed in 3.0.4; the window banner and The Drowned City use client art instead. Since 3.0.6 the section banners (`Banner*.tga`), the window's scale pattern (`Scales.tga`) and the covers of all 37 instances (`Cover*.tga`, 3.2.4) and of the 22 reputations (`Rep*.tga`) are original pictures drawn by scripts from geometric shapes, gradients and noise (the covers are small 3D scenes of simple solids and lights), with no external image as input; they ship as power-of-two TGA textures.
+
+Since 3.0.4 the dungeon covers, Home tiles and zone pictures (`Viperium/Art.lua`) only name textures that the game client already holds: Encounter Journal art from `EJ_GetInstanceInfo`, the client's LFG, Encounter Journal and loading screen paths, zone map tiles from `C_Map.GetMapArtLayerTextures`, `Interface\Icons` icons and the class emblems of the character creation screen. No image file is added to the repository or the package, so nothing from Blizzard is redistributed; the client draws its own files. A path the client lacks falls back to the next candidate, then to the zone map, then to an original glyph.
 
 ## Capability matrix to create in milestone 0.1
 Roster and guild identity (GetGuildInfo, C_GuildInfo, roster API, last online); GUID, talents (C_Traits or other), professions (C_TradeSkillUI or other), learned recipe IDs, recipe item ↔ spell ↔ output mapping and prerequisites; inventory/equip, bank cache, item stats/effects; chat transport and prefix, sender, channel/limits, throttle; server time; quest log/completion; trade success/cancel and partner/slots; mail send success, attachments, sender, subject, retrieval/returns; crafting/loot provenance, fishing, gathering, kill, duel, zone; group and protected invite APIs; RequestTimePlayed/TIME_PLAYED_MSG; addon UI/minimap and combat lockdown. These identifiers are hypotheses, not confirmed Forever signatures. Verify partial data, async loading, offline semantics, restrictions and localization.
@@ -78,9 +83,19 @@ The standalone class index records 743 non-placeholder quest IDs from the nine p
 
 The training baseline groups 1,277 spell or rank offers confirmed at the same level and base price by a pair of public Forever trainers per class. It records the two NPC IDs for each class in [trainer_spells.json](catalogues/trainer_spells.json). The baseline is intentionally limited to spells common to both sources. Special, faction-specific and variant training are better represented by a native visit. Trainer sources may include ranks with prerequisites and read base prices before discounts. Only prices and availability read from the open native trainer enter the observed purchase total. The original implementation ships its own compact facts rather than another addon's source, assets or runtime. Generate both tables with `python3 scripts/generate_quest_catalogue.py` and `python3 scripts/generate_training_catalogue.py`. [Bink's published mage list](https://db.icy-veins.com/wow-forever/npcs/5144) · [Alodan's published paladin list](https://db.icy-veins.com/wow-forever/npcs/246344).
 
+### Class coverage check (2026-12-24)
+
+Every class a Horde member can have was checked for weapons, trainer offers and class quests. Added from db.icy-veins.com: quests 27, 1472, 1507, 1516, 1519, 1528, 1718, 1719, 1801, 5652, 5658, 5679, 5680 and 94427, and the Rogue spell Blind (NPCs 3327, 918, 4606, 6018). That site lists no races for 1472, 1507, 1516 and 1519: they are inferred from the starting zone and from Classic. Rogue one-hand axes and Druid polearms: weapon trainer pages of RankedBoost and conquestcapped.com, and the Warcraft Tavern Forever class guide. Item weights: [specialization weights](docs/research/gear/scoring/specialization-weights.md).
+
+Rogue poisons are not in the training estimate: they are read only at the trainer. The Shaman quest for the air totem is not recommended to races other than Skyborne, because its other versions could not be read.
+
 ## Outdoor quest index
 
-The standalone Horde leveling index contains 1,035 candidate quests with pickup evidence in 27 outdoor zones. It records an objective zone for 432 candidates, including 40 that start in a different zone. The importer takes numeric quest IDs, levels, race and prerequisite facts, and AreaID-to-UI-map relationships from the pinned Forever reference. It keeps entries with an unambiguous outdoor NPC pickup, rejects repeating, raid, profession-gated and other unsupported starts, and assigns an objective zone only when the supported objective locations agree. The runtime index stores derived game facts with no QuestieDB code, assets, quest text or runtime dependency. The upstream archive has mixed licensing and stays external. [QuestieDB Forever 1.1.10](https://www.curseforge.com/wow/addons/questiedb/files/9979998).
+The index ships 1,308 quests in 30 zones: the 1,176 of the pinned reference below, some of them also in the reviewed rows, 66 reviewed rows, 49 rows of 2026-12-24 (last paragraph of this section), and 128 rows of 2026-12-23 for Riverglades (2548), Shen'dralas (2652) and Mount Hyjal (2482), read from the public repository of [QuestieDB](https://github.com/Questie/QuestieDB) with the same rules (unambiguous outdoor pickup, open to the Horde; no repeatable, class, profession or reputation gate). Quests whose giver has no published position are left out.
+
+The pinned reference is QuestieDB 1.1.17 for Forever ([file 10609295](https://www.curseforge.com/wow/addons/questiedb/files/10609295), SHA-256 `11b8cd23ad23a5438d7ca76171e652245ee7e0f9f8b7f0e2f42ab22ae229dcf5`), read on 2026-12-26, with 1,176 candidate quests. Quests whose text says "no longer available within the game" (36 rows left from Season of Discovery) are dropped. The importer takes numeric quest IDs, levels, race and prerequisite facts, and AreaID-to-UI-map relationships from the pinned Forever reference. It keeps entries with an unambiguous outdoor NPC pickup, rejects repeating, raid, profession-gated and other unsupported starts, and assigns an objective zone only when the supported objective locations agree. The runtime index stores derived game facts with no QuestieDB code, assets, quest text or runtime dependency. The upstream archive has mixed licensing and stays external.
+
+The 49 rows of 2026-12-24 come from QuestieDB at commit 3bd0486, over all 30 zones. They are quests the pinned import skipped because an objective needs a special item, or because the quest starts at a poster or an object. Still left out by rule: quests that start in a capital, from an item or in more than one zone; raid, profession, reputation, holiday and repeatable quests; the chapters of The Green Hills of Stranglethorn; and rows with IDs of the 80,000 range, which may be leftovers of another game mode.
 
 Rebuild the Lua table from the checked-in snapshot with `python3 scripts/generate_zone_quest_catalogue.py`. Use `--reference PATH_TO_ARCHIVE` to refresh the snapshot from the pinned Forever reference. Native journal and map evidence is preferred in the counts. Archive-only candidates pass the character's level, race, completion, prerequisite and exclusion checks, and remain labeled as candidates because live conditions can change. Mission titles use the client's locale when the game exposes them.
 
@@ -94,4 +109,265 @@ The addon reads names, icons, stats and tooltips from the client. The complete c
 
 The bundled journal labels 332 encounter sources and eight loot containers. Named encounters and their item lists follow the 2.14 source policy. Names come from the matching public Forever zone and NPC/object records with QuestieDB as a cross-check. General drops remain separate from named encounters and containers, and an item can have more than one source. [AtlasLoot Forever 1.6.0](https://www.curseforge.com/wow/addons/atlasloot-forever/files/10047796) · [Razorfen Downs](https://www.wowhead.com/forever/zone=722/razorfen-downs) · [Glutton](https://db.icy-veins.com/wow-forever/npcs/8567) · [Gordok Tribute](https://db.icy-veins.com/wow-forever/objects/179564).
 
-Of the 320 quest records, 206 have objectives assigned to a dungeon and 114 are preparation steps. Wowhead's Forever dungeon zone lists define the quest candidates. QuestieDB 1.1.10 supplies pickup and objective locations, dependencies, and eligibility facts. Objective placement requires a matching creature, object, trigger or item source. Shared-zone wings use the corresponding source wherever the evidence distinguishes the wing. Preparation follows explicit prerequisites, up to three steps beyond the zone listing. The catalogue retains faction, class, race and level constraints where recorded. Ambiguous assignments, unresolved dynamic gates and a number of item-started quests remain outside the static recommendations. The game journal can still identify active dungeon objectives through the native map when no reviewed assignment is available. [QuestieDB Forever 1.1.10](https://www.curseforge.com/wow/addons/questiedb/files/9979998) · [Forever dungeon quests](https://www.wowhead.com/forever/guide/dungeons/every-dungeon-quest-location) · [Bring the End](https://db.icy-veins.com/wow-forever/quests/3341).
+Of the 506 quest records, 309 have objectives assigned to a dungeon and 197 are preparation steps. The 186 rows added on 2026-12-26, with Hyjal Summit, Barrow Deeps, Onyxia's Lair and Shaper's Terrace among them, come from the dungeon quest lists of [OneForAll Forever](https://www.curseforge.com/wow/addons/oneforall-forever) 6.21.0 (GPL-3, SHA-256 `ae2313f7281da197e80376b4a81052afe6b9592b4b31ad098fc3270c7f75189d`), whose author checked them on Wowhead, with the givers, levels and prerequisites of QuestieDB 1.1.17. Left out: repeatable hand-ins, quests of raids not open yet and follow-ups done elsewhere. Wowhead's Forever dungeon zone lists define the quest candidates. QuestieDB 1.1.10 supplies pickup and objective locations, dependencies, and eligibility facts. Objective placement requires a matching creature, object, trigger or item source. Shared-zone wings use the corresponding source wherever the evidence distinguishes the wing. Preparation follows explicit prerequisites, up to three steps beyond the zone listing. The catalogue retains faction, class, race and level constraints where recorded. Ambiguous assignments, unresolved dynamic gates and a number of item-started quests remain outside the static recommendations. The game journal can still identify active dungeon objectives through the native map when no reviewed assignment is available. [QuestieDB Forever 1.1.10](https://www.curseforge.com/wow/addons/questiedb/files/9979998) · [Forever dungeon quests](https://www.wowhead.com/forever/guide/dungeons/every-dungeon-quest-location) · [Bring the End](https://db.icy-veins.com/wow-forever/quests/3341).
+
+## Boss portraits and levels (2026-12-23)
+
+`bossPortraits` holds a creature display ID for each of the 322 encounters (332 sources) and `bossLevels` a level for 339 sources. Both are numeric facts. The display IDs were compared across DungeonJournal 1.6.5, OneForAll Forever, DungeonsForever and AtlasLoot Forever 1.7.7; where they disagree the value shared by most was taken, and Grubbis (144378) and Balnazzar (10691) were chosen by hand. Levels come from QuestieDB with its Forever corrections. Those of the dungeons new in Forever come from the level table of [OneForAll Forever](https://www.curseforge.com/wow/addons/oneforall-forever), whose authors call part of it unverified: seven were compared with [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Slavecrusher_Grox) (Slavecrusher Grox, Bossman Toof, Overseer Wrex, Blazeroar, Varrox Bleakhoof, Min'loth, Witherfang) and all agree; Kroog agrees with wowcensus.io; King Op is from talentsforever.com. Sabella No-Eyes, Mopes and the bosses of Hyjal Summit and Barrow Deeps have no published level and stay without one. No portrait picture ships with the addon: the client draws it. No ID was checked in game.
+
+## Dungeon strategy guide (2026-12-23)
+
+Read on 2026-12-23 for `DungeonGuideLow`, `Mid`, `High` and the raids. Only facts were taken: routes, boss mechanics, spell and NPC IDs. Every text is written for Viperium in Italian; no sentence, picture or data file of the guides was copied. The drawings and glyphs (`GuideTokens.tga`, `GuideFloor.tga`) are original.
+
+- [Wowhead, Forever dungeon guides](https://www.wowhead.com/forever/guides/dungeons): most dungeons, with the spell IDs.
+- [Icy Veins, Forever dungeons](https://www.icy-veins.com/wow-forever/dungeons-overview) and [Warcraft Tavern, Forever dungeons](https://www.warcrafttavern.com/forever/guides/dungeons/): Razorfen Kraul, The Drowned City, Excavation Site, Dire Maul West and Sunken Temple, mostly without spell IDs.
+- Raids: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/raids/), [Icy Veins](https://www.icy-veins.com/wow-forever/raid-guides-for-wow-forever), [Method](https://www.method.gg/wow-forever/raids). The Hyjal Summit IDs come from the ability tables of OneForAll Forever and DungeonSmart. Those of the last four bosses of Barrow Deeps, and of Lunar Mark and Astral Influence, were read on 2026-12-24 from the Wowhead links of [Conquest Capped](https://conquestcapped.com/guides/wow-forever/dellynar-songwood/).
+- The rare and summoned bosses added on 2026-12-23: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/dungeons/), talentsforever.com, forg.gg and wowforeverprogress.com, with DungeonSmart for the spell IDs. Some IDs of forg.gg come from Classic data.
+
+- Complete guides of Sunken Temple and Onyxia's Lair, read again on 2026-12-25 (`GuideSunkenTemple`, `GuideOnyxiasLair`): Icy Veins, Warcraft Tavern (its Sunken Temple page is itself based on Classic), wow.gg, Wowhead Classic, Wowpedia, Almar's Guides and ssegold for the temple; Method, Warcraft Tavern, theclick.gg and wiki.gg for Onyxia. The maps are schemes drawn for Viperium from the described way, not from a map. The order of the six defenders is certain, their compass points are not; whether Onyxia can be taunted differs between sources.
+- Complete guides of the raids, read on 2026-12-25 (`GuideBarrowDeeps`, `GuideHyjalSummit`): the boss pages of [Method](https://www.method.gg/wow-forever/raids), the overviews of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/raids/) and Icy Veins, and Warcraft Tavern for Khalith. The sources disagree on whether Del'lynar Songwood is behind the Brooch of the Wardens: the guide follows Warcraft Tavern. The maps were redrawn on 2026-12-26 (below).
+- Maps and steps of Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme and Maraudon, read on 2026-12-25: the pages of [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/dungeons/). Its Maraudon page is based on Classic.
+
+Second reading, 2026-12-26, with the certainty of each group. Numbers and places were taken as facts; no text, code or picture was copied.
+
+- Packages read (SHA-256): [Aegis Forever Instance Journal](https://www.curseforge.com/wow/addons/instance-journal) 0.44.40, file 10567256 (all rights reserved), `eb5216be337a07c38883c47ee15fd3ed6e93f9b5fb6ed5c321f38472a5979ddd`; [OneForAll - Forever](https://www.curseforge.com/wow/addons/oneforall-forever) 6.21.0, file 10573326 (GPL-3), `ae2313f7281da197e80376b4a81052afe6b9592b4b31ad098fc3270c7f75189d`; Dungeon Maps Forever 1.2.2, file 10560494 (GPL-3, raid points from Forever Dungeon Routes), `931743edfac5d90de9f9f8fdef01ff1bebc7e69d7ea64f01d88d9197534494f6`; Forever Raid Guide 0.10.0, file 10235612 (all rights reserved), `388305e637d0a294445190623024b24397fe64d292a30887e9c7ad2a2e56f159`; DFL Dungeon Journal 5.22.21, file 10108109 (all rights reserved, built on CMaNGOS Classic), `aa8fbd4d873cb80d052d3cda3aaff9f0453aa04f55a9fa0f716868d93c92c524`.
+- Spell IDs of 38 boss abilities that had none (29 in Hyjal Summit, 7 in Barrow Deeps, Eruption of Onyxia, Healing Wave of Jammal'an): Aegis and OneForAll, matched by boss and name. High certainty, except Serrated Barb 1287976, which OneForAll calls Serpent Sting. No source has an ID for Rootbound Agony of Nythus and Spore-Scarred of Ancient of Decay.
+- Icons of the creatures and events (field `icon` of a card): our choice among the icons of the client, not a datum of the game.
+- Sunken Temple: Dreamscythe, Weaver, Morphaz and Hazzas are no longer `classic`. The [Icy Veins Forever guide](https://www.icy-veins.com/wow-forever/sunken-temple-guide) (2026-12-07) describes the same fight, and Aegis lists Acid Breath 12884 and Wing Flap 12882, checked by its author against the Forever client. High certainty. IDs corrected from Aegis: Acid Breath 12891 (Eranikus), Curse of Tongues 12889 (Avatar), Shadow Bolt 12471, Shadow Word: Pain 11639 and Curse of Weakness 12493 (Ogom).
+- Blackfathom Deeps: Lorgus Jett (Lightning Bolt 12167, Lightning Shield 12550) from a run on Forever recorded by Aegis, high certainty. Baron Aquanis (Frostbolt 15043, Frost Nova 15531, called with the Fathom Stone) from Aegis, medium certainty.
+- Gasher, Loro, Hukku, Zolo, Mijan and Zul'Lor of the Sunken Temple: abilities and timers from the creature table of ForeverDB (below), which starts from Classic; [Icy Veins Forever](https://www.icy-veins.com/wow-forever/sunken-temple-guide) and [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-sunken-temple-guide/) confirm one simple trick each, Mijan's ward and Hukku's demons. Theldren: [magicgameworld](https://www.magicgameworld.com/?p=149526) confirms the encounter on Forever; his two abilities are those of Classic.
+- Maps of Hyjal Summit and Barrow Deeps: places of bosses, stairs and doors from Aegis and Dungeon Maps Forever, names of the rooms from Aegis and the boss pages of [Conquest Capped](https://conquestcapped.com/guides/wow-forever/the-wild-king/). Medium certainty: their authors placed the points by hand. Viperium draws its own scheme: the sides are right, distances and passages are simplified, and The Wild King's floor is drawn beside the one of Nythus. The four pedestals of Gharalis, one of them with its pearl, are from the same sources.
+
+Limits: seven entries are marked `classic` because their source is a guide of WoW Classic. Every encounter has an entry; cards that name an event, a creature or an ability without a published ID show a fitting icon of the client, chosen by us. The one-line role advice and the position drawing follow from the kind of encounter (its plan); they are Viperium's reading, not a quoted strategy. Nothing was checked in game.
+
+## Loot journal and catalogue extension (2026-12-22)
+
+Read from GitHub on 2026-12-22, outside the repository. Only behavior, numeric identifiers, English names, level ranges and encounter order were used; no code, descriptions, artwork or drop chances were imported.
+
+| Addon | Source and commit | License |
+|---|---|---|
+| OneForAll Forever | smoergi/OneForAll_Forever 3c458af | GPL-3 |
+| DungeonSmart | yellmourn/DungeonSmart 5c8655f | GPL-3 |
+| AtlasLoot Classic, Forever port | snowflame0/AtlasLootClassic_MoP ecaa6bd, SonePjamith/AtlasLootOctoForever d708783 | GPL-2, none stated in the port |
+| DungeonsForever 2.2.76 | ayuanbro/DungeonsForever 9137ae2 | none stated |
+| QuestieDB (Forever data) | Questie/QuestieDB 5a68449 | GPL-3 |
+| AtlasLoot Forever 1.7.7 | CurseForge package, 2026-12-21 | GPL-2 |
+| DungeonJournal 1.6.5 (ExehnTV) | CurseForge package, 2026-10-19 | all rights reserved |
+| Pawn | VgerMods/Pawn ce6062d | all rights reserved |
+| Altoholic Forever | Thaoky/Altoholic_Forever 8739698 | none stated |
+
+Catalogue policy: the catalogue describes WoW Forever, not Classic. Every source-item pair, including those of the earlier catalogue, was compared on 2026-12-22 with datasets that describe Forever: DungeonSmart (Wowhead Forever), OneForAll (foreverchanges and Wowhead Forever), DungeonJournal 1.6.5 (foreverchanges, wowforevertalents) and QuestieDB's Forever delta (`src/corrections/Forever`, taken from Wowhead Forever). `data/Forever/foreverItemDB.lua` in QuestieDB is identical to the Classic file and is not evidence for Forever, although the first pass of this extension counted it.
+
+| Evidence for the 3,820 pairs | Pairs |
+|---|---|
+| Two or more Forever datasets name the same source | 2,669 |
+| One Forever dataset names the same source | 929 |
+| A Forever dataset has the item in the same dungeon, from another source or as a general drop | 175 |
+| Only AtlasLoot Forever or DungeonsForever | 47 |
+
+AtlasLoot Forever 1.7.7 is updated for Forever but built on the Classic tables, and DungeonsForever does not state its source, so neither counts as confirmation alone. DungeonJournal states that some assignments are inherited from Classic, and OneForAll falls back to Classic for some names. These datasets largely share the Wowhead Forever origin, so agreement rules out transcription errors rather than proving a drop. 932 of the 2,266 items have identifiers that do not exist in the Classic database.
+
+The comparison removed 22 pairs with no Forever evidence, chiefly crafting materials in Knot Thimblejack's Cache and random world drops, moved items recorded on the wrong encounter (Baelog, Avatar of Hakkar, Balnazzar, Sergeant Bly), and added missing Forever drops. Recipes that QuestieDB's delta lists on three or more encounters of a dungeon are recorded as its general drops. Random-enchantment greens listed on bosses are left out.
+
+The raid bosses Onyxia, Well of Sorrow, Khalith the Dreadspinner, Anara Chillwind, Old Gloomlurker, The Wild King and Tracker Stillwind, and Princess Theradras, were also compared with their Icy Veins Forever pages. No pair was checked in game. Level ranges, encounter order and rare flags follow OneForAll, then DungeonSmart. Kroldok Stronghold has no confirmed entrance map. World of Tools core 1.3.6 (all rights reserved) was read for its dungeon journal after the owner reported, on 2026-12-22, having permission from the authors of the referenced addons; no code, text or data was copied. TradeSkillMaster, Guild Muster and GuildOS were not read.
+
+## Profession leveling routes (2026-12-23)
+
+Steps, average crafts and material totals of `ProfessionRoutes.lua` come from the Wowhead Forever leveling guides for [Alchemy](https://www.wowhead.com/forever/profession-leveling-guides/alchemy), [Blacksmithing](https://www.wowhead.com/forever/profession-leveling-guides/blacksmithing), [Enchanting](https://www.wowhead.com/forever/profession-leveling-guides/enchanting), [Engineering](https://www.wowhead.com/forever/profession-leveling-guides/engineering) and [Tailoring](https://www.wowhead.com/forever/profession-leveling-guides/tailoring), read as stored copies of 2026-12-22. Vendor zones come from the matching `npc=` pages (2026-12-13 to 2026-12-22); some spots are user comments, so Mishta and Kania carry the zone only. Only facts (identifiers, counts, places) were taken, no text. Not verified in the client.
+
+## Dungeon keys (2026-12-23)
+
+Routes of `RewardKeys.lua`, Horde:
+
+- Scholomance, Skeleton Key 13704: series 5096, 5098, 838, 964, 5514, 5802, 5804, 5511 from [Wowhead Forever quest 838](https://www.wowhead.com/forever/quest=838); steps from the [Wowhead Scholomance guide](https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/scholomance-quests/), which notes its text is based on Classic. Minimum level 55 from the zone quest catalogue.
+- UBRS, Seal of Ascension 12344: Wowhead Forever quests [4742](https://www.wowhead.com/forever/quest=4742) and [4743](https://www.wowhead.com/forever/quest=4743), and [Method](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever) (level 57, Scarshield Infiltrator).
+- City of Dalaran, Dalaran Sewer Key 277507: [Wowhead guide](https://www.wowhead.com/forever/guide/city-of-dalaran-dungeon-overview-location-rewards) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/city-of-dalaran-quests/).
+- Barrow Deeps, Brooch of the Wardens 277136: [Icy Veins](https://www.icy-veins.com/wow-forever/news/only-one-raider-needs-the-key-to-open-all-of-barrow-deeps-in-wow-forever/) (the only source of the 200 gold price) and [Method](https://www.method.gg/wow-forever/how-to-unlock-the-final-three-bosses-for-the-barrow-deeps-raid-in-wow-forever).
+
+## QuestIT (2026-12-23)
+
+[QuestIT-Forever](https://www.curseforge.com/wow/addons/questit-forever) 1.0.5 (file 9918727, SHA-256 `cde13cc84a3d0e8fc84c80f260ee334f0e7995089beba7e72374c8c2d0b1e064`), code MIT, translations under their own license. Read to find which names other addons can use; nothing was copied. Viperium reads the names from the installed addon.
+
+## Fishing loot (2026-12-24)
+
+`FishingData.lua` is compiled by hand; only facts (item IDs, zones, shares) were taken.
+
+- Shares of catches by zone on Forever: [pewpewshop fishing guide](https://pewpewshop.pro/) ("WoW Forever fishing guide: catches by zone and the fishing rack"), which cites Wowhead.
+- Shares without a number of catches, for the six cities: [Forever Fishing Guide](https://javiercorisco.com/wow/guides/fishing/), which cites the Forever database of Wowhead on 2026-11-11. It gives Raw Bristle Whisker Catfish as "about 20%" and Raw Brilliant Smallfish as "16 to 18%" in every capital: 20 and 17 are stored.
+- Shares for Western Plaguelands, Eastern Plaguelands, The Hinterlands, Burning Steppes, Deadwind Pass, Felwood, Un'Goro Crater, Silithus, Winterspring and Mount Hyjal: [Azeroth Angler](https://azerothangler.com/catch-rates), read on 2026-12-24. It gives no number of catches and marks every figure of Burning Steppes as limited data (`limited`).
+- Where they disagree Azeroth Angler was taken, because it lists every fish of the zone. For Raw Whitescale Salmon and Raw Plated Armorfish the Forever Fishing Guide gives 37% and 16% in Eastern Plaguelands (21% and 7% here), 40% and 17% in Deadwind Pass (35% and 12%), 39% and 17% in Winterspring (31% and 12%). For Mount Hyjal pewpewshop gives 44% of salmon over 17,966 catches, but its shares add up to more than 100% (35% here).
+- Alterac Mountains and Riverglades: another [pewpewshop page](https://pewpewshop.pro/wow-boost/blog~wow-forever-fishing-gold-farm-best-zones-trunks-and-what-sells) with the catches Wowhead had recorded on 2026-12-08.
+- Classic loot by kind of water: [Forever Mastery](https://forevermastery.com/en/professions/fishing), from the cMaNGOS Classic database. Not confirmed on Forever.
+- Azshara, Swamp of Sorrows, Moonglade, Feralas and Burning Steppes were searched again on 2026-12-26: [warcraftmaps](https://warcraftmaps.com/gold/fishing) and [Forever Gold](https://forevergold.dad/fishing/275) only have Classic shares there, so the few catches recorded on Forever stay. The coast fish of Feralas come from them, without a share.
+- Skill from which nothing gets away: [wclbox](https://wowforever.wclbox.com/en/zhuanye/fishing).
+- Zones of trophies, bloated fish and other rare catches: item pages of [Wowhead Forever](https://www.wowhead.com/forever). Some members of a trophy family are assumed from the family.
+- Fish of schools and item IDs: ForeverDB 2026.12.24.316 (CurseForge, GPL-3), facts only; no code or table was copied.
+- Pace of catches: RankedBoost (about 120 casts an hour) and GoldScout (200 catches an hour); 160 an hour is assumed.
+
+GoldScout: no catch figure was taken, because Azeroth Angler covers the same zones; its license reserves the data. AnglerAtlas and the vanThos fishing addon (all rights reserved) were opened and not used.
+
+## Reputation prices, materials and spells (2026-12-24)
+
+Data only; no code was copied.
+
+- Prices of 143 recipes in `ReputationPrices.lua`: vendor prices of the Forever client (ItemSparse) as collected by the addon OneForAll Forever, `Data/ProfessionFees.lua`. Wherever [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/reputation/) also lists a price, the two agree.
+- Prices of the other 209 rewards: the faction pages of RankedBoost. Those added later: "Reputation prices completed".
+- Tokens asked by Barkskin Burrow and the centaur clans: the addon DungeonsForever, `Data_Factions.lua`.
+- Creatures for Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long Tail Feather in `GatheringPlaces.lua`: QuestieDB, Forever data at 3bd0486.
+- Spell IDs of Shadow Bolt, Mortal Strike, Intercept, Cleave, Frost Armor, Mana Burn and Virulent Poison in the dungeon guide: the addon DungeonSmart, `Data/Abilities.lua`. It has them for other creatures: name and icon are the same, the damage in the tooltip may differ.
+
+## Reputation quests (2026-12-26)
+
+- The quests added to `ReputationJourney.lua`, their points, levels, givers and places: [QuestieDB](https://www.curseforge.com/wow/addons/questiedb/files/10609295) 1.1.17-Forever (GPL-3, commit f310acf). Only facts were taken. Its reputation values come from game logs of players.
+- Powderfuse: [Icy Veins](https://www.icy-veins.com/wow-forever/powderfuse-reputation-guide) confirms the points of seven quests; [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-steamwheedle-reputations/) counts the same 27 quests. Both know no other source; the points from the other goblin towns are from QuestieDB alone.
+- Raids open on Forever: the roadmap of [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-roadmap/). What was left out and why: docs/FOREVER-REPUTATIONS.md.
+
+## Reputation prices completed (2026-12-26)
+
+How each was derived: docs/FOREVER-REPUTATIONS.md, "Rewards".
+
+- Sell prices: the item pages of [Wowhead Forever](https://www.wowhead.com/forever/item=19527), one per reward.
+- Merchant's Favor: [Gishah](https://www.wow-professions.com/forever/npc/gishah) and [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-durotar-supply-and-logistics-reputation/).
+- Guardians of Hyjal, prices and quests: [Icy Veins](https://www.icy-veins.com/wow-forever/guardians-of-hyjal-reputation-guide).
+- Venomhide Ravasaur: [metammo](https://metammo.com/wow-forever/mounts).
+
+## Gathering places (read on 2026-12-25)
+
+`GatheringSpots.lua` is generated by `scripts/generate_gathering_spots.py`. Only facts were taken (coordinates, ranks, levels, which creature gives which leather); no code or table was copied. The packages stay outside the repository. SHA-256 of each archive:
+
+- [Forever Nodes](https://www.curseforge.com/wow/addons/forever-nodes) 1.5.10-forever (MIT; its data come from GatherLite Forever and Wowhead), `5da3cd5eb8800f7fc6b86fbfb8f069166f68811e2a54e2797f3d25835588631f`: herbs, veins and schools on Forever.
+- [GatherMate2_Data](https://www.curseforge.com/wow/addons/gathermate2_data) 43.0 (all rights reserved), `6144544dc5bd3f20344ada99765fbcd5f1270b04105e33acf683dddddd0df1f0`: places of the zones Forever shares with Classic.
+- [Gathering Guide Forever](https://www.curseforge.com/wow/addons/gathering-guide-forever) 0.5.0-forever (GPL-3), `c780d18458e22e5457c192067a947044b4458ca090e8767f2c7f05b486def940`: names and ranks of the nodes, leather by creature (from CMaNGOS Classic).
+- [QuestieDB](https://www.curseforge.com/wow/addons/questiedb) 1.1.16-Forever (GPL-3), `5fb4d92bb1d91a44e9946adcf6d2025582769d33146f4de4086bc76ff2159bd0`: spawns and levels of the creatures, and places the others lack.
+
+Not confirmed on Forever: that the Classic places are still there; leather of the creatures of the new zones, presumed from their kind and marked so in the window; the chance of a point (100, 75 and 25% up to 25, 50 and 100 ranks above the place, as in Classic). Assumed, no source: respawn time, share of the places taken, seconds for each place.
+
+## Opening a web address from an addon
+
+Reviewed 2026-12-25. [LaunchURL](https://warcraft.wiki.gg/wiki/API:LaunchURL) exists on Forever since 1.60.1, is marked protected and is described as accepting only the addresses of WoW sites. `CopyToClipboard` is in the wiki's [list of restricted functions](https://warcraft.wiki.gg/wiki/Category:API_functions/restricted). [LoadURLIndex](https://warcraft.wiki.gg/wiki/API:LoadURLIndex) takes a number, not an address. Not tried in the client.
+
+## Item effects
+
+Reviewed 2026-12-25. Proc rates, cooldowns and the damage of summoned creatures come from [WoWSims Forever](https://github.com/wowsims/forever) (commit 44b9325, MIT, Copyright (c) 2022 wowsims team): the numbers by item ID in `ItemEffectRates.lua` and the cost, amount, cooldown and duration of 31 class spells in `ItemEffectSpells.lua`, no code. Method from [Procs per minute](https://warcraft.wiki.gg/wiki/Procs_per_minute); the spells of [Blackblade of Shahram](https://warcraft.wiki.gg/wiki/Blackblade_of_Shahram) from the wiki. Item and spell facts were read in [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (revision eccc6dd8, PolyForm Strict) only to write and measure the rules of `ItemEffects.lua`: no code, table or text of it is in this repository. Rules and coverage: docs/research/gear/scoring/item-effects.md.
+
+## World events (read on 2026-12-25)
+
+Facts only, for `WorldEvents.lua` and `WorldEventGuides.lua`; the texts are original.
+
+- Dates and hours: the calendar of the Forever client as listed by [ForeverDB](https://foreverdb.net/events) and [kami-labs](https://kami-labs.fr/en/wow-forever/calendrier-wow-forever-janvier/). The rule of the Faire (Monday after the first Saturday, Elwynn Forest in odd months) matches the dates of [MaxDPS](https://maxdps.com/forever/darkmoon-faire) and [wowforever.be](https://wowforever.be/guides/darkmoon-faire/) until June 2027. Blizzard confirms [15 December to 2 January](https://www.bluetracker.gg/wow/topic/eu-en/24315750-the-festive-feast-of-winter-veil-fun-has-begun/).
+- Winter Veil, Forever sources: quest IDs, places and experience from [MetaBot](https://metabot.gg/en/wow-forever/events/winters-veil) and [WCLBox](https://wowforever.wclbox.com/en/dongmujie); items, prices and changed recipes from [ForeverChanges](https://foreverchanges.pro/winter-veil); steps, materials and Wondervolts from [Output Lag](https://outputlag.com/guides/wow-forever-winter-veil/), [WoW Handbook](https://wowhandbook.com/holidays/winter-veil/) and [Zockify](https://www.zockify.com/forever/events/winter-veil/). Not agreed or not known: who sells what between Kaymard and Penney (ForeverChanges taken), what A Winter Veil Gift holds and where it is picked up (presumed under the tree).
+- Darkmoon Faire: MaxDPS, wowforever.be and [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-darkmoon-faire/). The reputation at which low turn-ins stop differs between them and is not given. Item IDs of the prizes are those of Classic.
+- Fishing contest: [Forever Fishing](https://foreverfishing.co/fishing-tournament/), [wofwforever.com](https://wofwforever.com/en/guides/wow-forever-stranglethorn-fishing-extrav/) and [The Click](https://www.theclick.gg/wow-forever-stranglethorn-fishing-extravaganza/). 250 winners taken; Icy Veins says 50. Turn-in until 17:00 comes from one source.
+- Lunar Festival and Love is in the Air have not run on Forever yet: Classic, from [Wowhead](https://www.wowhead.com/classic/guide/lunar-festival-wow-classic), [Warcraft Tavern](https://www.warcrafttavern.com/guides/wow-classic-love-is-in-the-air-guide/) and [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Love_is_in_the_Air_2009). Places of the elders, Valadar Starsong, Omen and the Dangerous Love chain: QuestieDB 1.1.17; the items and quests are all in the client data of ForeverDB. To check when they start.
+- Rewards on the first page: item IDs from [Warcraft Tavern Forever](https://www.warcrafttavern.com/forever/guides/feast-of-winter-veil/), [method.gg Darkmoon Faire](https://www.method.gg/wow-forever/the-darkmoon-faire-in-wow-forever-when-where-and-all-items) and [method.gg fishing](https://www.method.gg/wow-forever/stranglethorn-fishing-extravaganza-in-wow-forever-what-it-is-how-to-win), Wowhead Classic for the Lunar Festival, Classic item IDs for Love is in the Air and for the Darkmoon frogs; necklace stats from the Classic versions on Warcraft Wiki. The classes a trinket or necklace suits are our judgment from its stats.
+- Left out: Noblegarden (29 March 2027), Midsummer, Harvest Festival, Hallow's End, Children's Week. Weekly Call to Arms battlegrounds are not feasts.
+
+Reviewed 2026-12-25. Proc rates, cooldowns and the damage of summoned creatures come from [WoWSims Forever](https://github.com/wowsims/forever) (commit 44b9325, MIT, Copyright (c) 2022 wowsims team): the numbers by item ID in `ItemEffectRates.lua` and the cost, amount, cooldown and duration of 31 class spells in `ItemEffectSpells.lua`, no code. Method from [Procs per minute](https://warcraft.wiki.gg/wiki/Procs_per_minute); the spells of [Blackblade of Shahram](https://warcraft.wiki.gg/wiki/Blackblade_of_Shahram) from the wiki. Item and spell facts were read in [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (revision eccc6dd8, PolyForm Strict) only to write and measure the rules of `ItemEffects.lua`: no code, table or text of it is in this repository. The set IDs, names and thresholds in `ItemSetBonuses.lua` are facts of the client, read in the same revision; the numbers are computed by us. Rules and coverage: docs/research/gear/scoring/item-effects.md.
+
+## Special quest rewards
+
+Read on 2026-12-25 for `SpecialQuestData.lua` and its texts. Only facts were taken (quest and item IDs, levels, coordinates, order of the steps); the texts are ours.
+
+- Quest and item IDs, levels, starters and coordinates: [forever-quests](https://github.com/tyler3497/forever-quests) at 9f4c5aa; item names and bag sizes also from [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (client 1.60.1.71427).
+- Sleeping bag: the Wowhead guide, method.gg and conquestcapped.com. Duskwood torch: conquestcapped.com and coachcarry.com.
+- Bags: method.gg, the warcrafttavern.com inventory guide and epiccarry; Red Bag: gameleap.
+- Library books: method.gg and warcraft.wiki.gg (Friend of the Library). Prison disguise: Wowhead and warcraft.wiki.gg (The Man in the Iron Chains, State Secrets).
+- Toys, companions and the rest: coachcarry.com, icy-veins news (Traveler's Symbols, My Little Friends), metabot, magicgameworld, gameboost, iggm.
+
+Where two sources disagree the more detailed one was taken. Nothing here was verified in the client.
+
+## Item weights and estimates of other tools
+
+Read on 2026-12-25 for `Upgrade.lua`, `ClassSpecs.lua`, `DruidUpgrade.lua` and `PaladinUpgrade.lua`. Numbers only, no code or table was copied. Which value comes from where: docs/research/gear/scoring/specialization-weights.md.
+
+- [WoWSims Forever](https://github.com/wowsims/forever) (MIT, Copyright (c) 2022 wowsims team): the weights of each build in its presets. First choice wherever it measures a build.
+- [MythicSim](https://mythicsim.com/wow-forever/stat-priority) (its engine is MIT): Arcane, Fire and Frost Mage, the three Warlock builds, Protection Paladin (threat); the Cat page was used as a check.
+- [SwingTimer](https://swingtimer.com/wow-forever/stat-weights/), simulated on 2026-12-19: Mages, Warlocks, Holy Paladin, Restoration Shaman and Druid.
+- [neverff](https://www.neverff.com/wow-forever/stats), updated on 2026-12-21: hit and crit of Mages, Affliction and Destruction.
+- [OneGear](https://github.com/DBSixSeven/OneGear) at 0aba784 (GPL-3.0) and [Pawn Forever](https://github.com/turlockmike/pawn-forever) at c70655f (MIT): the same starting weights, taken from GearQuest, for the builds WoWSims does not measure. OneGear also values effects: its assumptions (1.5 procs per minute when nothing is known, bonuses of one area at 15%) were compared with ours, which use the rates measured on Forever.
+- timesaver.gg, dated 2026-12-01: the earlier weights, still one of the sources of the median.
+
+## World equipment
+
+`WorldGearData.lua` is generated by `scripts/generate_world_gear.py` from the item database of [WoWSims Forever](https://github.com/wowsims/forever) (MIT, Copyright (c) 2022 wowsims team), read on 2026-12-25: item IDs, levels, stats and sources (quests, recipes, merchants, reputations, creatures, zones). Alliance-only items, closed raids and later phases are left out. Not verified in the client; the comparison reads the item from the client.
+
+`ItemEffectValues.lua` is generated by `scripts/generate_item_effect_values.lua`: the numbers our own rules give for each known item. It holds no text of the game or of other projects.
+
+## Where quests are taken, done and handed in
+
+`QuestPlaceData.lua` is generated by `scripts/generate_quest_places.py --reference PATH_TO_ARCHIVE` from QuestieDB 1.1.17 for Forever (SHA-256 `11b8cd23ad23a5438d7ca76171e652245ee7e0f9f8b7f0e2f42ab22ae229dcf5`), read on 2026-12-26. A quest started by an item leads to where the item is found. A giver the new archive names without a place keeps the one of QuestieDB 1.1.10 (Mokvar and Anthion Harmon), and a character who stands in the cities of both factions is placed in the Horde's. Only IDs, places and names of characters were taken, no code or text. It replaces the places read from [forever-quests](https://github.com/tyler3497/forever-quests) at 9f4c5aa, which put 11 characters in a neighbouring zone (Gazlowe in Durotar) or gave them no point.
+
+`catalogues/quest_place_supplement.json` holds what the archive misses or misdescribes. The Uldaman, Dire Maul, Shaper's Terrace and Alcaz Prison quests lead to the entrance; Alcaz Prison is from [Warcraft Wiki](https://warcraft.wiki.gg/wiki/The_Man_in_the_Iron_Chains) and [Destructoid](https://www.destructoid.com/how-to-complete-more-valuable-than-gold-in-wow-forever/). An empty `work` is a quest of bought or crafted items.
+
+Quests of bought, crafted or earned items have no place. For those of our pages `L.questHow` says how to get the item: professions and drops from ForeverDB (below).
+
+## ForeverDB
+
+Read on 2026-12-26: [ForeverDB](https://www.curseforge.com/wow/addons/forever-db) 2026.12.26.331 (file 10612416, SHA-256 `e4b35f95c57e4cd7dc0c045c2c7fd4d60ec4782e5866db04c16dcc09ac6c94d1`, GPL-3; drop tables CC BY-SA 4.0). Facts only, parsed as data. Used for the creatures that drop the elements, pearls, clams and spider silk of `GatheringPlaces.lua`, the vein of Pitchblende, the crafted items of `L.questHow`, the items of the Barrow Deeps key (277153 sold by Nelanna Keeneye, 277154 starting quest 96265) and the abilities of the six Sunken Temple defenders.
+
+## Where recipes come from
+
+`RecipeSourceData.lua` is generated by `scripts/generate_recipe_sources.py`, read on 2026-12-26, for the 1,701 items of `RecipeItems.lua`. Only facts were taken (IDs, names, places, levels); no code or text was copied, and the files were parsed as text, never executed.
+
+- [Craftseeker](https://github.com/Dreambjorn/Craftseeker) at 535db3e: merchants, quests, chests, containers and the creatures seen dropping a recipe. Its `DATA-NOTICES.md` names the origin of each table: AllTheThings and WhatsTraining (MIT), EG Link by Efficient Games and Polestar (CC BY 4.0), Forever Drop Tables (CC BY-SA 4.0; `BUILTIN_RATES`, used only to choose which creature to name).
+- [OneForAll Forever](https://github.com/smoergi/OneForAll_Forever) at c51fa88 (GPL-3): merchants, creatures and places, from QuestieDB and Wowhead Forever.
+- [QuestieDB](https://github.com/Questie/QuestieDB) at f310acf (GPL-3), Forever data: all the creatures that drop a recipe with their levels, and the side of a character. Its base tables are those of Classic, so the level range of a random drop, and the merchants of the three Expert books, are Classic data not confirmed on Forever.
+- `catalogues/recipe_source_supplement.json`: recipes of the common enemies of Hyjal Summit and The Barrow Deeps, and Badlands Reagent Run II, from the recipe lists of [Zockify](https://www.zockify.com/forever/professions/); the Tempered Interference-Negating Helmet from its Season of Discovery merchant ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Plans:_Tempered_Interference-Negating_Helmet)); the Horde quest of the Thistle Tea ([Warcraft Wiki](https://warcraft.wiki.gg/wiki/Recipe:_Thistle_Tea)).
+- Reputation rewards and dungeon loot come from the addon's own tables.
+
+Assumed, no source: the purple, white and yellow rocket schematics come from the Lunar Festival quests of the blue, green and red ones. For 37 recipes no list names a source: Zockify and [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Forever_engineering_schematics) mark some as unknown, 27 of one series (251735 to 251761, the "Adaptive" armor and three devices) appear in no list of learnable recipes, and two were cut before the release of the game. On 2026-12-26 ForeverDB, the Wowhead Forever pages of three of them, MaxDPS and wowforeverguides had no source either ("no known way to get", "NYI"), so the page says they cannot be obtained yet. Nothing was checked in the client.
+
+## Class guides
+
+Read on 2026-12-25 for `ClassGuideDruid` and `ClassGuideDruidPvp`. Only facts were taken: talents, costs, durations, the order of the abilities and the reasons for it. Every text is written for Viperium in Italian; no sentence or picture was copied. Where the guides disagree the rotation follows the simulations.
+
+- [WoWSims Forever](https://github.com/wowsims/forever) (MIT, Copyright (c) 2022 wowsims team): the rotations of Cat, Bear and Balance with their thresholds, the talents of its presets, spell IDs, costs, cooldowns and durations.
+- [method.gg](https://www.method.gg/wow-forever): Feral damage (rotation, talents), Feral tank, Balance, Restoration and Druid levelling.
+- [Icy Veins](https://www.icy-veins.com/wow-forever/): Feral, Balance and Restoration (rotation, talents).
+- conquestcapped.com: Feral rotation and talents, Feral tank. warcrafttavern.com: Feral and Restoration Druid.
+- timesaver.gg: the talents of the Cat level by level. mobalytics.gg: the ranks of the Restoration build. kami-labs and wowtbc.gg: Restoration, as a check.
+- Against players: conquestcapped.com (Feral, Balance and Restoration: talents, statistics, openers, each class), skill-capped.com (Feral and flag carrier talents, Restoration), foreverbattlegrounds.com (Feral, Feral tank, Restoration, Balance, Warsong Gulch), wowforevertierlist.com (Druid) and timesaver.gg (Restoration and Balance against each class). Every talent string was checked against the client's trees.
+- The other eight classes (`ClassGuideWarrior`, `ClassGuidePaladin`, `ClassGuideHunter`, `ClassGuideRogue`, `ClassGuidePriest`, `ClassGuideShaman`, `ClassGuideMage`, `ClassGuideWarlock`), read on the same day under the same rule: rotations, thresholds and preset talents from WoWSims Forever; levelling from the class guides of method.gg; talents, openers and advice against players from the `<spec>-pvp-talents` and `<spec>-pvp-rotation` pages of conquestcapped.com. Every talent string was checked against the client's trees.
+- Levels, costs, ranges and cooldowns of the abilities of all the files: the client's data of build 1.60.1.71427, through the calculator below.
+- `ClassTalents.lua` is generated by `scripts/generate_class_talents.py` from the client's talent tables of build 1.60.1.71427, read through [wowforeverultimatecalculator](https://github.com/mattjcr/wowforeverultimatecalculator) (PolyForm Strict: only the facts of the client, no code or text), with names from WoWSims Forever.
+- Animated textures: [warcraft.wiki.gg, FlipBook](https://warcraft.wiki.gg/wiki/XML/FlipBook). The page does not say which clients have it, so the rotation moves plain textures instead.
+
+## Builds against players (2026-12-26)
+
+Read on 2026-12-26 for facts only; every text is ours.
+
+- conquestcapped.com, the `<spec>-pvp-stats` page of the 27 specializations: numbers for Arms, Beast Mastery, Survival, Combat, Assassination, Holy Paladin, the three Shaman builds, Frost, Affliction, Destruction and Balance; an order for the others. Editorial estimates by their author. The `-pvp`, `-pvp-talents` and `-pvp-rotation` pages for the seven new guides.
+- altgearer.com/forever/pvp: 5% and 4% hit against players, no Resilience, 15 health for each Stamina.
+- method.gg and warcrafttavern.com, Survival Hunter: at 60 only the builds that fight in melee.
+- Talent strings checked against the client's trees (`ClassTalents.lua`).
+
+## Item scores against the class guides (2026-12-26)
+
+[WoWSims Forever](https://github.com/wowsims/forever) at 44b9325 (MIT): item runs (`Test*.results`), presets of Warrior, Rogue and Hunter, and the attack table, for weapon speed, the off hand and the chance to miss by level. Talent ranks and auras from the client data of build 1.60.1.71427 through wowforeverultimatecalculator (facts only). Method and numbers in `docs/research/gear/scoring/specialization-weights.md`.
+
+## Kills without the combat log
+
+Read on 2026-12-26 for behavior only; no code was copied.
+
+- `PARTY_KILL` and `UNIT_DIED`, payloads and Forever availability: [warcraft.wiki.gg PARTY_KILL](https://warcraft.wiki.gg/wiki/PARTY_KILL), [UNIT_DIED](https://warcraft.wiki.gg/wiki/UNIT_DIED).
+- `PARTY_KILL` works on the Forever client for own and group kills of creatures: [calderon/mapscout#253](https://github.com/calderon/mapscout/pull/253), tested in game by its author.
+- A pet's blow fires no `PARTY_KILL`; statistic 1487 rises with it, counts creatures and is already new when `CRITERIA_UPDATE` and `UNIT_DIED` fire: [vBaustad/Grudgekeeper#60](https://github.com/vBaustad/Grudgekeeper/issues/60), one test of each case with a hunter on Forever 1.60.1 (2026-12-08). The pet's victim in that test was a player, not a creature.
+- Creature names, GUIDs and IDs are secret in instances: [patch 12.0.0 API notes](https://warcraft.wiki.gg/wiki/Patch_12.0.0/API_changes/notes); [KillDex](https://www.curseforge.com/wow/addons/killdex) states the same for Forever.
+- The spell ID of an enemy's cast is a secret value on Forever: error report in [max-ri/Guidelime#184](https://github.com/max-ri/Guidelime/pull/184).
+
+## Loot of bosses compared with the data
+
+Read on 2026-12-26 for facts and behavior only; no code was copied.
+
+- Encounter IDs of `EncounterData.lua`, with the creature of each fight: [DBM-Dungeons](https://github.com/DeadlyBossMods/DBM-Dungeons) (Party-Forever, Party-Vanilla) and [DBM-Vanilla](https://github.com/DeadlyBossMods/DBM-Vanilla) (Raids-Forever, Raids-Vanilla). Four fights without a creature there were matched by the name of the boss. 67 of the 322 bosses of the addon, mostly rare ones and arena fighters, have no known encounter: only their loot window is compared.
+- `GetLootSourceInfo` gives the creature of a body also inside a dungeon, and `C_LootHistory` names drops by the encounter of `ENCOUNTER_END`: [MaddisonM79/ryna_agent](https://github.com/MaddisonM79/ryna_agent/blob/HEAD/docs/forever-client-api.md), read in game by its author on 2026-11-20 and 2026-11-23.
+- Payloads of `ENCOUNTER_LOOT_RECEIVED` and `LOOT_HISTORY_UPDATE_DROP`: client export of build 1.60.1.71139 (docs/FOREVER-API.md).
+
+## Raids in the calendar (2026-12-26)
+
+- Open since 2026-12-09: [Warcraft Tavern](https://www.warcrafttavern.com/forever/news/wow-forevers-first-raids-are-now-live/).
+- Sizes, Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40: [Method](https://www.method.gg/wow-forever/wow-forever-raids-a-look-at-barrow-deeps-hyjal-summit-and-onyxias-lair) and [leprestore](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-raid-release-dates-sizes/), which agree.
+
+## Items of the Cooking recipes
+
+`RecipeOffers.lua` pairs 27 Cooking spells with their recipe items since 2026-12-26. [timesaver.gg](https://timesaver.gg/tools/wow-forever/professions/cooking) shows seven of them (5483, 5484, 20075, 21099, 6039, 13940, 12231). The other IDs are those of Classic; for all 27 the merchant of the route is among the sellers of that item in `RecipeSourceData.lua`. None was checked in game. Whether a recipe binds is read from the client (`GetItemInfo`), not listed here.

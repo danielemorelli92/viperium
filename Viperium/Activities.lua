@@ -19,13 +19,57 @@ function Service:reset()
     self.followUp = nil
 end
 
-function Service:observeProfession(skill, rows)
-    if self.professionOwner ~= self.core.character then
-        self.professionOwner, self.professionRecipes = self.core.character, {}
+-- The profession reads of the current character: this session's, or the
+-- ones saved by Private at the last open of each profession window.
+function Service:professionCaptures()
+    local core = self.core
+    if core.character == nil then
+        return nil
     end
-    self.professionRecipes = self.professionRecipes or {}
-    self.professionRecipes[skill] = addon.ProfessionAdvice.capture(self.core.platform, skill, rows)
+    if self.professionOwner ~= core.character or type(self.professionRecipes) ~= "table" then
+        self.professionOwner, self.professionRecipes = core.character, {}
+        local private = core.private
+        if private and type(private.professionCaptures) == "function" then
+            self.professionRecipes = private:professionCaptures() or {}
+        end
+    end
+    return self.professionRecipes
+end
+
+function Service:observeProfession(skill, rows)
+    local captures = self:professionCaptures() or {}
+    local capture = addon.ProfessionAdvice.capture(self.core.platform, skill, rows)
+    captures[skill] = capture
+    self.professionRecipes = captures
+    local private = self.core.private
+    if capture and private and type(private.rememberProfessionCapture) == "function" then
+        private:rememberProfessionCapture(skill, capture)
+    end
     self:invalidate()
+end
+
+-- Drops reads that no longer describe the profession window: one skill
+-- (the profession was dropped), or all of them (a recipe was learned).
+function Service:forgetProfessionCaptures(skill)
+    local captures = self.professionOwner == self.core.character and self.professionRecipes
+    local changed = false
+    if type(captures) == "table" then
+        if skill then
+            changed = captures[skill] ~= nil
+            captures[skill] = nil
+        else
+            changed = next(captures) ~= nil
+            self.professionRecipes = {}
+        end
+    end
+    local private = self.core.private
+    if private and type(private.forgetProfessionCaptures) == "function" then
+        private:forgetProfessionCaptures(skill)
+    end
+    if changed then
+        self:invalidate()
+    end
+    return changed
 end
 
 function Service:invalidateLeatherworkingCraft(item)
@@ -36,9 +80,7 @@ function Service:invalidateLeatherworkingCraft(item)
     end
     for _, recipe in pairs(capture.recipes) do
         if recipe.item == item then
-            captures[165] = nil
-            self:invalidate()
-            return true
+            return self:forgetProfessionCaptures(165)
         end
     end
     return false
@@ -185,7 +227,7 @@ local function bestReward(service, quest, measure, step, staticOnly)
     return best, rewards, alternate ~= best and alternate or nil, positiveRewards
 end
 
--- The page that shows a recommendation: expeditions stay in Avventure,
+-- The page that shows a recommendation: expeditions stay in Dungeon & Raid,
 -- quests and zones go to Esperienza, profession advice to Professioni.
 function Service.page(row)
     if row.family == "profession" then
@@ -197,7 +239,11 @@ function Service.page(row)
 end
 
 function Service.recommendedItem(row)
-    local item = row and ((row.loot and row.loot.upgrades[1]) or row.reward)
+    local loot = row and row.loot
+    -- An item that only serves the second build still beats none.
+    local second = loot and loot.dual and loot.useful[1]
+    local item = row
+        and (loot and loot.upgrades[1] or row.reward or second and second.kind == "gain" and second)
     return item and addon.Profile.id(item.id) and item or nil
 end
 
@@ -212,6 +258,7 @@ end
 function Service:scan(member, level, now)
     local core, items = self.core, {}
     local upgrades = core.upgrades
+    local chosenProfile = upgrades.chosenProfile
     local revision, bagRevision, owner =
         upgrades.personalRevision or 0, upgrades.bagRevision or 0, core.character
     local recommendationRevision = self.recommendationRevision or 0
@@ -226,6 +273,7 @@ function Service:scan(member, level, now)
         if current() then
             self:publish(result)
             self.publishedRevision = revision
+            self.publishedProfile = chosenProfile
             self.publishedBagRevision = usesBag and bagRevision or nil
             -- A scan that yielded before an invalidation may still publish
             -- rows, but those rows must not authorize a source shortcut.
@@ -237,8 +285,18 @@ function Service:scan(member, level, now)
     self.items = items
     local faction = platform:read(api.UnitFactionGroup, "player")
     local journal = Catalog.quests(platform)
-    local result =
-        { quests = {}, dungeons = {}, offers = {}, class = {}, all = {}, hasJournal = journal ~= nil }
+    -- rewardQuests: every candidate quest with item rewards, whatever the
+    -- automatic build makes of them; a Per me profile chosen by hand scores
+    -- them for itself.
+    local result = {
+        quests = {},
+        dungeons = {},
+        offers = {},
+        class = {},
+        all = {},
+        rewardQuests = {},
+        hasJournal = journal ~= nil,
+    }
     local remaining = 80
     local timer = api.debugprofilestop
     local started = platform:read(timer)
@@ -250,7 +308,7 @@ function Service:scan(member, level, now)
             remaining, started = 80, platform:read(timer)
         end
     end
-    local observed = self.professionOwner == core.character and self.professionRecipes or nil
+    local observed = self:professionCaptures()
     result.professions, result.hasProfessions =
         addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
     local guided = addon.ProfessionAdvice.guidedQuests(result.professions)
@@ -295,8 +353,27 @@ function Service:scan(member, level, now)
         local cached = comparisons[item]
         return cached[1], cached[2], cached[3]
     end
+    -- A quest reward counts for the active build or for the second one.
+    local paired = {}
+    local function measureReward(item)
+        local comparison, name, problem = measure(item)
+        if not loadout or problem == "upgradeLoading" or problem == "upgradeIneligible" then
+            return comparison, name, problem
+        end
+        if loadout.pairRead == nil then
+            loadout.pairRead = true
+            loadout.second, loadout.activeLabel = Loot.second(upgrades, member, loadout)
+        end
+        if not loadout.second then
+            return comparison, name, problem
+        end
+        if paired[item] == nil then
+            paired[item] = upgrades:pairBuilds(item, comparison, loadout) or false
+        end
+        return paired[item] or nil, name, problem
+    end
 
-    local byDungeon, preparation, requests = {}, {}, {}
+    local byDungeon, preparation, turnIns, requests = {}, {}, {}, {}
     local function requestQuest(id)
         local previous = self.questRequests[id]
         if not previous or previous <= now - 60 then
@@ -371,7 +448,7 @@ function Service:scan(member, level, now)
         end
         if rewardReady or configured then
             reward, rewards, alternateReward, positiveRewards =
-                bestReward(self, id, measure, step, not rewardReady)
+                bestReward(self, id, measureReward, step, not rewardReady)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
         local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
@@ -383,6 +460,17 @@ function Service:scan(member, level, now)
         elseif not dungeonEntry and not dungeon and not unlock then
             chain, futureUnlock = Reader.chainTarget(platform, id, match, member, level)
         end
+        if ready then
+            -- Done in the expedition, still to hand in: listed apart.
+            local entry = { name = quest.name, id = id, xp = xp, reward = reward }
+            if dungeonEntry then
+                for _, key in ipairs(dungeonEntry.dungeons) do
+                    trackQuest(turnIns, activityCache.byKey[key], entry)
+                end
+            else
+                trackQuest(turnIns, match(id, quest.detail or Reader.area(platform, id)), entry)
+            end
+        end
         if not ready and (dungeon or chain) then
             local entries = dungeon and not offered and byDungeon or preparation
             local entry = {
@@ -392,6 +480,7 @@ function Service:scan(member, level, now)
                 map = quest.map or (dungeonEntry and dungeonEntry.map),
                 source = quest.source,
                 chain = chain ~= nil,
+                objectives = not offered and Reader.objectives(platform, id) or nil,
                 reward = dungeon and reward or nil,
                 steps = (dungeon or chain) and Reader.dungeonSteps(
                     platform,
@@ -492,6 +581,22 @@ function Service:scan(member, level, now)
             if offered then
                 result.offers[#result.offers + 1] = row
             end
+            if rewards and next(rewards) then
+                result.rewardQuests[#result.rewardQuests + 1] = row
+            end
+        elseif rewards and next(rewards) then
+            result.rewardQuests[#result.rewardQuests + 1] = {
+                id = id,
+                name = quest.name,
+                kind = "quest",
+                area = area,
+                source = quest.source,
+                map = quest.map,
+                npc = quest.npc,
+                ready = ready,
+                rewards = rewards,
+                goal = "gear",
+            }
         end
         step()
     end
@@ -514,6 +619,7 @@ function Service:scan(member, level, now)
             activity = activity,
             quests = quests,
             preparation = prepare,
+            turnIn = turnIns[activity.id] or {},
             reward = best and best.reward,
             rewardQuest = best and best.name,
             lootReading = DungeonCatalogue.equipment(dungeonKey) ~= nil,
@@ -525,6 +631,13 @@ function Service:scan(member, level, now)
             goal = "level",
         }
         step()
+    end
+    local function title(id)
+        local name = Catalog.questName(platform, id)
+        if not name then
+            requestQuest(id)
+        end
+        return name
     end
     result.zones = addon.QuestZones.plan(platform, level, zoneID, faction, zoneQuests, function(map)
         local offers = {}
@@ -553,13 +666,12 @@ function Service:scan(member, level, now)
                 level,
                 faction
             )
-    end, function(id)
-        local name = Catalog.questName(platform, id)
-        if not name then
-            requestQuest(id)
-        end
-        return name
-    end, step)
+    end, title, step)
+    local comparesBags
+    result.collection, result.extras, comparesBags =
+        addon.SpecialQuests.list(platform, member, level, faction, title)
+    usesBag = usesBag or comparesBags
+    step()
     self.questRequests = requests
     local function requestReagent(id)
         items[id] = true
@@ -589,7 +701,7 @@ function Service:scan(member, level, now)
     if not result.hasJournal or not result.hasDungeons then
         self.nextRead = math.min(self.nextRead or now + 15, now + 15)
     end
-    local withLoot
+    local withLoot, builds
     for index, row in ipairs(result.dungeons) do
         if row.lootReading then
             withLoot = withLoot or { unpack(result.dungeons) }
@@ -600,12 +712,29 @@ function Service:scan(member, level, now)
             completed.loot = Loot.evaluate(DungeonCatalogue.equipment(row.dungeonKey), measure, step, true)
             completed.lootReading = nil
             local loot = completed.loot
-            local best = loot and loot.upgrades[1]
+            if loot and not loot.noEquipment then
+                builds = builds or Loot.builds(upgrades, member)
+                local pending
+                loot.useful, pending =
+                    Loot.useful(DungeonCatalogue.equipment(row.dungeonKey), upgrades, builds, measure, step)
+                loot.build, loot.pending = Loot.caption(builds), loot.pending or pending or nil
+                loot.dual = builds.second and true or nil
+            end
+            local best, count = loot and loot.upgrades[1], loot and #loot.upgrades or 0
+            if loot and loot.dual then
+                -- Sure gains of either build make the expedition worthwhile.
+                local sure, slots = 0, {}
+                for _, item in ipairs(loot.useful) do
+                    if item.kind == "gain" then
+                        best = best or item
+                        sure, slots[item.slot] = sure + (slots[item.slot] and 0 or 1), true
+                    end
+                end
+                count = math.max(count, sure)
+            end
             if best then
                 completed.goal = "gear"
-                completed.priority = completed.priority
-                    + math.min(12, best.delta)
-                    + math.min(8, #loot.upgrades * 2)
+                completed.priority = completed.priority + math.min(12, best.delta) + math.min(8, count * 2)
             end
             withLoot[index] = completed
         end
@@ -687,6 +816,9 @@ function Service:snapshot()
     end
     if self.owner ~= guid or self.level ~= level then
         local npc, followUp = self.npc, self.followUp
+        -- A level-up keeps the last recommendations on screen while the new
+        -- scan runs (they are replaced in place), instead of the skeleton.
+        local previous = self.owner == guid and self.result or nil
         self:reset()
         if npc and npc.owner == guid then
             self.npc = npc
@@ -695,6 +827,9 @@ function Service:snapshot()
             self.followUp = followUp
         end
         self.owner, self.level = guid, level
+        if previous then
+            self.result, self.nextRead = previous, now
+        end
     end
     if self.npc and now >= self.npc.expires then
         self.npc = nil
@@ -708,6 +843,7 @@ function Service:snapshot()
         local upgrades = core.upgrades
         if
             self.publishedRevision ~= (upgrades.personalRevision or 0)
+            or self.publishedProfile ~= upgrades.chosenProfile
             or (self.publishedBagRevision ~= nil and self.publishedBagRevision ~= (upgrades.bagRevision or 0))
         then
             self:invalidate()

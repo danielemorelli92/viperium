@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
--- Avventure recommends expeditions only: quests and zones live in
+-- Dungeon & Raid recommends expeditions only: quests and zones live in
 -- Progressione › Esperienza, profession advice in Progressione › Professioni.
 local View = {}
 View.__index = View
@@ -11,13 +11,15 @@ local heroHeight, chipHeight = 144, 26
 local artWidth = 320
 
 -- Hero buttons flow from the left in this order; hidden ones leave no gap.
-local heroButtons = { "group", "lootButton", "upgrade" }
+local heroButtons = { "group", "experience", "guideButton", "lootButton", "upgrade" }
 
-local function fitButton(control)
-    control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
+-- A small window has narrower buttons, so that all four fit.
+local function fitButton(control, narrow)
+    local width = math.ceil(Theme.textWidth(control.label, 7))
+    control:SetWidth(narrow and width + 18 or math.max(96, width + 28))
 end
 
-function View.new(core, frame, heading, openDungeon, openUpgrade)
+function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot, openGuide, openExperience)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -25,7 +27,8 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     -- Section line: caption on the left, carousel controls on the right.
     self.caption = Theme.text(pane, "label", colors.mint)
     self.caption:SetPoint("LEFT", pane, "TOPLEFT", 0, -chipHeight / 2)
-    self.caption:SetText(L.activityRecommended:upper())
+    -- The hero names the recommendation; the line keeps only the carousel.
+    self.caption:Hide()
     self.next = Theme.iconButton(pane, "right", L.membersNext, chipHeight, function()
         self:advance(1)
     end)
@@ -48,14 +51,11 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     hero:SetPoint("TOPRIGHT", 0, 0)
     hero:SetHeight(heroHeight)
     Theme.rectangle(hero, Theme.hex("#0A0F0D", 0.95)):SetAllPoints()
+    -- The picture fills the hero; its shade keeps the text on the left readable.
     self.heroArt = addon.ActivityDetails.artwork(hero, core.platform, artWidth, heroHeight - 2)
     self.heroArt:ClearAllPoints()
-    self.heroArt:SetPoint("RIGHT", -1, 0)
-    local shade = hero:CreateTexture(nil, "OVERLAY")
-    shade:SetPoint("TOPLEFT", self.heroArt, "TOPLEFT")
-    shade:SetPoint("BOTTOMLEFT", self.heroArt, "BOTTOMLEFT")
-    shade:SetWidth(artWidth * 0.7)
-    Theme.gradient(shade, Theme.hex("#0A0F0D", 0.95), Theme.hex("#0A0F0D", 0), "HORIZONTAL")
+    self.heroArt:SetPoint("TOPLEFT", 1, -1)
+    self.heroArt:SetPoint("BOTTOMRIGHT", -1, 1)
     local edges = CreateFrame("Frame", nil, hero)
     edges:SetAllPoints()
     edges:SetFrameLevel(hero:GetFrameLevel() + 3)
@@ -117,104 +117,68 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
         end
     end)
     self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 110, function()
-        self:showLoot()
+        local row = self.selected
+        if row and row.dungeonKey then
+            openLoot(row.dungeonKey)
+        end
     end)
-    for _, key in ipairs(heroButtons) do
-        fitButton(self[key])
-    end
+    self.guideButton = Theme.actionButton(text, "secondary", L.dungeonGuideOpen, 110, function()
+        local row = self.selected
+        if row and row.dungeonKey then
+            openGuide(row.dungeonKey)
+        end
+    end)
+    self.experience = Theme.actionButton(text, "primary", L.activityGoalLevelUp, 150, openExperience)
+    self.experience:Hide()
+    pane:HookScript("OnSizeChanged", function()
+        self:placeButtons()
+    end)
     return self
 end
 
 -- Places the shown hero buttons from the left, bottom-aligned.
 function View:placeButtons()
+    local width = self.pane:GetWidth() or 0
+    local narrow = width > 0 and width < 580
     local x = 22
     for _, key in ipairs(heroButtons) do
         local control = self[key]
+        fitButton(control, narrow)
         if control:IsShown() then
             control:ClearAllPoints()
             control:SetPoint("BOTTOMLEFT", x, 16)
-            x = x + control:GetWidth() + 8
+            x = x + control:GetWidth() + (narrow and 6 or 8)
         end
     end
 end
 
-function View:showLoot()
-    local row = self.selected
-    local catalogue, picker = addon.DungeonCatalogue, addon.NamePicker
-    local journal = row and catalogue.lootGroups(row.dungeonKey)
-    if not journal then
-        return
+-- One meta line under the hero title: quests, upgrades and level range.
+function View.summary(row)
+    local parts = {}
+    local quests = #(row.quests or {}) + #(row.preparation or {})
+    if quests > 0 then
+        parts[#parts + 1] = L.activityQuestCount:format(quests)
     end
-    if not self.lootPicker then
-        self.lootPicker = picker.new(self.pane, true)
-        local panel = self.lootPicker
-        panel.journal = journal
-        panel.search:SetPoint("TOPLEFT", 224, -42)
-        panel.source = picker.dropdown(panel.pane, L.activityLootAllSources, 211, 0, -41, function(_, menu)
-            menu:CreateTitle(L.activityLootSourceTitle)
-            local function add(caption, group)
-                menu:CreateRadio(caption, function()
-                    return panel.group == group
-                end, function()
-                    panel.group = group
-                    picker.caption(panel.source, caption)
-                    panel:run()
-                end)
-            end
-            add(L.activityLootAllSources)
-            for _, group in ipairs(panel.journal.groups) do
-                add(Widgets.display(catalogue.sourceName(group)), group)
-            end
-        end)
+    local ready = #(row.turnIn or {})
+    if ready > 0 then
+        parts[#parts + 1] = L.activityReadyCount:format(ready)
     end
-    local panel = self.lootPicker
-    panel.journal, panel.group = journal, nil
-    picker.caption(panel.source, L.activityLootAllSources)
-    local platform, names = self.core.platform, addon.NameCatalog
-    local requested = {}
-    panel.requested, panel.dirty = requested, false
-    panel:open(
-        L.activityLootTitle:format(Widgets.display(row.name)),
-        function(query)
-            local matches, key, pending = {}, names.key(query), false
-            for _, id in ipairs(panel.group and panel.group.items or journal.items) do
-                local name = names.itemName(platform, id)
-                if key == "" or (name and names.key(name):find(key, 1, true)) then
-                    local sources = {}
-                    for _, group in ipairs(journal.sources[id]) do
-                        sources[#sources + 1] = catalogue.sourceName(group)
-                    end
-                    matches[#matches + 1] = {
-                        id = id,
-                        item = true,
-                        name = name or L.activityLootItemLoading,
-                        detail = table.concat(sources, ", "),
-                    }
-                elseif not name then
-                    if requested[id] == nil then
-                        requested[id] = true
-                        local api = platform.api.C_Item
-                        platform:read(api and api.RequestLoadItemDataByID, id)
-                    end
-                    pending = pending or requested[id] == true
-                end
-            end
-            return matches, pending and L.activityLootSearchLoading or nil
-        end,
-        nil,
-        nil,
-        L.activityLootSearchEmpty,
-        function(id)
-            local name = names.itemName(platform, id)
-            if not name and requested[id] == nil then
-                requested[id] = true
-                local api = platform.api.C_Item
-                platform:read(api and api.RequestLoadItemDataByID, id)
-            end
-            return name
-        end
-    )
+    local upgrades = 0
+    for _, item in ipairs(row.loot and (row.loot.useful or row.loot.upgrades) or {}) do
+        upgrades = upgrades + (item.kind ~= "role" and 1 or 0)
+    end
+    if upgrades > 0 then
+        parts[#parts + 1] = L.activityUpgradeCount:format(upgrades)
+    end
+    local activity = row.activity
+    if activity and activity.low > 0 and activity.high < 100 then
+        parts[#parts + 1] = L.signalLevelRange:format(activity.low, activity.high)
+    elseif activity then
+        parts[#parts + 1] = addon.DungeonDraftView.range(activity.low, activity.high)
+    end
+    return table.concat(parts, " · ")
 end
+
 function View:advance(direction)
     self.exactRecommendation = nil
     self.index, self.selected = self.index + direction, nil
@@ -244,28 +208,58 @@ function View:showRecommendation(target)
 end
 
 function View:itemInfoUpdated(id, available)
-    local picker = self.lootPicker
-    if picker and picker.pane:IsShown() and picker.requested[id] then
-        picker.requested[id], picker.dirty = false, true
-    end
     if available and self.selected and self.details.requested[id] then
         self.details.requested[id] = false
         self.arrange(self.scroll, self.scroll:GetWidth())
     end
 end
 
-function View:refresh()
-    local picker = self.lootPicker
-    if picker and picker.pane:IsShown() then
-        if picker.dirty then
-            picker.dirty = false
-            if addon.NameCatalog.key(picker.query) == "" then
-                picker:refresh()
-            else
-                picker:refreshMatches()
-            end
-        end
+-- With no advice to give, the page still names the dungeon to aim at. The
+-- row is kept until the level or the snapshot change: a new one redraws.
+function View:goalRow(snapshot)
+    local platform = self.core.platform
+    local level = platform:read(platform.api.UnitLevel, "player")
+    if not addon.isInteger(level, 1, 1000) then
+        return nil
     end
+    if not self.goal or self.goal.level ~= level or self.goal.snapshot ~= snapshot then
+        local key, range = addon.DungeonCatalogue.forLevel(level)
+        local ahead, taken = {}, {}
+        if key then
+            ahead, taken = addon.DungeonCatalogue.ahead(platform, key)
+        end
+        self.goal = {
+            kind = "dungeon",
+            id = 0,
+            level = level,
+            snapshot = snapshot,
+            low = range and range[1],
+            high = range and range[2],
+            dungeonKey = key,
+            name = key and addon.DungeonCatalogue.name(platform, key),
+            quests = taken,
+            preparation = {},
+            ahead = ahead,
+        }
+    end
+    return self.goal.dungeonKey and self.goal or nil
+end
+
+-- The hero's caption and its line of facts for a goal row.
+local function goalTexts(row)
+    local range = L.signalLevelRange:format(row.low, row.high)
+    if row.level >= row.low then
+        return L.activityGoalNow, range
+    end
+    local left = row.low - row.level
+    return L.activityGoalNext,
+        L.signalListRow:format(
+            range,
+            left == 1 and L.activityGoalOneLevel or L.activityGoalLevels:format(left)
+        )
+end
+
+function View:refresh()
     local snapshot, loading = self.core.activities:snapshot()
     local rows = snapshot and snapshot.dungeons or {}
     local exact = self.exactRecommendation
@@ -287,6 +281,9 @@ function View:refresh()
     end
     self.index = math.max(1, math.min(self.index, #rows))
     local row = (not exact or found) and rows[self.index] or nil
+    if not row and not exact and (snapshot or not loading) then
+        row = self:goalRow(snapshot)
+    end
     local switched = (
         row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind)
     )
@@ -325,15 +322,20 @@ function View:refresh()
     self.group:SetShown(row ~= nil and row.activity ~= nil)
     self.upgrade:SetShown(addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
+    self.guideButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
+    self.experience:SetShown(row ~= nil and row.low ~= nil and row.level < row.low)
     self:placeButtons()
     if row then
-        Theme.setText(self.category, L.activityGoals[row.goal] or L.signalKinds.dungeon)
+        local goal = L.activityGoals[row.goal]
+        local caption = goal and L.signalListRow:format(L.activityRecommendedOne, goal)
+            or L.activityRecommendedOne
+        local summary
+        if row.low then
+            caption, summary = goalTexts(row)
+        end
+        Theme.setText(self.category, caption:upper())
         Theme.setText(self.title, Widgets.display(row.name))
-        local activity = row.activity
-        Theme.setText(
-            self.subtitle,
-            activity and addon.DungeonDraftView.range(activity.low, activity.high) or ""
-        )
+        Theme.setText(self.subtitle, summary or View.summary(row))
         self.heroArt:set(row)
         self.details:set(row)
         self.arrange(self.scroll, self.scroll:GetWidth())

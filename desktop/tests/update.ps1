@@ -1,0 +1,64 @@
+# Installs a published release of the app and waits for it to move to a newer
+# one, as on a member's PC. `silent` turns on the option that needs no click and
+# closes the window. `Setup` starts from another installer instead of the
+# published one. Only for a throwaway Windows machine.
+param([Parameter(Mandatory)][string]$Release, [ValidateSet('silent', 'button')][string]$Mode, [string]$Setup)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+$store = "$env:LOCALAPPDATA\io.github.danielemorelli92.viperium"
+$program = "$env:LOCALAPPDATA\Viperium\viperium-desktop.exe"
+$game = 'C:\Game\_forever_'
+$base = "https://github.com/danielemorelli92/viperium/releases/download/v$Release"
+$work = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) "viperium-$Release")
+function Get-AppVersion { (Get-Item $program).VersionInfo.ProductVersion }
+# A hidden app still owns a small window of the system tray.
+function Get-Window { Get-App | Where-Object { $_.MainWindowHandle -and $_.MainWindowTitle -eq 'Viperium' } | Select-Object -First 1 }
+function Get-App { Get-Process viperium-desktop -ErrorAction Ignore }
+
+# The controls of the page whose name contains the text.
+function Find-Control([string]$Text) {
+    $app = Get-Window
+    if (-not $app) { return }
+    $root = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+    $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like "*$Text*" }
+}
+
+if ($Setup) { Copy-Item $Setup "$work\setup.exe" }
+else { Invoke-WebRequest "$base/Viperium-Installer.exe" -OutFile "$work\setup.exe" }
+Invoke-WebRequest "$base/Viperium-$Release.zip" -OutFile "$work\addon.zip"
+Start-Process "$work\setup.exe" '/S' -Wait
+New-Item -ItemType Directory -Force "$game\Interface\AddOns", $store | Out-Null
+Expand-Archive "$work\addon.zip" "$game\Interface\AddOns"
+@{ folder = $game; started = $true; app_updates = $Mode -eq 'silent' } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
+$before = Get-AppVersion
+Write-Output "installed $before"
+
+Start-Process $program
+$clicked = $false
+foreach ($turn in 1..30) {
+    Start-Sleep 5
+    if ($Mode -eq 'silent' -and $turn -eq 5) {
+        Write-Output "window closed: $((Get-Window).CloseMainWindow())"
+    }
+    if ($Mode -eq 'button' -and -not $clicked) {
+        $button = Find-Control 'Aggiorna ora' | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+        if ($button) {
+            $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $clicked = $true
+            Write-Output "button pressed after $($turn * 5) s"
+        }
+    }
+    $now = Get-AppVersion
+    if ($Mode -eq 'silent' -and $turn -lt 5 -and $now -ne $before) { throw 'The app updated while its window was open' }
+    Write-Output "$($turn * 5) s: version $now, processes $(@(Get-App).Count)"
+    if ($now -ne $before -and (Get-App)) {
+        Start-Sleep 8
+        $shown = [bool](Get-Window)
+        Write-Output "updated to $now, window open: $shown, titles: $((Get-App).MainWindowTitle -join '|')"
+        if ($shown -ne ($Mode -eq 'button')) { throw 'The window is not as expected after the update' }
+        exit 0
+    }
+}
+Find-Control 'aggiornamento' | ForEach-Object { Write-Output "shown: $($_.Current.Name)" }
+throw 'The app did not update'

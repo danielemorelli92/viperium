@@ -29,7 +29,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
                 self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
                 self.assertEqual(archive.read("Viperium/MinimapIcon.tga"), (runtime / "MinimapIcon.tga").read_bytes())
-                for texture in ("DrownedCity.tga", "InterfaceIcons.tga"):
+                for texture in ("InterfaceIcons.tga", "Disc.tga"):
                     self.assertEqual(archive.read(f"Viperium/{texture}"), (runtime / texture).read_bytes())
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
                 self.assertNotIn("Viperium/Draft.tga", archive.namelist())
@@ -59,6 +59,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn("Viperium/LiveCheckNetwork.lua", debug.namelist())
                 self.assertIn("Viperium/LiveSurfaceChecks.lua", debug.namelist())
                 self.assertIn("Viperium/LiveCheckShare.lua", debug.namelist())
+                self.assertIn("Viperium/ForeverProbe.lua", debug.namelist())
             prod = PACKAGE.package(PACKAGE.ROOT, output / "prod", "a" * 64, "production")
             self.assertEqual(default.name, prod.name)
             with zipfile.ZipFile(prod) as production:
@@ -71,6 +72,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertNotIn("Viperium/DebugRole.lua", production.namelist())
                 self.assertNotIn(b"DebugRole.lua", toc)
                 self.assertNotIn(b"ViperiumTestReport", toc)
+                self.assertIn(b"## SavedVariables: ViperiumDB, ViperiumExport\n", toc)
                 self.assertNotIn(b"LiveChecks.lua", toc)
                 self.assertNotIn("Viperium/LiveChecks.lua", production.namelist())
                 self.assertNotIn("Viperium/LiveCheckModels.lua", production.namelist())
@@ -78,6 +80,8 @@ class PackagingTests(unittest.TestCase):
                 self.assertNotIn("Viperium/LiveSurfaceChecks.lua", production.namelist())
                 self.assertNotIn("Viperium/LiveCheckShare.lua", production.namelist())
                 self.assertNotIn(b"LiveCheckShare.lua", toc)
+                self.assertNotIn(b"ForeverProbe.lua", toc)
+                self.assertNotIn("Viperium/ForeverProbe.lua", production.namelist())
             with self.assertRaises(ValueError):
                 PACKAGE.package(PACKAGE.ROOT, output, mode="invalid")
 

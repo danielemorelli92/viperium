@@ -47,6 +47,7 @@ function Store.open(saved)
         end
         for _, name in ipairs({
             "announcements",
+            "discord",
             "signals",
             "finalizations",
             "privateFinalizations",
@@ -252,6 +253,12 @@ function Store.retire(db, guid, currentGuildKey, region)
                     if competition.honorRuns then
                         competition.honorRuns[guid] = nil
                     end
+                    if competition.personalMatches then
+                        competition.personalMatches[guid] = nil
+                    end
+                    if competition.matchesPlayed then
+                        competition.matchesPlayed[guid] = nil
+                    end
                     for _, submissions in ipairs({ competition.pending, competition.receipts or {} }) do
                         for id, submission in pairs(submissions) do
                             if submission.actor == guid then
@@ -261,9 +268,21 @@ function Store.retire(db, guid, currentGuildKey, region)
                     end
                 end
             end
+            -- A closed tournament stays: its Scaglie are read from it.
+            for id, row in pairs(type(guild.tournaments) == "table" and guild.tournaments or {}) do
+                if row.header.owner == guid and not row.header.closed then
+                    guild.tournaments[id] = nil
+                end
+            end
             for id, row in pairs(type(guild.announcements) == "table" and guild.announcements or {}) do
                 if row.owner == guid then
                     guild.announcements[id] = nil
+                end
+            end
+            if type(guild.discord) == "table" and type(guild.discord.names) == "table" then
+                guild.discord.names[guid] = nil
+                if type(guild.discord.alts) == "table" then
+                    guild.discord.alts[guid] = nil
                 end
             end
             if type(guild.privateFinalizations) == "table" then

@@ -35,50 +35,37 @@ test("announcements enforce authority, converge after edit and moderation, and d
     end
 end)
 
-test(
-    "manual dashboard layout persists visibility and pinning, while automatic mode prioritizes compatible orders",
-    function()
-        local Dashboard = addon.Dashboard
-        local layout = {
-            manual = true,
-            order = { "online", "calendar", "orders", "online" },
-            pinned = { calendar = true },
-            hidden = { orders = true },
-        }
-        local values = { orders = 5, online = 2, calendar = 1 }
-        local shown = Dashboard.rank(layout, values, 1800000000)
-        equal(shown[1], "calendar")
-        equal(shown[2], "online")
-        for _, row in ipairs(shown) do
-            assert(row ~= "orders")
-        end
-        equal(#Dashboard.visibleCards(shown, layout, values), 2)
-        layout.manual = false
-        layout.visibility = { orders = "activity", help = "always", online = "hidden" }
-        local order = Dashboard.rank(layout, values, 1800000000)
-        shown = Dashboard.visibleCards(order, layout, values)
-        equal(shown[1], "orders")
-        equal(shown[2], "calendar")
-        equal(shown[3], "help")
-        equal(#shown, 3)
-        values.calendar, values.recipes = 0, 2
-        shown = Dashboard.visibleCards(order, layout, values)
-        equal(shown[1], "orders")
-        equal(shown[2], "recipes")
-        equal(shown[3], "help")
-        local service = setmetatable({ core = { settings = {}, character = "Player-1-A" } }, Dashboard)
-        local shared, root = service:layout()
-        shared.manual = true
-        root.perCharacter = true
-        local individual = service:layout()
-        equal(individual.manual, nil)
-        individual.manual = true
-        service.core.character = "Player-1-B"
-        equal(service:layout().manual, nil)
-        root.perCharacter = false
-        equal(service:layout(), shared)
+test("the Home layout keeps sections hidden before 3.1 and stores the switches per profile", function()
+    local Dashboard, Settings = addon.Dashboard, addon.HomeSettings
+    local previous = { manual = true, hidden = { orders = true }, visibility = { calendar = "hidden" } }
+    equal(Settings.shown(previous, "orders"), false)
+    equal(Settings.shown(previous, "events"), false)
+    equal(Settings.shown(previous, "groups"), true)
+    equal(Settings.shown(previous, "leveling"), true)
+    local values = { orders = 5, calendar = 1 }
+    for _, id in ipairs(Dashboard.rank(previous, values, 1800000000)) do
+        assert(id ~= "orders" and id ~= "calendar" and id ~= "personal")
     end
-)
+    Settings.show(previous, "orders", true)
+    equal(Dashboard.rank(previous, values, 1800000000)[1], "orders")
+    previous.focus = "professions"
+    equal(Settings.lead(previous), "professions")
+    Settings.show(previous, "professions", false)
+    equal(Settings.lead(previous), nil)
+    Settings.reset(previous)
+    equal(next(previous), nil)
+    local service = setmetatable({ core = { settings = {}, character = "Player-1-A" } }, Dashboard)
+    local shared, root = service:layout()
+    shared.focus = "gear"
+    root.perCharacter = true
+    local individual = service:layout()
+    equal(individual.focus, nil)
+    individual.focus = "leveling"
+    service.core.character = "Player-1-B"
+    equal(service:layout().focus, nil)
+    root.perCharacter = false
+    equal(service:layout(), shared)
+end)
 
 test("notification category overrides keep private read state and outbound policy separate", function()
     local N = addon.Notifications
@@ -153,35 +140,6 @@ test("announcements recover from their author on demand and expire with their no
     local row = assert(b.announcements:list(at)[1])
     equal(row.text, "Short notice")
     equal(#b.announcements:list(row.expires), 0)
-end)
-
-test("dashboard counts a 100-member recipe board in bounded roster slices", function()
-    local at = 1800000000
-    local roster, rows, reads = {}, {}, 0
-    for index = 1, 100 do
-        roster[index] = { guid = "Player-1-" .. index }
-    end
-    for index = 1, 128 do
-        rows[index] = { state = "open", expires = at + 3600 }
-    end
-    local dashboard = setmetatable({
-        core = {
-            roster = { namedMembers = roster },
-            recipes = {
-                rows = function()
-                    reads = reads + 1
-                    return rows
-                end,
-            },
-        },
-    }, addon.Dashboard)
-    for index = 1, 20 do
-        dashboard:scanRecipes(at)
-        equal(reads, index * 5)
-    end
-    equal(dashboard.recipeCount, 12800)
-    dashboard:scanRecipes(at + 1)
-    equal(reads, 100)
 end)
 
 test("the inbox reconstructs dated updates delivered after an authorized character reconnects", function()
@@ -294,6 +252,8 @@ test(
         local direct = assert(b.announcements:list(at)[1])
         author.core, author.presence = nil, 3
         local c = world:connect(reader)
+        -- Without the automatic copies, as from an earlier version.
+        c.guildCopies.start = function() end
         b:rosterChanged()
         world:step(40)
         assert(c.sync.peers[b.character] and b.sync.peers[c.character])
@@ -471,38 +431,17 @@ test("a demoted author can still withdraw their own announcement", function()
     equal(#a.announcements:list(a.platform:serverTime()), 0)
 end)
 
-test(
-    "automatic overview weights follow the specification and artisans always see available orders",
-    function()
-        local Dashboard = addon.Dashboard
-        local weights = Dashboard.weights
-        equal(weights.action, 0.30)
-        equal(weights.frequency, 0.25)
-        equal(weights.recent, 0.20)
-        equal(weights.relevance, 0.15)
-        equal(weights.urgency, 0.10)
-        local values = { orders = 0, online = 2 }
-        local layout = {}
-        local order = Dashboard.rank(layout, values, 1800000000)
-        local function shows(rows)
-            for _, id in ipairs(rows) do
-                if id == "orders" then
-                    return true
-                end
-            end
-            return false
-        end
-        equal(shows(Dashboard.visibleCards(order, layout, values, false)), false)
-        equal(shows(Dashboard.visibleCards(order, layout, values, true)), true)
-        layout.visibility = { orders = "activity" }
-        equal(shows(Dashboard.visibleCards(order, layout, values, true)), false)
-        layout.visibility = nil
-        layout.manual = true
-        equal(shows(Dashboard.visibleCards(order, layout, values, true)), false)
-        layout.manual, layout.hidden = nil, { orders = true }
-        equal(
-            shows(Dashboard.visibleCards(Dashboard.rank(layout, values, 1800000000), layout, values, true)),
-            false
-        )
-    end
-)
+test("automatic overview weights follow the specification", function()
+    local Dashboard = addon.Dashboard
+    local weights = Dashboard.weights
+    equal(weights.action, 0.30)
+    equal(weights.frequency, 0.25)
+    equal(weights.recent, 0.20)
+    equal(weights.relevance, 0.15)
+    equal(weights.urgency, 0.10)
+    local at = 1800000000
+    local layout = { usage = { groups = { count = 20, at = at } } }
+    equal(Dashboard.rank(layout, {}, at)[1], "groups")
+    -- Something to craft for the guild leads whatever was opened most.
+    equal(Dashboard.rank(layout, { orders = 1, groups = 5 }, at)[1], "orders")
+end)

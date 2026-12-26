@@ -48,9 +48,15 @@ end
 
 function Calendar:canCreate(kind, actor, preview)
     local capability = Event.kinds[kind]
-    -- Competitions need a linked competition record and a playable Forever raid is unverified.
-    if not capability or kind == "raid" or kind == "competition" then
+    -- Competitions need a linked competition record.
+    if not capability or kind == "competition" then
         return false
+    end
+    if kind == "raid" then
+        if preview then
+            return self.core.policy:displayModerates()
+        end
+        return self:moderates(actor)
     end
     if preview then
         return self.core.policy:displayCan(capability)
@@ -58,8 +64,13 @@ function Calendar:canCreate(kind, actor, preview)
     return self:can(actor, capability)
 end
 
+-- A high rank or the addon administrator (owner, 2026-12-24).
+function Calendar:moderates(actor)
+    return addon.Permissions.moderates(self.core.roster, self.core.policy.record, actor)
+end
+
 function Calendar:mayManage(event, actor)
-    return self:can(actor, "moderatePublic")
+    return self:moderates(actor)
         or ((actor == event.owner or actor == event.assistant) and self:can(actor, "manageOwnEvent"))
 end
 
@@ -72,7 +83,7 @@ function Calendar:canAct(event, preview)
     if preview then
         return self:ready()
             and (
-                core.policy:displayCan("moderatePublic")
+                core.policy:displayModerates()
                 or (
                     (core.character == event.owner or core.character == event.assistant)
                     and core.policy:displayCan("manageOwnEvent")
@@ -92,10 +103,9 @@ function Calendar:start(now)
     end
     if self.transport and self.guild ~= self.core.guild then
         self.guild = self.core.guild
-        if next(self:data() or {}) then
-            self.startProbe = true
-            self.requestAt = now + self.platform.jitter()
-        end
+        -- Also without stored events: a new member has the most to receive.
+        self.startProbe = true
+        self.requestAt = now + self.platform:probeDelay(next(self:data() or {}))
     end
 end
 
@@ -145,13 +155,7 @@ function Calendar:nextID()
     return self.platform:nonce(self.core.character .. ":calendar:" .. self.serial)
 end
 
-local function copy(input)
-    local output = {}
-    for field, value in pairs(input) do
-        output[field] = value
-    end
-    return output
-end
+local copy = addon.copy
 
 --- Saves an edit of one occurrence, or creates an event. A new event with
 --- `repeats` above 1 becomes a series of individual occurrences that follow
@@ -299,6 +303,71 @@ function Calendar:cancel(record)
     return "calendarDenied"
 end
 
+--- Ends an event in progress: it gets shorter, so its end is now.
+function Calendar:endNow(record)
+    local at = self.platform:serverTime()
+    local current = record and record.current
+    if not at or not current or not self:canEndNow(current, at) then
+        return "calendarDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
+    local event = copy(current)
+    event.duration = math.floor((at - event.start) / 60)
+    event.changed, event.revision = at, event.revision + 1
+    if self:acceptSnapshot(event, self.core.character, at) then
+        self:publish(event)
+        return "calendarEnded"
+    end
+    return "calendarDenied"
+end
+
+function Calendar:canEndNow(event, at, preview)
+    return not event.cancelled
+        and at >= event.start + 60
+        and at < event.start + event.duration * 60
+        and self:canAct(event, preview)
+end
+
+-- Whether the record belongs to an event deleted from the guild.
+function Calendar:refuses(row, actor)
+    return self.core.competitions.removals:refuses(
+        "E",
+        Event.key(row.owner, row.id),
+        actor,
+        row.cancelled == true
+    )
+end
+
+function Calendar:canRemove(event)
+    return self:ready() and self.core.competitions.removals:canRemove("E", Event.key(event.owner, event.id))
+end
+
+--- Deletes an event for the whole guild; `following` also every later one of
+--- its series. An earlier version shows them as cancelled.
+function Calendar:remove(record, following)
+    local at = self.platform:serverTime()
+    if not at or not record or not self:ready() then
+        return "calendarDenied"
+    end
+    local rows = following and self:following(record, at) or { record }
+    local keys, legacy = {}, {}
+    for index, row in ipairs(rows) do
+        local event = copy(row.current)
+        keys[index] = Event.key(event.owner, event.id)
+        if not event.cancelled and self:canAct(event) then
+            event.cancelled, event.changed, event.revision = true, at, event.revision + 1
+            legacy[#legacy + 1] = { Codec.fragments(event), self.transport }
+        end
+    end
+    if #legacy > 0 and not self.transport.outbox:canEnqueue(#legacy) then
+        return "syncQueueFull"
+    end
+    local removed, reason = self.core.competitions.removals:remove("E", keys, legacy)
+    return removed and "calendarRemoved" or reason or "calendarDenied"
+end
+
 --- Active occurrences of the record's series from this one onwards, sorted
 --- by start. With `manageable`, only those the local character may manage
 --- (`preview` checks the displayed permissions instead).
@@ -369,11 +438,12 @@ function Calendar:defer(key, lead, payload, sender, at)
         return
     end
     self:prune(at)
-    local count = 0
-    for _ in pairs(self.pending) do
+    local count, own = 0, 0
+    for _, row in pairs(self.pending) do
         count = count + 1
+        own = own + (row.sender == sender and 1 or 0)
     end
-    if previous or count < 64 then
+    if previous or (count < 64 and own < 40) then
         self.pending[slot] =
             { key = key, lead = lead, payload = payload, sender = sender, expires = at + 120 }
     end
@@ -394,7 +464,55 @@ function Calendar:applyPending(key, at)
     end
 end
 
-function Calendar:acceptSnapshot(event, actor, at)
+-- Puts back what this client knew directly, before a packet from the author
+-- replaces the provisional copy of it. Edits by other people stay.
+function Calendar.settle(record, actor, event)
+    local unconfirmed, base = record.unconfirmed, record.base
+    if not unconfirmed or not unconfirmed[actor] then
+        return
+    end
+    local authored = base and base.authored or event
+    if actor == record.current.owner then
+        if record.current.actor == actor then
+            record.current = base and base.current or event
+        end
+        record.origin, record.authored = base and record.origin or event, authored
+    elseif record.current.actor == actor then
+        record.current = base and base.current or record.authored or record.origin
+    end
+    unconfirmed[actor] = nil
+    if not next(unconfirmed) then
+        record.unconfirmed, record.base = nil, nil
+    end
+end
+
+--- Forgets the provisional copies of `actor`: they were present long enough
+--- to confirm them and did not.
+function Calendar:forgetCopies(actor)
+    for key, record in pairs(self:data() or {}) do
+        if record.unconfirmed and record.unconfirmed[actor] then
+            if actor == record.current.owner and not record.base then
+                self:data()[key] = nil
+            else
+                Calendar.settle(record, actor, record.authored or record.origin)
+            end
+        end
+        for _, rows in ipairs({ record.responses, record.decisions }) do
+            for guid, row in pairs(rows) do
+                if row.copied and row.actor == actor then
+                    rows[guid] = row.base
+                end
+            end
+        end
+    end
+end
+
+-- `channel` is "COPY" for a provisional copy handed over by a third member.
+function Calendar:acceptSnapshot(event, actor, at, channel)
+    local copied = channel == "COPY"
+    if self:refuses(event, actor) then
+        return false
+    end
     local members = self.core.roster and self.core.roster.members
     if
         not members
@@ -402,7 +520,6 @@ function Calendar:acceptSnapshot(event, actor, at)
         or not members[event.owner]
         or not Event.valid(event, at)
         or (event.kind == "custom" and Event.restrictedText(event.title))
-        or event.kind == "raid"
         or event.kind == "competition"
     then
         return false
@@ -410,9 +527,16 @@ function Calendar:acceptSnapshot(event, actor, at)
     local key = Event.key(event.owner, event.id)
     local record = self:get(key)
     event.actor = actor
+    local shown = record and record.current
+    if record and not copied then
+        Calendar.settle(record, actor, event)
+        if record.current == event then
+            return true
+        end
+    end
     if not record then
         if actor ~= event.owner then
-            if self:can(actor, "manageOwnEvent") or self:can(actor, "moderatePublic") then
+            if not copied and (self:can(actor, "manageOwnEvent") or self:moderates(actor)) then
                 self:defer(key, "D", event, actor, at)
             end
             return false
@@ -421,7 +545,13 @@ function Calendar:acceptSnapshot(event, actor, at)
             return false
         end
         local events = self:data(true)
-        events[key] = { origin = event, current = event, responses = {}, decisions = {} }
+        events[key] = {
+            origin = event,
+            current = event,
+            responses = {},
+            decisions = {},
+            unconfirmed = copied and { [actor] = true } or nil,
+        }
         self:applyPending(key, at)
         if actor ~= self.core.character and not event.cancelled then
             self.core:notify("noticeEvent", false, event.title, key, "calendar", key, event.changed)
@@ -434,10 +564,7 @@ function Calendar:acceptSnapshot(event, actor, at)
         or event.created ~= previous.created
         or event.series ~= previous.series
         or not self:mayManage(previous, actor)
-        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:can(
-            actor,
-            "moderatePublic"
-        ))
+        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:moderates(actor))
         or (previous.cancelled and not event.cancelled)
     then
         return false
@@ -445,12 +572,20 @@ function Calendar:acceptSnapshot(event, actor, at)
     if previous.cancelled == event.cancelled and not Event.newer(event, previous) then
         return false
     end
+    if copied then
+        record.base = record.base
+            or not record.unconfirmed and { current = previous, authored = record.authored or record.origin }
+            or nil
+        record.unconfirmed = record.unconfirmed or {}
+        record.unconfirmed[actor] = true
+    end
     record.current = event
     if actor == event.owner then
         record.authored = event
     end
     local response = record.responses[self.core.character]
-    if response and response.status ~= "N" and actor ~= self.core.character then
+    local known = shown.revision == event.revision and shown.changed == event.changed
+    if response and response.status ~= "N" and actor ~= self.core.character and not known then
         local mode = self:reminderMode()
         if addon.NoticeSession.wasOffline(self.core, event.changed) then
             self:collectOffline(key, event)
@@ -557,16 +692,28 @@ function Calendar:dismissOffline(key)
     end
 end
 
-function Calendar:acceptAction(lead, action, actor, at)
+-- The version of a member's row that a new one is compared with: a packet
+-- from the member ignores what a third member handed over.
+local function direct(row, copied)
+    if row and row.copied and not copied then
+        return row.base
+    end
+    return row
+end
+
+function Calendar:acceptAction(lead, action, actor, at, channel)
+    local copied = channel == "COPY"
     local core = self.core
     local members = core.roster and core.roster.members
-    if not members or not members[actor] or not members[action.owner] then
+    if not members or not members[actor] or not members[action.owner] or self:refuses(action, actor) then
         return false
     end
     local key = Event.key(action.owner, action.id)
     local record = self:get(key)
     if not record then
-        self:defer(key, lead, action, actor, at)
+        if not copied then
+            self:defer(key, lead, action, actor, at)
+        end
         return false
     end
     local event = record.current
@@ -575,14 +722,15 @@ function Calendar:acceptAction(lead, action, actor, at)
     end
     action.actor = actor
     if lead == "R" then
-        local previous = record.responses[actor]
+        local held = record.responses[actor]
+        local previous = direct(held, copied)
         if
             (action.status ~= "N" and action.at > event.cutoff)
             or (previous and (action.revision <= previous.revision or action.at < previous.at))
         then
             return false
         end
-        if not previous then
+        if not held then
             local count = 0
             for _ in pairs(record.responses) do
                 count = count + 1
@@ -591,10 +739,16 @@ function Calendar:acceptAction(lead, action, actor, at)
                 return false
             end
         end
+        action.copied, action.base = copied or nil, copied and direct(held) or nil
         record.responses[actor] = action
         return true
     end
-    local previous = record.decisions[action.target]
+    local held = record.decisions[action.target]
+    -- Only the author of the copied decision replaces it.
+    local previous = held
+    if held and held.actor == actor then
+        previous = direct(held, copied)
+    end
     if
         not members[action.target]
         or not self:mayManage(event, actor)
@@ -602,7 +756,7 @@ function Calendar:acceptAction(lead, action, actor, at)
     then
         return false
     end
-    if not previous then
+    if not held then
         local count = 0
         for _ in pairs(record.decisions) do
             count = count + 1
@@ -611,6 +765,7 @@ function Calendar:acceptAction(lead, action, actor, at)
             return false
         end
     end
+    action.copied, action.base = copied or nil, copied and direct(held) or nil
     record.decisions[action.target] = action
     return true
 end
@@ -656,6 +811,9 @@ function Calendar:respond(record, status, role)
     if nextRevision > max then
         return "calendarLimit"
     end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
     local draft = { revision = nextRevision, status = status, role = role, at = since }
     local message = Codec.action("R", event, draft)
     local lead, action = Codec.decodeAction(message, at)
@@ -686,6 +844,9 @@ function Calendar:decide(record, target, choice)
     local nextRevision = previous and previous.revision + 1 or 1
     if nextRevision > max then
         return "calendarLimit"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
     end
     local message = Codec.action("P", event, {
         revision = nextRevision,
@@ -801,7 +962,7 @@ function Calendar:invite(record, guid)
     if not seated then
         return "calendarInviteUnavailable"
     end
-    local requested, failure = self.platform:inviteToParty(member.target)
+    local requested, failure = self.platform:inviteToParty(member.target, event.capacity)
     if requested then
         return "calendarInviteRequested"
     end

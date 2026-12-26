@@ -69,7 +69,7 @@ end
 local function setup(count)
     local world = World.new()
     local names = { "Organizer", "Participant", "Observer", "Moderator" }
-    local orders = { 1, 6, 6, 3 }
+    local orders = { 1, 6, 6, 2 }
     local players, cores = {}, {}
     for index = 1, count do
         players[index] = world:player(names[index], orders[index])
@@ -176,6 +176,8 @@ end)
 
 test("only the member or the organizer can record a departure and recovery repairs a missed one", function()
     local world, p, c = setup(3)
+    -- The questions of the login are over: nothing repairs a loss alone.
+    world:step(60)
     local a, b, o = c[1], c[2], c[3]
     local key = create(a)
     world:step(8)
@@ -301,7 +303,7 @@ test("teams and the level range change before the start without excluding enroll
     equal(a.competitions:edit(rec, changes(rec.event, { maximum = 60 })), "competitionEditLocked")
 end)
 
-test("after the start only the description and the prize can change", function()
+test("after the start the rules are locked and the title, the texts and the duration can change", function()
     local world, p, c = setup(3)
     local a, b = c[1], c[2]
     local key = create(a)
@@ -317,9 +319,9 @@ test("after the start only the description and the prize can change", function()
     world:step(6)
     for _, values in ipairs({
         { rules = { { id = 77, points = 50 } } },
-        { duration = 60 },
         { zone = 42 },
-        { title = "Altro titolo" },
+        { teams = 2 },
+        { maximum = 60 },
         { hidden = true },
         { start = a.platform:serverTime() + 600 },
     }) do
@@ -334,18 +336,33 @@ test("after the start only the description and the prize can change", function()
     equal(remote.prize, "Due premi")
     equal(remote.description, "Nuove note")
     equal(notices(b, "noticeCompetitionChanged"), 0)
+    -- A new end before the results on their way is refused; a longer race is
+    -- told to who plays.
+    equal(a.competitions:edit(rec, changes(rec.event, { duration = 1 })), "competitionInvalid")
+    equal(
+        a.competitions:edit(rec, changes(rec.event, { duration = 8, title = "Altro titolo" })),
+        "competitionEdited"
+    )
+    world:step(10)
+    equal(b.competitions:get(key).event.duration, 8)
+    equal(b.competitions:get(key).event.title, "Altro titolo")
+    equal(notices(b, "noticeCompetitionChanged"), 1)
     -- A forged structural revision after the start is refused on receipt.
     local forged = Model.revise(rec.event, changes(rec.event, { rules = { { id = 77, points = 99 } } }))
     forged.revision, forged.edited = rec.event.revision + 1, a.platform:serverTime()
     injectFrames(b, Codec.revision(forged), p[1])
     equal(Model.rule(b.competitions:get(key).event, 77), 10)
     setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    -- Once the time is over the end and the Scaglie are fixed too.
+    equal(a.competitions:edit(rec, changes(rec.event, { duration = 60 })), "competitionEditLocked")
+    equal(a.competitions:edit(rec, changes(rec.event, { prizes = { 9, 0, 0 } })), "competitionEditLocked")
     equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
     equal(a.competitions:edit(rec, changes(rec.event, { prize = "Tardi" })), "competitionDenied")
 end)
 
-test("the newest organizer revision wins and moderators cannot edit", function()
+test("the newest revision wins and only the organizer or a moderator may edit", function()
     local world, p, c = setup(4)
+    world:step(60)
     local a, b, o, m = c[1], c[2], c[3], c[4]
     local key = create(a)
     world:step(8)
@@ -369,15 +386,24 @@ test("the newest organizer revision wins and moderators cannot edit", function()
     injectFrames(b, first, p[1])
     equal(b.competitions:get(key).event.title, "Seconda")
     equal(b.competitions:get(key).event.revision, 2)
-    -- A revision from anyone but the organizer is ignored.
+    -- A revision from an ordinary member is ignored.
     local forged = Model.revise(rec.event, changes(rec.event, { title = "Falsa" }))
     forged.revision, forged.edited = 9, a.platform:serverTime()
-    injectFrames(o, Codec.revision(forged), p[4])
+    injectFrames(o, Codec.revision(forged), p[2])
     equal(o.competitions:get(key).event.title, "Gara di prova")
     equal(
-        m.competitions:edit(m.competitions:get(key), changes(rec.event, { title = "Moderata" })),
+        o.competitions:edit(o.competitions:get(key), changes(rec.event, { title = "Falsa" })),
         "competitionDenied"
     )
+    m.competitions:touch()
+    world:step(10)
+    equal(
+        m.competitions:edit(m.competitions:get(key), changes(rec.event, { title = "Moderata" })),
+        "competitionEdited"
+    )
+    world:step(8)
+    equal(rec.event.title, "Moderata")
+    equal(o.competitions:get(key).event.title, "Moderata")
     equal(m.competitions:cancel(m.competitions:get(key)), "competitionCancelled")
     world:step(8)
     assert(a.competitions:get(key).cancelled)
@@ -385,7 +411,7 @@ test("the newest organizer revision wins and moderators cannot edit", function()
     -- A revision issued after the cancellation is refused on receipt.
     forged.edited, forged.owner = a.platform:serverTime() + 1, p[1].guid
     injectFrames(o, Codec.revision(forged), p[1])
-    equal(o.competitions:get(key).event.title, "Gara di prova")
+    equal(o.competitions:get(key).event.title, "Moderata")
 end)
 
 test("a late client receives the current revision and a missed intermediate one", function()
@@ -447,7 +473,7 @@ end)
 test("the administrator seals a public competition its organizer left or never sealed", function()
     local world = World.new()
     local leader = world:player("Leader", 1)
-    local organizer = world:player("Organizer", 3)
+    local organizer = world:player("Organizer", 2)
     local member = world:player("Participant", 6)
     local observer = world:player("Observer", 6)
     local muzio = world:administrator(world:player("Muzio Visconti", 6))
@@ -537,7 +563,7 @@ end)
 test("the administrator may also seal when the organizer stays but never seals", function()
     local world = World.new()
     world:connect(world:player("Leader", 1))
-    local organizer = world:player("Organizer", 3)
+    local organizer = world:player("Organizer", 2)
     local member = world:player("Participant", 6)
     local muzio = world:administrator(world:player("Muzio Visconti", 6))
     local a, b, m = world:connect(organizer), world:connect(member), world:connect(muzio)
@@ -553,4 +579,67 @@ test("the administrator may also seal when the organizer stays but never seals",
     equal(a.competitions:get(key).seal.actor, muzio.guid)
     equal(a.competitions:finalize(rec, nil, ""), "competitionDenied")
     assert(a.guild.competitionResults[key])
+end)
+
+test("results sent after a final departure are refused once instead of being sent forever", function()
+    local world, p, c = setup(2)
+    local a, b = c[1], c[2]
+    local key = create(a, { kind = 3 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 20)
+    local mine = b.competitions:get(key)
+    -- The departure reaches the organizer before the last result.
+    local at = b.platform:serverTime()
+    equal(b.competitions:leave(mine), "competitionLeft")
+    world:step(8)
+    assert(b.competitions:submitNative(mine, 77, 1, at, "late"))
+    world:step(40)
+    equal(rec.head, 0)
+    equal(rec.players[p[2].guid], nil)
+    equal(next(mine.pending), nil)
+    local pending, accepted, rejected = b.competitions:submissionStatus(mine)
+    equal(pending + accepted, 0)
+    equal(rejected, 1)
+end)
+
+test("a result waits for an offline organizer and slows down when nobody answers", function()
+    local world, p, c = setup(2)
+    local a, b = c[1], c[2]
+    local key = create(a, { kind = 3, duration = 120 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    setTime(world, a, a.competitions:get(key).event.start + 20)
+    local mine, sent = b.competitions:get(key), 0
+    local transport = b.competitions.transport
+    local enqueue = transport.enqueue
+    transport.enqueue = function(self, frames, recipient, ...)
+        if recipient == p[1].guid and frames[1]:sub(1, 1) == "N" then
+            sent = sent + 1
+            return true
+        end
+        return enqueue(self, frames, recipient, ...)
+    end
+    local at = b.platform:serverTime()
+    assert(b.competitions:submitNative(mine, 77, 1, at, "waiting"))
+    local organizer = b.roster.members[p[1].guid]
+    local presence = organizer.presence
+    organizer.presence = "memberStatusOffline"
+    b.competitions:retryPending(at)
+    equal(sent, 0)
+    organizer.presence = presence
+    -- Without an answer: five close tries, then farther and farther apart.
+    for second = 0, 600 do
+        b.competitions:retryPending(at + second)
+    end
+    assert(sent >= 8 and sent <= 12, sent)
+    -- The organizer's addon starts: the next try is close again.
+    local before = sent
+    b.competitions:recover(p[1].guid, b.platform:time(), at + 600)
+    b.competitions:retryPending(at + 612)
+    equal(sent, before + 1)
+    transport.enqueue = enqueue
 end)

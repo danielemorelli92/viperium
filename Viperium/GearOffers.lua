@@ -44,6 +44,7 @@ function Service:reset()
     self.outbox, self.cache, self.nextProbe, self.nextReply = nil, nil, nil, nil
     self.bags, self.startBags, self.checkedBags, self.nextCheck = nil, nil, nil, nil
     self.waitUntil, self.available, self.unknown = nil, nil, nil
+    self.probed = nil
 end
 
 function Service:snapshot()
@@ -180,7 +181,7 @@ function Service:options(scan, at)
             }
         end
         local worker = coroutine.create(function()
-            local loadout = upgrades:loadout(self.core.roster.members[self.core.character])
+            local loadout = upgrades:loadoutBoth(self.core.roster.members[self.core.character])
             local rows, pending = {}, false
             for index, row in ipairs(raw) do
                 if index > 1 and index % 12 == 1 then
@@ -189,7 +190,7 @@ function Service:options(scan, at)
                 local own = row.owner == self.core.character
                 local comparison, issue
                 if not own then
-                    comparison, issue = upgrades:measure(row.variant, loadout)
+                    comparison, issue = upgrades:measureBoth(row.variant, loadout)
                 end
                 if own or (addon.Upgrade.isRecommendation(comparison)) then
                     local item = comparison and comparison.item or upgrades:resolve(row.variant, true)
@@ -262,7 +263,11 @@ function Service:choices(query)
     local key = catalogue.key(query)
     for variant, link in pairs(copies) do
         local name = link:match("|h%[([^|]+)%]|h")
-        if addon.Profile.validText(name, 180) and catalogue.key(name):find(key, 1, true) then
+        local title = addon.GameNames.item(name)
+        if
+            addon.Profile.validText(name, 180)
+            and addon.GameNames.searchKey(title, name):find(key, 1, true)
+        then
             local id = addon.Order.item(variant)
             local items = self.core.platform.api.C_Item
             local instant = items and items.GetItemInfoInstant
@@ -274,7 +279,7 @@ function Service:choices(query)
                     or slot == "INVTYPE_BAG"
                     or slot == "INVTYPE_REAGENTBAG"
                 then
-                    rows[#rows + 1] = { id = id, name = name, link = link, item = true }
+                    rows[#rows + 1] = { id = id, name = title, original = name, link = link, item = true }
                 end
             end
         end
@@ -345,7 +350,13 @@ function Service:touch(now)
     end
     if self.core.roster.size > 1 and self.outbox:enqueue({ "H" }) then
         self.nextProbe = now + 90
-        self.waitUntil = now + 3
+        -- Only the first probe of the session (the login preload sends it)
+        -- holds an empty In gilda list on "reading" for the replies; later
+        -- probes refresh the list in place.
+        if not self.probed then
+            self.waitUntil = now + 3
+        end
+        self.probed = true
     end
 end
 

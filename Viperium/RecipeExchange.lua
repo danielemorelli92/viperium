@@ -68,19 +68,36 @@ function Exchange:compact(owner, rows, at)
     end
 end
 
+-- The parsed recipe of an item: from this session, else from the reads saved
+-- across logins (ReadCache), else read from the client. The fourth value is
+-- true when the client was asked (a read that may have to wait for the
+-- server); callers that read many items bound those.
 function Exchange:metadataFor(item)
     local cached = self.metadata[item]
+    local fresh = false
     if not cached then
         if self.metadataCount >= 4096 then
             self.metadata, self.metadataCount = {}, 0
             self.boardItems, self.findCache = {}, {}
         end
         self.metadataCount = self.metadataCount + 1
-        local recipe, reason, profession = Reader.read(self.platform, item)
-        cached = { recipe, reason, profession }
+        local cache = addon.ReadCache
+        local recipe = cache.recipe(self.core, item)
+        if recipe then
+            cached = { recipe, nil, recipe.profession }
+        else
+            local reason, profession
+            recipe, reason, profession = Reader.read(self.platform, item)
+            cached = { recipe, reason, profession }
+            fresh = true
+            -- Only a complete read is kept: the name and the bind are in.
+            if recipe and recipe.name and recipe.transferable ~= nil then
+                cache.rememberRecipe(self.core, item, recipe)
+            end
+        end
         self.metadata[item] = cached
     end
-    return cached[1], cached[2], cached[3]
+    return cached[1], cached[2], cached[3], fresh
 end
 
 function Exchange:itemChanged(item)
@@ -101,7 +118,9 @@ function Exchange:itemChanged(item)
             return
         end
     else
-        self.checklist:invalidate()
+        -- The profession data changed: the checklist rechecks what it holds,
+        -- in place, without reading the catalogue again.
+        self.checklist:relearn()
         for id, value in pairs(self.metadata) do
             if value[2] == "unresolved" then
                 self.metadata[id] = nil
@@ -113,10 +132,16 @@ function Exchange:itemChanged(item)
     self.findCache = {}
 end
 
+-- "bags", "bank" or "mailbox": the last read of each. The bank and the
+-- inbox are read only while open, so theirs is the one of the last visit.
 function Exchange:inventory(category)
     local private = self.core.private
     local record = private:record()
     local snapshot = record and record[category]
+    if category == "mailbox" then
+        local farm = record and type(record.farmInventory) == "table" and record.farmInventory
+        snapshot = farm and farm.mailbox
+    end
     local cache = self.inventoryCache[category]
     if cache and cache.source == snapshot then
         return cache
@@ -130,12 +155,22 @@ function Exchange:inventory(category)
         missing = {},
     }
     self.inventoryCache[category] = inventory
-    if type(snapshot) ~= "table" or type(snapshot.containers) ~= "table" then
+    -- The inbox read is one list of attachments, complete when it was made.
+    local containers = type(snapshot) == "table"
+        and (
+            snapshot.containers
+            or category == "mailbox"
+                and type(snapshot.slots) == "table"
+                and {
+                    { slots = snapshot.slots },
+                }
+        )
+    if type(containers) ~= "table" then
         return inventory
     end
     inventory.at = addon.isInteger(snapshot.observedAt, 1, 4294967295) and snapshot.observedAt or nil
-    inventory.complete = snapshot.complete == true and inventory.at ~= nil
-    for _, bag in pairs(snapshot.containers) do
+    inventory.complete = (snapshot.complete == true or category == "mailbox") and inventory.at ~= nil
+    for _, bag in pairs(containers) do
         if type(bag) == "table" and type(bag.slots) == "table" then
             for _, slot in pairs(bag.slots) do
                 if
@@ -200,27 +235,125 @@ local function knows(profile, recipe)
     return type(group) == "table" and type(group.values) == "table" and group.values[recipe.spell] ~= nil
 end
 
+-- The learned recipes of one profession saved by the last read of its
+-- window (MemberProfiles, RecipeReader.scan), or nil when it was never read.
+function Exchange:savedLearned(profession)
+    local profile = self.core.profiles:localProfile(self.core.character)
+    local recipes = profile and profile.recipes
+    local group = type(recipes) == "table" and recipes[profession]
+    return type(group) == "table" and type(group.values) == "table" and group.values or nil
+end
+
+-- Whether the character knows the recipe: true, false, or nil (unknown).
+-- The client answers only while the profession window is open; otherwise
+-- the saved set of the last open decides, so the checklist is complete at
+-- login. Without a saved set the answer stays unknown.
 function Exchange:learning(recipe)
-    if
-        self.learnedThisSession[recipe.spell]
-        or knows(self.core.profiles:localProfile(self.core.character), recipe)
-    then
+    local saved = self:savedLearned(recipe.profession)
+    if self.learnedThisSession[recipe.spell] or (saved and saved[recipe.spell] ~= nil) then
         return true
     end
-    return Reader.learned(self.platform, recipe.spell)
+    local live = Reader.learned(self.platform, recipe.spell)
+    if live ~= nil then
+        return live
+    end
+    if saved then
+        return false
+    end
 end
 
 function Exchange:recordLearning(spell)
     if self.core.state == "authorized" and addon.Profile.id(spell) then
         self.learnedThisSession[spell] = true
-        self.checklist:invalidate()
+        self.checklist:relearn()
     end
 end
 
-function Exchange:store(owner, row)
+-- The saved learned recipes changed (a read of the profession window):
+-- the checklist updates in place, and a window this page opened to read
+-- them closes again.
+function Exchange:learnedChanged()
+    self.checklist:relearn()
+    local opening = self.opening
+    if opening and self:savedLearned(opening.skill) then
+        self:closeOpened("read")
+    end
+end
+
+--- Opens the profession window of `skill` for a read of its recipes, from
+--- the player's click (C_TradeSkillUI.OpenTradeSkill needs a hardware
+--- event). The window closes again once the read is saved, or after
+--- `openLimit` seconds. Never in combat or over a profession window the
+--- player has open.
+Exchange.openLimit = 6
+function Exchange:openProfession(skill)
+    local platform = self.platform
+    local trades = platform.api.C_TradeSkillUI
+    local open = type(trades) == "table" and trades.OpenTradeSkill
+    if not addon.isInteger(skill, 1, 100000) or type(open) ~= "function" or platform:inCombat() then
+        self.openState = "refused"
+        return false
+    end
+    if self.core.profiles.recipePaneOpen then
+        self.openState = "already"
+        return true
+    end
+    local clock = platform:time() or 0
+    local ok, opened = pcall(open, skill)
+    if not ok or opened == false then
+        self.openState = "failed"
+        return false
+    end
+    self.opening, self.openState = { skill = skill, at = clock }, "opening"
+    return true
+end
+
+function Exchange:closeOpened(state)
+    self.opening, self.openState = nil, state
+    local trades = self.platform.api.C_TradeSkillUI
+    if type(trades) == "table" and type(trades.CloseTradeSkill) == "function" then
+        pcall(trades.CloseTradeSkill)
+    end
+end
+
+-- The player closed the window, or it never opened: nothing left to close.
+function Exchange:settleOpening(clock, closed)
+    local opening = self.opening
+    if opening and (closed or (clock and clock - opening.at >= Exchange.openLimit)) then
+        if closed then
+            self.opening, self.openState = nil, "closed"
+        else
+            self:closeOpened("timeout")
+        end
+    end
+end
+
+--- Forgets the provisional copies of `owner`: they were present long enough
+--- to confirm them and did not.
+function Exchange:forgetCopies(owner)
+    local rows = self:rows(owner) or {}
+    for key, row in pairs(rows) do
+        if row.copied then
+            rows[key] = row.base
+            self.reconciled, self.findCache = nil, {}
+        end
+    end
+end
+
+-- `copied` marks a provisional copy handed over by a third member while the
+-- owner is offline.
+function Exchange:store(owner, row, copied)
     local rows = self:rows(owner, true)
     local key = Model.key(row.kind, row.spell)
     local previous = self:row(owner, key)
+    local base = previous and previous.copied and previous.base
+        or not (previous and previous.copied) and previous
+        or nil
+    if copied then
+        row.copied, row.base = true, base
+    else
+        previous = base
+    end
     if previous and (row.revision <= previous.revision or row.changed < previous.changed) then
         return false
     end
@@ -391,7 +524,7 @@ function Exchange:trackDiscoveries(bags, at)
     if not previous then
         return
     end
-    local found = {}
+    local found, resolved = {}, {}
     for spell, entry in pairs(bags.recipes) do
         local before = previous.recipes[spell]
         if
@@ -416,16 +549,68 @@ function Exchange:trackDiscoveries(bags, at)
             self.pendingFinds[item] = nil
         elseif recipe then
             found[recipe.spell] = math.max(found[recipe.spell] or 0, stamped)
+            resolved[recipe.spell] = recipe
             self.pendingFinds[item] = nil
         end
     end
+    local named, interesting = nil, 0
     for spell, stamped in pairs(found) do
         self.recent[spell] = stamped
         self.findCache.bags = nil
+        local entry = bags.recipes[spell]
+        local recipe = entry and entry.recipe or resolved[spell]
+        if recipe and self:interested(recipe) then
+            interesting = interesting + 1
+            named = addon.GameNames.item(recipe.name)
+        end
     end
-    if next(found) then
-        self.core:notify("noticeRecipeFound", true)
+    -- Only worth a notice when another member could use the recipe: someone
+    -- else with that profession who does not know it yet, or who asked for it.
+    -- One the finder can learn too is worth it only when somebody asked.
+    if interesting == 1 then
+        self.core:notify("noticeRecipeFound", true, named)
+    elseif interesting > 1 then
+        self.core:notify("noticeRecipeFound", true, addon.L.noticeRecipeFoundCount:format(interesting))
     end
+end
+
+--- True when the recipe is of use to this character: the profession is one of
+--- theirs, at any skill, and the recipe is not known to be learned. One for
+--- another specialization than their own is not.
+function Exchange:usable(recipe)
+    if self:learning(recipe) then
+        return false
+    end
+    if recipe.specialization then
+        local profile = self.core.profiles:memberProfile(self.core.character)
+        local specs = profile and profile.combat and profile.combat.professionSpecs
+        for spell in pairs(specs and not specs[recipe.specialization] and specs or {}) do
+            if addon.Profile.professionSpecializations[spell] == recipe.profession then
+                return false
+            end
+        end
+    end
+    local professions = addon.ProfileReader.professions(self.platform, self.platform:serverTime())
+    for _, row in ipairs(professions and professions.values or {}) do
+        if row.id == recipe.profession then
+            return true
+        end
+    end
+    return false
+end
+
+--- True when another guild member asked for the recipe or, unless this
+--- character can use it, has its profession and does not know it yet. Professions come from the members' shared
+--- addon profiles, so members without Viperium are not counted.
+function Exchange:interested(recipe)
+    local usable = self:usable(recipe)
+    for _, candidate in ipairs(self:candidates(recipe)) do
+        -- Ranked candidates are never excluded; tier 1 asked for the recipe.
+        if candidate.tier == 1 or (not usable and candidate.rank ~= nil) then
+            return true
+        end
+    end
+    return false
 end
 
 function Exchange:checkLocal(at)
@@ -477,7 +662,7 @@ function Exchange:checkMatches(at)
             local revision = tostring(wish.revision) .. ":" .. tostring(offer.revision)
             marked[key] = revision
             if self.matched[key] ~= revision then
-                self.core:notify("noticeRecipeAvailable", false, entry.recipe.name, key)
+                self.core:notify("noticeRecipeAvailable", false, addon.GameNames.item(entry.recipe.name), key)
             end
         end
     end
@@ -499,15 +684,34 @@ function Exchange:start()
         self.outbox = addon.Outbox.new(self.core, Exchange.prefix)
         local rows = self:rows(self.core.character)
         local at = self.platform:serverTime()
+        local active = false
         if rows and at then
             for _, row in pairs(rows) do
                 if Model.active(row, at) then
                     self:enqueue(row)
-                    self:touch()
+                    active = true
                 end
             end
         end
+        self.hello = true
+        if not active then
+            local now = self.platform:time() or 0
+            self.nextHello = math.max(self.nextHello, now + self.platform:probeDelay())
+        end
     end
+end
+
+--- Stores a listing of `owner` when it names a real recipe.
+function Exchange:acceptListing(owner, row, copied)
+    local recipe, reason, profession = self:metadataFor(row.item)
+    if
+        reason == "other"
+        or (recipe and not self:validated(row))
+        or (profession and profession ~= row.profession)
+    then
+        return false
+    end
+    return self:store(owner, row, copied)
 end
 
 function Exchange:receive(message, channel, sender, now)
@@ -534,15 +738,7 @@ function Exchange:receive(message, channel, sender, now)
     local at = self.platform:serverTime()
     local row = at and Model.decode(message, at)
     if row then
-        local recipe, reason, profession = self:metadataFor(row.item)
-        if
-            reason == "other"
-            or (recipe and not self:validated(row))
-            or (profession and profession ~= row.profession)
-        then
-            return
-        end
-        local accepted = self:store(sender, row)
+        local accepted = self:acceptListing(sender, row)
         if accepted and addon.DebugLog then
             addon.DebugLog.event("recipe_sync_applied")
         end
@@ -623,13 +819,18 @@ function Exchange:find(kind)
     if not kind or not at or not self.core:verified() then
         return result
     end
+    -- "bags" lists every copy the character owns: bags, bank and inbox.
     local bags = kind == "bags" and self:inventory("bags")
+    local bank = bags and self:inventory("bank")
+    local mailbox = bags and self:inventory("mailbox")
     local roster = self.core.roster
     local cached = self.findCache[kind]
     if
         cached
         and cached.roster == roster
         and cached.bags == bags
+        and cached.bank == bank
+        and cached.mailbox == mailbox
         and (not cached.expires or at < cached.expires)
     then
         return cached.rows
@@ -641,14 +842,21 @@ function Exchange:find(kind)
         end
     end
     if bags then
-        for spell, entry in pairs(bags.recipes) do
-            local acquired = self.recent[spell]
-            local recent = acquired and acquired > at - Model.day and acquired or nil
-            expire(recent and recent + Model.day)
-            result[#result + 1] = {
-                recipe = entry.recipe,
-                acquired = recent,
-            }
+        local bySpell = {}
+        for _, source in ipairs({ { "bags", bags }, { "bank", bank }, { "mailbox", mailbox } }) do
+            local place, inventory = source[1], source[2]
+            for spell, entry in pairs(inventory.recipes) do
+                local row = bySpell[spell]
+                if not row then
+                    local acquired = place == "bags" and self.recent[spell]
+                    local recent = acquired and acquired > at - Model.day and acquired or nil
+                    expire(recent and recent + Model.day)
+                    row = { recipe = entry.recipe, acquired = recent, places = {} }
+                    bySpell[spell] = row
+                    result[#result + 1] = row
+                end
+                row.places[#row.places + 1] = { place = place, count = entry.count, at = inventory.at }
+            end
         end
     else
         for guid, rows in pairs(self.core.guild.recipeExchange or {}) do
@@ -685,7 +893,8 @@ function Exchange:find(kind)
         end
         return (a.owner or "") < (b.owner or "")
     end)
-    self.findCache[kind] = { rows = result, roster = roster, bags = bags, expires = expires }
+    self.findCache[kind] =
+        { rows = result, roster = roster, bags = bags, bank = bank, mailbox = mailbox, expires = expires }
     return result
 end
 

@@ -272,6 +272,12 @@ local function leatherworkingRecipe(band)
     return { id = band[2], name = band[3], source = band[4], pattern = band[5], npc = band[6] }
 end
 
+-- The documented rank where a Leatherworking recipe stops being orange.
+function RecipeMaterials.orangeEnd(id)
+    local alternative = leatherworkingAlternative[id]
+    return leatherworkingYellow[id] or alternative and alternative.yellow or nil
+end
+
 function RecipeMaterials.leatherworkingRoute(skill, faction, inspected)
     if
         not skill
@@ -384,6 +390,18 @@ function RecipeMaterials.progress(profile, faction, level, id)
             else
                 local target = currentBand(skinningBands, skill.rank)
                 result.state = "gather"
+                -- A creature too strong for the character: the strongest one it
+                -- can handle, while skinning it can still give points.
+                if target[4] and addon.SignalModel.level(level) and level < target[4] then
+                    for index = #skinningBands, 1, -1 do
+                        local easier = skinningBands[index]
+                        if easier[4] and level >= easier[4] then
+                            local needs = easier[4] <= 20 and (easier[4] - 10) * 10 or easier[4] * 5
+                            target = skill.rank < needs + 75 and easier or target
+                            break
+                        end
+                    end
+                end
                 result.map, result.npc = target[2], target[3]
                 result.minimumLevel, result.maximumLevel = target[4], target[5]
                 if result.minimumLevel and not addon.SignalModel.level(level) then
@@ -394,6 +412,14 @@ function RecipeMaterials.progress(profile, faction, level, id)
             end
             return result
         end
+    end
+    -- The five crafting professions with a leveling route.
+    local routes = addon.ProfessionRoutes
+    local step = routes and routes.available(skill, faction) and routes.step(skill, faction)
+    if step and skill.rank < skill.maximum then
+        result.state = step.disenchant and "disenchant" or "craft"
+        result.recipe, result.route = step.recipe, step
+        return result
     end
     if faction == "Horde" and id == 129 and skill.maximum == 75 and addon.isInteger(skill.rank, 1, 39) then
         result.state = "firstAidStarter"
@@ -723,6 +749,87 @@ local firstAidBatches = {
 local tiers = { optimal = 3, medium = 2, easy = 1 }
 local stockEvidence = { covered = 3, short = 2, unknown = 1 }
 
+-- Taught recipes of the guided routes by the name a trainer lists them with
+-- (the client's language, or English), and the patterns sold by vendors.
+function RecipeMaterials.trainerRecipes(platform)
+    local spell = platform.api.C_Spell
+    local names, taught = {}, addon.ProfessionRoutes.learnable()
+    for _, band in ipairs(leatherworking) do
+        if band[4] == "trainer" then
+            taught[band[2]] = band[3]
+        end
+    end
+    for id, english in pairs(addon.RecipeOffers and addon.RecipeOffers.names() or {}) do
+        taught[id] = taught[id] or english
+    end
+    for id, english in pairs(taught) do
+        local name = spell and platform:read(spell.GetSpellName, id)
+        names[type(name) == "string" and name or english] = id
+    end
+    return names
+end
+
+--- The patterns of the Leatherworking guide, as ProfessionRoutes.patterns.
+function RecipeMaterials.leatherworkingPatterns()
+    local rows = {}
+    for _, band in ipairs(leatherworking) do
+        local preview = leatherworkingPreviews[band[2]]
+        if band[5] and preview then
+            local sold = band[4] == "vendor"
+            rows[#rows + 1] = {
+                skill = 165,
+                pattern = band[5],
+                spell = band[2],
+                name = band[3],
+                rank = preview.minimum,
+                cost = sold and addon.ProfessionCosts.pattern(band[5]) or nil,
+                place = sold and { npc = band[6], map = preview.map } or nil,
+            }
+        end
+    end
+    return rows
+end
+
+function RecipeMaterials.vendorPatterns()
+    local _, ids = addon.ProfessionRoutes.learnable()
+    for _, band in ipairs(leatherworking) do
+        if band[4] == "vendor" then
+            ids[band[5]] = true
+        end
+    end
+    if addon.RecipeOffers then
+        addon.RecipeOffers.patterns(ids)
+    end
+    return ids
+end
+
+-- Adds the materials of the Leatherworking, First Aid and Cooking guides to
+-- `ids`, for the auction prices.
+function RecipeMaterials.trackedMaterials(ids)
+    for _, preview in pairs(leatherworkingPreviews) do
+        ids[preview.item] = true
+        for _, reagent in ipairs(preview.materials) do
+            ids[reagent[1]] = true
+        end
+    end
+    for _, materials in pairs(leatherworkingMaterials) do
+        for _, reagent in ipairs(materials) do
+            ids[reagent[1]] = true
+        end
+    end
+    for _, batch in pairs(firstAidBatches) do
+        ids[batch[3]] = true
+    end
+    for _, band in ipairs(cookingBands) do
+        for _, id in ipairs(band[4]) do
+            ids[id] = true
+        end
+    end
+    for _, id in ipairs({ 2318, 2319, 4234, 4304, 8170 }) do
+        ids[id] = true
+    end
+end
+
 -- This checks one craft, not a series or a guaranteed skill point. Bound
 -- both rows and distinct item count reads; no scan of bags or recipe panels.
 function RecipeMaterials.nextPoints(skill, capture, stock, preferredRecipe)
@@ -1036,13 +1143,31 @@ local function capitalOnMap(platform)
     end
 end
 
+-- Districts a hearthstone can name instead of the city.
+local capitalDistricts = {
+    ["Valley of Strength"] = 1454,
+    ["Valley of Honor"] = 1454,
+    ["Valley of Spirits"] = 1454,
+    ["Valley of Wisdom"] = 1454,
+    ["The Drag"] = 1454,
+    ["Lower Rise"] = 1456,
+    ["Middle Rise"] = 1456,
+    ["High Rise"] = 1456,
+    ["Hunter Rise"] = 1456,
+    ["Spirit Rise"] = 1456,
+    ["Elder Rise"] = 1456,
+    ["Trade Quarter"] = 1458,
+    ["The Trade Quarter"] = 1458,
+}
+
 local function localizedCapital(platform, id)
     return addon.NameCatalog.zoneName(platform, id)
 end
 
 local function capitalAtBind(platform)
     -- Forever exposes the localized bind text, with no bind map ID.
-    -- Match a localized capital exactly; inn and district names are unresolved.
+    -- Match a localized capital exactly, then an English district name; other
+    -- inn names are unresolved.
     local bind = platform:read(platform.api.GetBindLocation)
     if type(bind) ~= "string" or bind == "" then
         return nil
@@ -1056,7 +1181,23 @@ local function capitalAtBind(platform)
             matched = id
         end
     end
-    return matched
+    return matched or capitalDistricts[bind]
+end
+
+-- The city whose trainers are advised: the capital the hearthstone returns
+-- to, or nil (callers fall back to the documented trainer). The player's
+-- position is not read: pages refresh too often for a map query.
+function RecipeMaterials.preferredCapital(platform)
+    return capitalAtBind(platform)
+end
+
+-- Sends a progress() result to the trainer of the player's city.
+function RecipeMaterials.localProgress(progress, id, capital)
+    if progress and progress.source and not progress.book then
+        local source = addon.ProfessionAdvice.localTrainer(id, progress.source, progress.target, capital)
+        progress.source, progress.map, progress.trainer = source, source.map, source.npc
+    end
+    return progress
 end
 
 function RecipeMaterials.silkenThreadSource(platform)

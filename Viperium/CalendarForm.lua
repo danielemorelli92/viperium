@@ -10,7 +10,7 @@ addon.CalendarForm = Form
 
 local quotaFields = { T = "tanks", H = "healers", D = "damage" }
 local roleChips = { T = "sky", H = "green", D = "red" }
-local maximumRepeats = 8
+local maximumRepeats, partySeats = 8, 5
 
 -- A caption and the input right under it; the input is created first after
 -- its caption so the pair stays together.
@@ -52,7 +52,7 @@ function Form.new(view)
     self.kindCaption = Theme.caption(content, L.calendarActivity)
     self.kind = Theme.choices(content, captions, function(index)
         if not self.record then
-            self.kindChoice = Event.kindOrder[index]
+            self:chooseKind(Event.kindOrder[index])
             self:refresh()
         end
     end)
@@ -100,6 +100,19 @@ function Form.new(view)
     return self
 end
 
+-- A new raid starts from the seats of a raid, any other event from a party,
+-- until the organizer changes them.
+function Form:chooseKind(kind)
+    local counts, before = self.counts, self.kindChoice
+    if kind == "raid" and before ~= "raid" and counts.capacity == partySeats then
+        counts.capacity = Event.raidSizes[1]
+    elseif before == "raid" and kind ~= "raid" and counts.capacity == Event.raidSizes[1] then
+        local reserved = counts.tanks + counts.healers + counts.damage
+        counts.capacity = math.max(partySeats, reserved)
+    end
+    self.kindChoice = kind
+end
+
 function Form:buildSeats(frame)
     local seats, content = Theme.scrollPanel(frame, L.calendarSeats)
     self.seats, self.seatContent = seats, content
@@ -123,7 +136,7 @@ function Form:buildSeats(frame)
     self.capacityCaption:SetText(L.calendarCapacity)
     self.capacity = Theme.stepper(content, function(delta)
         local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-        self.counts.capacity = math.max(math.max(1, reserved), math.min(40, self.counts.capacity + delta))
+        self.counts.capacity = Event.stepCapacity(self.kindChoice, self.counts.capacity, delta, reserved)
         self:refresh()
     end)
     self.fields.minimum = field(content, L.calendarMinimum, 3)
@@ -151,11 +164,30 @@ function Form:buildSeats(frame)
     self.discard = Theme.actionButton(seats.body, "secondary", L.calendarDiscard, 100, function()
         self.view:returnFromForm()
     end, 34)
-    self.discard:SetPoint("BOTTOMLEFT")
     self.saveButton = Theme.actionButton(seats.body, "primary", L.calendarSave, 150, function()
         self:save()
     end, 34)
-    self.saveButton:SetPoint("BOTTOMRIGHT")
+end
+
+-- Annulla beside the save button, right-aligned as in the mockup; a narrow
+-- column stacks them, the save button at the bottom.
+function Form:placeActions(inner)
+    local discard, save = self.discard, self.saveButton
+    discard:SetWidth(math.max(90, math.ceil(Theme.textWidth(discard.label, 7)) + 28))
+    save:SetWidth(math.max(120, math.ceil(Theme.textWidth(save.label, 7)) + 28))
+    discard:ClearAllPoints()
+    save:ClearAllPoints()
+    if discard:GetWidth() + save:GetWidth() + 8 <= inner then
+        save:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("RIGHT", save, "LEFT", -8, 0)
+        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 44)
+    else
+        save:SetPoint("BOTTOMLEFT")
+        save:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("BOTTOMLEFT", 0, 42)
+        discard:SetPoint("BOTTOMRIGHT", 0, 42)
+        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 86)
+    end
 end
 
 --- The pattern caption; a monthly series names its weekday rule.
@@ -217,7 +249,7 @@ function Form:open(record, at, day)
         start = initial,
         duration = 60,
         cutoff = "",
-        capacity = 5,
+        capacity = partySeats,
         minimum = 0,
         maximum = 0,
         tanks = 0,
@@ -255,6 +287,7 @@ function Form:layout()
     self.seats:SetWidth(seatWidth)
     local mainWidth = width - seatWidth - sizes.gap - 2 * sizes.panelPadding - 22
     local seatInner = seatWidth - 2 * sizes.panelPadding - 22
+    self:placeActions(seatWidth - 2 * sizes.panelPadding)
     local content, y = self.content, 0
     self.kindCaption:ClearAllPoints()
     self.kindCaption:SetPoint("TOPLEFT", 0, y)

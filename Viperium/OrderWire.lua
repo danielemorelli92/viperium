@@ -6,13 +6,7 @@ addon.OrderWire = Codec
 local statuses =
     { open = true, assigned = true, materials = true, working = true, completed = true, cancelled = true }
 
-local function fields(text, separator)
-    local values = {}
-    for value in (text .. separator):gmatch("([^" .. separator .. "]*)" .. separator) do
-        values[#values + 1] = value
-    end
-    return values
-end
+local fields = addon.fields
 
 function Codec.number(text, low, high)
     local value = type(text) == "string" and #text <= 10 and text:match("^%d+$") and tonumber(text)
@@ -40,7 +34,7 @@ local function unescape(value, limit)
         return string.char(tonumber(hex, 16))
     end)
     if #text <= limit and not text:find("%c") then
-        return text
+        return addon.RecordWire.clean(text)
     end
 end
 

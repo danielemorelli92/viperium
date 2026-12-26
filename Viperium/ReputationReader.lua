@@ -2,6 +2,37 @@ local _, addon = ...
 local Reader = {}
 addon.ReputationReader = Reader
 
+-- A validated row and its faction ID, or nil for a header or unreadable data.
+local function parse(platform, native, at)
+    if type(native) ~= "table" then
+        return nil
+    end
+    local id, name = platform:plain(native.factionID), platform:plain(native.name)
+    local rank = platform:plain(native.reaction)
+    local low, high, current =
+        platform:plain(native.currentReactionThreshold),
+        platform:plain(native.nextReactionThreshold),
+        platform:plain(native.currentStanding)
+    if
+        (platform:plain(native.isHeader) ~= true or platform:plain(native.isHeaderWithRep) == true)
+        and addon.Profile.id(id)
+        and addon.Profile.validText(name, 128)
+        and addon.isInteger(rank, 1, 8)
+        and addon.isInteger(low, -10000000, 10000000)
+        and addon.isInteger(high, -10000000, 10000000)
+        and addon.isInteger(current, -10000000, 10000000)
+    then
+        return { name = name, rank = rank, low = low, high = high, standing = current, observedAt = at }, id
+    end
+end
+
+--- The current standing with one faction, also when its header is collapsed.
+function Reader.faction(platform, wanted, at)
+    local api = platform.api.C_Reputation
+    local row, id = parse(platform, api and platform:read(api.GetFactionDataByID, wanted), at)
+    return id == wanted and row or nil
+end
+
 function Reader.read(platform, at, previous)
     local api = platform.api.C_Reputation
     if not api then
@@ -9,27 +40,9 @@ function Reader.read(platform, at, previous)
     end
     local rows, refreshed = {}, {}
     local function collect(native)
-        if type(native) ~= "table" then
-            return
-        end
-        local id, name = platform:plain(native.factionID), platform:plain(native.name)
-        local rank = platform:plain(native.reaction)
-        local low, high, current =
-            platform:plain(native.currentReactionThreshold),
-            platform:plain(native.nextReactionThreshold),
-            platform:plain(native.currentStanding)
-        if
-            (platform:plain(native.isHeader) ~= true or platform:plain(native.isHeaderWithRep) == true)
-            and addon.Profile.id(id)
-            and addon.Profile.validText(name, 128)
-            and addon.isInteger(rank, 1, 8)
-            and addon.isInteger(low, -10000000, 10000000)
-            and addon.isInteger(high, -10000000, 10000000)
-            and addon.isInteger(current, -10000000, 10000000)
-        then
-            rows[id] =
-                { name = name, rank = rank, low = low, high = high, standing = current, observedAt = at }
-            refreshed[id] = true
+        local row, id = parse(platform, native, at)
+        if row then
+            rows[id], refreshed[id] = row, true
         end
     end
     local size = platform:read(api.GetNumFactions)

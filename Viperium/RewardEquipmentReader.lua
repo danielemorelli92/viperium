@@ -27,12 +27,95 @@ function Reader.dungeonSources(key, id, state, ordinaryEntrance)
     return sources
 end
 
-local function extendCatalogueCandidates(slot, candidates)
-    local index = addon.DungeonData and addon.DungeonData.personalEquipmentSlots
-    local entries = index and index[slot]
-    if not entries then
-        return candidates
+-- Dungeons whose loot can still matter at a level: those the character can
+-- enter (a few levels of margin) and that are not far below it; raids at 60.
+local dungeonAbove, dungeonBelow = 3, 12
+function Reader.dungeonRelevant(key, level)
+    local entry = addon.DungeonData.instances[key]
+    local range = entry and entry.level
+    if not range or type(level) ~= "number" then
+        return false
     end
+    if entry.raid then
+        return level >= 60
+    end
+    return range[1] <= level + dungeonAbove and range[2] >= level - dungeonBelow
+end
+
+-- Required levels read in earlier sessions, so an item the character cannot
+-- wear yet is not requested from the server again. Kept in the character's
+-- private record under the engine version.
+function Reader.knownLevels(core)
+    local record = core.private and core.private:record()
+    if type(record) ~= "table" then
+        return nil
+    end
+    local cache = record.upgradeItemLevels
+    local build = addon.ReadCache.buildKey(core)
+    if
+        type(cache) ~= "table"
+        or cache.engine ~= addon.Upgrade.version
+        or cache.build ~= build
+        or type(cache.levels) ~= "table"
+    then
+        cache = { engine = addon.Upgrade.version, build = build, levels = {} }
+        record.upgradeItemLevels = cache
+    end
+    return cache.levels
+end
+
+-- Dungeon loot of the whole catalogue for a slot, for the active character:
+-- what the class wears, from dungeons that suit the level, without items
+-- already known to need a higher level. Higher dungeons come first, so
+-- their items are requested first.
+function Reader.dungeonCandidates(core, slot)
+    local member = core.roster and core.roster.members[core.character]
+    local level, classID = member and member.level, member and member.classID
+    if type(level) ~= "number" or not classID then
+        return {}
+    end
+    local platform, model = core.platform, addon.DungeonLootModel
+    local known = Reader.knownLevels(core) or {}
+    local rows = {}
+    for _, row in ipairs(catalogue.slotItems(platform, slot)) do
+        local required = known[row.id]
+        if
+            not (type(required) == "number" and required > level)
+            and model.forClass(catalogue.itemFacts(platform, row.id), classID, level)
+        then
+            local top
+            for _, key in ipairs(row.dungeons) do
+                if Reader.dungeonRelevant(key, level) then
+                    local range = addon.DungeonData.instances[key].level
+                    top = math.max(top or 0, range[2])
+                end
+            end
+            if top then
+                rows[#rows + 1] = { row = row, top = top }
+            end
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.top ~= b.top then
+            return a.top > b.top
+        end
+        return a.row.id < b.row.id
+    end)
+    local entries = {}
+    for _, entry in ipairs(rows) do
+        local dungeons = {}
+        for _, key in ipairs(entry.row.dungeons) do
+            if Reader.dungeonRelevant(key, level) then
+                dungeons[#dungeons + 1] = key
+            end
+        end
+        entries[#entries + 1] = { id = entry.row.id, dungeons = dungeons }
+    end
+    return entries
+end
+
+local function extendCatalogueCandidates(slot, candidates, core)
+    local entries = core and Reader.dungeonCandidates(core, slot) or {}
     local byID = {}
     for _, candidate in ipairs(candidates) do
         byID[candidate.id] = candidate
@@ -238,13 +321,6 @@ function Reader.blacksmithSource(profile, platform)
     return source
 end
 
-function Reader.drownedCityHead(core, state)
-    return Reader.head(
-        core,
-        { { id = 274609, sources = Reader.dungeonSources("drownedCity", 274609, state) } }
-    )
-end
-
 local function reputation(platform, key, factionID, minimumRank)
     local api = platform.api.C_Reputation
     local at = platform:serverTime()
@@ -375,7 +451,7 @@ function Reader.neckCandidates(core, includeCatalogue)
         candidates[#candidates + 1] = { id = 279859, sources = { source } }
     end
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("NeckSlot", candidates)
+        candidates = extendCatalogueCandidates("NeckSlot", candidates, core)
     end
     return candidates, { [94972] = source ~= nil }
 end
@@ -446,7 +522,7 @@ function Reader.shoulderCandidates(core, observeChoices, includeCatalogue)
     appendQuest(93848, 275737)
     appendQuest(2904, 9536)
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("ShoulderSlot", candidates)
+        candidates = extendCatalogueCandidates("ShoulderSlot", candidates, core)
     end
     return candidates, observed
 end
@@ -510,7 +586,7 @@ function Reader.headCandidates(core, includeCatalogue)
         { id = 8176, sources = { Reader.leatherworkingSource(profile, core.platform) } },
     }
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("HeadSlot", candidates)
+        candidates = extendCatalogueCandidates("HeadSlot", candidates, core)
     end
     return candidates
 end
@@ -535,14 +611,29 @@ local additionalSlots = {
     LegsSlot = { id = 10410, dungeon = "wailingCaverns", invType = "INVTYPE_LEGS" },
 }
 
-function Reader.catalogueCandidate(slot, includeCatalogue)
+-- Slots covered by the dungeon catalogue alone, without a reviewed baseline
+-- item: rings, trinkets, weapons and the ranged slot (relics included).
+local catalogueSlots = {
+    Finger0Slot = true,
+    Finger1Slot = true,
+    Trinket0Slot = true,
+    Trinket1Slot = true,
+    MainHandSlot = true,
+    SecondaryHandSlot = true,
+    RangedSlot = true,
+}
+
+function Reader.catalogueCandidate(slot, includeCatalogue, core)
+    if catalogueSlots[slot] then
+        return nil, nil, {}, includeCatalogue and extendCatalogueCandidates(slot, {}, core) or nil
+    end
     local candidate = additionalSlots[slot]
     if candidate then
         local sources = Reader.dungeonSources(candidate.dungeon, candidate.id, "unknown")
         local candidates
         if includeCatalogue then
             local baseline = #sources > 0 and { { id = candidate.id, sources = sources } } or {}
-            candidates = extendCatalogueCandidates(slot, baseline)
+            candidates = extendCatalogueCandidates(slot, baseline, core)
         end
         return candidate.id, candidate.invType, sources, candidates
     end

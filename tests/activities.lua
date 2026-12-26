@@ -152,6 +152,49 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.dungeons[1].name, "Caverne")
     equal(#result.dungeons[1].quests, 1)
     equal(result.dungeons[1].quests[1].name, "Missione interna")
+    equal(#result.dungeons[1].turnIn, 1)
+    equal(result.dungeons[1].turnIn[1].id, 10)
+
+    -- The objectives of a quest still to do, then the same quest once done:
+    -- it moves to the quests to hand in of its expedition.
+    local done, wasReady = false, api.C_QuestLog.ReadyForTurnIn
+    api.C_QuestLog.GetQuestObjectives = function(id)
+        return id == 11
+                and {
+                    { text = "4/10 Frammento", finished = false, numFulfilled = 4, numRequired = 10 },
+                    { text = "Parla con Celebras", finished = true },
+                    { text = 7 },
+                }
+            or nil
+    end
+    api.C_QuestLog.ReadyForTurnIn = function(id)
+        return done and id == 11 or wasReady(id)
+    end
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local objectives = result.dungeons[1].quests[1].objectives
+    equal(#objectives, 2)
+    equal(objectives[1].have, 4)
+    equal(objectives[1].need, 10)
+    equal(objectives[1].done, false)
+    equal(objectives[2].done, true)
+    equal(objectives[2].need, nil)
+    done = true
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local cave
+    for _, row in ipairs(result.dungeons) do
+        cave = row.name == "Caverne" and row or cave
+    end
+    equal(#cave.quests, 0)
+    equal(#cave.turnIn, 2)
+    equal(cave.turnIn[2].id, 11)
+    api.C_QuestLog.ReadyForTurnIn, api.C_QuestLog.GetQuestObjectives = wasReady, nil
+    core.activities:invalidate()
+    world:step(2)
+    assert(read())
 
     local count, choice = api.GetNumQuestLogChoices, api.GetQuestLogChoiceInfo
     local onQuest, ready = api.C_QuestLog.IsOnQuest, api.C_QuestLog.ReadyForTurnIn
@@ -471,8 +514,9 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
         { id = 32, name = "The Drowned City" },
         { id = 33, name = "The Drowned City outskirts" },
     })
-    equal(catalogue.bosses(keys[31])[3653][1], 6447)
-    equal(catalogue.bosses(keys[32])[258905][1], 274598)
+    equal(#catalogue.sources(keys[31], 6447), 1)
+    equal(catalogue.sources(keys[31], 6447)[1].id, 3653)
+    equal(catalogue.sources(keys[32], 274598)[1].id, 258905)
     equal(keys[33], nil)
     local downs =
         catalogue.forActivities(core.platform, { { id = 42, name = "Razorfen Downs", mapID = 129 } })
@@ -1173,6 +1217,29 @@ test(
     end
 )
 
+test("the zones new in Forever rank from the journal and from the bundled catalogue", function()
+    local names = { [2548] = "Riverglades", [2482] = "Mount Hyjal", [2652] = "Shen'dralas" }
+    local platform = addon.Platform.new({
+        C_Map = {
+            GetMapInfo = function(id)
+                return names[id] and { name = names[id] }
+            end,
+        },
+    })
+    local function plan(level, quests)
+        return addon.QuestZones.plan(platform, level, 1413, "Horde", quests, function() end, function()
+            return true
+        end, function() end, function() end)
+    end
+    local journal = { id = 93788, name = "Borrowed Blades", area = "Riverglades", level = 41, ready = true }
+    local rows = plan(41, { journal })
+    equal(rows[1].id, 2548)
+    equal(rows[1].readyCount, 1)
+    assert(rows[1].potential > 0)
+    equal(rows[2].id, 2652)
+    equal(plan(57, {})[1].id, 2482)
+end)
+
 test("recommendations open on their page after owner decision B", function()
     local page = addon.Activities.page
     equal(page({ kind = "dungeon", id = 1 }), "activities")
@@ -1181,4 +1248,436 @@ test("recommendations open on their page after owner decision B", function()
     equal(page({ kind = "zone", id = 1411 }), "rewardExperience")
     equal(page({ family = "profession", kind = "craft", id = 165 }), "rewardRecipeMaterials")
     equal(page({ family = "profession", kind = "profession", id = 185 }), "rewardRecipeMaterials")
+end)
+
+test("an English-client profession read persists per character until the rank or recipes change", function()
+    local platform = addon.Platform.new({})
+    local api = platform.api
+    local guid, rank, now = "Player-1-0000AAAA", 205, 1000
+    api.UnitGUID = function()
+        return guid
+    end
+    api.GetCurrentRegion = function()
+        return 1
+    end
+    api.GetServerTime = function()
+        return now
+    end
+    api.GetProfessions = function()
+        return 1, 2
+    end
+    api.GetProfessionInfo = function(index)
+        if index == 1 then
+            return "Leatherworking", nil, rank, 225, 0, 0, 165
+        end
+        return "Skinning", nil, 281, 300, 0, 0, 393
+    end
+    local learned = { [10548] = true, [10487] = true }
+    local trades = {
+        IsTradeSkillReady = function()
+            return true
+        end,
+        -- The client's own (English) names, with the expansion child line
+        -- under the 165 parent, as the retail-style API reports them.
+        GetChildProfessionInfo = function()
+            return {
+                professionID = 2525,
+                professionName = "Classic Leatherworking",
+                parentProfessionID = 165,
+                parentProfessionName = "Leatherworking",
+            }
+        end,
+        GetAllRecipeIDs = function()
+            return { 10548, 10487, 10490 }
+        end,
+        GetRecipeInfo = function(id)
+            return {
+                name = id == 10548 and "Nightscape Pants" or "Recipe " .. id,
+                learned = learned[id] == true,
+                relativeDifficulty = id == 10548 and 0 or 1,
+                canSkillUp = true,
+                disabled = false,
+            }
+        end,
+        GetProfessionInfoByRecipeID = function()
+            return { professionID = 2525, parentProfessionID = 165, parentProfessionName = "Leatherworking" }
+        end,
+        GetRecipeSchematic = function(id)
+            return {
+                recipeID = id,
+                quantityMin = 1,
+                quantityMax = 1,
+                outputItemID = 8193,
+                reagentSlotSchematics = {
+                    { required = true, quantityRequired = 14, reagents = { { itemID = 4304 } } },
+                    { required = true, quantityRequired = 4, reagents = { { itemID = 4291 } } },
+                },
+            }
+        end,
+        GetRecipeRequirements = function()
+            return {}
+        end,
+    }
+    for _, key in ipairs({
+        "IsTradeSkillLinked",
+        "IsTradeSkillGuild",
+        "IsTradeSkillGuildMember",
+        "IsNPCCrafting",
+    }) do
+        trades[key] = function()
+            return false
+        end
+    end
+    api.C_TradeSkillUI = trades
+    local settings = {}
+    local function session(character)
+        local core = { character = character, platform = platform }
+        core.private = addon.Private.new(platform, settings)
+        core.activities = addon.Activities.new(core)
+        return core
+    end
+    local skill = { id = 165, name = "Leatherworking", rank = 205, maximum = 225 }
+    local record = { farmInventory = { bags = { complete = true, observedAt = 1, containers = {} } } }
+    local function status(core)
+        local captures = core.activities:professionCaptures()
+        return addon.FarmLeatherworkingSlice.plan(skill, captures[165], record, "Horde").status
+    end
+
+    -- Before any read the guide waits for the profession window.
+    local first = session("Muzio")
+    equal(status(first), "await_recipe_observation")
+    -- One open of the window: the scan keys the read by the 165 parent line.
+    local groups = addon.RecipeReader.scan(platform, now, nil, function(id, rows)
+        first.activities:observeProfession(id, rows)
+    end)
+    equal(groups[165].name, "Leatherworking")
+    local live = first.activities:professionCaptures()[165]
+    equal(live.rank, 205)
+    assert(status(first) ~= "await_recipe_observation")
+    equal(first.activities:professionCaptures()[2525], nil)
+
+    -- Relog: a new session restores the same read from SavedVariables.
+    local relog = session("Muzio")
+    local saved = relog.activities:professionCaptures()[165]
+    assert(saved and saved ~= live and saved.rank == 205 and saved.maximum == 225)
+    equal(saved.recipes[1].id, 10548)
+    equal(saved.recipes[1].name, "Nightscape Pants")
+    equal(status(relog), status(first))
+    -- Same table for the whole session, so views can compare by identity.
+    equal(relog.activities:professionCaptures()[165], saved)
+
+    -- Another character never sees this read.
+    guid = "Player-1-0000BBBB"
+    equal(session("Alt").activities:professionCaptures()[165], nil)
+    guid = "Player-1-0000AAAA"
+
+    -- A malformed saved read is dropped, not trusted.
+    local key = "1:Player-1-0000AAAA"
+    settings.privateCharacters[key].professionCaptures[165].recipes[1].difficulty = "trivial"
+    equal(session("Muzio").activities:professionCaptures()[165], nil)
+    equal(settings.privateCharacters[key].professionCaptures[165], nil)
+
+    -- A rank change makes the read stale; learning a recipe drops it.
+    addon.RecipeReader.scan(platform, now, nil, function(id, rows)
+        relog.activities:observeProfession(id, rows)
+    end)
+    skill.rank = 206
+    equal(status(session("Muzio")), "await_recipe_observation")
+    skill.rank = 205
+    local learner = session("Muzio")
+    assert(learner.activities:professionCaptures()[165])
+    equal(learner.activities:forgetProfessionCaptures(), true)
+    equal(learner.activities:professionCaptures()[165], nil)
+    equal(session("Muzio").activities:professionCaptures()[165], nil)
+end)
+
+test("expedition loot lists partial gains, the companion role and the profile chosen by hand", function()
+    local world = World.new()
+    local player = world:player("Looter", 1)
+    local core = world:connect(player)
+    local Loot = addon.DungeonLoot
+    local member = { guid = core.character, classID = 11, level = 50 }
+    local selection = { owner = member.guid, classID = 11, key = "model:feralBear", name = "Orso" }
+    local service = {
+        chosenProfile = nil,
+        loadout = function(_, _, mode, _, _, chosen)
+            return {
+                mode = chosen and "chosen" or mode,
+                equipment = {},
+                context = { scale = mode or "feralCat" },
+            }
+        end,
+        measure = function(_, id, loadout)
+            equal(loadout.mode, "chosen")
+            return { delta = id, slot = "LegsSlot", gainPercent = id }, nil, { name = "Item " .. id }
+        end,
+    }
+    local function result(slot, delta, extra)
+        local row =
+            { contractVersion = 1, slot = slot, delta = delta, gainPercent = delta, item = {}, equipped = {} }
+        for key, value in pairs(extra or {}) do
+            row[key] = value
+        end
+        return row
+    end
+    local loot = {
+        [1] = result("LegsSlot", 3),
+        [2] = result("NeckSlot", 5, { deltaPartial = true, partial = true }),
+        [3] = result("HeadSlot", -2, { item = { bear = 4 } }),
+        [4] = result("HeadSlot", -2, { item = { bear = -1 } }),
+        [5] = result("BackSlot", 6, { deltaPartial = true, armorConditional = true, item = { bear = -1 } }),
+        [6] = result("LegsSlot", 2),
+        [7] = result("LegsSlot", 1),
+    }
+    local function measure(id)
+        if id == 8 then
+            return nil, nil, "upgradeLoading"
+        end
+        return loot[id], "Item " .. id
+    end
+    local compare, positive = addon.Upgrade.compare, addon.UpgradeSuggestions.positive
+    addon.Upgrade.compare = function(item, _, context)
+        equal(context.scale, "TANK")
+        return { slot = "HeadSlot", delta = item.bear or 0, gainPercent = item.bear }
+    end
+    addon.UpgradeSuggestions.positive = function(_, _, chosen)
+        return chosen == selection
+    end
+    local builds = Loot.builds(service, member)
+    equal(builds.label, addon.L.upgradeRoleDruid.physical)
+    equal(builds.other.label, addon.L.upgradeRoleDruid.TANK)
+    local rows, pending = Loot.useful({ 1, 2, 3, 4, 5, 6, 7, 8 }, service, builds, measure, function() end)
+    equal(pending, true)
+    local seen = {}
+    for _, row in ipairs(rows) do
+        seen[#seen + 1] = row.id .. row.kind
+    end
+    -- Sure gains first (two per slot), then the estimate, then the Bear's.
+    equal(table.concat(seen, " "), "1gain 6gain 2estimate 3role")
+    equal(rows[4].role, addon.L.upgradeRoleDruid.TANK)
+    -- The profile chosen in Per me replaces the active build.
+    service.chosenProfile = selection
+    builds = Loot.builds(service, member)
+    equal(builds.label, "Orso")
+    equal(builds.other, nil)
+    rows = Loot.useful({ 9 }, service, builds, measure, function() end)
+    equal(rows[1].kind, "gain")
+    -- A profile chosen on another character does not count.
+    selection.owner = "other"
+    equal(Loot.builds(service, member).selection, nil)
+    addon.Upgrade.compare, addon.UpgradeSuggestions.positive = compare, positive
+end)
+
+-- A Druid with two talent groups: Feral in play, `second` in the other. The
+-- trees are the three groups of the talent window.
+local function dualDruid(second, options)
+    options = options or {}
+    local world = World.new()
+    local player = world:player("Dual", 1)
+    player.classID, player.combatRole, player.primaryStat, player.talentGroup = 11, "DAMAGER", 2, 1
+    local function config(spell, group, inactive)
+        return {
+            nodeIDs = { 10, 20 },
+            nodes = {
+                [10] = {
+                    ID = 10,
+                    activeRank = inactive and 0 or 5,
+                    ranksPurchased = 5,
+                    activeEntry = not inactive and { entryID = spell } or nil,
+                    entryIDsWithCommittedRanks = { spell },
+                    groupIDs = { group, 900 },
+                },
+                [20] = { ID = 20, activeRank = 0, ranksPurchased = 0, groupIDs = { 71 } },
+            },
+        }
+    end
+    player.talentConfigs = { config(16929, 72), config(second.spell, second.group, true) }
+    local api = world:api(player)
+    local specs = api.C_SpecializationInfo
+    local rows = { { "Balance", "DAMAGER", 4 }, { "Feral", "DAMAGER", 2 }, { "Restoration", "HEALER", 4 } }
+    api.GetNumSpecGroups = function()
+        return options.groups or 2
+    end
+    -- A client that ignores the talent group answers for the active build.
+    specs.GetSpecialization = function(_, _, group)
+        return group == 2 and options.native or 2
+    end
+    specs.GetSpecializationInfo = function(index)
+        local row = rows[index]
+        return 100 + index, row[1], nil, nil, row[2], row[3]
+    end
+    api.C_Traits.GetGroupDisplayInfoByTreeID = not options.noTrees
+            and function()
+                return {
+                    { groupID = 73, orderIndex = 3 },
+                    { groupID = 71, orderIndex = 1 },
+                    { groupID = 72, orderIndex = 2 },
+                }
+            end
+        or nil
+    return addon.Platform.new(api), player, api
+end
+
+test("the second talent group is read with the role of its own tree", function()
+    local read = addon.ProfileReader.otherBuild
+    local platform = dualDruid({ spell = 17003, group = 73 })
+    local other = assert(read(platform, 42, { skills = { [54] = { rank = 1 } } }))
+    equal(other.buildStatus, "committed")
+    equal(other.talents.group, 2)
+    equal(other.talents.values[1].spellID, 17003)
+    equal(other.talents.values[1].rank, 5)
+    equal(other.combat.role, "HEALER")
+    equal(other.combat.name, "Restoration")
+    equal(other.combat.skills[54].rank, 1)
+    local function refused(expected, second, options, change)
+        local client, owner = dualDruid(second or { spell = 17003, group = 73 }, options)
+        if change then
+            change(owner)
+        end
+        local build, reason = read(client, 42)
+        equal(build, nil)
+        equal(reason, expected)
+    end
+    refused("single", nil, { groups = 1 })
+    -- Without tree data an answer equal to the active one proves nothing.
+    refused("unknown-specialization", nil, { noTrees = true })
+    refused("staged", nil, nil, function(owner)
+        owner.talentConfigs[2].staged = true
+    end)
+    refused("empty", nil, nil, function(owner)
+        owner.talentConfigs[2].nodes[10].ranksPurchased = 0
+    end)
+    platform = dualDruid({ spell = 17003, group = 73 }, { noTrees = true, native = 3 })
+    equal(assert(read(platform, 42)).combat.role, "HEALER")
+    -- Two Feral groups.
+    platform = dualDruid({ spell = 16929, group = 72 })
+    equal(assert(read(platform, 42)).combat.name, "Feral")
+end)
+
+test("loot is valued for both builds of a dual specialization", function()
+    local Loot = addon.DungeonLoot
+    local member = { guid = "own", classID = 11, level = 50 }
+    local second = { combat = { name = "Restoration" } }
+    local profiles = {
+        buildSnapshot = { combat = { name = "Feral" } },
+        otherBuild = second,
+        memberProfile = function() end,
+    }
+    local values = {
+        [1] = { cat = 3 },
+        [2] = { heal = 5 },
+        [3] = { cat = 2, heal = 6 },
+        [4] = { cat = -1, heal = -1 },
+        [5] = { heal = 4, partial = true },
+    }
+    local scale = "HEALER"
+    local service = {
+        core = { profiles = profiles },
+        chosenProfile = { owner = "own", classID = 11, key = "model:feralBear", name = "Orso" },
+        loadout = function(_, _, mode, _, _, selection, build)
+            equal(selection, nil)
+            return { equipment = {}, context = { scale = mode or build and scale or "feralCat" } }
+        end,
+        measure = function(_, id, loadout)
+            local value = values[id]
+            local delta = value[loadout.context.scale == "feralCat" and "cat" or "heal"] or -1
+            return {
+                contractVersion = 1,
+                slot = "Slot" .. id,
+                delta = delta,
+                gainPercent = delta,
+                partial = value.partial,
+                deltaPartial = value.partial,
+                item = {},
+                equipped = {},
+            },
+                nil,
+                { name = "Item " .. id }
+        end,
+    }
+    local builds = Loot.builds(service, member)
+    equal(Loot.caption(builds), "Gatto e Cura")
+    equal(builds.other, nil)
+    equal(builds.selection, nil)
+    local steps = 0
+    local rows = Loot.useful({ 1, 2, 3, 4, 5 }, service, builds, function(id)
+        return service:measure(id, builds.active), "Item " .. id
+    end, function()
+        steps = steps + 1
+    end)
+    equal(steps, 5)
+    local seen = {}
+    for _, row in ipairs(rows) do
+        seen[#seen + 1] = row.id .. " " .. Loot.note(row, true)
+    end
+    equal(table.concat(seen, ", "), "3 Cura e Gatto, 2 Cura, 1 Gatto, 5 Cura")
+    equal(rows[1].percent, 6)
+    equal(rows[1].builds[2].percent, 2)
+    equal(Loot.note(rows[3], false), nil)
+    -- Two groups valued alike: the Bear stays a companion role.
+    scale, second.combat.name = "feralCat", "Feral"
+    service.chosenProfile = nil
+    builds = Loot.builds(service, member)
+    equal(builds.second, nil)
+    equal(builds.other.label, addon.L.upgradeRoleDruid.TANK)
+    equal(Loot.caption(builds), "Gatto")
+    -- Two damage trees of one class are told apart by name.
+    member.classID, second.combat.name, profiles.buildSnapshot.combat.name = 1, "Fury", "Arms"
+    scale = "physical"
+    service.loadout = function()
+        return { equipment = {}, context = { scale = "physical" } }
+    end
+    equal(Loot.caption(Loot.builds(service, member)), "Arms e Fury")
+end)
+
+test("a character with two builds compares with both loadouts and drops the second on a change", function()
+    local _, source, api = dualDruid({ spell = 17003, group = 73 })
+    local world = World.new()
+    local player = world:player("Dual", 1)
+    for key, value in pairs({ classID = 11, combatRole = "DAMAGER", primaryStat = 2, talentGroup = 1 }) do
+        player[key] = value
+    end
+    player.talentConfigs, player.equipment = source.talentConfigs, {}
+    local core = world:connect(player)
+    local own = core.platform.api
+    own.GetNumSpecGroups = api.GetNumSpecGroups
+    own.C_SpecializationInfo.GetSpecialization = api.C_SpecializationInfo.GetSpecialization
+    own.C_SpecializationInfo.GetSpecializationInfo = api.C_SpecializationInfo.GetSpecializationInfo
+    own.C_Traits.GetGroupDisplayInfoByTreeID = api.C_Traits.GetGroupDisplayInfoByTreeID
+    core.profiles:markProfileDirty("talents")
+    world:step(1)
+    local member = core.roster.members[core.character]
+    local builds = addon.DungeonLoot.builds(core.upgrades, member)
+    equal(addon.DungeonLoot.caption(builds), "Gatto e Cura")
+    equal(builds.active.context.scale, "feralCat")
+    equal(builds.second.loadout.context.scale, "HEALER")
+    equal(builds.second.loadout.context.buildIdentity.group, 2)
+    equal(addon.UpgradeView.secondBuildLabel(core), "Cura")
+    -- Quest rewards, Per me and the guild offers take the better build.
+    local service = core.upgrades
+    local both = service:loadoutBoth(member)
+    equal(both.activeLabel, "Gatto")
+    local original, gains = service.measure, { cat = -1, heal = 4 }
+    service.measure = function(_, _, loadout)
+        local delta = loadout == both and gains.cat or gains.heal
+        return { delta = delta }, nil, { name = "Item" }
+    end
+    local note = addon.ComparisonPresentation.buildNote
+    local result = service:measureBoth(1, both)
+    equal(result.delta, 4)
+    equal(note(result), "Cura")
+    gains.cat = 1
+    result = service:measureBoth(1, both)
+    equal(result.delta, 1)
+    equal(note(result), "Gatto e Cura")
+    gains.heal = -2
+    equal(note((service:measureBoth(1, both))), "Gatto")
+    gains.cat = -3
+    result = service:measureBoth(1, both)
+    equal(result.delta, -3)
+    equal(note(result), nil)
+    service.measure = original
+    core.profiles:markProfileDirty("talents")
+    equal(core.profiles.otherBuild, nil)
+    equal(addon.DungeonLoot.builds(core.upgrades, member).second, nil)
 end)

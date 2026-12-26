@@ -1,27 +1,114 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.0.0
+## Version: 3.18.2
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
-## X-Viperium-Texture: Interface\AddOns\Viperium\DrownedCity.tga
-## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
+## X-Viperium-Texture: Interface\AddOns\Viperium\Disc.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuideTokens.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuideFloor.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerHome.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerGuild.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerProgression.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerCrafting.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerAdventures.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerEvents.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\BannerTreasury.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\Scales.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverAlcazPrison.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBarrowDeeps.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBlackfathomDeeps.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBlackmawHold.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBlackrockDepths.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverCityOfDalaran.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDeadmines.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDireMaulEast.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDireMaulNorth.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDireMaulWest.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDrownedCity.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverExcavationWetlands.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverGnomeregan.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverHallOfThanes.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverHyjalSummit.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverKroldokStronghold.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverLowerBlackrockSpire.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverMaraudon.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverOnyxiasLair.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRagefireChasm.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRazorfenDowns.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRazorfenKraul.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRuinsOfLordaeron.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletArmory.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletCathedral.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletGraveyard.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletLibrary.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScholomance.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverShadowfangKeep.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverShapersTerrace.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverStockade.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverStratholme.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverSunkenTemple.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverUldaman.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverUpperBlackrockSpire.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverWailingCaverns.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverZulfarrak.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepArgentDawn.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepBarkskin.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepBootyBay.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepCenarion.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepDarkspear.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepDefilers.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepEarthenRing.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepEverlook.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepFrostwolf.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepGadgetzan.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepGelkis.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepHyjal.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepMagram.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepNightclaw.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepPowderfuse.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepRatchet.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepRavasaur.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepSupply.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepThorium.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepTimbermaw.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepWarsong.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepWatchers.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\EventDuel.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\EventHunt.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\EventTrophy.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuildFire.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfAlchemy.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfEnchanting.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfFirstAid.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfFishing.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfHerbalism.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.tga
+## OptionalDeps: Viperium_Dati
+## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
 
 Base.lua
 Locale.lua
+ReputationText.lua
+ReputationJourneyText.lua
 DebugLog.lua
 Digest.lua
 Store.lua
+ReadCache.lua
 Auth.lua
 Wire.lua
 Release.lua
 Permissions.lua
 Sync.lua
 Platform.lua
+Slices.lua
+WorldMap.lua
 RosterReader.lua
 Profile.lua
 ProfileReader.lua
@@ -32,7 +119,12 @@ ContainerReader.lua
 TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
+ReputationGuide.lua
+ReputationPrices.lua
+ReputationJourney.lua
+ReputationGains.lua
 Private.lua
+PlayedTime.lua
 TechnicalLog.lua
 Notifications.lua
 NoticeSession.lua
@@ -56,10 +148,18 @@ Crafting.lua
 CraftingSync.lua
 CraftingActions.lua
 CraftingDelivery.lua
+ClassSpecs.lua
 DruidUpgrade.lua
 PaladinUpgrade.lua
+PvpWeights.lua
 Upgrade.lua
 BagUpgrade.lua
+ItemEffectRates.lua
+ItemEffectSpells.lua
+ItemEffectEstimates.lua
+ItemEffects.lua
+ItemSetBonuses.lua
+ItemEffectValues.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua
 Upgrades.lua
@@ -72,59 +172,131 @@ RecipeChecklist.lua
 RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
+WorldEvents.lua
+WorldEventGuides.lua
 CalendarNative.lua
 RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
+FieldData.lua
+DataSubjects.lua
+DataReports.lua
+DataCheck.lua
+ReportList.lua
 CalendarWire.lua
 RecordTransport.lua
 Announcements.lua
+DesktopData.lua
+GuildLinks.lua
+Discord.lua
 Calendar.lua
+GameNames.lua
 NameCatalog.lua
 DungeonData.lua
 QuestData.lua
 ZoneQuestData.lua
 DungeonCatalogue.lua
+EncounterData.lua
+DataWatch.lua
 SignalModel.lua
 SignalWire.lua
 SignalReader.lua
 ActivityReader.lua
+SpecialQuestData.lua
+QuestPlaceData.lua
+QuestPlaces.lua
+SpecialQuests.lua
 QuestZones.lua
 ProfessionAdvice.lua
+ProfessionRoutes.lua
+TrainerRecipes.lua
+ProfessionCosts.lua
+RecipeSourceData.lua
+RecipeSources.lua
 DungeonLoot.lua
+DungeonLootModel.lua
+WorldGearData.lua
+WorldGear.lua
+DungeonGuide.lua
+DungeonGuideLow.lua
+DungeonGuideMid.lua
+DungeonGuideHigh.lua
+GuideSunkenTemple.lua
+GuideOnyxiasLair.lua
+GuideBarrowDeeps.lua
+GuideHyjalSummit.lua
+ClassTalents.lua
+ClassGuide.lua
+ClassGuideScenes.lua
+ClassGuideWarrior.lua
+ClassGuidePaladin.lua
+ClassGuideHunter.lua
+ClassGuideRogue.lua
+ClassGuidePriest.lua
+ClassGuideShaman.lua
+ClassGuideMage.lua
+ClassGuideWarlock.lua
+ClassGuideDruid.lua
+ClassGuideDruidPvp.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
+RewardKeys.lua
 RewardEquipment.lua
+GatheringPlaces.lua
+GatheringSpots.lua
+GatheringAdvisor.lua
 RewardRecipeMaterials.lua
+AuctionPrices.lua
+RecipeOffers.lua
+ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua
 RewardEquipmentReader.lua
 Activities.lua
 RewardExperience.lua
 SignalCopies.lua
+GroupNeeds.lua
+GroupQuests.lua
 Groups.lua
 Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
 TournamentWire.lua
 CompetitionWire.lua
+Removals.lua
+Adjustments.lua
 Tournaments.lua
 Competitions.lua
+AwardLog.lua
 CompetitionEvidence.lua
 BattlegroundHonor.lua
 CompetitionLoot.lua
+FishingData.lua
+FishingLoot.lua
 GatheringSource.lua
 LootEvidence.lua
 RelayRecords.lua
 PublicRelay.lua
+GuildCopyRecords.lua
+GuildCopies.lua
 LiveCheckNetwork.lua
 LiveCheckShare.lua
 GuildTransport.lua
+Preload.lua
 Core.lua
 Theme.lua
 LoadingView.lua
 Widgets.lua
+Art.lua
+PageParts.lua
+GroupParts.lua
+NoticeCard.lua
+LinkWindow.lua
+ReportWindow.lua
+GroupHud.lua
+GroupAlert.lua
+GroupQuestsView.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua
@@ -148,23 +320,65 @@ PvpDraftView.lua
 GroupsView.lua
 ScaglieUI.lua
 TreasuryView.lua
+AwardLogView.lua
+AdjustmentView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
+FishingLootView.lua
 CompetitionView.lua
 DashboardHighlights.lua
 RewardEquipmentView.lua
+Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
+CollectionView.lua
+ReputationRewards.lua
+ReputationDetailView.lua
+ReputationView.lua
+ProfessionLearning.lua
 RewardRecipeMaterialsView.lua
+ProfessionCards.lua
+ProfessionSteps.lua
+GuidedBatch.lua
+GuidedBatchPage.lua
+GuidamiPath.lua
+ProfessionPages.lua
+ProfessionStep.lua
+HomeAdvice.lua
+HomeData.lua
+HomeSettings.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua
+DiscordView.lua
+SuspendedView.lua
 PublicRelayView.lua
 DebugRole.lua
 ReleaseView.lua
+ReportListView.lua
 DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua
+BossPortrait.lua
+DungeonPickerView.lua
+DungeonStrip.lua
+DungeonLootView.lua
+DungeonGuideDiagram.lua
+GuideBlocks.lua
+DungeonGuideView.lua
+TalentTrees.lua
+RotationPlayer.lua
+GuidePictures.lua
+ClassGuideView.lua
+WorldEventView.lua
+GatheringMapView.lua
+GuidamiFrame.lua
+RaceHud.lua
+Rehearsal.lua
+RehearsalCases.lua
+RehearsalWindow.lua
+RehearsalView.lua
+ForeverProbe.lua
 UI.lua
 Commands.lua
 LiveSurfaceChecks.lua

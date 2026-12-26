@@ -37,7 +37,7 @@ function View.new(core, frame, heading)
     caption:SetPoint("TOPLEFT", 0, -9)
     caption:SetText(L.relayCategory)
     local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    menu:SetSize(188, 26)
+    menu:SetSize(188, 30)
     menu:SetPoint("LEFT", caption, "RIGHT", 10, 0)
     menu:SetDefaultText(L.relayCategory)
     menu:SetSelectionText(function()
@@ -73,8 +73,7 @@ function View.new(core, frame, heading)
     self.section:SetPoint("TOPLEFT", 1, -1)
     self.section:SetPoint("TOPRIGHT", -1, -1)
     self.section.meta:SetText(L.relayReadOnlyShort)
-    self.empty = Theme.text(list, "body", colors.muted)
-    self.empty:SetPoint("TOP", self.section, "BOTTOM", 0, -30)
+    self.empty = addon.PageParts.notice(list, "members", 27)
     self.previous = Theme.actionButton(list, "secondary", "<", 32, function()
         self.page = self.page - 1
         self:refresh()
@@ -109,6 +108,7 @@ function View.new(core, frame, heading)
 
     local detail = Theme.panel(pane, L.relayProvenanceTitle)
     self.detailCard = detail
+    self.unselected = addon.PageParts.notice(detail, "activities", sizes.panelHeader)
     self.fields = {
         owner = field(detail.body, L.relayAuthor),
         relay = field(detail.body, L.relayCopiedFrom),
@@ -181,11 +181,10 @@ function View:refresh()
     self.previous:SetShown(pages > 1)
     self.next:SetShown(pages > 1)
     local status = self.message or relay.status or "relayReadOnly"
-    Theme.setText(self.notice, "● " .. L[status])
+    Theme.setText(self.notice, "• " .. L[status])
     self.notice:SetTextColor(unpack(statusColors[status] or colors.muted))
     Theme.setText(self.section.label, L.relayListTitle:format(L.relayKinds[self.kind], #rows):upper())
-    self.empty:SetShown(#rows == 0)
-    Theme.setText(self.empty, L.relayEmpty)
+    self.empty:say(#rows == 0 and L.relayEmpty or nil, L.relayEmptyHint)
     local selected
     for index, widget in ipairs(self.cards) do
         local row = rows[(self.page - 1) * perPage + index]
@@ -206,7 +205,7 @@ function View:refresh()
                 L.relayRowMeta:format(memberName(core, row.owner), memberName(core, row.relay))
             )
             Theme.stripeRow(widget, index)
-            Theme.selectRow(widget, row == self.selected)
+            Theme.markRow(widget, row == self.selected)
             if row == self.selected then
                 selected = { row = row, title = title }
             end
@@ -222,6 +221,7 @@ function View:refresh()
         Theme.setText(self.fields.at.value, addon.CalendarDate.formatRome(row.observedAt))
         Theme.setText(self.detail, self.kind == "A" and selected.title or "")
     else
-        Theme.setText(self.detail, L.relayChoose)
+        Theme.setText(self.detail, "")
     end
+    self.unselected:say(not selected and L.relayChoose or nil)
 end

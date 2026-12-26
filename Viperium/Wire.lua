@@ -11,13 +11,7 @@ local whisperKinds = { W = true }
 local payloadKinds = { W = true }
 local empty = "-"
 
-local function split(message, separator)
-    local fields = {}
-    for field in (message .. separator):gmatch("([^" .. separator .. "]*)" .. separator) do
-        fields[#fields + 1] = field
-    end
-    return fields
-end
+local split = addon.fields
 
 local function decimal(value)
     if #value > 10 or not value:match("^[1-9]%d*$") then

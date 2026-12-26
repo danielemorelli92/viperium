@@ -48,6 +48,7 @@ function Relay:visible(row, at)
         and self.core.roster.members[row.relay]
         and Records.allowed(self.core, row.kind, row.owner)
         and not Records.direct(self.core, row)
+        and not Records.removed(self.core, row)
 end
 
 function Relay:list(kind, at)
@@ -201,7 +202,12 @@ function Relay:store(request, body)
     local core = self.core
     local at = core.platform:serverTime()
     local row = at and Records.unpack(request.kind, body, at)
-    if not row or row.owner == request.peer or not Records.allowed(core, row.kind, row.owner) then
+    if
+        not row
+        or row.owner == request.peer
+        or not Records.allowed(core, row.kind, row.owner)
+        or Records.removed(core, row)
+    then
         return
     end
     local rows = self.rows[row.kind] or {}

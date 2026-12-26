@@ -15,7 +15,8 @@ Theme.colors = {
     window = hex("#141B18", 0.99), -- stone
     header = hex("#1B2A24"),
     rail = hex("#0A0F0D", 0.75),
-    railHover = hex("#1E3029"),
+    -- Hover tints draw in the HIGHLIGHT layer, above text: keep them translucent.
+    railHover = hex("#32694E", 0.30),
     content = hex("#141B18"),
     surface = hex("#1B2A24", 0.85), -- panel surface rgba(27,42,36,.85)
     panelHeader = hex("#2B5642", 0.45),
@@ -75,7 +76,27 @@ local icons = {
     left = 20,
     right = 21,
     treasury = 22,
+    down = 23,
+    diamond = 24,
+    crest = 25,
+    check = 26,
+    search = 27,
+    dot = 28,
+    ring = 29,
 }
+
+--- A window or card that the game must not see through: clicks and the
+--- mouse wheel over any part of it, its empty stone included, stay with
+--- Viperium instead of reaching the action bars or the camera below. Only
+--- for opaque frames; transparent overlays stay click-through.
+function Theme.solid(frame)
+    frame:EnableMouse(true)
+    if frame.EnableMouseWheel then
+        frame:EnableMouseWheel(true)
+        frame:SetScript("OnMouseWheel", function() end)
+    end
+    return frame
+end
 
 -- Sizes in UI units at scale 1, from the mockup (1120×720 window).
 Theme.sizes = {
@@ -200,6 +221,42 @@ function Theme.gradient(texture, from, to, orientation)
     end
 end
 
+-- Sizes a line in whole screen pixels, never under one, so thin edges do not
+-- vanish when the UI scale puts them between pixels. The size is worked out
+-- for the scale at that moment, so every line is remembered and sized again
+-- by Theme.refreshLines when the UI scale or the window changes; pixel-grid
+-- snapping is off on lines, because it rounds a line that sits between
+-- pixels down to nothing (the bottom edge of buttons went missing in game).
+local pixelLines = setmetatable({}, { __mode = "k" })
+
+function Theme.pixelSize(region, method, size)
+    local util = PixelUtil
+    if region.SetSnapToPixelGrid then
+        region:SetSnapToPixelGrid(false)
+    end
+    if region.SetTexelSnappingBias then
+        region:SetTexelSnappingBias(0)
+    end
+    pixelLines[region] = { method, size }
+    if util and util[method] and region.GetEffectiveScale then
+        util[method](region, size, 1)
+    else
+        region[method](region, size)
+    end
+end
+
+function Theme.refreshLines()
+    local util = PixelUtil
+    if not util then
+        return
+    end
+    for region, entry in pairs(pixelLines) do
+        if util[entry[1]] and region.GetEffectiveScale then
+            util[entry[1]](region, entry[2], 1)
+        end
+    end
+end
+
 -- A one-unit line along one side of a frame.
 function Theme.line(parent, side, color, thickness, layer, inset)
     local line = Theme.rectangle(parent, color, layer or "BORDER")
@@ -207,11 +264,11 @@ function Theme.line(parent, side, color, thickness, layer, inset)
     if side == "TOP" or side == "BOTTOM" then
         line:SetPoint(side .. "LEFT", inset, side == "TOP" and -inset or inset)
         line:SetPoint(side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
-        line:SetHeight(thickness or 1)
+        Theme.pixelSize(line, "SetHeight", thickness or 1)
     else
         line:SetPoint("TOP" .. side, side == "LEFT" and inset or -inset, -inset)
         line:SetPoint("BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
-        line:SetWidth(thickness or 1)
+        Theme.pixelSize(line, "SetWidth", thickness or 1)
     end
     return line
 end
@@ -334,10 +391,14 @@ function Theme.icon(parent, name, size, color)
     return icon
 end
 
-function Theme.setIcon(texture, name, color)
+function Theme.setIcon(texture, name, color, flipped)
     local index = icons[name] or icons.activities
     local x, y = index % 8 * 32, math.floor(index / 8) * 32
-    texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, (y + 1) / 128, (y + 31) / 128)
+    local top, bottom = (y + 1) / 128, (y + 31) / 128
+    if flipped then
+        top, bottom = bottom, top
+    end
+    texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, top, bottom)
     texture:SetVertexColor(unpack(color or colors.gold))
 end
 
@@ -355,11 +416,11 @@ function Theme.surface(parent, onClick)
     local edge = Theme.rectangle(control, Theme.colors.divider, "BORDER")
     edge:SetPoint("BOTTOMLEFT")
     edge:SetPoint("BOTTOMRIGHT")
-    edge:SetHeight(1)
+    Theme.pixelSize(edge, "SetHeight", 1)
     local lip = Theme.rectangle(control, { 0.78, 0.82, 0.60, 0.10 }, "BORDER")
     lip:SetPoint("TOPLEFT", 1, 0)
     lip:SetPoint("TOPRIGHT", -1, 0)
-    lip:SetHeight(1)
+    Theme.pixelSize(lip, "SetHeight", 1)
     local hover = Theme.rectangle(control, Theme.colors.hover, "HIGHLIGHT")
     hover:SetAllPoints()
     control:SetHighlightTexture(hover, "BLEND")
@@ -468,6 +529,49 @@ function Theme.tableHeader(parent)
     Theme.rectangle(header, colors.panelHeader):SetAllPoints()
     Theme.line(header, "BOTTOM", colors.frame)
     return header
+end
+
+-- A column caption that sorts its list: the first click sorts by the column,
+-- the next one reverses; the sorted column shows an arrow and a brighter
+-- caption. Theme.setSortCaption marks the state ("asc", "desc" or nil).
+-- A "RIGHT" column keeps its caption on the right edge, the arrow before it.
+function Theme.sortCaption(header, caption, onClick, justify)
+    local control = CreateFrame("Button", nil, header)
+    control:SetHeight(sizes.tableHeader)
+    local label = Theme.text(control, "label", colors.muted)
+    label:SetWordWrap(false)
+    control:SetFontString(label)
+    control:SetText(caption)
+    local arrow = Theme.icon(control, "down", 10, colors.gold)
+    label:ClearAllPoints()
+    if justify == "RIGHT" then
+        label:SetPoint("RIGHT")
+        arrow:SetPoint("RIGHT", label, "LEFT", -4, 0)
+    else
+        label:SetPoint("LEFT")
+        arrow:SetPoint("LEFT", label, "RIGHT", 4, 0)
+    end
+    arrow:Hide()
+    control.label, control.arrow = label, arrow
+    control:SetScript("OnClick", onClick)
+    control:SetScript("OnEnter", function()
+        label:SetTextColor(unpack(colors.text))
+    end)
+    control:SetScript("OnLeave", function()
+        label:SetTextColor(unpack(control.sorted and colors.goldTitle or colors.muted))
+    end)
+    control:SetWidth(math.ceil(Theme.textWidth(label, 0)) + 16)
+    return control
+end
+
+function Theme.setSortCaption(control, state)
+    control.sorted = state ~= nil
+    control.label:SetTextColor(unpack(state and colors.goldTitle or colors.muted))
+    control.arrow:SetShown(state ~= nil)
+    if state then
+        -- Ascending shows the "down" glyph turned upside down.
+        Theme.setIcon(control.arrow, "down", colors.gold, state == "asc")
+    end
 end
 
 function Theme.tableRow(parent, onClick)
@@ -741,16 +845,10 @@ function Theme.iconButton(parent, name, caption, size, onClick)
     control.icon = Theme.icon(control, name, size - 7)
     control.icon:SetPoint("CENTER")
     control:SetScript("OnEnter", function(button)
-        if GameTooltip then
-            GameTooltip:SetOwner(button, "ANCHOR_TOP")
-            GameTooltip:SetText(button.tooltip)
-            GameTooltip:Show()
-        end
+        Theme.showTooltip(button, button.tooltip)
     end)
     control:SetScript("OnLeave", function()
-        if GameTooltip then
-            GameTooltip:Hide()
-        end
+        Theme.hideTooltip()
     end)
     return control
 end
@@ -890,6 +988,9 @@ function Theme.layoutChoices(group, width)
     local scale = group.joined and width and total > width and width / total or 1
     for index, control in ipairs(shown) do
         local size = math.max(28, math.floor(natural[index] * scale))
+        if not group.joined and width then
+            size = math.max(28, math.min(size, math.floor(width)))
+        end
         if not group.joined and width and x > 0 and x + size > width then
             x, y, rows = 0, y - group.rowHeight - 6, rows + 1
         end
@@ -903,7 +1004,7 @@ function Theme.layoutChoices(group, width)
     return height
 end
 
---- A − value + stepper. `onStep(delta)` receives -1 or 1.
+--- A - value + stepper. `onStep(delta)` receives -1 or 1.
 function Theme.stepper(parent, onStep, width)
     local stepper = CreateFrame("Frame", nil, parent)
     stepper:SetSize(width or 96, 30)
@@ -920,7 +1021,7 @@ function Theme.stepper(parent, onStep, width)
         control:SetPoint(point)
         return control
     end
-    stepper.less = side("−", -1, "LEFT")
+    stepper.less = side("-", -1, "LEFT")
     stepper.more = side("+", 1, "RIGHT")
     stepper.value = Theme.text(stepper, "body", colors.text)
     stepper.value:SetPoint("CENTER")
@@ -1103,4 +1204,376 @@ function Theme.stat(parent, caption)
     tile.meta:SetPoint("RIGHT", -10, 0)
     tile.meta:SetWordWrap(false)
     return tile
+end
+
+-- Shell: global components ---------------------------------------------------
+-- The shell restyles the client templates the pages use (scroll bars,
+-- dropdowns, input boxes) to the mockup's field style. Pages may call these
+-- directly; the shell also applies them to every visible control of the
+-- window (Theme.skinTree).
+sizes.railCollapsed = 64
+colors.track = hex("#0E1411")
+colors.thumb = hex("#6B5A36")
+colors.thumbEdge = hex("#C1A36A")
+
+local function textures(frame)
+    local list = {}
+    if frame.GetRegions then
+        for _, region in ipairs({ frame:GetRegions() }) do
+            if region.GetObjectType and region:GetObjectType() == "Texture" then
+                list[#list + 1] = region
+            end
+        end
+    end
+    return list
+end
+
+-- Hides the template art of a control without touching its text.
+function Theme.hideArt(frame)
+    for _, region in ipairs(textures(frame)) do
+        region:SetAlpha(0)
+    end
+end
+
+--- A thin dark track with a gold-edged thumb and no arrow buttons.
+function Theme.styleScrollBar(scroll)
+    local bar = type(scroll) == "table" and scroll.ScrollBar
+    if type(bar) ~= "table" or bar.viperiumStyled or not bar.CreateTexture then
+        return bar
+    end
+    bar.viperiumStyled = true
+    Theme.hideArt(bar)
+    if bar.GetChildren then
+        for _, child in ipairs({ bar:GetChildren() }) do
+            child:SetAlpha(0)
+            child:Hide()
+        end
+    end
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 8, 0)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 8, 0)
+    bar:SetWidth(8)
+    Theme.rectangle(bar, colors.track):SetAllPoints()
+    Theme.outline(bar, colors.divider)
+    local thumb = bar:CreateTexture(nil, "OVERLAY")
+    thumb:SetSize(8, 40)
+    thumb:SetColorTexture(unpack(colors.thumbEdge))
+    thumb:SetPoint("TOP")
+    if bar.SetThumbTexture then
+        bar:SetThumbTexture(thumb)
+    end
+    local core = bar:CreateTexture(nil, "OVERLAY", nil, 1)
+    core:SetPoint("TOPLEFT", thumb, "TOPLEFT", 1, -1)
+    core:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -1, 1)
+    core:SetColorTexture(unpack(colors.thumb))
+    bar.thumb, bar.thumbCore = thumb, core
+    -- Nothing to scroll: no bar.
+    if scroll.HookScript then
+        scroll:HookScript("OnScrollRangeChanged", function(_, _, range)
+            bar:SetShown((range or 0) > 0.5)
+        end)
+    end
+    return bar
+end
+
+--- Insets of a dropdown's text and chevron for a control width: the left
+--- margin, the chevron's right margin and the gap between them. A narrow field
+--- (hours and minutes) has tighter ones, because the client replaces with "..."
+--- a number even slightly wider than its room.
+function Theme.dropdownInsets(width)
+    if type(width) == "number" and width > 0 and width < 80 then
+        return 7, 5, 2
+    end
+    return 10, 8, 6
+end
+
+Theme.chevronSize = 12
+
+--- The mockup's field: a dark well, a bronze border, the text and a gold
+--- chevron on the right.
+function Theme.styleDropdown(control)
+    if control.viperiumStyled or not control.CreateTexture then
+        return control
+    end
+    control.viperiumStyled = true
+    Theme.hideArt(control)
+    local fill = control:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(unpack(colors.well))
+    control.fieldEdges = Theme.outline(control, colors.wellEdge)
+    local hover = control:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(unpack(colors.railHover))
+    local left, right, gap = Theme.dropdownInsets(control:GetWidth())
+    local chevron = Theme.icon(control, "down", Theme.chevronSize, colors.gold)
+    chevron:SetPoint("RIGHT", -right, 0)
+    control.chevron = chevron
+    local text = control.Text
+    if type(text) == "table" and text.SetFont then
+        Theme.font(text, "body")
+        text:SetTextColor(unpack(colors.text))
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", left, 0)
+        text:SetPoint("RIGHT", chevron, "LEFT", -gap, 0)
+        text:SetJustifyH("LEFT")
+    end
+    return control
+end
+
+--- The template input box (InputBoxTemplate) as the mockup's search field.
+function Theme.styleInputBox(box)
+    if box.viperiumStyled or not box.CreateTexture then
+        return box
+    end
+    box.viperiumStyled = true
+    Theme.hideArt(box)
+    local fill = box:CreateTexture(nil, "BACKGROUND")
+    fill:SetPoint("TOPLEFT", -6, 2)
+    fill:SetPoint("BOTTOMRIGHT", 2, -2)
+    fill:SetColorTexture(unpack(colors.well))
+    local edges = {}
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local line = Theme.rectangle(box, colors.wellEdge, "BORDER")
+        if side == "TOP" or side == "BOTTOM" then
+            line:SetPoint(side .. "LEFT", fill, side .. "LEFT")
+            line:SetPoint(side .. "RIGHT", fill, side .. "RIGHT")
+            line:SetHeight(1)
+        else
+            line:SetPoint("TOP" .. side, fill, "TOP" .. side)
+            line:SetPoint("BOTTOM" .. side, fill, "BOTTOM" .. side)
+            line:SetWidth(1)
+        end
+        edges[side] = line
+    end
+    box.fieldEdges = edges
+    if box.HookScript then
+        box:HookScript("OnEditFocusGained", function()
+            Theme.setOutline(edges, colors.selectedEdge)
+        end)
+        box:HookScript("OnEditFocusLost", function()
+            Theme.setOutline(edges, colors.wellEdge)
+        end)
+    end
+    return box
+end
+
+local function isDropdown(frame, kind)
+    return kind == "DropdownButton"
+        or (type(frame.SetupMenu) == "function" and frame.Text ~= nil and frame.Arrow ~= nil)
+end
+
+--- Applies the global components to the visible controls under `root`.
+function Theme.skinTree(root)
+    local stack = { root }
+    while #stack > 0 do
+        local frame = table.remove(stack)
+        if frame.GetChildren then
+            for _, child in ipairs({ frame:GetChildren() }) do
+                if child.IsShown and child:IsShown() and not child.viperiumStyled then
+                    local kind = child.GetObjectType and child:GetObjectType()
+                    if kind == "ScrollFrame" and child.ScrollBar then
+                        Theme.styleScrollBar(child)
+                    elseif isDropdown(child, kind) then
+                        Theme.styleDropdown(child)
+                    elseif kind == "EditBox" and child.Left and child.Right and child.Middle then
+                        Theme.styleInputBox(child)
+                    end
+                end
+                if child.IsShown and child:IsShown() then
+                    stack[#stack + 1] = child
+                end
+            end
+        end
+    end
+end
+
+--- A gold count pill, as on the rail items.
+function Theme.countBadge(parent)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(22, 22)
+    -- A pill: two round ends and the band between them.
+    badge.fill = Theme.rectangle(badge, colors.gold, "ARTWORK")
+    badge.fill:SetPoint("TOPLEFT", 11, 0)
+    badge.fill:SetPoint("BOTTOMRIGHT", -11, 0)
+    badge.left = Theme.icon(badge, "dot", 22, colors.gold)
+    badge.left:SetPoint("LEFT")
+    badge.right = Theme.icon(badge, "dot", 22, colors.gold)
+    badge.right:SetPoint("RIGHT")
+    badge.label = Theme.text(badge, "badge", hex("#141B18"))
+    Theme.font(badge.label, "chip")
+    badge.label:SetPoint("CENTER", 0, 0)
+    badge:Hide()
+    return badge
+end
+
+function Theme.setCountBadge(badge, count)
+    local visible = type(count) == "number" and count > 0
+    badge:SetShown(visible)
+    if visible then
+        Theme.setText(badge.label, count > 99 and "99+" or tostring(count))
+        badge:SetWidth(math.max(22, math.ceil(Theme.textWidth(badge.label, 7)) + 12))
+    end
+end
+
+--- A themed check box: a dark well with a gold check mark. The control is a
+--- CheckButton; SetChecked and clicks keep the mark in step.
+function Theme.checkbox(parent, size)
+    local control = CreateFrame("CheckButton", nil, parent)
+    size = size or 18
+    control:SetSize(size, size)
+    Theme.hideArt(control)
+    control.well = Theme.rectangle(control, colors.well, "BORDER")
+    control.well:SetAllPoints()
+    control.edges = Theme.outline(control, colors.frame, 1, 0, "ARTWORK")
+    control.mark = control:CreateTexture(nil, "OVERLAY")
+    control.mark:SetSize(size - 4, size - 4)
+    control.mark:SetTexture("Interface\\AddOns\\Viperium\\InterfaceIcons.tga")
+    Theme.setIcon(control.mark, "check", colors.goldTitle)
+    control.mark:SetPoint("CENTER")
+    control.mark:Hide()
+    local hover = control:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(unpack(colors.railHover))
+    local base = control.SetChecked
+    function control.SetChecked(self, checked)
+        base(self, checked)
+        self.mark:SetShown(checked and true or false)
+    end
+    if control.HookScript then
+        control:HookScript("OnClick", function(self)
+            self.mark:SetShown(self:GetChecked() and true or false)
+        end)
+    end
+    return control
+end
+
+--- The addon's own tooltip for its texts (item tooltips stay on the real
+--- GameTooltip): a dark well with the gold frame. Falls back to GameTooltip
+--- where the client cannot create one.
+function Theme.tooltip()
+    if Theme.ownTooltip == nil then
+        local ok, tip = pcall(CreateFrame, "GameTooltip", "ViperiumTooltip", UIParent, "GameTooltipTemplate")
+        if ok and type(tip) == "table" and type(tip.SetOwner) == "function" and tip.CreateTexture then
+            if tip.NineSlice and tip.NineSlice.SetAlpha then
+                tip.NineSlice:SetAlpha(0)
+            end
+            local function clearBackdrop()
+                if tip.SetBackdropColor then
+                    tip:SetBackdropColor(0, 0, 0, 0)
+                    tip:SetBackdropBorderColor(0, 0, 0, 0)
+                end
+            end
+            clearBackdrop()
+            if tip.HookScript then
+                tip:HookScript("OnShow", clearBackdrop)
+            end
+            local fill = tip:CreateTexture(nil, "BACKGROUND")
+            fill:SetAllPoints()
+            fill:SetColorTexture(unpack(hex("#0E1411", 0.96)))
+            Theme.outline(tip, colors.frame, 1, 0, "BORDER")
+            Theme.ownTooltip = tip
+        else
+            Theme.ownTooltip = false
+        end
+    end
+    return Theme.ownTooltip or _G.GameTooltip
+end
+
+function Theme.showTooltip(owner, title, lines, anchor)
+    local tip = Theme.tooltip()
+    if not tip or not title then
+        return
+    end
+    tip:SetOwner(owner, anchor or "ANCHOR_TOP")
+    tip:SetText(title, colors.goldTitle[1], colors.goldTitle[2], colors.goldTitle[3])
+    if type(tip.AddLine) == "function" then
+        for _, line in ipairs(lines or {}) do
+            tip:AddLine(line, colors.text[1], colors.text[2], colors.text[3], true)
+        end
+    end
+    tip:Show()
+end
+
+function Theme.hideTooltip()
+    local tip = Theme.ownTooltip or _G.GameTooltip
+    if tip then
+        tip:Hide()
+    end
+end
+
+-- Gilda and Artigianato ------------------------------------------------------
+
+local discTexture = "Interface\\AddOns\\Viperium\\Disc.tga"
+
+-- A round texture of one color, drawn from the antialiased Disc asset.
+function Theme.disc(parent, size, color, layer, sublevel)
+    local disc = parent:CreateTexture(nil, layer or "ARTWORK", nil, sublevel)
+    disc:SetSize(size, size)
+    disc:SetTexture(discTexture)
+    disc:SetVertexColor(unpack(color or colors.gold))
+    return disc
+end
+
+-- A round member token as in the mockup: dark disc in a class-colored ring,
+-- the initial in the class color and a presence dot at the lower right.
+function Theme.roundAvatar(parent, size)
+    local avatar = CreateFrame("Frame", nil, parent)
+    avatar:SetSize(size, size)
+    avatar.ring = Theme.disc(avatar, size, colors.gold, "BORDER", 0)
+    avatar.ring:SetPoint("CENTER")
+    avatar.fill = Theme.disc(avatar, size - 4, colors.content, "BORDER", 1)
+    avatar.fill:SetPoint("CENTER")
+    avatar.initial = Theme.text(avatar, "body")
+    avatar.initial:SetPoint("CENTER", 0, 0)
+    avatar.dotEdge = Theme.disc(avatar, 12, colors.content, "OVERLAY", 0)
+    avatar.dotEdge:SetPoint("CENTER", avatar, "BOTTOMRIGHT", -3, 3)
+    avatar.dot = Theme.disc(avatar, 8, colors.successText, "OVERLAY", 1)
+    avatar.dot:SetPoint("CENTER", avatar.dotEdge)
+    return avatar
+end
+
+-- presence: true online, false offline, nil hides the dot.
+function Theme.setRoundAvatar(avatar, name, color, presence)
+    color = color or colors.gold
+    avatar.ring:SetVertexColor(unpack(color))
+    avatar.initial:SetTextColor(unpack(color))
+    Theme.setText(avatar.initial, (name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")
+    avatar.dot:SetShown(presence ~= nil)
+    avatar.dotEdge:SetShown(presence ~= nil)
+    if presence ~= nil then
+        avatar.dot:SetVertexColor(unpack(presence and hex("#5FCB8E") or hex("#5B665F")))
+    end
+end
+
+-- A compact outlined tag (combat role, status): colored border and text, no fill.
+function Theme.tag(parent)
+    local tag = CreateFrame("Frame", nil, parent)
+    tag:SetHeight(sizes.chip - 2)
+    tag.edges = Theme.outline(tag, colors.gold)
+    tag.label = Theme.text(tag, "chip")
+    tag.label:SetPoint("CENTER")
+    tag.label:SetWordWrap(false)
+    return tag
+end
+
+function Theme.setTag(tag, color, text)
+    Theme.setOutline(tag.edges, color)
+    tag.label:SetTextColor(unpack(color))
+    Theme.setText(tag.label, text or "")
+    tag:SetWidth(math.ceil(Theme.textWidth(tag.label, 6)) + 12)
+end
+
+-- Combat role tag colors from the members board.
+Theme.roleColors = { TANK = hex("#6FA3BF"), HEALER = hex("#7FCB9E"), DAMAGER = hex("#E08A6A") }
+
+-- A selected table row as on the boards: selection fill and a 3-unit gold
+-- bar on the left edge instead of the full outline.
+function Theme.markRow(row, selected)
+    Theme.selectRow(row, selected)
+    if selected then
+        for side, line in pairs(row.selection) do
+            line:SetShown(side == "LEFT")
+        end
+        row.selection.LEFT:SetWidth(3)
+    end
 end

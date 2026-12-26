@@ -137,6 +137,7 @@ function Source.read(platform, slot)
         return {
             guid = guid,
             kind = kind,
+            entry = entry,
             amount = amount,
             node = kind == "GameObject" and (nodes[entry] or cultivated),
             cultivated = cultivated,

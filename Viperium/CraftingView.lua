@@ -110,23 +110,23 @@ function View:show(screen, page)
     self:refresh()
 end
 
+-- Back to the orders; the shell refreshes the page right after.
+function View:leaveProfile()
+    self.screen, self.page, self.confirmPublic = "board", 1, nil
+    self.status:SetText("")
+end
+
 function View:itemName(id)
     local value = addon.DeliveryReader.itemInfo(self.core.platform, id)
-    return value or L.pickerUnknownItem
+    return addon.GameNames.item(value) or L.pickerUnknownItem
 end
 
 function View:orderTitle(order)
     if order.service then
-        local name = self.service:recipeName(order)
+        local name = addon.GameNames.recipe(self.service:recipeName(order))
         return L.craftServiceName:format(name or L.craftServiceUnknown:format(order.recipe))
     end
     return self:itemName(order.item)
-end
-
--- "[icon] Name ×N": services carry no quantity.
-function View:orderLabel(order)
-    local title = display(self:orderTitle(order))
-    return order.service and title or L.craftOrderQuantity:format(title, order.quantity)
 end
 
 function View.actionName(_, order, action)
@@ -182,7 +182,9 @@ function View:build()
     local pane = self.pane
     -- The artisan profile sits at the right end of the shell's tab strip.
     self.profileButton = Theme.button(pane, L.craftMyProfile, 200, 34, function()
-        self:show(self.screen == "registration" and "board" or "registration")
+        if self.screen ~= "registration" then
+            self:show("registration")
+        end
     end, true)
     Theme.styleButton(self.profileButton, "secondary")
     self.profileButton.fill:SetColorTexture(unpack(Theme.hex("#241F12")))
@@ -196,25 +198,33 @@ function View:build()
     self.status:SetPoint("BOTTOMLEFT", 0, 2)
     self.status:SetPoint("BOTTOMRIGHT", -200, 2)
     self.status:SetWordWrap(false)
-    local list, create, detail, registration, recipe =
-        group(pane), group(pane), group(pane), group(pane), group(pane)
-    self.groups = {
-        board = list,
-        create = create,
-        detail = detail,
-        registration = registration,
-        recipe = recipe,
-    }
-    self.board = addon.CraftingBoardView.new(self, list)
-    self:buildDraft(create)
-    self.groups.materials = group(pane)
-    self:buildMaterials(self.groups.materials)
-    self:buildDetail(detail)
-    self:buildRecipe(recipe)
-    self:buildRegistration(registration)
+    self.groups = { board = group(pane) }
+    self.board = addon.CraftingBoardView.new(self, self.groups.board)
     self.waiting = text(pane, "body", colors.muted)
     self.waiting:SetPoint("TOPLEFT", 0, -4)
     self.waiting:SetText(L.craftWaitingRoster)
+end
+
+-- Every screen but the board is built, and laid out, when it is first needed.
+local builders = {
+    create = { "buildDraft", "layoutDraft" },
+    materials = { "buildMaterials" },
+    detail = { "buildDetail", "layoutDetail" },
+    recipe = { "buildRecipe" },
+    registration = { "buildRegistration", "layoutRegistration" },
+}
+
+function View:need(screen)
+    local steps = builders[screen]
+    if not steps or self.groups[screen] then
+        return
+    end
+    local pane = group(self.pane)
+    self.groups[screen] = pane
+    self[steps[1]](self, pane)
+    if steps[2] and self.width then
+        self[steps[2]](self, self.width)
+    end
 end
 
 -- A switch: dark track with a knob, green when on.
@@ -229,6 +239,22 @@ local function switch(parent, onClick)
     control:SetScript("OnClick", onClick)
     return control
 end
+
+-- Client icons of the professions; others keep the order seal.
+local professionIcons = {
+    [129] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
+    [164] = "Interface\\Icons\\Trade_BlackSmithing",
+    [165] = "Interface\\Icons\\Trade_LeatherWorking",
+    [171] = "Interface\\Icons\\Trade_Alchemy",
+    [182] = "Interface\\Icons\\Spell_Nature_NatureTouchGrow",
+    [185] = "Interface\\Icons\\INV_Misc_Food_15",
+    [186] = "Interface\\Icons\\Trade_Mining",
+    [197] = "Interface\\Icons\\Trade_Tailoring",
+    [202] = "Interface\\Icons\\Trade_Engineering",
+    [333] = "Interface\\Icons\\Trade_Engraving",
+    [356] = "Interface\\Icons\\Trade_Fishing",
+    [393] = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
+}
 
 local function setSwitch(control, on)
     control.on = on
@@ -268,6 +294,10 @@ function View:buildRegistration(registration)
         card:SetHeight(96)
         card.icon = orderSeal(card, 34)
         card.icon:SetPoint("TOPLEFT", 12, -12)
+        card.icon.art = card.icon:CreateTexture(nil, "ARTWORK")
+        card.icon.art:SetPoint("TOPLEFT", 2, -2)
+        card.icon.art:SetPoint("BOTTOMRIGHT", -2, 2)
+        card.icon.art:SetTexCoord(0.07, 0.93, 0.07, 0.93)
         card.name = text(card, "body", colors.text)
         card.name:SetPoint("TOPLEFT", 56, -13)
         card.name:SetPoint("TOPRIGHT", -62, -13)
@@ -299,6 +329,17 @@ function View:buildRegistration(registration)
         card.meta:SetPoint("TOPLEFT", 12, -72)
         card.meta:SetPoint("TOPRIGHT", -12, -72)
         card.meta:SetWordWrap(false)
+        -- Recipes not read yet: a gold hint box to open the profession.
+        card.hint = CreateFrame("Frame", nil, card)
+        card.hint:SetPoint("TOPLEFT", 12, -94)
+        card.hint:SetPoint("TOPRIGHT", -12, -94)
+        card.hint:SetHeight(28)
+        Theme.rectangle(card.hint, Theme.hex("#3A3018", 0.35)):SetAllPoints()
+        Theme.outline(card.hint, Theme.hex("#9C7F48"))
+        card.hint.label = text(card.hint, "meta", Theme.chipStyles.gold[3])
+        card.hint.label:SetPoint("LEFT", 10, 0)
+        card.hint.label:SetPoint("RIGHT", -10, 0)
+        card.hint.label:SetWordWrap(false)
         self.regRows[index] = card
     end
     self.registrationEmpty = text(professions, "body", colors.muted)
@@ -342,14 +383,24 @@ function View:layoutRegistration(width)
     end
     local columns = listWidth >= 520 and 2 or 1
     local cardWidth = math.floor((listWidth - (columns - 1) * 10) / columns)
+    -- Cards on one line share the height of the tallest (a hint adds 32).
+    local y, lineHeight = 0, 0
     for index, card in ipairs(self.regRows) do
-        local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
+        local column = (index - 1) % columns
+        if column == 0 then
+            y, lineHeight = y - lineHeight, 0
+            for other = index, math.min(#self.regRows, index + columns - 1) do
+                local row = self.regRows[other]
+                lineHeight = math.max(lineHeight, row:IsShown() and row.hint:IsShown() and 138 or 106)
+            end
+        end
         card:ClearAllPoints()
-        card:SetPoint("TOPLEFT", column * (cardWidth + 10), -line * 106)
+        card:SetPoint("TOPLEFT", column * (cardWidth + 10), y)
+        card:SetHeight(lineHeight - 10)
         card:SetWidth(cardWidth)
         card.barWidth = cardWidth - 96
     end
-    self.registrationColumns = columns
+    self.registrationColumns, self.registrationHeight = columns, -y + lineHeight
 end
 
 function View:refresh()
@@ -358,6 +409,9 @@ function View:refresh()
     end
     local ready = self.core:verified()
     self.waiting:SetShown(not ready)
+    if ready then
+        self:need(self.screen)
+    end
     for name, section in pairs(self.groups) do
         if name ~= "board" then
             section:SetShown(ready and name == self.screen)
@@ -373,6 +427,10 @@ function View:refresh()
         unpack(profile and Theme.hex("#1A140A") or Theme.chipStyles.gold[3])
     )
     self.profileButton.icon:SetVertexColor(unpack(profile and Theme.hex("#1A140A") or colors.gold))
+    if self.pageTab and self.pane:IsShown() then
+        Theme.selectTab(self.pageTab, not profile)
+        self.pageTab:SetEnabled(profile)
+    end
     if not ready then
         return
     end
@@ -402,13 +460,9 @@ local function recipeCount(profile, id)
 end
 
 function View:refreshRegistration()
-    self:layoutRegistration()
     local core = self.core
     local profile = core.profiles:localProfile(core.character)
     local skills = profile and profile.professions and profile.professions.values or {}
-    local shown = math.min(#skills, #self.regRows)
-    local columns = self.registrationColumns or 1
-    self.registrationList:SetHeight(math.max(106, math.ceil(shown / columns) * 106))
     self.registrationEmpty:SetShown(#skills == 0)
     local registered, recipes, summary = 0, 0, {}
     for index, card in ipairs(self.regRows) do
@@ -431,7 +485,10 @@ function View:refreshRegistration()
                 or L.craftKindProduction
             Theme.setText(
                 card.kind,
-                L.craftKindLine:format(kind, active and L.craftRegistered or L.craftNotRegistered)
+                L.craftKindLine:format(
+                    kind,
+                    active and ("|cff7fcb9e" .. L.craftRegistered .. "|r") or L.craftNotRegistered
+                )
             )
             setSwitch(card.toggle, active)
             local maximum = addon.isInteger(skill.maximum, 1, 65535) and skill.maximum or nil
@@ -442,13 +499,24 @@ function View:refreshRegistration()
                 Theme.setProgress(card.bar, rank / maximum, card.barWidth)
                 Theme.setText(card.rank, L.profileSkillProgress:format(rank, maximum))
             end
-            local meta = needsScan and L.craftRegistrationScan
-                or recipeProfessions[skill.id] and L.craftRecipeTotal:format(known)
+            local meta = needsScan and L.craftRecipesUnread
+                or recipeProfessions[skill.id] and known > 0 and L.craftRecipeTotal:format(known)
+                or not active and L.craftNotRegistered
                 or ""
             Theme.setText(card.meta, meta)
-            card.meta:SetTextColor(unpack(needsScan and Theme.chipStyles.gold[3] or colors.secondary))
+            card.meta:SetTextColor(unpack(colors.secondary))
+            card.hint:SetShown(needsScan == true)
+            Theme.setText(card.hint.label, L.craftOpenInGame:format(display(skill.name)))
+            local art = professionIcons[skill.id]
+            card.icon.art:SetShown(art ~= nil)
+            card.icon.icon:SetShown(art == nil)
+            if art then
+                card.icon.art:SetTexture(art)
+            end
         end
     end
+    self:layoutRegistration()
+    self.registrationList:SetHeight(math.max(106, self.registrationHeight or 106))
     Theme.setText(self.registrationCount, L.craftRegisteredCount:format(registered, #skills))
     local member = core.roster.members[core.character]
     local name = member and member.target or L.none

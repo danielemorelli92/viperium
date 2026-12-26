@@ -120,11 +120,12 @@ function AdminView:content(authority)
     end
 end
 
--- The page: permissions by role with each role's native rank, and the
--- release floor. Edits go through the same policy calls as the commands.
+-- The page (mockup board Amministrazione): the administrator banner, then
+-- Permessi per grado, Versioni and Scaglie. Edits go through the same
+-- policy calls as the commands. The panels sit side by side when there is
+-- room and stack in a scrolling column otherwise.
 local Theme = addon.Theme
 local colors = Theme.colors
-local roleColumn, rankColumn, capColumn = 96, 150, 64
 
 local function editable()
     local list = {}
@@ -136,6 +137,29 @@ local function editable()
     return list
 end
 
+local function field(parent, caption, anchor)
+    local line = CreateFrame("Frame", nil, parent)
+    line:SetHeight(22)
+    if anchor then
+        line:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+        line:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)
+    else
+        line:SetPoint("TOPLEFT")
+        line:SetPoint("TOPRIGHT")
+    end
+    line.caption = Theme.text(line, "meta", colors.secondary)
+    line.caption:SetPoint("LEFT")
+    line.caption:SetText(caption)
+    line.caption:SetWordWrap(false)
+    line.value = Theme.text(line, "meta", colors.text)
+    line.value:SetPoint("RIGHT")
+    line.value:SetJustifyH("RIGHT")
+    line.value:SetWordWrap(false)
+    -- The caption stays whole; a long value is cut instead.
+    line.value:SetPoint("LEFT", line.caption, "RIGHT", 8, 0)
+    return line
+end
+
 function AdminView:attach(frame, heading, redraw)
     if self.pane then
         return self
@@ -144,7 +168,7 @@ function AdminView:attach(frame, heading, redraw)
     local core = self.core
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, 64)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.padBottom + 4)
     self.pane, self.redraw = pane, redraw
     local function report(status)
         if status then
@@ -156,41 +180,47 @@ function AdminView:attach(frame, heading, redraw)
     local banner = CreateFrame("Frame", nil, pane)
     banner:SetPoint("TOPLEFT")
     banner:SetPoint("TOPRIGHT")
-    banner:SetHeight(44)
-    Theme.rectangle(banner, { 0.11, 0.18, 0.22, 0.6 }):SetAllPoints()
+    banner:SetHeight(48)
+    Theme.rectangle(banner, Theme.hex("#1C2E38", 0.6)):SetAllPoints()
     Theme.outline(banner, colors.info)
     local chip = Theme.chip(banner, "sky", L.adminRole)
-    chip:SetPoint("LEFT", 12, 0)
+    chip:SetPoint("LEFT", 14, 0)
     self.bannerText = Theme.text(banner, "body", colors.text)
     self.bannerText:SetPoint("LEFT", chip, "RIGHT", 12, 0)
-    self.bannerText:SetPoint("RIGHT", -12, 0)
+    self.bannerText:SetPoint("RIGHT", -200, 0)
     self.bannerText:SetWordWrap(false)
+    self.banner = banner
 
-    local permissions = Theme.panel(pane, L.adminPermissions)
-    permissions:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, -sizes.gap)
-    permissions:SetPoint("BOTTOMLEFT")
+    -- The panels scroll under the banner when the window is short.
+    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, -sizes.gap)
+    scroll:SetPoint("BOTTOMRIGHT")
+    Theme.styleScrollBar(scroll)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(1, 1)
+    scroll:SetScrollChild(content)
+    self.scroll, self.canvas = scroll, content
+
+    local permissions = Theme.panel(content, L.adminPermissions)
     self.permissions = permissions
     local header = Theme.tableHeader(permissions)
     header:SetPoint("TOPLEFT", permissions.header, "BOTTOMLEFT")
     header:SetPoint("TOPRIGHT", permissions.header, "BOTTOMRIGHT")
-    local function headerText(text, x, width)
+    self.tableHeader = header
+    local function headerText(text)
         local region = Theme.text(header, "label", colors.muted)
-        region:SetPoint("LEFT", x, 0)
-        region:SetWidth(width)
         region:SetText(text:upper())
         region:SetWordWrap(false)
         return region
     end
-    headerText(L.adminRoleColumn, sizes.panelPadding, roleColumn)
-    headerText(L.adminRankColumn, sizes.panelPadding + roleColumn, rankColumn)
+    self.roleCaption = headerText(L.adminRoleColumn)
+    self.rankCaption = headerText(L.adminRankColumn)
     self.columns = editable()
-    local x = sizes.panelPadding + roleColumn + rankColumn
     for _, column in ipairs(self.columns) do
-        local text = headerText(L.adminCapShort[column.definition.key], x, capColumn)
-        text:SetJustifyH("CENTER")
-        x = x + capColumn
+        column.caption = headerText("")
+        column.caption:SetText(L.adminCapShort[column.definition.key])
+        column.caption:SetJustifyH("CENTER")
     end
-    permissions:SetWidth(x + sizes.panelPadding)
     self.roleRows = {}
     for role = 1, 6 do
         local row = Theme.tableRow(permissions)
@@ -201,14 +231,14 @@ function AdminView:attach(frame, heading, redraw)
         row.name = Theme.text(row, "body", colors.text)
         row.name:SetPoint("LEFT", sizes.panelPadding, 0)
         row.name:SetText(L.rankNames[role])
+        row.name:SetWordWrap(false)
         if role == 1 then
             row.rank = Theme.text(row, "meta", colors.muted)
-            row.rank:SetPoint("LEFT", sizes.panelPadding + roleColumn, 0)
             row.rank:SetText(L.adminLeaderRank)
+            row.rank:SetWordWrap(false)
         else
             local menu = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
-            menu:SetSize(rankColumn - 10, 24)
-            menu:SetPoint("LEFT", sizes.panelPadding + roleColumn - 4, 0)
+            menu:SetSize(140, 26)
             menu:SetDefaultText(L.none)
             menu:SetSelectionText(function()
                 return row.rankLabel or L.none
@@ -234,61 +264,166 @@ function AdminView:attach(frame, heading, redraw)
                     end
                 end
             end)
+            Theme.styleDropdown(menu)
             row.rankMenu = menu
         end
         row.cells = {}
-        x = sizes.panelPadding + roleColumn + rankColumn
         for index, column in ipairs(self.columns) do
-            local cell = Theme.button(row, "", capColumn - 8, 26, function()
+            local cell = Theme.button(row, "", 36, 26, function()
                 local level = tonumber(core.policy:caps():sub(column.index, column.index)) or 0
                 local nextLevel = level == role and role - 1 or role
                 report(core.policy:changeCapability(column.definition.key, nextLevel))
             end, true)
-            cell:SetPoint("LEFT", x + 4, 0)
             cell.fill:SetColorTexture(0, 0, 0, 0)
             cell.edge:Hide()
             cell.lip:Hide()
+            cell.mark = Theme.icon(cell, "check", 16, colors.successText)
+            cell.mark:SetPoint("CENTER")
             row.cells[index] = cell
-            x = x + capColumn
         end
         self.roleRows[role] = row
     end
 
-    local versions = Theme.panel(pane, L.adminVersions)
+    local versions = Theme.panel(content, L.adminVersions)
     self.versions = versions
-    local function field(caption, anchor)
-        local line = CreateFrame("Frame", nil, versions.body)
-        line:SetHeight(24)
-        if anchor then
-            line:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -6)
-            line:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
-        else
-            line:SetPoint("TOPLEFT")
-            line:SetPoint("TOPRIGHT")
-        end
-        line.caption = Theme.text(line, "body", colors.muted)
-        line.caption:SetPoint("LEFT")
-        line.caption:SetText(caption)
-        line.value = Theme.text(line, "body", colors.text)
-        line.value:SetPoint("RIGHT")
-        line.value:SetJustifyH("RIGHT")
-        return line
-    end
-    self.floorField = field(L.adminFloor)
-    self.installedField = field(L.adminInstalled, self.floorField)
+    self.floorField = field(versions.body, L.adminFloor)
+    self.installedField = field(versions.body, L.adminInstalled, self.floorField)
     self.raise = Theme.actionButton(versions.body, "secondary", L.adminRaiseFloor, 150, function()
         report(core.release:setFloor(core.release.current.text))
     end, 30)
     self.raise:SetPoint("TOPLEFT", self.installedField, "BOTTOMLEFT", 0, -10)
+    self.raise:SetWidth(math.max(150, math.ceil(Theme.textWidth(self.raise.label, 7)) + 28))
+    self.debugRule = Theme.rectangle(versions.body, colors.divider, "BORDER")
+    self.debugRule:SetHeight(1)
     self.debugTitle = Theme.text(versions.body, "label", colors.muted)
-    self.debugTitle:SetPoint("TOPLEFT", self.raise, "BOTTOMLEFT", 0, -16)
     self.debugTitle:SetText(L.releaseDebugReports:upper())
-    self.debugList = Theme.text(versions.body, "body", colors.text)
+    self.debugTitle:SetWordWrap(true)
+    self.debugTitle:SetPoint("RIGHT")
+    self.debugList = Theme.text(versions.body, "meta", colors.text)
     self.debugList:SetPoint("TOPLEFT", self.debugTitle, "BOTTOMLEFT", 0, -6)
     self.debugList:SetPoint("RIGHT")
     self.debugList:SetJustifyV("TOP")
     self.debugList:SetWordWrap(true)
+    self.debugList:SetSpacing(4)
+
+    local scaglie = Theme.panel(content, L.adminScaglie)
+    self.scaglie = scaglie
+    local earned = field(scaglie.body, L.adminScaglieEarned)
+    earned.value:SetText(L.adminScaglieEarnedValue)
+    local prizes = field(scaglie.body, L.adminScagliePrizes, earned)
+    prizes.value:SetText(L.adminScagliePrizesValue)
+    local shop = field(scaglie.body, L.adminScaglieShop, prizes)
+    shop.value:Hide()
+    shop.chip = Theme.chip(shop, "grey", L.adminScaglieShopValue)
+    shop.chip:SetPoint("RIGHT")
+    local rule = Theme.rectangle(scaglie.body, colors.divider, "BORDER")
+    rule:SetPoint("TOPLEFT", shop, "BOTTOMLEFT", 0, -10)
+    rule:SetPoint("TOPRIGHT", shop, "BOTTOMRIGHT", 0, -10)
+    rule:SetHeight(1)
+    local recent = Theme.text(scaglie.body, "label", colors.muted)
+    recent:SetPoint("TOPLEFT", rule, "BOTTOMLEFT", 0, -10)
+    recent:SetText(L.adminScaglieRecent:upper())
+    self.awards = Theme.text(scaglie.body, "meta", colors.text)
+    self.awards:SetPoint("TOPLEFT", recent, "BOTTOMLEFT", 0, -8)
+    self.awards:SetPoint("RIGHT")
+    self.awards:SetJustifyV("TOP")
+    self.awards:SetWordWrap(true)
+    self.awards:SetSpacing(6)
     return self
+end
+
+-- Column widths of the permission table for a panel width.
+function AdminView:layoutTable(width)
+    local sizes = Theme.sizes
+    local count = #self.columns
+    local inner = width - 2 * sizes.panelPadding
+    local role = math.max(72, math.min(96, math.floor(inner * 0.16)))
+    -- A caption never runs into the next one.
+    local need = 40
+    for _, column in ipairs(self.columns) do
+        need = math.max(need, math.ceil(Theme.textWidth(column.caption, 6)) + 3)
+    end
+    local cap = math.max(need, math.min(64, math.floor((inner - role - 150) / count)))
+    local rank = math.max(90, math.min(190, inner - role - cap * count))
+    local x = sizes.panelPadding
+    self.roleCaption:ClearAllPoints()
+    self.roleCaption:SetPoint("LEFT", x, 0)
+    self.roleCaption:SetWidth(role - 6)
+    self.rankCaption:ClearAllPoints()
+    self.rankCaption:SetPoint("LEFT", x + role, 0)
+    self.rankCaption:SetWidth(rank - 6)
+    local capLeft = x + role + rank
+    for index, column in ipairs(self.columns) do
+        column.caption:ClearAllPoints()
+        column.caption:SetPoint("LEFT", capLeft + (index - 1) * cap, 0)
+        column.caption:SetWidth(cap)
+    end
+    for _, row in ipairs(self.roleRows) do
+        row.name:SetWidth(role - 6)
+        if row.rank then
+            row.rank:ClearAllPoints()
+            row.rank:SetPoint("LEFT", x + role, 0)
+            row.rank:SetWidth(rank - 8)
+        else
+            row.rankMenu:ClearAllPoints()
+            row.rankMenu:SetPoint("LEFT", x + role - 2, 0)
+            row.rankMenu:SetWidth(rank - 10)
+        end
+        for index, cell in ipairs(row.cells) do
+            cell:ClearAllPoints()
+            cell:SetPoint("LEFT", capLeft + (index - 1) * cap + (cap - 36) / 2, 0)
+        end
+    end
+    return 2 * sizes.panelPadding + role + rank + cap * count
+end
+
+function AdminView:layout(width, visible)
+    local sizes = Theme.sizes
+    local gap = sizes.gap
+    local tableHeight = sizes.panelHeader + sizes.tableHeader + 6 * sizes.row + 6
+    local sideHeight = math.max(self.versionsHeight or 200, self.scaglieHeight or 200)
+    local wide = width >= 820
+    local medium = not wide and width >= 520
+    local height
+    self.permissions:ClearAllPoints()
+    self.versions:ClearAllPoints()
+    self.scaglie:ClearAllPoints()
+    if wide then
+        -- The table, and the two short panels one above the other.
+        local side = math.floor((width - gap) * 0.36)
+        local main = width - side - gap
+        local versions = self.versionsHeight or 200
+        height = math.max(tableHeight, versions + gap + (self.scaglieHeight or 200), visible)
+        self.permissions:SetPoint("TOPLEFT")
+        self.permissions:SetSize(main, height)
+        self.versions:SetPoint("TOPLEFT", main + gap, 0)
+        self.versions:SetSize(side, versions)
+        self.scaglie:SetPoint("TOPLEFT", main + gap, -versions - gap)
+        self.scaglie:SetSize(side, height - versions - gap)
+        self:layoutTable(main)
+    else
+        self.permissions:SetPoint("TOPLEFT")
+        self.permissions:SetSize(width, tableHeight)
+        self:layoutTable(width)
+        local top = tableHeight + gap
+        if medium then
+            local side = math.floor((width - gap) / 2)
+            local below = math.max(sideHeight, visible - top)
+            self.versions:SetPoint("TOPLEFT", 0, -top)
+            self.versions:SetSize(side, below)
+            self.scaglie:SetPoint("TOPLEFT", side + gap, -top)
+            self.scaglie:SetSize(width - side - gap, below)
+            height = top + below
+        else
+            self.versions:SetPoint("TOPLEFT", 0, -top)
+            self.versions:SetSize(width, self.versionsHeight or 200)
+            top = top + (self.versionsHeight or 200) + gap
+            self.scaglie:SetPoint("TOPLEFT", 0, -top)
+            self.scaglie:SetSize(width, self.scaglieHeight or 200)
+            height = top + (self.scaglieHeight or 200)
+        end
+    end
+    return height
 end
 
 function AdminView:refresh()
@@ -299,22 +434,6 @@ function AdminView:refresh()
     local roster = core.roster
     local authority = core.policy:manage()
     self.authority = authority
-    local width = self.pane:GetWidth() or 0
-    local wide = width == 0 or width >= self.permissions:GetWidth() + 240 + Theme.sizes.gap
-    if self.wide ~= wide then
-        self.wide = wide
-        self.versions:ClearAllPoints()
-        if wide then
-            self.versions:SetPoint("TOPLEFT", self.permissions, "TOPRIGHT", Theme.sizes.gap, 0)
-            self.versions:SetPoint("BOTTOMRIGHT")
-            self.permissions:SetPoint("BOTTOMLEFT")
-        else
-            self.versions:SetPoint("BOTTOMLEFT")
-            self.versions:SetPoint("BOTTOMRIGHT")
-            self.versions:SetHeight(150)
-            self.permissions:SetPoint("BOTTOMLEFT", self.versions, "TOPLEFT", 0, Theme.sizes.gap)
-        end
-    end
     local policy = core.policy
     Theme.setText(
         self.bannerText,
@@ -341,9 +460,11 @@ function AdminView:refresh()
             local level = tonumber(caps:sub(column.index, column.index)) or 0
             local cell = row.cells[index]
             local allowed = role <= level
-            Theme.setText(cell, allowed and "✓" or "—")
-            cell.label:SetTextColor(unpack(allowed and colors.successText or Theme.chipStyles.grey[2]))
-            cell:SetEnabled(authority ~= nil)
+            Theme.setText(cell, allowed and "" or "—")
+            cell.mark:SetShown(allowed)
+            cell.label:SetTextColor(unpack(Theme.chipStyles.grey[2]))
+            -- Races and tournaments stop at their ceiling: no lower rank to choose.
+            cell:SetEnabled(authority ~= nil and role <= (column.definition.ceiling or 6))
         end
     end
     local release = core.release
@@ -356,15 +477,66 @@ function AdminView:refresh()
             release.mode == "D" and L.releaseDebug or L.releaseOperational
         )
     )
-    self.raise:SetShown(authority ~= nil and (not required or required.code < release.current.code))
+    local raise = authority ~= nil and (not required or required.code < release.current.code)
+    self.raise:SetShown(raise)
     local reports = release:canInspect() and release:debugReports()
-    self.debugTitle:SetShown(reports ~= nil and reports ~= false)
-    self.debugList:SetShown(reports ~= nil and reports ~= false)
-    if reports then
+    local hasReports = reports ~= nil and reports ~= false
+    self.debugRule:SetShown(hasReports)
+    self.debugTitle:SetShown(hasReports)
+    self.debugList:SetShown(hasReports)
+    local below = raise and self.raise or self.installedField
+    self.debugRule:ClearAllPoints()
+    self.debugRule:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -12)
+    self.debugRule:SetPoint("RIGHT", self.versions.body, "RIGHT")
+    self.debugTitle:ClearAllPoints()
+    self.debugTitle:SetPoint("TOPLEFT", self.debugRule, "BOTTOMLEFT", 0, -10)
+    self.debugTitle:SetPoint("RIGHT", self.versions.body, "RIGHT")
+    if hasReports then
         local lines = {}
         for _, row in ipairs(reports) do
             lines[#lines + 1] = L.releaseDebugPlayer:format(addon.Widgets.display(row.name), row.version)
         end
         Theme.setText(self.debugList, #lines > 0 and table.concat(lines, "\n") or L.releaseDebugNone)
+    end
+    -- Latest race prizes, newest first.
+    local awards = {}
+    if core.guild and addon.Scaglie then
+        local list = addon.Scaglie.ledger(core.guild)
+        for index = #list, 1, -1 do
+            local race = list[index]
+            for guid, award in pairs(race.awards) do
+                if #awards < 4 then
+                    local member = roster and roster.members[guid]
+                    awards[#awards + 1] = L.adminScaglieAward:format(
+                        addon.Widgets.display(member and (member.target or member.name) or L.none),
+                        addon.Widgets.display(race.title or ""),
+                        addon.ScaglieUI.signed(award.amount)
+                    )
+                end
+            end
+        end
+    end
+    Theme.setText(self.awards, #awards > 0 and table.concat(awards, "\n") or L.adminScaglieNone)
+    local sizes = Theme.sizes
+    local base = sizes.panelHeader + 2 * sizes.panelPadding
+    self.versionsHeight = base
+        + 2 * 26
+        + (raise and 40 or 0)
+        + (hasReports and 24 + (self.debugTitle:GetStringHeight() or 12) + (self.debugList:GetStringHeight() or 14) or 0)
+        + 8
+    self.scaglieHeight = base + 3 * 26 + 30 + (self.awards:GetStringHeight() or 14) + 12
+    local width = math.floor(self.scroll:GetWidth() or 0)
+    local visible = math.floor(self.scroll:GetHeight() or 0)
+    if width > 1 then
+        local height = self:layout(width, visible)
+        local overflow = height > visible + 1
+        if overflow then
+            width = width - 18
+            height = self:layout(width, visible)
+        end
+        self.canvas:SetSize(width, math.max(1, height))
+        if self.scroll.ScrollBar then
+            self.scroll.ScrollBar:SetShown(overflow)
+        end
     end
 end

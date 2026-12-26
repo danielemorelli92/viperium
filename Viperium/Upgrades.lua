@@ -5,12 +5,20 @@ Service.__index = Service
 addon.Upgrades = Service
 
 -- Item metadata cache: two generations, so a full young generation retires
--- only the entries that were not used since the previous turnover.
-local cacheGeneration = 256
+-- only the entries that were not used since the previous turnover. A
+-- generation holds the Per me catalogue of a level (each item under its ID
+-- and its link), so a pass or a profile switch never reads it again.
+local cacheGeneration = 1024
 -- Item data requests allowed per second when a caller sets no pass budget.
 local requestRate = 8
 -- Item arrivals are folded into one revision change per interval.
 local arrivalInterval = 1
+-- Seconds the Per me scan waits for an item it asked the client for. An item
+-- still unreadable after that (never sent, or known with no stats) is set
+-- aside for the session: the scan stops waiting for it and the list settles.
+-- An arrival that makes it readable brings it back.
+local itemWait = 10
+Service.itemWait = itemWait
 
 function Service.new(core)
     return setmetatable({
@@ -18,6 +26,9 @@ function Service.new(core)
         items = {},
         itemAliases = {},
         requests = {},
+        askedAt = {},
+        unavailable = {},
+        personalWaits = {},
         revision = 0,
         weightsVersion = Upgrade.version,
         olderItems = {},
@@ -76,20 +87,99 @@ end
 
 function Service:bagChanged()
     self.bagRevision = (self.bagRevision or 0) + 1
-    -- A bag signal may accompany a temporary enchant application. Reuse the
-    -- existing consumer invalidation only when hand observations were cached.
+    -- A bag signal may accompany a temporary enchant application (an oil, a
+    -- sharpening stone). The cached hand observations are read again: only
+    -- a changed one retires the comparisons, a plain loot keeps them.
     if next(self.temporaryCache) then
-        self:dirty(true)
-        self.core.activities:invalidate()
+        local changed = false
+        for slot, cached in pairs(self.temporaryCache) do
+            local row = cached.row
+            local equipped = row and { id = row.id, identity = cached.identity }
+            if not equipped or Reader.temporary(self.core.platform, slot, equipped) ~= cached.state then
+                changed = true
+                break
+            end
+        end
+        if changed then
+            self:dirty(true)
+            self.core.activities:invalidate()
+        end
     else
         self.temporaryCache = {}
     end
 end
 
+--- The automatic Per me scan the login preload ran, for the page to
+--- continue: the scan checks itself that character, level, gear and build
+--- are still the ones it was made for, and starts again otherwise.
+function Service:takePreloadScan()
+    local scan = self.preloadScan
+    self.preloadScan, self.preloadAdopted, self.preloadAdoptedScan = nil, true, scan
+    if scan and scan.owner == self.core.character and scan.selection == nil then
+        return scan
+    end
+end
+
+--- Whether the active character can use an item (C_PlayerInfo.CanUseItem),
+--- kept with the saved read of the item for this level until eligibility
+--- changes (a trained skill, talents, a level).
+function Service:usable(item)
+    local id = item.id
+    local saved = item.savedRead and addon.ReadCache.usable(self.core, id)
+    if saved ~= nil and saved ~= false then
+        return saved
+    end
+    local platform = self.core.platform
+    local player = platform.api.C_PlayerInfo
+    local usable = player and platform:read(player.CanUseItem, id)
+    -- Only a yes is kept: a no may only mean the client had not loaded
+    -- the item yet, and is asked again.
+    if usable == true then
+        addon.ReadCache.rememberUsable(self.core, id, usable)
+    end
+    return usable
+end
+
 function Service:invalidateEligibility()
     self.items, self.olderItems, self.itemAliases, self.cachedCount = {}, {}, {}, 0
-    self.ratingLevel, self.ratingFactors = nil, nil
+    -- Saved reads go too: a tooltip requirement (a skill, a reputation) or
+    -- CanUseItem may answer differently now.
+    addon.ReadCache.forgetItems(self.core, nil, function()
+        return true
+    end)
+    self:setRatingFactors(nil, nil)
     self:dirty(true)
+end
+
+-- The client's rating conversions at a level. Each change of the cached
+-- conversions moves `ratingRevision`, which the Per me memo and scan carry.
+function Service:setRatingFactors(level, factors)
+    if self.ratingFactors ~= factors or self.ratingLevel ~= level then
+        self.ratingRevision = (self.ratingRevision or 0) + 1
+    end
+    self.ratingLevel, self.ratingFactors = level, factors
+end
+
+--- The player's rating conversions (rating per percent read from the
+--- client) at the current level, read once per level. They depend on the
+--- character's level only, not on the build: the automatic build and a
+--- build chosen by hand value ratings with the same conversions. Nil when
+--- the roster level and the client level differ (a level-up being read).
+function Service:ratingConversions(member)
+    local platform = self.core.platform
+    local nativeLevel = platform:read(platform.api.UnitLevel, "player")
+    if not addon.isInteger(nativeLevel, 1, 255) or nativeLevel ~= member.level then
+        self:setRatingFactors(nil, nil)
+    elseif self.ratingLevel ~= nativeLevel or not self.ratingFactors then
+        local factors = Reader.ratingFactors(platform)
+        -- The roster can lag the client, including during a level-up read.
+        if platform:read(platform.api.UnitLevel, "player") == nativeLevel then
+            self:setRatingFactors(nativeLevel, factors)
+        else
+            self:setRatingFactors(nil, nil)
+        end
+    end
+    return self.ratingFactors
 end
 
 -- Comparisons are cached only through revisions. A different weights version
@@ -161,10 +251,45 @@ function Service:resolve(query, request)
         self:remember(query, cached)
         return cached
     end
+    -- A plain item ID read in an earlier session (same character, level,
+    -- addon version and client build) is not asked of the client again.
+    local plainID = addon.Profile.id(tonumber(query))
+    local saved = plainID and tostring(plainID) == query and addon.ReadCache.item(self.core, plainID)
+    if not plainID and type(query) == "string" then
+        -- The default link of a saved item is the same read.
+        local linked = addon.Profile.id((addon.Order.item(query)))
+        saved = linked and addon.ReadCache.item(self.core, linked)
+        if saved and saved.link ~= query then
+            saved = nil
+        end
+    end
+    if saved then
+        self:remember(query, saved)
+        return saved
+    end
     local item, errorKey, id, diagnostic = Reader.item(self.core.platform, query)
+    if item and plainID and tostring(plainID) == query then
+        addon.ReadCache.rememberItem(self.core, plainID, item)
+    end
     local pending = self.inventoryPendingReads
+    if item and id then
+        self.askedAt[id], self.unavailable[id] = nil, nil
+    elseif pending and errorKey == "upgradeLoading" and id then
+        -- The Per me scan waits a bounded time for an item, from the first
+        -- read that found it loading: past it, the item is no longer
+        -- loading for the scan (Service.itemWait).
+        local asked, now = self.askedAt[id], self.core.platform:time()
+        if self.unavailable[id] or (asked and now and now - asked >= itemWait) then
+            self.unavailable[id] = true
+            return nil, "upgradeItemUnreadable", diagnostic
+        end
+        self.askedAt[id] = asked or now
+    end
     if pending and not item and errorKey == "upgradeLoading" and id then
         pending.waiting[id] = true
+        -- Every item a Per me pass found loading, across its passes: only
+        -- their arrivals start a follow-up pass (Service:itemChanged).
+        self.personalWaits[id] = true
         if #pending < 4 and not pending.seen[id] then
             pending.seen[id] = true
             pending[#pending + 1] = query
@@ -187,60 +312,108 @@ function Service:resolve(query, request)
     return item, errorKey, diagnostic
 end
 
+-- What a comparison reads from an item, as one string: an arrival whose read
+-- gives the same string changed nothing.
+local function fingerprint(item)
+    if type(item) ~= "table" then
+        return ""
+    end
+    local parts = {
+        tostring(item.name),
+        tostring(item.link),
+        tostring(item.invType),
+        tostring(item.minLevel),
+        tostring(item.itemLevel),
+        tostring(item.setID),
+        tostring(item.unique),
+        tostring(item.partial),
+        tostring(item.tooltipComplete),
+        tostring(item.requirementsRead),
+        tostring(#(item.effects or {})),
+    }
+    local keys = {}
+    for key in pairs(item.stats or {}) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        parts[#parts + 1] = key .. "=" .. tostring(item.stats[key])
+    end
+    return table.concat(parts, "|")
+end
+
+-- An item arrival never retires comparisons by itself. The client fires it
+-- for every request, also for items it already knew (tooltips and other
+-- addons ask all the time), so a cached item is read again and kept when
+-- nothing changed. A changed or newly arrived item is announced through
+-- `arrivalRevision` and `rereadAt`: the Per me scan reads it in a follow-up
+-- pass and keeps its list meanwhile. `revision` changes once per interval
+-- so pages refresh.
 function Service:itemChanged(id)
     if not addon.Profile.id(id) then
         return
     end
     local observed = self.inventoryItemObservation
     local waiting = observed and observed.pendingReads and observed.pendingReads.waiting
-    local candidates = observed and observed.pendingCandidates
-    local candidateArrival = candidates and candidates[id] == true
-    local observedPending = candidateArrival or waiting and waiting[id] == true
-    local changed = self.requests[id] ~= nil or observedPending
+    local relevant = self.requests[id] ~= nil or waiting and waiting[id] == true
+    local returned = false
+    local awaited = self.personalWaits[id] or waiting and waiting[id] == true
+    if self.unavailable[id] then
+        awaited = false
+        -- An item set aside counts only once it can be read: the client
+        -- also fires the event for items it answers without the data.
+        relevant = false
+        if Reader.item(self.core.platform, tostring(id)) then
+            self.unavailable[id], self.askedAt[id] = nil, nil
+            relevant, returned = true, true
+        end
+    end
+    local personal = awaited or returned
+    relevant = relevant or personal
+    self.personalWaits[id] = nil
     if waiting then
         waiting[id] = nil
     end
-    if candidates then
-        candidates[id] = nil
-    end
     self.requests[id] = nil
-    for key in pairs(self.itemAliases[id] or {}) do
-        if self.items[key] then
-            self.items[key] = nil
-            self.cachedCount = math.max(0, (self.cachedCount or 0) - 1)
-        end
-        self.olderItems[key] = nil
-        changed = true
-    end
-    self.itemAliases[id] = nil
-    -- An item the inventory scan already compared must restart that scan: the
-    -- coalesced revision change below does not retire an inventory scan.
-    local used = observed and observed.items[id] ~= nil
-    if changed and not observedPending and not used then
-        -- Ordinary arrivals are folded into one revision change per interval.
-        self.arrived = true
-    elseif changed then
-        if observed then
-            observed.stale = true
-        end
-        local before, serviceBefore = self.personalRevision or 0, self.revision
-        self.personalRevision = before + 1
-        self:dirty()
-        if observed then
-            local arrival = observed.candidateArrival
-            observed.candidateArrival = nil
-            if candidateArrival then
-                local contiguous = arrival
-                    and arrival.after == before
-                    and arrival.serviceAfter == serviceBefore
-                observed.candidateArrival = {
-                    before = contiguous and arrival.before or before,
-                    serviceBefore = contiguous and arrival.serviceBefore or serviceBefore,
-                    after = self.personalRevision,
-                    serviceAfter = self.revision,
-                }
+    local aliases, changed = self.itemAliases[id], false
+    for key in pairs(aliases or {}) do
+        local cached = self.items[key] or self.olderItems[key]
+        if cached then
+            local fresh = Reader.item(self.core.platform, key)
+            if fresh and fingerprint(fresh) ~= fingerprint(cached) then
+                changed = true
             end
         end
+    end
+    if changed then
+        addon.ReadCache.forgetItems(self.core, id)
+        for key in pairs(aliases) do
+            if self.items[key] then
+                self.items[key] = nil
+                self.cachedCount = math.max(0, (self.cachedCount or 0) - 1)
+            end
+            self.olderItems[key] = nil
+        end
+        self.itemAliases[id] = nil
+    end
+    if relevant or changed then
+        self.arrivalRevision = (self.arrivalRevision or 0) + 1
+        self.lastArrivalAt = self.core.platform:time()
+        if changed or returned then
+            -- Comparisons made with the earlier read are made again.
+            self.rereadAt = self.rereadAt or {}
+            self.rereadAt[id] = self.arrivalRevision
+            self.rereadRevision = self.arrivalRevision
+        end
+        self.arrived = true
+    end
+    -- What the Per me scan waits on: an item it found loading, one it had
+    -- set aside, or a changed read. Other reads (recipes, reputation
+    -- rewards, tooltips) bump `arrivalRevision` only, and never start a
+    -- follow-up pass of Per me.
+    if personal or changed then
+        self.personalArrivals = (self.personalArrivals or 0) + 1
+        self.lastPersonalArrivalAt = self.core.platform:time()
     end
     if self.core:verified() then
         local now = self.core.platform:serverTime()
@@ -275,42 +448,53 @@ local function appliedRank(talents, node, entry, spell, maxRank)
     return rank
 end
 
-local function applyLocalAttributeTalent(context, platform)
+-- `real` (a build chosen by hand) carries the committed talents and observed
+-- primary stat of the character: the talent ranks are the character's, the
+-- scale whose weights they change is the chosen one.
+local function applyLocalAttributeTalent(context, platform, real)
     local build = context.buildIdentity
-    if not build or context.buildStatus ~= "committed" or context.simulation then
+    if not build then
+        return
+    end
+    local talents, primaryInput = build.talents, context.primaryInput
+    if real then
+        talents, primaryInput = real.talents, real.primary
+    elseif context.buildStatus ~= "committed" or context.simulation then
         return
     end
     local weights, rank, kind = context.weights, nil, nil
     if build.classID == 7 then
-        if context.scale == "physical" and context.primaryInput == 2 then
-            rank = appliedRank(build.talents, 104755, 129415, 415140, 3)
+        local melee = primaryInput == 2 or (context.baseModelId or context.modelId) == "shamanEnhancement"
+        if context.scale == "physical" and melee then
+            rank = appliedRank(talents, 104755, 129415, 415140, 3)
             kind = "attack"
-        elseif (context.scale == "HEALER" or context.scale == "caster") and context.primaryInput == 4 then
-            rank = appliedRank(build.talents, 104756, 129416, 17485, 5)
+        elseif (context.scale == "HEALER" or context.scale == "caster") and primaryInput == 4 then
+            rank = appliedRank(talents, 104756, 129416, 17485, 5)
             kind = "intellect"
         end
     elseif build.classID == 11 and context.scale == "HEALER" then
         -- Tree 1089, definition 134372, total Spirit aura, curve 85407.
-        rank = appliedRank(build.talents, 104911, 129571, 1309631, 3)
+        rank = appliedRank(talents, 104911, 129571, 1309631, 3)
         kind = "spirit"
-    elseif build.classID == 11 and context.scale == "caster" and context.primaryInput == 4 then
+    elseif build.classID == 11 and context.scale == "caster" and primaryInput == 4 then
         -- Tree 1089, definition 134419, Intellect curve 85361, not the legacy node.
-        rank = appliedRank(build.talents, 104958, 129618, 17003, 5)
+        rank = appliedRank(talents, 104958, 129618, 17003, 5)
         kind = "druidIntellect"
     elseif build.classID == 5 and (context.scale == "HEALER" or context.scale == "caster") then
         -- Tree 1114, definition 135383: separate damage (83160) and healing (87617) curves.
-        rank = appliedRank(build.talents, 105853, 130582, 14901, 5)
+        rank = appliedRank(talents, 105853, 130582, 14901, 5)
         kind = "spiritualGuidance"
-    elseif build.classID == 8 and context.scale == "caster" and context.primaryInput == 4 then
+    elseif build.classID == 8 and context.scale == "caster" and primaryInput == 4 then
         -- Tree 1112, definition 135330: use only the global Intellect effect (curve 83100).
-        rank = appliedRank(build.talents, 105800, 130529, 11232, 5)
+        rank = appliedRank(talents, 105800, 130529, 11232, 5)
         kind = "arcaneIntellect"
     end
     if not rank then
         return
     end
     local client = platform:build()
-    if client.version ~= "1.60.1" or client.build ~= "71346" then
+    -- Verified on 1.60.1.71346; later builds of the same client keep it.
+    if not addon.buildAtLeast(client, "1.60.1", 71346) then
         return
     end
     if kind == "attack" then
@@ -341,7 +525,9 @@ local function applyLocalAttributeTalent(context, platform)
     end
 end
 
-function Service:loadout(member, mode, observedItems, trace, selection)
+-- `build` replaces the active build of the player's own character with the one
+-- of its second talent group (ProfileReader.otherBuild).
+function Service:loadout(member, mode, observedItems, trace, selection, build)
     self:checkVersion()
     local core = self.core
     local own = member.guid == core.character
@@ -402,7 +588,7 @@ function Service:loadout(member, mode, observedItems, trace, selection)
                 end
                 copy.observedAt = slotTimes[slot]
                 if pendingLink then
-                    copy.partial = true
+                    copy.partial, copy.pendingLink = true, true
                 end
                 equipment[slot] = copy
             elseif issue == "upgradeLoading" then
@@ -426,9 +612,14 @@ function Service:loadout(member, mode, observedItems, trace, selection)
     local lastLogoutAt = profile.lastLogoutAt
     local context
     if selection then
-        context = Upgrade.manualContext(member, selection.key)
+        -- Dual wield is the character's own capability, as for the automatic
+        -- build: without it a one-hand pair could only be a partial estimate,
+        -- and the hit band past the cap depends on it.
+        local observed = core.platform:read(core.platform.api.CanDualWield)
+        context =
+            Upgrade.manualContext(member, selection.key, type(observed) == "boolean" and observed or nil)
     else
-        profile = core.profiles:scoringProfile(member.guid, profile)
+        profile = own and build or core.profiles:scoringProfile(member.guid, profile)
         local primary = profile.combat and profile.combat.primary
         local dual
         if own then
@@ -444,37 +635,38 @@ function Service:loadout(member, mode, observedItems, trace, selection)
         context.remoteHands = not own
         if own and not selection then
             applyLocalAttributeTalent(context, core.platform)
-        end
-        if own and not selection then
-            local nativeLevel = core.platform:read(core.platform.api.UnitLevel, "player")
-            if not addon.isInteger(nativeLevel, 1, 255) or nativeLevel ~= member.level then
-                self.ratingLevel, self.ratingFactors = nil, nil
-            elseif self.ratingLevel ~= nativeLevel or not self.ratingFactors then
-                local factors = Reader.ratingFactors(core.platform)
-                -- The roster can lag the client, including during a level-up read.
-                if core.platform:read(core.platform.api.UnitLevel, "player") == nativeLevel then
-                    self.ratingLevel, self.ratingFactors = nativeLevel, factors
-                else
-                    self.ratingLevel, self.ratingFactors = nil, nil
-                end
+        elseif own then
+            -- A build chosen by hand: only the committed talents of the
+            -- character count, never ranks the chosen role would assume.
+            local scoring = core.profiles:scoringProfile(member.guid, profile)
+            local values = scoring.buildStatus == "committed" and scoring.talents and scoring.talents.values
+            if type(values) == "table" then
+                local combat = scoring.combat or {}
+                applyLocalAttributeTalent(
+                    context,
+                    core.platform,
+                    { talents = values, primary = combat.primary }
+                )
             end
+        end
+        local factors = own and self:ratingConversions(member) or nil
+        if own then
             -- Only the player's own hit and expertise are readable; other
-            -- members keep uncapped values and a partial mark.
-            Upgrade.applyCombatState(context, Reader.combatState(core.platform), self.ratingFactors)
-            if next(context.capState) then
-                -- Remember the conversions the cap state was built from.
-                ratingCache = self.ratingFactors
-            end
-        end
-        if own and not selection and context.percentWeights then
-            ratingCache = self.ratingFactors
-            context.ratingFactors = {}
-            for stat in pairs(context.percentWeights) do
-                local factor = ratingCache and ratingCache[stat]
-                if factor then
-                    context.ratingFactors[stat] = factor
-                end
-            end
+            -- members keep uncapped values and a partial mark. The current
+            -- percentage is the character's (gear, race, talents), the cap
+            -- bands are the scored role's, so a build chosen by hand uses it.
+            -- A conversion the client does not answer is the level-60 one.
+            Upgrade.applyCombatState(
+                context,
+                Reader.combatState(core.platform),
+                Upgrade.capFactors(context, factors)
+            )
+            -- Rating per percent does not depend on the build: a build chosen
+            -- by hand is valued with the same client conversions. Other
+            -- members keep the level-60 conversions Upgrade.context set.
+            Upgrade.applyRatingFactors(context, factors)
+            -- Remember the client conversions the context was built from.
+            ratingCache = factors
         end
         context.slotTimes = slotTimes
         local referenceAt = self.core.platform:serverTime()
@@ -490,6 +682,7 @@ function Service:loadout(member, mode, observedItems, trace, selection)
             personalRevision = personalRevision,
             personalOwner = personalOwner,
             ratingCache = ratingCache,
+            ratingRevision = own and (self.ratingRevision or 0) or nil,
             temporaryCache = self.temporaryCache,
             temporaryProfile = localProfile,
             temporaryRows = handRows,
@@ -507,8 +700,10 @@ end
 function Service:temporaryHands(loadout)
     local profiles = self.core.profiles
     local profile = loadout.temporaryProfile
+    -- A profile chosen by hand is a simulation of the weights only: the
+    -- oils and stones on the worn weapons are the character's, as observed.
     local coherent = loadout.own
-        and not loadout.context.simulation
+        and (not loadout.context.simulation or loadout.manualSelection ~= nil)
         and profile
         and loadout.temporaryCache == self.temporaryCache
         and not profiles.temporaryEquipmentPending
@@ -592,15 +787,9 @@ function Service:measure(input, loadout, manual, slotTrace)
         return nil, problem, nil, diagnostic
     end
     local platform = self.core.platform
-    if loadout.manualSelection then
-        -- Current item eligibility is not evidence of an alternative build's capabilities.
-        -- No manual recommendation for capacity or capability-sensitive weapon slots.
-        local options = Upgrade.slotOptions(item.invType)
-        local slot = options and options[1]
-        if item.bagKind or slot == "MainHandSlot" or slot == "SecondaryHandSlot" or slot == "RangedSlot" then
-            return nil, "upgradeEligibilityUnknown", item
-        end
-    end
+    -- A profile chosen by hand is measured by the automatic build's rules:
+    -- weapons by the character's own proficiencies (C_PlayerInfo.CanUseItem)
+    -- and its observed dual wield, bags by capacity, which no build changes.
     if item.bagKind then
         if not loadout.own then
             return nil, "upgradeBagLocal"
@@ -632,7 +821,9 @@ function Service:measure(input, loadout, manual, slotTrace)
         if loadout.ratingCache ~= self.ratingFactors or not member or member.level ~= self.ratingLevel then
             -- The hit and expertise cap state carries the same conversions, so
             -- a held loadout cannot keep valuing capped stats with them either.
-            loadout.context.ratingFactors, loadout.context.capState, loadout.ratingCache = nil, nil, nil
+            -- Ratings fall back to the level-60 conversion.
+            Upgrade.applyRatingFactors(loadout.context, nil)
+            loadout.context.capState, loadout.ratingCache = nil, nil
         end
     end
     local preferred, lighter = Upgrade.recommendsArmor(item, loadout.context)
@@ -641,6 +832,7 @@ function Service:measure(input, loadout, manual, slotTrace)
         candidate[key] = value
     end
     if loadout.own then
+        candidate.savedUsable = self:usable(candidate)
         candidate.eligible, candidate.eligibility = Reader.player(platform, candidate, loadout.level)
     else
         candidate.eligible, candidate.eligibility =
@@ -654,11 +846,15 @@ function Service:measure(input, loadout, manual, slotTrace)
             or "upgradeIneligible"
         return nil, reason, candidate
     end
-    -- A preference is not a proficiency. Only a supported model may override it,
-    -- and inferred remote material-armor use is not native eligibility evidence.
+    -- A preference is not a proficiency: a comparison asked by hand still
+    -- answers. Inferred remote material-armor use is not native eligibility
+    -- evidence.
     local armorConditional = Upgrade.isArmorSlot(candidate)
-        and ((not preferred and not loadout.context.modelSupported) or candidate.eligibility.state ~= "known")
-    if not manual and not preferred and armorConditional then
+        and (
+            (not preferred and not lighter and not loadout.context.modelSupported)
+            or candidate.eligibility.state ~= "known"
+        )
+    if not manual and not preferred then
         return nil, "upgradeArmorMismatch", candidate
     end
     local options = Upgrade.slotOptions(candidate.invType)
@@ -730,7 +926,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         and build.classID == 3
     then
         local client = platform:build()
-        if client.version == "1.60.1" and client.build == "71346" then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if addon.buildAtLeast(client, "1.60.1", 71346) then
             for _, talent in ipairs(build.talents) do
                 if
                     talent.nodeID == 104981
@@ -746,7 +943,8 @@ function Service:measure(input, loadout, manual, slotTrace)
     end
     if result.mutilateDaggerWarning then
         local client = platform:build()
-        if client.version ~= "1.60.1" or client.build ~= "71346" then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if not addon.buildAtLeast(client, "1.60.1", 71346) then
             result.mutilateDaggerWarning = nil
         end
     end
@@ -759,7 +957,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         and context.buildStatus == "committed"
     then
         local client = platform:build()
-        if client.version == "1.60.1" and client.build == "71346" and not platform:inCombat() then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if addon.buildAtLeast(client, "1.60.1", 71346) and not platform:inCombat() then
             result.activeFormSpellID = addon.ProfileReader.activeFormSpellID(platform)
         end
     end
@@ -772,7 +971,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         and context.buildStatus == "committed"
     then
         local client = platform:build()
-        if client.version == "1.60.1" and client.build == "71346" then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if addon.buildAtLeast(client, "1.60.1", 71346) then
             result.mentalQuicknessPowerDelta = mentalQuicknessDelta(result, build)
         end
     end
@@ -823,6 +1023,50 @@ function Service:measure(input, loadout, manual, slotTrace)
     return result, "upgradeNotComparable", candidate
 end
 
+--- The player's loadout for the automatic build. With a dual specialization
+--- it carries the one of the second build (`second`, `activeLabel`).
+function Service:loadoutBoth(member, observedItems)
+    local loadout = self:loadout(member, nil, observedItems)
+    if loadout and loadout.own then
+        loadout.second, loadout.activeLabel = addon.DungeonLoot.second(self, member, loadout)
+    end
+    return loadout
+end
+
+local function worth(result)
+    return addon.Upgrade.isRecommendation(result) and 2
+        or addon.UpgradeSuggestions.likelyGain(result) and 1
+        or 0
+end
+
+--- `result` (the comparison of `input` for the active build) or the one for
+--- the second build, when only that one improves. With a gain, `builds` lists
+--- the names of the builds the item improves, the one of the result first.
+function Service:pairBuilds(input, result, loadout, manual)
+    local second = loadout and loadout.second
+    if not second or result and result.comparisonMetric == "capacity" then
+        return result
+    end
+    local other = self:measure(input, second.loadout, manual)
+    local own, paired = worth(result), worth(other)
+    if paired > own then
+        other.builds = { second.label, own > 0 and loadout.activeLabel or nil }
+        return other
+    elseif own > 0 then
+        result.builds = { loadout.activeLabel, paired > 0 and second.label or nil }
+    end
+    return result
+end
+
+--- As `measure`, for a loadout of `loadoutBoth`.
+function Service:measureBoth(input, loadout, manual)
+    local result, reason, candidate, diagnostic = self:measure(input, loadout, manual)
+    if reason ~= "upgradeLoading" and reason ~= "upgradeIneligible" then
+        result = self:pairBuilds(input, result, loadout, manual)
+    end
+    return result, reason, candidate, diagnostic
+end
+
 function Service:compare(input, guid, mode, recommended, selection)
     local core = self.core
     if not core:verified() then
@@ -831,6 +1075,9 @@ function Service:compare(input, guid, mode, recommended, selection)
     local member = core.roster.members[guid or core.character]
     if not member then
         return nil, "upgradeNoEquipment"
+    end
+    if recommended and not mode and not selection and member.guid == core.character then
+        return self:measureBoth(input, self:loadoutBoth(member), false)
     end
     return self:measure(input, self:loadout(member, mode, nil, nil, selection), not recommended)
 end
@@ -848,12 +1095,24 @@ end
 
 local eligibleRecipe = Service.eligibleRecipe
 
-function Service:offerRows(step, cacheOnly)
+-- `manual`, for a Per me profile chosen by hand, gives that profile's
+-- loadout, the measure (the scan's memo) and the test of a positive estimate.
+function Service:offerRows(step, cacheOnly, manual)
     local core = self.core
     if not core:verified() then
         return {}, 0
     end
-    local loadout = self:loadout(core.roster.members[core.character])
+    local loadout
+    if manual then
+        loadout = manual.loadout
+    else
+        loadout = self:loadoutBoth(core.roster.members[core.character])
+    end
+    local measure = manual and manual.measure
+        or function(input, held)
+            return self:measureBoth(input, held)
+        end
+    local accept = manual and manual.accept or addon.Upgrade.isRecommendation
     local rows, compared, pending = {}, {}, 0
     if loadout then
         for _, member in ipairs(core:visibleMembers() or {}) do
@@ -882,17 +1141,14 @@ function Service:offerRows(step, cacheOnly)
                         then
                             local key = tostring(entry.output.item)
                             if compared[key] == nil then
-                                local result, reason = self:measure(key, loadout)
+                                local result, reason = measure(key, loadout)
                                 compared[key] = result or false
                                 if reason == "upgradeLoading" then
                                     pending = pending + 1
                                 end
                             end
                             local comparison = compared[key]
-                            if
-                                addon.Upgrade.isRecommendation(comparison)
-                                and comparison.item.transferable == true
-                            then
+                            if accept(comparison) and comparison.item.transferable == true then
                                 rows[#rows + 1] = {
                                     guid = member.guid,
                                     member = member.target,
@@ -1229,7 +1485,6 @@ end
 function Service:flushArrivals(now)
     if self.arrived and now >= (self.nextArrivalAt or 0) then
         self.arrived, self.nextArrivalAt = nil, now + arrivalInterval
-        self.personalRevision = (self.personalRevision or 0) + 1
         self:dirty()
     end
 end

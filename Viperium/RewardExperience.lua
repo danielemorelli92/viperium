@@ -338,11 +338,12 @@ function Experience.details(snapshot, id)
     local examples = zone.examples or {}
     for i = 1, math.min(questLimit, #examples) do
         local example = examples[i]
-        local questID = not example.catalogued and addon.Profile.id(example.id) and example.id or nil
-        local ready = questID and example.ready == true
+        local questID = addon.Profile.id(example.id) and example.id or nil
+        local offered = example.catalogued or example.offered
+        local ready = questID and not offered and example.ready == true
         local evidence = ready and "turnIn"
             or example.catalogued and "catalogued"
-            or questID and "active"
+            or questID and not offered and "active"
             or "suggested"
         local start = addon.Profile.id(example.start) and example.start or nil
         local xp = ready and addon.isInteger(example.xp, 1, 10000000) and example.xp or nil

@@ -1,17 +1,12 @@
 local _, addon = ...
 local Model, Codec, Reader = addon.SignalModel, addon.SignalWire, addon.SignalReader
+local Profile = addon.Profile
 local Groups = {}
 Groups.__index = Groups
 addon.Groups = Groups
 
 local window, maxPerOwner, maxRows = 30, 16, 512
-local function copy(row)
-    local result = {}
-    for key, value in pairs(row) do
-        result[key] = value
-    end
-    return result
-end
+local copy = addon.copy
 
 local noContext = { quests = {} }
 local notices = {
@@ -19,8 +14,11 @@ local notices = {
     help = "noticeSignalHelp",
     dungeon = "noticeSignalDungeon",
     battleground = "noticeSignalBattleground",
-    world = "noticeSignalWorldPvp",
 }
+-- The same notices when the player has something to do there (GroupNeeds).
+local neededNotices = { help = "noticeSignalHelpNeeded", dungeon = "noticeSignalDungeonNeeded" }
+-- How long a notice may wait for the recommendations still being read.
+local needsPatience, needsRetry = 20, 3
 
 function Groups.new(core)
     local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Groups)
@@ -31,6 +29,8 @@ end
 function Groups:reset()
     self.transport, self.probe, self.nextProbe, self.nextReply = nil, nil, nil, nil
     self.context, self.contextAt, self.nextScan, self.listCache = nil, nil, nil, nil
+    self.waiting, self.guessedRoles, self.guessedAt = {}, nil, nil
+    self.needs = addon.GroupNeeds.new(self.core)
     self.copies = addon.SignalCopies.new(self)
     self.labels = setmetatable({}, { __mode = "k" })
 end
@@ -111,13 +111,10 @@ function Groups:label(row)
     if row.kind == "questing" then
         name = Catalog.zoneName(self.platform, row.zone) or L.signalKinds.questing
     elseif row.kind == "help" then
-        name = Catalog.questName(self.platform, row.quests[1]) or row.questNames[1]
+        name = Catalog.questName(self.platform, row.quests[1])
+            or addon.GameNames.quest(row.quests[1], row.questNames[1])
     elseif row.kind == "pvp" then
         name = L.signalPvpActivities[row.activity]
-        local zone = row.zone > 0 and Catalog.zoneName(self.platform, row.zone)
-        if zone then
-            name = L.signalListRow:format(name, zone)
-        end
     else
         local activity = Reader.activity(self.platform, row.activity)
         name = activity and activity.name or row.activityName
@@ -387,15 +384,11 @@ function Groups:publish(input)
         end
         row.activity = activity.id
         if row.kind == "pvp" then
-            if row.activity == Model.pvp.world then
-                row.zone = input.zone or 0
-            else
-                local low, high = Model.bracket(row.activity, level)
-                if not low then
-                    return "signalBracketInvalid"
-                end
-                row.minimum, row.low, row.high = low, low, high
+            local low, high = Model.bracket(row.activity, level)
+            if not low then
+                return "signalBracketInvalid"
             end
+            row.minimum, row.low, row.high = low, low, high
         else
             row.activityName = activity.name
             row.minimum, row.low, row.high = activity.minimum, activity.low, activity.high
@@ -570,10 +563,10 @@ function Groups:acceptInterest(key, revision, active, sender)
     if
         not row
         or row.copy
-        or row.kind ~= "dungeon"
+        or not Model.joinable(row)
         or row.owner == sender
         or not member
-        or (active and (member.level or 0) < row.minimum)
+        or (active and not Model.fitsLevel(row, member.level))
     then
         return false
     end
@@ -596,11 +589,68 @@ function Groups:acceptInterest(key, revision, active, sender)
             return false
         end
     end
-    entries[sender] = { revision = revision, active = active }
+    entries[sender] = {
+        revision = revision,
+        active = active,
+        roles = active and previous and previous.roles or nil,
+        told = previous and previous.told or nil,
+    }
+    local now = self.platform:time()
+    if active and row.owner == self.core.character and now then
+        -- The roles follow in their own packet: tell the author with them.
+        self.nextScan = math.min(self.nextScan or now + 2, now + 2)
+    end
     return true
 end
 
-function Groups:setInterest(key, active)
+function Groups:acceptInterestRoles(key, revision, roles, sender)
+    local entry = (self:interests()[key] or {})[sender]
+    if not entry or not entry.active or entry.revision ~= revision then
+        return false
+    end
+    entry.roles = roles
+    return true
+end
+
+--- The roles the player offers: the last ones chosen on this character, else
+--- those declared in the profile, else the role of the active build. Zero when
+--- none is known.
+function Groups:myRoles()
+    local me, settings = self.core.character, self.core.settings
+    local saved = settings and type(settings.groupRoles) == "table" and settings.groupRoles[me]
+    if addon.isInteger(saved, 1, 7) then
+        return saved
+    end
+    local profile = self.core.profiles and self.core.profiles:localProfile(me)
+    local declared = profile and type(profile.combat) == "table" and Profile.declaredRoles(profile.combat)
+    if declared and declared > 0 then
+        return declared
+    end
+    local now = self.platform:time() or 0
+    if not self.guessedAt or now >= self.guessedAt then
+        self.guessedAt = now + 10
+        self.guessedRoles = addon.GroupNeeds.buildRoles(self.core)
+    end
+    return self.guessedRoles or 0
+end
+
+function Groups:chooseRoles(roles)
+    local settings = self.core.settings
+    if settings and self.core.character and addon.isInteger(roles, 0, 7) then
+        if type(settings.groupRoles) ~= "table" then
+            settings.groupRoles = {}
+        end
+        settings.groupRoles[self.core.character] = roles > 0 and roles or nil
+    end
+end
+
+--- The roles declared in the profile replace the last ones offered.
+function Groups:forgetRoles()
+    self:chooseRoles(0)
+    self.guessedAt = nil
+end
+
+function Groups:setInterest(key, active, roles)
     local row = self:get(key)
     local me = self.core.character
     if
@@ -608,19 +658,25 @@ function Groups:setInterest(key, active)
         or not self.core:verified()
         or not row
         or row.copy
-        or row.kind ~= "dungeon"
+        or not Model.joinable(row)
         or row.owner == me
-        or (active and (self:level() or 0) < row.minimum)
+        or (active and not Model.fitsLevel(row, self:level()))
     then
         return "signalUnavailable"
     end
     local previous = (self:interests()[key] or {})[me]
     local revision = previous and previous.revision + 1 or 1
     local packets = { Codec.interest(row.owner, row.id, revision, active) }
+    roles = row.kind == "dungeon" and active and (roles or self:myRoles()) or 0
+    if roles > 0 then
+        packets[2] = Codec.interestRoles(row.owner, row.id, revision, roles)
+    end
     local outboundKey = "J/" .. key
     if
-        self.transport.outbox:canEnqueue(1, outboundKey) and self:acceptInterest(key, revision, active, me)
+        self.transport.outbox:canEnqueue(#packets, outboundKey)
+        and self:acceptInterest(key, revision, active, me)
     then
+        self:interests()[key][me].roles = roles > 0 and roles or nil
         self.transport:enqueue(packets, nil, outboundKey)
         return active and "signalInterestAdded" or "signalInterestRemoved"
     end
@@ -638,6 +694,72 @@ function Groups:interestRoster(key)
     end
     table.sort(names)
     return names, interested
+end
+
+--- Who is in for a signal: the author first, then the interested members in
+--- name order, as { guid, member, name, roles, author, own, online }.
+function Groups:people(key)
+    local row, me, members = self:get(key), self.core.character, self.core.roster.members
+    if not row then
+        return {}
+    end
+    local function person(guid, roles)
+        local member = members[guid]
+        return {
+            guid = guid,
+            member = member,
+            name = member.name or member.target or addon.L.none,
+            roles = roles or 0,
+            author = guid == row.owner,
+            own = guid == me,
+            online = guid == me or member.presence == "memberStatusOnline",
+        }
+    end
+    local people = {}
+    for guid, interest in pairs(self:interests()[key] or {}) do
+        if interest.active and members[guid] then
+            people[#people + 1] = person(guid, interest.roles)
+        end
+    end
+    table.sort(people, function(a, b)
+        return a.name < b.name or (a.name == b.name and a.guid < b.guid)
+    end)
+    table.insert(people, 1, person(row.owner, row.roles))
+    return people
+end
+
+--- The player's own active searches, the oldest first.
+function Groups:own(at)
+    local rows = {}
+    for _, entry in ipairs(self:ready() and self:board(at) or {}) do
+        if entry.own then
+            rows[#rows + 1] = entry
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.row.created ~= b.row.created then
+            return a.row.created < b.row.created
+        end
+        return a.key < b.key
+    end)
+    return rows
+end
+
+--- How many members online would be told about a signal like this one: their
+--- level fits it. Used by the form before publishing.
+function Groups:audience(row)
+    local count = 0
+    for guid, member in pairs(self.core.roster and self.core.roster.members or {}) do
+        if
+            guid ~= self.core.character
+            and member.presence == "memberStatusOnline"
+            and Model.fitsLevel(row, member.level)
+            and (row.kind ~= "dungeon" or (member.level >= row.low and member.level <= row.high))
+        then
+            count = count + 1
+        end
+    end
+    return count
 end
 
 function Groups:questTurnedIn(id)
@@ -669,21 +791,61 @@ function Groups:recover(recipient, now, at)
     for key, entries in pairs(self:interests()) do
         local row, interest = self:get(key), entries[self.core.character]
         if row and interest then
-            self.transport:enqueue(
-                { Codec.interest(row.owner, row.id, interest.revision, interest.active) },
-                recipient
-            )
+            local packets = { Codec.interest(row.owner, row.id, interest.revision, interest.active) }
+            if interest.active and (interest.roles or 0) > 0 then
+                packets[2] = Codec.interestRoles(row.owner, row.id, interest.revision, interest.roles)
+            end
+            self.transport:enqueue(packets, recipient)
         end
     end
+end
+
+-- Tells the author, once per member, who wants to join.
+function Groups:announceInterest(key, row, entries, at)
+    for guid, interest in pairs(entries) do
+        local member = self.core.roster.members[guid]
+        if interest.active and not interest.told and member then
+            interest.told = true
+            local subject = member.target or addon.L.none
+            local roles = addon.GroupNeeds.roleNames(interest.roles or 0)
+            if roles ~= "" then
+                subject = subject .. " (" .. roles .. ")"
+            end
+            subject = subject .. " · " .. self:label(row)
+            self.core:notify("noticeGroupInterest", false, subject, key .. "/" .. guid, "groups", key, at)
+        end
+    end
+end
+
+-- The notice for a signal: everybody who fits it is told; who also needs
+-- something there gets the important notice, with the reason. The third value
+-- asks to wait for recommendations still being read.
+function Groups:noticeFor(key, row, announce, at)
+    local category = Model.category(row)
+    local needed = neededNotices[category]
+    if not needed or not Model.fitsLevel(row, self:level()) then
+        return announce and notices[category]
+    end
+    local needs = self.needs:of(row, at)
+    local since = self.waiting[key] or at
+    self.waiting[key] = since
+    if needs.pending and at < since + needsPatience then
+        return nil, nil, true
+    elseif needs.strong then
+        return needed, addon.GroupNeeds.reason(needs)
+    end
+    return announce and notices[category]
 end
 
 function Groups:maintain(at)
     local core, me = self.core, self.core.character
     local data = self:data()
-    for key in pairs(self:interests()) do
+    for key, entries in pairs(self:interests()) do
         local row = data and data[key]
         if not Model.active(row, at) then
             self:interests()[key] = nil
+        elseif row.owner == me then
+            self:announceInterest(key, row, entries, at)
         end
     end
     if not data or not next(data) then
@@ -729,13 +891,21 @@ function Groups:maintain(at)
                 local context = row.kind == "questing" and self:questContext(at) or noContext
                 local _, _, announce = Model.relevance(row, level, context)
                 local member = core.roster.members[row.owner]
-                if announce then
+                local notice, reason, wait = self:noticeFor(key, row, announce, at)
+                if wait then
+                    local now = self.platform:time()
+                    self.nextScan = now and math.min(self.nextScan or now + needsRetry, now + needsRetry)
+                elseif notice then
+                    self.waiting[key] = nil
                     notified[key] = Model.expires(row)
                     local subject = (member.target or addon.L.none) .. " · " .. self:label(row)
                     if row.start > 0 then
                         subject = subject .. " · " .. self:timing(row, at)
                     end
-                    core:notify(notices[Model.category(row)], false, subject, key, "groups", key, at)
+                    if reason then
+                        subject = subject .. " · " .. reason
+                    end
+                    core:notify(notice, false, subject, key, "groups", key, at)
                 end
             end
         end
@@ -747,6 +917,11 @@ function Groups:receive(message, channel, sender, now)
         local key, revision, active = Codec.decodeInterest(message)
         if key and self:ready() then
             self:acceptInterest(key, revision, active, sender)
+        end
+    elseif type(message) == "string" and message:sub(1, 2) == "R|" then
+        local key, revision, roles = Codec.decodeInterestRoles(message)
+        if key and self:ready() then
+            self:acceptInterestRoles(key, revision, roles, sender)
         end
     elseif type(message) == "string" and message:sub(1, 2) == "M|" then
         local key, moderatedAt = Codec.decodeModeration(message)

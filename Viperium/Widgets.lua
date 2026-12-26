@@ -7,13 +7,15 @@ function Widgets.button(parent, label, width, onClick)
 end
 
 function Widgets.checkbox(parent, caption, width, onToggle)
-    local control = CreateFrame("CheckButton", nil, parent, "UICheckButtonArtTemplate")
-    control:SetSize(23, 23)
+    local Theme = addon.Theme
+    local control = Theme.checkbox(parent, 18)
     control:SetHitRectInsets(0, -width, 0, 0)
-    local text = addon.Theme.label(control, "GameFontHighlight")
-    text:SetPoint("LEFT", control, "RIGHT", 2, 0)
+    local text = Theme.text(control, "body", Theme.colors.text)
+    text:SetPoint("LEFT", control, "RIGHT", 8, 0)
     text:SetText(caption)
+    control.caption = text
     control:SetScript("OnClick", function(box)
+        box.mark:SetShown(box:GetChecked() and true or false)
         onToggle(box:GetChecked())
     end)
     return control
@@ -30,6 +32,10 @@ local function showItemTooltip(control)
         GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(control.itemLink)
         GameTooltip:Show()
+        -- Upgrade rows also show the worn item beside it, as Shift does in game.
+        if control.compareTooltip and type(_G.GameTooltip_ShowCompareItem) == "function" then
+            pcall(_G.GameTooltip_ShowCompareItem, GameTooltip)
+        end
     end
 end
 
@@ -49,14 +55,25 @@ function Widgets.itemIcon(control, size, inset)
     control:HookScript("OnHide", hideItemTooltip)
 end
 
+--- The icon of an item, or nil. GetItemIcon is missing from Forever
+--- 1.60.1.71619 (3.2.1 probe): C_Item.GetItemIconByID first, then the fifth
+--- GetItemInfoInstant return.
+function Widgets.itemTexture(id)
+    local api = _G.C_Item
+    local getIcon = api and api.GetItemIconByID or _G.GetItemIcon
+    local icon = getIcon and getIcon(id)
+    local instant = api and api.GetItemInfoInstant or _G.GetItemInfoInstant
+    if not icon and instant then
+        icon = select(5, instant(id))
+    end
+    return icon
+end
+
 function Widgets.setItem(control, id, link)
     local previous = control.itemLink
     if addon.Profile.id(id) then
-        local api = _G.C_Item
-        local getIcon = api and api.GetItemIconByID or _G.GetItemIcon
-        local icon = getIcon and getIcon(id)
         control.itemLink = link or "item:" .. id
-        control.itemIcon:SetTexture(icon or 134400)
+        control.itemIcon:SetTexture(Widgets.itemTexture(id) or 134400)
         control.itemIcon:Show()
     else
         control.itemLink = nil
@@ -69,6 +86,17 @@ function Widgets.setItem(control, id, link)
             GameTooltip:Hide()
         end
     end
+end
+
+-- A scroll frame that fills its parent but the bar, with a content frame.
+function Widgets.scrollFrame(parent)
+    local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 1, -1)
+    scroll:SetPoint("BOTTOMRIGHT", -21, 1)
+    scroll.content = CreateFrame("Frame", nil, scroll)
+    scroll.content:SetSize(1, 1)
+    scroll:SetScrollChild(scroll.content)
+    return scroll
 end
 
 function Widgets.printLine(message)

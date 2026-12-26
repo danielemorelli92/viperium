@@ -76,6 +76,11 @@ addon.NameCatalog = {
     itemName = function() end,
     questName = function() end,
 }
+assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
+assert(loadfile(source .. "/Art.lua"))("Viperium", addon)
+assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 
 -- Map APIs: every call is recorded.
@@ -184,15 +189,88 @@ for _, width in ipairs({ 360, 460, 620 }) do
     end
 end
 
--- Skinning at 75: Thuwd has no coordinates, so only the map opens.
+-- Skinning at 75: Thuwd in Orgrimmar, or the trainer of the hearthstone's city.
 reset()
 view:showSkill(393)
 assert(view.trainerMap.shown and not view.openMap.shown)
 view.trainerMap.click()
-assert(table.concat(calls, ",") == "open:1454", table.concat(calls, ","))
+assert(table.concat(calls, ",") == "open:1454,point:1454:0.632:0.453,waypoint", table.concat(calls, ","))
+zones[1456] = "Picco del Tuono"
+for _, bind in ipairs({ "Picco del Tuono", "Lower Rise" }) do
+    reset()
+    api.GetBindLocation = function() return bind end
+    view:refresh()
+    view.trainerMap.click()
+    assert(table.concat(calls, ",") == "open:1456,point:1456:0.446:0.429,waypoint", table.concat(calls, ","))
+end
+-- An inn outside the capitals leaves the documented trainer.
+api.GetBindLocation = function() return "Camp Mojache" end
+view:refresh()
+assert(view.trainerSource.npc == "Thuwd")
+api.GetBindLocation = nil
+zones[1456] = nil
 
 -- Without a map API neither button shows.
 api.OpenWorldMap = nil
 view:showSkill(129)
 assert(not view.trainerMap.shown and not view.openMap.shown)
+-- World of Tools: the place is marked on the client's map before it opens,
+-- with a fresh target each time; without the addon nothing is marked.
+do
+    local seen, timers = {}, {}
+    local platform = { api = api, read = core.platform.read }
+    local canvas = frame()
+    api.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    api.WorldMapFrame = { GetCanvas = function() return canvas end }
+    api.OpenWorldMap = function(map)
+        local marker = addon.WorldMap.marker
+        seen[#seen + 1] = { map = map, target = marker and marker.target }
+    end
+    combat = false
+    assert(addon.WorldMap.open(platform, 1445))
+    assert(seen[1].map == 1445 and not seen[1].target and not addon.WorldMap.marker)
+
+    api.WorldOfToolsAPI = {}
+    assert(addon.WorldMap.open(platform, 1445, 36.5, 30.4))
+    local first = seen[2].target
+    assert(addon.WorldMap.marker._fdjKey and first.mapID == 1445 and first.label == zones[1445])
+    assert(math.abs(first.x - 0.365) < 1e-9 and math.abs(first.y - 0.304) < 1e-9)
+    assert(addon.WorldMap.open(platform, 1454, nil, nil, "Maestro"))
+    local second = seen[3].target
+    assert(second ~= first and second.x == 0.5 and second.y == 0.5 and second.label == "Maestro")
+    -- An older timer leaves the newer target alone; its own clears it.
+    timers[1]()
+    assert(addon.WorldMap.marker.target == second)
+    timers[2]()
+    assert(rawget(addon.WorldMap.marker, "target") == nil and not addon.WorldMap.marker:IsShown())
+    combat = true
+    assert(not addon.WorldMap.open(platform, 1445) and #seen == 3)
+end
+
+-- The step card takes the mouse for its item tooltip: its map buttons must
+-- stand above it, or the clicks never reach them.
+do
+    local farm = setmetatable({ mapButtons = { frame() }, steps = {}, routeRows = {}, materialRows = {} }, {
+        __index = function(self, key)
+            local widget = frame()
+            widget.label, widget.detail, widget.lines = frame(), frame(), {}
+            rawset(self, key, widget)
+            return widget
+        end,
+    })
+    farm.zone = { frame = frame(), layout = function() return 20 end }
+    farm.action.GetFrameLevel = function() return 7 end
+    local buttons = { farm.placeMapButton, farm.trainerMap, farm.mapButtons[1] }
+    for _, button in ipairs(buttons) do
+        button.SetFrameLevel = function(self, level) self.level = level end
+    end
+    local owner = setmetatable({ guide = frame(), scroll = frame(), finishLayout = function() end }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    owner:layoutFarming(farm, 500, 0)
+    for _, button in ipairs(buttons) do
+        assert(button.level and button.level > 7, "map button above the step card")
+    end
+end
+
 print("PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore")

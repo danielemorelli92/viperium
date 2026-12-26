@@ -1,11 +1,24 @@
 local _, addon = ...
-local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
+local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.ClassSpecs
+local Pvp = addon.PvpWeights
 -- Bump `version` whenever weights or scoring rules change: services discard
 -- comparisons computed by an older version. Version 6 joins the version 5
 -- weights and caps with the comparison contract of the 2.31 line. Version 7
 -- treats an unreadable shield block value as unknown when it is weighted
--- and takes the Cat weights from the timesaver.gg Forever set.
-local Upgrade = { version = 7 }
+-- and takes the Cat weights from the timesaver.gg Forever set. Version 8
+-- converts ratings with the level-60 table whenever the client gives no
+-- conversion (other members, levels below 60), weighs every generic role per
+-- percent and knows resistances and attack power against a creature type as
+-- unweighted stats (Forever probe, 3.2.1). Version 9 recognizes every
+-- specialization from its talents (ClassSpecs) and gives the Restoration
+-- Druid its own healing weights. Version 10 values the "Use:", "Equip:"
+-- and "Chance on hit:" lines as average stats (ItemEffects) and ignores
+-- enchants on both sides of a comparison. Version 11 also values what spells,
+-- blows and blocks set off. Version 12 uses the rates measured on Forever and
+-- estimates creatures, healing, weaknesses of the target and class spells.
+-- Version 17 values the speed of a weapon, measures the off hand, lowers the
+-- hit and expertise caps below level 60 and knows the weapon type talents.
+local Upgrade = { version = 17 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -43,25 +56,26 @@ local slots = {
 -- haste or expertise rating per 1%). `weaponDps` is the main-hand value and
 -- `rangedDps` replaces it in the ranged slot (bows, guns, thrown and wands).
 local roleWeights = {
-    -- Protection Warrior units: 0.56 attack power, so one Stamina point is 1.4
-    -- (the anchor of earlier engine versions). Threat and survival are blended
-    -- as in the timesaver.gg Forever weights; see the research note.
+    -- Protection Warrior: the WoWSims Forever weights of the balanced
+    -- Pre-Raid set (threat and survival blended), scaled so that one Stamina
+    -- point is 1.4, the anchor of earlier engine versions. Hit is its value
+    -- below the cap, from the balanced raid set.
     TANK = {
         stamina = 1.4,
-        armor = 0.045,
-        defense = 1,
-        dodge = 1.4,
-        parry = 1.12,
-        blockRating = 1.12,
-        blockValue = 0.28,
-        strength = 1.12,
-        agility = 1.57,
-        attackPower = 0.56,
-        hit = 3.36,
-        expertise = 6.44,
-        crit = 1.36,
-        haste = 1.18,
-        weaponDps = 3.92,
+        armor = 0.085,
+        defense = 0.39,
+        dodge = 0.11,
+        parry = 0.13,
+        blockRating = 0,
+        blockValue = 0.9,
+        strength = 0.75,
+        agility = 0.68,
+        attackPower = 0.33,
+        hit = 0.83,
+        expertise = 2.63,
+        crit = 0.54,
+        haste = 0.33,
+        weaponDps = 1.7,
     },
     -- Healing units: one point of +healing. Spell damage alone heals nothing.
     HEALER = {
@@ -76,18 +90,20 @@ local roleWeights = {
         armor = 0.002,
         rangedDps = 1,
     },
-    -- Attack-power units divided by two: one Warrior Strength point is 1.
+    -- Attack-power units divided by two.
+    -- Warrior values: the WoWSims Forever weights shared by Arms and Fury.
     physical = {
-        strength = 1,
-        agility = 0.65,
+        strength = 1.1,
+        agility = 0.87,
         attackPower = 0.5,
-        hit = 2.35,
-        crit = 0.96,
-        expertise = 0.96,
-        haste = 0.8,
+        hit = 2.55,
+        crit = 1.16,
+        expertise = 1,
+        haste = 0.85,
         stamina = 0.125,
         armor = 0.005,
         weaponDps = 7,
+        offhandDps = 1.33,
         rangedDps = 0.7,
     },
     -- Spell-power units. Healing alone deals no damage.
@@ -108,40 +124,63 @@ local roleWeights = {
 -- Class adjustments over the role baseline, from the same Forever weight set.
 local classWeights = {
     physical = {
-        [4] = { strength = 0.5, agility = 0.95 },
-        -- Hunter units: 2.5 ranged attack power, so one Agility point is 1.
+        [4] = {
+            strength = 0.55,
+            agility = 0.98,
+            crit = 0.85,
+            haste = 0.86,
+            expertise = 1.28,
+            weaponDps = 5.3,
+            offhandDps = 1.47,
+        },
+        -- Hunter units: one Agility point is 1.
         [3] = {
-            strength = 0.08,
+            strength = 0.05,
             agility = 1,
-            intellect = 0.44,
-            spirit = 0.04,
-            attackPower = 0.4,
-            rangedAttackPower = 0.4,
-            hit = 1.88,
-            crit = 0.77,
+            intellect = 0.81,
+            spirit = 0.21,
+            attackPower = 0.34,
+            rangedAttackPower = 0.34,
+            hit = 1.32,
+            crit = 0.87,
             expertise = 0,
-            haste = 0.64,
+            haste = 0.71,
+            mana = 0.66,
             stamina = 0.12,
             armor = 0.004,
             weaponDps = 0.2,
-            rangedDps = 5.6,
+            offhandDps = 0.1,
+            rangedDps = 3.2,
         },
-        [7] = { intellect = 0.8, spellPower = 0.5, spellDamage = 0.5, mana = 0.5, spirit = 0.15 },
+        [7] = {
+            agility = 0.77,
+            intellect = 1.1,
+            spirit = 0.14,
+            spellPower = 0.69,
+            spellDamage = 0.69,
+            mana = 0.5,
+            hit = 3.85,
+            crit = 1.46,
+            haste = 1.26,
+            expertise = 2.51,
+            weaponDps = 7.2,
+            offhandDps = 3.6,
+        },
     },
     -- Protection Paladin: spell power units scaled by 0.7 (Stamina 1.4).
-    -- Expertise equals hit and haste follows the Warrior haste-to-hit ratio:
-    -- the Paladin source gives neither. Every key is set so that no Warrior
-    -- value leaks into the Paladin table.
+    -- The median of the MythicSim threat weights, the timesaver.gg ones and
+    -- those the Pawn Forever and OneGear addons share. Every key is set so
+    -- that no Warrior value leaks into the Paladin table.
     TANK = {
         [2] = {
             stamina = 1.4,
-            armor = 0.035,
-            defense = 1.05,
-            dodge = 0.88,
-            parry = 0.7,
-            blockRating = 1.12,
-            blockValue = 0.21,
-            strength = 0.28,
+            armor = 0.085,
+            defense = 1.12,
+            dodge = 0.9,
+            parry = 0.77,
+            blockRating = 0.65,
+            blockValue = 0.42,
+            strength = 0.3,
             agility = 0.35,
             intellect = 0.07,
             attackPower = 0.14,
@@ -149,23 +188,28 @@ local classWeights = {
             spellDamage = 0.7,
             holyDamage = 0.7,
             healing = 0.21,
-            hit = 1.47,
+            hit = 0.46,
             expertise = 1.47,
-            crit = 0.6,
-            haste = 0.51,
-            weaponDps = 2.1,
+            crit = 0.49,
+            haste = 0.35,
+            weaponDps = 1.4,
         },
     },
     caster = {
         [5] = { intellect = 0.45, spirit = 0.4, crit = 0.71, rangedDps = 3 },
-        [8] = { crit = 0.86 },
-        [9] = { spirit = 0.3, crit = 0.5 },
+        -- The builds of a Mage and a Warlock are in ClassSpecs; these are the
+        -- values of Fire and Destruction.
+        [8] = { intellect = 0.42, spirit = 0.18, hit = 1.46, crit = 0.86, haste = 0.55, mana = 0.31 },
+        [9] = { spirit = 0.15, hit = 1.17, crit = 0.72, mana = 0.37, stamina = 0.18 },
         [11] = { crit = 0.57 },
     },
+    -- Healers other than the Priest: the median of timesaver.gg, SwingTimer
+    -- and the Pawn Forever and OneGear addons.
     HEALER = {
-        [2] = { intellect = 0.6, spirit = 0.3, crit = 0.57, rangedDps = 0 },
+        [2] = { intellect = 0.85, spirit = 0.3, crit = 0.8, haste = 0.5, mana = 1.1, rangedDps = 0 },
         [5] = { intellect = 0.6, spirit = 0.4, crit = 0.43, mana = 1.2 },
-        [7] = { intellect = 0.5, spirit = 0.3, crit = 0.71, mana = 0.8, rangedDps = 0 },
+        [7] = { intellect = 0.55, spirit = 0.35, crit = 0.71, mana = 2.1, rangedDps = 0 },
+        [11] = { intellect = 0.55, spirit = 1, crit = 0.71, mana = 1.1, rangedDps = 0 },
     },
 }
 local classPrimary = {
@@ -183,6 +227,36 @@ local classPrimary = {
     [12] = "agility",
     [13] = "intellect",
 }
+-- The only damage kind a class deals. Shaman and Druid have two. The client
+-- names a primary stat for the specialization it shows, which with few or no
+-- talents can be another one: a Paladin read as Holy has Intellect and is not
+-- a caster for that.
+local damageKinds = {
+    [1] = "physical",
+    [2] = "physical",
+    [3] = "physical",
+    [4] = "physical",
+    [5] = "caster",
+    [8] = "caster",
+    [9] = "caster",
+}
+Upgrade.damageKinds = damageKinds
+-- The stats a gain may be told in, for the one the build values most.
+local plainStats = { "agility", "strength", "stamina", "healing", "spellDamage", "intellect" }
+
+--- The stat a build values most and how much of it a gain is worth.
+function Upgrade.equivalent(delta, weights)
+    local best
+    for _, stat in ipairs(plainStats) do
+        if (weights[stat] or 0) > (best and weights[best] or 0) then
+            best = stat
+        end
+    end
+    if best then
+        return best, delta / weights[best]
+    end
+end
+
 local primaryStats = { [1] = "strength", [2] = "agility", [4] = "intellect" }
 -- Forever's item armor subclasses. Only the eight armor slots use this preference.
 local classArmor = { [1] = 3, [2] = 3, [3] = 2, [4] = 2, [5] = 1, [7] = 2, [8] = 1, [9] = 1, [11] = 2 }
@@ -240,26 +314,78 @@ local talentRules = {
         stat = "weaponDps",
         perRank = 0.1,
     },
+    -- Warrior Weaponmaster and Rogue Hack and Slash: what each point adds with
+    -- the main-hand weapon in use, as a share of its damage per second. 1%
+    -- critical chance, 1% chance of an extra attack or 3% of the target's
+    -- armor ignored, in the units of the weights
+    -- (docs/research/gear/scoring/specialization-weights.md).
+    [1290261] = {
+        classID = 1,
+        maxRank = 5,
+        role = "physical",
+        weapons = {
+            [0] = 0.3, -- axes
+            [1] = 0.3,
+            [6] = 0.3, -- polearms
+            [4] = 0.26, -- maces
+            [5] = 0.26,
+            [10] = 0.26, -- staves
+            [7] = 0.19, -- swords
+            [8] = 0.19,
+        },
+    },
+    [13960] = {
+        classID = 4,
+        maxRank = 5,
+        role = "physical",
+        weapons = { [0] = 0.24, [7] = 0.24, [13] = 0.3, [15] = 0.3, [4] = 0.28 },
+    },
     -- Paladin Toughness (2% armor from items per rank). The legacy 20138
     -- aura is not this talent.
     [20143] = { classID = 2, maxRank = 5, stat = "armor", perRank = 0.02 },
 }
--- Only the main-hand and two-handed swing is at full weight; an off-hand swing
--- deals half damage before talents.
+-- The talent that strengthens the off hand, by class.
+local offhandTalents = { [1] = 23584, [3] = 1310627, [4] = 13715 }
+-- An off-hand swing deals half damage before talents. The physical tables
+-- measure the off hand (`offhandDps`) with its talent at full ranks.
 local offhandFactor = 0.5
+
+-- Strikes and seals add the damage of a whole blow, so between two weapons of
+-- the same damage per second the slower one hits harder. `share` is the part
+-- of the weapon's value that follows the average blow, measured on the item
+-- runs of WoWSims Forever; `reference` is the speed the weights were made
+-- with (by weapon type when missing). Ranged weapons have no such difference.
+local weaponSpeeds = {
+    [1] = { share = 0.6 },
+    [2] = { share = 0.9, reference = 3.5 },
+    [4] = { share = 0.55, dagger = 1.8 },
+    [7] = { share = 0.6, reference = 3.5 },
+}
+local twoHandSpeed, oneHandSpeed, daggerSubclass = 3.5, 2.6, 15
 
 -- Hit chance (percent) that removes misses against a level-63 raid boss on
 -- Forever 1.60.1: 8% for melee, ranged and special attacks, 17% for spells.
 -- Sources (consulted 2026-12-21): Icy Veins Forever Protection Warrior and
 -- Feral stat priorities, method.gg "How does hit chance work in WoW Forever",
 -- conquestcapped.com Forever hit cap and the timesaver.gg Upgrade Finder,
--- whose weights stop at the 8% cap. Same-level mobs need only 5% and 4%, so
--- the boss cap is the generous choice for characters below level 60.
+-- whose weights stop at the 8% cap.
 Upgrade.hitCaps = { melee = 8, ranged = 8, spell = 17 }
 -- Expertise removes the boss's 6.5% dodge, then up to 14% its parry, which
 -- only matters when attacking from the front (tanks). timesaver.gg values the
 -- second band at 46/115 of the first for Protection Warriors.
 Upgrade.expertiseCaps = { dodge = 6.5, parry = 14, parryValue = 0.4 }
+-- Below level 60 there are no raid bosses: the caps are those of an enemy two
+-- levels above, as in dungeons (WoWSims Forever, attack table).
+local levellingHitCaps = { melee = 6, ranged = 6, spell = 6 }
+local levellingExpertiseCaps = { dodge = 6, parry = 6, parryValue = 0.4 }
+
+--- The hit caps and the expertise caps that matter at a level.
+function Upgrade.capsAt(level)
+    if level and level < 60 then
+        return levellingHitCaps, levellingExpertiseCaps
+    end
+    return Upgrade.hitCaps, Upgrade.expertiseCaps
+end
 -- Past the yellow cap a dual-wielding melee still removes some white misses
 -- (about 27-29% are needed); timesaver.gg calls that value small.
 local dualWieldPastCap = 0.1
@@ -269,14 +395,19 @@ local function capRules(context, classID)
     local kind = "melee"
     if context.scale == "caster" or context.scale == "HEALER" then
         kind = "spell"
-    elseif context.scale == "physical" and classID == 3 then
+    elseif context.scale == "physical" and classID == 3 and context.attack ~= "melee" then
         kind = "ranged"
     end
     local tank = context.role == "TANK"
-    local past = (kind == "melee" and context.dualWield and not tank) and dualWieldPastCap or 0
-    local rules = { hit = { kind = kind, bands = { { Upgrade.hitCaps[kind], 1 }, { math.huge, past } } } }
+    local hitCaps, expertiseCaps = Upgrade.capsAt(context.level)
+    local pastCap = dualWieldPastCap
+    if context.pvp then
+        hitCaps, expertiseCaps, pastCap = Pvp.hitCaps, Pvp.expertiseCaps, Pvp.dualWieldPastCap
+    end
+    local past = (kind == "melee" and context.dualWield and not tank) and pastCap or 0
+    local rules = { hit = { kind = kind, bands = { { hitCaps[kind], 1 }, { math.huge, past } } } }
     if kind == "melee" then
-        local caps = Upgrade.expertiseCaps
+        local caps = expertiseCaps
         rules.expertise = {
             bands = tank and { { caps.dodge, 1 }, { caps.parry, caps.parryValue }, { math.huge, 0 } }
                 or { { caps.dodge, 1 }, { math.huge, 0 } },
@@ -307,6 +438,9 @@ function Upgrade.applyCombatState(context, state, factors)
     for stat, rule in pairs(context.caps or {}) do
         local current = state and (stat == "hit" and state.hit and state.hit[rule.kind] or state[stat])
         local factor = factors and factors[stat]
+        if type(current) == "number" and stat == "hit" and rule.kind == "spell" then
+            current = current + (context.schoolHit or 0)
+        end
         if type(current) == "number" and type(factor) == "number" and factor > 0 then
             context.capState[stat] = { current = current, factor = factor }
         end
@@ -324,9 +458,10 @@ end
 
 -- A modeled preference, not an item-use eligibility test. Returns whether the
 -- armor type may be suggested automatically, and whether it is lighter than
--- the class preference. Lighter armor is suggested only through its score: the
+-- the class preference. One kind lighter is suggested through its score: the
 -- lower armor value already counts against it, and no Forever armor-type bonus
--- was found that would justify a further penalty.
+-- was found that would justify a further penalty. Two kinds lighter never is,
+-- and cloth only for a caster or a healer.
 function Upgrade.recommendsArmor(item, context)
     local preferred = context.preferredArmor
     if
@@ -337,7 +472,11 @@ function Upgrade.recommendsArmor(item, context)
     then
         return true, false
     end
-    return item.subclass <= preferred, item.subclass < preferred
+    local lighter = item.subclass < preferred
+    local allowed = item.subclass == preferred
+        or item.subclass == preferred - 1
+            and (item.subclass > 1 or context.scale == "caster" or context.scale == "HEALER")
+    return allowed, lighter
 end
 
 -- Only verified native spec-to-model mappings belong in specs. Existing
@@ -348,7 +487,8 @@ local registry = {
         variants = {
             feralBear = function(context, talents)
                 context.role = "TANK"
-                context.weights, context.percentWeights = Druid.weights("feralBear", talents)
+                context.weights, context.percentWeights, context.missPercentWeight =
+                    Druid.weights("feralBear", talents)
             end,
             feralCat = function(context, talents)
                 context.role = "DAMAGER"
@@ -371,17 +511,29 @@ local registry = {
             retribution = function(context, _, ranks)
                 context.role = "DAMAGER"
                 context.weights, context.percentWeights = Paladin.weights(ranks)
-                context.twoHandedWeight, context.weaponHitWeight = Paladin.weaponWeights(ranks)
+                context.twoHandedWeight = Paladin.twoHandedWeight(ranks)
+                context.weaponSpeed = weaponSpeeds[Paladin.classID]
+                -- Seal of Command strikes with the weapon: without its speed
+                -- the comparison is not complete.
+                context.speedRequired = ranks.command ~= nil or nil
             end,
         },
         infer = function(combat, talents, mode)
+            -- Without a role of the client a few Retribution points do not
+            -- outweigh a Holy or Protection build.
+            local tree = Specs.tree(Paladin.classID, talents)
+            if not mode and not combat.role and tree and tree ~= 3 then
+                return nil
+            end
             local ranks = Paladin.retribution(combat, talents, mode)
             if ranks then
                 local points = 0
                 for _, rank in pairs(ranks) do
                     points = points + rank
                 end
-                if mode == "physical" or ranks.command or points >= 3 then
+                -- The tree also counts the Retribution talents without a
+                -- weight of their own.
+                if mode == "physical" or ranks.command or points >= 3 or tree == 3 then
                     return "retribution", ranks
                 end
             end
@@ -395,9 +547,16 @@ local function manualChoice(classID, key)
     end
     local kind, id = key:match("^(%a+):(%w+)$")
     if kind == "model" then
+        -- A build against players starts from the one it comes from.
+        local pvp = Pvp.get(id, classID)
+        id = pvp and pvp.base or id
         local models = registry[classID]
         if models and models.variants[id] then
-            return kind, id, models.variants[id]
+            return kind, id, models.variants[id], nil, pvp
+        end
+        local spec = Specs.get(id, classID)
+        if spec then
+            return kind, id, nil, spec, pvp
         end
     elseif kind == "generic" and classPrimary[classID] and roleWeights[id] then
         return kind, id
@@ -412,6 +571,12 @@ function Upgrade.manualProfiles(member)
     table.sort(rows, function(a, b)
         return a.id < b.id
     end)
+    for _, spec in ipairs(Specs.list[member.classID] or {}) do
+        rows[#rows + 1] = { key = "model:" .. spec.id, id = spec.id, kind = "model" }
+    end
+    for _, pvp in ipairs(Pvp.list[member.classID] or {}) do
+        rows[#rows + 1] = { key = "model:" .. pvp.id, id = pvp.id, kind = "model", pvp = true }
+    end
     if classPrimary[member.classID] then
         for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             rows[#rows + 1] = { key = "generic:" .. id, id = id, kind = "generic" }
@@ -427,8 +592,9 @@ function Upgrade.resolveBuild(member, profile, mode)
     local combat = profile.combat or {}
     local committed = profile.buildStatus == "committed" or profile.buildStatus == nil
     -- The role the member declared in the profile overrides the observed one,
-    -- as in earlier engine versions; it is the player's own statement.
-    local declared = combat.preferred
+    -- as in earlier engine versions; it is the player's own statement. Of
+    -- several declared roles the active build tells which one is played.
+    local declared = addon.Profile.playedRole(combat)
     if declared then
         combat = setmetatable({ role = declared }, { __index = combat })
     end
@@ -461,6 +627,16 @@ function Upgrade.resolveBuild(member, profile, mode)
         end
     end
     local model = variant and models.variants[variant]
+    -- The other specializations: the tree with most committed ranks, when it
+    -- plays the role asked for, declared or observed.
+    local spec = not model
+            and committed
+            and profile.talents
+            and Specs.infer(member.classID, talents, simulation or combat.role)
+        or nil
+    if spec then
+        variant, source = spec.id, simulation and "simulation" or "inferred"
+    end
     return {
         classID = member.classID,
         specialization = committed and combat.specialization or nil,
@@ -471,26 +647,144 @@ function Upgrade.resolveBuild(member, profile, mode)
         role = declared or committed and combat.role or nil,
         talents = talents,
         simulation = simulation,
-        variant = model and variant or nil,
+        variant = (model or spec) and variant or nil,
         model = model,
+        spec = spec,
         ranks = ranks,
-        source = model and source or (simulation and "simulation" or "fallback"),
-        supported = model ~= nil and not simulation and committed,
+        source = (model or spec) and source or (simulation and "simulation" or "fallback"),
+        supported = (model or spec) ~= nil and not simulation and committed,
     }
 end
 
--- Level-60 combat ratings per 1% (forever-stat-weights-71542.md), for the
--- melee ratings whose conversion the reader measures.
-local level60RatingsPerPercent = { hit = 10, crit = 14, haste = 10, expertise = 10, dodge = 12 }
+-- Level-60 combat ratings per 1% (forever-stat-weights-71542.md). The
+-- Forever probe of 3.2.1 (client 1.60.1.71619, a level-50 character) read
+-- exactly these conversions from GetCombatRatingBonusForCombatRatingValue,
+-- for melee, ranged and spell hit, crit and haste alike: on Forever the
+-- conversion does not depend on the level, at least between 50 and 60, nor
+-- on the attack kind. The table is the conversion whenever the client gives
+-- none (another member, an unanswered read) and below level 60.
+local level60RatingsPerPercent =
+    { hit = 10, crit = 14, haste = 10, expertise = 10, dodge = 12, parry = 15, blockRating = 5 }
+Upgrade.level60RatingsPerPercent = level60RatingsPerPercent
+
+-- The reader's keys for the ranged and spell conversions of a stat.
+local kindRatingKeys = {
+    ranged = { hit = "rangedHit", crit = "rangedCrit", haste = "rangedHaste" },
+    spell = { hit = "spellHit", crit = "spellCrit", haste = "spellHaste" },
+}
+
+local function usableFactor(value)
+    return type(value) == "number" and value == value and value > 0 and value < math.huge
+end
+
+--- Sets `context.ratingFactors` (percent per rating point) for every stat the
+--- model weighs per percent. The client's own conversion (`client`, from
+--- UpgradeReader.ratingFactors) comes first, for the attack kind the model
+--- scores (melee, ranged or spell); a stat it does not answer uses the
+--- level-60 table. `context.ratingFactorSources` says which, per stat.
+function Upgrade.applyRatingFactors(context, client)
+    local factors, sources = {}, {}
+    local hit = context.caps and context.caps.hit
+    local keys = kindRatingKeys[hit and hit.kind] or {}
+    for stat in pairs(context.percentWeights or {}) do
+        local ratings = level60RatingsPerPercent[stat]
+        local read = client and client[keys[stat] or stat]
+        if usableFactor(read) then
+            factors[stat], sources[stat] = read, "client"
+        elseif ratings then
+            factors[stat], sources[stat] = 1 / ratings, "level60"
+        end
+    end
+    context.ratingFactors, context.ratingFactorSources = factors, sources
+    return factors
+end
+
+--- The conversion the hit and expertise caps use: the client's own, else
+--- the level-60 table (same precedence as `applyRatingFactors`).
+function Upgrade.capFactors(context, client)
+    local factors = {}
+    for stat, rule in pairs(context.caps or {}) do
+        local key = kindRatingKeys[rule.kind] and kindRatingKeys[rule.kind][stat] or stat
+        local read = client and client[key]
+        factors[stat] = usableFactor(read) and read or 1 / level60RatingsPerPercent[stat]
+    end
+    return factors
+end
+
+-- Defense. Items carry DEFENSE_SKILL_RATING and CR_DEFENSE_SKILL converts
+-- 1 rating to 1 defense skill point (per100 = 100 in the 3.2.1 probe). The
+-- client does not report it through GetCombatRating (0 with 9 rating worn)
+-- and UnitDefense is missing from client 71619, so the owner checked it in
+-- game: removing 6 defense without changing Agility moved dodge from 22.724%
+-- to 22.484%, exactly 0.04% per point, the classic rule (each point also
+-- adds 0.04% to miss, parry and block and removes 0.04% from the chance to
+-- be critically hit).
+Upgrade.defensePerPoint = { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
+Upgrade.defenseSkillPerRating = 1
+-- The avoidance each tank model can use. A Bear cannot parry or block; it
+-- keeps miss, dodge and the lower chance to be critically hit.
+local defenseAvoidance = {
+    TANK = { "miss", "dodge", "parry", "block", "critTaken" },
+    feralBear = { "miss", "dodge", "critTaken" },
+}
+-- The per-percent weight of each avoidance, from the model's own per-percent
+-- weights. A miss avoids the hit as a dodge does, so it takes the dodge
+-- weight (without a Bear's rage from Natural Reaction, which only dodges
+-- give). A critical hit deals twice the damage, so 1% fewer crits saves one
+-- normal hit per hundred, as 1% more dodge does: critTaken takes the same
+-- weight as a miss.
+local function avoidanceWeight(context, kind)
+    local percents = context.percentWeights or {}
+    if kind == "miss" or kind == "critTaken" then
+        return context.missPercentWeight or percents.dodge
+    elseif kind == "block" then
+        return percents.blockRating
+    elseif kind == "dodge" or kind == "parry" then
+        return percents[kind]
+    end
+end
+
+--- Replaces a tank model's defense weight with the avoidance a defense
+--- point gives, when `Upgrade.defensePerPoint` is set; otherwise nothing.
+function Upgrade.applyDefenseModel(context, perPoint)
+    perPoint = perPoint or Upgrade.defensePerPoint
+    local kinds = defenseAvoidance[context.scale]
+    if type(perPoint) ~= "table" or not kinds then
+        return context
+    end
+    local weight, parts = 0, {}
+    for _, kind in ipairs(kinds) do
+        local value = avoidanceWeight(context, kind)
+        if type(perPoint[kind]) == "number" and value then
+            parts[kind] = perPoint[kind] * value * Upgrade.defenseSkillPerRating
+            weight = weight + parts[kind]
+        end
+    end
+    context.weights.defense = weight
+    context.defenseModel = { perPoint = perPoint, parts = parts }
+    return context
+end
+
+local function finishContext(context, classID, pvp)
+    if pvp then
+        Pvp.apply(context, pvp, level60RatingsPerPercent)
+    end
+    capRules(context, classID)
+    Upgrade.applyDefenseModel(context)
+    Upgrade.applyRatingFactors(context, nil)
+    return context
+end
 
 function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
-    local manualKind, manualId, manualModel
+    local manualKind, manualId, manualModel, manualSpec, pvp
     if manualKey ~= nil then
-        manualKind, manualId, manualModel = manualChoice(member.classID, manualKey)
+        manualKind, manualId, manualModel, manualSpec, pvp = manualChoice(member.classID, manualKey)
         if not manualKind then
             return nil
         end
-        profile, primary, dualWield = { buildStatus = "manual" }, nil, nil
+        -- Dual wield stays: it is the character's own capability (observed
+        -- by the caller), and the dual-wield band past the hit cap needs it.
+        profile, primary = { buildStatus = "manual" }, nil
         mode = manualKind == "generic" and manualId or nil
     end
     local combat = profile.combat or {}
@@ -513,10 +807,11 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
             talents = {},
             ranks = {},
             model = manualModel,
-            variant = manualModel and manualId or nil,
+            variant = (manualModel or manualSpec) and manualId or nil,
+            spec = manualSpec,
             source = "simulation",
             supported = false,
-            simulation = mode or "physical",
+            simulation = mode or manualSpec and manualSpec.mode or "physical",
         }
     else
         build = Upgrade.resolveBuild(member, profile, mode)
@@ -553,7 +848,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     context.buildObservedAt = build.observedAt
     context.combatObservedAt = combat.observedAt
     context.talentsObserved = not fallback and profile.talents ~= nil and profile.talents.values ~= nil
-    context.modelKind = build.model and "specific" or "generic"
+    context.modelKind = (build.model or build.spec) and "specific" or "generic"
     context.modelSource, context.modelSupported = build.source, build.supported
     context.simulation = build.simulation
     local role = build.role
@@ -578,12 +873,25 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
             build.model(context, talents, build.ranks)
         end
         context.inferred = fallback or profile.talents == nil
-        return capRules(context, member.classID)
+        return finishContext(context, member.classID, pvp)
     end
     primary = not fallback and (primary or combat.primary) or nil
+    local spec = build.spec
+    if spec then
+        -- The talents say more than the role and primary stat of the client:
+        -- a Shaman with Enhancement talents fights in melee whatever stat the
+        -- client names.
+        context.modelId, context.attack = spec.id, spec.attack
+        mode = spec.mode
+    end
     local stat = primaryStats[primary] or classPrimary[member.classID]
-    if role == "HEALER" then
+    -- What the class can play comes before the client's primary stat, and for
+    -- Shaman and Druid so do the first talents.
+    local kind = damageKinds[member.classID] or Specs.damageKind(member.classID, talents)
+    if role == "HEALER" or kind == "caster" then
         stat = "intellect"
+    elseif kind == "physical" and stat == "intellect" then
+        stat = classPrimary[member.classID] == "strength" and "strength" or "agility"
     end
     if not stat then
         return nil
@@ -607,11 +915,23 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     for key, value in pairs(classWeights[scale] and classWeights[scale][member.classID] or {}) do
         weights[key] = value
     end
+    for key, value in pairs(spec and spec.weights or {}) do
+        weights[key] = value
+    end
     if not weights[stat] then
         weights[stat] = role == "TANK" and 0.55 or 1
     end
     local invalidTalent = false
+    -- Only a recognized build is known to use the strikes the share counts.
+    if spec and scale == "physical" then
+        context.weaponSpeed = spec.weaponSpeed or weaponSpeeds[member.classID]
+    end
     for _, talent in ipairs(talents) do
+        -- Shadow Focus counts for one school: the client leaves it out of the
+        -- spell hit it reports.
+        if talent.spellID == 15260 and scale == "caster" and addon.isInteger(talent.rank, 1, 5) then
+            context.schoolHit = talent.rank
+        end
         local rule = talentRules[talent.spellID]
         if rule then
             -- A foreign talent or impossible rank is incomplete evidence, not a bonus.
@@ -622,36 +942,40 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
             end
         end
     end
+    -- The measured off hand has its talent at full ranks: a character starts
+    -- from the value without it, and `score` adds the ranks observed.
+    local training = offhandTalents[member.classID]
+    if training and scale == "physical" and not manualKind then
+        context.offhandShare = 1 / (1 + talentRules[training].perRank * talentRules[training].maxRank)
+    end
     context.role, context.scale, context.weights = role, scale, weights
     context.primaryInput, context.primaryStat = primary, stat
-    -- Generic melee weights are per rating point at the level-60 conversion.
-    -- Expressed per 1%, the player's own client conversion values them at the
-    -- current level instead of marking every rating change partial below 60.
-    -- Spell and ranged ratings may convert differently from the melee ratings
-    -- the reader measures, so casters, healers and Hunters keep raw weights.
-    if scale == "TANK" or (scale == "physical" and member.classID ~= 3) then
-        local percents = {}
-        for key, ratings in pairs(level60RatingsPerPercent) do
-            if (weights[key] or 0) > 0 then
-                percents[key] = weights[key] * ratings
-            end
+    -- Generic weights are per rating point at the level-60 conversion.
+    -- Expressed per 1%, they value a rating with the conversion the client
+    -- reads for the scored attack kind (melee, ranged for Hunters, spell for
+    -- casters and healers), else with the level-60 table. The 3.2.1 probe
+    -- read the same conversion for all three kinds, so the per-percent
+    -- weights are those of the sourced per-rating ones, for every role.
+    local percents = {}
+    for key, ratings in pairs(level60RatingsPerPercent) do
+        if (weights[key] or 0) > 0 then
+            percents[key] = weights[key] * ratings
         end
-        context.percentWeights, context.derivedPercentWeights = percents, true
     end
+    context.percentWeights, context.derivedPercentWeights = percents, true
     context.inferred = fallback
         or invalidTalent
         or (build.source == "fallback" and registry[member.classID] ~= nil)
-        or role == nil
         or profile.talents == nil
-        or primaryStats[primary] == nil
-    return capRules(context, member.classID)
+        or (not spec and (role == nil or primaryStats[primary] == nil))
+    return finishContext(context, member.classID, pvp)
 end
 
-function Upgrade.manualContext(member, key)
+function Upgrade.manualContext(member, key, dualWield)
     if not member or not key then
         return nil
     end
-    return Upgrade.context(member, {}, nil, nil, nil, key)
+    return Upgrade.context(member, {}, nil, dualWield, nil, key)
 end
 
 local statOrder = {
@@ -679,7 +1003,70 @@ local statOrder = {
     "haste",
     "mana",
     "weaponDps",
+    "attackSpeed",
+    "spellHit",
+    "spellCrit",
+    "rangedHit",
+    "rangedCrit",
+    "meleePower",
+    "reflected",
+    "fightMana",
+    "survival",
+    "healerMana",
+    "tankPower",
+    "feralHit",
+    "offhandHit",
+    "petAttack",
+    "petSpell",
+    "physicalCrit",
 }
+
+-- Bonuses of one attack kind (ItemEffects), in points of the stat that weighs
+-- them: they count only for a model that attacks that way, for a tank, for a
+-- healer, for who attacks at all or for everyone, and with `classes` only for
+-- the classes that can use them. `survival` is damage avoided or healed, in
+-- points of Stamina.
+local kindStats = {
+    attackSpeed = { stat = "haste", melee = true, ranged = true },
+    spellHit = { stat = "hit", spell = true },
+    spellCrit = { stat = "crit", spell = true },
+    rangedHit = { stat = "hit", ranged = true },
+    rangedCrit = { stat = "crit", ranged = true },
+    physicalCrit = { stat = "crit", melee = true, ranged = true },
+    meleePower = { stat = "attackPower", melee = true },
+    reflected = { stat = "attackPower", tank = true },
+    fightMana = { stat = "mana", attacker = true },
+    survival = { stat = "stamina", all = true },
+    healerMana = { stat = "mana", healer = true },
+    tankPower = { stat = "attackPower", tank = true },
+    feralHit = { stat = "hit", melee = true, classes = { [11] = true } },
+    offhandHit = { stat = "hit", melee = true, classes = { [1] = true, [4] = true, [7] = true } },
+    petAttack = { stat = "attackPower", all = true, classes = { [3] = true } },
+    petSpell = { stat = "spellDamage", all = true, classes = { [9] = true } },
+}
+Upgrade.kindStats = kindStats
+
+-- Stats no role weighs (UpgradeReader maps them from the 3.2.1 probe keys).
+-- They score zero and appear in the detail as plain changes.
+Upgrade.unweightedStats = {}
+for _, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+    Upgrade.unweightedStats[#Upgrade.unweightedStats + 1] = school .. "Resistance"
+end
+for _, creature in ipairs({
+    "Humanoid",
+    "Beast",
+    "Demon",
+    "Dragonkin",
+    "Elemental",
+    "Giant",
+    "Mechanical",
+    "Undead",
+}) do
+    Upgrade.unweightedStats[#Upgrade.unweightedStats + 1] = "attackPowerVs" .. creature
+end
+for _, stat in ipairs(Upgrade.unweightedStats) do
+    statOrder[#statOrder + 1] = stat
+end
 
 -- Legacy scoring keys whose canonical observations are combat ratings.
 -- Raw model weights are retained for diagnosis, not a level/scenario conversion.
@@ -699,6 +1086,46 @@ for _, stat in ipairs(ratingStats) do
     ratingUnits[stat] = true
 end
 
+local function countsFor(only, context)
+    local identity = context.buildIdentity
+    if only.classes and not only.classes[identity and identity.classID] then
+        return false
+    end
+    local hit = context.caps and context.caps.hit
+    return only.all
+        or only[hit and hit.kind]
+        or only.healer and context.role == "HEALER"
+        or only.tank and context.role == "TANK"
+        or only.attacker and context.role ~= "HEALER"
+end
+
+-- What the talents add with this main-hand weapon.
+local function weaponTalentPoints(item, context)
+    local points = 0
+    for _, talent in ipairs(context.talents) do
+        local rule = talentRules[talent.spellID]
+        local perRank = rule and rule.weapons and rule.role == context.scale and rule.weapons[item.subclass]
+        if perRank then
+            points = points + perRank * math.min(talent.rank, rule.maxRank) * item.stats.weaponDps
+        end
+    end
+    return points
+end
+
+-- The part of a melee weapon's points that follows its average blow, and the
+-- speed those points were measured with.
+local function blowShare(item, context)
+    local rule = context.weaponSpeed
+    if not rule or not item.speed or item.speed <= 0 then
+        return nil
+    end
+    return rule.share,
+        rule.reference
+            or item.invType == "INVTYPE_2HWEAPON" and twoHandSpeed
+            or item.subclass == daggerSubclass and rule.dagger
+            or oneHandSpeed
+end
+
 local function score(item, slot, context, changes, factor)
     local sum = 0
     if not item then
@@ -706,18 +1133,25 @@ local function score(item, slot, context, changes, factor)
     end
     local twoHanded = item.invType == "INVTYPE_2HWEAPON" and context.twoHandedWeight
     for _, stat in ipairs(statOrder) do
-        local value, weight = item.stats[stat], context.weights[stat] or 0
+        local value, only, weighed = item.stats[stat], kindStats[stat], stat
+        if value and only then
+            weighed = countsFor(only, context) and only.stat
+        end
+        local weight = weighed and context.weights[weighed] or 0
         if stat == "weaponDps" and slot == "RangedSlot" then
             weight = context.weights.rangedDps or 0
         end
+        local offhand = stat == "weaponDps" and slot == "SecondaryHandSlot"
+        local measured = offhand and context.weights.offhandDps
+        weight = measured or weight
         if context.capState and context.capState[stat] and weight > 0 then
             -- Capped stats are scored for the whole replacement in `evaluate`.
             value = nil
         end
         if value then
-            local conversion = context.ratingFactors and context.ratingFactors[stat]
-            if conversion and context.percentWeights and context.percentWeights[stat] then
-                weight = conversion * context.percentWeights[stat]
+            local conversion = weighed and context.ratingFactors and context.ratingFactors[weighed]
+            if conversion and context.percentWeights and context.percentWeights[weighed] then
+                weight = conversion * context.percentWeights[weighed]
             end
             if weight > 0 then
                 for _, talent in ipairs(context.talents) do
@@ -732,28 +1166,69 @@ local function score(item, slot, context, changes, factor)
                         weight = weight * (1 + rule.perRank * math.min(talent.rank, rule.maxRank))
                     end
                 end
-                if stat == "weaponDps" and slot == "SecondaryHandSlot" then
-                    weight = weight * offhandFactor
+                if offhand then
+                    weight = weight
+                        * (measured and context.offhandShare or not measured and offhandFactor or 1)
                 elseif stat == "weaponDps" and twoHanded then
                     weight = weight * twoHanded
                 end
             end
             local points = value * weight
+            if stat == "weaponDps" and slot == "MainHandSlot" and points > 0 then
+                local share, reference = blowShare(item, context)
+                if share then
+                    local blow = points * share * item.speed / reference
+                    local line = changes.weaponHit or { delta = 0, points = 0 }
+                    line.points = line.points + factor * blow
+                    line.delta = line.delta + factor * value * item.speed
+                    changes.weaponHit = line
+                    points, sum = points * (1 - share), sum + blow
+                end
+                local bonus = weaponTalentPoints(item, context)
+                if bonus > 0 then
+                    local line = changes.weaponTalent or { delta = 0, points = 0 }
+                    line.points, line.delta = line.points + factor * bonus, line.delta + factor * bonus
+                    changes.weaponTalent = line
+                    sum = sum + bonus
+                end
+            end
             sum = sum + points
             local line = changes[stat] or { delta = 0, points = 0 }
             line.points, line.delta = line.points + factor * points, line.delta + factor * value
             changes[stat] = line
         end
     end
-    if twoHanded and context.weaponHitWeight and item.speed and item.stats.weaponDps then
-        local value = item.speed * item.stats.weaponDps
-        local points = value * context.weaponHitWeight * twoHanded
-        local line = changes.weaponHit or { delta = 0, points = 0 }
-        line.points, line.delta = line.points + factor * points, line.delta + factor * value
-        changes.weaponHit = line
-        sum = sum + points
-    end
     return sum
+end
+
+-- The score of everything worn under one context, the base of the gain
+-- percentage (as World of Tools' Gear+ shows it: the change of the whole
+-- character, not of the slot). Capped stats count at their plain weight.
+-- A scan compares hundreds of items against the same worn gear: the total is
+-- kept for as long as the loadout's own tables live, and made again when the
+-- rating conversions change.
+local equippedScores = setmetatable({}, { __mode = "k" })
+
+function Upgrade.equippedScore(equipment, context)
+    local kept = equippedScores[equipment]
+    if not kept then
+        kept = setmetatable({}, { __mode = "k" })
+        equippedScores[equipment] = kept
+    end
+    local known = kept[context]
+    if known and known.factors == context.ratingFactors then
+        return known.total
+    end
+    local plain = setmetatable({ capState = false }, { __index = context })
+    local total = 0
+    for _, slot in ipairs(addon.Profile.slots) do
+        local item = equipment[slot]
+        if type(item) == "table" and type(item.stats) == "table" then
+            total = total + score(item, slot, plain, {}, 1)
+        end
+    end
+    kept[context] = { factors = context.ratingFactors, total = total }
+    return total
 end
 
 local function coversOffhand(equipment)
@@ -905,8 +1380,9 @@ local function uniqueConflict(item, equipment, removed)
     return count > limit, conditional
 end
 
--- Only explicit offline fixture identities and models are accepted. Native text
--- and spell names do not establish effect equivalence or stacking semantics.
+-- The reader has already weighed the effects it understands: they are part of
+-- the item's stats ("counted") or change nothing ("neutral"). Only explicit
+-- offline fixture identities are modeled here.
 local function effectChanges(item, replaced, context, fixture)
     local rows, pending, partial = {}, {}, false
     local function collect(owner, after)
@@ -934,7 +1410,8 @@ local function effectChanges(item, replaced, context, fixture)
                     trigger = effect.trigger,
                     duration = verified and definition.duration or effect.duration,
                     cooldown = verified and definition.cooldown or effect.cooldown,
-                    state = "unknown",
+                    state = (effect.state == "counted" or effect.state == "neutral") and effect.state
+                        or "unknown",
                 }
                 local key = verified and effect.fixtureID
                 local queue = key and pending[key]
@@ -1253,7 +1730,6 @@ local uncertaintyFlags = {
     "buildTransitionPartial",
     "setPartial",
     "effectPartial",
-    "temporaryPartial",
     "armorConditional",
 }
 
@@ -1283,7 +1759,8 @@ function Upgrade.completeEvidence(result, referenceAt)
             reasons[#reasons + 1] = "setIdentityUnverified:" .. key
         end
         local enchant = item.permanentEnchant
-        if enchant and (enchant.state ~= "known" or enchant.value ~= 0) then
+        -- A known enchant is left out of the stats and changes nothing.
+        if enchant and enchant.state ~= "known" then
             reasons[#reasons + 1] = "enchantInclusionUnverified:" .. key
         end
     end
@@ -1391,7 +1868,7 @@ function Upgrade.comparisonResult(
         result.scoreBreakdown =
             { item = result.itemDelta, set = result.setDelta, effect = result.effectDelta }
     end
-    result.modelId = capacity and "bagCapacity" or context.scale or "genericUnspecified"
+    result.modelId = capacity and "bagCapacity" or context.modelId or context.scale or "genericUnspecified"
     result.modelVersion = Upgrade.version
     result.modelKind = capacity and "notApplicable" or context.modelKind or "generic"
     result.modelConfidence = capacity and "notApplicable"
@@ -1436,7 +1913,7 @@ function Upgrade.comparisonResult(
             if not line then
                 return
             end
-            local unit = ratingUnits[stat] and "rating"
+            local unit = (ratingUnits[stat] or kindStats[stat]) and "rating"
                 or stat == "weaponDps" and "damagePerSecond"
                 or stat == "weaponHit" and "damage"
                 or stat == "mana" and "unknownInterval"
@@ -1453,6 +1930,7 @@ function Upgrade.comparisonResult(
             contribution(stat, result.changes[stat])
         end
         contribution("weaponHit", result.changes.weaponHit)
+        contribution("weaponTalent", result.changes.weaponTalent)
     end
     local tolerance = 1e-9 * math.max(1, math.abs(result.baseline), math.abs(result.value))
     result.explanationConsistent = finite(total) and math.abs(total - result.deltaRaw) <= tolerance
@@ -1585,13 +2063,38 @@ function Upgrade.shieldBlockValue(item)
     end
 end
 
+-- Hit and expertise of a set bonus, which `score` leaves out: valued between
+-- the percentage the character has with the bonus and the one without it.
+local function cappedSetPoints(stats, context, changes, caps, factor)
+    local points = 0
+    for stat, rule in pairs(context.caps or {}) do
+        local amount, weight = stats[stat], context.weights[stat] or 0
+        local state = context.capState and context.capState[stat]
+        if amount and weight > 0 and state then
+            local perPercent = context.percentWeights and context.percentWeights[stat]
+                or weight / state.factor
+            local reached = caps[stat]
+                or { current = state.current, after = state.current, cap = rule.bands[1][1] }
+            local now = math.max(0, reached.after + factor * amount * state.factor)
+            local worth = perPercent
+                * covered(rule.bands, math.min(now, reached.after), math.max(now, reached.after))
+            reached.after, caps[stat] = now, reached
+            local change = changes[stat] or { delta = 0, points = 0 }
+            change.delta, change.points = change.delta + factor * amount, change.points + factor * worth
+            changes[stat] = change
+            points = points + worth
+        end
+    end
+    return points
+end
+
 local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffects, manual)
     local replace, combinationPartial = replacements(item, slot, equipment, context)
     if not replace then
         return nil
     end
     local removed, replaced, changes, baseline, at = {}, {}, {}, 0, nil
-    local speedRequired = context.weaponHitWeight and "INVTYPE_2HWEAPON"
+    local speedRequired = context.speedRequired and "INVTYPE_2HWEAPON"
     local deltaPartial = combinationPartial
         or item.partial
         or (item.invType == speedRequired and not item.speed)
@@ -1675,8 +2178,9 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         for _, bonus in ipairs(set.bonuses) do
             if bonus.state == "modeled" then
                 local factor = bonus.after and 1 or -1
-                local points =
-                    score({ stats = { [bonus.stat] = bonus.amount } }, nil, context, changes, factor)
+                local stats = bonus.stats or { [bonus.stat] = bonus.amount }
+                local points = score({ stats = stats }, nil, context, changes, factor)
+                points = points + cappedSetPoints(stats, context, changes, caps, factor)
                 bonus.points = factor * points
                 if bonus.after then
                     value = value + points
@@ -1748,11 +2252,12 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
     then
         return nil
     end
-    deltaPartial = deltaPartial or setPartial or effectPartial or temporaryPartial or blockValueUnknown
-    -- Generic weights are per rating point at the level-60 conversion. A
-    -- rating change is unverified when the model weights it per percent and
-    -- the client gave no conversion, or below level 60 without a conversion.
-    -- A capped stat without the current percentage is unverified as well.
+    deltaPartial = deltaPartial or setPartial or effectPartial or blockValueUnknown
+    -- A rating change is unverified only when the model weights it per
+    -- percent and no conversion is set (a held loadout whose conversions
+    -- were invalidated). The level-60 table converts at every level since
+    -- the 3.2.1 probe (engine version 8). A capped stat without the current
+    -- percentage is unverified as well (capUnknown).
     local ratingPartial = false
     for _, stat in ipairs(ratingStats) do
         if
@@ -1761,13 +2266,8 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
             and (context.weights[stat] or 0) > 0
             and not (context.ratingFactors and context.ratingFactors[stat])
             and not caps[stat]
-            and (
-                (
-                    context.percentWeights
-                    and context.percentWeights[stat]
-                    and not context.derivedPercentWeights
-                ) or context.level < 60
-            )
+            and context.percentWeights
+            and context.percentWeights[stat]
         then
             ratingPartial = true
             break
@@ -1823,6 +2323,12 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         observedAt = at,
         gearLevel = levelCount == #replace and levels / levelCount or nil,
     }
+    local total = Upgrade.equippedScore(equipment, context)
+    if total > 0 then
+        result.equippedScore = total
+        result.gainPercent = result.delta / total * 100
+    end
+    result.equivalentStat, result.equivalentAmount = Upgrade.equivalent(result.delta, context.weights)
     return finiteResult(result) and result or nil
 end
 
@@ -1972,7 +2478,9 @@ local function sameRecipientScale(a, b, ca, cb)
         and sameMap(ca.percentWeights, cb.percentWeights)
         and sameMap(ca.ratingFactors, cb.ratingFactors)
         and ca.twoHandedWeight == cb.twoHandedWeight
-        and ca.weaponHitWeight == cb.weaponHitWeight
+        and ca.weaponSpeed == cb.weaponSpeed
+        and ca.speedRequired == cb.speedRequired
+        and ca.offhandShare == cb.offhandShare
         and a.modelId == b.modelId
         and a.modelVersion == b.modelVersion
         and a.level == b.level
@@ -2049,10 +2557,9 @@ function Upgrade.rankRecipients(rows, contexts, now)
     return rows
 end
 
--- Only explicit synthetic fixture definitions can enter this increment. No production
--- catalogue is admitted until native membership, thresholds, units and exclusion
--- from item stats have been established. The optional fourth compare argument is
--- used only by offline tests; no service, wire or saved data supplies it.
+-- What a set bonus is worth comes from ItemSetBonuses, by set ID. A synthetic
+-- definition passed by an offline test comes first; no service, wire or saved
+-- data supplies one.
 local flatSetStats = { strength = true, agility = true, stamina = true, intellect = true, spirit = true }
 
 local function membership(item)
@@ -2097,13 +2604,7 @@ local function snapshot(equipment)
     return sets, complete and not conflict, conflict, seen
 end
 
-local function count(members)
-    local n = 0
-    for _ in pairs(members) do
-        n = n + 1
-    end
-    return n
-end
+local count = addon.count
 
 local function sameMembers(before, after, copies)
     for id, quantity in pairs(before) do
@@ -2207,6 +2708,8 @@ function Upgrade.setChanges(result, equipment, fixtureSets)
             { id = set, before = count(before), after = count(after), complete = complete, bonuses = {} }
         local definition = fixtureSets and fixtureSets[set]
         local verified = fixtureDefinition(definition, before, after)
+        -- What the bonuses are worth, by number of different pieces worn.
+        local known = not verified and addon.ItemSetBonuses[set]
         -- Unchanged observed copies of the same pieces cancel even with unread
         -- retained slots. Equal counts of different pieces are not enough without
         -- a verified distinct-piece definition and a complete snapshot.
@@ -2214,12 +2717,33 @@ function Upgrade.setChanges(result, equipment, fixtureSets)
             and not changedMissing
             and (
                 sameMembers(before, after, true)
-                or (verified and (sameMembers(before, after) or (complete and row.before == row.after)))
+                or (
+                    (verified or known)
+                    and (sameMembers(before, after) or (complete and row.before == row.after))
+                )
             )
         if unchanged then
             row.state = "unchanged"
         elseif not complete then
             row.state = "unknownCount"
+        elseif known then
+            row.state = "modeled"
+            for threshold, stats in pairs(known) do
+                local was, now = row.before >= threshold, row.after >= threshold
+                if was ~= now then
+                    row.bonuses[#row.bonuses + 1] = {
+                        threshold = threshold,
+                        before = was,
+                        after = now,
+                        state = "modeled",
+                        stats = stats,
+                        source = "ItemSetBonuses",
+                    }
+                end
+            end
+            table.sort(row.bonuses, function(a, b)
+                return a.threshold < b.threshold
+            end)
         elseif not verified then
             row.state = "unknownBonuses"
         else

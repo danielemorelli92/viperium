@@ -12,7 +12,60 @@ Suggestions.pilotSlots = {
     "WaistSlot",
     "LegsSlot",
     "FeetSlot",
+    "Finger0Slot",
+    "Finger1Slot",
+    "Trinket0Slot",
+    "Trinket1Slot",
+    "MainHandSlot",
+    "SecondaryHandSlot",
+    "RangedSlot",
 }
+
+-- Item weapon subclass (Enum.ItemWeaponSubclass) to the skill line that
+-- gates it; Miscellaneous (14) needs none. Fishing poles are not listed.
+local weaponSkill = {
+    [0] = 44,
+    [1] = 172,
+    [2] = 45,
+    [3] = 46,
+    [4] = 54,
+    [5] = 160,
+    [6] = 229,
+    [7] = 43,
+    [8] = 55,
+    [10] = 136,
+    [13] = 473,
+    [15] = 173,
+    [16] = 176,
+    [18] = 226,
+    [19] = 228,
+}
+
+-- Whether the character has trained the weapon kind of catalogue facts. When
+-- no trained weapon skill has been read yet, the class filter of the
+-- catalogue stands alone.
+function Suggestions.proficient(facts, skills)
+    if type(facts) ~= "table" or facts.class ~= 2 or facts.subclass == 14 then
+        return true
+    end
+    if type(skills) ~= "table" or next(skills) == nil then
+        return true
+    end
+    local skill = weaponSkill[facts.subclass]
+    local row = skill and skills[skill]
+    return type(row) == "table" and addon.isInteger(row.rank, 1, 65535) or false
+end
+
+-- Whether an item of this inventory type goes in the slot.
+local function fits(slot, invType)
+    for _, option in ipairs(addon.Upgrade.slotOptions(invType) or {}) do
+        if option == slot then
+            return true
+        end
+    end
+    return false
+end
+Suggestions.fits = fits
 
 local priority = { bags = 1, bank = 2, guild = 3, quest = 4, dungeon = 5, artisan = 6 }
 
@@ -42,45 +95,141 @@ local manualReasons = {
     genericFallback = true,
 }
 
-function Suggestions.manualEstimate(service, result, selection)
+-- Open points that the automatic build lists too (an enchant whose share of
+-- the worn item is not verified): the estimate stays a "stima parziale".
+local manualReasonPrefixes = { "enchantInclusionUnverified:" }
+
+local function manualReason(reason)
+    if manualReasons[reason] then
+        return true
+    end
+    for _, prefix in ipairs(manualReasonPrefixes) do
+        if type(reason) == "string" and reason:sub(1, #prefix) == prefix then
+            return true
+        end
+    end
+    return false
+end
+
+-- Whether the only open points of an estimate for a profile chosen by hand
+-- are those of the simulation itself: nothing that arrives later completes it.
+local function settledEstimate(result)
+    for _, reason in ipairs(result.unknownReasons or {}) do
+        if not manualReason(reason) then
+            return false
+        end
+    end
+    return true
+end
+
+-- A comparison made for the profile chosen by hand, admitted by the rules of
+-- the automatic build: a complete delta always; with `estimates`, for the
+-- catalogue and the expedition loot, also an incomplete one that points to a
+-- gain (an enchanted worn item, an unscored Use or Equip effect), which the
+-- list marks "stima parziale".
+function Suggestions.manualEstimate(service, result, selection, estimates)
     if
         not selection
         or not result
         or result.manualSelection ~= selection
         or not result.simulation
         or result.buildStatus ~= "manual"
-        or result.dataConfidence == "observed"
-        or not result.partial
         or result.comparisonMetric ~= "score"
-        or result.deltaPartial
+        or not result.item
+        or result.deltaPartial and not (estimates and Suggestions.likelyGain(result))
         or not service:currentPersonalResult(result, selection)
         or not result.eligibility
         or result.eligibility.state ~= "known"
         or result.eligibility.value ~= true
-        or type(result.unknownReasons) ~= "table"
     then
         return false
     end
     local kind, id = selection.key:match("^(%a+):(%w+)$")
-    if result.modelId ~= id or result.modelKind ~= (kind == "model" and "specific" or "generic") then
-        return false
-    end
-    local simulation = false
-    for _, reason in ipairs(result.unknownReasons) do
-        if not manualReasons[reason] then
-            return false
-        end
-        simulation = simulation or reason == "simulation"
-    end
-    return simulation
+    return result.modelId == id and result.modelKind == (kind == "model" and "specific" or "generic")
 end
 
-local function positive(service, result, selection)
+local function positive(service, result, selection, estimates)
     if selection then
-        return Suggestions.manualEstimate(service, result, selection) and result.delta > 0
+        -- Bag capacity does not depend on the build: the same gate as the
+        -- automatic build, for the comparison made for this profile.
+        if result and result.comparisonMetric == "capacity" then
+            return addon.Upgrade.isRecommendation(result) and service:currentPersonalResult(result, selection)
+        end
+        return Suggestions.manualEstimate(service, result, selection, estimates) and result.delta > 0
     end
     return addon.Upgrade.isRecommendation(result)
 end
+Suggestions.positive = positive
+
+-- Work per slice of the Per me scan and the follow-up pass timing.
+local sliceSteps, sliceMilliseconds = 40, 4
+local followUpQuiet, followUpLatest = 0.6, 2
+Suggestions.followUpLatest = followUpLatest
+-- Further passes for requests that are never answered, and their spacing.
+local retryLimit, retryDelay = 3, 8
+-- Item data requests sent per slice.
+local requestBatch, requestSpacing = 16, 0.25
+
+-- service:measure through the scan's memo: a pass after item arrivals makes
+-- again only the comparisons of items read for the first time or read again.
+function Suggestions.measure(service, input, loadout, manual)
+    local memo = service.inventoryMemo
+    -- A comparison belongs to the profile it was made for, and to the
+    -- client rating conversions it was valued with (a level-up retires it).
+    local selection = loadout and loadout.manualSelection
+    local key = tostring(input)
+        .. (manual == false and "|auto" or "")
+        .. (selection and "|" .. selection.key or "")
+        .. (loadout and loadout.ratingRevision and "|r" .. loadout.ratingRevision or "")
+    local entry = memo and memo[key]
+    if entry then
+        local id = tonumber((addon.Order.item(input)))
+        local reread = id and service.rereadAt and service.rereadAt[id]
+        -- Bag capacity comparisons also depend on the bags worn.
+        local bags = entry.bagRevision == (service.bagRevision or 0)
+        -- A partial comparison stands until an item arrives or the bags
+        -- change: either may complete it, so the next pass makes it again.
+        local fresh = not entry.partial or entry.at == (service.arrivalRevision or 0) and bags
+        if fresh and (not reread or reread <= entry.at) and (bags or not entry.capacity) then
+            return entry.result, entry.reason, entry.candidate
+        end
+    end
+    local measure = loadout and loadout.second and service.measureBoth or service.measure
+    local result, reason, candidate = measure(service, input, loadout, manual)
+    -- Only final answers are kept: a partial comparison may complete later.
+    -- An estimate for a profile chosen by hand is partial by nature: it is
+    -- final when its only open points are those of the simulation.
+    local final = reason ~= "upgradeLoading"
+        and not (result and (result.partial or result.deltaPartial or result.buildTransitionPartial))
+    if selection and result and reason ~= "upgradeLoading" and not final then
+        final = settledEstimate(result) and Suggestions.manualEstimate(service, result, selection)
+    end
+    -- A partial comparison is kept too, for the passes that start before
+    -- any item arrives (a skill-up, a bag update): the same inputs give the
+    -- same estimate. One made for a build in transition is never kept.
+    local keep = final or reason ~= "upgradeLoading" and not (result and result.buildTransitionPartial)
+    if memo and keep then
+        memo[key] = {
+            result = result,
+            reason = reason,
+            candidate = candidate,
+            partial = not final or nil,
+            at = service.arrivalRevision or 0,
+            bagRevision = service.bagRevision or 0,
+            capacity = (result and result.comparisonMetric == "capacity" or candidate and candidate.bagKind)
+                    and true
+                or nil,
+        }
+    end
+    return result, reason, candidate
+end
+
+-- Whether an item the Per me scan waits on (or a changed read) arrived since
+-- `scan` started: arrivals of other reads do not count (Service:itemChanged).
+local function arrivalsSame(scan, service)
+    return (scan.personalStart or 0) == (service.personalArrivals or 0)
+end
+Suggestions.arrivalsSame = arrivalsSame
 
 local function forSnapshot(service, loadout, snapshot, kind, measured, rows, step, items, pilotByID)
     local observedAt = snapshot
@@ -101,7 +250,7 @@ local function forSnapshot(service, loadout, snapshot, kind, measured, rows, ste
                     if first then
                         step()
                         items[entry.id] = true
-                        local result, reason = service:measure(input, loadout)
+                        local result, reason = Suggestions.measure(service, input, loadout)
                         sample = { comparison = result }
                         measured[input] = sample
                         if reason == "upgradeLoading" and not addon.Upgrade.isRecommendation(result) then
@@ -146,7 +295,7 @@ local function forSnapshot(service, loadout, snapshot, kind, measured, rows, ste
     end
 end
 
-local function catalogueCandidates(slot, core)
+local function reviewedCandidates(slot, core)
     local reader = addon.RewardEquipmentReader
     if slot == "NeckSlot" then
         local candidates, quests = reader.neckCandidates(core, true)
@@ -157,13 +306,60 @@ local function catalogueCandidates(slot, core)
         local candidates, quests = reader.shoulderCandidates(core, true, true)
         return candidates, "INVTYPE_SHOULDER", quests
     end
-    local id, invType, sources, candidates = reader.catalogueCandidate(slot, true)
+    local id, invType, sources, candidates = reader.catalogueCandidate(slot, true, core)
     if candidates and #candidates > 0 then
         return candidates, invType
     end
     if id and #sources > 0 then
         return { { id = id, sources = sources } }, invType
     end
+end
+
+-- The dungeon catalogue and the best of the other sources (WorldGear).
+local function catalogueCandidates(slot, core, loadout, step)
+    local candidates, invType, quests = reviewedCandidates(slot, core)
+    local byID, rows = {}, {}
+    for _, candidate in ipairs(candidates or {}) do
+        -- The reader may keep its own rows: the sources join a copy.
+        local row = { id = candidate.id, readSource = candidate.readSource, sources = {} }
+        for index, source in ipairs(candidate.sources or {}) do
+            row.sources[index] = source
+        end
+        rows[#rows + 1], byID[row.id] = row, row
+    end
+    for _, found in ipairs(addon.WorldGear.candidates(core, slot, loadout, step)) do
+        local known = byID[found.id]
+        if not known then
+            rows[#rows + 1] = found
+        else
+            for _, source in ipairs(found.sources) do
+                known.sources[#known.sources + 1] = source
+            end
+        end
+    end
+    return #rows > 0 and rows or candidates, invType, quests
+end
+
+-- The roles a class can fill; the detail shows the gain for each.
+local roleModes = {
+    [1] = { "TANK", "physical" },
+    [2] = { "TANK", "physical", "HEALER" },
+    [5] = { "HEALER", "caster" },
+    -- An Enhancement Shaman tanks dungeons (Rockbiter, Spirit Weapons).
+    [7] = { "TANK", "physical", "caster", "HEALER" },
+    [11] = { "TANK", "physical", "caster", "HEALER" },
+}
+Suggestions.roleModes = roleModes
+
+function Suggestions.roleContexts(service, member)
+    local roles = {}
+    for _, mode in ipairs(roleModes[member.classID] or {}) do
+        local loadout = service:loadout(member, mode)
+        if loadout and loadout.context then
+            roles[#roles + 1] = { mode = mode, context = loadout.context }
+        end
+    end
+    return #roles > 1 and roles or nil
 end
 
 local notePriority = { upgradePilotNotEligible = 1, upgradePilotNoGain = 2, rewardComparisonIncomplete = 3 }
@@ -203,6 +399,7 @@ local diagnosticReasons = {
     "simulation",
     "bagSearchPartial",
     "upgradeLoading",
+    "upgradeItemUnreadable",
     "upgradeNoEquipment",
     "upgradeIneligible",
     "upgradeEligibilityUnknown",
@@ -453,20 +650,51 @@ function Suggestions.diagnosticInventoryState(service, scan)
     return "current"
 end
 
-local verificationKinds = { dungeon = true, quest = true, reputation = true, event = true }
+local verificationKinds = {
+    dungeon = true,
+    quest = true,
+    reputation = true,
+    event = true,
+    recipe = true,
+    vendor = true,
+    world = true,
+    pvp = true,
+}
 
-local function retainVerification(group, pilot, result, reason, candidate)
+-- An incomplete comparison that still points to a gain: Per me and the loot of
+-- an expedition list it as "stima parziale".
+function Suggestions.likelyGain(result, reason, candidate)
     if
         not result
         or result.contractVersion ~= 1
-        or result.simulation
         or not result.item
-        or result.item.identity ~= pilot.item.identity
         or result.eligibility and result.eligibility.value == false
         or result.item.eligibility and result.item.eligibility.value == false
         or candidate and candidate.eligibility and candidate.eligibility.value == false
         or reason == "upgradeIneligible"
         or reason == "upgradeArmorMismatch"
+        -- Only a likely gain is worth listing as an estimate: an incomplete
+        -- comparison that already scores lower is never shown as an upgrade.
+        or not (type(result.delta) == "number" and result.delta > 0)
+        or result.buildTransitionPartial
+        or result.armorConditional
+    then
+        return false
+    end
+    -- A replaced item whose new link is still unread is not the worn item.
+    for _, equipped in pairs(result.equipped or {}) do
+        if equipped and equipped.pendingLink then
+            return false
+        end
+    end
+    return true
+end
+
+local function retainVerification(group, pilot, result, reason, candidate)
+    if
+        not Suggestions.likelyGain(result, reason, candidate)
+        or result.simulation
+        or result.item.identity ~= pilot.item.identity
     then
         return
     end
@@ -485,7 +713,15 @@ local function retainVerification(group, pilot, result, reason, candidate)
             if not entry then
                 group.verificationOptions = group.verificationOptions or {}
                 group.verificationIndex = group.verificationIndex or {}
-                entry = { id = item.id, name = item.name, identity = item.identity, sources = {}, seen = {} }
+                entry = {
+                    id = item.id,
+                    name = item.name,
+                    identity = item.identity,
+                    comparison = result,
+                    sources = {},
+                    routes = {},
+                    seen = {},
+                }
                 group.verificationOptions[#group.verificationOptions + 1] = entry
                 group.verificationIndex[item.identity] = entry
             end
@@ -494,6 +730,23 @@ local function retainVerification(group, pilot, result, reason, candidate)
                 entry.seen[key] = true
                 entry.sources[#entry.sources + 1] =
                     { kind = source.kind, name = source.name, dungeon = source.dungeon }
+                -- The same route shape as RewardEquipment.buildCache.
+                local why = type(source.effortReason) == "string"
+                    and source.effortReason ~= ""
+                    and source.effortReason
+                local effort = why
+                        and (source.effort == "low" or source.effort == "moderate" or source.effort == "high")
+                        and source.effort
+                    or "unknown"
+                entry.routes[#entry.routes + 1] = {
+                    key = source.key,
+                    kind = source.kind,
+                    state = (source.state == "ready" or source.state == "locked") and source.state
+                        or "unknown",
+                    effort = effort,
+                    effortReason = effort ~= "unknown" and why or nil,
+                    data = source,
+                }
             end
         end
     end
@@ -502,7 +755,13 @@ end
 
 local function scorePilotCandidate(service, loadout, pilot, inventory)
     local group, item = pilot.group, pilot.item
-    if group.equipped == nil then
+    -- Rings, trinkets and one-hand weapons fit more than one slot: the
+    -- comparison is made against every worn item it could replace.
+    local known = false
+    for _, slot in ipairs(addon.Upgrade.slotOptions(item.invType) or { pilot.slot }) do
+        known = known or loadout.equipment[slot] ~= nil
+    end
+    if not known then
         note(group, "rewardComparisonIncomplete")
         recordCandidate(group, item.identity, "incomplete", nil, nil, "equippedMissing")
         return
@@ -510,7 +769,15 @@ local function scorePilotCandidate(service, loadout, pilot, inventory)
     local result, reason, candidate = pilot.comparison
     local reused = result ~= nil
     if not result then
-        result, reason, candidate = service:measure(item.link, loadout, false)
+        result, reason, candidate = Suggestions.measure(service, item.link, loadout, false)
+    end
+    -- The comparison keeps the slot whose replacement gains most (the weaker
+    -- ring or trinket, the main or the off hand): the item is listed once,
+    -- in the group of that slot.
+    if result and result.slot ~= pilot.slot and pilot.groupFor and fits(result.slot, item.invType) then
+        pilot.slot = result.slot
+        pilot.group = pilot.groupFor(result.slot)
+        group = pilot.group
     end
     if addon.Upgrade.isRecommendation(result) and service:currentPersonalResult(result) then
         for _, kind in ipairs({ "bags", "bank" }) do
@@ -585,6 +852,251 @@ local function scorePilotCandidate(service, loadout, pilot, inventory)
     end
 end
 
+-- A catalogue candidate scored for a profile chosen by hand: the same pool
+-- and routes as the automatic build, accepted as an estimate of that profile.
+local function scoreManualCandidate(service, loadout, pilot, inventory, selection)
+    local group, item = pilot.group, pilot.item
+    local known = false
+    for _, slot in ipairs(addon.Upgrade.slotOptions(item.invType) or { pilot.slot }) do
+        known = known or loadout.equipment[slot] ~= nil
+    end
+    if not known then
+        note(group, "rewardComparisonIncomplete")
+        return
+    end
+    local result, reason, candidate = pilot.comparison, nil, nil
+    if not result then
+        result, reason, candidate = Suggestions.measure(service, item.link, loadout)
+    end
+    if result and result.slot ~= pilot.slot and pilot.groupFor and fits(result.slot, item.invType) then
+        pilot.slot = result.slot
+        pilot.group = pilot.groupFor(result.slot)
+        group = pilot.group
+    end
+    if
+        not result
+        or result.slot ~= pilot.slot
+        or result.comparisonMetric ~= "score"
+        or not result.item
+        or result.item.identity ~= item.identity
+        or not positive(service, result, selection, true)
+    then
+        local loading = reason == "upgradeLoading"
+        local usable = candidate and candidate.eligibility
+        if usable and usable.state == "known" and usable.value == false then
+            note(group, "upgradePilotNotEligible")
+        else
+            -- Lighter armor and the worn item itself give no comparison, and
+            -- neither is missing data.
+            local settled = reason == "upgradeArmorMismatch" or reason == "upgradeNotComparable"
+            note(group, (result or settled) and "upgradePilotNoGain" or "rewardComparisonIncomplete")
+        end
+        return loading
+    end
+    local estimates = inventory.manualEstimates
+    local rows = {}
+    local function add(source)
+        if source.kind ~= "craft" then
+            rows[#rows + 1] = { key = item.identity, item = item.link, name = item.name, source = source }
+        end
+    end
+    for _, source in ipairs(pilot.sources or {}) do
+        add(source)
+    end
+    local source = pilot.readSource and pilot.readSource(service.core.platform)
+    if source then
+        add(source)
+    end
+    -- A copy already owned joins the list only as a complete estimate, as
+    -- the automatic build lists it only as a confirmed gain.
+    local complete = positive(service, result, selection)
+    for _, kind in ipairs({ "bags", "bank" }) do
+        local observation = pilot.owned[kind]
+        if observation and complete then
+            observation.comparison = result
+            estimates[#estimates + 1] = observation
+            add(
+                kind == "bags" and { key = "bags", kind = "bags", state = "ready" }
+                    or { key = "bank", kind = "bank", state = "unknown", observedAt = observation.observedAt }
+            )
+        end
+    end
+    local cache = addon.RewardEquipment.buildCache(rows, function()
+        return result
+    end, function(comparison)
+        return service:currentPersonalResult(comparison, selection)
+    end, function(comparison)
+        return positive(service, comparison, selection, true)
+    end)
+    for _, variant in ipairs(cache) do
+        group.cache[#group.cache + 1] = variant
+    end
+end
+
+-- The page shows a few options per slot: complete comparisons first, then the
+-- estimates, each from the largest gain.
+local function betterEstimate(a, b)
+    local x, y = a.comparison, b.comparison
+    if x.deltaPartial ~= y.deltaPartial then
+        return not x.deltaPartial
+    elseif x.delta ~= y.delta then
+        return x.delta > y.delta
+    end
+    return a.key < b.key
+end
+
+-- The data of the other sources a pass for a profile chosen by hand scores:
+-- the last activity snapshot (its quests with item rewards), the guild
+-- listings and the calculation revision the artisan offers follow.
+-- A new activity snapshot is made at every rescan; only a change of its
+-- quests with item rewards is new data for the pass.
+local rewardKeys = setmetatable({}, { __mode = "k" })
+
+local function rewardKey(activity)
+    if type(activity) ~= "table" then
+        return ""
+    end
+    local key = rewardKeys[activity]
+    if not key then
+        local parts = {}
+        for _, quest in ipairs(activity.rewardQuests or {}) do
+            local rewards = type(quest.rewards) == "table" and quest.rewards or {}
+            parts[#parts + 1] = ("%s:%s/%s"):format(
+                tostring(quest.id),
+                table.concat(rewards.reward or {}, ","),
+                table.concat(rewards.choice or {}, ",")
+            )
+        end
+        key = table.concat(parts, ";")
+        rewardKeys[activity] = key
+    end
+    return key
+end
+
+-- The artisans and the recipe tables of their saved profiles: a received
+-- profile or a new artisan is new offer data. Item arrivals are not: the
+-- follow-up passes of the scan already make those comparisons.
+local function offerKey(core)
+    local parts = {}
+    for _, member in ipairs(core:visibleMembers() or {}) do
+        if member.guid ~= core.character and core.crafting:isArtisan(member.guid) then
+            local profile = core.profiles:memberProfile(member.guid)
+            parts[#parts + 1] = member.guid .. "=" .. tostring(profile and profile.recipes)
+        end
+    end
+    return table.concat(parts, ",")
+end
+
+local function manualSources(core)
+    local gear, at = core.gearOffers, core.platform:serverTime()
+    local activity = core.activities and core.activities.result or nil
+    return {
+        activity = activity,
+        rewards = rewardKey(activity),
+        gear = gear and gear.outbox and at and gear:list(at) or nil,
+        offers = offerKey(core),
+    }
+end
+
+local function manualSourcesSame(a, b)
+    return a ~= nil and a.rewards == b.rewards and a.gear == b.gear and a.offers == b.offers
+end
+
+-- Journal quest rewards, artisan offers and guild listings measured for the
+-- profile chosen by hand, with the automatic build's rules and the scan's
+-- memo: a positive estimate becomes an acquisition row of the list.
+local function scoreManualSources(service, loadout, selection, sources, rows, step, items)
+    local core, pending = service.core, false
+    local destination = rows.manualAcquire
+    local function measure(input)
+        local id = tonumber((addon.Order.item(input)))
+        if id then
+            items[id] = true
+        end
+        local result, reason = Suggestions.measure(service, input, loadout)
+        if reason == "upgradeLoading" and not result then
+            pending = true
+        end
+        return result, reason
+    end
+    local seen = {}
+    for _, quest in ipairs(sources.activity and sources.activity.rewardQuests or {}) do
+        for _, kind in ipairs({ "reward", "choice" }) do
+            for _, id in ipairs(quest.rewards and quest.rewards[kind] or {}) do
+                step()
+                local key = tostring(quest.id) .. ":" .. tostring(id)
+                if addon.Profile.id(id) and not seen[key] then
+                    seen[key] = true
+                    local result = measure(id)
+                    if
+                        result
+                        and result.item
+                        and result.item.id == id
+                        and positive(service, result, selection)
+                    then
+                        destination[#destination + 1] = {
+                            id = id,
+                            input = result.item.link or id,
+                            kind = "quest",
+                            source = quest,
+                            comparisonResult = result,
+                            comparison = result,
+                        }
+                    end
+                end
+            end
+        end
+    end
+    local offers, waiting = service:offerRows(step, true, {
+        loadout = loadout,
+        measure = function(input)
+            return measure(input)
+        end,
+        accept = function(result)
+            return result and positive(service, result, selection) or false
+        end,
+    })
+    pending = pending or (waiting or 0) > 0
+    for _, row in ipairs(offers or {}) do
+        local item = row.comparison and row.comparison.item
+        if
+            item
+            and item.id == row.item
+            and type(row.guid) == "string"
+            and row.guid ~= ""
+            and addon.Profile.id(row.profession)
+            and addon.Profile.id(row.recipe)
+        then
+            destination[#destination + 1] = {
+                id = row.item,
+                input = item.link or row.item,
+                kind = "artisan",
+                offer = row,
+                comparison = row.comparison,
+            }
+        end
+    end
+    local roster = core.roster.members
+    for _, listing in ipairs(sources.gear or {}) do
+        step()
+        local owner = roster[listing.owner]
+        if listing.owner ~= core.character and owner and listing.variant then
+            local result = measure(listing.variant)
+            if result and positive(service, result, selection) then
+                destination[#destination + 1] = {
+                    id = listing.id,
+                    input = listing.variant,
+                    kind = "guild",
+                    member = owner.target or owner.name or addon.L.none,
+                    gearListing = listing,
+                    comparison = result,
+                }
+            end
+        end
+    end
+    return pending
+end
+
 -- Scalar guard for rows already admitted by activePilotCurrent during projection.
 -- No additional profile/roster read for each displayed verification row.
 function Suggestions.pilotEpochCurrent(service, scan)
@@ -602,6 +1114,92 @@ function Suggestions.pilotEpochCurrent(service, scan)
         and not core.profiles.equipmentComparisonPending
 end
 
+-- What the crafted sources of the catalogue read from the saved professions
+-- and recipes: which professions are learned or removed, and the recipes
+-- with their outputs and reagents. Ranks are not part of it: a skill-up
+-- saves new profession rows with the same gate. Keys are kept per table.
+local gateKeys = setmetatable({}, { __mode = "k" })
+
+local function professionGate(professions)
+    if type(professions) ~= "table" then
+        return ""
+    end
+    local key = gateKeys[professions]
+    if not key then
+        local parts = {}
+        for _, row in ipairs(type(professions.values) == "table" and professions.values or {}) do
+            if type(row) == "table" then
+                parts[#parts + 1] = "p" .. tostring(row.id) .. ":" .. tostring(row.name)
+            end
+        end
+        for id in pairs(type(professions.removed) == "table" and professions.removed or {}) do
+            parts[#parts + 1] = "r" .. tostring(id)
+        end
+        table.sort(parts)
+        key = table.concat(parts, ",")
+        gateKeys[professions] = key
+    end
+    return key
+end
+
+local function recipeGate(recipes)
+    if type(recipes) ~= "table" then
+        return ""
+    end
+    local key = gateKeys[recipes]
+    if not key then
+        local parts = {}
+        for profession, group in pairs(recipes) do
+            parts[#parts + 1] = "g" .. tostring(profession)
+            for id, row in
+                pairs(type(group) == "table" and type(group.values) == "table" and group.values or {})
+            do
+                local output = type(row) == "table" and type(row.output) == "table" and row.output or nil
+                local reagents = {}
+                for _, slot in ipairs(output and type(output.materials) == "table" and output.materials or {}) do
+                    local options = type(slot) == "table" and type(slot.options) == "table" and slot.options
+                        or {}
+                    local first = type(options[1]) == "table" and options[1] or {}
+                    reagents[#reagents + 1] = ("%s*%s/%d%s"):format(
+                        tostring(first.id),
+                        tostring(slot.quantity),
+                        #options,
+                        first.currency and "c" or ""
+                    )
+                end
+                parts[#parts + 1] = ("%s.%s=%s[%s]"):format(
+                    tostring(profession),
+                    tostring(id),
+                    tostring(output and output.item),
+                    table.concat(reagents, ";")
+                )
+            end
+        end
+        table.sort(parts)
+        key = table.concat(parts, ",")
+        gateKeys[recipes] = key
+    end
+    return key
+end
+
+-- Whether the scan still describes the saved professions and recipes. New
+-- tables with the same gate (a profession or weapon skill-up) are adopted,
+-- so the scan, its memo and its list stay current.
+local function professionsCurrent(scan, profile)
+    local professions, recipes = profile and profile.professions, profile and profile.recipes
+    if scan.professions == professions and scan.recipes == recipes then
+        return true
+    end
+    if
+        professionGate(scan.professions) ~= professionGate(professions)
+        or recipeGate(scan.recipes) ~= recipeGate(recipes)
+    then
+        return false
+    end
+    scan.professions, scan.recipes = professions, recipes
+    return true
+end
+
 function Suggestions.activePilotCurrent(service, scan, cachedProfile, profileProvided)
     local core = service.core
     if not scan or not scan.pilotEnabled then
@@ -611,9 +1209,7 @@ function Suggestions.activePilotCurrent(service, scan, cachedProfile, profilePro
     if not profileProvided then
         profile = core.profiles:localProfile(core.character)
     end
-    return scan.professions == (profile and profile.professions)
-        and scan.recipes == (profile and profile.recipes)
-        and Suggestions.pilotEpochCurrent(service, scan)
+    return professionsCurrent(scan, profile) and Suggestions.pilotEpochCurrent(service, scan)
 end
 
 function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
@@ -630,127 +1226,93 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         or scan.level ~= level
         or scan.loadout ~= service.loadoutRevision
         or scan.bagRevision ~= service.bagRevision
-        or scan.itemObservation.stale
-    local retry = not restart and scan.retry and clock >= scan.retry
-    local earlyRetryAt
-    local early = not restart
-        and not retry
-        and scan.earlyProbeAt
-        and clock >= scan.earlyProbeAt
-        and Suggestions.activePilotCurrent(service, scan)
-    if early then
-        scan.earlyProbes = scan.earlyProbes - 1
-        scan.earlyProbeAt = scan.earlyProbes > 0 and clock + 2 or nil
-        local observed = scan.itemObservation
-        local pending = observed.pendingReads
-        -- Batch only a fully tracked group of unresolved catalogue base IDs.
-        -- Equipped/variant/overflow cases keep the existing immediate retry.
-        local batch = #pending > 1
-            and observed.pendingCandidates
-            and scan.calculationRevision == service.revision
-        if batch then
-            local count = 0
-            for id in pairs(pending.waiting) do
-                count = count + 1
-                if count > #pending or not observed.pendingCandidates[id] or not pending.seen[id] then
-                    batch = false
-                    break
-                end
-            end
-            if count ~= #pending then
-                batch = false
-            end
-            for _, query in ipairs(pending) do
-                local id, variant = addon.Order.item(query)
-                if variant or not pending.waiting[id] then
-                    batch = false
-                end
-            end
-        end
-        local ready = scan.silentReady or {}
-        local remaining, progress = 0, false
-        for _, query in ipairs(pending) do
-            -- A marker schedules work, never substitutes for a canonical comparison.
-            if ready[query] or service:resolve(query, false) then
-                ready[query], progress = true, true
-                if not batch then
-                    earlyRetryAt = scan.retry
-                    retry = true
-                    break
-                end
-            else
-                remaining = remaining + 1
-            end
-        end
-        if batch and progress then
-            scan.silentReady = ready
-            if remaining == 0 then
-                earlyRetryAt = scan.retry
-                retry = true
-            elseif not scan.silentExtraUsed and clock + 2 < scan.retry then
-                -- At most one extra round, earned by real progress. The original
-                -- fallback is never postponed and a never-ready group earns none.
-                scan.silentExtraUsed = true
-                scan.earlyProbes = scan.earlyProbes + 1
-                scan.earlyProbeAt = clock + 2
-            end
-        end
-    end
-    local coalesceUntil, carriedObservation
+        -- The rating conversions the pass valued ratings with (automatic
+        -- build or a build chosen by hand) are no longer the client's.
+        or (
+            scan.itemObservation.ratings ~= nil
+            and scan.itemObservation.ratings ~= (service.ratingRevision or 0)
+        )
+    -- While a worn piece is read again, a pass would compare against the old
+    -- gear or none: the scan keeps its list, which the page shows as
+    -- updating, and starts again once the new gear is read.
     if
         restart
         and scan
-        and pilotEnabled
-        and not selection
-        and scan.pilotEnabled
-        and not scan.selection
-        and (not scan.worker or scan.coalesceUntil)
+        and scan.rows
+        and core.profiles.equipmentComparisonPending
         and scan.owner == core.character
-        and scan.level == level
-        and scan.bags == bags
-        and scan.bank == bank
-        and scan.loadout == service.loadoutRevision
-        and scan.bagRevision == service.bagRevision
-        and scan.build == core.profiles.buildSnapshot
-        and not core.profiles.buildTransition
-        and not core.profiles.equipmentComparisonPending
-        and not scan.pilotSourcesStale
+        and scan.selection == selection
+        and scan.pilotEnabled == pilotEnabled
     then
-        local arrival = scan.itemObservation.candidateArrival
-        local candidates = scan.itemObservation.pendingCandidates
-        local profile = core.profiles:localProfile(core.character)
-        if
-            arrival
-            and arrival.before == (scan.revision or 0)
-            and arrival.after == service.personalRevision
-            and arrival.serviceBefore == scan.calculationRevision
-            and arrival.serviceAfter == service.revision
-            and scan.professions == (profile and profile.professions)
-            and scan.recipes == (profile and profile.recipes)
-            and candidates
-            and next(candidates)
-        then
-            local deadline = scan.coalesceUntil or clock + 1
-            if clock < deadline then
-                coalesceUntil, carriedObservation = deadline, scan.itemObservation
+        scan.worker = nil
+        service.inventoryItemObservation = scan.itemObservation
+        return scan
+    end
+    -- Item arrivals never restart the scan. Once a pass is over, the items it
+    -- was waiting for that have arrived since are read in a follow-up pass:
+    -- it reuses every comparison already made, keeps the published list on
+    -- screen and replaces it when done. Arrivals are coalesced: the pass
+    -- starts when they pause, or after two seconds of steady arrivals.
+    local refresh, reread = false, false
+    if not restart and (service.rereadRevision or 0) > (scan.arrivalStart or 0) then
+        -- An item this pass read has changed since: compare everything again
+        -- (it may be worn), without waiting for the pass to end.
+        local used = scan.itemObservation.items
+        for id, at in pairs(service.rereadAt or {}) do
+            if at > scan.arrivalStart and used[id] then
+                reread = true
+                break
             end
         end
+        refresh = reread
     end
-    if restart or retry then
-        -- A single, bounded set of comparable inventory/equipped IDs, not a
-        -- general item event scan. Changes only retire work on the next read.
-        local observed = {
-            items = carriedObservation and carriedObservation.items or {},
-            rewardQuests = carriedObservation and carriedObservation.rewardQuests or {},
-        }
-        local bounded = pilotEnabled and not selection
-        -- Keep event evidence also on the last automatic retry, without renewing probes.
-        if bounded then
-            observed.pendingReads =
-                { seen = {}, waiting = carriedObservation and carriedObservation.pendingReads.waiting or {} }
-            observed.pendingCandidates = carriedObservation and carriedObservation.pendingCandidates or {}
+    if not refresh and not restart and not scan.worker and scan.rows and scan.rows.pending then
+        if not arrivalsSame(scan, service) then
+            local quiet = clock - (service.lastPersonalArrivalAt or clock) >= followUpQuiet
+            refresh = quiet or clock - (scan.finishedAt or clock) >= followUpLatest
+        elseif scan.retry and clock >= scan.retry then
+            -- Requests the client never answered (or the per-pass request
+            -- budget left unsent) get a bounded number of further passes.
+            refresh = true
         end
-        local fallbackSpent = bounded and not restart and (scan.fallbackSpent or earlyRetryAt == nil)
+    end
+    if not refresh and not restart and selection and not scan.worker and scan.rows then
+        -- New activity, offer or guild data: a follow-up pass scores them,
+        -- with every comparison already made reused.
+        refresh = not manualSourcesSame(scan.sources, manualSources(core))
+    end
+    if restart or refresh then
+        -- A single, bounded set of comparable inventory/equipped IDs, not a
+        -- general item event scan.
+        -- `live` is the list the running pass is filling and `phase`/`read`
+        -- its progress: the page shows the live list when the first pass
+        -- takes long, Diagnostica the phase and what the pass waits for.
+        local observed = {
+            items = {},
+            rewardQuests = {},
+            pendingReads = { seen = {}, waiting = {} },
+            phase = "start",
+            read = 0,
+        }
+        local previous = scan
+        -- Comparisons made for the same character, build, gear and bags are
+        -- reused by the next pass; an item read again since is compared again.
+        local sameInputs = previous
+            and not reread
+            and previous.memo
+            and previous.owner == core.character
+            and previous.selection == selection
+            and previous.level == level
+            and previous.loadout == service.loadoutRevision
+            and previous.revision == service.personalRevision
+            and previous.build == (pilotEnabled and core.profiles.buildSnapshot or nil)
+            and (
+                previous.itemObservation.ratings == nil
+                or previous.itemObservation.ratings == (service.ratingRevision or 0)
+            )
+        local memo = sameInputs and previous.memo or {}
+        local memoRevision = service.arrivalRevision or 0
+        local retries = refresh and arrivalsSame(previous, service) and (previous.retries or 0) + 1 or 0
         local profile = pilotEnabled and core.profiles:localProfile(core.character) or nil
         local generation = not selection
             and addon.debugBuild
@@ -762,10 +1324,19 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                 and record == diagnosticRecord(core)
                 and setmetatable({ record }, { __mode = "v" })
             or nil
+        local sources = selection and manualSources(core) or nil
         local worker = coroutine.create(function()
-            local loadout =
-                service:loadout(core.roster.members[core.character], nil, observed.items, nil, selection)
+            observed.phase = "loadout"
+            local member = core.roster.members[core.character]
+            local loadout
+            if selection then
+                loadout = service:loadout(member, nil, observed.items, nil, selection)
+            else
+                loadout = service:loadoutBoth(member, observed.items)
+            end
+            observed.ratings = loadout and loadout.ratingRevision
             local rows, measured = {}, {}
+            observed.live = rows
             local diagnostic = not selection
                 and addon.debugBuild
                 and pilotEnabled
@@ -778,25 +1349,73 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             if loadout then
                 rows.pending = loadout.pending
-                local count = 0
+                if not selection and loadout.equipment and loadout.context then
+                    rows.equipment = loadout.equipment
+                    rows.roles = Suggestions.roleContexts(service, core.roster.members[core.character])
+                end
+                -- Bounded work per slice: a few milliseconds or 40 steps.
+                local platform = core.platform
+                local timer = platform.api.debugprofilestop
+                local count, started = 0, platform:read(timer)
                 local function step()
-                    if count == 12 then
-                        count = 0
-                        coroutine.yield()
-                    end
                     count = count + 1
+                    observed.read = observed.read + 1
+                    local spent = started and count % 4 == 0 and platform:read(timer)
+                    if count >= sliceSteps or (spent and spent - started >= sliceMilliseconds) then
+                        coroutine.yield()
+                        count, started = 0, platform:read(timer)
+                    end
                 end
                 local pilots, byID = {}, {}
+                -- A profile chosen by hand scores the same catalogue as the
+                -- automatic build, weapons included.
                 if
                     pilotEnabled
-                    and not selection
                     and loadout.equipment
                     and loadout.context
-                    and loadout.context.buildStatus == "committed"
+                    and loadout.context.buildStatus == (selection and "manual" or "committed")
                     and not core.profiles.equipmentComparisonPending
                 then
+                    observed.phase = "catalogue"
+                    local knownLevels = addon.RewardEquipmentReader.knownLevels(core)
+                    -- The weapon kinds trained are the character's: a profile
+                    -- chosen by hand reads them from the saved profile too.
+                    local skills = loadout.context.skills
+                    if selection then
+                        local combat = profile and profile.combat
+                        skills = type(combat) == "table" and combat.skills or {}
+                    end
+                    local catalogue = addon.DungeonCatalogue
+                    local function groupFor(slot)
+                        rows.pilot = rows.pilot or {}
+                        local group = rows.pilot[slot]
+                        if not group then
+                            local d = diagnostic and diagnostic.slots[slot]
+                            if d then
+                                d.catalogue = "present"
+                            end
+                            group = {
+                                cache = {},
+                                equipped = loadout.equipment[slot],
+                                diagnostic = d,
+                                diagnosticSeen = d and {} or nil,
+                            }
+                            rows.pilot[slot] = group
+                        end
+                        return group
+                    end
+                    -- A ring, trinket or one-hand weapon is in the catalogue
+                    -- of each slot it fits; it is compared and listed once.
+                    local listed = {}
+                    local main = loadout.equipment.MainHandSlot
+                    -- A worn two-hander leaves no off hand to compare: the
+                    -- off-hand items wait for a one-hand weapon.
+                    local handsCovered = type(main) == "table" and main.invType == "INVTYPE_2HWEAPON"
                     for _, slot in ipairs(Suggestions.pilotSlots) do
-                        local candidates, invType, quests = catalogueCandidates(slot, core)
+                        local candidates, invType, quests
+                        if not (handsCovered and slot == "SecondaryHandSlot") then
+                            candidates, invType, quests = catalogueCandidates(slot, core, loadout, step)
+                        end
                         for id, available in pairs(quests or {}) do
                             observed.rewardQuests[id] = available
                         end
@@ -805,33 +1424,52 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                             d.catalogue = candidates and "present" or "absent"
                         end
                         if candidates then
-                            local group = {
-                                cache = {},
-                                equipped = loadout.equipment[slot],
-                                diagnostic = d,
-                                diagnosticSeen = d and {} or nil,
-                            }
-                            rows.pilot = rows.pilot or {}
-                            rows.pilot[slot] = group
+                            local group = groupFor(slot)
                             for _, candidate in ipairs(candidates) do
                                 step()
-                                local wasObserved = observed.items[candidate.id]
-                                observed.items[candidate.id] = true
-                                local item, problem = service:resolve(candidate.id, true)
-                                if
-                                    observed.pendingCandidates
-                                    and not wasObserved
-                                    and not loadout.pending
-                                    and problem == "upgradeLoading"
-                                    and observed.pendingReads.waiting[candidate.id]
-                                then
-                                    observed.pendingCandidates[candidate.id] = true
+                                local facts = catalogue.itemFacts(core.platform, candidate.id)
+                                local item, problem, required
+                                if listed[candidate.id] then
+                                    item = false
+                                elseif not Suggestions.proficient(facts, skills) then
+                                    -- A weapon kind the character has not trained.
+                                    rows.untrained = (rows.untrained or 0) + 1
+                                    item = false
+                                else
+                                    listed[candidate.id] = true
+                                    observed.items[candidate.id] = true
+                                    item, problem = service:resolve(candidate.id, true)
+                                    required = item and item.minLevel
+                                    if knownLevels and type(required) == "number" then
+                                        knownLevels[candidate.id] = required
+                                    end
                                 end
-                                if item and item.invType == invType and item.link and item.identity then
+                                local options = item and addon.Upgrade.slotOptions(item.invType)
+                                local worn = false
+                                for _, option in ipairs(options and #options > 1 and options or {}) do
+                                    local equipped = loadout.equipment[option]
+                                    worn = worn or (type(equipped) == "table" and equipped.id == item.id)
+                                end
+                                if item == false then -- luacheck: ignore 542
+                                    -- Already listed, or not usable: nothing to note.
+                                elseif type(required) == "number" and required > level then
+                                    -- Not wearable yet: neither listed nor counted as missing data.
+                                    rows.aboveLevel = (rows.aboveLevel or 0) + 1
+                                elseif worn and item.unique ~= false then
+                                    -- The same ring, trinket or weapon is already worn:
+                                    -- a second copy is unique-equipped or unverified.
+                                    rows.alreadyWorn = (rows.alreadyWorn or 0) + 1
+                                elseif
+                                    item
+                                    and (item.invType == invType or fits(slot, item.invType))
+                                    and item.link
+                                    and item.identity
+                                then
                                     local pilot = {
                                         slot = slot,
                                         item = item,
                                         group = group,
+                                        groupFor = groupFor,
                                         owned = {},
                                         sources = candidate.sources,
                                         readSource = candidate.readSource,
@@ -862,16 +1500,37 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     rows.manualEstimates = {}
                     destination = rows.manualEstimates
                 end
+                observed.phase = "bags"
                 forSnapshot(service, loadout, bags, "bags", measured, destination, step, observed.items, byID)
                 forSnapshot(service, loadout, bank, "bank", measured, destination, step, observed.items, byID)
                 rows.pending = rows.pending or destination.pending
+                observed.phase = "score"
                 for _, pilot in ipairs(pilots) do
                     step()
-                    local pending = scorePilotCandidate(service, loadout, pilot, rows)
+                    local pending
+                    if selection then
+                        pending = scoreManualCandidate(service, loadout, pilot, rows, selection)
+                    else
+                        pending = scorePilotCandidate(service, loadout, pilot, rows)
+                    end
+                    rows.pending = rows.pending or pending
+                end
+                if selection and pilotEnabled and loadout.equipment and loadout.context then
+                    -- The other sources of the automatic build, scored for
+                    -- this profile: journal quest rewards, artisan offers and
+                    -- guild listings.
+                    rows.manualAcquire = {}
+                    observed.phase = "sources"
+                    local pending =
+                        scoreManualSources(service, loadout, selection, sources, rows, step, observed.items)
                     rows.pending = rows.pending or pending
                 end
             end
+            observed.phase = "done"
             for slot, group in pairs(rows.pilot or {}) do
+                if selection then
+                    table.sort(group.cache, betterEstimate)
+                end
                 if diagnostic then
                     diagnostic.slots[slot].state = group.state or "none"
                     group.diagnosticSeen, group.diagnostic = nil, nil
@@ -884,13 +1543,33 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             return rows
         end)
+        -- The list on screen stays until this pass replaces it: a restart
+        -- for new bags or gear keeps the rows whose comparison is still
+        -- current (the page filters the others), a follow-up keeps them all.
+        local same = previous
+            and previous.owner == core.character
+            and previous.selection == selection
+            and previous.pilotEnabled == pilotEnabled
+        local carried = same and previous.rows or nil
+        -- A pass that never finished leaves its live list: the next pass
+        -- keeps it as the provisional list, so a restart before the first
+        -- list (new bags, gear) does not start the page from nothing.
+        local provisional = same and not carried and (previous.provisional or previous.itemObservation.live)
+            or nil
         scan = {
             worker = worker,
-            earlyRetryAt = earlyRetryAt,
-            coalesceUntil = coalesceUntil,
+            rows = carried,
+            provisional = provisional,
+            startedAt = clock,
+            firstStartedAt = same and previous.firstStartedAt or clock,
+            fromPreload = same and previous.fromPreload or nil,
+            memo = memo,
+            memoRevision = memoRevision,
+            arrivalStart = service.arrivalRevision or 0,
+            personalStart = service.personalArrivals or 0,
+            retries = retries,
+            passes = (refresh and previous.passes or 0) + 1,
             calculationRevision = service.revision,
-            earlyWindow = bounded and restart,
-            fallbackSpent = fallbackSpent,
             diagnosticGeneration = generation,
             diagnosticInventoryBound = bound,
             bags = bags,
@@ -906,47 +1585,108 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             revision = service.personalRevision,
             pilotEnabled = pilotEnabled,
             selection = selection,
+            sources = sources,
         }
     end
     service.inventoryItemObservation = scan.itemObservation
-    if scan.worker and (not scan.coalesceUntil or clock >= scan.coalesceUntil) then
-        if scan.coalesceUntil then
-            scan.coalesceUntil = nil
-            local observed = scan.itemObservation
-            observed.items, observed.rewardQuests, observed.pendingCandidates = {}, {}, {}
-            observed.pendingReads.waiting = {}
+    -- The time of the last slice: Diagnostica measures from it, without a read.
+    scan.clock = clock
+    if scan.worker then
+        -- Item data requests go out in batches, at most four per second.
+        local batch = clock - (service.lastRequestBatchAt or -math.huge) >= requestSpacing
+        if batch then
+            service.lastRequestBatchAt = clock
         end
-        service.budget = 8
-        local previousPending = service.inventoryPendingReads
+        service.budget = batch and requestBatch or 0
+        local previousPending, previousMemo = service.inventoryPendingReads, service.inventoryMemo
         service.inventoryPendingReads = scan.itemObservation.pendingReads
+        service.inventoryMemo = scan.memo
         local ok, rows = coroutine.resume(scan.worker)
-        service.inventoryPendingReads = previousPending
+        service.inventoryPendingReads, service.inventoryMemo = previousPending, previousMemo
         service.budget = nil
         if not ok then
             if addon.DebugLog then
                 addon.DebugLog.capture(rows, true)
             end
-            scan.worker, scan.rows, scan.retry = nil, {}, clock + 15
+            scan.worker, scan.rows, scan.retry = nil, scan.rows or {}, nil
+            scan.finishedAt = clock
+            scan.itemObservation.phase = "failed"
         elseif coroutine.status(scan.worker) == "dead" then
             scan.worker = nil
+            scan.finishedAt = clock
             -- A yielded job may finish after the active character, build, or
             -- personal revision has changed. Never publish that generation.
             if not scan.pilotEnabled or Suggestions.activePilotCurrent(service, scan) then
                 scan.rows = rows
-                scan.retry = rows.pending and not scan.fallbackSpent and (scan.earlyRetryAt or clock + 8)
-                    or nil
-                scan.earlyRetryAt = nil
-                local pending = scan.itemObservation.pendingReads
-                if scan.retry and scan.earlyWindow and pending and #pending > 0 then
-                    scan.earlyProbes, scan.earlyProbeAt = 2, clock + 2
-                elseif not rows.pending then
-                    scan.itemObservation.pendingReads = nil
-                end
-                scan.earlyWindow = nil
+                scan.retry = rows.pending and scan.retries < retryLimit and clock + retryDelay or nil
             end
         end
     end
     return scan
+end
+
+--- The list a page can show for `scan`: the rows of its last finished pass,
+--- or, when `provisional` is allowed and no pass has finished yet, the list
+--- an unfinished pass left (or the running pass is filling). The second
+--- value tells a provisional list.
+function Suggestions.listRows(scan, provisional)
+    if not scan then
+        return nil, false
+    end
+    if scan.rows or not provisional then
+        return scan.rows, false
+    end
+    local rows = scan.provisional or scan.itemObservation and scan.itemObservation.live
+    return rows, rows ~= nil
+end
+
+local function idList(set, limit)
+    local ids = {}
+    for id, flag in pairs(set or {}) do
+        if flag and type(id) == "number" then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    local shown = {}
+    for index = 1, math.min(#ids, limit) do
+        shown[index] = tostring(ids[index])
+    end
+    return #ids, #shown > 0 and table.concat(shown, ",") .. (#ids > limit and ",..." or "") or "-"
+end
+
+--- One Diagnostica line in English codes for the Per me scan: the phase of
+--- the pass, its number, the seconds since this pass and since the first
+--- pass of the scan started, the steps read, the items it waits for and
+--- those set aside (count and IDs), and whether the scan came from the
+--- login preload. Times are measured to the last slice of the scan.
+function Suggestions.scanDiagnostic(service, scan)
+    if not scan then
+        return "scan | state=none"
+    end
+    local clock = scan.clock
+    local observed = scan.itemObservation or {}
+    local waitingCount, waitingIDs = idList(observed.pendingReads and observed.pendingReads.waiting, 8)
+    local asideCount, asideIDs = idList(service.unavailable, 8)
+    local function seconds(since)
+        return since and clock and ("%.1fs"):format(math.max(0, clock - since)) or "not_captured"
+    end
+    return ("scan | phase=%s | worker=%s | pass=%s | elapsed=%s | since_first=%s | read=%s | rows=%s | provisional=%s | waiting=%d:%s | set_aside=%d:%s | retry=%s | from_preload=%s"):format(
+        scan.worker and tostring(observed.phase or "start") or "idle",
+        scan.worker and "running" or "none",
+        tostring(scan.passes or 0),
+        seconds(scan.startedAt),
+        seconds(scan.firstStartedAt),
+        tostring(observed.read or 0),
+        scan.rows and "present" or "missing",
+        not scan.rows and (scan.provisional or observed.live) and "present" or "-",
+        waitingCount,
+        waitingIDs,
+        asideCount,
+        asideIDs,
+        scan.retry and "due" or "none",
+        tostring(scan.fromPreload == true)
+    )
 end
 
 function Suggestions.appendPilotDiagnostic(lines, diagnostic, presentation)
@@ -1194,23 +1934,52 @@ function Suggestions.projectSources(groups, kind)
     return rows
 end
 
+-- The rows of a profile chosen by hand: the copies owned, and the items to
+-- get (quest rewards, artisan offers, guild listings), one per item as in
+-- the automatic list and none for an item already owned.
 function Suggestions.manualRows(service, inventory, selection)
     if not selection then
-        return {}
+        return {}, {}
     end
-    local options = {}
+    local options, ownedIDs = {}, {}
     for _, row in ipairs(inventory and inventory.manualEstimates or {}) do
         if positive(service, row.comparison, selection) then
             local key = row.kind .. ":" .. tostring(row.input)
             if not options[key] or better(row, options[key]) then
                 options[key] = row
             end
+            ownedIDs[row.id] = true
         end
     end
-    return sorted(options)
+    -- An item the catalogue already lists in its slot keeps that row.
+    local catalogue = {}
+    for _, group in pairs(inventory and inventory.pilot or {}) do
+        for _, variant in ipairs(group.cache) do
+            if variant.comparison and variant.comparison.item then
+                catalogue[variant.comparison.item.identity] = true
+            end
+        end
+    end
+    local acquire = {}
+    for _, row in ipairs(inventory and inventory.manualAcquire or {}) do
+        local result = row.comparisonResult or row.comparison
+        if
+            not ownedIDs[row.id]
+            and positive(service, result, selection)
+            and not catalogue[result.item.identity]
+        then
+            local existing = acquire[row.id]
+            if not existing or better(row, existing) then
+                acquire[row.id] = row
+            end
+        end
+    end
+    return sorted(options), sorted(acquire)
 end
 
-function Suggestions.merge(inventory, activities, offers, gear, current, freshBuild, questCurrent)
+-- `listed`, when given, admits an acquisition row whose comparison is being
+-- made again: it stays on the list, marked as updating, instead of `current`.
+function Suggestions.merge(inventory, activities, offers, gear, current, freshBuild, questCurrent, listed)
     local owned, ownedIDs, acquire, groups = {}, {}, {}, {}
     if current then
         catalogueRoutes(inventory, groups, current)
@@ -1235,7 +2004,7 @@ function Suggestions.merge(inventory, activities, offers, gear, current, freshBu
     end
     local function acquisition(entry, ownedRows, key, sourcesOnly)
         local result = entry.comparisonResult or entry.comparison
-        if freshBuild and not current(result) then
+        if freshBuild and not (listed or current)(result) then
             return
         end
         if current then

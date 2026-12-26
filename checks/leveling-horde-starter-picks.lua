@@ -83,10 +83,13 @@ addon.Widgets = {
     setItem = function() end,
 }
 
+assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
 addon.DashboardHighlights = {new = function() return {} end}
-for _, name in ipairs({"Dashboard", "UI"}) do
+addon.ReputationGains = {new = function() return {step = function() return {}, false end} end}
+for _, name in ipairs({"Art", "Dashboard", "UI"}) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 local function run(race, current, who, id)
@@ -107,16 +110,13 @@ local function run(race, current, who, id)
         equipCheckButton=frame(), summaryScroll=frame(), arrangeSummary=noop,
         heading=frame(), pageAccent=frame(), pageIcon=frame(), applyWindowBounds=noop,
     }, addon.UI)
-    local overview = addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end)
-    local goal
-    for _, card in ipairs(overview.goals) do
-        if card.rewardGoal == "rewardExperience" then goal = card end
-    end
-    assert(goal)
-    goal.click(goal)
+    -- Home builds; Livellamento opens from the Progressione rail group.
+    assert(addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end))
+    ui:navigate("rewardExperience")
     assert(ui.page == "rewardExperience")
     local view = assert(ui.activeView)
-    assert(view:detailText() == addon.L.rewardZoneChoose)
+    -- With an empty log the page opens on the quests of the best zone.
+    assert(view:detailText() ~= addon.L.rewardZoneChoose and view:detailText() ~= "", view:detailText())
     local localZone
     for _, control in ipairs(view.zones) do
         if control.text and control.text:find(names[current], 1, true) then localZone = control; break end
@@ -125,7 +125,7 @@ local function run(race, current, who, id)
     print(who, localZone.text)
     localZone.click(localZone)
     print(view:detailText())
-    assert(view:detailText():find(titles[id] .. " · Dal catalogo, da verificare", 1, true))
+    assert(view:detailText():find(titles[id] .. " · Da accettare", 1, true))
 end
 run(8,1411,"Troll",837)
 run(6,1412,"Tauren",833)

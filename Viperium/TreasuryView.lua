@@ -30,7 +30,13 @@ end
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
+    pane:SetPoint(
+        "BOTTOMRIGHT",
+        parent,
+        "BOTTOMRIGHT",
+        -sizes.padX - sizes.frame,
+        sizes.frame + sizes.padBottom
+    )
     local self = setmetatable({ core = core, parent = parent, pane = pane }, View)
     self:buildHero(pane)
     self:buildShop(pane)
@@ -127,6 +133,7 @@ function View:buildShop(pane)
         end
     end
     strip:SetWidth(x + 2)
+    self.filterStrip = strip
     self.cards = {}
     for index, entry in ipairs(View.preview) do
         local card = Theme.plate(preview)
@@ -194,11 +201,20 @@ function View:buildMovements(pane)
         row.meta:SetWordWrap(false)
         self.movementRows[index] = row
     end
-    self.movementsEmpty = Theme.text(movements.body, "body", colors.muted)
-    self.movementsEmpty:SetPoint("TOPLEFT", 0, -4)
-    self.movementsEmpty:SetPoint("RIGHT")
+    self.movementsEmpty = addon.PageParts.notice(movements.body, "treasury")
     self.movementsMore = Theme.text(movements.body, "meta", colors.muted)
     self.movementsMore:SetPoint("BOTTOMLEFT")
+    self.movementsPage = 1
+    local function turn(by)
+        return function()
+            self.movementsPage = self.movementsPage + by
+            self:refresh()
+        end
+    end
+    self.movementsNext = Theme.iconButton(movements.body, "right", L.membersNext, 22, turn(1))
+    self.movementsNext:SetPoint("BOTTOMRIGHT")
+    self.movementsPrevious = Theme.iconButton(movements.body, "left", L.membersPrevious, 22, turn(-1))
+    self.movementsPrevious:SetPoint("RIGHT", self.movementsNext, "LEFT", -4, 0)
 end
 
 local function shortDay(at, now)
@@ -227,7 +243,7 @@ function View:nextPrize(at)
             not record.cancelled
             and not record.seal
             and not event.hidden
-            and addon.CompetitionModel.finish(event) > at
+            and addon.CompetitionModel.limit(event) > at
         then
             consider(event.start, event.title, event.prizes)
         end
@@ -241,18 +257,25 @@ function View:nextPrize(at)
     return best
 end
 
-function View:layout(width)
-    local shopWidth = width - MOVEMENTS_WIDTH - sizes.gap
+function View:layout(width, height)
+    local movementsWidth = width >= 640 and MOVEMENTS_WIDTH or 200
+    self.movements:SetWidth(movementsWidth)
+    local shopWidth = width - movementsWidth - sizes.gap
     local columns = shopWidth >= 520 and 2 or 1
     local inner = shopWidth - 2 * sizes.panelPadding
     local cardWidth = math.floor((inner - (columns - 1) * 10) / columns)
-    local top = -40
+    -- Cards below the panel's bottom stay hidden: the shop is a preview.
+    local room = height - HERO - sizes.gap - sizes.panelHeader - 2 * sizes.panelPadding - 44
+    local strip = room >= 30 and self.filterStrip:GetWidth() <= inner
+    self.filterStrip:SetShown(strip)
+    local top = strip and -40 or 0
     for index, card in ipairs(self.cards) do
         local column = (index - 1) % columns
         local line = math.floor((index - 1) / columns)
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", column * (cardWidth + 10), top - line * 106)
         card:SetWidth(cardWidth)
+        card:SetShown(-top + line * 106 + 96 <= room)
     end
     -- The hero keeps the week figure beside the balance when there is room.
     local wide = width >= 640
@@ -281,7 +304,7 @@ function View:refresh()
     if type(height) ~= "number" or height <= 0 then
         height = (self.parent:GetHeight() or sizes.window[2]) - sizes.contentTop - 18
     end
-    self:layout(width)
+    self:layout(width, height)
     local me = core.character
     local rows = ready and Scaglie.movements(core, me) or {}
     local balance, week = 0, 0
@@ -291,8 +314,8 @@ function View:refresh()
             week = week + row.amount
         end
     end
-    Theme.setText(self.balance, Look.amount(balance))
-    Theme.setText(self.week, week > 0 and ("+" .. Look.amount(week)) or "0")
+    Theme.setText(self.balance, Look.signed(balance))
+    Theme.setText(self.week, (week > 0 and "+" or "") .. Look.signed(week))
     self.week:SetTextColor(unpack(week > 0 and colors.successText or colors.muted))
     local upcoming = ready and self:nextPrize(at)
     self.nextCaption:SetShown(upcoming ~= nil)
@@ -303,13 +326,13 @@ function View:refresh()
             ("%s · %s"):format(Widget.display(upcoming.title), Look.prizeLine(upcoming.prizes))
         )
     end
-    -- Shop preview: item names from the client, kept in English.
+    -- Shop preview: item names from the client.
     for _, card in ipairs(self.cards) do
         local entry = card.entry
         local name, color = L.treasuryPreview[entry.category], colors.text
         if entry.item then
             local info = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
-            name = type(info) == "function" and info(entry.item) or entry.name
+            name = addon.GameNames.item(type(info) == "function" and info(entry.item) or entry.name)
             color = Theme.qualityColor(Theme.itemQuality(entry.item) or (entry.item == 13510 and 4 or 2))
         elseif entry.category == "events" then
             color = colors.shaman
@@ -317,17 +340,24 @@ function View:refresh()
         Theme.setText(card.name, name)
         card.name:SetTextColor(unpack(color))
     end
-    -- Movimenti: race prizes only, newest first.
+    -- Movimenti: race prizes and what was given or taken by hand, newest first.
     local slots = math.max(1, math.floor((height - HERO - sizes.gap - sizes.panelHeader - 30) / MOVEMENT_ROW))
     slots = math.min(slots, #self.movementRows)
+    local pages = math.max(1, math.ceil(#rows / slots))
+    self.movementsPage = math.max(1, math.min(self.movementsPage, pages))
+    local first = (self.movementsPage - 1) * slots
     for index, control in ipairs(self.movementRows) do
-        local row = index <= slots and rows[index] or nil
+        local row = index <= slots and rows[first + index] or nil
         control:SetShown(row ~= nil)
         if row then
-            Theme.setText(control.amount, "+" .. Look.amount(row.amount))
+            Theme.setText(control.amount, (row.amount > 0 and "+" or "") .. Look.signed(row.amount))
+            control.amount:SetTextColor(unpack(row.amount > 0 and colors.successText or colors.danger))
             Theme.setText(
                 control.title,
-                ("%s · %s"):format(Widget.display(row.title or ""), L.scagliePlace:format(row.place))
+                ("%s · %s"):format(
+                    Widget.display(row.title or ""),
+                    row.place and L.scagliePlace:format(row.place) or Widget.display(row.reason or "")
+                )
             )
             Theme.setText(
                 control.meta,
@@ -338,6 +368,12 @@ function View:refresh()
         end
     end
     self.movements.count:SetText(#rows > 0 and tostring(#rows) or "")
-    Theme.setText(self.movementsEmpty, #rows == 0 and L.treasuryNoMovements or "")
-    Theme.setText(self.movementsMore, #rows > slots and ("+%d"):format(#rows - slots) or "")
+    self.movementsEmpty:say(#rows == 0 and L.treasuryNoMovements or nil, L.treasuryNoMovementsHint)
+    Theme.setText(self.movementsMore, pages > 1 and ("%d / %d"):format(self.movementsPage, pages) or "")
+    for _, control in ipairs({ self.movementsPrevious, self.movementsNext }) do
+        control:SetShown(pages > 1)
+        local enabled = self.movementsPage ~= (control == self.movementsNext and pages or 1)
+        control:SetEnabled(enabled)
+        control:SetAlpha(enabled and 1 or 0.4)
+    end
 end
