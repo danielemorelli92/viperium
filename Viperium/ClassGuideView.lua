@@ -601,7 +601,8 @@ function View:caps(caps, texts)
     end
 end
 
--- Against players no weights exist: the order, with the reason.
+-- Against players the weights are estimates: the order, with the reason, says
+-- more than their numbers. The items scored with them are in Equipaggiamento.
 local function statOrder(self, build)
     self.blocks:text(L.classGuideStatsOrder)
     for index, row in ipairs(build.stats) do
@@ -610,6 +611,7 @@ local function statOrder(self, build)
         entry.itemIcon:SetTexture(statIcon(row[1]))
     end
     self:caps(build.caps, { hit = L.classGuideHitCapPlayers })
+    self.blocks:text(L.classGuideStatsPvp:format(L.upgradeManualModelNames[build.id]), true)
 end
 
 function draw.stats(self, build)

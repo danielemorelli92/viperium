@@ -779,6 +779,7 @@ local pvpEnhancementBuild = {
         { "stamina", "Devi arrivare vivo in mischia." },
         { "strength", "Ogni punto dà il doppio in potenza." },
         { "crit", "Attiva Flurry." },
+        { "intellect", "Dà anche potenza d’attacco e magica." },
         { "hit", "Un Stormstrike mancato è un giro perso." },
         { "agility", "Critico e un po’ di schivata." },
     },

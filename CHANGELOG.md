@@ -10,7 +10,10 @@
 - Small windows: Collezione no longer cuts the level of a reward, Bottini shows why an item cannot be compared, and the zones of Esperienza leave room for their buttons.
 - The last reading of a guided profession was almost invisible under its panel.
 - Diagnostica › Prove has two new pages: a character without professions, and one still below every dungeon.
-
+- Equipaggiamento › Per me scores items also for play against other players: the build menu has a new part, "Contro altri giocatori", with all the builds of the class (28 in total, such as "Furia · PvP" or "Portabandiera · PvP"). Tempra counts much more, and Precisione stops at 5% (4% for spells). Viperium never picks these builds by itself. The values are estimates.
+- Guida di classe has seven new guides against players: Furia (Warrior), Protezione (Paladin), Bestie (Hunter), Combattimento (Rogue), Sacro (Priest), Fuoco (Mage) and Distruzione (Warlock). Every specialization now has one.
+- The order of the statistics in the guides against players is the one that scores the items. It changed for Sopravvivenza, Assassinio, Arcano, Ombra and Potenziamento, and each page names the build to choose in Equipaggiamento.
+- At level 60 a Survival Hunter who shoots opens the guide Mischia, the Survival build played at 60, instead of Per salire.
 - The exchange of differences is lighter. It speaks only when no other part of the addon has something to send, at most one message every 5 seconds, and never in a fight, a dungeon or a battleground.
 - When Muzio comes back after a long absence, the differences that waited arrive a little at a time, in about an hour also from a large guild instead of more than six, and none is lost: what does not fit in the list waits on the members until there is room.
 - A difference that waited more than 90 days is told again when somebody meets it again. Until now it was gone for good for that member.

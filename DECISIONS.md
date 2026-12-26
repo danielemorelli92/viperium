@@ -1247,7 +1247,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid was the example; approved the same day ("molto meglio, implementa pure"), the other eight classes follow its format.
 - **Second round (owner, same day)**: every build has a guide of its own and play against players is included; the rotation must be clearer, with a way back to the phases of the fight; the rest must explain more with images. Hence the PvE/PvP switch, the phases and the strip of abilities in `RotationPlayer`, and `GuidePictures`. Tests require phases in every rotation and a picture for every situation.
 - **Pace**: an ability stays on screen for the time its note takes to read, not for its time in the fight; the meters follow the computed time.
-- **Against players** no weights exist: the statistics are an order with reasons, taken from the guides. The build is never proposed as the player's own, only chosen.
+- **Against players** the statistics are an order with reasons, taken from the guides (since 2026-12-26 with weights too, see "Builds against players"). The build is never proposed as the player's own, only chosen.
 - **Place (owner, 2026-12-26 Rome time)**: a section of its own in the side menu, "Guida di classe", instead of a tab of Progressione. It follows Progressione, with the open book as icon; the dungeon guides stay in Avventure › Guida. Same frame and `GuideBlocks` column as the dungeon guides, whose style the owner liked.
 - **No GIF**: the client loads textures only, so a GIF cannot be shown by an addon. `RotationPlayer` draws the animation with the client's icons and adds no files. It does work only while visible.
 - **The rotation is computed** by `ClassGuide.timeline` from costs, cooldowns and durations, not drawn by hand, and a test checks that it never spends what it lacks. Rage income is illustrative. The Cat keeps the thresholds of the WoWSims Forever rotation: Ferocious Bite with 4 seconds of Rip left, and 70 energy at 5 points or 75 at 4.
@@ -1309,7 +1309,7 @@ Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se biso
 - **Off hand.** Half the main hand before talents was the damage of the swing, not its value: strikes use the main hand. The simulated weights replace it, from the same sets as the main hand.
 - **Weapon type talents** follow the main hand only, and only ranks observed in committed talents.
 - **Caps below 60** are those of an enemy two levels above. A dungeon boss can be three levels above for a character at the low end of the dungeon: then some more hit would still help.
-- **Not changed**: the other statistics, on which guides and weights agree; Hunter bows, where simulations give speed no clear value; healers, whose guides give no numbers. The builds against players still have an order and no weights, because no source measures them.
+- **Not changed**: the other statistics, on which guides and weights agree; Hunter bows, where simulations give speed no clear value; healers, whose guides give no numbers. The builds against players had an order and no weights; superseded the same day by "Builds against players".
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Hunting without the combat log (2026-12-26)
@@ -1329,4 +1329,18 @@ Found by opening every personal page with characters from level 1 to 60, with an
 - **Professions to learn** (`ProfessionLearning.lua`): the advised pair follows the armor of the class, and the partner of a known profession is the one that feeds it. An advice, not a rule: all nine stay listed. A character without professions has no saved reading, so the page reads the client directly.
 - **Dungeon to aim at**: the last one opened to the level, else the first to come. Raids and the dungeons inside Alliance lands are never proposed. It is a row of the page only: Home, notices and groups do not use it.
 - **Zone names** come from the client, which has no Italian version on Forever; the fallback names are now the same English ones.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Builds against players (owner request, 2026-12-26)
+
+Owner, before the official release: check that every class and build is treated completely, and fill what is missing. The nine classes were checked build by build in recognition, choice by hand, weights, guides and names. Missing were the item scores of every build against players and seven of its guides.
+
+- **Weights** in `PvpWeights.lua`, one set for each guide with the same `id`, replacing all the weights of the base build. No simulation measures play against players: they are editorial estimates, by the owner's rule that an uncertain figure found online is better than none.
+- **Agreement**: a test requires that every guide against players has weights and that its order of the primary statistics is the order of the weights.
+- **Caps**: 5% hit in melee and at range, 4% for spells, 5% expertise. Dual wielding keeps a quarter of the value past the cap, because plain blows still miss.
+- **Never automatic**: talents do not say whether someone is about to fight players, so the build is only chosen by hand and has its own part of the menu.
+- **Survival from afar** has no guide of its own at 60: the sources know no such build against monsters. `also` in the Mischia guide sends that Hunter there; below 60 Per salire stays.
+- The weights of play against monsters do not change, so the engine version stays 17.
+- Bonuses that serve only against players (shorter stuns, for example) still have no value.
+- Shaman tank stays an experiment of the owner, not a gap.
 - Simulated tests only: **NOT RUN** on Forever.

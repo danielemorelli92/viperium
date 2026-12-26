@@ -150,6 +150,7 @@ CraftingDelivery.lua
 ClassSpecs.lua
 DruidUpgrade.lua
 PaladinUpgrade.lua
+PvpWeights.lua
 Upgrade.lua
 BagUpgrade.lua
 ItemEffectRates.lua

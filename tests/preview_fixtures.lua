@@ -1460,10 +1460,13 @@ function Fixtures.views(ui, client)
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
     -- Equipaggiamento: the first profile chosen by hand scores the catalogue.
-    local function chooseProfile()
+    local function chooseProfile(pvp)
         local view = ui.upgrades
         local member = view.core.roster.members[view.core.character]
         local row = view.buildProfiles(member)[1]
+        for _, option in ipairs(pvp == true and Fixtures.context.addon.Upgrade.manualProfiles(member) or {}) do
+            row = option.pvp and option or row
+        end
         if row then
             view:selectPersonalProfile(row)
         end
@@ -1475,6 +1478,11 @@ function Fixtures.views(ui, client)
         end
     end
     page("progressione-equipaggiamento-profilo", "upgrades", { chooseProfile }, upgradesReady)
+    page("progressione-equipaggiamento-pvp", "upgrades", {
+        function()
+            chooseProfile(true)
+        end,
+    }, upgradesReady)
     -- The same page when nothing improves, by source and then by slot: every
     -- slot heading starts at the same edge and the empty notice covers none.
     local service, measure
@@ -3738,6 +3746,22 @@ function Fixtures.views(ui, client)
         guide(name .. "-situazioni", "play", row[3], nil, row[1])
         guide(name .. "-pvp-situazioni", "play", row[4], nil, row[1])
         guide(name .. "-pvp-classi", "versus", row[4], nil, row[1])
+    end
+    -- The second build of each class against players.
+    for _, row in ipairs({
+        { 1, "furia", "pvpWarriorFury" },
+        { 2, "protezione", "pvpPaladinProtection" },
+        { 3, "bestie", "pvpHunterBeast" },
+        { 4, "combattimento", "pvpRogueCombat" },
+        { 5, "sacro", "pvpPriestHoly" },
+        { 8, "fuoco", "pvpMageFire" },
+        { 9, "distruzione", "pvpWarlockDestruction" },
+    }) do
+        local name = "guida-pvp-" .. row[2]
+        guide(name, "overview", row[3], nil, row[1])
+        guide(name .. "-statistiche", "stats", row[3], nil, row[1])
+        guide(name .. "-rotazione", "rotation", row[3], at(9), row[1])
+        guide(name .. "-situazioni", "play", row[3], nil, row[1])
     end
     return list
 end

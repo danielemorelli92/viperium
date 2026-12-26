@@ -848,7 +848,8 @@ Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `g
 6. Shrink the window to the minimum: the chapters become icons with a tooltip.
 7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
 8. On two characters of different classes, each sees only the guide of its own class.
-9. Report any advice that does not match what you see while playing, with the ability's name.
+9. **PvP**: every specialization of your class has a guide. **Statistiche** names a build such as "Furia · PvP": choose it in **Progressione › Equipaggiamento › Per me**, under **Contro altri giocatori**. The list changes in favor of Tempra; the automatic build comes back with the first entry of the menu.
+10. Report any advice that does not match what you see while playing, with the ability's name.
 
 ## Where to find every recipe (owner, 2026-12-26)
 
