@@ -25,6 +25,10 @@ function Service:reset()
     self.nextProbe, self.nextReply, self.nextRetry = 0, 0, 0
     self.nextArchiveProbe, self.nextArchiveReply, self.archiveCursor = 0, 0, {}
     self.history = nil
+    if self.watchDeaths then
+        self.watchDeaths(false)
+    end
+    self.blows = nil
     self.early, self.hints, self.recoveryCursor, self.nextContest = {}, {}, {}, {}
     self.lootWindow, self.gatherCast = nil, nil
     self.lootChatOrder, self.lootChatLines = {}, {}
@@ -270,6 +274,7 @@ function Service:join(record, team)
     local lead, row = Codec.decodeAction(packet, at)
     if lead and self:acceptAction(lead, row, me, at, "GUILD") then
         self.transport:enqueue({ packet })
+        addon.CompetitionEvidence.watch(self, at)
         return "competitionJoined"
     end
     return "competitionDenied"
@@ -1290,6 +1295,7 @@ end
 -- by versions up to 3.11 have no `totals` and still take one result per kill.
 Service.catchBudget, Service.catchSeconds, Service.catchInterval = 448, 4, 30
 Service.recentCatches = 10
+Service.retryInterval = 12
 -- One spell can kill many creatures at once, and a kill may be told twice.
 Service.recentKills = 40
 
@@ -2456,13 +2462,14 @@ function Service:tick(now, canSend)
     -- reconciliation time.
     local ended = self.catchFinish and (self.platform:serverTime() or 0) >= self.catchFinish
     if now >= self.nextRetry or ended then
-        self.nextRetry = now + 12
+        self.nextRetry = now + self.retryInterval
         local at = self.platform:serverTime()
         if at then
             self:prune(at, true)
             self.tournaments:maintain(at, now)
             addon.BattlegroundHonor.maintain(self, at)
             self:maintainCatches(at)
+            addon.CompetitionEvidence.watch(self, at)
             self:retryPending(at)
         end
     end

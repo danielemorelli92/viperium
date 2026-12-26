@@ -133,6 +133,7 @@ ui.releaseNotices = noop
 core.platform.plain = function(_, value) return value end
 addon.DesktopData = {suspended = noop}
 addon.Platform = {new = function() return core.platform end}
+core.competitions = {}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end
 local dispatch, ticker, registered

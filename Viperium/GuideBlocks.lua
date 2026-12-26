@@ -144,7 +144,7 @@ end
 
 function Blocks:card(ability)
     local card = self:block("card", newCard)
-    local name, icon = addon.DungeonGuide.spell(self.core.platform, ability, self.core.fieldData)
+    local name, icon = addon.DungeonGuide.spell(self.core.platform, ability)
     card:SetWidth(self.width)
     Theme.setChip(
         card.chip,
