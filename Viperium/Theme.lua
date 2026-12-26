@@ -52,6 +52,7 @@ Theme.colors = {
     sky = hex("#A6CCE0"),
 }
 local colors = Theme.colors
+-- The cells of InterfaceIcons.tga: white signs, tinted by each use.
 local icons = {
     overview = 0,
     members = 1,
@@ -83,7 +84,43 @@ local icons = {
     search = 27,
     dot = 28,
     ring = 29,
+    guild = 30,
+    discoveries = 31,
+    classGuide = 32,
 }
+-- The cells of SectionIcons.tga: the same subjects painted in gold and emerald.
+-- Both files come from scripts/generate_interface_icons.py.
+local painted = {
+    overview = 0,
+    members = 1,
+    announcements = 2,
+    activities = 3,
+    crafting = 4,
+    upgrades = 5,
+    recipeExchange = 6,
+    calendar = 7,
+    groups = 8,
+    competitions = 9,
+    tournaments = 10,
+    notifications = 11,
+    publicCopies = 12,
+    diagnostics = 13,
+    administration = 14,
+    options = 15,
+    close = 16,
+    quest = 17,
+    dungeon = 18,
+    help = 19,
+    guild = 20,
+    discoveries = 21,
+    treasury = 22,
+    classGuide = 23,
+    search = 24,
+}
+-- Below this size the painted details blur and the plain sign reads better.
+local paintedSize = 18
+-- How bright a painted icon is for the gold asked: resting or in evidence.
+local paintedLight = { [colors.gold] = 0.9, [colors.goldTitle] = 1, [colors.goldBright] = 1 }
 
 --- A window or card that the game must not see through: clicks and the
 --- mouse wheel over any part of it, its empty stone included, stay with
@@ -383,23 +420,39 @@ function Theme.setBadge(badge, count)
     end
 end
 
+local interfaceIcons = "Interface\\AddOns\\Viperium\\InterfaceIcons.tga"
+local sectionIcons = "Interface\\AddOns\\Viperium\\SectionIcons.tga"
+
 function Theme.icon(parent, name, size, color)
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)
-    icon:SetTexture("Interface\\AddOns\\Viperium\\InterfaceIcons.tga")
+    icon.paintable = size >= paintedSize
     Theme.setIcon(icon, name, color)
     return icon
 end
 
+--- Shows an icon by name. A gold one of enough size is the painted picture;
+--- a small one, or one whose color has a meaning (green, muted, the text of a
+--- button), is the plain sign in that color.
 function Theme.setIcon(texture, name, color, flipped)
-    local index = icons[name] or icons.activities
-    local x, y = index % 8 * 32, math.floor(index / 8) * 32
-    local top, bottom = (y + 1) / 128, (y + 31) / 128
+    color = color or colors.gold
+    name = icons[name] and name or "activities"
+    local light = texture.paintable and painted[name] and paintedLight[color]
+    local index = light and painted[name] or icons[name]
+    local column, row = index % 8, math.floor(index / 8)
+    -- Cells of 64 in 512x256 or of 32 in 256x256, less one pixel a side.
+    local rows, inset = light and 4 or 8, light and 1 / 64 or 1 / 32
+    local top, bottom = (row + inset) / rows, (row + 1 - inset) / rows
     if flipped then
         top, bottom = bottom, top
     end
-    texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, top, bottom)
-    texture:SetVertexColor(unpack(color or colors.gold))
+    texture:SetTexture(light and sectionIcons or interfaceIcons)
+    texture:SetTexCoord((column + inset) / 8, (column + 1 - inset) / 8, top, bottom)
+    if light then
+        texture:SetVertexColor(light, light, light, 1)
+    else
+        texture:SetVertexColor(unpack(color))
+    end
 end
 
 function Theme.label(parent, font, color)
@@ -1427,7 +1480,6 @@ function Theme.checkbox(parent, size)
     control.edges = Theme.outline(control, colors.frame, 1, 0, "ARTWORK")
     control.mark = control:CreateTexture(nil, "OVERLAY")
     control.mark:SetSize(size - 4, size - 4)
-    control.mark:SetTexture("Interface\\AddOns\\Viperium\\InterfaceIcons.tga")
     Theme.setIcon(control.mark, "check", colors.goldTitle)
     control.mark:SetPoint("CENTER")
     control.mark:Hide()

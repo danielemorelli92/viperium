@@ -14,7 +14,7 @@ local navigation = {
     {
         key = "guild",
         label = "navigationGuild",
-        icon = "members",
+        icon = "guild",
         guild = true,
         pages = { "members", "announcements", "discord" },
     },
@@ -34,7 +34,7 @@ local navigation = {
     {
         key = "classGuide",
         label = "navigationClassGuide",
-        icon = "quest",
+        icon = "classGuide",
         guild = true,
         pages = { "classGuide" },
     },
@@ -55,7 +55,7 @@ local navigation = {
     {
         key = "discoveries",
         label = "navigationDiscoveries",
-        icon = "diamond",
+        icon = "discoveries",
         guild = true,
         pages = { "worldEvents", "collection" },
     },
@@ -455,7 +455,7 @@ function UI:refreshGuidamiMinimap(professions)
         local guide = CreateFrame("Button", nil, self.minimap:GetParent())
         local background = styleMinimapButton(guide)
         self.positionGuidamiMinimap(guide)
-        local icon = Theme.icon(guide, "crafting", 17, colors.gold)
+        local icon = Theme.icon(guide, "crafting", 18, colors.gold)
         icon:SetPoint("CENTER", background, "CENTER")
         guide:SetScript("OnClick", function()
             local view = self.rewardRecipeMaterials
@@ -873,8 +873,8 @@ local function railItem(parent, group, onClick)
     hover:SetAllPoints()
     item:SetHighlightTexture(hover, "BLEND")
     item.edges = Theme.outline(item, colors.selectedEdge)
-    item.icon = Theme.icon(item, group.icon, 24)
-    item.icon:SetPoint("LEFT", 12, 0)
+    item.icon = Theme.icon(item, group.icon, 28)
+    item.icon:SetPoint("LEFT", 9, 0)
     item.label = Theme.text(item, "rail", colors.railText)
     item.label:SetPoint("LEFT", 46, 0)
     item.label:SetPoint("RIGHT", -38, 0)
@@ -901,7 +901,8 @@ local function bannerButton(parent, icon, caption, onClick)
     local size = Theme.sizes.bannerButton
     local control = Theme.iconButton(parent, icon, caption, size, onClick)
     Theme.styleButton(control, "secondary", true)
-    control.icon:SetSize(24, 24)
+    control.icon:SetSize(26, 26)
+    control.iconName = icon
     return control
 end
 
@@ -913,7 +914,7 @@ local function selectBannerButton(control, selected)
     local style = Theme.buttonStyles.secondary
     control.fill:SetColorTexture(unpack(selected and colors.selected or style.fill))
     Theme.setOutline(control.edges, selected and colors.selectedEdge or style.edge)
-    control.icon:SetVertexColor(unpack(selected and colors.goldTitle or colors.gold))
+    Theme.setIcon(control.icon, control.iconName, selected and colors.goldTitle or colors.gold)
 end
 
 function UI:openGroup(group)
@@ -1135,7 +1136,7 @@ function UI:applyRail()
         item.collapsed = collapsed
         item.label:SetShown(not collapsed)
         item.icon:ClearAllPoints()
-        item.icon:SetPoint("LEFT", collapsed and 8 or 12, 0)
+        item.icon:SetPoint("LEFT", collapsed and 6 or 9, 0)
         item.badge:ClearAllPoints()
         if collapsed then
             item.badge:SetPoint("CENTER", item.icon, "TOPRIGHT", 2, -2)
@@ -1304,7 +1305,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
                 item.fill:SetColorTexture(unpack(selected and colors.selected or clear))
                 Theme.showOutline(item.edges, selected)
                 item.label:SetTextColor(unpack(selected and colors.selectedText or colors.railText))
-                item.icon:SetVertexColor(unpack(selected and colors.goldTitle or colors.gold))
+                Theme.setIcon(item.icon, group.icon, selected and colors.goldTitle or colors.gold)
                 Theme.setCountBadge(item.badge, counts[group.key])
                 local edge = item.badge:IsShown() and item.badge:GetWidth() + 16 or 8
                 item.label:SetPoint("RIGHT", -edge, 0)
@@ -1323,6 +1324,8 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         local item = self.railItems[group.key]
         if item and item:IsShown() then
             item:SetHeight(step - sizes.railGap)
+            local side = math.min(28, step - sizes.railGap)
+            item.icon:SetSize(side, side)
             item:ClearAllPoints()
             item:SetPoint("TOPLEFT", sizes.railPadding, y)
             item:SetPoint("TOPRIGHT", -sizes.railPadding, y)

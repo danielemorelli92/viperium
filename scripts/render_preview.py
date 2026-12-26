@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
-    "InterfaceIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
+    "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
     "BannerHome", "BannerGuild", "BannerProgression", "BannerCrafting", "BannerAdventures", "BannerEvents", "BannerTreasury",
 ) + tuple(sorted(path.stem for pattern in ("Cover*.tga", "Rep*.tga", "Prof*.tga", "Event*.tga", "GuildFire.tga")
                 for path in (ROOT / "Viperium").glob(pattern)))
@@ -148,6 +148,11 @@ def texture_html(region, assets):
                     "background-image:url(%s);background-size:%s;background-position:%s;"
                     "background-color:%s;background-blend-mode:multiply;"
                 ) % (asset, size, position, css_color(vertex, alpha))
+            elif vertex and vertex[:3] != [1, 1, 1] and key == "sectionicons":
+                style += (
+                    "background-image:url(%s);background-size:%s;background-position:%s;"
+                    "background-repeat:no-repeat;opacity:%.3f;filter:brightness(%.3f);"
+                ) % (asset, size, position, alpha, vertex[0])
             elif vertex and vertex[:3] != [1, 1, 1]:
                 style += (
                     "background:%s;-webkit-mask-image:url(%s);-webkit-mask-size:%s;"

@@ -2388,15 +2388,9 @@ function View:retirePersonalRows()
     end
 end
 
--- A group chevron from the atlas arrow: right when collapsed, turned a
--- quarter clockwise (pointing down) when open.
+-- A group chevron: right when collapsed, down when open.
 local function setChevron(texture, open)
-    Theme.setIcon(texture, "right", colors.goldTitle)
-    if open then
-        local x, y = 21 % 8 * 32, math.floor(21 / 8) * 32
-        local l, r, t, b = (x + 1) / 256, (x + 31) / 256, (y + 1) / 128, (y + 31) / 128
-        texture:SetTexCoord(l, b, r, b, l, t, r, t)
-    end
+    Theme.setIcon(texture, open and "down" or "right", colors.goldTitle)
 end
 
 local function rowActionCaption(entry, personal)
