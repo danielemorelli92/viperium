@@ -1279,7 +1279,7 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-guida-nuovo", "dungeonGuide", { guide("shapersTerrace", "Direhorn Matriarch") })
-    page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Dreamscythe") })
+    page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Gasher") })
     -- A part of a long guide.
     local function down(offset)
         return function()
@@ -1312,6 +1312,10 @@ function Fixtures.views(ui, client)
         end
     end
     page("avventure-guida-hyjal", "dungeonGuide", { guide("hyjalSummit"), drawing(1) })
+    page("avventure-guida-hyjal-grotta", "dungeonGuide", { guide("hyjalSummit"), drawing(2) })
+    page("avventure-guida-hyjal-discesa", "dungeonGuide", { guide("hyjalSummit"), drawing(3) })
+    page("avventure-guida-barrow", "dungeonGuide", { guide("barrowDeeps"), drawing(1) })
+    page("avventure-guida-barrow-prigione", "dungeonGuide", { guide("barrowDeeps"), drawing(2) })
     page("avventure-guida-hyjal-kathris", "dungeonGuide", {
         guide("hyjalSummit", "Kathris the Haunted"),
         drawing(2),
