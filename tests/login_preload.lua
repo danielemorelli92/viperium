@@ -1583,6 +1583,108 @@ do
     )
 end
 
+-- 8c. The faces of the bosses ----------------------------------------------------------------------
+
+-- A portrait needs three seconds to load. The addon spends them at login, a
+-- portrait at a time, so Bottini and Guida open on faces and not on skulls.
+do
+    local function session(options)
+        local made = login(reputationDB)
+        local env = made.env
+        made.drawn, made.most, made.combat = 0, 0, false
+        env.SetPortraitTextureFromCreatureDisplayID = function(texture, display)
+            texture.face = display
+            made.drawn = made.drawn + 1
+        end
+        env.InCombatLockdown = function()
+            return made.combat
+        end
+        made.combat = options and options.combat or false
+        made.step = function()
+            local before = made.drawn
+            made.frame()
+            made.most = math.max(made.most, made.drawn - before)
+        end
+        return made
+    end
+    -- Boss tokens on screen: faces and skulls.
+    local function tokens(made)
+        local faces, skulls = 0, 0
+        for _, object in ipairs(made.client.visibleTree(made.ui().frame)) do
+            -- The common enemies among the sources have no portrait at all.
+            if object.stand and object.boss and object.display then
+                if object.stand:IsShown() then
+                    skulls = skulls + 1
+                elseif object.texture and object.texture.face == object.display then
+                    faces = faces + 1
+                end
+            end
+        end
+        return faces, skulls
+    end
+    local function open(made, key)
+        local ui = made.ui()
+        ui:navigate("dungeonLoot", nil, { key = key })
+        made.client.settle()
+        return ui.dungeonLoot
+    end
+
+    local calm = session()
+    local took = 0
+    while calm.runtime.BossPortrait.prepared == nil or calm.runtime.BossPortrait.busy() do
+        calm.step()
+        took = took + 0.1
+        if took > 150 then
+            break
+        end
+    end
+    check(took < 120, ("the portraits took %.0fs"):format(took))
+    check(calm.most == 1, ("%d portraits were made in one frame"):format(calm.most))
+    local ui = calm.ui()
+    ui:show()
+    calm.run(1)
+    local prepared, shownFaces = calm.drawn, 0
+    for _, key in ipairs({ "hyjalSummit", "maraudon", "blackrockDepths", "onyxiasLair" }) do
+        open(calm, key)
+        local faces, skulls = tokens(calm)
+        shownFaces = shownFaces + faces
+        check(faces > 1 and skulls == 0, ("%s opened on %d faces and %d skulls"):format(key, faces, skulls))
+        calm.run(12)
+    end
+    -- Every boss of the open dungeon has its face in the title too.
+    local loot = open(calm, "hyjalSummit")
+    calm.run(12)
+    for _, group in ipairs(calm.runtime.DungeonCatalogue.lootGroups("hyjalSummit").groups) do
+        if group.kind == "boss" then
+            loot:chooseSource(group)
+            calm.client.settle()
+            check(select(2, tokens(calm)) == 0, "the title showed a skull for " .. group.name)
+        end
+    end
+    -- Guida takes the faces Bottini gave back: no new ones.
+    local before = calm.drawn
+    ui:navigate("dungeonGuide", nil, { key = "hyjalSummit" })
+    calm.client.settle()
+    local faces, skulls = tokens(calm)
+    check(faces > 1 and skulls == 0, ("Guida opened on %d faces and %d skulls"):format(faces, skulls))
+    check(calm.drawn == before, "Guida made portraits Bottini already had")
+
+    -- Combat: nothing is made ahead until it is over.
+    local fight = session({ combat = true })
+    fight.runtime.BossPortrait.prepare(fight.core)
+    fight.run(10)
+    check(fight.drawn == 0, "portraits were made ahead in combat")
+    fight.combat = false
+    fight.run(10)
+    check(fight.drawn > 20, "the portraits did not start again after combat")
+    report[#report + 1] = ("boss portraits: %d in %.0fs, at most %d a frame, %d faces at once in four dungeons"):format(
+        prepared,
+        took,
+        calm.most,
+        shownFaces
+    )
+end
+
 -- 9. Per me ready at login (3.3.1) --------------------------------------------------------------
 
 -- The owner's data with every step of the preload: about 400 slow catalogue
