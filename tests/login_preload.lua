@@ -1484,6 +1484,105 @@ do
     )
 end
 
+-- 8b. Reputazioni opens drawn --------------------------------------------------------------------
+
+-- The page is made in slices while Home is open. It is never on screen while
+-- the client is still laying it out, reading its names or loading its
+-- pictures: the loading panel is there instead.
+do
+    local function session(options)
+        local made = login(reputationDB, { reputationUpgrades = true })
+        until_(made, preloadOver(made), Preload.cap + 10)
+        -- Every reading of the clock costs time, so a slice ends early.
+        local clock = 0
+        made.env.debugprofilestop = function()
+            clock = clock + 0.4
+            return clock
+        end
+        made.pictures = options and options.pictures
+        local texture = getmetatable(made.client.new("Texture")).__index
+        texture.IsObjectLoaded = function()
+            return made.pictures ~= false
+        end
+        local ui = made.ui()
+        ui:show()
+        return made, ui
+    end
+    local function state(view)
+        return view.stage:GetAlpha(), view.loading.pane:IsVisible()
+    end
+
+    -- Opened after a moment on Home: made already, shown without the panel.
+    local ready, ui = session()
+    local made = until_(ready, function()
+        return ui.reputations and ui.reputations.built
+    end, 20)
+    local view = ui.reputations
+    check(view and view.built, "Reputazioni was not made in the background")
+    check(ui.activeView ~= view and not view.pane:IsShown(), "the page made in the background is on screen")
+    ui:navigate("reputations")
+    check(view.stage:GetAlpha() == 0, "the page is on screen before a second measure")
+    local panel = false
+    local opened = until_(ready, function()
+        panel = panel or view.loading.pane:IsVisible()
+        return view.steady
+    end, 5)
+    local alpha, loading = state(view)
+    check(alpha == 1 and not loading, "Reputazioni did not open")
+    check(opened <= 0.31, ("a page that was ready took %.1fs"):format(opened))
+
+    -- Opened at once: the panel stays until the page is complete, and the
+    -- suggestion that opened it is the one shown.
+    local early, now = session()
+    now:navigate("reputations", nil, 576)
+    local page, half = now.reputations, 0
+    local waited = until_(early, function()
+        local seen, covered = state(page)
+        half = half + ((seen > 0 and not page.steady or seen == 0 and covered and page.steady) and 1 or 0)
+        panel = panel or covered
+        return page.steady
+    end, 20)
+    check(page.steady and half == 0, "Reputazioni was on screen while it was being made")
+    check(waited > 0.2 and panel, "Reputazioni showed no loading panel")
+    check(page.selected == 576, "the reputation asked for while loading was lost")
+
+    -- Pictures that never arrive hold it for a moment only.
+    local slow, third = session({ pictures = false })
+    third:navigate("reputations")
+    local held = until_(slow, function()
+        return third.reputations.steady
+    end, 20)
+    check(held >= 1.4 and held < 4, ("missing pictures held the page for %.1fs"):format(held))
+
+    -- A size read too early is measured again before the page is shown.
+    local odd, fourth = session()
+    until_(odd, function()
+        return fourth.reputations and fourth.reputations.built
+    end, 20)
+    local target = fourth.reputations
+    local scroll = target.detail.scroll
+    local width, wrong = scroll.GetWidth, 2
+    scroll.GetWidth = function(...)
+        wrong = wrong - 1
+        return wrong >= 0 and 40 or width(...)
+    end
+    fourth:navigate("reputations")
+    until_(odd, function()
+        return target.steady
+    end, 5)
+    scroll.GetWidth = nil
+    check(
+        target.body:GetWidth() == math.floor(scroll:GetWidth()),
+        "Reputazioni was shown with a size read too early"
+    )
+    report[#report + 1] = ("Reputazioni: made %.1fs after the window opened, shown %.1fs after the click; opened at once %.1fs, without pictures %.1fs"):format(
+        made,
+        opened,
+        waited,
+        held
+    )
+end
+
 -- 9. Per me ready at login (3.3.1) --------------------------------------------------------------
 
 -- The owner's data with every step of the preload: about 400 slow catalogue

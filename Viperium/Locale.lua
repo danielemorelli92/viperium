@@ -2839,6 +2839,9 @@ addon.L = {
     noticeUnread = "Da leggere (%d)",
     noticeShowAll = "Mostra tutte",
     noticeMarkRead = "Segna tutte come lette",
+    noticeMarkReadShort = "Segna lette",
+    noticeOptionsShort = "Opzioni",
+    noticeDeleteRead = "Cancella lette (%d)",
     noticeNoUnread = "Hai letto tutte le notifiche.",
     noticeCategories = {
         orders = "Ordini",
@@ -4710,6 +4713,10 @@ addon.L = {
         firstDungeon = {
             "Personaggio di livello 5: il primo dungeon",
             "Dungeon & Raid mostra il prossimo dungeon, quanti livelli mancano e le missioni da prendere prima di entrare.",
+        },
+        reputationsLoading = {
+            "Reputazioni in caricamento",
+            "Per quattro secondi vedi il riquadro del caricamento, poi la pagina compare già completa.",
         },
     },
 }
