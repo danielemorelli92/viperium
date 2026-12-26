@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - New icons in the menu, the title bar and the pages, painted in gold and emerald like the emblem. Gilda has the banner with the V, Guida di classe the book, Curiosità & Mondo the viper around the world instead of a plain lozenge, Tesoro the Scaglia in green.
 - Missions have their own sign, no longer the book of the class guides. Small or colored signs are redrawn in the same shapes.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.

@@ -2241,6 +2241,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
         self:hideActiveView()
     else
         view = self:refreshPage()
+        self:prepareReputations()
     end
     if
         previousView ~= view
@@ -2530,6 +2531,13 @@ function UI:refreshPage()
     elseif view then
         view:refresh()
     end
+    if view and view.failed then
+        -- Its parts are made after the page itself: closed like one that failed.
+        self.brokenPages = self.brokenPages or {}
+        self.brokenPages[name] = true
+        self.page = "overview"
+        return self:refreshPage()
+    end
     if addon.LiveChecks and self.core:ready() then
         local report = self.core.platform.api.ViperiumTestReport
         local width = self.frame:GetWidth()
@@ -2543,6 +2551,27 @@ function UI:refreshPage()
         end
     end
     return view
+end
+
+-- Reputazioni is made in the background while another page is open, so it
+-- opens already drawn. Never in combat.
+function UI:prepareReputations()
+    local core, name = self.core, "reputations"
+    local preload = core.preload
+    if self[name] or not core.slices or not preload or not core:ready() or not addon.pageAvailable(name) then
+        return
+    end
+    if self.brokenPages and self.brokenPages[name] or preload:inCombat() then
+        return
+    end
+    local made, view = makePageSafely(self, name)
+    if made and view then
+        self[name] = view
+        view:prepare()
+    else
+        self.brokenPages = self.brokenPages or {}
+        self.brokenPages[name] = true
+    end
 end
 
 function UI:pageText(authority)
