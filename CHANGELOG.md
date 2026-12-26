@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.19.0
 
 - Home no longer asks again to open a profession window it has already read. Learning any recipe erased the saved reading of every profession, so Cooking and First Aid came back in "Completa i dati di Viperium" after a Leatherworking lesson. Now only the profession of the new recipe is read again, at its next opening, and Home asks only for windows never opened.
 - Tesoro has "Assegna o togli Scaglie", seen only by the addon administrator and the guild leader: Scaglie to any member with a reason, with no race or tournament needed. The member gets a notice with the reason, and the Registro keeps who decided. Members with 3.10 or later receive them without updating.

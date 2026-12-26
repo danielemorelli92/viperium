@@ -1980,6 +1980,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.19.0",
+            lines = {
+                "Guida di classe: nuova scheda Missioni, con una guida per ogni missione della tua classe.",
+                "Dungeon & Raid (prima Avventure) ti dice quali missioni preparare prima di partire.",
+                "Più ruoli per personaggio, icone nuove, testi più chiari e Seguimi attento a posta e asta.",
+            },
+        },
+        {
             version = "3.18.2",
             lines = {
                 "Seguimi mostra ogni passo nello stesso ordine: cosa fare, i materiali, poi dove e a che prezzo.",
