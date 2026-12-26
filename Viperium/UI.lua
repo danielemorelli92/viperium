@@ -784,7 +784,7 @@ function UI:refreshGuidamiObjective(professions)
     if state.path then
         addon.GuidamiFrame.present(card, state)
     else
-        addon.GuidamiFrame.present(card, state, farm.action, farm.objectiveProgress)
+        addon.GuidamiFrame.present(card, state, farm.action)
     end
     card:Show()
 end

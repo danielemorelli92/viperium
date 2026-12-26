@@ -80,6 +80,7 @@ local function inert()
     widget.buttons, widget.select, widget.rename = {}, function() end, function() end
     return widget
 end
+addon.Theme.textWidth = function(region) return type(region) == "table" and #(region.text or "") * 7 or 0 end
 addon.Theme.hex = function() return {} end
 addon.Theme.font = function(region) return region end
 addon.Theme.styleButton = function(control) return control end
@@ -91,6 +92,7 @@ addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
     setItem = function(row, id) row.itemID = id end,
+    itemTexture = function(id) return id and id + 20000 end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
 assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
@@ -605,7 +607,7 @@ if arg[2] == "guidami-world-map" then
     ui:toggle()
     local hud, minimap = assert(ui.guidamiObjective), assert(ui.guidamiMinimap)
     assert(not ui.frame:IsShown() and map:IsShown() and indicator:IsShown())
-    assert(minimap:IsShown() and hud:IsShown() and hud.facts.text:find("Borse 101 · Mancano 179 su 280\nRaccogli: Feralas · Feral Scar Yeti", 1, true))
+    assert(minimap:IsShown() and hud:IsShown() and hud.goal.count.text == "101/280" and hud.facts[1].value.text == "Feralas · Feral Scar Yeti")
 
     wardrobe[0][1].stackCount = 280
     core.private:dirty("bags")
@@ -613,7 +615,7 @@ if arg[2] == "guidami-world-map" then
     assert(core.private:tick())
     ui:refresh(true)
     assert(not ui.frame:IsShown() and map:IsShown() and not indicator:IsShown())
-    assert(hud:IsShown() and hud.title.text == "Crea 20 × Nightscape Pants" and not hud.progress:IsShown())
+    assert(hud:IsShown() and hud.title.text == "Crea 20 × Nightscape Pants" and not hud.goal:IsShown() and hud.lines[1].name.text == "Thick Leather")
     assert(minimap:IsShown() and core.settings.guidamiEnabled ~= false)
 
     ui:toggle()
@@ -705,7 +707,8 @@ if arg[2] == "guidami-overlay" then
     print("PASS Guidami placement: minimap rim at both sizes, drag handle, reload and screen clamp")
     assert(card:IsShown() and card.title.text:find("Procurati 180 × Thick Leather", 1, true))
     view:previewItemInfoUpdated(4304)
-    assert(card.facts.text:find("Borse 100 · Mancano 180 su 280\nRaccogli: Feralas · Feral Scar Yeti", 1, true)
+    assert(card.goal.count.text == "100/280" and card.facts[1].label.text == "Raccogli"
+        and card.facts[1].value.text == "Feralas · Feral Scar Yeti"
         and card.icon.texture == 24304)
 
     local function changeBags(count)
@@ -718,7 +721,7 @@ if arg[2] == "guidami-overlay" then
         assert(not ui.frame:IsShown() and ui.activeView == view)
     end
     changeBags(101)
-    assert(card.facts.text:find("Borse 101 · Mancano 179 su 280", 1, true) and card.title.text:find("179", 1, true))
+    assert(card.goal.count.text == "101/280" and card.title.text:find("179", 1, true))
     local refreshes = updates
     ui:refresh()
     assert(updates == refreshes)
@@ -732,7 +735,7 @@ if arg[2] == "guidami-overlay" then
     assert(not card:IsShown() and updates == refreshes)
     minimapButton.scripts.OnClick(minimapButton)
     assert(card:IsShown() and card.title.text == "Crea 20 × Nightscape Pants")
-    assert(not card.progress:IsShown() and not ui.frame:IsShown())
+    assert(not card.goal:IsShown() and not ui.frame:IsShown())
 
     ui:toggle()
     assert(not card:IsShown())
@@ -1130,7 +1133,12 @@ if arg[2] == "guidami-current-batch" then
     local card = expect("Ritira dalla banca")
     for _, material in ipairs({"15 × Thick Leather", "5 × Silken Thread"}) do
         assert(farm.action.detail.text:find(material, 1, true), farm.action.detail.text)
-        assert(card.progress.text:find(material, 1, true), card.progress.text)
+        local count, name = material:match("^(%d+) × (.+)$")
+        local listed = false
+        for _, line in ipairs(card.lines) do
+            listed = listed or line:IsShown() and line.name.text == name and line.count.text == "× " .. count
+        end
+        assert(listed, material)
     end
     wardrobe[6] = {}
     core.private:dirty("bank")
@@ -1688,20 +1696,20 @@ core.activities.professionRecipes[165] = {rank = 30, maximum = 75,
 wardrobe[0] = {{itemID = 2934, stackCount = 35}, {itemID = 2318, stackCount = 2}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Converti 33 × Ruined Leather Scraps in 11 × Light Leather", 1, true),
+assert(farm.action.label.text:find("Crea 11 × Light Leather con 33 × Ruined Leather Scraps", 1, true),
     farm.action.label.text)
 wardrobe[0][1].stackCount = 36
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true),
+assert(farm.action.label.text:find("Crea 12 × Light Leather con 36 × Ruined Leather Scraps", 1, true),
     farm.action.label.text)
 assert(not farm.mapButtons[1]:IsShown())
 ui:refresh()
-assert(farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true))
+assert(farm.action.label.text:find("Crea 12 × Light Leather con 36 × Ruined Leather Scraps", 1, true))
 wardrobe[0] = {{itemID = 2934, stackCount = 18}, {itemID = 2318, stackCount = 8}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Converti 18 × Ruined Leather Scraps in 6 × Light Leather", 1, true))
+assert(farm.action.label.text:find("Crea 6 × Light Leather con 18 × Ruined Leather Scraps", 1, true))
 wardrobe[0] = {{itemID = 2318, stackCount = 14}}
 core.private:dirty("bags")
 tick()

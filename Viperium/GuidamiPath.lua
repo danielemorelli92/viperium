@@ -3,8 +3,8 @@ local _, addon = ...
 local L, Names = addon.L, addon.GameNames
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local destinationName, gatherRequest, itemLabel, nextStepLine =
-    ui.destinationName, ui.gatherRequest, ui.itemLabel, ui.nextStepLine
+local bagCount, destinationName, gatherRequest, itemLabel, nextStepLine =
+    ui.bagCount, ui.destinationName, ui.gatherRequest, ui.itemLabel, ui.nextStepLine
 local professionArt, skillName = ui.professionArt, ui.skillName
 
 -- The followed profession after the list was read: joined with another one,
@@ -27,7 +27,8 @@ function View:keepGuided(skills)
 end
 
 -- What is left to do for a batch, by kind: { kind, item, missing, total, have,
--- map, vendor, place, text }.
+-- map, vendor, place, facts, detail, inputs }. `facts` are the rows of the window
+-- when the step is about this item alone, `detail` is its line among others.
 function View:procurement(result, skillID)
     local platform, prices = self.core.platform, self.core.prices
     local plan = result.plan or self:batchPlan(result, skillID)
@@ -59,64 +60,84 @@ function View:procurement(result, skillID)
         local id, missing = entry[1], entry[2]
         local have, unit = plan.used[id] or 0, prices:unit(id)
         local row = { item = id, missing = missing, have = have, total = have + missing, kind = "purchase" }
-        local source, place = plan.sources[id], result.places[id]
+        local source, place, labels = plan.sources[id], result.places[id], L.guidamiFacts
+        local facts, price = {}, unit and prices:money(unit.price * missing)
         if source == "vendor" then
             local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(platform, id)
-            row.vendor = vendor
+            row.vendor, row.detail = vendor, L.professionSourceVendor
             row.place = vendor and vendor.city and addon.Widgets.display(vendor.city) or nil
-            row.text = vendor and L.guidamiFacts.vendor:format(Names.npc(vendor.name)) or nil
+            if vendor then
+                facts = self:vendorFacts(vendor, { { id = id, quantity = missing } })
+                row.detail = Names.npc(vendor.name)
+            end
         elseif source == "gather" then
-            row.kind, row.place, row.map, row.text = "gather", place.zone, place.map, place.text
+            row.kind, row.place, row.map = "gather", place.zone, place.map
+            row.detail = place.how .. " · " .. place.zones
+            facts[1] = { labels.gather, row.detail }
+            facts[2] = price and { labels.auction, price }
+        else
+            row.auction, row.detail = true, L.professionSourceAuction .. (price and " · " .. price or "")
+            facts[1] = { labels.auction, price or labels.auctionUnread }
         end
-        if unit and source ~= "vendor" then
-            local price = L.guidamiFacts.auction:format(prices:money(unit.price * missing))
-            row.text = row.text and row.text .. "\n" .. price or price
-        elseif not unit and row.kind == "purchase" then
-            row.text = L.guidamiFacts.auctionUnread
-        end
+        row.facts, row.price = facts, unit and unit.price * missing
         add(row)
     end
     for _, entry in ipairs(plan.made) do
+        local inputs = {}
+        for index, input in ipairs(entry.make.materials) do
+            inputs[index] = {
+                id = input[1],
+                name = itemLabel(platform, input[1]),
+                have = bagCount(platform, input[1]),
+                need = input[2] * math.ceil(entry.quantity / entry.make.quantity),
+            }
+        end
+        local skill = entry.make.skill or skillID
         add({
             kind = "convert",
             item = entry.item,
             missing = entry.quantity,
-            skill = entry.make.skill or skillID,
+            skill = skill,
             swap = entry.make.swap,
-            text = (entry.make.swap and L.makeSwap or L.makeYourself):format(
-                entry.quantity,
-                itemLabel(platform, entry.item)
-            ),
+            inputs = inputs,
+            facts = not entry.make.swap
+                    and {
+                        skill ~= skillID and { L.guidamiFacts.profession, skillName({ id = skill }) }
+                            or L.guidamiFacts.cheaper,
+                    }
+                or nil,
         })
     end
     return groups
 end
 
-local function lessonText(self, recipe, npc, zone)
-    local prices, labels, lines = self.core.prices, L.guidamiFacts, {}
-    local cost, seen = self:learningPrice(recipe)
-    if zone then
-        lines[#lines + 1] = labels.zone:format(zone)
+local function lessonFacts(self, recipe, npc, zone)
+    local prices, labels, facts = self.core.prices, L.guidamiFacts, {}
+    local cost = self:learningPrice(recipe)
+    if npc and labels[recipe.source] and recipe.source ~= "auction" then
+        facts[#facts + 1] = { labels[recipe.source], Names.npc(npc) }
     end
-    if npc and labels[recipe.source] then
-        lines[#lines + 1] = labels[recipe.source]:format(Names.npc(npc))
+    if zone then
+        facts[#facts + 1] = { labels.zone, zone }
     end
     if cost and prices then
-        local text = recipe.source == "auction" and labels.auction or seen and labels.cost or labels.listed
-        lines[#lines + 1] = text:format(prices:money(cost))
+        facts[#facts + 1] =
+            { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
     end
-    return lines[1] and table.concat(lines, "\n") or nil
+    return facts
 end
 
 -- The current step of a profession for the Guidami window, from what the page
 -- just worked out. Nil when there is nothing left to do.
 function View:pathState(selected, profile, faction, level)
     local evidence, platform = self.evidence, self.core.platform
+    local labels = L.guidamiFacts
+    local prices = self.core.prices
     local kinds, titles, step = L.professionStepKinds, L.professionStepTitles, L.professionNext
     local skill = selected.cooking or selected
     local progress, result = evidence.progress, evidence.result
     local shared = evidence.combined
-    local state = { path = true, counted = true, lines = {}, left = 1 }
+    local state = { path = true, lines = {}, left = 1 }
     local recipe = result and result.recipe
     local name = recipe and addon.Widgets.display(Names.recipe(recipe.name))
     local function zoneOf(map)
@@ -146,7 +167,11 @@ function View:pathState(selected, profile, faction, level)
             pending.map,
             pending.vendor
         )
-        state.facts = pending.vendor and L.guidamiFacts.vendor:format(Names.npc(pending.vendor)) or nil
+        state.kind = L.guidamiKinds.learn
+        state.facts = { pending.vendor and { labels.vendor, Names.npc(pending.vendor) } or nil }
+        if state.place then
+            state.facts[#state.facts + 1] = { labels.zone, state.place }
+        end
         state.item = pending.recipe
     elseif
         shared
@@ -164,19 +189,22 @@ function View:pathState(selected, profile, faction, level)
         state.item = stage.raw
         if need then
             local total = need.need * (craft.craftCount or 1)
-            state.lines[1] =
-                { id = stage.raw, name = fish, have = math.min(need.have or 0, total), need = total }
+            state.goal = { have = math.min(need.have or 0, total), need = total }
             state.left = math.max(1, total - (need.have or 0))
         end
-        state.next = { title = step.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))) }
+        state.next = {
+            title = step.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))),
+            item = stage.batch.item,
+        }
     elseif recipe and (lesson or progress.state == "trainer") then
         local place = result.place or progress.source or {}
         local source = lesson or evidence.recipe or recipe
         local npc, map = place.npc or source.npc, place.map
         to(source.source == "auction" and "purchase" or "trainer", step.learn:format(name), map, npc, place)
-        state.facts = lessonText(self, source, npc, state.place)
+        state.kind = L.guidamiKinds.learn
+        state.facts = lessonFacts(self, source, npc, state.place)
         state.item = source.pattern or recipe.item
-        state.next = { title = step.craft:format(name) }
+        state.next = { title = step.craft:format(name), item = recipe.item }
     elseif recipe and result.reagents and result.reagents[1] then
         local groups, count = self:procurement(result, skill.id), result.craftCount or 1
         local craft = titles.craft:format(count, name)
@@ -184,17 +212,19 @@ function View:pathState(selected, profile, faction, level)
         for _, kind in ipairs({ "withdraw", "gather", "purchase", "convert" }) do
             order[#order + 1] = groups[kind]
         end
-        local function titleOf(rows)
-            local row = rows[1]
-            if rows[2] then
-                return titles[row.kind]
-            end
-            local text = row.kind == "gather" and L.guidamiProcure or titles[row.kind .. "One"]
+        local function titleOne(row)
+            local text = row.kind == "gather" and L.guidamiProcure
+                or row.swap and L.guidamiSwap
+                or titles[row.kind .. "One"]
             return text:format(row.missing, itemLabel(platform, row.item))
+        end
+        -- Conversions go one at a time, each with its own materials.
+        local function titleOf(rows)
+            return rows[2] and rows[1].kind ~= "convert" and titles[rows[1].kind] or titleOne(rows[1])
         end
         local rows = order[1]
         if rows then
-            local first, facts = rows[1], {}
+            local first = rows[1]
             to(first.kind, titleOf(rows), first.map)
             state.place, state.item, state.left = first.place, first.item, first.missing
             state.gather = first.kind == "gather" and gatherRequest(first.item, first.map) or nil
@@ -209,28 +239,58 @@ function View:pathState(selected, profile, faction, level)
                     label = Names.npc(vendor.name),
                 }
             end
-            for _, row in ipairs(rows) do
-                facts[#facts + 1] = row.text
-                if row.total then
-                    state.lines[#state.lines + 1] = {
+            if first.kind == "convert" then
+                state.kind, state.facts = L.guidamiKinds.convert, first.facts
+                state.lines, state.linesTitle = first.inputs, L.guidamiMaterials
+            elseif rows[2] then
+                state.linesTitle = L.guidamiList
+                local cost = 0
+                for index, row in ipairs(rows) do
+                    state.lines[index] = {
                         id = row.item,
                         name = itemLabel(platform, row.item),
                         have = row.have,
                         need = row.total,
+                        detail = row.detail,
+                    }
+                    cost = cost and row.price and cost + row.price
+                end
+                if first.kind == "purchase" then
+                    state.facts = {
+                        cost and { labels.cost, prices:money(cost) }
+                            or { labels.auction, labels.auctionUnread },
                     }
                 end
+            else
+                state.goal = { have = first.have, need = first.total }
+                state.facts = first.facts
+                state.kind = first.vendor and L.guidamiKinds.vendor
+                    or first.auction and L.guidamiKinds.auction
+                    or state.kind
             end
-            state.facts = facts[1] and table.concat(facts, "\n") or nil
-            local after = order[2]
-            state.next = after and { title = titleOf(after), place = after[1].place } or { title = craft }
+            local after = first.kind == "convert" and rows[2] and { rows[2] } or order[2]
+            state.next = after and { title = titleOf(after), item = not after[2] and after[1].item or nil }
+                or { title = craft, item = recipe.item }
         else
             to("craft", craft)
             state.item, state.recipe, state.openProfession = recipe.item, recipe.id, true
+            state.linesTitle = L.guidamiMaterials
+            for index, reagent in ipairs(result.reagents) do
+                state.lines[index] = {
+                    id = reagent.id,
+                    name = itemLabel(platform, reagent.id),
+                    have = reagent.have,
+                    need = reagent.need * count,
+                }
+            end
             local coming = evidence.steps and evidence.steps[2]
             state.next = coming
-                    and { title = step.craft:format(addon.Widgets.display(Names.recipe(coming.recipe.name))) }
+                    and {
+                        title = step.craft:format(addon.Widgets.display(Names.recipe(coming.recipe.name))),
+                        item = coming.recipe.item,
+                    }
                 or nil
-            state.facts = (result.fire or skill.id == 185) and L.professionNeedsFire or nil
+            state.facts = (result.fire or skill.id == 185) and { L.professionNeedsFire } or nil
         end
     else
         -- No recipe: gathering, a rank to learn, or a level to reach.
@@ -259,14 +319,27 @@ function View:pathState(selected, profile, faction, level)
             or progress.state == "fishingPractice"
             or progress.fishingHint
         if rank then
-            to("trainer", text, progress.map, progress.trainer, progress.source)
-            local private, prices = self.core.private, self.core.prices
-            local cost, seen
-            if private and prices and progress.target then
-                cost, seen = private:rankCost(skill.id, progress.target)
+            local trainer = progress.state == "trainer" and progress.target and progress.trainer
+            to(
+                "trainer",
+                trainer and L.guidamiRank:format(progress.target) or text,
+                progress.map,
+                progress.trainer,
+                progress.source
+            )
+            state.kind, state.facts = L.guidamiKinds.rank, {}
+            if trainer then
+                state.facts[1] = { labels.trainer, Names.npc(trainer) }
+                state.facts[2] = state.place and { labels.zone, state.place }
             end
-            state.facts = cost
-                and (seen and L.guidamiFacts.cost or L.guidamiFacts.listed):format(prices:money(cost))
+            local private = self.core.private
+            local cost = private
+                and prices
+                and progress.target
+                and private:rankCost(skill.id, progress.target)
+            if cost then
+                state.facts[#state.facts + 1] = { labels.cost, prices:money(cost) }
+            end
         elseif gathers then
             to("gather", area and step.gatherZone:format(area) or text, zone or progress.map)
             state.gather = { skill = skill.id == 185 and 356 or skill.id, map = zone or progress.map }
@@ -275,10 +348,10 @@ function View:pathState(selected, profile, faction, level)
                 names[index] = skill.id == 393 and Names.npc(resource, true)
                     or addon.Widgets.display(resource)
             end
-            state.facts = names and L.guidamiLookFor:format(table.concat(names, ", "))
-                or progress.fishingHint and L[progress.fishingHint]
+            local hint = progress.fishingHint and L[progress.fishingHint]
                 or skill.id == 393 and not progress.npc and L.rewardSkinningStart
                 or nil
+            state.facts = { names and { labels.lookFor, table.concat(names, ", ") } or hint }
         else
             to("next", text, progress.map, progress.trainer, progress.source)
             state.openProfession = skill.rank < skill.maximum
