@@ -169,6 +169,13 @@ local function questPanels(platform, row, sections)
             added.map = entry.source and entry.map
         end
     end
+    if row.ahead and #row.ahead > 0 then
+        local rows = panel(L.activityDetailPickupTitle, #row.ahead, "offer")
+        for _, entry in ipairs(row.ahead) do
+            local from = entry.minimum > row.level and L.specialFromLevel:format(entry.minimum)
+            add(rows, "offer", entry, join(questLocation(platform, entry), from)).map = entry.map
+        end
+    end
     if #sections == 0 then
         line(panel(L.experienceModes.quests), L.activityDetailDungeonQuestEmpty)
     end

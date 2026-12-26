@@ -98,7 +98,12 @@ function View.new(core, frame, heading, _, openUpgrade)
     list.title:SetWordWrap(false)
     -- "‹ Tutte" leads back from a zone's quests to the next steps.
     self.allSteps = Theme.link(list.header, L.experienceAllSteps, function()
-        self:setMode("quests")
+        if self.zoneQuest and not self.threeColumns then
+            self.zoneQuest = nil
+            self:refresh(true)
+        else
+            self:setMode("quests")
+        end
     end)
     self.allSteps:SetPoint("RIGHT", -sizes.panelPadding, 0)
     self.allSteps:Hide()
@@ -122,6 +127,7 @@ function View.new(core, frame, heading, _, openUpgrade)
         local zone = Theme.button(zones, "", 182, 56, function(button)
             self.selected = button.zoneID
             self.mode, self.exactRecommendation, self.questLink = "zones", nil, nil
+            self.zoneQuest = nil
             self:refresh(true)
         end)
         zone:SetPoint("TOPLEFT", 1, -sizes.panelHeader - 1 - (i - 1) * 57)
@@ -224,6 +230,7 @@ function View:row(index)
     row = Theme.tableRow(self.content, function(control)
         if control.quest then
             self.exactRecommendation, self.selectedQuest = nil, control.quest
+            self.zoneQuest = self.zoneMode
             self:refresh(true)
         end
     end)
@@ -260,8 +267,22 @@ function View:fill(entries)
         local style = evidenceStyles[entry.evidence] or evidenceStyles.catalogued
         row.bar:SetColorTexture(unpack(style[2]))
         Theme.setText(row.name, entry.name)
-        Theme.setText(row.meta, entry.meta)
+        -- A narrow list gives the whole first line to the name.
+        local narrow = self.width < 220
+        local meta = entry.meta or ""
+        if narrow then
+            meta = entry.state .. (meta ~= "" and " · " .. meta or "")
+        end
+        Theme.setText(row.meta, meta)
         Theme.setChip(row.chip, style[1], entry.state)
+        row.chip:SetShown(not narrow)
+        row.name:SetPoint(
+            "RIGHT",
+            narrow and row or row.chip,
+            narrow and "RIGHT" or "LEFT",
+            narrow and -8 or -6,
+            0
+        )
         Theme.setText(row.xp, entry.xp or "")
         row.quest = entry.quest
         row:EnableMouse(entry.quest ~= nil)
@@ -324,7 +345,7 @@ function View:setMode(mode)
     if mode == "zones" then
         self.questLink = nil
     end
-    self.mode, self.exactRecommendation = mode, nil
+    self.mode, self.exactRecommendation, self.zoneQuest = mode, nil, nil
     self:refresh(true)
 end
 
@@ -342,7 +363,7 @@ end
 function View:showRecommendation(target)
     self.exactRecommendation = nil
     if target.kind == "zone" then
-        self.mode, self.selected, self.questLink = "zones", target.id, nil
+        self.mode, self.selected, self.questLink, self.zoneQuest = "zones", target.id, nil, nil
     elseif target.kind == "quest" then
         self.mode, self.selectedQuest, self.questLink = target.class and "class" or "quests", target, true
         local snapshot = self.core.activities:snapshot()
@@ -356,10 +377,11 @@ function View:showRecommendation(target)
     self:refresh(true)
 end
 
--- The first step of the path: the quest at the top of the next steps.
-function View.nextStop(_, snapshot)
+-- The first step of the path: the quest at the top of the next steps, else
+-- the chosen one of the zone on show.
+function View:nextStop(snapshot)
     local rows = snapshot and snapshot.quests
-    return rows and rows[1]
+    return rows and rows[1] or self.zoneMode and self.selectedQuest or nil
 end
 
 -- Tracks a quest: the journal quest goes to the objective tracker, an offer
@@ -414,7 +436,9 @@ function View:trackNextStop()
         end
         return
     end
-    self.mode, self.exactRecommendation, self.selected, self.selectedQuest = "quests", nil, nil, row
+    if snapshot.quests and row == snapshot.quests[1] then
+        self.mode, self.exactRecommendation, self.selected, self.selectedQuest = "quests", nil, nil, row
+    end
     local done = self:track(row)
     -- The map shows where to go, also when the quest was already tracked.
     if
@@ -425,6 +449,29 @@ function View:trackNextStop()
     then
         navigation().openMap(self.core.platform, row.map)
     end
+end
+
+-- The zone rows and the map button under them; in a low window the rows
+-- shrink, so that the button stays inside the panel.
+function View:layoutZones(count)
+    local sizes = Theme.sizes
+    local top = sizes.panelHeader + 1
+    local room = (self.zonePanel:GetHeight() or 0) - top - sizes.compactButton - 16
+    local step = 57
+    if count > 0 and room > 0 then
+        step = math.max(38, math.min(57, math.floor(room / count)))
+    end
+    local slack = 57 - step
+    for i, zone in ipairs(self.zones) do
+        zone:SetHeight(step - 1)
+        zone:SetPoint("TOPLEFT", 1, -top - (i - 1) * step)
+        zone:SetPoint("TOPRIGHT", -1, -top - (i - 1) * step)
+        zone.name:SetPoint("TOPLEFT", 12, -11 + math.floor(slack * 0.4))
+        zone.range:SetPoint("TOPRIGHT", -12, -12 + math.floor(slack * 0.4))
+        zone.meta:SetPoint("TOPLEFT", 12, -31 + math.floor(slack * 0.55))
+    end
+    self.zoneMap:ClearAllPoints()
+    self.zoneMap:SetPoint("TOPLEFT", sizes.panelPadding, -top - count * step - (step < 57 and 7 or 12))
 end
 
 -- Zone rows: name, suggested range and one meta line with the counts.
@@ -461,9 +508,7 @@ function View:refreshZones(groups, selected)
             button:SetEnabled(not chosen)
         end
     end
-    local count = math.min(#groups, #self.zones)
-    self.zoneMap:ClearAllPoints()
-    self.zoneMap:SetPoint("TOPLEFT", Theme.sizes.panelPadding, -Theme.sizes.panelHeader - 1 - count * 57 - 12)
+    self:layoutZones(math.min(#groups, #self.zones))
 end
 
 local function zoneEntries(self, rows, destination, zoneName)
@@ -492,14 +537,18 @@ local function zoneEntries(self, rows, destination, zoneName)
         -- The published quest when there is one, else a minimal quest row.
         local quest = row.id and byID[row.id]
         if not quest and row.id then
+            local offer = evidence == "suggested" or evidence == "catalogued"
+            -- Who gives it and where: "Portami qui" leads there.
+            local giver = offer and addon.QuestPlaces and addon.QuestPlaces.start(row.id)
             quest = {
                 id = row.id,
                 name = row.name,
                 kind = "quest",
                 ready = evidence == "turnIn",
-                source = (evidence == "suggested" or evidence == "catalogued") and "zone" or nil,
-                map = row.start or destination,
-                area = zoneName,
+                source = offer and "zone" or nil,
+                map = giver and giver.map or row.start or destination,
+                npc = giver and giver.npc,
+                area = not (giver and giver.map) and zoneName or nil,
                 xp = row.xp,
             }
         end
@@ -508,7 +557,9 @@ local function zoneEntries(self, rows, destination, zoneName)
             state = state,
             evidence = evidence,
             xp = row.xp and L.experienceXP:format(number(row.xp)),
-            meta = #meta > 0 and table.concat(meta, " · ") or destination and "" or L.rewardZoneNoMap,
+            meta = #meta > 0 and table.concat(meta, " · ") or quest and quest.npc and addon.Widgets.display(
+                addon.GameNames.npc(quest.npc)
+            ) or destination and "" or L.rewardZoneNoMap,
             quest = quest,
         }
         lines[#lines + 1] = ("%s · %s%s%s%s"):format(
@@ -586,17 +637,26 @@ function View:refresh(force)
         self:makeQuestPanel()
         self:arrange(self.pane:GetWidth(), true)
     end
-    local zoneMode = self.mode == "zones"
-    -- Two columns: the right one shows the zones while a zone is listed.
-    self.zonePanel:SetShown(self.threeColumns or zoneMode)
-    self.questPanel:SetShown(self.threeColumns or not zoneMode)
-    self.allSteps:SetShown(self.mode ~= "quests")
-    self.list.count:SetShown(self.mode == "quests")
-
     local groups, firstZone = {}, nil
     if not (loading and not snapshot) then
         groups, firstZone = model.overview(self.projected)
     end
+    -- Without a quest under way the page opens on the quests of the best zone.
+    local steps = #(snapshot and snapshot.quests or {}) > 0
+    local zoneMode = self.mode == "zones"
+        or self.mode == "quests" and not steps and #groups > 0 and not self.exactRecommendation
+    self.zoneMode = zoneMode
+    self.zoneQuest = zoneMode and self.zoneQuest
+    -- Two columns: the right one shows the zones while a zone is listed, and
+    -- the quest once one is pressed.
+    local zonesOnly = zoneMode and not self.zoneQuest
+    self.zonePanel:SetShown(self.threeColumns or zonesOnly)
+    self.questPanel:SetShown(self.threeColumns or not zonesOnly)
+    local backToZones = not self.threeColumns and self.zoneQuest
+    Theme.setLink(self.allSteps, backToZones and L.experienceAllZones or L.experienceAllSteps)
+    self.allSteps:SetShown(backToZones or steps and self.mode ~= "quests" or false)
+    self.list.count:SetShown(not zoneMode and self.mode == "quests")
+
     local explicitSelection
     for _, zone in ipairs(groups) do
         if zone.id == self.selected then
@@ -611,7 +671,6 @@ function View:refresh(force)
     local shownZone = selectedZone or groups[1]
     self.shownZone = shownZone and shownZone.id
     self.zoneMap:SetShown(shownZone ~= nil and canOpenMap(self.core.platform))
-    self.trackNext:SetShown(self:nextStop(snapshot) ~= nil or self.shownZone ~= nil)
 
     local entries, lines, message = {}, {}, nil
     if loading and not snapshot then
@@ -672,6 +731,7 @@ function View:refresh(force)
         end
     end
     self.selectedQuest = selected
+    self.trackNext:SetShown(self:nextStop(snapshot) ~= nil or self.shownZone ~= nil)
     local height = self:fill(entries)
     self.message:SetShown(message ~= nil)
     Theme.setText(self.message, message or "")

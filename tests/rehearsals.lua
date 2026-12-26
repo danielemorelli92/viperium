@@ -305,6 +305,18 @@ collection:itemInfoUpdated(211527)
 assert(collection.detail.title:GetText() == collection:itemName(collection.current))
 list.rehearsal:finish(true)
 
+-- A new character finds what to learn and the dungeon to aim at.
+list:start("firstProfession")
+local professions = list.rehearsal.window.views.rewardRecipeMaterials
+assert(professions.learning.frame:IsShown() and not professions.choiceMessage:IsShown())
+assert(professions.learning.rows[1].chip:IsShown() and #professions.learning.rows == 12)
+list.rehearsal:finish(true)
+list:start("firstDungeon")
+local adventures = list.rehearsal.window.views.activities
+assert(adventures.goal.dungeonKey == "ragefireChasm" and adventures.goal.level == 5)
+assert(adventures.experience:IsShown() and not adventures.empty:IsShown())
+list.rehearsal:finish(true)
+
 -- Notices the player turned off stay off, and the strip says why.
 core.settings.noticePreferences.announcements = "off"
 list:start("announcement")

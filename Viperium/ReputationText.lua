@@ -64,7 +64,7 @@ L.reputationGuide = {
     [2587] = {
         summary = "Ricette per le professioni e cavalcatura, con le casse trovate in giro.",
         steps = {
-            "Raccogli una Waylaid Crate mentre fai missioni e porta la Shipping Label a Dokimi, a ovest del Crocevia.",
+            "Raccogli una Waylaid Crate mentre fai missioni e porta la Shipping Label a Dokimi, a ovest di The Crossroads.",
             "You're Hired!: consegna 3 casse riempite. Riempile con il gruppo di materiali che ti costa meno.",
             "Special Deliveries: consegna 3 Craftsman's Writ ai clienti indicati nelle missioni.",
             "Compra le Forged Delivery Receipt (15 Favor), applicale alle casse vuote e consegnale a Dokimi.",
@@ -177,7 +177,7 @@ L.reputationGuide = {
         summary = "Ricette a Honored e Revered, mantelli di resistenza per le incursioni.",
         steps = {
             "Argent Dawn Commission: prendi il ninnolo al Bulwark e tienilo addosso contro i non morti.",
-            "Elimina i non morti delle Terre Infette: 5 punti l'uno, fino a Friendly.",
+            "Elimina i non morti delle Plaguelands: 5 punti l'uno, fino a Friendly.",
             "Fai Scholomance e Stratholme: fino a Honored contano anche i nemici comuni, circa 450 punti a giro.",
             "Consegna le Scourgestone messe da parte e continua con i boss dei due dungeon.",
         },

@@ -226,6 +226,7 @@ function View:drawSteps(row, width, y)
         )
         card.name:SetTextColor(unpack(done and colors.muted or colors.text))
         card.state:SetShown(done == true)
+        card.name:SetPoint("RIGHT", done and -70 or -10, 0)
         -- A finished quest keeps its line only: what to do there is over.
         local hint = not done and (texts[index] or current and texts.continue) or nil
         card.hint:SetShown(hint ~= nil)
@@ -268,9 +269,19 @@ function View:drawDetail(row, width)
     Theme.setChip(self.chip, "gold", L.specialKinds[row.special.kind])
     Theme.setText(self.status, statusText[row.state](row))
     self.status:SetTextColor(unpack(row.state == "done" and colors.successText or colors.goldBright))
+    -- A narrow detail puts the state under the chip instead of beside it.
+    local below = 56 + self.chip:GetWidth() + 10 + Theme.textWidth(self.status, 7) > width
+    self.status:ClearAllPoints()
+    if below then
+        self.status:SetPoint("TOPLEFT", 56, -24)
+    else
+        self.status:SetPoint("LEFT", self.chip, "RIGHT", 10, 0)
+    end
+    local top = below and 44 or 26
+    self.benefit:SetPoint("TOPLEFT", 56, -top)
     self.benefit:SetWidth(math.max(1, width - 56))
     Theme.setText(self.benefit, addon.HomeAdvice.specialBenefit(row))
-    local y = math.max(44, 26 + (self.benefit:GetStringHeight() or 14)) + 10
+    local y = math.max(44, top + (self.benefit:GetStringHeight() or 14)) + 10
     local info = todo and facts(platform, row) or ""
     self.facts:SetShown(info ~= "")
     if info ~= "" then
