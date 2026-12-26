@@ -3043,8 +3043,9 @@ do
     view.scroll:SetWidth(480)
     view:refresh()
     local pickup, loot = view.details.panels[1], view.details.panels[2]
-    equal(pickup.title:GetText(), runtime.L.activityDetailPickupTitle)
-    equal(pickup.rows[1].sub:GetText(), "Andrew Brownell")
+    equal(pickup.title:GetText(), runtime.L.planPickup)
+    equal(pickup.rows[1].sub:GetText(), runtime.L.planTake:format("Andrew Brownell"))
+    equal(view.details.strip.title:GetText(), runtime.L.planBefore)
     equal(loot.rows[1].main:GetText(), "Abomination Chain")
     -- Each item names its boss or other source.
     equal(loot.title:GetText(), runtime.L.activityLootForYou)

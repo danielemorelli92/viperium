@@ -254,6 +254,7 @@ ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua
 RewardEquipmentReader.lua
+DungeonPlan.lua
 Activities.lua
 RewardExperience.lua
 SignalCopies.lua
