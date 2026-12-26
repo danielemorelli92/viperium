@@ -1448,7 +1448,11 @@ function Fixtures.views(ui, client)
     page("impostazioni-opzioni-compatta", "options", { "Grande", "Compatta" })
     page("impostazioni-opzioni-grande", "options", { "Compatta", "Grande" })
     page("impostazioni-diagnostica", "diagnostics")
-    page("impostazioni-diagnostica-log", "diagnostics", { "Log tecnico" })
+    page("impostazioni-diagnostica-log", "diagnostics", {
+        function()
+            ui.diagnostics.modes.buttons.log:Click()
+        end,
+    })
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
     -- Equipaggiamento: the first profile chosen by hand scores the catalogue.
