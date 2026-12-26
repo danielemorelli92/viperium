@@ -2010,7 +2010,7 @@ addon.L = {
         {
             version = "3.15.0",
             lines = {
-                "Avventure: guide complete per incursioni e dungeon lunghi, con mappe e volti dei boss.",
+                "Dungeon & Raid: guide complete per incursioni e dungeon lunghi, con mappe e volti dei boss.",
                 "Le missioni sulla mappa portano dove si prendono, si fanno o si consegnano, secondo a che punto sei.",
                 "Per me: build corretta per il Paladino e niente stoffa a chi porta armature più pesanti.",
             },
@@ -2126,7 +2126,7 @@ addon.L = {
                 "Campi di battaglia: la gara può valere su più partite, con la migliore, la media o la somma.",
                 "Tornei: ogni tappa dà punti in base al piazzamento e può valere doppio.",
                 "Competizioni e tornei: pagine ridisegnate, con classifiche e storico più chiari.",
-                "Avventure › Gruppi si apre di nuovo.",
+                "Dungeon & Raid › Gruppi si apre di nuovo.",
             },
         },
         {
@@ -2150,7 +2150,7 @@ addon.L = {
             version = "3.4.0",
             lines = {
                 "Nuova ricerca compagni: schede con i posti del gruppo, avviso a chi trova missioni, oggetti o ricette nel dungeon, finestra accanto alla minimappa.",
-                "Nuova pagina Avventure › Guida: come affrontare i 37 dungeon e raid, con nemici e posizioni per ogni boss.",
+                "Nuova pagina Dungeon & Raid › Guida: come affrontare i 37 dungeon e raid, con nemici e posizioni per ogni boss.",
                 "Guide complete delle reputazioni, con immagini, missioni, punti e ricompense.",
                 "Con due specializzazioni l’equipaggiamento è valutato per entrambe.",
                 "Per me: un solo elenco che scorre con la rotella; si apre solo il gruppo con l’oggetto migliore.",
@@ -2264,7 +2264,7 @@ addon.L = {
             lines = {
                 "Home: consigli utili a ogni livello (missioni, professioni, reputazioni) e una pagina Personalizza più semplice.",
                 "Nuova pagina Progressione › Reputazioni, con passi, ricompense e mappa.",
-                "Nuova pagina Avventure › Bottini, ordinata per boss, con filtri per classe e slot e la ricerca in tutti i dungeon.",
+                "Nuova pagina Dungeon & Raid › Bottini, ordinata per boss, con filtri per classe e slot e la ricerca in tutti i dungeon.",
                 "Le mappe si aprono in un solo posto (anche con World of Tools); corretti Profilo artigiano e il cambio di dimensione nelle Opzioni.",
             },
         },
@@ -2913,7 +2913,7 @@ addon.L = {
     navigationProgression = "Progressione",
     navigationClassGuide = "Guida di classe",
     navigationCrafting = "Artigianato",
-    navigationAdventures = "Avventure",
+    navigationAdventures = "Dungeon & Raid",
     navigationDiscoveries = "Curiosità & Mondo",
     navigationEvents = "Eventi",
     navigationTreasury = "Tesoro",
@@ -3927,7 +3927,7 @@ addon.L = {
     craftOrderBack = "‹ Ordine",
     craftRecipesUnread = "Ricette da leggere",
     craftOpenInGame = "Apri %s in gioco",
-    -- Avventure, Eventi, Tesoro (restyling to the mockup boards).
+    -- Dungeon & Raid, Eventi, Tesoro (restyling to the mockup boards).
     groupsYou = "Tu",
     groupsWhichDungeon = "Quale dungeon",
     groupsNewSearch = "Nuova ricerca",
@@ -4707,7 +4707,7 @@ addon.L = {
         },
         firstDungeon = {
             "Personaggio di livello 5: il primo dungeon",
-            "Avventure mostra il prossimo dungeon, quanti livelli mancano e le missioni da prendere prima di entrare.",
+            "Dungeon & Raid mostra il prossimo dungeon, quanti livelli mancano e le missioni da prendere prima di entrare.",
         },
     },
 }

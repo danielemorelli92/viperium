@@ -6,6 +6,7 @@
 - Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.
 - Gruppi offers the roles of the profile, until others are chosen there. Calendario proposes the role of the character instead of always Danni: an event still has one role for each member.
 - Gilda › Membri names a main profession in the list; Cucina, Pesca and Primo soccorso only for who has no main one. The growth panel shows the main ones first too.
+- The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 
 ## 3.18.2
 
