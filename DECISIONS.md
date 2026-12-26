@@ -1398,3 +1398,9 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - **Loading state.** The page stays invisible behind the loading panel until two frames in a row measure the same. Missing pictures and names on screen hold it for 1.5 seconds at most. The panel appears after 0.15 seconds, so a page that is ready does not flash it.
 - A resize, a change of tab and the opening of the complete guide draw once more at the next frame, for the same reason.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Avventure becomes Dungeon & Raid (owner request, 2026-12-26)
+
+- The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
+- Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
+- Checked in the offline preview only: **NOT RUN** on Forever.
