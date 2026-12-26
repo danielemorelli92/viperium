@@ -75,8 +75,8 @@ local function place(token, texture)
 end
 
 --- A round token: ring, portrait and level. Until the portrait is ready it
---- shows the initial, or a skull where `skull` is set (the guides).
-function Portrait.new(parent, size, skull)
+--- shows a skull, never a letter.
+function Portrait.new(parent, size)
     local token = CreateFrame("Frame", nil, parent)
     token:SetSize(size, size)
     token.inner = size - 6
@@ -84,16 +84,10 @@ function Portrait.new(parent, size, skull)
     token.ring:SetPoint("CENTER")
     token.fill = Theme.disc(token, token.inner, Theme.hex("#0E1713"), "BORDER", 1)
     token.fill:SetPoint("CENTER")
-    token.initial = Theme.text(token, size >= 60 and "page" or "body", colors.goldTitle)
-    token.initial:SetPoint("CENTER")
-    token.stand = token.initial
-    if skull then
-        token.initial:Hide()
-        token.stand = token:CreateTexture(nil, "ARTWORK", nil, 1)
-        token.stand:SetSize(math.floor(size * 0.56), math.floor(size * 0.56))
-        token.stand:SetPoint("CENTER")
-        addon.DungeonGuideDiagram.glyph(token.stand, "kill", colors.goldTitle)
-    end
+    token.stand = token:CreateTexture(nil, "ARTWORK", nil, 1)
+    token.stand:SetSize(math.floor(size * 0.56), math.floor(size * 0.56))
+    token.stand:SetPoint("CENTER")
+    addon.DungeonGuideDiagram.glyph(token.stand, "kill", colors.goldTitle)
     token.glyph = Theme.icon(token, "treasury", math.floor(size * 0.5), colors.gold)
     token.glyph:SetPoint("CENTER")
     local badge = CreateFrame("Frame", nil, token)
@@ -126,7 +120,6 @@ function Portrait.set(token, platform, group)
     token.glyph:SetShown(group.kind ~= "boss")
     Theme.setIcon(token.glyph, group.kind == "container" and "treasury" or "dungeon", colors.gold)
     token.stand:SetShown(group.kind == "boss")
-    Theme.setText(token.initial, group.name and group.name:match("^[%z\1-\127\194-\244][\128-\191]*") or "?")
     local texture = display and take(platform, display)
     if texture then
         texture.token, token.texture, waiting[token] = token, texture, texture

@@ -47,6 +47,7 @@ function Strip.new(core, parent, caption, actions)
             actions.group(self.activity)
         end
     end, 32)
+    self.group:SetWidth(math.max(116, math.ceil(Theme.textWidth(self.group.label, 7)) + 22))
     self.map = Theme.actionButton(top, "secondary", L.dungeonLootMap, 80, function()
         addon.Navigation.openMap(core.platform, self.entry.zone)
     end, 32)

@@ -113,7 +113,7 @@ L.reputationJourney = {
                 "Sotto Neutral, consegna le stoffe a Mupsi Shacklefridd. A Neutral la missione sparisce.",
             },
             {
-                "Missioni delle Savane",
+                "Missioni di The Barrens",
                 "Quelle di Ratchet e dintorni danno all'Orda circa 5.200 punti, quelle delle altre città goblin altri 7.600. Completa con i pirati Southsea sulla costa.",
             },
             {
@@ -718,7 +718,7 @@ L.reputationJourney = {
     [529] = {
         phases = {
             {
-                "Commission e Terre Infette",
+                "Commission e Plaguelands",
                 "Prendi il ninnolo al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
             },
             {
@@ -736,7 +736,7 @@ L.reputationJourney = {
         },
         sources = {
             {
-                "Non morti delle Terre Infette",
+                "Non morti delle Plaguelands",
                 "Nell'est delle Eastern Plaguelands cade circa una Minion's Scourgestone ogni 3 nemici.",
             },
             { "Nemici di Scholomance e Stratholme", "5 punti l'uno, fino a Honored." },

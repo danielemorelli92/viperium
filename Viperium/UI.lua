@@ -285,6 +285,8 @@ local function makePage(ui, name)
             ui:navigate("dungeonLoot", nil, { key = key })
         end, function(key)
             ui:navigate("dungeonGuide", nil, { key = key })
+        end, function()
+            ui:navigate("rewardExperience")
         end)
     end
     return view.new(core, frame, heading)

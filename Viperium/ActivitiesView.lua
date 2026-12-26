@@ -11,7 +11,7 @@ local heroHeight, chipHeight = 144, 26
 local artWidth = 320
 
 -- Hero buttons flow from the left in this order; hidden ones leave no gap.
-local heroButtons = { "group", "guideButton", "lootButton", "upgrade" }
+local heroButtons = { "group", "experience", "guideButton", "lootButton", "upgrade" }
 
 -- A small window has narrower buttons, so that all four fit.
 local function fitButton(control, narrow)
@@ -19,7 +19,7 @@ local function fitButton(control, narrow)
     control:SetWidth(narrow and width + 18 or math.max(96, width + 28))
 end
 
-function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot, openGuide)
+function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot, openGuide, openExperience)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -128,6 +128,8 @@ function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot, open
             openGuide(row.dungeonKey)
         end
     end)
+    self.experience = Theme.actionButton(text, "primary", L.activityGoalLevelUp, 150, openExperience)
+    self.experience:Hide()
     pane:HookScript("OnSizeChanged", function()
         self:placeButtons()
     end)
@@ -212,6 +214,51 @@ function View:itemInfoUpdated(id, available)
     end
 end
 
+-- With no advice to give, the page still names the dungeon to aim at. The
+-- row is kept until the level or the snapshot change: a new one redraws.
+function View:goalRow(snapshot)
+    local platform = self.core.platform
+    local level = platform:read(platform.api.UnitLevel, "player")
+    if not addon.isInteger(level, 1, 1000) then
+        return nil
+    end
+    if not self.goal or self.goal.level ~= level or self.goal.snapshot ~= snapshot then
+        local key, range = addon.DungeonCatalogue.forLevel(level)
+        local ahead, taken = {}, {}
+        if key then
+            ahead, taken = addon.DungeonCatalogue.ahead(platform, key)
+        end
+        self.goal = {
+            kind = "dungeon",
+            id = 0,
+            level = level,
+            snapshot = snapshot,
+            low = range and range[1],
+            high = range and range[2],
+            dungeonKey = key,
+            name = key and addon.DungeonCatalogue.name(platform, key),
+            quests = taken,
+            preparation = {},
+            ahead = ahead,
+        }
+    end
+    return self.goal.dungeonKey and self.goal or nil
+end
+
+-- The hero's caption and its line of facts for a goal row.
+local function goalTexts(row)
+    local range = L.signalLevelRange:format(row.low, row.high)
+    if row.level >= row.low then
+        return L.activityGoalNow, range
+    end
+    local left = row.low - row.level
+    return L.activityGoalNext,
+        L.signalListRow:format(
+            range,
+            left == 1 and L.activityGoalOneLevel or L.activityGoalLevels:format(left)
+        )
+end
+
 function View:refresh()
     local snapshot, loading = self.core.activities:snapshot()
     local rows = snapshot and snapshot.dungeons or {}
@@ -234,6 +281,9 @@ function View:refresh()
     end
     self.index = math.max(1, math.min(self.index, #rows))
     local row = (not exact or found) and rows[self.index] or nil
+    if not row and not exact and (snapshot or not loading) then
+        row = self:goalRow(snapshot)
+    end
     local switched = (
         row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind)
     )
@@ -273,15 +323,19 @@ function View:refresh()
     self.upgrade:SetShown(addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
     self.guideButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
+    self.experience:SetShown(row ~= nil and row.low ~= nil and row.level < row.low)
     self:placeButtons()
     if row then
         local goal = L.activityGoals[row.goal]
-        Theme.setText(
-            self.category,
-            (goal and L.signalListRow:format(L.activityRecommendedOne, goal) or L.activityRecommendedOne):upper()
-        )
+        local caption = goal and L.signalListRow:format(L.activityRecommendedOne, goal)
+            or L.activityRecommendedOne
+        local summary
+        if row.low then
+            caption, summary = goalTexts(row)
+        end
+        Theme.setText(self.category, caption:upper())
         Theme.setText(self.title, Widgets.display(row.name))
-        Theme.setText(self.subtitle, View.summary(row))
+        Theme.setText(self.subtitle, summary or View.summary(row))
         self.heroArt:set(row)
         self.details:set(row)
         self.arrange(self.scroll, self.scroll:GetWidth())

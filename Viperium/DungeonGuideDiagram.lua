@@ -246,7 +246,7 @@ end
 
 -- An encounter on a drawing; a click opens it where the page allows.
 local function newBoss(parent, size)
-    local token = addon.BossPortrait.new(parent, size, true)
+    local token = addon.BossPortrait.new(parent, size)
     token.badge:SetAlpha(0)
     token:SetScript("OnMouseUp", function(control, button)
         if button == "LeftButton" and control.choose then

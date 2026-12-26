@@ -10,6 +10,14 @@
 - An answer to an event, or a change to its line-up, is refused with a message when the send queue is full. Until now it stayed on the own screen only.
 - A deleted event is told as deleted before the notice for earlier versions leaves, so nobody reads "cancelled" first.
 - Tesoro › Movimenti has pages: the older ones can be read too.
+- Progressione › Professioni lists the professions still to learn, with what each gives and the nearest trainer on the map. The pair that suits the class comes first, then the partner of the one already known. A new character found an empty page there.
+- Progressione › Esperienza opens on the quests of the best zone when the log is empty: who gives them, where, and "Portami qui". Each zone proposes up to six quests instead of four.
+- Avventure › Consigliate always names a dungeon: with nothing to suggest it shows the next one, how many levels are missing and the quests to take before going.
+- Zones have the names the game shows ("The Barrens", "Undercity") everywhere, so that they can be found on the map.
+- Bottini shows a skull, never a letter, until the face of a boss is loaded.
+- Small windows: Collezione no longer cuts the level of a reward, Bottini shows why an item cannot be compared, and the zones of Esperienza leave room for their buttons.
+- The last reading of a guided profession was almost invisible under its panel.
+- Diagnostica › Prove has two new pages: a character without professions, and one still below every dungeon.
 - Equipaggiamento › Per me scores items also for play against other players: the build menu has a new part, "Contro altri giocatori", with all the builds of the class (28 in total, such as "Furia · PvP" or "Portabandiera · PvP"). Tempra counts much more, and Precisione stops at 5% (4% for spells). Viperium never picks these builds by itself. The values are estimates.
 - Guida di classe has seven new guides against players: Furia (Warrior), Protezione (Paladin), Bestie (Hunter), Combattimento (Rogue), Sacro (Priest), Fuoco (Mage) and Distruzione (Warlock). Every specialization now has one.
 - The order of the statistics in the guides against players is the one that scores the items. It changed for Sopravvivenza, Assassinio, Arcano, Ombra and Potenziamento, and each page names the build to choose in Equipaggiamento.

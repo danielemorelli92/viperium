@@ -1336,6 +1336,15 @@ Owner: every built-in feature must be complete. Until now a record came only fro
 - The page "Dati di chi è offline" stays for finished races and planned signals.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Pages of a new character (2026-12-26)
+
+Found by opening every personal page with characters from level 1 to 60, with an empty log and no profession, in both window sizes.
+
+- **Professions to learn** (`ProfessionLearning.lua`): the advised pair follows the armor of the class, and the partner of a known profession is the one that feeds it. An advice, not a rule: all nine stay listed. A character without professions has no saved reading, so the page reads the client directly.
+- **Dungeon to aim at**: the last one opened to the level, else the first to come. Raids and the dungeons inside Alliance lands are never proposed. It is a row of the page only: Home, notices and groups do not use it.
+- **Zone names** come from the client, which has no Italian version on Forever; the fallback names are now the same English ones.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Builds against players (owner request, 2026-12-26)
 
 Owner, before the official release: check that every class and build is treated completely, and fill what is missing. The nine classes were checked build by build in recognition, choice by hand, weights, guides and names. Missing were the item scores of every build against players and seven of its guides.

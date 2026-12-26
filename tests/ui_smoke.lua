@@ -3117,10 +3117,10 @@ do
     equal(journal.source.name, "Glutton")
     -- A portrait waits off-screen until its model had time to load.
     local face = journal.face
-    assert(face.texture and face.texture.parent ~= face and face.initial:IsShown())
+    assert(face.texture and face.texture.parent ~= face and face.stand:IsShown())
     clock = clock + 4
     journal:refresh()
-    assert(face.texture.parent == face and not face.initial:IsShown())
+    assert(face.texture.parent == face and not face.stand:IsShown())
     equal(face.texture.display, journal.source.portrait)
     equal(painted[journal.source.portrait], 2) -- the list and the header
     journal:chooseSource(groups[1])
@@ -3262,7 +3262,7 @@ do
     local faces = mapped()
     equal(#faces, 15)
     for _, token in ipairs(faces) do
-        assert(token.stand ~= token.initial and token.stand:IsShown() and not token.initial:IsShown())
+        assert(token.stand:IsShown())
     end
     clock = clock + 4
     guide:refresh()
