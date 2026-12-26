@@ -61,7 +61,7 @@ function Data.missing(core)
     if #unread > 0 then
         rows[#rows + 1] = entry("professions", names(unread))
     end
-    -- Only the Leatherworking guide counts what waits in the mail.
+    -- Only the Leatherworking guide asks for a first look at the mail.
     local faction = core.platform:read(core.platform.api.UnitFactionGroup, "player")
     if learned[LEATHERWORKING] and faction == "Horde" and not present(inventory.mailbox) then
         rows[#rows + 1] = entry("mailbox")

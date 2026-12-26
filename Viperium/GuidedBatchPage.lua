@@ -491,10 +491,22 @@ function View:actionState(guide, vendor)
             end
         end
     end
+    -- Bought already: ticked while the rest is still to buy.
+    local waiting = {}
+    if kind == "purchase" and choice.source == "auction" then
+        for _, row in ipairs(guide.materials or {}) do
+            for _, action in ipairs(row.actions) do
+                if action.kind == "withdraw" and action.source == "mailbox" then
+                    waiting[#waiting + 1] =
+                        { item = row.id, total = row.total, short = (row.uncovered or 0) > 0 }
+                end
+            end
+        end
+    end
     if rows and #rows > 1 then
         state.title = kind == "purchase" and L.guidamiBuyList
             or choice.source ~= "mailbox" and L.farmWithdrawBankList
-            or titles.withdraw
+            or titles.mailbox
         state.lines, state.linesTitle = {}, L.guidamiList
         for index, row in ipairs(rows) do
             state.lines[index] = { id = row.id, name = itemLabel(platform, row.id), need = row.quantity }
@@ -503,6 +515,10 @@ function View:actionState(guide, vendor)
         rows = { { id = material.id, quantity = choice.quantity } }
         if material.total then
             state.goal = { have = math.min(material.inBags or 0, material.total), need = material.total }
+        end
+        state.lines = {}
+        if self:addBought(state.lines, waiting, { { item = material.id } }) then
+            state.linesTitle = L.guidamiInMail
         end
     end
     if kind == "convert" then
@@ -598,7 +614,15 @@ function View:guidamiStateFor(farm, skill, current, diagnostic, route)
             end
         end
     elseif self.farmLearning then
-        shown = { kind = L.guidamiKinds.learn, facts = self:recipeFacts(route) }
+        if self:patternInMail(route.recipe) then
+            local pattern = itemLabel(self.core.platform, route.recipe.pattern)
+            shown = {
+                kind = L.guidamiKinds.mailbox,
+                title = L.professionStepTitles.withdrawOne:format(1, pattern),
+            }
+        else
+            shown = { kind = L.guidamiKinds.learn, facts = self:recipeFacts(route) }
+        end
     elseif self.farmUnmet then
         shown = { facts = { { labels.unmet, self.farmUnmet } } }
     end
@@ -1030,7 +1054,15 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             material = row
         end
         local bags = record and record.farmInventory and record.farmInventory.bags
-        self.farmGuide = choice and { choice = choice, material = material, stop = stop, bags = bags } or nil
+        self.farmGuide = choice
+                and {
+                    choice = choice,
+                    material = material,
+                    materials = current.materials,
+                    stop = stop,
+                    bags = bags,
+                }
+            or nil
         if choice and (choice.kind == "skinning_skillup" or choice.kind == "skinning_trainer") then
             local spot
             if choice.kind == "skinning_trainer" then

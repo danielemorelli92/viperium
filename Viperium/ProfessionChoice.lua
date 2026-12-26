@@ -53,8 +53,15 @@ local function captured(capture, id)
     end
 end
 
--- Bags and bank together: what is in the bank is not to be bought again.
-local function ownedStock(platform, stock)
+-- What waits in the mail, bought in the auction house or sent by others.
+local function mailOf(prices)
+    local private = prices.core and prices.core.private
+    return private and type(private.mailStock) == "function" and private:mailStock() or nil
+end
+
+-- Bags, bank and mail together: what is there is not to be bought again. The
+-- second result are the units in the mail.
+local function ownedStock(platform, stock, mail)
     local api = platform and platform.api
     local count = api and (api.C_Item and api.C_Item.GetItemCount or api.GetItemCount)
     return function(id)
@@ -62,7 +69,9 @@ local function ownedStock(platform, stock)
         local all = count and platform:read(count, id, true)
         bags = addon.isInteger(bags, 0, 10000000) and bags or nil
         all = addon.isInteger(all, 0, 10000000) and all or nil
-        return bags and all and math.max(bags, all) or bags or all
+        local held = bags and all and math.max(bags, all) or bags or all
+        local waiting = held and mail and mail(id, bags) or 0
+        return held and held + waiting, waiting
     end
 end
 
@@ -514,7 +523,7 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     end
     local platform = prices.platform
     local saved = savedRecipes(prices, skill.id)
-    local count, counts = ownedStock(platform, stock), {}
+    local count, counts = ownedStock(platform, stock, mailOf(prices)), {}
     local function owned(id)
         if counts[id] == nil then
             counts[id] = count(id) or false
@@ -844,18 +853,21 @@ function Choice.rows(result)
 end
 
 --- What is left to do for a batch of { { item, quantity } }: the
---- AuctionPrices.plan with bags and bank, plus `bank` = { [item] = units to
---- take from there } and `sources` = { [item] = "vendor" | "gather" |
+--- AuctionPrices.plan with bags, bank and mail, plus `bank` and `mail` =
+--- { [item] = units to take from there } and `sources` = { [item] = "vendor" | "gather" |
 --- "auction" }. `place(item)` says whether a material can be gathered.
 function Choice.plan(prices, skillID, materials, crafts, stock, place)
-    local owned = ownedStock(prices.platform, stock)
+    local owned = ownedStock(prices.platform, stock, mailOf(prices))
     local plan =
         prices:plan(materials, crafts, owned, allMakes(prices, skillID, savedRecipes(prices, skillID)))
-    plan.bank, plan.sources = {}, {}
+    plan.bank, plan.mail, plan.sources = {}, {}, {}
     for id, units in pairs(plan.used) do
         local bags = stock(id)
         if addon.isInteger(bags, 0, units - 1) then
-            plan.bank[id] = units - bags
+            local all, waiting = owned(id)
+            local mail = math.max(0, units - (all - waiting))
+            plan.mail[id] = mail > 0 and mail or nil
+            plan.bank[id] = units - mail > bags and units - mail - bags or nil
         end
     end
     for _, row in ipairs(plan.missing) do

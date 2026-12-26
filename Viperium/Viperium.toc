@@ -116,6 +116,7 @@ RecipeReader.lua
 ProfileCodec.lua
 ProfileSync.lua
 ContainerReader.lua
+AuctionPurchases.lua
 TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua

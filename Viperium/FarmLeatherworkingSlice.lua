@@ -706,10 +706,18 @@ local function routeBatch(
     end
     -- What a bank or mailbox holds: the units, the units not yet read by this
     -- plan (`saved`), or nil and true when it has to be opened first.
+    -- Purchases on their way are in the mail too, whatever its last read says.
+    local function bought(source, id)
+        local units = source == "mailbox" and addon.AuctionPurchases.bought(record, id) or 0
+        return units > 0 and units or nil
+    end
     local function reserved(source, id)
+        local coming = bought(source, id)
         if inventory[source] then
             local saved = not pending[source] and materialInBags(reserveSnapshot(inventory, source), id)
-            return saved or nil, not saved
+            return saved and saved + (coming or 0) or coming, not saved
+        elseif coming then
+            return coming, false
         elseif source == "bank" and not pending.bank and conversion and conversion.bank then
             local units = conversion.bank(id)
             return units and units > 0 and units or nil, false
@@ -797,19 +805,26 @@ local function routeBatch(
         -- changed since, or that lacks the item's count, has to be opened.
         local unread
         for _, source in ipairs(reserveSources) do
+            local saved, closed
             if not reserve or source ~= observation.source or inReserve == nil then
-                local saved, closed = reserved(source, id)
-                if closed then
-                    unread = unread or source
-                elseif saved then
-                    row.reserves = row.reserves or {}
-                    row.reserves[source] = saved
-                    local quantity = math.min(remaining, saved)
-                    if quantity > 0 then
-                        actions[#actions + 1] =
-                            { kind = "withdraw", source = source, quantity = quantity, saved = true }
-                        withdraw, remaining = true, remaining - quantity
-                    end
+                saved, closed = reserved(source, id)
+            else
+                saved = bought(source, id)
+            end
+            if closed then
+                unread = unread or source
+            end
+            if saved then
+                row.reserves = row.reserves or {}
+                row.reserves[source] = (row.reserves[source] or 0) + saved
+                local quantity = math.min(remaining, saved)
+                local last = actions[#actions]
+                if quantity > 0 and last and last.kind == "withdraw" and last.source == source then
+                    last.quantity, remaining = last.quantity + quantity, remaining - quantity
+                elseif quantity > 0 then
+                    actions[#actions + 1] =
+                        { kind = "withdraw", source = source, quantity = quantity, saved = true }
+                    withdraw, remaining = true, remaining - quantity
                 end
             end
         end
