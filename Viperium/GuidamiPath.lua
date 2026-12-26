@@ -338,7 +338,10 @@ function View:pathState(selected, profile, faction, level)
                 if first.waiting then
                     table.insert(state.facts, 1, { labels.inMailbox, tostring(first.waiting) })
                 end
-                if first.auction and self:addBought(state.lines, groups.mail, rows) then
+                if
+                    (first.auction or first.kind == "gather")
+                    and self:addBought(state.lines, groups.mail, rows)
+                then
                     state.linesTitle = L.guidamiInMail
                 end
                 state.kind = first.vendor and L.guidamiKinds.vendor

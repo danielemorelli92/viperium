@@ -198,7 +198,11 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
             local name = itemLabel(platform, id)
             return single:format(action.quantity, name)
         end
-        return titles[kind] or L.professionStepKinds[kind]
+        local mail = kind == "withdraw"
+        for _, entry in ipairs(entries) do
+            mail = mail and entry.action ~= nil and entry.action.source == "mailbox"
+        end
+        return mail and titles.mailbox or titles[kind] or L.professionStepKinds[kind]
     end
     local function place(kind, entries)
         local first = entries and entries[1]
@@ -505,9 +509,9 @@ function View:actionState(guide, vendor)
             end
         end
     end
-    -- Bought already: ticked while the rest is still to buy.
+    -- Bought already: ticked while the rest is still to get.
     local waiting = {}
-    if kind == "purchase" and choice.source == "auction" then
+    if kind == "gather" or kind == "purchase" and choice.source == "auction" then
         for _, row in ipairs(guide.materials or {}) do
             for _, action in ipairs(row.actions) do
                 if action.kind == "withdraw" and action.source == "mailbox" then

@@ -1,7 +1,7 @@
 local source = assert(arg[1])
 local addon = {}
 for _, name in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice",
-    "RewardRecipeMaterials", "Platform", "RecipeReader", "FarmLeatherworkingSlice" }) do
+    "RewardRecipeMaterials", "Platform", "RecipeReader", "AuctionPurchases", "FarmLeatherworkingSlice" }) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 
