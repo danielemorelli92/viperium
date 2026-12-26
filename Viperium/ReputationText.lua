@@ -46,6 +46,7 @@ L.reputationPriceToken = "Prezzo: %d × %s"
 L.reputationPriceQuest = "Dalla missione %s"
 L.reputationPvp = "PvP"
 L.reputationItemLoading = "Oggetto in caricamento…"
+L.reputationPageLoading = "Preparo le reputazioni…"
 L.reputationNeedSkill = "%s %d"
 L.reputationNeedLevel = "livello %d"
 L.reputationSkills = {
