@@ -15,7 +15,9 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- enchants on both sides of a comparison. Version 11 also values what spells,
 -- blows and blocks set off. Version 12 uses the rates measured on Forever and
 -- estimates creatures, healing, weaknesses of the target and class spells.
-local Upgrade = { version = 16 }
+-- Version 17 values the speed of a weapon, measures the off hand, lowers the
+-- hit and expertise caps below level 60 and knows the weapon type talents.
+local Upgrade = { version = 17 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -100,6 +102,7 @@ local roleWeights = {
         stamina = 0.125,
         armor = 0.005,
         weaponDps = 7,
+        offhandDps = 1.33,
         rangedDps = 0.7,
     },
     -- Spell-power units. Healing alone deals no damage.
@@ -127,6 +130,7 @@ local classWeights = {
             haste = 0.86,
             expertise = 1.28,
             weaponDps = 5.3,
+            offhandDps = 1.47,
         },
         -- Hunter units: one Agility point is 1.
         [3] = {
@@ -144,6 +148,7 @@ local classWeights = {
             stamina = 0.12,
             armor = 0.004,
             weaponDps = 0.2,
+            offhandDps = 0.1,
             rangedDps = 3.2,
         },
         [7] = {
@@ -158,6 +163,7 @@ local classWeights = {
             haste = 1.26,
             expertise = 2.51,
             weaponDps = 7.2,
+            offhandDps = 3.6,
         },
     },
     -- Protection Paladin: spell power units scaled by 0.7 (Stamina 1.4).
@@ -307,26 +313,78 @@ local talentRules = {
         stat = "weaponDps",
         perRank = 0.1,
     },
+    -- Warrior Weaponmaster and Rogue Hack and Slash: what each point adds with
+    -- the main-hand weapon in use, as a share of its damage per second. 1%
+    -- critical chance, 1% chance of an extra attack or 3% of the target's
+    -- armor ignored, in the units of the weights
+    -- (docs/research/gear/scoring/specialization-weights.md).
+    [1290261] = {
+        classID = 1,
+        maxRank = 5,
+        role = "physical",
+        weapons = {
+            [0] = 0.3, -- axes
+            [1] = 0.3,
+            [6] = 0.3, -- polearms
+            [4] = 0.26, -- maces
+            [5] = 0.26,
+            [10] = 0.26, -- staves
+            [7] = 0.19, -- swords
+            [8] = 0.19,
+        },
+    },
+    [13960] = {
+        classID = 4,
+        maxRank = 5,
+        role = "physical",
+        weapons = { [0] = 0.24, [7] = 0.24, [13] = 0.3, [15] = 0.3, [4] = 0.28 },
+    },
     -- Paladin Toughness (2% armor from items per rank). The legacy 20138
     -- aura is not this talent.
     [20143] = { classID = 2, maxRank = 5, stat = "armor", perRank = 0.02 },
 }
--- Only the main-hand and two-handed swing is at full weight; an off-hand swing
--- deals half damage before talents.
+-- The talent that strengthens the off hand, by class.
+local offhandTalents = { [1] = 23584, [3] = 1310627, [4] = 13715 }
+-- An off-hand swing deals half damage before talents. The physical tables
+-- measure the off hand (`offhandDps`) with its talent at full ranks.
 local offhandFactor = 0.5
+
+-- Strikes and seals add the damage of a whole blow, so between two weapons of
+-- the same damage per second the slower one hits harder. `share` is the part
+-- of the weapon's value that follows the average blow, measured on the item
+-- runs of WoWSims Forever; `reference` is the speed the weights were made
+-- with (by weapon type when missing). Ranged weapons have no such difference.
+local weaponSpeeds = {
+    [1] = { share = 0.6 },
+    [2] = { share = 0.9, reference = 3.5 },
+    [4] = { share = 0.55, dagger = 1.8 },
+    [7] = { share = 0.6, reference = 3.5 },
+}
+local twoHandSpeed, oneHandSpeed, daggerSubclass = 3.5, 2.6, 15
 
 -- Hit chance (percent) that removes misses against a level-63 raid boss on
 -- Forever 1.60.1: 8% for melee, ranged and special attacks, 17% for spells.
 -- Sources (consulted 2026-12-21): Icy Veins Forever Protection Warrior and
 -- Feral stat priorities, method.gg "How does hit chance work in WoW Forever",
 -- conquestcapped.com Forever hit cap and the timesaver.gg Upgrade Finder,
--- whose weights stop at the 8% cap. Same-level mobs need only 5% and 4%, so
--- the boss cap is the generous choice for characters below level 60.
+-- whose weights stop at the 8% cap.
 Upgrade.hitCaps = { melee = 8, ranged = 8, spell = 17 }
 -- Expertise removes the boss's 6.5% dodge, then up to 14% its parry, which
 -- only matters when attacking from the front (tanks). timesaver.gg values the
 -- second band at 46/115 of the first for Protection Warriors.
 Upgrade.expertiseCaps = { dodge = 6.5, parry = 14, parryValue = 0.4 }
+-- Below level 60 there are no raid bosses: the caps are those of an enemy two
+-- levels above, as in dungeons (WoWSims Forever, attack table).
+local levellingHitCaps = { melee = 6, ranged = 6, spell = 6 }
+local levellingExpertiseCaps = { dodge = 6, parry = 6, parryValue = 0.4 }
+
+--- The hit caps and the expertise caps that matter at a level.
+function Upgrade.capsAt(level)
+    if level and level < 60 then
+        return levellingHitCaps, levellingExpertiseCaps
+    end
+    return Upgrade.hitCaps, Upgrade.expertiseCaps
+end
 -- Past the yellow cap a dual-wielding melee still removes some white misses
 -- (about 27-29% are needed); timesaver.gg calls that value small.
 local dualWieldPastCap = 0.1
@@ -340,10 +398,11 @@ local function capRules(context, classID)
         kind = "ranged"
     end
     local tank = context.role == "TANK"
+    local hitCaps, expertiseCaps = Upgrade.capsAt(context.level)
     local past = (kind == "melee" and context.dualWield and not tank) and dualWieldPastCap or 0
-    local rules = { hit = { kind = kind, bands = { { Upgrade.hitCaps[kind], 1 }, { math.huge, past } } } }
+    local rules = { hit = { kind = kind, bands = { { hitCaps[kind], 1 }, { math.huge, past } } } }
     if kind == "melee" then
-        local caps = Upgrade.expertiseCaps
+        local caps = expertiseCaps
         rules.expertise = {
             bands = tank and { { caps.dodge, 1 }, { caps.parry, caps.parryValue }, { math.huge, 0 } }
                 or { { caps.dodge, 1 }, { math.huge, 0 } },
@@ -374,6 +433,9 @@ function Upgrade.applyCombatState(context, state, factors)
     for stat, rule in pairs(context.caps or {}) do
         local current = state and (stat == "hit" and state.hit and state.hit[rule.kind] or state[stat])
         local factor = factors and factors[stat]
+        if type(current) == "number" and stat == "hit" and rule.kind == "spell" then
+            current = current + (context.schoolHit or 0)
+        end
         if type(current) == "number" and type(factor) == "number" and factor > 0 then
             context.capState[stat] = { current = current, factor = factor }
         end
@@ -444,7 +506,11 @@ local registry = {
             retribution = function(context, _, ranks)
                 context.role = "DAMAGER"
                 context.weights, context.percentWeights = Paladin.weights(ranks)
-                context.twoHandedWeight, context.weaponHitWeight = Paladin.weaponWeights(ranks)
+                context.twoHandedWeight = Paladin.twoHandedWeight(ranks)
+                context.weaponSpeed = weaponSpeeds[Paladin.classID]
+                -- Seal of Command strikes with the weapon: without its speed
+                -- the comparison is not complete.
+                context.speedRequired = ranks.command ~= nil or nil
             end,
         },
         infer = function(combat, talents, mode)
@@ -841,7 +907,16 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         weights[stat] = role == "TANK" and 0.55 or 1
     end
     local invalidTalent = false
+    -- Only a recognized build is known to use the strikes the share counts.
+    if spec and scale == "physical" then
+        context.weaponSpeed = spec.weaponSpeed or weaponSpeeds[member.classID]
+    end
     for _, talent in ipairs(talents) do
+        -- Shadow Focus counts for one school: the client leaves it out of the
+        -- spell hit it reports.
+        if talent.spellID == 15260 and scale == "caster" and addon.isInteger(talent.rank, 1, 5) then
+            context.schoolHit = talent.rank
+        end
         local rule = talentRules[talent.spellID]
         if rule then
             -- A foreign talent or impossible rank is incomplete evidence, not a bonus.
@@ -851,6 +926,12 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
                 context.talents[#context.talents + 1] = talent
             end
         end
+    end
+    -- The measured off hand has its talent at full ranks: a character starts
+    -- from the value without it, and `score` adds the ranks observed.
+    local training = offhandTalents[member.classID]
+    if training and scale == "physical" and not manualKind then
+        context.offhandShare = 1 / (1 + talentRules[training].perRank * talentRules[training].maxRank)
     end
     context.role, context.scale, context.weights = role, scale, weights
     context.primaryInput, context.primaryStat = primary, stat
@@ -1003,6 +1084,33 @@ local function countsFor(only, context)
         or only.attacker and context.role ~= "HEALER"
 end
 
+-- What the talents add with this main-hand weapon.
+local function weaponTalentPoints(item, context)
+    local points = 0
+    for _, talent in ipairs(context.talents) do
+        local rule = talentRules[talent.spellID]
+        local perRank = rule and rule.weapons and rule.role == context.scale and rule.weapons[item.subclass]
+        if perRank then
+            points = points + perRank * math.min(talent.rank, rule.maxRank) * item.stats.weaponDps
+        end
+    end
+    return points
+end
+
+-- The part of a melee weapon's points that follows its average blow, and the
+-- speed those points were measured with.
+local function blowShare(item, context)
+    local rule = context.weaponSpeed
+    if not rule or not item.speed or item.speed <= 0 then
+        return nil
+    end
+    return rule.share,
+        rule.reference
+            or item.invType == "INVTYPE_2HWEAPON" and twoHandSpeed
+            or item.subclass == daggerSubclass and rule.dagger
+            or oneHandSpeed
+end
+
 local function score(item, slot, context, changes, factor)
     local sum = 0
     if not item then
@@ -1018,6 +1126,9 @@ local function score(item, slot, context, changes, factor)
         if stat == "weaponDps" and slot == "RangedSlot" then
             weight = context.weights.rangedDps or 0
         end
+        local offhand = stat == "weaponDps" and slot == "SecondaryHandSlot"
+        local measured = offhand and context.weights.offhandDps
+        weight = measured or weight
         if context.capState and context.capState[stat] and weight > 0 then
             -- Capped stats are scored for the whole replacement in `evaluate`.
             value = nil
@@ -1040,26 +1151,37 @@ local function score(item, slot, context, changes, factor)
                         weight = weight * (1 + rule.perRank * math.min(talent.rank, rule.maxRank))
                     end
                 end
-                if stat == "weaponDps" and slot == "SecondaryHandSlot" then
-                    weight = weight * offhandFactor
+                if offhand then
+                    weight = weight
+                        * (measured and context.offhandShare or not measured and offhandFactor or 1)
                 elseif stat == "weaponDps" and twoHanded then
                     weight = weight * twoHanded
                 end
             end
             local points = value * weight
+            if stat == "weaponDps" and slot == "MainHandSlot" and points > 0 then
+                local share, reference = blowShare(item, context)
+                if share then
+                    local blow = points * share * item.speed / reference
+                    local line = changes.weaponHit or { delta = 0, points = 0 }
+                    line.points = line.points + factor * blow
+                    line.delta = line.delta + factor * value * item.speed
+                    changes.weaponHit = line
+                    points, sum = points * (1 - share), sum + blow
+                end
+                local bonus = weaponTalentPoints(item, context)
+                if bonus > 0 then
+                    local line = changes.weaponTalent or { delta = 0, points = 0 }
+                    line.points, line.delta = line.points + factor * bonus, line.delta + factor * bonus
+                    changes.weaponTalent = line
+                    sum = sum + bonus
+                end
+            end
             sum = sum + points
             local line = changes[stat] or { delta = 0, points = 0 }
             line.points, line.delta = line.points + factor * points, line.delta + factor * value
             changes[stat] = line
         end
-    end
-    if twoHanded and context.weaponHitWeight and item.speed and item.stats.weaponDps then
-        local value = item.speed * item.stats.weaponDps
-        local points = value * context.weaponHitWeight * twoHanded
-        local line = changes.weaponHit or { delta = 0, points = 0 }
-        line.points, line.delta = line.points + factor * points, line.delta + factor * value
-        changes.weaponHit = line
-        sum = sum + points
     end
     return sum
 end
@@ -1793,6 +1915,7 @@ function Upgrade.comparisonResult(
             contribution(stat, result.changes[stat])
         end
         contribution("weaponHit", result.changes.weaponHit)
+        contribution("weaponTalent", result.changes.weaponTalent)
     end
     local tolerance = 1e-9 * math.max(1, math.abs(result.baseline), math.abs(result.value))
     result.explanationConsistent = finite(total) and math.abs(total - result.deltaRaw) <= tolerance
@@ -1956,7 +2079,7 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         return nil
     end
     local removed, replaced, changes, baseline, at = {}, {}, {}, 0, nil
-    local speedRequired = context.weaponHitWeight and "INVTYPE_2HWEAPON"
+    local speedRequired = context.speedRequired and "INVTYPE_2HWEAPON"
     local deltaPartial = combinationPartial
         or item.partial
         or (item.invType == speedRequired and not item.speed)
@@ -2340,7 +2463,9 @@ local function sameRecipientScale(a, b, ca, cb)
         and sameMap(ca.percentWeights, cb.percentWeights)
         and sameMap(ca.ratingFactors, cb.ratingFactors)
         and ca.twoHandedWeight == cb.twoHandedWeight
-        and ca.weaponHitWeight == cb.weaponHitWeight
+        and ca.weaponSpeed == cb.weaponSpeed
+        and ca.speedRequired == cb.speedRequired
+        and ca.offhandShare == cb.offhandShare
         and a.modelId == b.modelId
         and a.modelVersion == b.modelVersion
         and a.level == b.level

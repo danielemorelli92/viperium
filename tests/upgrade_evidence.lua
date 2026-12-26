@@ -1170,6 +1170,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
         [34] = weapon(34, "INVTYPE_WEAPONMAINHAND", 20),
         [35] = entry(35, 30, { ATTACK_POWER = 6 }, { subclass = 4 }),
         [36] = entry(36, 30, { ATTACK_POWER = 20 }, { subclass = 4 }),
+        [37] = weapon(37, "INVTYPE_WEAPONMAINHAND", 11),
     }
     itemAPI(core, items)
     local api, service = core.platform.api, core.upgrades
@@ -1228,8 +1229,11 @@ test("real hand comparisons account for both losses and never assume unknown slo
         return addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
     end
 
+    -- The measured off hand of a Warrior without Dual Wield Specialization,
+    -- against the half swing these numbers were written with.
+    local off = 1.33 / 1.25 / 3.5
     wear(20, 21)
-    local two = check(22, 35, 50, 2, false)
+    local two = check(22, 25 + 10 * off, 50, 2, false)
     equal(two.replace[1], "MainHandSlot")
     equal(two.replace[2], "SecondaryHandSlot")
     equal(two.equipped.SecondaryHandSlot.id, 21)
@@ -1237,7 +1241,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(two.temporary.SecondaryHandSlot, "inactive")
     equal(two.temporaryPartial, false)
     equal(#two.previous, 2)
-    equal(check(28, 10, 15, 1, false).slot, "SecondaryHandSlot")
+    equal(check(28, 10 * off, 15 * off, 1, false).slot, "SecondaryHandSlot")
     equal(check(24, 25, 30, 1, false).slot, "MainHandSlot")
     wear(20, 25)
     check(22, 28, 50, 2, false)
@@ -1248,17 +1252,17 @@ test("real hand comparisons account for both losses and never assume unknown slo
     check(27, 4, 5, 1, false)
     wear(20, false)
     check(22, 25, 50, 2, false)
-    check(28, 0, 15, 1, false)
+    check(28, 0, 15 * off, 1, false)
     check(25, 0, 3, 1, false)
     dual = false
     unavailable(28)
     check(25, 0, 3, 1, false)
     wear(20, 21)
-    equal(check(22, 35, 50, 2, true).combinationPartial, true)
+    equal(check(22, 25 + 10 * off, 50, 2, true).combinationPartial, true)
     equal(check(24, 25, 30, 1, true).combinationPartial, true)
     wear(20, false)
     dual = nil
-    equal(check(28, 0, 15, 1, true).combinationPartial, true)
+    equal(check(28, 0, 15 * off, 1, true).combinationPartial, true)
     equal(#inventory(28), 0)
     dual = true
     wear(20, nil)
@@ -1298,11 +1302,11 @@ test("real hand comparisons account for both losses and never assume unknown slo
     received.combat = { skills = { [43] = { rank = 100 }, [55] = { rank = 100 } }, observedAt = at }
     received.equipment = { MainHandSlot = row(20), SecondaryHandSlot = row(21) }
     local beforeReads, beforeTemporary = reads, temporaryReads
-    local inferred = check(28, 10, 15, 1, true, remote.guid)
+    local inferred = check(28, 10 * off, 15 * off, 1, true, remote.guid)
     equal(inferred.combinationPartial, true)
     equal(inferred.item.eligibility.state, "inferred")
     equal(inferred.buildStatus, "unverified-remote")
-    local remoteTwo = check(22, 35, 50, 2, true, remote.guid)
+    local remoteTwo = check(22, 25 + 10 * off, 50, 2, true, remote.guid)
     equal(remoteTwo.combinationPartial, true)
     equal(remoteTwo.temporary.MainHandSlot, "unknown")
     equal(remoteTwo.temporary.SecondaryHandSlot, "unknown")
@@ -1310,29 +1314,29 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(temporaryReads, beforeTemporary)
     equal(reads, beforeReads)
     received.equipment.SecondaryHandSlot = row(false)
-    equal(check(28, 0, 15, 1, true, remote.guid).combinationPartial, true)
+    equal(check(28, 0, 15 * off, 1, true, remote.guid).combinationPartial, true)
     received.equipment.SecondaryHandSlot = nil
     equal(service:compare(28, remote.guid), nil)
     equal(reads, beforeReads)
     equal(temporaryReads, beforeTemporary)
 
     -- The numerically higher offhand delta has incomplete baseline evidence.
-    wear(20, 30)
-    local chosen = check(29, 25, 30, 1, false)
+    wear(37, 30)
+    local chosen = check(29, 27.5, 30, 1, false)
     equal(chosen.slot, "MainHandSlot")
     equal(chosen.partialAlternative.slot, "SecondaryHandSlot")
-    close(chosen.partialAlternative.baseline, 2.5)
-    close(chosen.partialAlternative.value, 15)
-    close(chosen.partialAlternative.delta, 12.5)
+    close(chosen.partialAlternative.baseline, 2.5 * off)
+    close(chosen.partialAlternative.value, 15 * off)
+    close(chosen.partialAlternative.delta, 12.5 * off)
     equal(#inventory(29), 1)
     equal(inventory(29)[1].comparison.slot, "MainHandSlot")
     wear(34, 30)
-    local partialOnly = check(29, 2.5, 15, 1, true)
+    local partialOnly = check(29, 2.5 * off, 15 * off, 1, true)
     equal(partialOnly.slot, "SecondaryHandSlot")
     equal(#inventory(29), 0)
     -- Reverse ordering: a partial main-hand delta cannot hide the complete offhand.
     wear(31, 32)
-    chosen = check(29, 7.5, 15, 1, false)
+    chosen = check(29, 7.5 * off, 15 * off, 1, false)
     equal(chosen.slot, "SecondaryHandSlot")
     equal(chosen.partialAlternative.slot, "MainHandSlot")
     close(chosen.partialAlternative.delta, 27.5)
@@ -1360,7 +1364,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(#inventory(29), 1)
     local temporary = check(24, 2.5, 30, 1, false)
     equal(temporary.temporary.MainHandSlot, "active")
-    local both = check(22, 10, 50, 2, false)
+    local both = check(22, 2.5 + 7.5 * off, 50, 2, false)
     equal(both.temporary.MainHandSlot, "active")
     equal(both.temporary.SecondaryHandSlot, "inactive")
     equal(both.itemDelta, both.delta)
@@ -1404,7 +1408,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     chosen = check(29, 2.5, 30, 1, false)
     equal(chosen.slot, "MainHandSlot")
     equal(chosen.temporary.MainHandSlot, "inactive")
-    both = check(22, 10, 50, 2, false)
+    both = check(22, 2.5 + 7.5 * off, 50, 2, false)
     equal(both.temporary.SecondaryHandSlot, "active")
     equal(both.temporary.MainHandSlot, "inactive")
     equal(assert(service:measure(24, held)).temporary.MainHandSlot, "unknown")
@@ -1418,7 +1422,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(service.loadoutRevision, revision + 1)
     world:step(1)
     equal(service.loadoutRevision, revision + 2)
-    equal(check(22, 10, 50, 2, false).temporary.SecondaryHandSlot, "active")
+    equal(check(22, 2.5 + 7.5 * off, 50, 2, false).temporary.SecondaryHandSlot, "active")
 
     -- A bag invalidation also retires a held snapshot, even with unchanged links.
     held = service:loadout(core.roster.members[player.guid])
@@ -1426,7 +1430,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     service:bagChanged()
     equal(assert(service:measure(24, held)).temporary.MainHandSlot, "unknown")
     beforeTemporary = temporaryReads
-    both = check(22, 10, 50, 2, false)
+    both = check(22, 2.5 + 7.5 * off, 50, 2, false)
     equal(both.temporary.MainHandSlot, "inactive")
     equal(both.temporary.SecondaryHandSlot, "inactive")
     equal(temporaryReads, beforeTemporary + 2)
@@ -1443,7 +1447,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     beforeTemporary = temporaryReads
     equal(check(24, 2.5, 30, 1, true).temporary.MainHandSlot, "unknown")
     equal(temporaryReads, beforeTemporary + 1) -- only the coherent offhand
-    chosen = check(29, 7.5, 15, 1, false)
+    chosen = check(29, 7.5 * off, 15 * off, 1, false)
     equal(chosen.partialAlternative.temporary.MainHandSlot, "unknown")
     equal(#inventory(29), 1)
     equal(temporaryReads, beforeTemporary + 1)
@@ -1462,7 +1466,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     player.equipment.MainHandSlot.link = items[33].link
     api.C_Item.GetWeaponEnchantInfo = nil
     service:bagChanged()
-    both = check(22, 10, 50, 2, false)
+    both = check(22, 2.5 + 7.5 * off, 50, 2, false)
     equal(both.temporary.SecondaryHandSlot, "unknown")
     equal(both.temporary.MainHandSlot, "unknown")
     equal(#inventory(29), 1)
@@ -3067,7 +3071,7 @@ test("the hit of a set bonus stops at the cap", function()
         checkSetAccounting(result)
         return result.setDelta
     end
-    local cap = Upgrade.hitCaps.melee
+    local cap = Upgrade.capsAt(40).melee
     local whole = hitGain(0)
     closeScore(whole, 10 * context.weights.hit)
     closeScore(hitGain(cap - 0.5), whole / 2)
@@ -4957,7 +4961,8 @@ test("U14 Forever 71346: public Warrior talent IDs survive the reader and name t
         local context = scoring(talents, status)
         equal(context.modelKind, "specific")
         equal(context.modelId, builds[i])
-        equal(#context.talents, 0) -- public identity alone does not grant a numerical modifier
+        -- Of these only Weaponmaster changes what an item is worth.
+        equal(#context.talents, i == 1 and 1 or 0)
         return talents
     end
     equal(platform:build().build, "71346")
