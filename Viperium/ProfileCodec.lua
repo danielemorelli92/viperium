@@ -1,4 +1,5 @@
 local _, addon = ...
+local Profile = addon.Profile
 local Codec = { maxBytes = 65536 }
 addon.ProfileCodec = Codec
 
@@ -101,6 +102,11 @@ local function sortedKeys(map)
     return keys
 end
 
+-- Several declared roles travel as a skill line of their own (rank = mask).
+-- Earlier versions refuse a profile with an unknown record, but skip an
+-- unknown skill line: they read the one role of the B record.
+local rolesLine = 4294967295
+
 function Codec.encode(profile, owners, offset, link)
     offset = offset or 0
     local rows = {}
@@ -113,7 +119,17 @@ function Codec.encode(profile, owners, offset, link)
         end
         local combat = profile.combat
         if combat then
-            add("B", combat.observedAt, combat.role or "-", combat.preferred or "-", field(combat.name))
+            add(
+                "B",
+                combat.observedAt,
+                combat.role or "-",
+                Profile.playedRole(combat) or "-",
+                field(combat.name)
+            )
+            local declared = Profile.declaredRoles(combat)
+            if #Profile.rolesOf(declared) > 1 then
+                add("W", rolesLine, declared, 7, combat.observedAt, "roles")
+            end
             if combat.primary then
                 add("S", combat.primary)
             end
@@ -126,7 +142,7 @@ function Codec.encode(profile, owners, offset, link)
             for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
                 add("x", id)
             end
-            for _, id in ipairs(addon.Profile.weaponSkillIDs) do
+            for _, id in ipairs(Profile.weaponSkillIDs) do
                 local skill = combat.skills and combat.skills[id]
                 if skill then
                     add("W", id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
@@ -139,7 +155,7 @@ function Codec.encode(profile, owners, offset, link)
         for _, guid in ipairs(owners or {}) do
             add("I", guid)
         end
-        for index, slot in ipairs(addon.Profile.slots) do
+        for index, slot in ipairs(Profile.slots) do
             local item = profile.equipment and profile.equipment[slot]
             if item then
                 add("E", index, item.observedAt, item.id or 0, item.linkObservedAt or 0, field(item.link))
@@ -217,7 +233,7 @@ end
 local function readCombat(result, fields, state)
     local at, role, preferred, name =
         number(fields[2], 1, state.now + 300), fields[3], fields[4], label(fields[5], 128)
-    local roles = addon.Profile.combatRoles
+    local roles = Profile.combatRoles
     if
         not at
         or not name
@@ -241,7 +257,11 @@ local function readWeapon(result, fields)
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
     local at, name = number(fields[5], 1, combat and combat.observedAt or 0), label(fields[6], 96)
-    if combat and id and not addon.Profile.weaponSkills[id] then
+    if combat and id == rolesLine then
+        combat.preferredRoles = combat.preferred and addon.isInteger(rank, 1, 7) and rank or nil
+        return true
+    end
+    if combat and id and not Profile.weaponSkills[id] then
         -- A newer client may report skill lines this version does not know.
         return true
     end
@@ -299,7 +319,7 @@ local function readLogout(result, fields, state)
 end
 
 local function readEquipment(result, fields, state)
-    local slot = addon.Profile.slots[number(fields[2], 1, #addon.Profile.slots)]
+    local slot = Profile.slots[number(fields[2], 1, #Profile.slots)]
     local at, id = number(fields[3], 1, state.now + 300), number(fields[4], 0, 4294967295)
     local linkAt, link = number(fields[5], 0, at or 0), unfield(fields[6], 1024)
     if
@@ -508,7 +528,7 @@ local function readArmor(result, fields)
     if not combat then
         return
     end
-    for _, known in pairs(addon.Profile.armorProficiencies) do
+    for _, known in pairs(Profile.armorProficiencies) do
         if known == id then
             combat.armor = combat.armor or {}
             combat.armor[id] = true
@@ -529,7 +549,7 @@ end
 local function readProfessionSpec(result, fields)
     local combat = result.combat
     local id = number(fields[2], 1, 4294967295)
-    if combat and id and addon.Profile.professionSpecializations[id] then
+    if combat and id and Profile.professionSpecializations[id] then
         combat.professionSpecs = combat.professionSpecs or {}
         if not combat.professionSpecs[id] then
             combat.professionSpecs[id] = true
