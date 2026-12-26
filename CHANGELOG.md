@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- When Muzio comes back after a long absence, the differences that waited arrive in minutes instead of hours, also from a large guild, and none is lost: what does not fit in the list waits on the members until there is room.
+- The exchange of differences is lighter. It speaks only when no other part of the addon has something to send, at most one message every 5 seconds, and never in a fight, a dungeon or a battleground.
+- When Muzio comes back after a long absence, the differences that waited arrive a little at a time, in about an hour also from a large guild instead of more than six, and none is lost: what does not fit in the list waits on the members until there is room.
 - A difference that waited more than 90 days is told again when somebody meets it again. Until now it was gone for good for that member.
 - Impostazioni › Diagnostica › Differenze shows the first 100 differences and says how many there are, so that a long list does not slow the game. "Esporta" still copies all of them.
 

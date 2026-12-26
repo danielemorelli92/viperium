@@ -1,6 +1,11 @@
 local addon, World, equal, test = ...
 local Reports, Check, List, Watch = addon.DataReports, addon.DataCheck, addon.ReportList, addon.DataWatch
 
+-- The real pace is slow on purpose and has its own test.
+local slow =
+    { pace = Reports.pace, settle = Reports.settle, spread = Reports.spread, wanted = Reports.wanted }
+Reports.pace, Reports.settle, Reports.spread, Reports.wanted = 1, 0, 0, 12
+
 -- The first player is the addon administrator; `away` leaves it offline.
 local function guild(names, away)
     local world, cores, players = World.new(), {}, {}
@@ -394,6 +399,64 @@ test("the administrator back after a long absence receives everything from a ful
     assert(longest <= 60)
 end)
 
+test("the differences give way to everything else, and stop in a fight and in an instance", function()
+    local world, cores, players = guild({ "Muzio", "Beta" })
+    local api = cores[2].platform.api
+    local busy, inside = true, false
+    api.IsInInstance = function()
+        return inside
+    end
+    -- Another part of the addon always has something to say.
+    local profiles = cores[2].profiles
+    local tick = profiles.tick
+    profiles.tick = function(self, now, allowed)
+        if busy then
+            return allowed
+        end
+        return tick(self, now, allowed)
+    end
+    local at = world.now
+    meet(cores[2])
+    world:step(60)
+    equal(packets(world, at), 0)
+    busy, players[2].combat = false, true
+    world:step(60)
+    equal(packets(world, at), 0)
+    players[2].combat, inside = false, true
+    world:step(60)
+    equal(packets(world, at), 0)
+    inside = false
+    world:step(60)
+    equal(#inbox(cores[1]), 1)
+end)
+
+test("the real pace asks once about many things and sends one message every few seconds", function()
+    local quick = {}
+    for name, value in pairs(slow) do
+        quick[name], Reports[name] = Reports[name], value
+    end
+    local world, cores = guild({ "Muzio", "Beta" })
+    world:step(400)
+    local at = world.now
+    for quest = 1000001, 1000004 do
+        meet(cores[2], quest)
+    end
+    world:step(240)
+    for name, value in pairs(quick) do
+        Reports[name] = value
+    end
+    equal(#inbox(cores[1]), 4)
+    equal(packets(world, at, "Q"), 1)
+    equal(packets(world, at, "D"), 4)
+    local last = {}
+    for _, packet in ipairs(world.traffic) do
+        if packet.at > at and packet.prefix == Reports.prefix then
+            assert(not last[packet.from] or packet.at - last[packet.from] >= slow.pace)
+            last[packet.from] = packet.at
+        end
+    end
+end)
+
 test("a waiting difference that a new version corrects is not sent", function()
     local world, cores, players = guild({ "Muzio", "Beta" }, true)
     meet(cores[2])
@@ -426,7 +489,7 @@ test("a quest giver found elsewhere is told once, until the data is corrected", 
         restore()
         equal(#core.dataReports:own().rows, 1)
     end
-    world:step(150)
+    world:step(700)
     equal(#cores[1].dataReports:list(), 1)
     local found = List.rows(cores[1])
     equal(#found, 1)
@@ -578,6 +641,7 @@ local function window(core, creature, items)
         return "|cff0070dd|Hitem:" .. items[slot] .. "::::::::60:::::|h[Oggetto]|h|r"
     end
     Watch.window(core.dataReports, false)
+    api.IsInInstance = nil
 end
 
 test("the loot of a boss that the data gives to another, or to none, reaches the administrator", function()
@@ -701,7 +765,7 @@ test("the reputation of a quest is compared with the points it gave", function()
     equal(hand(gain * 3), 1)
     equal(hand(gain * 3), 1)
     world.drop = nil
-    world:step(120)
+    world:step(700)
     local rows = List.rows(cores[1])
     equal(#rows, 1)
     assert(
@@ -730,3 +794,7 @@ test("a merchant the data does not name for a recipe is a difference", function(
     equal(count(), 1)
     assert(#List.rows(core) >= 1)
 end)
+
+for name, value in pairs(slow) do
+    Reports[name] = value
+end

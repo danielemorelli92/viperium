@@ -37,7 +37,13 @@ Reports.questDistance = 4
 -- What was dealt with is remembered, far beyond what can wait at once.
 local maxDone, maxTold, maxQueue = 5000, 2000, 60
 local maxAsked = 12 -- ids in one packet
-local retries = { 60, 180, 600, 1800 }
+local retries = { 300, 900, 1800, 3600 }
+-- This traffic is the least important of the addon, so it is slow on purpose.
+-- Seconds between two messages of one client; before asking about something
+-- new, to ask once about all of it; at most before the first question to the
+-- administrator who is back, so that a guild does not ask all together. And
+-- how many reports the administrator wants from one member at a time.
+Reports.pace, Reports.settle, Reports.spread, Reports.wanted = 5, 30, 300, 4
 
 -- What each kind is about, and whether it has a place.
 --   start, finish  who gives a quest and who takes it back
@@ -249,7 +255,7 @@ function Reports:file(row)
     end
     own.rows[#own.rows + 1] = row
     remember(own.told, row.id, at, maxTold)
-    self.nextLook, self.tries = nil, 0
+    self:soon()
     self:changed()
     return true
 end
@@ -369,7 +375,7 @@ function Reports:start(now)
     self.registered = true
     self.queue, self.tries, self.expected = {}, 0, {}
     self.fragments = addon.FragmentBuffer.new(36, 6)
-    self.nextLook = now + 20
+    self.nextLook, self.away = now + 20, true
     self:gather()
 end
 
@@ -399,6 +405,11 @@ local function ids(message)
         end
     end
     return #result <= maxAsked and result or nil
+end
+
+-- Asks shortly, not at every single event.
+function Reports:soon()
+    self.nextLook, self.tries = (self.core.platform:time() or 0) + Reports.settle, 0
 end
 
 -- Queues ids for somebody, together with those of the same kind that already
@@ -436,7 +447,7 @@ function Reports:answered(kind, list, sender, at)
         local row = own.rows[index]
         if answer[row.id] and kind == "K" then
             table.remove(own.rows, index)
-            self.tries, self.nextLook = 0, nil
+            self:soon()
             self:changed()
         elseif answer[row.id] and valid(row, at) and #self.queue < maxQueue then
             for _, frame in ipairs(Reports.pack(row) or {}) do
@@ -473,7 +484,7 @@ function Reports:receive(message, channel, sender, now)
         for _, id in ipairs(list) do
             if self:known(id, sender) then
                 known[#known + 1] = id
-            elseif room and now >= (self.expected[id] or 0) then
+            elseif room and #wanted < Reports.wanted and now >= (self.expected[id] or 0) then
                 wanted[#wanted + 1] = id
             end
         end
@@ -481,7 +492,7 @@ function Reports:receive(message, channel, sender, now)
         if self:push("W", wanted, sender) then
             -- One member sends it; the others ask again and it is known.
             for _, id in ipairs(wanted) do
-                self.expected[id] = now + 60
+                self.expected[id] = now + 120
             end
         end
         return
@@ -501,14 +512,22 @@ end
 function Reports:look(now)
     self.nextLook = now + 10
     local core = self.core
-    local own = self:own()
-    if not own or #own.rows == 0 or #self.queue > 0 or core:localAdministrator() then
+    if core:localAdministrator() then
         return
     end
     local member = addon.Permissions.administrator(core.roster)
     if not member or not core.sync or not core.sync.peers[member.guid] then
-        -- Back after a while, the administrator is asked at once.
-        self.tries = 0
+        self.tries, self.away = 0, true
+        return
+    end
+    if self.away then
+        -- The administrator is back: everybody asks, one after the other.
+        self.away = nil
+        self.nextLook = now + core.platform.jitter() / 4 * Reports.spread
+        return
+    end
+    local own = self:own()
+    if not own or #own.rows == 0 or #self.queue > 0 then
         return
     end
     -- A version with other data may agree now, or be wrong in another way.
@@ -535,11 +554,21 @@ function Reports:look(now)
     self.nextLook = now + retries[self.tries] + 4 * core.platform.jitter()
 end
 
+-- In a fight, a dungeon or a battleground nothing is asked, sent or answered:
+-- whoever waits asks again later.
+function Reports:paused()
+    local platform = self.core.platform
+    return platform:inCombat() or platform:read(platform.api.IsInInstance) == true
+end
+
 function Reports:tick(now, allowed)
     if not self.registered then
         return false
     end
     addon.DataWatch.tick(self, now)
+    if self:paused() then
+        return false
+    end
     if self.nextLook == nil or now >= self.nextLook then
         self:look(now)
     end
@@ -548,7 +577,7 @@ function Reports:tick(now, allowed)
         return false
     end
     local result = self.core:sendAddon(packet.message, packet.recipient, Reports.prefix)
-    self.nextSend = now + (result == "throttled" and 3 or 1)
+    self.nextSend = now + (result == "throttled" and 30 or Reports.pace)
     if result ~= "throttled" then
         table.remove(self.queue, 1)
     end

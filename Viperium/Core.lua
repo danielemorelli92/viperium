@@ -16,7 +16,6 @@ local featureOrder = {
     "recipes",
     "gearOffers",
     "fieldData",
-    "dataReports",
     "profiles",
     "announcements",
     "discord",
@@ -458,6 +457,8 @@ function Core:tick()
                 self.nextFeature = index % #featureOrder + 1
             end
         end
+        -- Never takes a turn from the others: it speaks when nobody else does.
+        self.dataReports:tick(now, canSend and self:ready())
     end
 end
 
