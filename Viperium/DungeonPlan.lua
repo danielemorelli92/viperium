@@ -1,0 +1,445 @@
+local _, addon = ...
+local Data = addon.DungeonData
+
+-- What a character has to do for the quests of one dungeon, in the order it is
+-- done: the prequests outside, the quests to pick up, the ones to do inside
+-- and the ones to hand in. DungeonData holds the prerequisites, the client
+-- tells which are finished or in the journal. The page only draws the result.
+local Plan = {}
+addon.DungeonPlan = Plan
+
+-- The quests of a dungeon that no other quest of it needs, or that are done
+-- inside: what a player goes there for.
+local goalsByDungeon, needed = {}, {}
+local function note(quest)
+    for _, list in ipairs({ quest.all or {}, quest.any or {} }) do
+        for _, id in ipairs(list) do
+            needed[id] = true
+        end
+    end
+end
+for _, quest in pairs(Data.quests) do
+    note(quest)
+end
+for _, step in pairs(Data.steps) do
+    note(step)
+end
+for id, quest in pairs(Data.quests) do
+    if quest.objective or not needed[id] then
+        for _, key in ipairs(quest.dungeons) do
+            goalsByDungeon[key] = goalsByDungeon[key] or {}
+            table.insert(goalsByDungeon[key], id)
+        end
+    end
+end
+for _, ids in pairs(goalsByDungeon) do
+    table.sort(ids)
+end
+
+local function facts(id)
+    return Data.quests[id] or Data.steps[id]
+end
+
+local function contains(list, value)
+    for _, entry in ipairs(list or {}) do
+        if entry == value then
+            return true
+        end
+    end
+    return false
+end
+
+--- The character a plan is made for. A fact that is not known never hides a
+--- quest.
+function Plan.character(platform, member, level, faction)
+    local professions
+    local read = addon.ProfileReader and addon.ProfileReader.professions(platform, 0)
+    if type(read) == "table" and type(read.values) == "table" then
+        professions = {}
+        for _, row in ipairs(read.values) do
+            professions[row.id] = true
+        end
+    end
+    return {
+        level = level,
+        faction = faction,
+        class = member and member.classID,
+        race = member and member.raceID,
+        professions = professions,
+    }
+end
+
+local Reading = {}
+Reading.__index = Reading
+
+local function newReading(platform, who, key)
+    return setmetatable({ platform = platform, who = who, key = key, stages = {}, paths = {} }, Reading)
+end
+
+-- "done", "ready", "active" or false when the quest is not taken.
+function Reading:stage(id)
+    if self.stages[id] == nil then
+        local log = self.platform.api.C_QuestLog
+        local done = log and self.platform:read(log.IsQuestFlaggedCompleted, id) == true
+        self.stages[id] = done and "done" or addon.Navigation.questStage(self.platform, id) or false
+    end
+    return self.stages[id]
+end
+
+function Reading:possible(id)
+    local quest, who = facts(id), self.who
+    if not quest then
+        return false
+    end
+    if
+        (quest.faction and who.faction and quest.faction ~= who.faction)
+        or (quest.class and who.class and quest.class ~= who.class)
+        or (quest.races and who.race and not contains(quest.races, who.race))
+        or (quest.maximum and who.level > quest.maximum)
+        or (quest.profession and who.professions and not who.professions[quest.profession])
+    then
+        return false
+    end
+    for _, other in ipairs(quest.excluded or {}) do
+        if self:stage(other) then
+            return false
+        end
+    end
+    return true
+end
+
+--- The prerequisites of a quest still to finish, first to last, and how many
+--- are finished; nil when this character can never get there.
+function Reading:path(id)
+    if self.paths[id] ~= nil then
+        return self.paths[id] or nil
+    end
+    self.paths[id] = false
+    local quest, path = facts(id), { finished = {} }
+    local seen = {}
+    local function add(previous, before)
+        for _, step in ipairs(before) do
+            if not seen[step] then
+                seen[step], path[#path + 1] = true, step
+            end
+        end
+        for step in pairs(before.finished) do
+            path.finished[step] = true
+        end
+        if self:stage(previous) == "done" then
+            path.finished[previous] = true
+        elseif not seen[previous] then
+            seen[previous], path[#path + 1] = true, previous
+        end
+    end
+    -- A quest in the journal or finished needs nothing before it any more.
+    local function before(previous)
+        if self:stage(previous) then
+            return self:finishedBefore(previous)
+        end
+        return self:possible(previous) and self:path(previous) or nil
+    end
+    for _, previous in ipairs(quest.all or {}) do
+        local steps = before(previous)
+        if not steps then
+            return nil
+        end
+        add(previous, steps)
+    end
+    if quest.any and #quest.any > 0 then
+        local choice, best, cost
+        for _, previous in ipairs(quest.any) do
+            local steps = before(previous)
+            local stage = self:stage(previous)
+            local own = steps and (stage == "done" and 0 or stage and 1 or 2 + #steps)
+            if own and (not cost or own < cost) then
+                choice, best, cost = previous, steps, own
+            end
+        end
+        if not choice then
+            return nil
+        end
+        add(choice, best)
+    end
+    self.paths[id] = path
+    return path
+end
+
+-- What was finished on the way to a quest that is already taken.
+function Reading:finishedBefore(id)
+    local path, seen = { finished = {} }, {}
+    local function walk(current)
+        local quest = facts(current)
+        for _, list in ipairs(quest and { quest.all or {}, quest.any or {} } or {}) do
+            for _, previous in ipairs(list) do
+                if not seen[previous] and self:stage(previous) == "done" then
+                    seen[previous], path.finished[previous] = true, true
+                    walk(previous)
+                end
+            end
+        end
+    end
+    walk(id)
+    return path
+end
+
+-- One quest as the page shows it. `map` and `npc` are where it leads now.
+function Reading:entry(id)
+    local quest, stage, places = facts(id), self:stage(id) or nil, addon.QuestPlaces
+    local entry = {
+        id = id,
+        name = addon.NameCatalog.questName(self.platform, id) or addon.GameNames.quest(id, quest.name),
+        stage = stage,
+        start = { map = quest.map, npc = quest.npc },
+        minimum = quest.minimum > self.who.level and quest.minimum or nil,
+    }
+    if stage == "ready" then
+        local finish = places.finish(id)
+        entry.map, entry.npc = finish and finish.map, finish and finish.npc
+    elseif stage == "active" then
+        entry.objectives = addon.ActivityReader.objectives(self.platform, id)
+        local work = not quest.objective and places.work(id)
+        entry.map = work and work.map or nil
+    else
+        entry.map, entry.npc = quest.map, quest.npc
+    end
+    if quest.within == self.key then
+        entry.within = not stage or nil
+    elseif quest.within and not stage then
+        entry.dungeon = quest.within
+    end
+    if quest.objective and not contains(quest.dungeons, self.key) then
+        entry.dungeon = quest.dungeons[1]
+    elseif not quest.objective then
+        entry.outside = true
+    end
+    return entry
+end
+
+function Reading:open(id)
+    local path = self:path(id)
+    return path ~= nil and #path == 0
+end
+
+-- Quests that share a step are one job: their prequests are listed once.
+local function group(groups, goal, path)
+    local target
+    for _, candidate in ipairs(groups) do
+        for _, step in ipairs(path) do
+            target = target or candidate.seen[step] and candidate
+        end
+    end
+    if not target then
+        target = { goals = {}, order = {}, seen = {}, finished = {} }
+        groups[#groups + 1] = target
+    end
+    target.goals[#target.goals + 1] = goal
+    for _, step in ipairs(path) do
+        if not target.seen[step] then
+            target.seen[step], target.order[#target.order + 1] = true, step
+        end
+    end
+    for step in pairs(path.finished) do
+        target.finished[step] = true
+    end
+end
+
+local function byPlace(a, b)
+    if (a.map or 0) ~= (b.map or 0) then
+        return (a.map or 0) < (b.map or 0)
+    elseif (a.npc or "") ~= (b.npc or "") then
+        return (a.npc or "") < (b.npc or "")
+    end
+    return a.id < b.id
+end
+
+local function empty()
+    return { groups = {}, pickup = {}, inside = {}, found = {}, deliver = {}, later = {}, known = {} }
+end
+
+local function count(plan)
+    plan.steps = 0
+    plan.unlocks = 0
+    for _, row in ipairs(plan.groups) do
+        plan.steps = plan.steps + #row.steps
+        plan.unlocks = plan.unlocks + #row.goals
+    end
+    plan.taken = #plan.inside + #plan.deliver
+    plan.total = plan.taken + #plan.pickup + plan.unlocks
+    return plan
+end
+
+--- The plan of a dungeon: `groups` ({ goals, steps, done }) are the prequests
+--- and what they unlock, `pickup` the quests to take before going, `inside`
+--- those in the journal, `found` those given inside, `deliver` the finished
+--- ones, `later` those that wait
+--- for a level or for another quest of the same dungeon.
+function Plan.build(platform, key, who, step)
+    local reading, plan = newReading(platform, who, key), empty()
+    local waiting, names, offered = {}, {}, {}
+    local function find(id)
+        if not offered[id] and reading:open(id) and not reading:stage(id) then
+            offered[id], plan.known[id] = true, true
+            plan.found[#plan.found + 1] = reading:entry(id)
+        end
+    end
+    for _, id in ipairs(goalsByDungeon[key] or {}) do
+        local stage = reading:stage(id)
+        plan.known[id] = true
+        if stage == "ready" or stage == "active" then
+            local entry = reading:entry(id)
+            names[facts(id).name] = true
+            table.insert(stage == "ready" and plan.deliver or plan.inside, entry)
+        elseif not stage and reading:possible(id) then
+            waiting[#waiting + 1] = id
+        end
+        if step then
+            step()
+        end
+    end
+    -- The shortest way first: of quests that exclude each other one is shown.
+    local ways = {}
+    for _, id in ipairs(waiting) do
+        local path = reading:path(id)
+        if path then
+            ways[#ways + 1] = { id = id, path = path }
+        end
+        if step then
+            step()
+        end
+    end
+    table.sort(ways, function(a, b)
+        if #a.path ~= #b.path then
+            return #a.path < #b.path
+        end
+        return a.id < b.id
+    end)
+    for _, way in ipairs(ways) do
+        local id, path = way.id, way.path
+        local quest, inside = facts(id), nil
+        for _, previous in ipairs(path) do
+            local before = facts(previous)
+            if before.within == key or (before.objective and contains(before.dungeons, key)) then
+                inside = inside or previous
+            end
+        end
+        local first = path[1] and facts(path[1])
+        local late = inside and quest.name .. inside
+        if not names[late or quest.name] then
+            local entry = reading:entry(id)
+            if inside then
+                names[late] = true
+                entry.after = reading:entry(inside).name
+                plan.later[#plan.later + 1] = entry
+                if facts(inside).within == key and facts(inside).minimum <= who.level then
+                    find(inside)
+                end
+            elseif (first or quest).minimum > who.level then
+                names[quest.name] = true
+                entry.before = first and #path or nil
+                plan.later[#plan.later + 1] = entry
+            elseif first then
+                names[quest.name] = true
+                group(plan.groups, entry, path)
+            elseif entry.within then
+                names[quest.name] = true
+                find(id)
+            else
+                names[quest.name] = true
+                plan.pickup[#plan.pickup + 1] = entry
+            end
+        end
+    end
+    for _, row in ipairs(plan.groups) do
+        row.steps, row.done = {}, 0
+        for _, id in ipairs(row.order) do
+            local entry = reading:entry(id)
+            entry.now = not entry.minimum and (entry.stage ~= nil or reading:open(id))
+            row.started = row.started or entry.stage ~= nil
+            row.steps[#row.steps + 1], plan.known[id] = entry, true
+        end
+        for _ in pairs(row.finished) do
+            row.done = row.done + 1
+        end
+        row.started = row.started or row.done > 0
+        row.order, row.seen, row.finished = nil, nil, nil
+        if step then
+            step()
+        end
+    end
+    table.sort(plan.groups, function(a, b)
+        if a.started ~= b.started then
+            return a.started == true
+        elseif #a.steps ~= #b.steps then
+            return #a.steps < #b.steps
+        end
+        return a.goals[1].id < b.goals[1].id
+    end)
+    table.sort(plan.pickup, byPlace)
+    table.sort(plan.found, byPlace)
+    table.sort(plan.later, function(a, b)
+        if (a.minimum or 0) ~= (b.minimum or 0) then
+            return (a.minimum or 0) < (b.minimum or 0)
+        end
+        return a.id < b.id
+    end)
+    return count(plan)
+end
+
+--- The plan with the journal quests and the offers that only the client knows,
+--- as Activities lists them. Without a plan, those rows make one.
+function Plan.with(plan, row)
+    local result = empty()
+    for _, field in ipairs({ "groups", "pickup", "inside", "found", "deliver", "later" }) do
+        for _, entry in ipairs(plan and plan[field] or {}) do
+            table.insert(result[field], entry)
+        end
+    end
+    local known = plan and plan.known or {}
+    local function missing(id)
+        return not known[id] and not (plan and facts(id))
+    end
+    for _, field in ipairs({ "deliver", "inside" }) do
+        local source = field == "deliver" and row.turnIn or row.quests
+        for _, entry in ipairs(source or {}) do
+            if missing(entry.id) then
+                table.insert(result[field], {
+                    id = entry.id,
+                    name = entry.name,
+                    stage = field == "deliver" and "ready" or "active",
+                    objectives = entry.objectives,
+                    xp = entry.xp,
+                })
+            end
+            for index, own in ipairs(result[field]) do
+                if own.id == entry.id and entry.xp and not own.xp then
+                    local copy = {}
+                    for key, value in pairs(own) do
+                        copy[key] = value
+                    end
+                    copy.xp, result[field][index] = entry.xp, copy
+                end
+            end
+        end
+    end
+    for _, entry in ipairs(row.preparation or {}) do
+        if missing(entry.id) then
+            local offer = {
+                id = entry.id,
+                name = entry.name,
+                stage = not entry.source and entry.objectives and "active" or nil,
+                objectives = entry.objectives,
+                start = { map = entry.map, npc = entry.npc },
+                map = entry.map,
+                npc = entry.npc,
+                now = true,
+            }
+            if entry.chain then
+                table.insert(result.groups, { goals = {}, steps = { offer }, done = 0 })
+            else
+                table.insert(result.pickup, offer)
+            end
+        end
+    end
+    return count(result)
+end
