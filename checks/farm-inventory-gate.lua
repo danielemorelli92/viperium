@@ -370,7 +370,7 @@ view:layout(300)
 assert(farm.action.topOffset < 0 and farm.action.height >= 76)
 -- Guidami stays in the page banner, above the steps.
 assert(farm.toggle:IsShown() and farm.action.topOffset > farm.routeRows[1].topOffset and view.scroll:GetVerticalScroll() == 0)
-assert(farm.batchSummary:IsShown() and farm.batchSummary.text:find("280 × Thick Leather", 1, true))
+assert(farm.materialRows[1]:IsShown() and farm.materialRows[1].count.text:find("100/280", 1, true))
 assert(not farm.routeRows[1].label.text:find("205–225", 1, true))
 if arg[2] == "guidami-minimap" or arg[2] == "guidami-overlay" or arg[2] == "guidami-world-map" then
     Minimap = frame()
@@ -396,7 +396,7 @@ assert(farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 180 × Thick Leather · Feralas", 1, true), farm.action.label.text)
 assert(metrics.steps == 0 and metrics.replans == 2)
 assert(farm.action.itemID == 4304 and view.scroll:GetVerticalScroll() == 0)
-assert(farm.action.detail.text:find("In borsa: 100", 1, true))
+assert(factsText(farm.action.facts):find("In borsa: 100 su 280", 1, true))
 local mapButton = farm.mapButtons[1]
 assert(mapButton.text:find("Apri mappa", 1, true))
 -- The map action stays inside the action card, in the path column, at any width.
@@ -855,13 +855,13 @@ if arg[2] == "guidami-vendor" then
     local function expectVendor(name, city, priceText)
         assert(farm.action.label.text == ("Compra 80 × Silken Thread da %s · %s"):format(name, city),
             farm.action.label.text)
-        assert(not priceText or farm.action.detail.text:find(priceText, 1, true), farm.action.detail.text)
+        assert(not priceText or factsText(farm.action.facts):find(priceText, 1, true), factsText(farm.action.facts))
     end
 
     wardrobe[0][1].stackCount, wardrobe[0][2] = 280, nil
     core.private:dirty("bags")
     tick()
-    expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
+    expectVendor("Tamar", "Orgrimmar", "Prezzo: 450 rame l’uno")
     assert(view.farmDiagnostic.vendor.x == 0.630 and view.farmDiagnostic.vendor.y == 0.452)
     core.build = {project = addon.project, version = "1.60.1", build = "71542"}
     local mapFrame, container, canvas = frame(), frame(), frame()
@@ -975,7 +975,7 @@ if arg[2] == "guidami-vendor" then
 
     hasPosition = false
     view:refresh(true)
-    expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
+    expectVendor("Tamar", "Orgrimmar", "Prezzo: 450 rame l’uno")
     map = 1412
     view:refresh(true)
     expectVendor("Shadi Mistrunner", "Picco del Tuono")
@@ -985,7 +985,7 @@ if arg[2] == "guidami-vendor" then
     assert(destination:IsShown() and point:IsShown())
     bind, shownMap = nil, 1454
     view:refresh(true)
-    expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
+    expectVendor("Tamar", "Orgrimmar", "Prezzo: 450 rame l’uno")
 
     wardrobe[0][2] = {itemID = 4291, stackCount = 80}
     core.private:dirty("bags")
@@ -1062,14 +1062,14 @@ if arg[2] == "guidami-supply-stop" then
     stock(14, 0, 0)
     expect("Compra da Mercante di prova")
     local function sortedAmounts(firstAmount, secondAmount)
-        local text = farm.action.detail.text
+        local text = factsText(farm.action.facts)
         local a = text:find(firstAmount, 1, true)
         local b = text:find(secondAmount, 1, true)
         assert(a and b and a < b, text)
     end
-    sortedAmounts("2 × Coarse Thread", "4 × Fine Thread")
+    sortedAmounts("Coarse Thread: 2", "Fine Thread: 4")
     stock(14, 1, 0)
-    sortedAmounts("1 × Coarse Thread", "4 × Fine Thread")
+    sortedAmounts("Coarse Thread: 1", "Fine Thread: 4")
     stock(14, 2, 4)
     expect("Crea 1 × Medium Armor Kit")
 
@@ -1078,12 +1078,12 @@ if arg[2] == "guidami-supply-stop" then
     core.private:dirty("bank")
     stock(14, 0, 0)
     expect("Ritira dalla banca")
-    sortedAmounts("1 × Coarse Thread", "1 × Fine Thread")
+    sortedAmounts("Coarse Thread: 1", "Fine Thread: 1")
     wardrobe[6] = {}
     core.private:dirty("bank")
     stock(14, 1, 1)
     expect("Compra da Mercante di prova")
-    sortedAmounts("1 × Coarse Thread", "3 × Fine Thread")
+    sortedAmounts("Coarse Thread: 1", "Fine Thread: 3")
     stock(14, 2, 4)
     expect("Crea 1 × Medium Armor Kit")
     print("PASS Guidami supply stop: 11 → 9 → 6 → craft, verified future, sorted vendor and bank, no double count")
@@ -1131,14 +1131,13 @@ if arg[2] == "guidami-current-batch" then
     tick()
     ui:refresh(true)
     local card = expect("Ritira dalla banca")
-    for _, material in ipairs({"15 × Thick Leather", "5 × Silken Thread"}) do
-        assert(farm.action.detail.text:find(material, 1, true), farm.action.detail.text)
-        local count, name = material:match("^(%d+) × (.+)$")
+    for name, count in pairs({["Thick Leather"] = "15", ["Silken Thread"] = "5"}) do
+        assert(factsText(farm.action.facts):find(name .. ": " .. count, 1, true), factsText(farm.action.facts))
         local listed = false
         for _, line in ipairs(card.lines) do
             listed = listed or line:IsShown() and line.name.text == name and line.count.text == "× " .. count
         end
-        assert(listed, material)
+        assert(listed, name)
     end
     wardrobe[6] = {}
     core.private:dirty("bank")
@@ -1150,7 +1149,7 @@ if arg[2] == "guidami-current-batch" then
     stage(200, kit)
     stock(25, 1)
     expect("Compra 4 × Silken Thread")
-    assert(farm.action.detail.text:find("Totale: 5", 1, true))
+    assert(factsText(farm.action.facts):find("In borsa: 1 su 5", 1, true))
     stock(25, 5)
     expect("Crea 5 × Thick Armor Kit")
 
@@ -1174,7 +1173,7 @@ if arg[2] == "reserve" then
     tick()
     -- What is missing beyond the bank comes first; the withdrawal is a stop.
     expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw")
-    assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
+    assert(factsText(farm.action.facts):find("In borsa: 100 su 280\nIn banca: 50", 1, true), factsText(farm.action.facts))
     assert(view.guidamiState.title == "Procurati 130 × Thick Leather")
     assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
     bankOpen = false
@@ -1183,7 +1182,7 @@ if arg[2] == "reserve" then
     tick()
     -- The saved bank stock still counts once the bank is closed.
     expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw item=4304 left=130")
-    assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
+    assert(factsText(farm.action.facts):find("In borsa: 100 su 280\nIn banca: 50", 1, true), factsText(farm.action.facts))
     assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
 
     openBank()
@@ -1537,7 +1536,7 @@ wardrobe[6] = {{itemID = 2934, stackCount = 6}}
 openBank()
 tick()
 assert(farm.action.label.text:find("Raccogli 99 × Ruined Leather Scraps", 1, true))
-assert(farm.action.detail.text:find("Borse 0 · Banca 6 · Mancano 99 su 105", 1, true), farm.action.detail.text)
+assert(factsText(farm.action.facts):find("In borsa: 0 su 105\nIn banca: 6", 1, true), factsText(farm.action.facts))
 wardrobe[6], wardrobe[0] = {}, {{itemID = 2934, stackCount = 6}}
 core.private:dirty("bank")
 core.private:dirty("bags")
@@ -1561,7 +1560,7 @@ inbox("MAIL_SHOW")
 inbox("MAIL_INBOX_UPDATE")
 tick()
 assert(farm.action.label.text:find("Raccogli 96 × Ruined Leather Scraps", 1, true), farm.action.label.text)
-assert(farm.action.detail.text == "Borse 6 · Posta 3 · Mancano 96 su 105", farm.action.detail.text)
+assert(factsText(farm.action.facts) == "In borsa: 6 su 105\nNella posta: 3", factsText(farm.action.facts))
 wardrobe[0][1].stackCount = 9
 mailCount, totalMail = 0, 0
 inbox("MAIL_INBOX_UPDATE")
@@ -1584,7 +1583,7 @@ assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
 assert(farm.action.label.text:find("Mottled Boar", 1, true)
     and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
+assert(factsText(farm.action.facts):find("In borsa: 0 su 105", 1, true))
 assert(farm.mapButtons[1]:IsShown() and farm.mapButtons[2]:IsShown() and not farm.zone and artReads == readsBefore)
 local bestMap, locationReads = 9001, 0
 local oldBestMap, oldMapInfo = api.C_Map.GetBestMapForUnit, api.C_Map.GetMapInfo
@@ -1629,7 +1628,7 @@ wardrobe[0] = {{itemID = 2934, stackCount = 100}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
-    and farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
+    and factsText(farm.action.facts):find("In borsa: 100 su 105", 1, true))
 assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true))
 wardrobe[0][1].stackCount = 105
 core.private:dirty("bags")
@@ -1686,7 +1685,7 @@ assert(not farm.mapButtons[1]:IsShown())
 profile.professions = {values = {skill, skinning}}
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 14 × Light Leather · Durotar", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 40: 14", 1, true))
+assert(factsText(farm.action.facts):find("In borsa: 0 su 14", 1, true))
 assert(farm.mapButtons[1]:IsShown(), "Light Leather names its creature and zone: the map opens there")
 
 local lightConversion = {id = 2881, item = 2318, outputMinimum = 1, outputMaximum = 1,
@@ -1722,7 +1721,7 @@ local curedHide = {id = 3816, difficulty = "medium", skillUpConfirmed = true, ga
 core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
 ui:refresh()
 assert(farm.action.label.text:find("Impara Light Armor Kit", 1, true))
-assert(farm.action.detail.text:find("Karolek", 1, true))
+assert(factsText(farm.action.facts):find("Karolek", 1, true))
 -- Once learned (persisted recipe list) but absent from the read, the step
 -- asks to check it in the window, named as the client names the profession.
 local recipesBefore = profile.recipes
@@ -1781,7 +1780,7 @@ for _, test in ipairs(sourceScenarios) do
 
     if test.map == 1413 then
         assert(farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · The Barrens", farm.action.label.text)
-        assert(farm.batchSummary.text:find("60 × Medium Leather", 1, true))
+        assert(farm.materialRows[1].name.text == "Medium Leather" and farm.materialRows[1].count.text:find("/60", 1, true))
         local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
         assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         local function mediumSkinning(rank, level, cap)
@@ -2052,9 +2051,9 @@ assert(inventory().bank == savedBank)
 assert(inventory().bank.containers[6].slots[1].count == 25)
 assert(inventory().bags.containers[0].slots[1].count == 280)
 assert(farm.toggle.text == "Guidami" and farm.lastReading:IsShown())
-assert(farm.lastReading.text:find("Ultima lettura", 1, true))
-assert(farm.lastReading.text:find("20 da creare", 1, true))
-assert(not farm.batchSummary:IsShown() and not farm.mapButtons[1]:IsShown())
+assert(factsText(farm.lastReading):find("Ultima lettura", 1, true))
+assert(factsText(farm.lastReading):find("20 da creare", 1, true))
+assert(not farm.mapButtons[1]:IsShown())
 assert(farm.action.label.text:find("Apri Conciatura", 1, true))
 local version = addon.version
 addon.version = "0.0.0"
@@ -2071,7 +2070,7 @@ assert(not farm.lastReading:IsShown())
 skill = {id = 165, name = "Conciatura", rank = 206, maximum = 225}
 skinAt(220, 300, 44)
 ui:refresh()
-assert(not view.capture and not farm.batchSummary:IsShown() and not farm.lastReading:IsShown())
+assert(not view.capture and not farm.lastReading:IsShown())
 assert(farm.action.label.text:find("Apri Conciatura", 1, true))
 assert(loadfile(source .. "/Activities.lua"))("Viperium", addon)
 setmetatable(core.activities, addon.Activities)
@@ -2099,6 +2098,6 @@ farm = assert(view.farmingPanel)
 assert(not view.capture and not inventory().bank)
 assert(next(inventory().bags.containers[0].slots) == nil)
 assert(farm.action.label.text:find("Apri Conciatura", 1, true))
-assert(not farm.batchSummary:IsShown() and not farm.lastReading:IsShown())
+assert(not farm.lastReading:IsShown())
 assert(core.private:record().leatherworkingPlan == nil)
 print("PASS Leatherworking last reading: saved lot, relog, rank/cap/version guards, fresh replacement and alt isolation")

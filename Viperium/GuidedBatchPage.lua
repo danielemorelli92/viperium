@@ -8,8 +8,8 @@ local bagCount, convertText, destinationName, farmingAction =
     ui.bagCount, ui.convertText, ui.destinationName, ui.farmingAction
 local farmingArea, farmingMapButtons, gatherRequest, itemLabel =
     ui.farmingArea, ui.farmingMapButtons, ui.gatherRequest, ui.itemLabel
-local leatherLearningSource, procuring, professionArt, recipeLearned =
-    ui.leatherLearningSource, ui.procuring, ui.professionArt, ui.recipeLearned
+local leatherLearningFacts, procuring, professionArt, recipeLearned =
+    ui.leatherLearningFacts, ui.procuring, ui.professionArt, ui.recipeLearned
 local showTrainer, skillName, stepCard, styled = ui.showTrainer, ui.skillName, ui.stepCard, ui.styled
 local trainerSource, wrapped = ui.trainerSource, ui.wrapped
 
@@ -345,17 +345,20 @@ function View:rankOffer(skill, trainer)
     return labels.rankCost:format(cap, seen and text or L.learningListed:format(text))
 end
 
--- "Borse 100 · Banca 50 · Mancano 130 su 280", for the step card of the page.
-function View.stockText(need)
+-- What the bags and the reserves hold of a material, for the step card.
+function View.stockFacts(need)
     local labels = L.guidamiFacts
-    local counts, reserves = { labels.bags:format(need.inBags or 0) }, need.reserves or {}
-    for _, source in ipairs({ "bank", "mailbox" }) do
-        if reserves[source] and reserves[source] > 0 then
-            counts[#counts + 1] = labels[source]:format(reserves[source])
-        end
+    local facts, reserves =
+        {
+            { labels.inBags, L.farmOfTotal:format(need.inBags or 0, need.total) },
+        }, need.reserves or {}
+    if (reserves.bank or 0) > 0 then
+        facts[#facts + 1] = { labels.inBank, tostring(reserves.bank) }
     end
-    counts[#counts + 1] = labels.missing:format(need.quantity, need.total)
-    return table.concat(counts, " · ")
+    if (reserves.mailbox or 0) > 0 then
+        facts[#facts + 1] = { labels.inMailbox, tostring(reserves.mailbox) }
+    end
+    return facts
 end
 
 -- The facts of the Guidami window are { label, value } rows or sentences.
@@ -714,15 +717,19 @@ function View:recipeReadStep(skill, route, current, recipeName)
                 local zone = destinationName(platform, trainer.map)
                 self.farmLearnTrainer = trainer
                 return L.farmLearnRecipe:format(recipeName),
-                    L.farmLearnTrainer:format(
-                        zone and ("%s · %s"):format(Names.npc(trainer.npc), zone) or Names.npc(trainer.npc)
-                    )
+                    {
+                        {
+                            L.rewardLeatherLearnType.trainer,
+                            zone and ("%s · %s"):format(Names.npc(trainer.npc), zone)
+                                or Names.npc(trainer.npc),
+                        },
+                    }
             end
         end
         -- A merchant with a known zone gets the map button too.
         local place = route.preview and route.preview.place
         self.farmLearnTrainer = place and place.map and place or nil
-        return L.farmLearnRecipe:format(recipeName), leatherLearningSource(platform, route)
+        return L.farmLearnRecipe:format(recipeName), leatherLearningFacts(platform, route)
     end
     if recipe.gates == "gated" then
         local unmet = {}
@@ -733,7 +740,8 @@ function View:recipeReadStep(skill, route, current, recipeName)
             end
         end
         self.farmUnmet = #unmet > 0 and table.concat(unmet, " · ") or nil
-        return L.farmRecipeGated:format(recipeName), self.farmUnmet
+        return L.farmRecipeGated:format(recipeName),
+            self.farmUnmet and { { L.guidamiFacts.unmet, self.farmUnmet } }
     end
     return L.farmCheckRecipe:format(recipeName, profession), nil
 end
@@ -764,7 +772,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         Theme.font(action.label, "body")
         action.label:SetPoint("TOPLEFT", 46, -32)
         action.label:SetPoint("TOPRIGHT", -12, -32)
-        action.detail = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 46)
+        action.facts = addon.Facts.new(action)
         local progressTrack = Theme.plate(frame)
         local progressFill = Theme.rectangle(progressTrack, Theme.colors.gold, "ARTWORK")
         progressFill:SetPoint("TOPLEFT", 1, -1)
@@ -779,9 +787,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             action = action,
             routeRows = {},
             complete = wrapped(pathBox, "GameFontHighlight", Theme.colors.gold, 4),
-            batchSummary = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70),
-            lastReading = wrapped(pathBox, "GameFontHighlightSmall", Theme.colors.muted, 4),
-            priceNote = wrapped(materialsBox, "GameFontHighlightSmall", Theme.colors.muted, 4),
+            lastReading = addon.Facts.new(pathBox),
+            priceNote = addon.Facts.new(materialsBox),
         }
         farm.routeToggle = Theme.button(frame, L.farmRouteExpand, 234, 28, function()
             farm.routeExpanded = not farm.routeExpanded
@@ -946,16 +953,16 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     local history = {}
     if saved then
         local dateText = platform:read(platform.api.date, "%Y-%m-%d %H:%M", saved.at)
-        history[1] = L.farmLastReading .. (dateText and (" · " .. dateText) or "")
-        local count = L.rewardCraftBatchCount:format(saved.target, saved.count)
-        history[2] = addon.Widgets.display(Names.recipe(route.recipe.name)) .. " · " .. count
+        history[1] = { title = L.farmLastReading, hint = dateText }
+        history[2] = {
+            addon.Widgets.display(Names.recipe(route.recipe.name)),
+            L.rewardCraftBatchCount:format(saved.target, saved.count),
+        }
         for _, reagent in ipairs(saved.reagents) do
-            local name = itemLabel(platform, reagent.id)
-            history[#history + 1] = ("%d × %s"):format(reagent.total, name)
+            history[#history + 1] = { itemLabel(platform, reagent.id), tostring(reagent.total) }
         end
     end
-    Theme.setText(farm.lastReading, table.concat(history, "\n"))
-    farm.lastReading:SetShown(not not saved)
+    farm.lastReading:setFacts(history)
     local trainer
     farm.trainerSource = nil
     self.farmOpenProfession, self.farmLearnTrainer, self.farmLearning = nil, nil, nil
@@ -974,16 +981,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     farm.complete:SetShown(complete)
     Theme.setText(farm.complete, L.farmRouteComplete)
     farm.action:SetShown(not complete)
-    local summary = {}
-    for _, row in ipairs(current and current.materials or {}) do
-        if not row.makes then
-            summary[#summary + 1] = ("%d × %s"):format(row.total, itemLabel(platform, row.id))
-        end
-    end
-    farm.batchSummary:SetShown(#summary > 0)
     local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
     local switchable = self:presentFarmMaterials(farm, current, preview, costs)
-    Theme.setText(farm.batchSummary, table.concat(summary, " · "))
     if not complete then
         local recipeName = addon.Widgets.display(Names.recipe(route.recipe.name))
         local text, detail, choice, material, actionTexture
@@ -1051,10 +1050,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             local reagent = material.id
             local name = itemLabel(platform, reagent)
             text = farmingAction(choice, platform, name)
-            local quantity = stop and L.farmStopTotal:format(material.total)
-                or current.lotOnly and L.farmLotOnly:format(material.total)
-                or L.farmStageTotal:format(current.target, material.total)
-            detail = quantity .. " · " .. L.farmBatchInBags:format(material.inBags)
+            detail = View.stockFacts(material)
             if choice.kind == "gather" or choice.kind == "purchase" and choice.source == "auction" then
                 local need = {
                     id = reagent,
@@ -1079,10 +1075,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     need[self.farmSource[reagent] == "auction" and "gather" or "auction"] = nil
                 end
                 self.farmNeed = need
-                local reserved = need.reserves or {}
-                if (reserved.bank or 0) + (reserved.mailbox or 0) > 0 then
-                    detail = View.stockText(need)
-                end
+                detail = View.stockFacts(need)
             end
             if not stop and choice.kind == "withdraw" and choice.source == "bank" then
                 local withdrawals = {}
@@ -1090,13 +1083,13 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     for _, action in ipairs(row.actions) do
                         if action.kind == "withdraw" and action.source == "bank" then
                             local itemName = itemLabel(platform, row.id)
-                            withdrawals[#withdrawals + 1] = ("%d × %s"):format(action.quantity, itemName)
+                            withdrawals[#withdrawals + 1] = { itemName, tostring(action.quantity) }
                         end
                     end
                 end
                 if #withdrawals > 1 then
                     text = L.farmWithdrawBankList
-                    detail = table.concat(withdrawals, " · ")
+                    detail = withdrawals
                 end
             end
             if choice.kind == "purchase" and choice.source == "vendor" then
@@ -1111,9 +1104,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     local known = self.core.prices
                     local cost = vendor.price or known and known:vendor(reagent)
                     if cost then
-                        local price = vendor.observedInGame and L.rewardGuardianMerchantObserved
-                            or L.rewardGuardianMerchantListed
-                        detail = detail .. "\n" .. price:format(cost)
+                        local money = known and known:money(cost) or L.farmCopper:format(cost)
+                        detail[#detail + 1] = { L.farmPrice, L.priceEach:format(money) }
                     end
                     diagnostic.vendor = vendor
                 end
@@ -1122,16 +1114,16 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 local supplies = {}
                 for _, row in ipairs(stop.rows) do
                     local itemName = itemLabel(platform, row.id)
-                    supplies[#supplies + 1] = ("%d × %s"):format(row.quantity, itemName)
+                    supplies[#supplies + 1] = { itemName, tostring(row.quantity) }
                 end
                 text = stop.vendor and L.farmBuyStop:format(Names.npc(stop.vendor.name), stop.vendor.city)
                     or L.farmWithdrawBankList
-                detail = table.concat(supplies, " · ")
+                detail = supplies
             end
             if choice.kind == "gather" or choice.kind == "purchase" then
                 local inventory = record and record.farmInventory
                 if not inventory or not inventory.bank or not inventory.mailbox then
-                    detail = detail .. " · " .. L.farmUnreadReserves
+                    detail[#detail + 1] = L.farmUnreadReserves
                 end
             end
             item = reagent
@@ -1160,7 +1152,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             diagnostic.item, diagnostic.left = item or nil, 0
             text = L.farmCraftAction:format(current.craftCount, recipeName)
             if not current.lotOnly then
-                detail = L.farmCraftTarget:format(current.target)
+                detail = { L.farmCraftTarget:format(current.target) }
             end
         elseif current.status == "await_inventory" then
             text = L.farmAwaitStock
@@ -1194,7 +1186,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             farm.action.itemIcon:Show()
         end
         Theme.setText(farm.action.label, text)
-        Theme.setText(farm.action.detail, detail or "")
+        farm.action.facts:setFacts(detail or {})
     end
     if complete then
         farm.supplyStop = nil

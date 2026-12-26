@@ -184,6 +184,7 @@ function View:refresh(force)
     self.guardianSources = nil
     self:refreshGuardianSources()
     self.threadHint = nil
+    self.stepFacts:setFacts({})
     self.threadChoice:Hide()
     if not core:verified() then
         self.farmDiagnostic = nil
@@ -378,7 +379,7 @@ function View:presentPath(selected, profile, faction, level, captured)
     end
     local progress =
         model.localProgress(model.progress(profile, faction, level, selected.id), selected.id, self.capital)
-    local lines = {}
+    local lines, facts = {}, {}
     local belowCap = selected
         and progress.state ~= "miningUnknown"
         and progress.state ~= "observationUnknown"
@@ -422,7 +423,7 @@ function View:presentPath(selected, profile, faction, level, captured)
     elseif state == "learn" then
         local learn, place = nextPoints.learn, nextPoints.place
         lines[1] = L.farmLearnRecipe:format(addon.Widgets.display(Names.recipe(learn.name)))
-        lines[2] = routeLearning(platform, { recipe = learn }, place, self:learningText(learn))
+        facts = routeLearning(platform, { recipe = learn }, place, self:learningText(learn))
         progress = {
             skill = selected,
             state = "trainer",
@@ -682,15 +683,16 @@ function View:presentPath(selected, profile, faction, level, captured)
         lines[#lines + 1] = L.professionNeedsFire
     end
     if state ~= "learn" then
-        self:addPlaceLines(lines, nextPoints, selected.id)
+        self:addPlaceFacts(facts, nextPoints, selected.id)
     end
     if faction == "Horde" then
         self:presentGather(selected, state ~= "learn" and nextPoints, progress.state == "gather")
     end
-    self:addPriceLines(lines, nextPoints, choice)
+    self:addPriceFacts(facts, nextPoints, choice)
+    self.stepFacts:setFacts(facts)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
     Theme.setText(self.body, detailsText)
-    self.step:SetShown(not self.batch or detailsText ~= "")
+    self.step:SetShown(not self.batch or detailsText ~= "" or #facts > 0)
     local smithSelected = belowCap and selected.id == 164
     self.details:SetShown(smithSelected == true)
     self.materials:SetShown(smithSelected == true and self.showRecipe == true)

@@ -921,16 +921,14 @@ function Prices:money(copper)
     return parts[1] and table.concat(parts, " ") or L.priceCopper:format(0)
 end
 
--- "Costo di ciò che manca" with where and when the prices were read. Nil when
--- nothing is missing.
-function Prices:costLines(cost)
+-- What the missing materials cost, with where and when the prices were read
+-- (list of Facts). Empty when nothing is missing.
+function Prices:costFacts(cost)
     local L = addon.L
     if cost.priced == 0 then
-        return cost.unpriced > 0 and { L.priceNone } or nil
+        return cost.unpriced > 0 and { L.priceNone } or {}
     end
-    local lines = {
-        (cost.known and L.priceTotal or L.pricePartial):format(self:money(cost.total), cost.unpriced),
-    }
+    local facts = { { L.priceFacts.total, self:money(cost.total) } }
     if cost.age then
         local names = {}
         for _, source in ipairs({ "worldOfTools", "auctionator", "own" }) do
@@ -943,9 +941,12 @@ function Prices:costLines(cost)
             or days == 1 and L.priceYesterday
             or days > 21 and L.priceOld
             or L.priceDays:format(days)
-        lines[2] = L.priceRead:format(table.concat(names, ", "), when)
+        facts[2] = { L.priceFacts.read, when, detail = table.concat(names, ", ") }
     end
-    return lines
+    if not cost.known then
+        facts[#facts + 1] = L.pricePartial:format(cost.unpriced)
+    end
+    return facts
 end
 
 -- Reading -------------------------------------------------------------------

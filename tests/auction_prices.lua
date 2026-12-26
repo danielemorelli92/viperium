@@ -76,6 +76,25 @@ local function runTimers(timers)
     end
 end
 
+-- A list of facts as one text: "Name: value · detail" lines.
+local function factLines(facts)
+    local lines = {}
+    for index, fact in ipairs(facts) do
+        if type(fact) == "table" then
+            lines[index] = fact.title and fact.title .. " · " .. (fact.hint or "")
+                or fact[1] .. ": " .. fact[2] .. (fact.detail and " · " .. fact.detail or "")
+        else
+            lines[index] = fact
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
+-- What the page says about the chosen recipe.
+local function reason(prices, choice)
+    return factLines(addon.ProfessionChoice.facts(prices, choice))
+end
+
 test("own price search asks every tracked material once, in bounded requests", function()
     local prices, state, sent, timers = fixture()
     prices:opened()
@@ -299,13 +318,14 @@ test("the batch cost counts missing units and says when a price is unknown", fun
     local cost = prices:cost(reagents, 10)
     equal(cost.total, 15 * 30 + 10 * 4)
     equal(cost.known, true)
-    local lines = prices:costLines(cost)
-    equal(lines[1], "Per comprare ciò che manca servono 4a 90r.")
-    equal(lines[2], "Prezzi d’asta: letti da Viperium, ieri.")
+    equal(
+        factLines(prices:costFacts(cost)),
+        "Da spendere: 4a 90r\nPrezzi d’asta: ieri · letti da Viperium"
+    )
     reagents[3] = { id = 765, need = 1 }
-    assert(prices:costLines(prices:cost(reagents, 10))[1]:find("nella casa d’aste: 1", 1, true))
-    equal(prices:costLines(prices:cost({ reagents[3] }, 1))[1], addon.L.priceNone)
-    equal(prices:costLines(prices:cost({ { id = 765, need = 1, have = 9 } }, 1)), nil)
+    assert(factLines(prices:costFacts(prices:cost(reagents, 10))):find("nella casa d’aste: 1", 1, true))
+    equal(factLines(prices:costFacts(prices:cost({ reagents[3] }, 1))), addon.L.priceNone)
+    equal(#prices:costFacts(prices:cost({ { id = 765, need = 1, have = 9 } }, 1)), 0)
     equal(prices:money(1234567), "123o 46a")
     equal(prices:money(0), "0r")
 end)
@@ -399,7 +419,7 @@ test("one recipe is recommended: the guide's, or a learned one that costs less",
     equal(route.recipe.source, "known")
     equal(route.materials[1][2], 5)
     assert(choice.cost < choice.guideCost)
-    assert(Choice.line(prices, choice):find("Nightscape Pants", 1, true))
+    assert(reason(prices, choice):find("Nightscape Pants", 1, true))
     -- The catalogue band is not changed by the swap.
     equal(addon.RewardRecipeMaterials.leatherworkingRoute(skill, "Horde").recipe.id, 10548)
     -- A reading of another rank no longer counts.
@@ -415,7 +435,7 @@ test("one recipe is recommended: the guide's, or a learned one that costs less",
     route, choice = Choice.leatherworking(prices, skill, "Horde", capture, none)
     equal(route.recipe.id, 10548)
     -- The page names no rival when the guide's recipe is the choice.
-    assert(not Choice.line(prices, choice):find("Scelta", 1, true))
+    assert(not reason(prices, choice):find("Scelta", 1, true))
 end)
 
 -- The owner's character: Leatherworking 205, level 50, with a bag count of
@@ -583,7 +603,7 @@ test("a step that was started is finished before another recipe is advised", fun
     equal(choice.held, true)
     equal(choice.steps[1].to, 215)
     equal(choice.steps[1].crafts, 2)
-    assert(Choice.line(prices, choice):find("Finisci prima il passo", 1, true))
+    assert(reason(prices, choice):find("Passo iniziato", 1, true))
     -- The step is over: the choice is free again.
     skill.rank, owned[1] = 215, 0
     choice = ask()
@@ -692,7 +712,7 @@ test("the guide's recipe steps aside when it is grey or surely dearer", function
     local choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe.id, 11)
     equal(choice.guideCost, nil)
-    assert(Choice.line(prices, choice):find(addon.L.priceSkipped:format(1), 1, true))
+    assert(reason(prices, choice):find(addon.L.priceSkipped:format(1), 1, true))
     -- What can be worked out wins over a guide's recipe without a price.
     guide.materials[1][1] = 1
     equal(Choice.compare(prices, skill, capture, guide, none).recipe.id, 11)
@@ -1002,13 +1022,13 @@ test("the resale can change the recipe, and the page says where it comes from", 
     choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe.id, 12)
     equal(choice.cost, 50)
-    local line = Choice.line(prices, choice)
-    assert(line:find("2a 50r a punto, vendendoli al mercante", 1, true), line)
+    local line = reason(prices, choice)
+    assert(line:find("Vendita: 2a 50r a punto · vendendoli al mercante", 1, true), line)
     sells(prices, { [61] = 10, [62] = 350 })
     choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.cost, -50)
-    line = Choice.line(prices, choice)
-    assert(line:find("A punto: guadagno di 50r.", 1, true), line)
+    line = reason(prices, choice)
+    assert(line:find("A punto: guadagni 50r · vendita già contata", 1, true), line)
     -- The guide's recipe, not learned: its product is read from the client, and
     -- without one neither side counts the resale.
     guide = { id = 10, name = "Guide", materials = { { 1, 2 } } }
@@ -1022,7 +1042,7 @@ test("the resale can change the recipe, and the page says where it comes from", 
     choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe, nil)
     equal(choice.guideCost, -60)
-    assert(Choice.line(prices, choice):find("2a 60r a punto", 1, true))
+    assert(reason(prices, choice):find("2a 60r a punto", 1, true))
 end)
 
 -- The owner's screenshot at Leatherworking 210: Tunic and Headband green,
@@ -1168,7 +1188,7 @@ test("a recipe still to learn is advised when it pays for its lesson", function(
     equal(choice.learn.points, 15)
     equal(choice.cost, 5000 + 4500 / 15)
     equal(choice.guideCost, 14 * 500 + 4 * 400)
-    assert(Choice.line(prices, choice):find("impararla", 1, true))
+    assert(reason(prices, choice):find("Impararla: 45a · divisi su 15 punti", 1, true))
     -- Until it is learned the step is the lesson, not the materials.
     local coverage = addon.FarmLeatherworkingSlice.coverage(skill, "Horde", 50, {
         capture = capture,
@@ -1444,7 +1464,7 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     equal(other.recipe.id, 3376)
     equal(other.state, "short")
     assert(not choice.fished)
-    assert(not Choice.line(prices, choice):find(addon.L.priceFished, 1, true))
+    assert(not reason(prices, choice):find(addon.L.priceFished, 1, true))
     -- Without a reading of the recipes the guide stays as it was.
     capture.rank = 100
     step, other = combined()
@@ -1525,7 +1545,7 @@ test("without a reading of this rank the saved recipes and their ranks decide", 
     equal(choice.estimated, true)
     equal(choice.recipe.difficulty, "medium")
     equal(choice.second.recipe.id, 2738)
-    assert(Choice.line(prices, choice):find(addon.L.priceEstimated, 1, true))
+    assert(reason(prices, choice):find(addon.L.priceEstimated, 1, true))
     -- An old reading of another rank does not stop the calculation either.
     choice = Choice.compare(prices, skill, { rank = 59, maximum = 75, recipes = {} }, guide, none, true)
     equal(choice.recipe.id, 2737)
@@ -1541,11 +1561,11 @@ test("the guide's recipe is only a declared fallback", function()
     local guide = { id = 2738, name = "Copper Axe", materials = { { 2, 1 } } }
     local choice = Choice.compare(prices, skill, nil, guide, none, true)
     equal(choice.recipe, nil)
-    equal(Choice.line(prices, choice), L.priceFallbackRecipes)
+    assert(reason(prices, choice):find(L.priceFallbackRecipes, 1, true))
     local capture = { rank = 60, maximum = 75, recipes = { known(2737, "medium", { { 1, 1 } }) } }
     choice = Choice.compare(prices, skill, capture, guide, none, true)
     equal(choice.recipe, nil)
-    equal(Choice.line(prices, choice), L.priceFallbackPrices)
+    assert(reason(prices, choice):find(L.priceFallbackPrices, 1, true))
 end)
 
 test("every recipe of the guides passes the data of the calculation", function()

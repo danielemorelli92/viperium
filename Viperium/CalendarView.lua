@@ -588,6 +588,12 @@ function View:buildDetail()
     self.detailText:SetPoint("TOPLEFT", 0, -34 - 7 * 26 - 6)
     self.detailText:SetPoint("RIGHT", 0, 0)
     self.detailText:SetJustifyV("TOP")
+    self.detailText:SetSpacing(4)
+    self.discordFacts = addon.Facts.new(info)
+    -- A low window cuts the last notes instead of writing over its edge.
+    if info.SetClipsChildren then
+        info:SetClipsChildren(true)
+    end
     -- Signup panel: seats, role, answer and the organizer's actions.
     local signup = Theme.panel(detail, L.calendarSignup)
     signup:SetPoint("TOPRIGHT", 0, -34)
@@ -1513,12 +1519,25 @@ function View:refreshDetail(record, at)
     if event.description ~= "" then
         notes[#notes + 1] = display(event.description)
     end
-    self:discordNotes(record, notes)
+    local answers = self:discordNotes(record, notes)
+    local info = self.detailText:GetParent()
+    local top = 34 + #facts * 26 + 6
     self.detailText:ClearAllPoints()
-    self.detailText:SetPoint("TOPLEFT", 0, -34 - #facts * 26 - 6)
-    -- A low window cuts the last notes instead of writing over its edge.
-    self.detailText:SetPoint("BOTTOMRIGHT")
+    self.detailText:SetPoint("TOPLEFT", 0, -top)
+    self.detailText:SetPoint("RIGHT")
     self.detailText:SetText(table.concat(notes, "\n"))
+    local block = self.discordFacts
+    block:setFacts(answers)
+    if #notes > 0 then
+        top = top + math.ceil(self.detailText:GetStringHeight() or 0) + 12
+    end
+    block:SetPoint("TOPLEFT", 0, -top)
+    -- Without the room for all of them the answers would be cut halfway.
+    local bottom, space = top + block:arrange(math.max(1, info:GetWidth() or 1)), info:GetHeight() or 0
+    if space > 0 and bottom > space then
+        block:Hide()
+        self.detailText:SetPoint("BOTTOM")
+    end
     -- Signup panel.
     Theme.setText(self.seats, ("%d/%d"):format(seated, event.capacity))
     Theme.setText(self.seatsCaption, L.calendarSeatsCaption)
@@ -1593,24 +1612,30 @@ function View:refreshDetail(record, at)
     end
 end
 
---- Who answered on Discord. The answers count only once confirmed in game.
+--- Who answered on Discord, by answer (list of Facts). The answers count only
+--- once confirmed in game: a remark for the player's own goes to `notes`.
 function View:discordNotes(record, notes)
-    local event, names, own = record.current, {}, nil
+    local event, names, order, own = record.current, {}, {}, nil
     self.core.discord:touch()
     for _, row in ipairs(self.core.discord:answers(event.owner .. ":" .. event.id)) do
         local member = row.member
-        names[#names + 1] =
-            L.discordAnswer:format(display(member and member.target or row.name), L.calendarStates[row.state])
+        if not names[row.state] then
+            names[row.state] = {}
+            order[#order + 1] = row.state
+        end
+        table.insert(names[row.state], display(member and member.target or row.name))
         if member and member.guid == self.core.character then
             own = row.state
         end
     end
-    if #names > 0 then
-        notes[#notes + 1] = L.discordAnswers:format(table.concat(names, ", "))
+    local facts = { #order > 0 and { title = L.discordAnswers } or nil }
+    for _, state in ipairs(order) do
+        facts[#facts + 1] = { L.calendarStates[state], table.concat(names[state], ", ") }
     end
     if own and not record.responses[self.core.character] and not event.cancelled then
         table.insert(notes, 1, L.discordConfirm:format(L.calendarStates[own]))
     end
+    return facts
 end
 
 function View:refreshLineup(record, at)

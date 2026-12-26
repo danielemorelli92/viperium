@@ -290,6 +290,7 @@ LoadingView.lua
 Widgets.lua
 Art.lua
 PageParts.lua
+Facts.lua
 GroupParts.lua
 NoticeCard.lua
 LinkWindow.lua

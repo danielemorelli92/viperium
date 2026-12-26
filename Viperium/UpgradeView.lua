@@ -597,8 +597,18 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         control.compareTooltip = true
         control:HookScript("OnEnter", function(owner)
             if owner.sourceDetails and GameTooltip and GameTooltip.AddLine and GameTooltip:IsOwned(owner) then
-                for _, text in ipairs(owner.sourceDetails) do
-                    GameTooltip:AddLine(text, 1, 1, 1, true)
+                for position, line in ipairs(owner.sourceDetails) do
+                    if type(line) == "string" then
+                        GameTooltip:AddLine(line, 1, 1, 1, true)
+                    else
+                        -- A source: its name, then how hard it is.
+                        if position > 1 then
+                            GameTooltip:AddLine(" ")
+                        end
+                        local gold, muted = colors.gold, colors.muted
+                        GameTooltip:AddLine(line[1], gold[1], gold[2], gold[3], true)
+                        GameTooltip:AddLine(line[2], muted[1], muted[2], muted[3], true)
+                    end
                 end
                 GameTooltip:Show()
             end
@@ -1712,10 +1722,11 @@ local function personalText(entry, service, selection)
             end
             if route.kind ~= "bags" and route.kind ~= "bank" then
                 local origin = addon.GameNames.source(route.data)
-                sourceDetails[#sourceDetails + 1] = Widgets.display(origin or kind or "")
-                    .. " · "
-                    .. L.rewardSourceState[route.state]
-                    .. (L.rewardEffort[route.effort] and " · " .. L.rewardEffort[route.effort] or "")
+                sourceDetails[#sourceDetails + 1] = {
+                    Widgets.display(origin or kind or ""),
+                    L.rewardSourceState[route.state]
+                        .. (L.rewardEffort[route.effort] and " · " .. L.rewardEffort[route.effort] or ""),
+                }
                 for _, text in ipairs(addon.RewardEquipmentView.sourceLines(route)) do
                     sourceDetails[#sourceDetails + 1] = text
                 end

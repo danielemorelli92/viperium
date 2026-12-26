@@ -203,11 +203,8 @@ function View:buildDetail(pane)
     panel.title:SetWordWrap(false)
     Theme.styleScrollBar(panel.scroll)
     self.detail = panel
-    self.detailText = Theme.text(content, "body", colors.text)
-    self.detailText:SetPoint("TOPLEFT")
-    self.detailText:SetJustifyV("TOP")
-    self.detailText:SetWordWrap(true)
-    self.detailText:SetSpacing(5)
+    self.facts = addon.Facts.new(content)
+    self.facts:SetPoint("TOPLEFT")
 end
 
 -- A narrow panel has the points under the Scaglie, as in the balance.
@@ -265,114 +262,134 @@ local function decided(hand)
     return table.concat(parts, ", ")
 end
 
--- What the chosen line rests on, one sentence for each fact.
-function View:explain(row)
-    local race, step, lines = row.race, row.step, {}
-    local function say(text, ...)
-        lines[#lines + 1] = text:format(...)
-    end
-    local tournament = race.kind == "tournament"
-    local when = Date.formatRome
-    -- First what happened to the points of this line, when it is not a result.
+-- What happened to the points of a line, when it is not a result.
+local function stepFacts(self, step, race, facts)
+    local labels, when = L.awardLogFacts, Date.formatRome
     if step.what ~= "award" then
-        local label = L.awardLogSteps[step.what]
-        if step.by then
-            say(
-                step.late and L.awardLogStepReceived or L.awardLogStepBy,
-                label,
-                when(step.at),
-                self:named(step.by)
-            )
-        else
-            say(L.awardLogStep, label, when(step.at))
-        end
+        facts[#facts + 1] = {
+            L.awardLogSteps[step.what],
+            when(step.at),
+            detail = step.by
+                and (step.late and L.awardLogReceived or L.awardLogBy):format(self:named(step.by)),
+        }
         if step.what == "recount" and step.cause then
-            say(L.awardLogRecount, display(step.cause))
+            facts[#facts + 1] = L.awardLogRecount:format(display(step.cause))
         end
     end
     if step.hand then
         local amounts = decided(step.hand)
-        if amounts ~= "" then
-            say("%s", amounts)
-        end
         if step.hand.op == "J" and step.hand.team > 0 then
-            say("%s", L.competitionTeam:format(step.hand.team))
+            amounts = L.competitionTeam:format(step.hand.team) .. (amounts ~= "" and ", " .. amounts or "")
         end
-        say(L.awardLogReason, display(step.hand.reason))
+        if amounts ~= "" then
+            facts[#facts + 1] = { labels.amount, amounts }
+        end
+        facts[#facts + 1] = { labels.reason, display(step.hand.reason) }
         if step.uncounted then
-            say(tournament and L.awardLogUncountedTournament or L.awardLogUncounted)
+            facts[#facts + 1] = race.kind == "tournament" and L.awardLogUncountedTournament
+                or L.awardLogUncounted
         end
     end
+end
+
+-- Who organised the race and how it ended.
+local function raceFacts(self, race, facts)
+    local labels, when = L.awardLogFacts, Date.formatRome
+    local tournament = race.kind == "tournament"
+    facts[#facts + 1] = { title = tournament and labels.tournament or labels.race }
     if race.owner then
-        say(tournament and L.awardLogOwnerTournament or L.awardLogOwner, self:named(race.owner))
+        facts[#facts + 1] = { labels.owner, self:named(race.owner) }
     end
     if not race.at then
-        say(tournament and L.awardLogOpenTournament or L.awardLogOpen)
-        return table.concat(lines, "\n")
-    elseif not race.by then
-        say(L.awardLogClosedUnknown, when(race.at))
-    elseif race.late then
-        say(
-            tournament and L.awardLogReceivedTournament or L.awardLogReceived,
-            when(race.at),
-            self:named(race.by)
-        )
-    else
-        say(tournament and L.awardLogClosedTournament or L.awardLogClosed, self:named(race.by), when(race.at))
+        facts[#facts + 1] = tournament and L.awardLogOpenTournament or L.awardLogOpen
+        return
     end
+    facts[#facts + 1] = {
+        labels.closed,
+        when(race.at),
+        detail = race.by and (race.late and L.awardLogReceived or L.awardLogBy):format(self:named(race.by))
+            or L.awardLogClosedUnknown,
+    }
     if race.tie then
-        say(
-            L.awardLogTie,
-            addon.isGUID(race.tie) and self:named(race.tie) or L.competitionTeam:format(race.tie)
-        )
+        facts[#facts + 1] = {
+            labels.tie,
+            addon.isGUID(race.tie) and self:named(race.tie) or L.competitionTeam:format(race.tie),
+            detail = L.awardLogTie,
+        }
     end
     if race.reason then
-        say(L.awardLogNote, display(race.reason))
+        facts[#facts + 1] = { labels.note, display(race.reason) }
     end
+end
+
+-- Where the points come from: readings of the game, entries by hand, stages.
+local function pointFacts(self, race, step, facts)
+    local labels, when = L.awardLogFacts, Date.formatRome
     local found = self.log:evidence(race, self.guid)
-    if race.pointless then
-        say(L.awardLogPointless)
-    elseif not found then
-        say(L.awardLogNoEvidence)
-    else
-        if found.auto then
-            local results, sum = found.auto[1], signed(found.auto[2])
-            if results == 1 then
-                say(L.awardLogAutoOne, sum)
-            else
-                say(L.awardLogAuto, results, sum)
-            end
-        end
-        for index, entry in ipairs(found.entries) do
-            if index > DETAIL_LINES then
-                say(L.awardLogMore, #found.entries - DETAIL_LINES)
-                break
-            end
-            local text = (entry.source == "C" and L.awardLogCorrection or L.awardLogManual):format(
-                self:named(entry.actor),
-                when(entry.at),
-                signed(entry.delta)
-            )
-            if entry.opponent then
-                text = text .. " " .. L.awardLogAgainst:format(self:named(entry.opponent))
-            end
-            if entry.reason and entry.reason ~= "" then
-                text = text .. " · " .. display(entry.reason)
-            end
-            lines[#lines + 1] = text
-        end
-        for _, hand in ipairs(step.what == "award" and found.hands or {}) do
-            say(L.awardLogHand, self:named(hand.actor), when(hand.at), decided(hand), display(hand.reason))
-        end
-        for _, stage in ipairs(found.stages) do
-            say(
-                stage.manual and L.awardLogStageManual or L.awardLogStage,
-                display(stage.title),
-                signed(stage.points)
-            )
-        end
+    if race.pointless or not found then
+        facts[#facts + 1] = race.pointless and L.awardLogPointless or L.awardLogNoEvidence
+        return
     end
-    return table.concat(lines, "\n")
+    local rows = {}
+    if found.auto then
+        local results = found.auto[1]
+        rows[1] = {
+            labels.auto,
+            L.awardLogTotals:format(signed(found.auto[2])),
+            detail = results == 1 and L.awardLogAutoOne or L.awardLogAuto:format(results),
+        }
+    end
+    for index, entry in ipairs(found.entries) do
+        if index > DETAIL_LINES then
+            rows[#rows + 1] = L.awardLogMore:format(#found.entries - DETAIL_LINES)
+            break
+        end
+        local detail = L.awardLogByAt:format(self:named(entry.actor), when(entry.at))
+        if entry.opponent then
+            detail = detail .. "\n" .. L.awardLogAgainst:format(self:named(entry.opponent))
+        end
+        if entry.reason and entry.reason ~= "" then
+            detail = detail .. "\n" .. display(entry.reason)
+        end
+        rows[#rows + 1] = {
+            entry.source == "C" and labels.correction or labels.manual,
+            L.awardLogTotals:format(signed(entry.delta)),
+            detail = detail,
+        }
+    end
+    for _, hand in ipairs(step.what == "award" and found.hands or {}) do
+        rows[#rows + 1] = {
+            labels.manual,
+            decided(hand),
+            detail = L.awardLogByAt:format(self:named(hand.actor), when(hand.at)) .. "\n" .. display(
+                hand.reason
+            ),
+        }
+    end
+    for _, stage in ipairs(found.stages) do
+        rows[#rows + 1] = {
+            L.awardLogStage:format(display(stage.title)),
+            L.awardLogTournamentPoints:format(signed(stage.points)),
+            detail = stage.manual and L.awardLogStageManual or nil,
+        }
+    end
+    if rows[1] then
+        facts[#facts + 1] = { title = labels.points }
+    end
+    for _, row in ipairs(rows) do
+        facts[#facts + 1] = row
+    end
+end
+
+-- What the chosen line rests on (list of Facts).
+function View:explain(row)
+    local facts = {}
+    stepFacts(self, row.step, row.race, facts)
+    raceFacts(self, row.race, facts)
+    if row.race.at then
+        pointFacts(self, row.race, row.step, facts)
+    end
+    return facts
 end
 
 function View:refreshPeople(room)
@@ -499,9 +516,8 @@ function View:refresh()
     if chosen then
         Theme.setText(self.detail.title, display(chosen.race.title or ""))
         local inner = main - 2 * sizes.panelPadding - 24
-        self.detailText:SetWidth(inner)
-        Theme.setText(self.detailText, self:explain(chosen))
-        local text = math.ceil(self.detailText:GetStringHeight() or 0) + 4
+        self.facts:setFacts(self:explain(chosen))
+        local text = self.facts:arrange(inner) + 4
         self.detail.content:SetSize(inner, math.max(1, text))
         if self.detail.scroll.ScrollBar then
             self.detail.scroll.ScrollBar:SetShown(text > low - frame)
