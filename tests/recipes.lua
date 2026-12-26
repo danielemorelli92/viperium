@@ -553,17 +553,112 @@ test("a found recipe is not announced when nobody else in the guild could use it
 end)
 
 test("recipe sources name the dungeon boss or the route vendor of a pattern", function()
-    local Sources = addon.RecipeSources
+    local Sources, L = addon.RecipeSources, addon.L
     local drop = Sources.of({ item = 7453 })
     equal(drop.kind, "drop")
     equal(drop.name, "Baelog")
     equal(drop.place, "Uldaman")
-    equal(Sources.text(drop), addon.L.recipeSourceBoss:format("Baelog", "Uldaman"))
+    equal(Sources.text(drop), L.recipeSourceDrop:format("Baelog, Uldaman"))
     local vendor = Sources.of({ item = 9303 })
     equal(vendor.kind, "vendor")
-    equal(Sources.text(vendor), addon.L.recipeSourceVendor:format("Alchemist Pestlezugg"))
+    equal(Sources.text(vendor), L.recipeSourceVendor:format("Alchemist Pestlezugg, Tanaris"))
     equal(Sources.of({ item = 1 }), nil)
+    equal(#Sources.all({ item = 1 }), 0)
     equal(Sources.text(nil), nil)
+end)
+
+test("recipe sources cover merchants, reputations, quests, random and raid drops", function()
+    local Sources, L = addon.RecipeSources, addon.L
+    local function first(item)
+        return Sources.text(Sources.of({ item = item }))
+    end
+    equal(first(15734), L.recipeSourceVendor:format("Jangdor Swiftstrider, Feralas"))
+    equal(first(276971), L.recipeSourceVendor:format("Vayn Moongaze, Zephras Isle, Friendly"))
+    equal(first(7985), L.recipeSourceQuest:format("The Art of the Imbue, Stranglethorn Vale"))
+    equal(first(14489), L.recipeSourceWorld:format(52, 61))
+    equal(first(279303), L.recipeSourceTrash:format("The Barrow Deeps"))
+    equal(first(251332), L.recipeSourceTrainer)
+    equal(first(10713), L.recipeSourceMaker:format("Engineering"))
+    equal(first(5482), L.recipeSourceAllianceQuest:format("Recipe of the Kaldorei, Teldrassil"))
+    equal(first(16084), L.recipeSourceVendor:format("Balai Lok'Wein, Dustwallow Marsh"))
+    equal(first(251738), L.recipeSourceUnfound)
+    equal(first(2697), L.recipeSourceAlliance:format("Kendor Kabonka, Stormwind City"))
+    equal(Sources.of({ item = 22703 }).kind, "reputation")
+    equal(first(22703), L.recipeSourceReputation:format("Argent Dawn, Exalted"))
+    local function brief(item)
+        return Sources.brief(Sources.of({ item = item }))
+    end
+    equal(brief(15734), "Venditore, Feralas")
+    equal(brief(14489), "Nemici di livello 52-61")
+    equal(brief(2697), "Asta (solo Alleanza)")
+    equal(brief(251332), L.recipeSourceTrainer)
+    equal(brief(1), nil)
+    equal(Sources.dropsIn({ item = 7453 }, "Uldaman"), true)
+    equal(Sources.dropsIn({ item = 7453 }, "Maraudon"), false)
+end)
+
+test("every recipe of the catalogue has a source and a text", function()
+    local Sources = addon.RecipeSources
+    local total = 0
+    for _, ids in pairs(addon.RecipeItems) do
+        for _, item in ipairs(ids) do
+            local rows = Sources.all({ item = item })
+            total = total + 1
+            assert(#rows >= 1 and #rows <= Sources.limit, item)
+            for _, row in ipairs(rows) do
+                local text = Sources.text(row)
+                assert(type(text) == "string" and not text:find("%", 1, true), item)
+            end
+        end
+    end
+    equal(total, 1701)
+end)
+
+test("a merchant the guild saw selling a recipe comes before the published sources", function()
+    local Sources = addon.RecipeSources
+    local core = {
+        platform = {
+            api = {
+                C_Map = {
+                    GetMapInfo = function(map)
+                        return { name = "Map " .. map }
+                    end,
+                },
+            },
+            read = function(_, run, ...)
+                return run(...)
+            end,
+            plain = function(_, value)
+                return value
+            end,
+        },
+        fieldData = {
+            seen = function(_, kind, item)
+                return kind == "R" and item ~= 15734 and { price = 5, npc = item == 9303 and 2 or 1 } or nil
+            end,
+            npc = function(_, id)
+                return id == 1 and { name = "Test Merchant", map = 1413 }
+                    or { name = "Glyx Brewright", map = 1434 }
+            end,
+        },
+    }
+    for _, item in ipairs({ 7453, 2697, 1 }) do
+        local row = Sources.of({ item = item }, core)
+        equal(row.name, "Test Merchant")
+        equal(row.place, "Map 1413")
+    end
+    -- An Alliance merchant no longer matters.
+    equal(#Sources.all({ item = 2697 }, core), 1)
+    -- One already known keeps its own row, now first and only once.
+    local rows, count = Sources.all({ item = 9303 }, core), 0
+    equal(rows[1].name, "Glyx Brewright")
+    for _, row in ipairs(rows) do
+        count = count + (row.name == "Glyx Brewright" and 1 or 0)
+    end
+    equal(count, 1)
+    equal(Sources.of({ item = 15734 }, core).name, "Jangdor Swiftstrider")
+    -- The shared rows of the table are left as they were.
+    equal(Sources.of({ item = 7453 }).name, "Baelog")
 end)
 
 test("the missing checklist uses the saved learned recipes at login and updates them in place", function()

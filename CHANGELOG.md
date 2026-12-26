@@ -4,6 +4,9 @@
 
 - The addon compares its data with the game by itself while the guild plays: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in. Nobody has anything to do.
 - Impostazioni › Diagnostica › Differenze, for Muzio only: every difference with what the data says, what the game shows and how many saw it. "Esporta" gives a text to copy out of the game, "Togli le esportate" empties the list afterwards.
+- Artigianato › Ricette tells where to find every recipe, about 1,440 more than before: the merchant and the reputation they ask for, the quest, the boss or creature, the level of the enemies for a random drop, the chest, or who teaches it. The list shows the kind and the place, the recipe itself all its sources.
+- A recipe only the Alliance sells or gets from a quest is marked as one to look for in the auction house. For 37 recipes no player is known to have found, the page says so.
+- When someone of the guild sees a merchant sell a recipe, that merchant comes first for everybody.
 - Avventure › Guida: every ability, creature and event has an icon. 102 of the 810 boss abilities had none.
 - The enemies of a dungeon keep their name on their card. Until now the name of their spell took its place.
 - An ability of a boss with allies says again whose it is, as in "Hurricane · Sendariel".

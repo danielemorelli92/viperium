@@ -109,8 +109,7 @@ local function recipes(core, dungeonKey)
     end
     for _, job in pairs(checklist.jobs) do
         for _, recipe in pairs(job.missing) do
-            local source = not recipe.restricted and addon.RecipeSources.of(recipe)
-            if source and source.kind == "drop" and source.place == instance.names[1] then
+            if not recipe.restricted and addon.RecipeSources.dropsIn(recipe, instance.names[1]) then
                 found[#found + 1] = { id = recipe.item, name = recipe.name }
             end
         end

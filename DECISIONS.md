@@ -1270,6 +1270,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **A quest giver** differs beyond 4 hundredths of the map; a quest that the table lacks is reported too.
 - Simulated tests only: **NOT RUN** on Forever. `GetQuestID`, `QUEST_DETAIL` and `QUEST_COMPLETE` are taken from the Classic API; if Forever lacks them, quests are not checked.
 
+## Where to find every recipe (owner request, 2026-12-26)
+
+- Owner: every recipe gets a published source first, even an uncertain one, and what the guild sees in game corrects it. The correction uses the merchants `FieldData` already records; no new packet.
+- Order of the sources: merchant seen by the guild, merchant, reputation, quest, dungeon journal, common enemies, random drop, creature, chest, container, maker, fishing. Trainer, Alliance merchant or quest and "nobody found it yet" show only when nothing else is known.
+- A recipe dropped by more than eight creatures is a random drop: the page gives the range of their levels, without the lowest and highest tenth, and one creature seen dropping it.
+- The list column is narrow, so it shows kind and place; names are in the recipe's own panel.
+
 ## Dungeon guide: icons, Forever data and raid maps (owner request, 2026-12-26)
 
 - Owner's rule: a missing datum is taken online first, even when it is not certain that it is of Forever; the game corrects it later. `REFERENCES.md` gives source and certainty.
