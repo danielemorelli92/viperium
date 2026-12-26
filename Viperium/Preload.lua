@@ -232,7 +232,7 @@ local definitions = {
         -- Reputazioni: the names of the rewards the Ricompense "Per me" list
         -- and the faction detail show (saved in ReadCache for the next
         -- logins), then the comparison of the wearable rewards with the gear,
-        -- for the Home reputation items. Afterwards Core:tick keeps the
+        -- for the Home reputation items, and the pictures of the page. Afterwards Core:tick keeps the
         -- comparison current in the background.
         key = "reputations",
         label = "preloadStepReputations",
@@ -260,6 +260,16 @@ local definitions = {
                             end
                         end
                     end
+                end
+            end
+            -- The pictures of the page, one per frame: it opens on them.
+            step.pictures = step.pictures or 0
+            local pictured = step.pictures >= #rows
+            if not pictured then
+                step.pictures = step.pictures + 1
+                local file = addon.Art.reputationFile(rows[step.pictures].faction.id)
+                if file then
+                    addon.Art.keep(file)
                 end
             end
             -- Names: what is not known yet is asked for, a batch per frame.
@@ -295,7 +305,7 @@ local definitions = {
                 -- The gear is still being read: Core:tick finishes the pass.
                 return "partial"
             end
-            if not pending and #left == 0 then
+            if not pending and #left == 0 and pictured then
                 return "done"
             end
         end,
