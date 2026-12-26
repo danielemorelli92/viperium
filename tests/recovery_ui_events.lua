@@ -241,6 +241,9 @@ local function activeHands(ctx)
         for _, spec in ipairs(r.ClassSpecs.list[member.classID] or {}) do
             specific(spec.id)
         end
+        for _, pvp in ipairs(r.PvpWeights.list[member.classID] or {}) do
+            specific(pvp.id)
+        end
         for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             expected["generic:" .. id] = L.upgradeManualGeneric:format(L.upgradeModes[id])
         end

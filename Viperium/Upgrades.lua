@@ -464,7 +464,7 @@ local function applyLocalAttributeTalent(context, platform, real)
     end
     local weights, rank, kind = context.weights, nil, nil
     if build.classID == 7 then
-        local melee = primaryInput == 2 or context.modelId == "shamanEnhancement"
+        local melee = primaryInput == 2 or (context.baseModelId or context.modelId) == "shamanEnhancement"
         if context.scale == "physical" and melee then
             rank = appliedRank(talents, 104755, 129415, 415140, 3)
             kind = "attack"
