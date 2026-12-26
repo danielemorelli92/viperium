@@ -186,6 +186,9 @@ return function(addon, test, equal)
         equal(Guide.own(11, "feralBear", 51).id, "feralBear")
         equal(Guide.own(11, "druidRestoration", 60).id, "druidRestoration")
         equal(Guide.own(11, nil, 60).id, Guide.get(11).builds[1].id)
+        -- Survival from afar has no build of its own at 60: the melee one.
+        equal(Guide.own(3, "hunterSurvival", 60).id, "hunterMelee")
+        equal(Guide.own(3, "hunterSurvival", 45).below, 60)
         -- The builds against players are chosen, never proposed as one's own.
         eachBuild(function(_, build, where)
             assert((build.mode == "pve") == (build.model ~= nil), where)
