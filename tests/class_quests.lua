@@ -47,7 +47,7 @@ return function(addon, test, equal)
         for _, before in ipairs(step.after or {}) do
             assert(before < index and steps[before], where .. " after " .. before)
         end
-        assert(not step.dungeon or addon.DungeonCatalogue.byKey[step.dungeon], where .. " dungeon")
+        assert(not step.dungeon or addon.DungeonData.instances[step.dungeon], where .. " dungeon")
         assert(not step.boss or addon.DungeonData.bossPortraits[step.boss], where .. " boss")
     end
 
@@ -66,7 +66,10 @@ return function(addon, test, equal)
                 assert(chain.icon.spell or chain.icon.item, where .. " icon")
                 assert(#chain.rewards > 0, where .. " rewards")
                 for _, reward in ipairs(chain.rewards) do
-                    assert((reward.spell == nil) ~= (reward.item == nil), where .. " reward")
+                    local kinds = (reward.spell and 1 or 0)
+                        + (reward.item and 1 or 0)
+                        + (reward.icon and 1 or 0)
+                    equal(kinds, 1)
                     text(reward[1], 160, where .. " reward")
                     if reward.spell then
                         local name = Quests.spell({ api = {} }, classID, reward.spell)

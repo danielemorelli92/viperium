@@ -70,6 +70,31 @@ end
 
 ZoneMap.art = mapArt
 
+--- Draws the client's picture of a zone on a canvas of this size. `tiles` keeps
+--- the textures from one zone to the next. False without a picture: the places
+--- then stay on a plain ground, still in the right position.
+function ZoneMap.paint(platform, mapID, canvas, tiles, across, down)
+    local width, height, tileWidth, tileHeight, columns, rows, textures = mapArt(platform, mapID)
+    local count = width and columns * rows or 0
+    for index = 1, count do
+        local tile = tiles[index] or canvas:CreateTexture(nil, "ARTWORK")
+        tiles[index] = tile
+        local x = ((index - 1) % columns) * tileWidth
+        local y = math.floor((index - 1) / columns) * tileHeight
+        local w, h = math.min(tileWidth, width - x), math.min(tileHeight, height - y)
+        tile:SetTexture(textures[index])
+        tile:SetTexCoord(0, w / tileWidth, 0, h / tileHeight)
+        tile:ClearAllPoints()
+        tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", x / width * across, -y / height * down)
+        tile:SetSize(w / width * across, h / height * down)
+        tile:Show()
+    end
+    for index = count + 1, #tiles do
+        tiles[index]:Hide()
+    end
+    return count > 0
+end
+
 function ZoneMap:open(zone, area)
     self.zone, self.area = zone, area
     local source = ("%s · %s"):format(addon.GameNames.npc(zone.npcName, true), area)

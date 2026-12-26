@@ -14,6 +14,8 @@ local _, addon = ...
 --   icon     { spell = id } or { item = id }: the picture of the list
 --   races    race IDs; without it every race of the class has the chain
 --   rewards  { { spell = id, "why" } or { item = id, "why", choice = true } };
+--            or { icon = { item = id }, name = "Ravenholdt Manor", "why" } for what
+--            is neither (a place, a reputation);
 --            `races` when only some races receive it. Without `choice` it is
 --            always given, as the three of Sunken Temple on Forever
 --   bring    { { item = id, count = 10, "where to get it" } }: what is worth

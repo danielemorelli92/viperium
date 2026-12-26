@@ -298,35 +298,15 @@ function Map:layout()
     self.world:SetPoint("LEFT", self.go, "RIGHT", 8, 0)
 end
 
--- The client's own picture of the zone. Without it the places stay on a plain
--- ground: they are still in the right position.
 function Map:presentArt()
-    local platform = self.core.platform
-    local width, height, tileWidth, tileHeight, columns, lines, textures =
-        addon.FarmZoneMap.art(platform, self.map)
-    local count = width and columns * lines or 0
-    for index = 1, count do
-        local tile = self.tiles[index] or self.canvas:CreateTexture(nil, "ARTWORK")
-        self.tiles[index] = tile
-        local x = ((index - 1) % columns) * tileWidth
-        local y = math.floor((index - 1) / columns) * tileHeight
-        local w, h = math.min(tileWidth, width - x), math.min(tileHeight, height - y)
-        tile:SetTexture(textures[index])
-        tile:SetTexCoord(0, w / tileWidth, 0, h / tileHeight)
-        tile:ClearAllPoints()
-        tile:SetPoint(
-            "TOPLEFT",
-            self.canvas,
-            "TOPLEFT",
-            x / width * self.mapWidth,
-            -y / height * self.mapHeight
-        )
-        tile:SetSize(w / width * self.mapWidth, h / height * self.mapHeight)
-        tile:Show()
-    end
-    for index = count + 1, #self.tiles do
-        self.tiles[index]:Hide()
-    end
+    addon.FarmZoneMap.paint(
+        self.core.platform,
+        self.map,
+        self.canvas,
+        self.tiles,
+        self.mapWidth,
+        self.mapHeight
+    )
 end
 
 function Map:put(region, x, y)

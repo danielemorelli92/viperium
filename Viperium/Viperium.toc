@@ -384,6 +384,8 @@ TalentTrees.lua
 RotationPlayer.lua
 GuidePictures.lua
 ClassGuideView.lua
+ClassGuideQuestsMap.lua
+ClassGuideQuestsView.lua
 WorldEventView.lua
 GatheringMapView.lua
 GuidamiFrame.lua

@@ -2676,6 +2676,8 @@ function UI:navigate(page, card, target)
         self.rewardRecipeMaterials:showSkill(target.id)
     elseif (page == "dungeonLoot" or page == "dungeonGuide") and target then
         self[page]:open(target.key, target.group)
+    elseif page == "classGuide" and target then
+        self.classGuide:openQuest(target)
     elseif page == "collection" and target then
         self.collection:showRecommendation(target)
     elseif page == "reputations" and target then

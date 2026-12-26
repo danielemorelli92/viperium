@@ -5,7 +5,8 @@ local Blocks, Diagram, Pictures = addon.GuideBlocks, addon.DungeonGuideDiagram, 
 -- Progressione › Classe: how to play one's class better. On top the choice
 -- between normal play and play against others and the builds, each with a
 -- guide of its own, on the player's at first; on the left the chapters of the guide,
--- on the right the chosen one.
+-- on the right the chosen one. The third choice, Missioni, is in
+-- ClassGuideQuestsView.lua: the class quests on the left, their guide on the right.
 local View = {}
 View.__index = View
 addon.ClassGuideView = View
@@ -84,6 +85,8 @@ function View.new(core, frame, heading)
     self.buildIcon:SetPoint("LEFT", 18, 0)
     self.className = Theme.text(self.band.top, "page", colors.goldBright)
     self.className:SetWordWrap(false)
+    self.questCount = Theme.text(self.band.top, "body", colors.goldTitle)
+    self.questCount:SetWordWrap(false)
     self.modes = Theme.segmentedBar(self.band.top, 30, function(mode)
         self:chooseMode(mode)
     end)
@@ -174,6 +177,17 @@ end
 
 --- The build of the other mode most like the one on screen.
 function View:chooseMode(mode)
+    if mode == "quests" then
+        return self:showQuests()
+    end
+    local leaving = self.questMode
+    self.questMode = false
+    if leaving then
+        self.modes:select(mode)
+        self:hideQuestList()
+        self.scroll:SetVerticalScroll(0)
+        self:rearrange()
+    end
     if self.build.mode == mode then
         return
     end
@@ -200,6 +214,9 @@ end
 
 --- Opens a chapter, for a build when it is given.
 function View:open(section, build)
+    if self.questMode then
+        self:chooseMode(self.build.mode)
+    end
     if build then
         self:chooseBuild(build)
     end
@@ -242,6 +259,17 @@ function View:layoutBuilds()
     if not self.width then
         return
     end
+    local questLeft = self.wide and 94 or 14
+    self.questCount:SetShown(self.questMode == true)
+    if self.questMode then
+        self.questCount:ClearAllPoints()
+        self.questCount:SetPoint("BOTTOMLEFT", questLeft, 18)
+        Theme.setText(self.questCount, self:questSummary())
+        for _, button in ipairs(self.buildButtons) do
+            button:Hide()
+        end
+        return
+    end
     local used, total = 0, 0
     for _, build in ipairs(Guide.get(self.classID).builds) do
         if build.mode == self.build.mode then
@@ -271,6 +299,13 @@ function View:layoutBuilds()
     end
 end
 
+--- Places everything again: the two kinds of list have their own width.
+function View:rearrange()
+    local width, height = self.width, self.height
+    self.width = nil
+    self:arrange(width, height)
+end
+
 function View:arrange(width, height)
     width, height = width or self.pane:GetWidth() or 0, height or self.pane:GetHeight() or 0
     if width <= 0 or not self.build or (self.width == width and self.height == height) then
@@ -279,7 +314,7 @@ function View:arrange(width, height)
     self.width, self.height = width, height
     -- A small window keeps the glyphs of the chapters.
     self.compact, self.wide = width < 720, width >= 560
-    local left, top = self.compact and 74 or 232, bandHeight + gap
+    local left, top = self.compact and 74 or self.questMode and 262 or 232, bandHeight + gap
     self.buildIcon:SetShown(self.wide)
     self.className:ClearAllPoints()
     self.className:SetPoint("TOPLEFT", self.wide and 94 or 14, -14)
@@ -325,6 +360,12 @@ function View:listRow(index)
 end
 
 function View:layoutList()
+    if self.questMode then
+        for _, row in ipairs(self.rows) do
+            row:Hide()
+        end
+        return self:layoutQuestList()
+    end
     local y, used = 6, 0
     for _, section in ipairs(sections) do
         if not section[3] or section[3] == self.build.mode then
@@ -708,6 +749,9 @@ function View:layoutPanel()
     if not self.width then
         return
     end
+    if self.questMode then
+        return self:layoutQuestPanel()
+    end
     local names = L.classGuideSections[self.section]
     Theme.setText(self.title, names[1])
     Theme.setText(self.meta, self.build.name .. " · " .. names[2])
@@ -747,6 +791,9 @@ function View:refresh()
                 end
             end
         end
+        if self:hasQuests() then
+            items[#items + 1] = { "quests", L.classGuideModes.quests }
+        end
         self.modes:set(items)
     end
     if not self.build or (talents and not self.settled) then
@@ -754,7 +801,15 @@ function View:refresh()
         self.settled = talents ~= nil
         local variant = profile and addon.Upgrade.resolveBuild(member, profile).variant
         self:chooseBuild(Guide.own(self.classID, variant, level).id)
-    elseif changed then
+        if self.questMode then
+            self.modes:select("quests")
+        end
+    elseif changed and not self.questMode then
+        self:layoutPanel()
+    end
+    if self.questMode and self.quests and self:readQuests() and self.width then
+        self:layoutBuilds()
+        self:layoutList()
         self:layoutPanel()
     end
     self:arrange()
