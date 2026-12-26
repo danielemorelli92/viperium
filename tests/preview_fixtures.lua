@@ -1454,6 +1454,7 @@ function Fixtures.views(ui, client)
     page("tesoro", "treasury")
     page("tesoro-registro-vuoto", "awardLog")
     page("notifiche", "notifications")
+    page("notifiche-lette", "notifications", { "?Segna tutte come lette", "?Segna lette" })
     page("notifiche-preferenze", "notificationSettings")
     page("impostazioni-opzioni", "options")
     -- Resizing from the page itself keeps the options on screen.

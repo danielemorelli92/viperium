@@ -8,6 +8,8 @@
 - Gilda › Membri names a main profession in the list; Cucina, Pesca and Primo soccorso only for who has no main one. The growth panel shows the main ones first too.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
 
 ## 3.18.2
 

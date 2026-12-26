@@ -1414,3 +1414,9 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
 - Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
 - Checked in the offline preview only: **NOT RUN** on Forever.
+
+## Deleting notices, and found recipes (owner request, 2026-12-26)
+
+- "Cancella lette (N)" in Notifiche deletes the read notices of the character in the current guild, without a confirmation. "Vecchie" was taken as "already read". Notices that stop a repeat (an unchanged opportunity, a change recovered at login) stay saved as `deleted`, unseen, until the 30 days pass: without them the same notice would come back.
+- `noticeRecipeFound` is not sent when the finder can use the recipe (has the profession at any skill and is not known to have learned it) and nobody in the guild asked for it. When the learned recipes were never read, the finder counts as able to use it. A recipe of another specialization than the finder's is not theirs to use.
+- Simulated tests only: **NOT RUN** on Forever.

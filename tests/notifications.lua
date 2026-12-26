@@ -183,6 +183,39 @@ test("ignored opportunities are not repeated without change while updates still 
     equal(grouped, 3)
 end)
 
+test("deleting the read notices keeps the unread ones and never brings one back", function()
+    local settings = {}
+    local function add(key, time, scope, guild, offline, occurred)
+        return N.add(settings, me, key, time, nil, scope, nil, nil, guild, offline, occurred)
+    end
+    add("noticeOrder", at, "order", "g")
+    add("noticeCompatibleOrder", at, "offer", "g")
+    add("noticeCalendarChanged", at, "event", "g", true, at - 500)
+    add("noticeOrder", at, "elsewhere", "other")
+    add("noticeOrder", at, "unread", "g")
+    for index = 1, 4 do
+        settings.notices[me][index].read = true
+    end
+    equal(N.deleteRead(settings, me, "g", at + 1), 3)
+    local left = N.list(settings, me, at + 1)
+    equal(#left, 2)
+    equal(left[1].scope, "elsewhere")
+    equal(left[2].scope, "unread")
+    equal(N.deleteRead(settings, me, "g", at + 1), 0)
+    -- After a reload the same offer and the same recovered change stay away.
+    N.migrate(settings, at + 100)
+    equal(add("noticeCompatibleOrder", at + 100, "offer", "g"), false)
+    equal(add("noticeCalendarChanged", at + 100, "event", "g", true, at - 500), false)
+    equal(#N.list(settings, me, at + 100), 2)
+    -- A new fact is told, also right after the deletion of a similar one.
+    equal(add("noticeOrder", at + 2, "order", "g"), "popup")
+    equal(add("noticeCalendarChanged", at + 2, "event", "g", true, at), "popup")
+    equal(#N.list(settings, me, at + 100), 4)
+    -- What is kept against a repeat expires with the history.
+    N.migrate(settings, at + N.retention + 50)
+    equal(settings.notices[me], nil)
+end)
+
 test("toast duration preference accepts only the offered values", function()
     equal(N.duration({}), 5)
     equal(N.duration({ noticePreferences = { duration = 12 } }), 12)
