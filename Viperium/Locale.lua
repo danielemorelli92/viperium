@@ -3640,6 +3640,10 @@ addon.L = {
     specialFromLevel = "Dal livello %d",
     specialDone = "Ottenuta",
     specialStepDone = "Fatta",
+    specialPieces = "%d × %s",
+    specialPiecesHeld = "Ne hai %d su %d",
+    specialPiecesDone = "Unite",
+    specialPiecesReady = "Le hai tutte: mettile nelle borse e usane una, fuori dal combattimento, per unirle.",
     specialFacts = { zone = "Zona", npc = "Da chi andare", turnIn = "Consegna a" },
     specialHow = "Come ottenerla",
     specialGroup = "Serve un gruppo",
@@ -3682,7 +3686,7 @@ addon.L = {
             "Smotts è a Booty Bay. Sconfiggi Gorlash, il gigante sulla costa di Stranglethorn Vale, e riporta il forziere.",
             "La Monogrammed Sash si trova su Gorlash: usala per iniziare la missione.",
             "Parla con Sprogger, accanto a Smotts.",
-            "Porta 10 Barbecued Buzzard Wing e 5 Junglevine Wine alla scialuppa di Smotts, sulla costa a sud, e sconfiggi Negolash.",
+            "Porta 10 Barbecued Buzzard Wing e 5 Junglevine Wine alla scialuppa di Smotts, sulla costa a sud, e sconfiggi Negolash. Come ricompensa scegli Smotts’ Compass.",
         },
         cortelloBag = {
             "Clicca la pergamena sotto il ponte delle navi Bloodsail, a sud di Booty Bay.",
@@ -3696,10 +3700,11 @@ addon.L = {
             "Nalpak è sopra l’ingresso di Wailing Caverns: portagli 20 Deviate Hide, poi scegli la borsa.",
         },
         disguise = {
-            benefit = "Ti traveste da agente Defias per 10 minuti. Servono sei Fractured Insignia: una arriva dalla missione, le altre si comprano all’asta.",
+            benefit = "Ti traveste da agente Defias per 10 minuti. Si crea unendo sei Fractured Insignia: le missioni ne danno una sola.",
             "Ad Alcaz Prison lascia The Questioner per ultimo: prima parla con Mason Connery, in fondo alla prigione.",
             "Le assi del pavimento da esaminare sono al primo piano della locanda di Moonbrook, a Westfall. Non vendere la Document Box.",
-            "Consegna la Document Box a Nazgrel, a Orgrimmar.",
+            "Consegna la Document Box a Nazgrel, a Orgrimmar, o a Rix Xizzix, a Booty Bay: lui dà anche 150 punti reputazione con ogni città goblin. In cambio ricevi una Fractured Insignia: non venderla.",
+            pieces = "Ogni personaggio ne riceve una sola dalle missioni. Le altre cinque si comprano all’asta o te le passano altri personaggi: si possono scambiare. Con sei nelle borse, usane una fuori dal combattimento per unirle.",
         },
         durotarBag = {
             "Furl Scornbrow è a Razor Hill: portagli 8 Canvas Scraps, che lasciano gli umani di Tiragarde Keep.",

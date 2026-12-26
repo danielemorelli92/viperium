@@ -15,6 +15,8 @@
 - "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
 - Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
 - The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
+- Collezione: the Alcaz Operative Insignia is no longer "Ottenuta" when its three quests are finished. They give one Fractured Insignia of the six to join: the page has that step too, with how many you own and where the others come from. State Secrets handed in at Booty Bay counts as well.
+- Collezione: Smotts' Compass no longer counts as obtained when another item was chosen as the reward of its quest.
 
 ## 3.18.2
 

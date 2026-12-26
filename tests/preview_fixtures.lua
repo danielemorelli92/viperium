@@ -137,6 +137,8 @@ local special = {
     [280612] = { "Night Watchman's Torch", nil, 15, 0, nil, 1 },
     [277260] = { "Researcher's Night Light", "INVTYPE_HOLDABLE", 4, 0, nil, 3 },
     [221498] = { "Old Toolbox", "INVTYPE_BAG", 1, 0, nil, 1 },
+    [279450] = { "Fractured Insignia", nil, 1, 40, nil, 2 },
+    [279471] = { "Alcaz Operative Insignia", nil, 1, 40, nil, 3 },
     [11324] = { "Explorer's Knapsack", "INVTYPE_BAG", 1, 0, nil, 2 },
     [277332] = { "Medium Mechanic's Satchel", "INVTYPE_BAG", 1, 0, nil, 1 },
     [280456] = { "Pet Weevil", nil, 15, 2, nil, 1 },
@@ -3545,6 +3547,14 @@ function Fixtures.views(ui, client)
     scene("prova-registro", "awardLog")
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
+    scene("prova-collezione-pezzi", "collection")
+    local pieces = list[#list]
+    local openCollection = pieces.open
+    function pieces.open()
+        openCollection()
+        ui.diagnostics.rehearsals.rehearsal.window.views.collection:select("disguise")
+        client.settle()
+    end
     scene("prova-reputazioni", "reputationsLoading", nil, 5)
     return list
 end

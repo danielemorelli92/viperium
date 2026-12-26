@@ -25,7 +25,12 @@ local function character(state)
             return size and size > 0 and 800 + slot or nil
         end,
         GetItemCount = function(id)
-            return has(state.items, id) and 1 or 0
+            return type(state.items and state.items[id]) == "number" and state.items[id]
+                or has(state.items, id) and 1
+                or 0
+        end,
+        PlayerHasToy = function(id)
+            return has(state.toys, id)
         end,
         C_QuestLog = {
             IsQuestFlaggedCompleted = function(id)
@@ -71,6 +76,7 @@ test("every special quest has its texts and a well-formed path", function()
         local texts = assert(L.specialQuests[entry.key], entry.key)
         assert(L.specialKinds[entry.kind], entry.key)
         assert(entry.slots or texts.benefit, entry.key)
+        equal(entry.pieces ~= nil, texts.pieces ~= nil)
         equal(entry.kind == "bag", entry.slots ~= nil)
         assert(entry.minimum <= entry.level and entry.level <= (entry.maximum or 60), entry.key)
         for index, step in ipairs(entry.steps) do
@@ -134,8 +140,35 @@ test("a special quest follows the chain and leaves once its reward is owned", fu
     -- The three robots go in any order; the last quest waits for all.
     rows = character({ level = 50, done = { [2766] = true, [2767] = true, [485] = true, [836] = true } })
     equal(rows.chicken.id, 351)
-    -- The disguise ends at Orgrimmar or at Booty Bay.
-    equal(character({ level = 50, done = { [96377] = true } }).disguise, nil)
+end)
+
+test("finished quests that give a piece do not count as the reward", function()
+    -- The disguise ends at Orgrimmar or at Booty Bay, with one piece of six.
+    for _, quest in ipairs({ 96376, 96379 }) do
+        local rows, offers, _, states =
+            character({ level = 53, done = { [quest] = true }, items = { [279450] = 1 } })
+        equal(states.disguise, "now")
+        equal(rows.disguise.held, 1)
+        equal(rows.disguise.step, 4)
+        for _, row in ipairs(offers) do
+            assert(row.special.key ~= "disguise")
+        end
+    end
+    local done = { [96376] = true }
+    equal(character({ level = 53, done = done, items = { [279450] = 6 } }).disguise.held, 6)
+    equal(character({ level = 53, done = done }).disguise.held, 0)
+    equal(select(4, character({ level = 53, done = done, items = { [279471] = true } })).disguise, "done")
+    equal(select(4, character({ level = 53, done = done, toys = { [279471] = true } })).disguise, "done")
+    -- The journal lists the piece as the reward of the last quest.
+    local active = { [96376] = true }
+    assert(character({ level = 53, active = active, reward = 279450 }).disguise)
+    equal(character({ level = 53, active = active, reward = 4540 }).disguise, nil)
+    -- Another item may have been chosen instead of the compass.
+    equal(select(4, character({ level = 50, done = { [8554] = true } })).compass, nil)
+    equal(
+        select(4, character({ level = 50, done = { [8554] = true }, items = { [4130] = true } })).compass,
+        "done"
+    )
 end)
 
 test("special quests respect level, race, faction and what the client says", function()

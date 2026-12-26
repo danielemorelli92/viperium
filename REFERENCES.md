@@ -272,6 +272,7 @@ Read on 2026-12-25 for `SpecialQuestData.lua` and its texts. Only facts were tak
 - Sleeping bag: the Wowhead guide, method.gg and conquestcapped.com. Duskwood torch: conquestcapped.com and coachcarry.com.
 - Bags: method.gg, the warcrafttavern.com inventory guide and epiccarry; Red Bag: gameleap.
 - Library books: method.gg and warcraft.wiki.gg (Friend of the Library). Prison disguise: Wowhead and warcraft.wiki.gg (The Man in the Iron Chains, State Secrets).
+- Read on 2026-12-26: Fractured Insignia (item 279450, six join into 279471, tradeable, one for each character) from [Wowhead](https://www.wowhead.com/forever/item=279450/fractured-insignia), its [news](https://www.wowhead.com/forever/news/secret-disguise-toy-found-wow-forever-383859), [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Alcaz_Operative_Insignia) and [guided.news](https://guided.news/en/guides/wow-forever-alcaz-operative-insignia-disguise-guide/); the owner received one from the last quest in game. State Secrets is 96376 at Orgrimmar, [96379 at Booty Bay](https://warcraft.wiki.gg/wiki/State_Secrets_(Neutral)) and 96377 at Stormwind. The choice of Facing Negolash: [Wowhead](https://www.wowhead.com/forever/quest=8554).
 - Toys, companions and the rest: coachcarry.com, icy-veins news (Traveler's Symbols, My Little Friends), metabot, magicgameworld, gameboost, iggm.
 
 Where two sources disagree the more detailed one was taken. Nothing here was verified in the client.

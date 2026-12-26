@@ -14,6 +14,10 @@ local _, addon = ...
 --          quest with the same role }; `free` when they go in any order. The
 --          place is where the quest is taken; where it is handed in, when
 --          elsewhere, is in QuestPlaceData
+-- pieces   what the last quest gives instead of the reward, when that is made
+--          by joining `count` of them: finishing the quests is not enough
+-- choice   the last quest offers other items too: the character may have
+--          taken one of those
 addon.SpecialQuestData = {
     {
         key = "durotarBag",
@@ -271,6 +275,7 @@ addon.SpecialQuestData = {
         minimum = 40,
         level = 47,
         group = true,
+        choice = true,
         steps = {
             { 8551, "The Captain's Chest", 1434, 26.7, 73.6, "Captain Hecklebury Smotts" },
             { 8552, "The Monogrammed Sash", 1434 },
@@ -344,8 +349,9 @@ addon.SpecialQuestData = {
         steps = {
             { 96335, "The Man in the Iron Chains", 1445, 75.3, 14.1, "Mason Connery" },
             { 96337, "More Valuable Than Gold", 1445, 75.3, 14.1, "Mason Connery" },
-            { 96376, "State Secrets", 1454, 32.4, 36.0, "Nazgrel", 96377 },
+            { 96376, "State Secrets", 1454, 32.4, 36.0, "Nazgrel", 96379 },
         },
+        pieces = { item = 279450, name = "Fractured Insignia", count = 6 },
     },
     {
         key = "symbols",
