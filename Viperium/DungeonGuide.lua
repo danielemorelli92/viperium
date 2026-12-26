@@ -112,27 +112,10 @@ function Guide.boss(key, id)
     return entry and entry.bosses[id]
 end
 
---- The names of the boss abilities without a spell: { [name] = true }. Some
---- are events or creatures, the others are looked for in game (FieldData).
-function Guide.unnamed()
-    local names = {}
-    for _, entry in pairs(entries) do
-        for _, boss in pairs(entry.bosses) do
-            for _, ability in ipairs(boss.abilities) do
-                if not ability.spell then
-                    names[ability.name] = true
-                end
-            end
-        end
-    end
-    return names
-end
-
---- Name and icon of a card's spell as the client knows them. A card without
---- one takes the spell of that name somebody saw in an instance (`field`).
-function Guide.spell(platform, ability, field)
+--- Name and icon of a card's spell as the client knows them.
+function Guide.spell(platform, ability)
     local spells = platform.api.C_Spell
-    local spell = ability.spell or field and field:ability(ability.name)
+    local spell = ability.spell
     if not spell or not spells then
         return ability.name
     end

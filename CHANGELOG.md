@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Hunting races count kills again. WoW Forever does not let addons read the combat log, so they counted none; the addon now uses the signals the game still gives, for the player's killing blows and for those of their pet. Kills inside dungeons stay unread, because the game hides which creature died.
+- Removed the attempt to learn the icons of boss abilities in an instance: the game hides those spells from addons.
+
 ## 3.16.0
 
 - New section Guida di classe in the side menu, after Progressione: a guide to play one's class better, for all nine classes. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling) and the builds of the class; for the Druid Gatto, Orso, Gatto e Orso, Equilibrio and Cura, against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player and shows only the player's class.
