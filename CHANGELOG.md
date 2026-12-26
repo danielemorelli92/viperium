@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
