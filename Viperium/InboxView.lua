@@ -89,7 +89,13 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     self.markRead = Theme.actionButton(pane, "secondary", L.noticeMarkRead, 160, function()
         self:refresh(true)
     end, 32)
-    self.markRead:SetPoint("TOPRIGHT", 0, -1)
+    self.deleteRead = Theme.actionButton(pane, "secondary", "", 150, function()
+        Notice.deleteRead(core.settings, core.character, core.identity.key, core.platform:serverTime())
+        self.page = 1
+        self:refresh()
+    end, 32)
+    self.deleteRead:SetPoint("TOPRIGHT", 0, -1)
+    self.markRead:SetPoint("RIGHT", self.deleteRead, "LEFT", -8, 0)
     self.filter:SetPoint("RIGHT", self.markRead, "LEFT", -8, 0)
 
     -- Inbox: one panel of notice rows.
@@ -361,24 +367,42 @@ function View:refreshSettings()
     self:layoutSettings()
 end
 
--- Toolbar buttons as wide as their captions; a smaller font when the row
--- is short of room.
+-- Toolbar buttons as wide as their captions; a smaller font and shorter
+-- captions when the row is short of room.
 function View:layoutToolbar(width)
-    local buttons = { self.filter, self.markRead }
+    local buttons = { self.filter, self.markRead, self.deleteRead }
     local left = self.optionsButton or self.modes
-    local room = width - (left:GetWidth() or 0) - 16
-    local total = 8
-    for _, control in ipairs(buttons) do
-        total = total + math.ceil(Theme.textWidth(control.label, 8)) + 28
+    local function caption(control, text)
+        if control then
+            control:SetText(text)
+            Theme.setText(control.label, text)
+        end
     end
+    local function wide(control, padding)
+        return math.ceil(Theme.textWidth(control.label, 8)) + padding
+    end
+    caption(self.markRead, L.noticeMarkRead)
+    local total = 8 * (#buttons - 1)
+    for _, control in ipairs(buttons) do
+        total = total + wide(control, 28)
+    end
+    local room = width - (self.optionsButton and 180 or left:GetWidth() or 0) - 16
     local style = total > room and "meta" or "button"
+    if style == "meta" then
+        caption(self.markRead, L.noticeMarkReadShort)
+    end
+    caption(self.optionsButton, style == "meta" and L.noticeOptionsShort or L.noticeOptionsOpen)
+    buttons[#buttons + 1] = self.optionsButton
     for _, control in ipairs(buttons) do
         if control.fontStyle ~= style then
             control.fontStyle = style
             Theme.buttonFont(control, style)
             control.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
         end
-        control:SetWidth(math.ceil(Theme.textWidth(control.label, 8)) + (style == "meta" and 18 or 28))
+        control:SetWidth(wide(control, style == "meta" and 18 or 28))
+    end
+    if self.optionsButton and style == "button" then
+        self.optionsButton:SetWidth(180)
     end
 end
 
@@ -396,12 +420,13 @@ function View:refresh(markRead)
     self.list:SetShown(inbox)
     self.filter:SetShown(inbox)
     self.markRead:SetShown(inbox)
+    self.deleteRead:SetShown(inbox)
     self.settingsPanel:SetShown(not inbox)
     if not inbox then
         self:refreshSettings()
     end
     local now = core.platform:serverTime()
-    local rows, offline, unread = {}, 0, 0
+    local rows, offline, unread, read = {}, 0, 0, 0
     for _, entry in ipairs(Notice.list(core.settings, core.character, now)) do
         if visible(core, entry) then
             if markRead then
@@ -412,6 +437,8 @@ function View:refresh(markRead)
                 if entry.offline then
                     offline = offline + 1
                 end
+            else
+                read = read + 1
             end
             if not self.unreadOnly or not entry.read then
                 rows[#rows + 1] = entry
@@ -431,6 +458,10 @@ function View:refresh(markRead)
     self.filter:SetText(filterText)
     Theme.setText(self.filter.label, filterText)
     self.markRead:SetEnabled(unread > 0)
+    local deleteText = L.noticeDeleteRead:format(read)
+    self.deleteRead:SetText(deleteText)
+    Theme.setText(self.deleteRead.label, deleteText)
+    self.deleteRead:SetEnabled(read > 0)
     self:layoutToolbar(width)
     self.empty:say(#rows == 0 and (self.unreadOnly and L.noticeNoUnread or L.noNotifications) or nil)
     self.summary:SetShown(offline > 0)

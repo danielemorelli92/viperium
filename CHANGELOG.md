@@ -6,6 +6,8 @@
 - New icons in the menu, the title bar and the pages, painted in gold and emerald like the emblem. Gilda has the banner with the V, Guida di classe the book, Curiosità & Mondo the viper around the world instead of a plain lozenge, Tesoro the Scaglia in green.
 - Missions have their own sign, no longer the book of the class guides. Small or colored signs are redrawn in the same shapes.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
 
 ## 3.18.2
 
