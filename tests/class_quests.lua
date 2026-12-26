@@ -82,6 +82,7 @@ return function(addon, test, equal)
                 end
                 assert((chain.steps == nil) ~= (chain.paths == nil), where .. " steps or paths")
                 for number, path in ipairs(chain.paths or { chain }) do
+                    local quests = {}
                     assert(not chain.paths or #path.races > 0, where .. " races of path " .. number)
                     for index, step in ipairs(path.steps) do
                         local place = ("%s path %d step %d"):format(where, number, index)
