@@ -26,7 +26,7 @@ local members = {
 
 function Fixtures.prepare(world, player, env, addon)
     player.presence = 1
-    player.classID, player.raceID, player.level = 1, 2, 58
+    player.classID, player.raceID, player.level = 1, 1, 58
     player.professionSlots = { [1] = 4, [4] = 9 }
     player.professions = {
         [4] = { id = 165, name = "Conciatura", rank = 205, maximum = 225 },
@@ -1247,6 +1247,15 @@ function Fixtures.views(ui, client)
                 { [92914] = true, [96010] = true }
             )
         end,
+        passi = function()
+            planned(
+                { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" },
+                { [92914] = true, [96010] = true }
+            )
+            local view = ui.activities
+            view.details:expand(96018)
+            view.scroll:SetVerticalScroll(230)
+        end,
         pronto = function()
             local taken, done = { [7067] = "active", [7068] = "active", [7028] = "active" }, {}
             for _, id in ipairs({ 7029, 7044, 7046, 7064, 7065, 7066, 96776, 93404 }) do
@@ -1255,7 +1264,7 @@ function Fixtures.views(ui, client)
             planned(taken, done)
         end,
     }
-    for _, name in ipairs({ "prequest", "pronto" }) do
+    for _, name in ipairs({ "prequest", "passi", "pronto" }) do
         list[#list + 1] = {
             name = "avventure-dungeon-" .. name,
             page = "activities",
@@ -2050,6 +2059,7 @@ function Fixtures.views(ui, client)
             core.platform.api.UnitLevel = function()
                 return 5
             end
+            core.roster.members[core.character].raceID = 2
             core.activities.snapshot = function()
                 return empty
             end
@@ -2060,6 +2070,7 @@ function Fixtures.views(ui, client)
         end,
         after = function()
             core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
+            core.roster.members[core.character].raceID = 1
             ui.activities:refresh()
             client.settle()
         end,

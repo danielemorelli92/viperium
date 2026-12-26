@@ -588,7 +588,8 @@ function Details:arrange(width)
         Theme.setIcon(panel.icon, content.icon, colors.gold)
         Theme.setText(panel.title, content.caption)
         Theme.setText(panel.count, content.count and tostring(content.count) or "")
-        panel.count:SetTextColor(unpack(stateColors[content.state] or colors.text))
+        local tint = content.state ~= "waiting" and stateColors[content.state]
+        panel.count:SetTextColor(unpack(tint or colors.text))
         panel:SetWidth(columnWidth)
         panel:Show()
         local y = headerHeight + 2
