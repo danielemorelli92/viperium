@@ -1245,7 +1245,16 @@ do
     local opened = detail ~= nil and detail.pane:IsShown() and same(detail.result)
     page, signature = view.page, shown(listed())
     local passes, laterPass = view.inventory and view.inventory.passes, false
-    for _ = 1, 600 do
+    for tick = 1, 600 do
+        local scan = view.inventory
+        if tick >= 200 and not laterPass and scan and scan.rows and not scan.worker then
+            -- The reads happened to need no further pass: an item the list
+            -- waited on arrives now.
+            local service = session.core.upgrades
+            scan.rows.pending = true
+            service.personalArrivals = (service.personalArrivals or 0) + 1
+            service.lastPersonalArrivalAt = session.clock() - 1
+        end
         frame()
         follow()
         local row = listed()
