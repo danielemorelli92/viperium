@@ -213,13 +213,10 @@ function View.new(core, frame, heading)
     self.status:SetJustifyH("RIGHT")
     self.dates = addon.DatePicker.new(pane, core.platform)
     self:buildBoard()
-    self:buildForm()
-    self:buildDetails()
-    self.questChoice = addon.GroupQuestsView.new(pane, core, function()
-        self:refresh()
-    end)
     return self
 end
+
+addon.PageParts.lazy(View, { form = "buildForm", details = "buildDetails" })
 
 -- The kind filter: one joined strip, each segment flagged when selected.
 local function kindChoices(parent, onSelect)
@@ -743,6 +740,7 @@ function View:open(kind)
 end
 
 function View:select(key)
+    self:need("details")
     self.screen, self.key, self.message = "details", key, nil
     self.scroll:SetVerticalScroll(0)
     self:refresh()
@@ -753,6 +751,7 @@ function View:begin(category, dungeon)
     if not now then
         return
     end
+    self:need("form")
     self.screen, self.message, self.draftCategory = "form", nil, category
     self.input = {
         kind = category == "battleground" and "pvp" or category,
@@ -777,6 +776,10 @@ function View:pickQuests()
         end
     end
     self.message = nil
+    self.questChoice = self.questChoice
+        or addon.GroupQuestsView.new(self.pane, self.core, function()
+            self:refresh()
+        end)
     self.questChoice:open(input, activity)
 end
 
@@ -1356,10 +1359,11 @@ function View:refresh()
         end
     end
     self.board:SetShown(ready and self.screen == "board" or false)
-    self.form:SetShown(ready and self.screen == "form" or false)
-    self.details:SetShown(ready and self.screen == "details" or false)
+    self:showBuilt(ready and self.screen or nil)
     if not ready then
-        self.questChoice:close()
+        if self.questChoice then
+            self.questChoice:close()
+        end
     elseif self.screen == "form" then
         self:refreshForm()
     elseif self.screen == "details" then
@@ -1370,5 +1374,7 @@ function View:refresh()
     local message = not ready and L.signalUnavailable or (self.message and L[self.message] or "")
     local form = ready and self.screen == "form"
     Theme.setText(self.status, form and "" or message)
-    Theme.setText(self.formStatus, form and message or "")
+    if self.formStatus then
+        Theme.setText(self.formStatus, form and message or "")
+    end
 end

@@ -2432,13 +2432,9 @@ local competitionTitle, lootSearch, lootPoints
 for index, widget in ipairs(widgets) do
     if widget.text == runtime.L.calendarTitle then
         competitionTitle = widgets[index + 1]
-    elseif widget.text == runtime.L.lootSearch then
-        lootSearch = widgets[index + 1]
-    elseif widget.text == runtime.L.lootPoints then
-        lootPoints = widgets[index + 1]
     end
 end
-assert(competitionTitle and lootSearch and lootPoints)
+assert(competitionTitle)
 competitionTitle:SetText("Gara di prova")
 local zone = assert(activeControl("Durotar"))
 zone.scripts.OnClick(zone)
@@ -2563,6 +2559,15 @@ assert(drops.visible)
 drops.scripts.OnClick(drops)
 equal(drops:GetText(), runtime.L.competitionDropsOn)
 picker.scripts.OnClick(picker)
+-- The page of the points is built the first time it opens.
+for index, widget in ipairs(widgets) do
+    if widget.text == runtime.L.lootSearch then
+        lootSearch = widgets[index + 1]
+    elseif widget.text == runtime.L.lootPoints then
+        lootPoints = widgets[index + 1]
+    end
+end
+assert(lootSearch and lootPoints)
 local applyPoints = assert(findControl(runtime.L.lootApply))
 lootSearch:SetText("minerale")
 lootSearch.scripts.OnTextChanged(lootSearch)

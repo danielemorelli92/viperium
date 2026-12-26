@@ -3190,6 +3190,7 @@ function Fixtures.views(ui, client)
                 end
                 view.memberID = core.character
                 if screen == "adjustment" then
+                    view:need("adjustment")
                     view.adjustment:open(view.key)
                     view.adjustment.target = core.character
                 end

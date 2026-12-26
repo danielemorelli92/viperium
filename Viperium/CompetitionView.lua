@@ -82,20 +82,6 @@ function View.new(core, parent, heading)
     self.rules = addon.CompetitionRuleDraft.new(core)
     self.dates = addon.DatePicker.new(pane, core.platform)
     self:buildBoard()
-    self:buildForm()
-    self:buildLootRules()
-    self.fishingLoot = addon.FishingLootView.new(self, pane)
-    self:buildDetail()
-    self:buildScore()
-    self:buildResults()
-    self:buildUnfinished()
-    self:buildFinal()
-    self:buildHistory()
-    self:buildHistoryReprice()
-    self.adjustment = addon.AdjustmentView.new(core, pane, "C", function(status)
-        self.adjustment:close()
-        self:show(self.historyEntry and "history" or "detail", status)
-    end)
     self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT")
@@ -110,6 +96,31 @@ function View.new(core, parent, heading)
 end
 
 --- The pane size, with a fallback from the window before the first layout.
+addon.PageParts.lazy(View, {
+    form = "buildForm",
+    lootRules = "buildLootRules",
+    detail = "buildDetail",
+    score = "buildScore",
+    results = "buildResults",
+    unfinished = "buildUnfinished",
+    final = "buildFinal",
+    history = "buildHistory",
+    historyReprice = "buildHistoryReprice",
+    fishingLoot = "buildFishingLoot",
+    adjustment = "buildAdjustment",
+})
+
+function View:buildFishingLoot()
+    self.fishingLoot = addon.FishingLootView.new(self, self.pane)
+end
+
+function View:buildAdjustment()
+    self.adjustment = addon.AdjustmentView.new(self.core, self.pane, "C", function(status)
+        self.adjustment:close()
+        self:show(self.historyEntry and "history" or "detail", status)
+    end)
+end
+
 function View:size()
     local width, height = self.pane:GetWidth(), self.pane:GetHeight()
     if type(width) ~= "number" or width <= 0 then
@@ -128,7 +139,9 @@ function View:show(screen, message)
     self.picker:close()
     self.dates:close()
     self.confirm:Hide()
-    self.adjustment:close()
+    if self.adjustment then
+        self.adjustment:close()
+    end
     self.screen, self.message, self.page = screen, message, 1
     self:refresh()
 end
@@ -263,7 +276,7 @@ function View:buildForm()
         self:suggestDuration(index)
         self.kind = index
         self.lootPick, self.lootOnlySelected = nil, false
-        self.lootSearch:SetText("")
+        self:clearLootSearch()
         self:refresh()
     end
     self.kindControl = Theme.choices(content, L.competitionKinds, chooseKind)
@@ -498,13 +511,14 @@ function View:openForm(template, editing)
     if not at then
         return
     end
+    self:need("form")
     self.start:set(editing and template.start or addon.DatePicker.upcoming(at))
     self.rules:reset(self.kind, template and template.rules)
     local battleground = template and template.kind == Model.battleground
     self.formZone = not battleground and template and template.zone or self.service:zone()
     self.formBattleground = battleground and template.zone or Model.anyBattleground
     self.lootPick, self.lootOnlySelected = nil, false
-    self.lootSearch:SetText("")
+    self:clearLootSearch()
     -- The guild's own rule: the best of three battlegrounds.
     self.scoring = battleground and template.scoring or Model.scoring.best
     local matches = 3
@@ -630,11 +644,21 @@ end
 
 function View:itemInfoUpdated(id)
     if self.rules:itemInfoUpdated(id) then
-        self.lootDirty, self.fishingLoot.dirty = true, true
+        self.lootDirty = true
+        if self.fishingLoot then
+            self.fishingLoot.dirty = true
+        end
+    end
+end
+
+function View:clearLootSearch()
+    if self.lootSearch then
+        self.lootSearch:SetText("")
     end
 end
 
 function View:selectLootItem(id)
+    self:need("lootRules")
     self.lootPick = id
     local _, points = self.rules:find(self.kind, id)
     self.lootPoints:SetText(tostring(points or 1))
@@ -680,13 +704,13 @@ function View:chooseRule()
         end, function(row)
             self.rules.names[row.id] = row.original or row.name
             self:selectLootItem(row.id)
-        end, self.lootSearch:GetText(), L.pickerItemsEmpty)
+        end, self.lootSearch and self.lootSearch:GetText() or "", L.pickerItemsEmpty)
     end
 end
 
 function View:buildLootRules()
     local frame = panel(self.pane)
-    self.lootRules = frame
+    self.lootRules, self.lootDirty = frame, true
     self:back(frame, "form")
     self.lootFilter = button(frame, L.lootOnlySelected, 154, 277, 0, function()
         self.lootOnlySelected = not self.lootOnlySelected
@@ -869,6 +893,7 @@ function View:buildDetail()
         self:openScore(record)
     end)
     self.seal = action("primary", L.competitionSeal, function(record)
+        self:need("final")
         self.finalFields.winner:SetText("")
         self.finalFields.reason:SetText("")
         -- Who still has battlegrounds to play is shown before closing.
@@ -910,6 +935,7 @@ function View:buildDetail()
 end
 
 function View:openAdjustment(key)
+    self:need("adjustment")
     self.adjustment:open(key)
     self:show("adjustment")
 end
@@ -1159,6 +1185,7 @@ function View:openScore(record)
     if not at then
         return
     end
+    self:need("score")
     self.useNow, self.matchPick = true, 1
     self.observed:set(at)
     self.opponent:SetText("")
@@ -1544,6 +1571,7 @@ function View:openHistoryReprice()
         index = 1,
     }
 
+    self:need("historyReprice")
     self.repriceInput:SetText(tostring(options[1].points))
     self:show("historyReprice")
 end
@@ -2627,22 +2655,8 @@ function View:refresh()
     then
         self.screen = "board"
     end
-    for _, name in ipairs({
-        "board",
-        "form",
-        "lootRules",
-        "detail",
-        "score",
-        "results",
-        "unfinished",
-        "final",
-        "history",
-        "historyReprice",
-    }) do
-        self[name]:SetShown(ready and self.screen == name or false)
-    end
-    self.fishingLoot.frame:SetShown(ready and self.screen == "fishingLoot" or false)
-    self.adjustment.frame:SetShown(ready and self.screen == "adjustment" or false)
+    self.board:SetShown(ready and self.screen == "board" or false)
+    self:showBuilt(ready and self.screen or nil)
     if ready then
         self.service:touch()
         if self.screen == "board" then

@@ -124,16 +124,11 @@ function View.new(core, parent, heading)
     local self = setmetatable({ core = core, pane = pane, parent = parent }, View)
     self.dates = addon.DatePicker.new(pane, core.platform)
     self.content = panel(pane)
-    self.editor = panel(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT")
     self.status:SetPoint("BOTTOMRIGHT")
     self.status:SetWordWrap(false)
     self:buildContent()
-    self:buildEditor()
-    self.adjustment = addon.AdjustmentView.new(core, pane, "T", function(status)
-        self:open("board", status)
-    end)
     self.confirm = PageParts.confirm(pane)
     pane:HookScript("OnSizeChanged", function()
         self.lastDraw = nil
@@ -142,6 +137,14 @@ function View.new(core, parent, heading)
         end
     end)
     return self
+end
+
+PageParts.lazy(View, { editor = "buildEditor", adjustment = "buildAdjustment" })
+
+function View:buildAdjustment()
+    self.adjustment = addon.AdjustmentView.new(self.core, self.pane, "T", function(status)
+        self:open("board", status)
+    end)
 end
 
 function View:size()
@@ -161,7 +164,9 @@ end
 function View:open(screen, message)
     self.dates:close()
     self.confirm:Hide()
-    self.adjustment:close()
+    if self.adjustment then
+        self.adjustment:close()
+    end
     self.screen, self.message, self.page = screen, message, 1
     self.lastDraw = nil
     if screen == "list" then
@@ -280,6 +285,7 @@ function View:buildHeader(frame)
             return
         end
         local header = record.header
+        self:need("editor")
         self.titleInput:SetText(header.title)
         self.startInput:set(header.first)
         self.finishInput:set(header.finish - 1)
@@ -288,6 +294,7 @@ function View:buildHeader(frame)
     end)
     Theme.setText(self.edit, L.tournamentEdit)
     self.adjust = action("secondary", function()
+        self:need("adjustment")
         self.adjustment:open(self.key)
         self:open("adjustment")
     end)
@@ -473,7 +480,8 @@ end
 -- Editor --------------------------------------------------------------------
 
 function View:buildEditor()
-    local frame = self.editor
+    local frame = panel(self.pane)
+    self.editor = frame
     self.editorBack = Theme.backLink(frame, L.calendarBack, function()
         self:back()
     end)
@@ -581,6 +589,7 @@ end
 
 function View:addEditor(screen)
     local now = self.core.platform:serverTime()
+    self:need("editor")
     self.titleInput:SetText("")
     if not now then
         return
@@ -1069,6 +1078,7 @@ function View:showStage(record, stage, rows, canEdit)
             )
             if not stage.confirmed then
                 self.primaryAction = function()
+                    self:need("editor")
                     self.batchInput:SetText("")
                     self:open("points")
                     self.batchInput:SetFocus()
@@ -1393,7 +1403,7 @@ function View:refresh()
     local at = self.core.platform:serverTime()
     if not at or not competitions:ready() then
         self.content:Hide()
-        self.editor:Hide()
+        self:showBuilt(nil)
         self.lastDraw = nil
         Theme.setText(self.status, L.unavailable)
         return
@@ -1426,10 +1436,9 @@ function View:refresh()
     if adjusting and not self.adjustment:refresh(self:size()) then
         self.screen, adjusting = "board", false
     end
-    self.adjustment.frame:SetShown(adjusting)
     local editing = editorTitles[self.screen] ~= nil
     self.content:SetShown(not editing and not adjusting)
-    self.editor:SetShown(editing)
+    self:showBuilt(editing and "editor" or adjusting and "adjustment" or nil)
     if editing then
         self:refreshEditor()
     elseif not adjusting then

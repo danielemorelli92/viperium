@@ -16,6 +16,7 @@ function View:openForm(row, personal)
         self:chooseRecipe("board")
         return
     end
+    self:need("create")
     self.target = personal and row.guid or nil
     local form = self.inputs
     form.quantity:SetText("1")
@@ -26,6 +27,7 @@ function View:openForm(row, personal)
 end
 
 function View:applyRecipe(row, preserve)
+    self:need("create")
     if
         not preserve
         or self.formItem ~= row.item
@@ -144,6 +146,7 @@ end
 
 function View:editMaterial(index, item)
     local row = index and self.formMaterials[index]
+    self:need("materials")
     self.materialEditIndex, self.materialEditItem = index, row and row.item or item
     self.materialNeeded:SetText(tostring(row and row.needed or 1))
     self.materialPromised:SetText(tostring(row and row.promised or 0))

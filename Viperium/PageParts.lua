@@ -257,6 +257,30 @@ function Parts.tiles(parent, core, items, onSelect)
     return tiles
 end
 
+--- Builds the screens of a page only when they are first needed: a page has up
+--- to three thousand widgets and a member opens one or two of its screens.
+--- `builders` maps the field of each screen to the method that makes it. Code
+--- that fills a screen before showing it calls `self:need(name)` first.
+function Parts.lazy(View, builders)
+    function View:need(name)
+        if builders[name] and not self[name] then
+            self[builders[name]](self)
+        end
+    end
+
+    -- Shows the screen `name`, or none, and hides the others built so far.
+    function View:showBuilt(name)
+        self:need(name)
+        for key in pairs(builders) do
+            local part = self[key]
+            if part then
+                part = part.frame or part
+                part:SetShown(key == name)
+            end
+        end
+    end
+end
+
 --- A question over a page, for the steps that cannot be undone. It covers
 --- `parent`, so nothing under it can be pressed meanwhile.
 --- box:ask{ title, text, back, actions = { { caption, kind, onClick }, ... } }

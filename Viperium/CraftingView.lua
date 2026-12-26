@@ -198,25 +198,33 @@ function View:build()
     self.status:SetPoint("BOTTOMLEFT", 0, 2)
     self.status:SetPoint("BOTTOMRIGHT", -200, 2)
     self.status:SetWordWrap(false)
-    local list, create, detail, registration, recipe =
-        group(pane), group(pane), group(pane), group(pane), group(pane)
-    self.groups = {
-        board = list,
-        create = create,
-        detail = detail,
-        registration = registration,
-        recipe = recipe,
-    }
-    self.board = addon.CraftingBoardView.new(self, list)
-    self:buildDraft(create)
-    self.groups.materials = group(pane)
-    self:buildMaterials(self.groups.materials)
-    self:buildDetail(detail)
-    self:buildRecipe(recipe)
-    self:buildRegistration(registration)
+    self.groups = { board = group(pane) }
+    self.board = addon.CraftingBoardView.new(self, self.groups.board)
     self.waiting = text(pane, "body", colors.muted)
     self.waiting:SetPoint("TOPLEFT", 0, -4)
     self.waiting:SetText(L.craftWaitingRoster)
+end
+
+-- Every screen but the board is built, and laid out, when it is first needed.
+local builders = {
+    create = { "buildDraft", "layoutDraft" },
+    materials = { "buildMaterials" },
+    detail = { "buildDetail", "layoutDetail" },
+    recipe = { "buildRecipe" },
+    registration = { "buildRegistration", "layoutRegistration" },
+}
+
+function View:need(screen)
+    local steps = builders[screen]
+    if not steps or self.groups[screen] then
+        return
+    end
+    local pane = group(self.pane)
+    self.groups[screen] = pane
+    self[steps[1]](self, pane)
+    if steps[2] and self.width then
+        self[steps[2]](self, self.width)
+    end
 end
 
 -- A switch: dark track with a knob, green when on.
@@ -401,6 +409,9 @@ function View:refresh()
     end
     local ready = self.core:verified()
     self.waiting:SetShown(not ready)
+    if ready then
+        self:need(self.screen)
+    end
     for name, section in pairs(self.groups) do
         if name ~= "board" then
             section:SetShown(ready and name == self.screen)

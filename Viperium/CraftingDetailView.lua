@@ -30,6 +30,7 @@ function View:selectOrder(order)
     if not addon.pageAvailable("crafting") then
         return
     end
+    self:need("detail")
     self.selected = { owner = order.owner, id = order.id }
     self.reference:ClearFocus()
     self.quantity:SetText("")
