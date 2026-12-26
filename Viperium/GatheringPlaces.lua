@@ -14,8 +14,9 @@ local _, addon = ...
 -- * fish: FishingData.
 -- * Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long
 --   Tail Feather: the creatures of QuestieDB Forever that drop them.
--- Not listed, no zone found: Black Pearl, clam meat, Wildvine from trolls, and
--- everything that comes from disenchanting.
+-- * elements of level 50, Ironweb Spider Silk, pearls, Murloc Eye: the drops of
+--   ForeverDB 2026.12.26 (REFERENCES.md) and the zones of QuestieDB 1.1.17.
+-- Not listed: what comes from disenchanting.
 local Places = {}
 addon.GatheringPlaces = Places
 
@@ -93,27 +94,29 @@ node({ 13464 }, HERBALISM, 260, nil, 1425, 1448) -- Golden Sansam
 node({ 13463 }, HERBALISM, 270, nil, 1448, 1449) -- Dreamfoil
 node({ 13465 }, HERBALISM, 280, nil, 1452, 1449) -- Mountain Silversage
 node({ 13466 }, HERBALISM, 285, nil, 1423, 1448) -- Plaguebloom
--- Ore, stone and the bars smelted from it.
-node({ 2770, 2840, 2835 }, MINING, 1, "Copper Vein", 1411, 1412)
-node({ 2771, 3576, 2836, 2841 }, MINING, 65, "Tin Vein", 1413, 1424) -- bronze also needs copper
+-- Ore, stone, the bars smelted from it, grinding stones and blasting powders.
+node({ 2770, 2840, 2835, 3470 }, MINING, 1, "Copper Vein", 1411, 1412)
+node({ 2771, 3576, 2836, 2841, 3478 }, MINING, 65, "Tin Vein", 1413, 1424) -- bronze also needs copper
 node({ 2775, 2842 }, MINING, 75, "Silver Vein", 1413, 1424)
-node({ 2772, 3575, 2838, 3859 }, MINING, 125, "Iron Deposit", 1417, 1441)
+node({ 2772, 3575, 2838, 3859, 3486, 4377 }, MINING, 125, "Iron Deposit", 1417, 1441)
 node({ 2776, 3577 }, MINING, 155, "Gold Vein", 1417, 1441)
-node({ 3858, 3860, 7912 }, MINING, 175, "Mithril Deposit", 1418, 1446)
+node({ 3858, 3860, 7912, 7966, 10505 }, MINING, 175, "Mithril Deposit", 1418, 1446)
 node({ 7911, 6037 }, MINING, 230, "Truesilver Deposit", 1425, 1446)
-node({ 10620, 12359, 12365 }, MINING, 245, "Small Thorium Vein", 1449, 1452)
+node({ 10620, 12359, 12365, 12644 }, MINING, 245, "Small Thorium Vein", 1449, 1452)
 -- Gems, from the first vein that holds them.
 node({ 774, 818, 1210 }, MINING, 1, "Copper Vein", 1411, 1412) -- Malachite, Tigerseye, Shadowgem
 node({ 1206, 1529, 1705 }, MINING, 65, "Tin Vein", 1413, 1424) -- Moss Agate, Jade, Lesser Moonstone
 node({ 7909 }, MINING, 125, "Iron Deposit", 1417, 1441) -- Aquamarine
 node({ 3864 }, MINING, 155, "Gold Vein", 1417, 1441) -- Citrine
-node({ 7910 }, MINING, 245, "Small Thorium Vein", 1449, 1452) -- Star Ruby
+node({ 7910, 12799 }, MINING, 245, "Small Thorium Vein", 1449, 1452) -- Star Ruby, Large Opal
+node({ 12363, 12360, 249426, 249726 }, MINING, 275, "Rich Thorium Vein", 1428, 1452) -- Arcane Crystal and Pitchblende, with their bars
 
 -- { creature, lowest level, highest level, map }, from the easiest. `skin`
 -- marks the leathers.
 local creatures = {
     -- Leather
     [2318] = { skin = true, { "Dire Mottled Boar", 6, 7, 1411 }, { "Fleeting Plainstrider", 12, 13, 1413 } },
+    [2934] = { skin = true, { "Dire Mottled Boar", 6, 7, 1411 } },
     [2319] = {
         skin = true,
         { "Ornery Plainstrider", 16, 17, 1413 },
@@ -175,6 +178,17 @@ local creatures = {
         { "Wildthorn Venomspitter", 24, 25, 1440 },
         { "Plains Creeper", 32, 33, 1417 },
     },
+    [7068] = { { "Burning Exile", 38, 39, 1417 }, { "Scorching Elemental", 53, 54, 1449 } },
+    [7076] = { { "Greater Obsidian Elemental", 55, 57, 1428 }, { "Desert Rumbler", 56, 58, 1451 } },
+    [7082] = { { "Dust Stormer", 55, 57, 1451 } },
+    [12803] = { { "Tar Creeper", 51, 52, 1449 }, { "Warpwood Shredder", 53, 54, 1448 } },
+    [14227] = { { "Searing Lava Spider", 47, 49, 1427 }, { "Carrion Lurker", 52, 53, 1422 } },
+    -- Pearls and clams, inside what these creatures carry
+    [5500] = { { "Torn Fin Tidehunter", 31, 32, 1424 }, { "Elder Murk Thresher", 43, 45, 1445 } },
+    [7971] = { { "Elder Murk Thresher", 43, 45, 1445 }, { "Coralshell Lurker", 53, 54, 1447 } },
+    [13926] = { { "Elder Murk Thresher", 43, 45, 1445 }, { "Coralshell Lurker", 53, 54, 1447 } },
+    [7974] = { { "Elder Murk Thresher", 43, 45, 1445 } },
+    [730] = { { "Vile Fin Tidecaller", 17, 18, 1421 }, { "Vile Fin Lakestalker", 18, 19, 1421 } },
     -- Meat and eggs
     [2674] = { { "Clattering Crawler", 19, 20, 1440 } },
     [12205] = { { "Darkmist Spider", 35, 36, 1445 }, { "Witherbark Broodguard", 44, 45, 1425 } },
@@ -197,8 +211,16 @@ local creatures = {
     [12208] = { { "Starving Blisterpaw", 41, 42, 1446 }, { "Rabid Blisterpaw", 47, 48, 1446 } },
 }
 
--- Bolts come from the cloth of the same tier.
-local madeFrom = { [2996] = 2589, [2997] = 2592, [4305] = 4306, [4339] = 4338, [14048] = 14047 }
+-- Bolts come from the cloth of the same tier, a cured hide from the beasts of
+-- its leather.
+local madeFrom = {
+    [4236] = 4234,
+    [2996] = 2589,
+    [2997] = 2592,
+    [4305] = 4306,
+    [4339] = 4338,
+    [14048] = 14047,
+}
 
 -- Fishing: the zones where the largest share of the catches is this fish, best
 -- first. Zones only the Alliance reaches safely are left out.

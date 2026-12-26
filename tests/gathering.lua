@@ -135,6 +135,12 @@ test("a material is looked for in the best zones, a bar as its ore", function()
     equal(best.maps[1], Advisor.zones(core, Advisor.goal(core, 186, nil, 2770))[1].map)
     equal(best.name, place.name)
     -- Cloth is no gathering: the documents stay.
+    -- What a vein leads to: grinding stones, Arcanite, and pearls from clams.
+    local full = { [186] = 300, [393] = 300 }
+    equal(addon.GatheringPlaces.material(3478, 60, full).name, "Tin Vein")
+    equal(addon.GatheringPlaces.material(12360, 60, full).name, "Rich Thorium Vein")
+    equal(addon.GatheringPlaces.material(7971, 60, full).name, "Coralshell Lurker")
+    equal(addon.GatheringPlaces.material(12803, 60, full).kind, "kill")
     local cloth = addon.GatheringPlaces.material(2589, 20, skills)
     equal(Advisor.material(core, 2589, cloth), cloth)
     equal(Advisor.available(core, { skill = 186, item = 2770 }), true)
