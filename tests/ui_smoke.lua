@@ -2910,7 +2910,7 @@ do
         world.now = world.now + 0.5
         tick()
     end
-    -- Avventure › Consigliate keeps only expeditions: no quest, zone or
+    -- Dungeon & Raid › Consigliate keeps only expeditions: no quest, zone or
     -- profession filters (owner decision B, 2026-12-22).
     local suggested = assert(findControl(runtime.L.navigationTabs.activities))
     suggested.scripts.OnClick(suggested)
@@ -2967,7 +2967,7 @@ do
     equal(mapOpened, 42)
     assert(not mainUi.frame:IsShown(), "the zone map closes the window")
     mainUi:show()
-    -- The expedition keeps its group action in Avventure.
+    -- The expedition keeps its group action in Dungeon & Raid.
     suggested.scripts.OnClick(suggested)
     local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
     findGroup.scripts.OnClick(findGroup)
@@ -3519,7 +3519,7 @@ do
     first.scripts.OnEnter(first)
     equal(env.GameTooltip.link, first.itemLink)
     first.scripts.OnLeave(first)
-    -- Expedition tiles stay in Avventure.
+    -- Expedition tiles stay in Dungeon & Raid.
     first.scripts.OnClick(first)
     equal(route.page, "activities")
     equal(route.key.id, 4)
@@ -3758,7 +3758,7 @@ minimap.scripts.OnClick(minimap, "RightButton")
 equal(mainUi.page, "notifications")
 assert(not shown(mainUi.tabStrip) and not shown(notices))
 assert(not mainUi.railItems.inbox)
-local optionsLink = assert(findControl(runtime.L.noticeOptionsOpen))
+local optionsLink = assert(mainUi.notifications.optionsButton)
 optionsLink.scripts.OnClick(optionsLink)
 equal(mainUi.page, "notificationSettings")
 assert(shown(mainUi.tabStrip) and shown(notices) and notices.enabled == false)
@@ -3772,7 +3772,7 @@ assert(mainUi.noticeButton.selected)
 local filterUnread = assert(findControl(runtime.L.noticeUnread:format(1)))
 filterUnread.scripts.OnClick(filterUnread)
 equal(filterUnread.text, runtime.L.noticeShowAll)
-local markRead = assert(findControl(runtime.L.noticeMarkRead))
+local markRead = assert(mainUi.notifications.markRead)
 markRead.scripts.OnClick(markRead)
 equal(settings.notices[player.guid][2].read, true)
 equal(settings.notices[player.guid][4].read, nil)
@@ -3783,6 +3783,15 @@ for _, widget in ipairs(widgets) do
     emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible
 end
 assert(emptyInbox)
+do
+    -- Only the read notices of this guild go; without any the button is off.
+    local deleteRead = assert(findControl(runtime.L.noticeDeleteRead:format(2)))
+    deleteRead.scripts.OnClick(deleteRead)
+    equal(#settings.notices[player.guid], 1)
+    equal(settings.notices[player.guid][1].guild, "Other guild")
+    equal(deleteRead.text, runtime.L.noticeDeleteRead:format(0))
+    equal(deleteRead.enabled, false)
+end
 do
     -- The notification preferences store per-category modes, a return to
     -- the tier default, toast position and duration.

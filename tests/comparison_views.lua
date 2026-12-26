@@ -707,6 +707,7 @@ assert(not inbox.cards[1].notice)
 equal(sent, 0)
 inbox.filter:SetText("")
 inbox.markRead:SetText("")
+inbox.deleteRead:SetText("")
 inbox.pane:Hide()
 parent:Hide()
 
