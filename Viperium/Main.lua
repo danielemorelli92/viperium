@@ -413,6 +413,7 @@ local handlers = {
     end,
     LOOT_OPENED = function(_, _, fromItem)
         core.fieldData:loot(platform:plain(fromItem))
+        addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
@@ -440,11 +441,19 @@ local handlers = {
     end,
     QUEST_COMPLETE = function()
         core.dataReports:quest("finish")
+        addon.DataWatch.finishing(core.dataReports)
+    end,
+    ENCOUNTER_LOOT_RECEIVED = function(_, encounter, item)
+        addon.DataWatch.encounter(core.dataReports, encounter, item)
+    end,
+    LOOT_HISTORY_UPDATE_DROP = function(_, encounter, key)
+        addon.DataWatch.rolled(core.dataReports, encounter, key)
     end,
     QUEST_TURNED_IN = function(_, id)
         reputationChanged()
         rewardAccessChanged()
         id = platform:plain(id)
+        addon.DataWatch.finished(core.dataReports, id)
         if addon.RewardEquipmentReader.rewardTurnedIn(core, id) then
             equipmentPilotSourcesChanged()
         end

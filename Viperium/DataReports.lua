@@ -2,14 +2,21 @@ local _, addon = ...
 local Records = addon.RecordWire
 
 -- Differences between the published data and the game that only the client of
--- the member who meets them can see, such as the place of a quest. The addon
+-- the member who meets them can see: the place of a quest, the loot of a boss
+-- and the reputation a quest gives (DataWatch). The addon
 -- finds them by itself and nobody writes anything. They wait on that client
 -- until the administrator is online, go to that character alone and are kept
 -- there until it takes them out. What FieldData shares with the whole guild
 -- is compared by DataCheck instead.
 --
+--   Q|id,...    whisper   what a member has seen: does the administrator know?
+--   K|id,...    whisper   known: nothing to send, now or ever
+--   W|id,...    whisper   not known: send it
 --   D|...       whisper   one report, in the fragments of RecordWire
---   A|id        whisper   the administrator has it
+--
+-- A difference has the same id on every client, made of what it is about and
+-- of the published value, so it is sent once and by one member only. A new
+-- published value that is wrong too makes a new difference.
 --
 -- The author is always the sender the transport verified, never a field of
 -- the message.
@@ -27,26 +34,46 @@ Reports.lifetime = 90 * DAY
 -- A quest giver this far from the published place, in hundredths of the map,
 -- is elsewhere: the player stands some steps away and some of them walk.
 Reports.questDistance = 4
-local maxDone, maxTold, maxQueue = 2000, 600, 60
-local retries = { 60, 300, 1800 }
+-- What was dealt with is remembered, far beyond what can wait at once.
+local maxDone, maxTold, maxQueue = 5000, 2000, 60
+local maxAsked = 12 -- ids in one packet
+local retries = { 60, 300, 1800, 21600 }
 
--- Who gives a quest and who takes it back.
-local kinds = { start = true, finish = true }
+-- What each kind is about, and whether it has a place.
+--   start, finish  who gives a quest and who takes it back
+--   loot           an item of a boss that the data gives to another or to none
+--   gain           the reputation a quest gave
+local kinds = {
+    start = { subject = "quest", place = true },
+    finish = { subject = "quest", place = true },
+    loot = { subject = "item" },
+    gain = { subject = "quest", amount = 100000 },
+}
 
---- { id, at, version, kind, subject, map, x, y, npc, text }: the position in
---- thousandths of the map, the creature and its name.
+--- { id, at, mark, version, kind, subject, map, x, y, npc, amount, text }: the
+--- position in thousandths of the map, the creature or, for `gain`, the
+--- faction, the points earned and the name of the creature or faction. What a
+--- kind does not have is 0. `mark` stands for the published value and `id` is
+--- made from the row by whoever reads it, never sent.
 local function valid(row, at)
-    return addon.isHex(row.id, 16)
+    local spec = kinds[row.kind]
+    local limit = spec and spec.place and 1000 or 0
+    return spec ~= nil
+        and addon.isHex(row.mark, 8)
         and addon.isInteger(row.at, at - Reports.lifetime, at + 120)
         and type(row.version) == "string"
         and #row.version <= 24
         and row.version:find("^[%w%.%-]+$") ~= nil
-        and kinds[row.kind] ~= nil
         and type(row.subject) == "string"
-        and addon.isInteger(tonumber(row.subject:match("^quest:(%d%d?%d?%d?%d?%d?%d?)$")), 1, 9999999)
-        and addon.isInteger(row.map, 1, 1000000)
-        and addon.isInteger(row.x, 0, 1000)
-        and addon.isInteger(row.y, 0, 1000)
+        and addon.isInteger(
+            tonumber(row.subject:match("^" .. spec.subject .. ":(%d%d?%d?%d?%d?%d?%d?)$")),
+            1,
+            9999999
+        )
+        and addon.isInteger(row.map, spec.place and 1 or 0, spec.place and 1000000 or 0)
+        and addon.isInteger(row.x, 0, limit)
+        and addon.isInteger(row.y, 0, limit)
+        and addon.isInteger(row.amount, 0, spec.amount or 0)
         and addon.isInteger(row.npc, 1, 100000000)
         and addon.Profile.validText(row.text, Reports.maximumText)
         and not row.text:find("|", 1, true)
@@ -55,7 +82,7 @@ end
 function Reports.pack(row)
     return Records.frames(
         table.concat({
-            row.id,
+            row.mark,
             row.at,
             row.version,
             row.kind,
@@ -64,6 +91,7 @@ function Reports.pack(row)
             row.x,
             row.y,
             row.npc,
+            row.amount,
             Records.escape(row.text),
         }, "|"),
         Reports.maxParts
@@ -72,11 +100,11 @@ end
 
 function Reports.unpack(body, at)
     local fields = addon.fields(body, "|")
-    if #fields ~= 10 then
+    if #fields ~= 11 then
         return nil
     end
     local row = {
-        id = fields[1],
+        mark = fields[1],
         at = Records.number(fields[2]),
         version = fields[3],
         kind = fields[4],
@@ -85,9 +113,14 @@ function Reports.unpack(body, at)
         x = Records.number(fields[7]),
         y = Records.number(fields[8]),
         npc = Records.number(fields[9]),
-        text = Records.clean(Records.unescape(fields[10])),
+        amount = Records.number(fields[10]),
+        text = Records.clean(Records.unescape(fields[11])),
     }
-    return row.text and valid(row, at) and row or nil
+    if not row.text or not valid(row, at) then
+        return nil
+    end
+    row.id = Reports.identity(row)
+    return row
 end
 
 function Reports.new(core)
@@ -95,33 +128,28 @@ function Reports.new(core)
 end
 
 function Reports:reset()
-    self.registered, self.queue, self.fragments, self.tries = nil, nil, nil, nil
+    self.registered, self.queue, self.fragments, self.tries = nil, nil, nil, 0
     self.nextSend, self.nextLook = nil, nil
+    self.finishing, self.earning, self.expected = nil, nil, nil
 end
 
---- This character's reports not yet with the administrator, oldest first, and
---- what the addon already told by itself.
+--- What the characters of this account have to tell and what they already
+--- told: { rows, told = { [id] = time } }.
 function Reports:own(create)
-    local core = self.core
-    local guild, me = core.guild, core.character
-    if not guild or not me then
-        return nil
-    end
-    local all = type(guild.dataReports) == "table" and guild.dataReports
-    local own = all and all[me]
+    local guild = self.core.guild
+    local own = guild and guild.dataReports
     if type(own) == "table" and type(own.rows) == "table" and type(own.told) == "table" then
         return own
-    elseif not create then
+    elseif not guild or not create then
         return nil
     end
-    guild.dataReports = all or {}
     own = { rows = {}, told = {} }
-    guild.dataReports[me] = own
+    guild.dataReports = own
     return own
 end
 
---- What the administrator gathered: rows[author:id] = report, and the reports
---- taken out, so that a repeated message does not bring them back.
+--- What the administrator gathered: rows[id] = report, with everybody who saw
+--- it in `seen`, and the ids already dealt with, which nobody sends again.
 function Reports:inbox()
     local guild = self.core.guild
     if not guild or not self.core:localAdministrator() then
@@ -139,70 +167,89 @@ function Reports:changed()
     self.revision = self.revision + 1
 end
 
-local function count(rows, author)
-    local size, oldest = 0, nil
-    for key, row in pairs(rows) do
-        if not author or row.author == author then
-            size = size + 1
-            if not oldest or row.at < rows[oldest].at then
-                oldest = key
-            end
-        end
-    end
-    return size, oldest
+--- The id of a difference: what it is about and the published value. Neither
+--- the exact place nor the points, which change a little for each member.
+function Reports.identity(row)
+    return addon.sha256(table.concat({ row.kind, row.subject, row.map, row.npc, row.mark }, "|")):sub(1, 16)
 end
 
--- Keeps a report of `author`. A member with too many loses its own oldest one;
--- with no room at all the report is refused and waits on the member's client.
+-- Remembers an id, and forgets the oldest ones beyond `limit`.
+local function remember(list, id, at, limit)
+    list[id] = at
+    while addon.count(list) > limit do
+        local oldest
+        for key, when in pairs(list) do
+            oldest = (not oldest or when < list[oldest]) and key or oldest
+        end
+        list[oldest] = nil
+    end
+end
+
+-- Keeps a report of `author`. Returns whether it needs no other message: a
+-- member with too many, or a full list, is refused until there is room.
 function Reports:keep(row, author)
     local inbox = self:inbox()
     if not inbox then
         return false
-    end
-    local key, rows = author .. ":" .. row.id, inbox.rows
-    if inbox.done[key] or rows[key] then
+    elseif self:known(row.id, author) then
+        return true
+    elseif Reports.corrected(row) then
+        remember(inbox.done, row.id, row.at, maxDone)
         return true
     end
-    -- The same member about the same thing: the last word.
-    for other, known in pairs(rows) do
-        if known.author == author and known.subject == row.subject and known.kind == row.kind then
-            rows[other] = nil
-            break
-        end
+    local mine, all = 0, 0
+    for _, other in pairs(inbox.rows) do
+        all, mine = all + 1, mine + (other.author == author and 1 or 0)
     end
-    local size, oldest = count(rows, author)
-    if size >= Reports.member then
-        rows[oldest] = nil
-    elseif count(rows) >= Reports.total then
+    if mine >= Reports.member or all >= Reports.total then
         return false
     end
-    row.author = author
-    rows[key] = row
+    row.author, row.seen = author, { [author] = true }
+    inbox.rows[row.id] = row
     self:changed()
     return true
 end
 
--- Stores a report and has it sent. The administrator's own go straight in.
+--- Whether the administrator knows a difference; `author` saw it as well.
+function Reports:known(id, author)
+    local inbox = self:inbox()
+    local row = inbox and inbox.rows[id]
+    if row and not row.seen[author] and addon.count(row.seen) < Reports.total then
+        row.seen[author] = true
+        self:changed()
+    end
+    return row ~= nil or inbox ~= nil and inbox.done[id] ~= nil
+end
+
+--- Stores a difference and has it sent, unless this account already told it.
+--- The administrator's own go straight in.
 function Reports:file(row)
     local core = self.core
     local at = core.platform:serverTime()
     if not at or not core:ready() then
         return false
     end
-    row.id = core.platform:nonce(core.character)
     row.at, row.version = at, addon.version
+    row.map, row.x, row.y, row.amount = row.map or 0, row.x or 0, row.y or 0, row.amount or 0
+    row.mark = addon.sha256(Reports.mark(row)):sub(1, 8)
     if not valid(row, at) then
         return false
     end
+    row.id = Reports.identity(row)
     if core:localAdministrator() then
         return self:keep(row, core.character)
     end
-    local rows = self:own(true).rows
-    if #rows >= Reports.waiting then
-        table.remove(rows, 1)
+    local own = self:own(true)
+    if own.told[row.id] then
+        return false
     end
-    rows[#rows + 1] = row
-    self.nextLook = nil
+    if #own.rows >= Reports.waiting then
+        -- Not told after all: whoever meets it again tells it.
+        own.told[table.remove(own.rows, 1).id] = nil
+    end
+    own.rows[#own.rows + 1] = row
+    remember(own.told, row.id, at, maxTold)
+    self.nextLook, self.tries = nil, 0
     self:changed()
     return true
 end
@@ -231,14 +278,7 @@ function Reports:quest(role)
     if Reports.matches(id, role, here) then
         return
     end
-    -- Told once, and again only after the published place has changed.
-    local place = Reports.published(id, role)
-    local mark = place and ("%d %s %s"):format(place.map, place.x, place.y) or "none"
-    local own, key = self:own(true), role .. id
-    if own.told[key] == mark or not own.told[key] and addon.count(own.told) >= maxTold then
-        return
-    end
-    local filed = self:file({
+    self:file({
         kind = role,
         subject = "quest:" .. id,
         map = here.map,
@@ -247,9 +287,6 @@ function Reports:quest(role)
         npc = entry,
         text = Records.clean(name),
     })
-    if filed then
-        own.told[key] = mark
-    end
 end
 
 --- The published place of a quest, by "start" or "finish".
@@ -267,19 +304,45 @@ function Reports.matches(id, role, here)
         and math.abs(place.y - here.y / 10) <= Reports.questDistance
 end
 
---- The reports of the inbox as { key, row }, the newest first. Those that the
---- data of this version already corrects are taken out.
+--- The published value a report disagrees with, as text; "none" without one.
+function Reports.mark(row)
+    local id = tonumber(row.subject:match("%d+"))
+    if row.kind == "loot" then
+        local creatures = addon.DataWatch.droppedBy(id)
+        return creatures[1] and table.concat(creatures, ",") or "none"
+    elseif row.kind == "gain" then
+        return tostring(addon.DataWatch.gains(id)[row.npc].gain)
+    end
+    local place = Reports.published(id, row.kind)
+    return place and ("%d %s %s"):format(place.map, place.x, place.y) or "none"
+end
+
+--- Whether the data of this version agrees with a report.
+function Reports.corrected(row)
+    local id = tonumber(row.subject:match("%d+"))
+    if row.kind == "loot" then
+        return addon.DataWatch.drops({ row.npc }, id) ~= false
+    elseif row.kind == "gain" then
+        local quest = (addon.DataWatch.gains(id) or {})[row.npc]
+        return not quest or addon.DataWatch.agrees(quest.gain, row.amount)
+    end
+    return Reports.matches(id, row.kind, row)
+end
+
+--- The reports of the inbox, the newest first. Those that the data of this
+--- version already corrects are taken out.
 function Reports:list()
-    local inbox, result = self:inbox(), {}
-    for key, row in pairs(inbox and inbox.rows or {}) do
-        if Reports.matches(tonumber(row.subject:match("%d+")), row.kind, row) then
-            inbox.rows[key] = nil
+    local inbox, result, at = self:inbox(), {}, self.core.platform:serverTime()
+    for id, row in pairs(inbox and inbox.rows or {}) do
+        if at and Reports.corrected(row) then
+            inbox.rows[id] = nil
+            remember(inbox.done, id, at, maxDone)
         else
-            result[#result + 1] = { key = key, row = row }
+            result[#result + 1] = row
         end
     end
     table.sort(result, function(a, b)
-        return a.row.at > b.row.at or a.row.at == b.row.at and a.key < b.key
+        return a.at > b.at or a.at == b.at and a.id < b.id
     end)
     return result
 end
@@ -291,14 +354,8 @@ function Reports:remove(keys)
         return
     end
     for _, key in ipairs(keys) do
-        inbox.rows[key], inbox.done[key] = nil, at
-    end
-    while addon.count(inbox.done) > maxDone do
-        local oldest
-        for key, when in pairs(inbox.done) do
-            oldest = (not oldest or when < inbox.done[oldest]) and key or oldest
-        end
-        inbox.done[oldest] = nil
+        inbox.rows[key] = nil
+        remember(inbox.done, key, at, maxDone)
     end
     self:changed()
 end
@@ -310,29 +367,63 @@ function Reports:start(now)
         return
     end
     self.registered = true
-    self.queue, self.tries = {}, {}
+    self.queue, self.tries, self.expected = {}, 0, {}
     self.fragments = addon.FragmentBuffer.new(36, 6)
     self.nextLook = now + 20
     self:gather()
 end
 
--- The other characters of this account can never be online together with the
--- administrator: their reports are already here.
+-- What this account's other characters saw: they can never be online together
+-- with the administrator, and their reports are already here.
 function Reports:gather()
     local core = self.core
-    local all, at = core.guild and core.guild.dataReports, core.platform:serverTime()
-    if type(all) ~= "table" or not at or not core:localAdministrator() then
+    local own, at = self:own(), core.platform:serverTime()
+    if not own or not at or not core:localAdministrator() then
         return
     end
-    for author, own in pairs(all) do
-        local left = {}
-        for _, row in ipairs(type(own) == "table" and type(own.rows) == "table" and own.rows or {}) do
-            if valid(row, at) and not self:keep(row, author) then
-                left[#left + 1] = row
-            end
+    local left = {}
+    for _, row in ipairs(own.rows) do
+        if valid(row, at) and not self:keep(row, core.character) then
+            left[#left + 1] = row
         end
-        if type(own) == "table" then
-            own.rows = left
+    end
+    own.rows = left
+end
+
+-- The ids of a packet, or nil when one is not an id.
+local function ids(message)
+    local result = addon.fields(message:sub(3), ",")
+    for _, id in ipairs(result) do
+        if not addon.isHex(id, 16) then
+            return nil
+        end
+    end
+    return #result <= maxAsked and result or nil
+end
+
+function Reports:push(kind, list, recipient)
+    if list[1] and #self.queue < maxQueue then
+        self.queue[#self.queue + 1] =
+            { message = kind .. "|" .. table.concat(list, ","), recipient = recipient }
+    end
+end
+
+-- The administrator's answer: what is known is over, what is wanted leaves.
+function Reports:answered(kind, list, sender, at)
+    local own, answer = self:own(), {}
+    for _, id in ipairs(list) do
+        answer[id] = true
+    end
+    for index = own and #own.rows or 0, 1, -1 do
+        local row = own.rows[index]
+        if answer[row.id] and kind == "K" then
+            table.remove(own.rows, index)
+            self.tries, self.nextLook = 0, nil
+            self:changed()
+        elseif answer[row.id] and valid(row, at) and #self.queue < maxQueue then
+            for _, frame in ipairs(Reports.pack(row) or {}) do
+                self.queue[#self.queue + 1] = { message = frame, recipient = sender }
+            end
         end
     end
 end
@@ -343,32 +434,49 @@ function Reports:receive(message, channel, sender, now)
         return
     end
     local core = self.core
-    local id = message:match("^A|(%x+)$")
-    if id then
-        local own = addon.Permissions.isAdministrator(core.roster, sender) and self:own()
-        for index, row in ipairs(own and own.rows or {}) do
-            if row.id == id then
-                table.remove(own.rows, index)
-                self:changed()
-                break
-            end
+    local kind = message:match("^([QKW])|")
+    local list = kind and ids(message)
+    if list and kind ~= "Q" then
+        if addon.Permissions.isAdministrator(core.roster, sender) then
+            self:answered(kind, list, sender, at)
         end
         return
     end
-    if not core:localAdministrator() then
+    if kind and not list or not core:localAdministrator() then
+        return
+    end
+    if list then
+        for id, till in pairs(self.expected) do
+            if now >= till then
+                self.expected[id] = nil
+            end
+        end
+        local known, wanted, room = {}, {}, addon.count(self:inbox().rows) < Reports.total
+        for _, id in ipairs(list) do
+            if self:known(id, sender) then
+                known[#known + 1] = id
+            elseif room and now >= (self.expected[id] or 0) then
+                -- One member sends it; the others ask again and it is known.
+                self.expected[id] = now + 60
+                wanted[#wanted + 1] = id
+            end
+        end
+        self:push("K", known, sender)
+        self:push("W", wanted, sender)
         return
     end
     local digest, index, total, part = Records.fragment(message, Reports.maxParts)
     local body = digest
         and self.fragments:push(sender .. ":" .. digest, sender, digest, index, total, part, now)
     local row = body and Reports.unpack(body, at)
-    if row and self:keep(row, sender) and #self.queue < maxQueue then
-        self.queue[#self.queue + 1] = { message = "A|" .. row.id, recipient = sender }
+    if row and self:keep(row, sender) then
+        self.expected[row.id] = nil
+        self:push("K", { row.id }, sender)
     end
 end
 
--- Queues the oldest report whose turn has come, while the administrator is
--- online with the addon. Without an answer it goes again, ever more rarely.
+-- Asks the administrator, online with the addon, what it does not know yet.
+-- Without an answer it asks again, ever more rarely.
 function Reports:look(now)
     self.nextLook = now + 10
     local core = self.core
@@ -380,31 +488,32 @@ function Reports:look(now)
     if not member or not core.sync or not core.sync.peers[member.guid] then
         return
     end
-    local at = core.platform:serverTime()
+    -- A version with other data may agree now, or be wrong in another way.
+    local at, list = core.platform:serverTime(), {}
     for index = #own.rows, 1, -1 do
-        if not at or not valid(own.rows[index], at) then
+        local row = own.rows[index]
+        if not at or not valid(row, at) or Reports.corrected(row) then
             table.remove(own.rows, index)
+        elseif row.version ~= addon.version then
+            row.version = addon.version
+            row.mark = addon.sha256(Reports.mark(row)):sub(1, 8)
+            row.id = Reports.identity(row)
+            remember(own.told, row.id, at, maxTold)
         end
     end
-    for _, row in ipairs(own.rows) do
-        local try = self.tries[row.id] or { count = 0, at = now }
-        if now >= try.at then
-            self.tries[row.id] = try
-            try.count = math.min(try.count + 1, #retries)
-            try.at = now + retries[try.count]
-            for _, frame in ipairs(Reports.pack(row) or {}) do
-                self.queue[#self.queue + 1] = { message = frame, recipient = member.guid }
-            end
-            self.nextLook = now + 2
-            return
-        end
+    for index = 1, math.min(#own.rows, maxAsked) do
+        list[index] = own.rows[index].id
     end
+    self:push("Q", list, member.guid)
+    self.tries = math.min(self.tries + 1, #retries)
+    self.nextLook = now + retries[self.tries]
 end
 
 function Reports:tick(now, allowed)
     if not self.registered then
         return false
     end
+    addon.DataWatch.tick(self, now)
     if self.nextLook == nil or now >= self.nextLook then
         self:look(now)
     end

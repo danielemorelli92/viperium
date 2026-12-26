@@ -1264,10 +1264,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Owner: a missing datum is never left to be found in the game. First a value from an online source, even if not surely of Forever; the game then corrects it. Data that does not match is reported, gathered with Muzio and extracted for the correction.
 - **Automatic only** (owner, the same day): "una sorta di controllo automatico, non manuale da parte degli utenti". A first version with a form on the pages was removed before any release. What the client hides (abilities of enemies) is therefore not checked.
 - **Only the administrator receives** what a single client sees; no other client keeps or relays it. The rest is compared from what the guild already shares.
+- **Only real differences, and none twice** (owner, the same day): "Le differenze devono essere mandate solo se sono, effettivamente, differenze" and what is already known must not be sent again and again. A member asks with a short id before sending, also after a `/reload` or another login, and one member alone sends each difference. The rows of `FieldData` are another exchange: they share what is seen, equal or not, because the addon corrects itself by comparing the members.
 - **A text to paste**, because an addon cannot write files or open addresses. It holds IDs and no member's name, since it ends up outside the game.
 - **A price** differs when most of the members who saw it are outside 80–100% of the published one: reputation and rank discounts lower it. A real price up to a fifth lower is therefore not noticed.
 - **A share of fish** differs from 200 catches on, by at least 5 points and 3 standard errors.
 - **A quest giver** differs beyond 4 hundredths of the map; a quest that the table lacks is reported too.
+- **Loot of a boss** comes from the window of its body, whose creature ID stays readable in instances, and from the client's loot history by encounter when the group rolls. An item that no boss has in the data counts only if it is rare or better and bound when picked up: the rest falls anywhere. Items of a chest or shared by the dungeon agree. An item the data gives and nobody saw is not a difference, because loot is chance; how often an item falls is not compared either.
+- **Reputation of a quest** is the change of the standing between the quest's last page and 3 seconds after it. Up to a fifth more is a race or an event; less is ignored for a character more than 5 levels above the quest, and at Exalted. Two quests at once are skipped.
+- **The merchant of a recipe** differs when the data names others or none. A member shares one merchant for each recipe, so a second one appears when somebody else sees it.
+- `GetLootSourceInfo` in a dungeon, `C_LootHistory` and `ENCOUNTER_LOOT_RECEIVED` on Forever rest on other addons' reports (REFERENCES.md).
 - Simulated tests only: **NOT RUN** on Forever. `GetQuestID`, `QUEST_DETAIL` and `QUEST_COMPLETE` are taken from the Classic API; if Forever lacks them, quests are not checked.
 
 ## Where to find every recipe (owner request, 2026-12-26)

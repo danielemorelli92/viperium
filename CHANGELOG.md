@@ -3,6 +3,8 @@
 ## 3.17.0
 
 - The addon compares its data with the game by itself while the guild plays: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in. Nobody has anything to do.
+- The same check covers the loot of dungeon and raid bosses, the merchants of recipes and the reputation a quest gives. The game hides the abilities of enemies, so those are not checked.
+- Only real differences are sent, and each one once: what Muzio already has is not sent again by the same member or by others, also after a `/reload`. What a new version corrects goes away by itself.
 - Impostazioni › Diagnostica › Differenze, for Muzio only: every difference with what the data says, what the game shows and how many saw it. "Esporta" gives a text to copy out of the game, "Togli le esportate" empties the list afterwards.
 - Artigianato › Ricette tells where to find every recipe, about 1,440 more than before: the merchant and the reputation they ask for, the quest, the boss or creature, the level of the enemies for a random drop, the chest, or who teaches it. The list shows the kind and the place, the recipe itself all its sources.
 - A recipe only the Alliance sells or gets from a quest is marked as one to look for in the auction house. For 37 recipes no player is known to have found, the page says so.

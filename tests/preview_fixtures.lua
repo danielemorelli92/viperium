@@ -2752,18 +2752,30 @@ function Fixtures.views(ui, client)
         table.sort(authors)
         for index = 1, 2 do
             core.dataReports:keep({
-                id = ("%016x"):format(index),
-                at = core.platform:serverTime() - index * 7000,
-                version = "3.16.0",
+                id = ("%016x"):format(1),
+                at = core.platform:serverTime() - 7000,
+                version = "3.17.0",
                 kind = "start",
                 subject = "quest:25",
                 map = 1440,
                 x = 610,
                 y = 520,
                 npc = 777,
+                amount = 0,
                 text = "Mastok Wrilehiss",
             }, authors[index])
         end
+        for index, row in ipairs({
+            { kind = "loot", subject = "item:7717", npc = 6487, amount = 0, text = "Arcanist Doan" },
+            { kind = "gain", subject = "quest:100361", npc = 2587, amount = 2500, text = "Durotar Supply" },
+        }) do
+            row.id, row.version = ("%016x"):format(10 + index), "3.17.0"
+            row.at = core.platform:serverTime() - 30000 * index
+            row.map, row.x, row.y = 0, 0, 0
+            core.dataReports:keep(row, authors[1])
+        end
+        core.fieldData:write("N", { 60, 1411, 520, 430, "Trak'gen" })
+        core.fieldData:price("R", 3734, 400, { npc = 60, reaction = 4 })
         core.fieldData:price("P", 2320, 25, { npc = 0, reaction = 4 })
         core.fieldData:write("F", { 1411, 6303, 60 })
         core.fieldData:write("F", { 1411, 6291, 240 })

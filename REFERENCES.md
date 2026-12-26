@@ -340,3 +340,11 @@ Read on 2026-12-26 for behavior only; no code was copied.
 - A pet's blow fires no `PARTY_KILL`; statistic 1487 rises with it, counts creatures and is already new when `CRITERIA_UPDATE` and `UNIT_DIED` fire: [vBaustad/Grudgekeeper#60](https://github.com/vBaustad/Grudgekeeper/issues/60), one test of each case with a hunter on Forever 1.60.1 (2026-12-08). The pet's victim in that test was a player, not a creature.
 - Creature names, GUIDs and IDs are secret in instances: [patch 12.0.0 API notes](https://warcraft.wiki.gg/wiki/Patch_12.0.0/API_changes/notes); [KillDex](https://www.curseforge.com/wow/addons/killdex) states the same for Forever.
 - The spell ID of an enemy's cast is a secret value on Forever: error report in [max-ri/Guidelime#184](https://github.com/max-ri/Guidelime/pull/184).
+
+## Loot of bosses compared with the data
+
+Read on 2026-12-26 for facts and behavior only; no code was copied.
+
+- Encounter IDs of `EncounterData.lua`, with the creature of each fight: [DBM-Dungeons](https://github.com/DeadlyBossMods/DBM-Dungeons) (Party-Forever, Party-Vanilla) and [DBM-Vanilla](https://github.com/DeadlyBossMods/DBM-Vanilla) (Raids-Forever, Raids-Vanilla). Four fights without a creature there were matched by the name of the boss. 67 of the 322 bosses of the addon, mostly rare ones and arena fighters, have no known encounter: only their loot window is compared.
+- `GetLootSourceInfo` gives the creature of a body also inside a dungeon, and `C_LootHistory` names drops by the encounter of `ENCOUNTER_END`: [MaddisonM79/ryna_agent](https://github.com/MaddisonM79/ryna_agent/blob/HEAD/docs/forever-client-api.md), read in game by its author on 2026-11-20 and 2026-11-23.
+- Payloads of `ENCOUNTER_LOOT_RECEIVED` and `LOOT_HISTORY_UPDATE_DROP`: client export of build 1.60.1.71139 (docs/FOREVER-API.md).
