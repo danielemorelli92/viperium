@@ -329,3 +329,143 @@ test("no class is advised armor two kinds lighter, nor cloth for a build that st
         end
     end
 end)
+
+-- What the class guides say of weapons and hit, in the scores.
+local function weapon(id, invType, subclass, speed, dps)
+    return {
+        id = id,
+        identity = "weapon" .. id,
+        name = "Weapon " .. id,
+        invType = invType,
+        class = 2,
+        subclass = subclass,
+        weapon = true,
+        eligible = true,
+        minLevel = 1,
+        unique = false,
+        observedAt = 1800000000,
+        speed = speed,
+        itemLevel = 60,
+        stats = { weaponDps = dps },
+    }
+end
+
+local function gain(item, worn, scoring)
+    return assert(Upgrade.compare(item, worn, scoring))
+end
+
+test("between weapons of equal damage per second a recognized build prefers the slower", function()
+    local slow = weapon(1, "INVTYPE_2HWEAPON", 1, 3.8, 50)
+    local fast = weapon(2, "INVTYPE_2HWEAPON", 1, 2.4, 50)
+    local worn = { MainHandSlot = fast, SecondaryHandSlot = false }
+    for _, key in ipairs({ "warriorArms", "retribution", "shamanEnhancement" }) do
+        local classID = key == "warriorArms" and 1 or key == "retribution" and 2 or 7
+        local scoring = Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. key)
+        local result = gain(slow, worn, scoring)
+        assert(result.delta > 0 and result.changes.weaponHit.points > 0, key)
+        assert(result.explanationConsistent, key)
+        -- Damage per second still comes first.
+        assert(gain(weapon(3, "INVTYPE_2HWEAPON", 1, 3.8, 25), worn, scoring).delta < 0, key)
+        -- At the speed the weights were made with, the value is the weight.
+        local usual = weapon(4, "INVTYPE_2HWEAPON", 1, 3.5, 50)
+        local bare = gain(usual, { MainHandSlot = false, SecondaryHandSlot = false }, scoring)
+        assert(math.abs(bare.delta - 50 * scoring.weights.weaponDps) < 1e-6, key)
+    end
+    -- Forms swing at their own speed, and a Hunter shoots.
+    for _, key in ipairs({ "11:feralCat", "11:feralBear", "3:hunterBeast" }) do
+        local classID, id = key:match("^(%d+):(%w+)$")
+        local scoring = Upgrade.manualContext({ classID = tonumber(classID), level = 60 }, "model:" .. id)
+        equal(scoring.weaponSpeed, nil)
+    end
+end)
+
+test("the off hand counts what the simulations measure, less without its talent", function()
+    for _, row in ipairs({
+        { 1, "warriorFury", 23881, 23584, 5, 1.33 },
+        { 4, "rogueCombat", 13750, 13715, 2, 1.47 },
+        { 4, "rogueAssassination", 399956, 13715, 2, 2.08 },
+        { 4, "rogueSubtlety", 14185, 13715, 2, 1.14 },
+    }) do
+        local classID, model, spell, training, ranks, weight = unpack(row)
+        local worn =
+            { MainHandSlot = weapon(1, "INVTYPE_WEAPONMAINHAND", 7, 2.6, 40), SecondaryHandSlot = false }
+        local off = weapon(2, "INVTYPE_WEAPONOFFHAND", 7, 1.8, 40)
+        local function value(talents)
+            local scoring = Upgrade.context({ classID = classID, level = 60 }, {
+                combat = { role = "DAMAGER" },
+                talents = { values = talents },
+                buildStatus = "committed",
+            }, nil, true)
+            equal(scoring.modelId, model)
+            return gain(off, worn, scoring).delta
+        end
+        local trained = value({ { spellID = spell, rank = 5 }, { spellID = training, rank = ranks } })
+        assert(math.abs(trained - 40 * weight) < 1e-6, model)
+        assert(value({ { spellID = spell, rank = 5 } }) < trained, model)
+    end
+end)
+
+test("the talents for a type of weapon count for the weapons of that type", function()
+    local function value(classID, talent, spell, subclass, invType)
+        local scoring = Upgrade.context({ classID = classID, level = 60 }, {
+            combat = { role = "DAMAGER" },
+            talents = { values = { { spellID = spell, rank = 5 }, { spellID = talent, rank = 5 } } },
+            buildStatus = "committed",
+        }, nil, false)
+        local result = gain(
+            weapon(9, invType, subclass, 2.6, 40),
+            { MainHandSlot = false, SecondaryHandSlot = false },
+            scoring
+        )
+        assert(result.explanationConsistent)
+        return result.changes.weaponTalent and result.changes.weaponTalent.points or 0
+    end
+    local two, one = "INVTYPE_2HWEAPON", "INVTYPE_WEAPON"
+    local axe, mace, sword =
+        value(1, 1290261, 12294, 1, two), value(1, 1290261, 12294, 5, two), value(1, 1290261, 12294, 8, two)
+    assert(axe > mace and mace > sword and sword > 0)
+    equal(value(4, 13960, 13750, 15, one), 60)
+    equal(value(4, 13960, 13750, 7, one), 48)
+    -- A Warrior talent says nothing of a Rogue.
+    equal(value(4, 1290261, 13750, 7, one), 0)
+    assert(L.upgradeStats.weaponTalent and L.upgradeStats.weaponHit)
+end)
+
+test("hit stops counting sooner while levelling and Shadow Focus lowers what is needed", function()
+    local ring = {
+        id = 5,
+        identity = "ring5",
+        name = "Ring",
+        invType = "INVTYPE_FINGER",
+        itemLevel = 50,
+        eligible = true,
+        minLevel = 1,
+        unique = false,
+        observedAt = 1800000000,
+        stats = { hit = 10 },
+    }
+    local worn = { Finger0Slot = false, Finger1Slot = false }
+    local function value(classID, level, talents, state)
+        local scoring = Upgrade.context({ classID = classID, level = level }, {
+            combat = { role = "DAMAGER" },
+            talents = { values = talents },
+            buildStatus = "committed",
+        }, nil, false)
+        Upgrade.applyCombatState(scoring, state, { hit = 0.1, expertise = 0.1 })
+        local result = Upgrade.compare(ring, worn, scoring)
+        return result and result.delta or 0 -- nothing to compare without a value
+    end
+    local arms, shadow = { { spellID = 12294, rank = 5 } }, { { spellID = 15473, rank = 5 } }
+    assert(value(1, 60, arms, { hit = { melee = 6 } }) > 0)
+    equal(value(1, 51, arms, { hit = { melee = 6 } }), 0)
+    assert(value(1, 51, arms, { hit = { melee = 4 } }) > 0)
+    equal(value(5, 51, shadow, { hit = { spell = 6 } }), 0)
+    assert(value(5, 60, shadow, { hit = { spell = 13 } }) > 0)
+    shadow[2] = { spellID = 15260, rank = 5 }
+    equal(value(5, 60, shadow, { hit = { spell = 13 } }), 0)
+    -- The guide shows the same caps.
+    local _, _, caps = addon.ClassGuide.stats(1, "warriorArms", 51)
+    equal(caps.hit, 6)
+    _, _, caps = addon.ClassGuide.stats(1, "warriorArms", 60)
+    equal(caps.hit, 8)
+end)

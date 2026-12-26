@@ -5,6 +5,11 @@
 - Artigianato › Ricette tells where to find every recipe, about 1,440 more than before: the merchant and the reputation they ask for, the quest, the boss or creature, the level of the enemies for a random drop, the chest, or who teaches it. The list shows the kind and the place, the recipe itself all its sources.
 - A recipe only the Alliance sells or gets from a quest is marked as one to look for in the auction house. For 37 recipes no player is known to have found, the page says so.
 - When someone of the guild sees a merchant sell a recipe, that merchant comes first for everybody.
+- Equipaggiamento values weapons as the class guides explain them. With equal damage per second, Warrior, Paladin, Shaman, Rogue and melee Hunter now prefer the slower weapon, because their strikes add the damage of a whole blow. The comparison shows it as "Danno medio per colpo dell’arma". It needs a recognized build.
+- The second weapon was worth too much: for a Fury Warrior about a fifth of the first, for a Rogue between a fifth and a half, as in the simulations of each build.
+- The talents for a type of weapon (Weaponmaster of the Warrior, Hack and Slash of the Rogue) count for axes, swords, maces, daggers and the others, by the points spent.
+- Below level 60 Precisione and Perizia stop counting at 6%, enough for the enemies of your dungeons, instead of the limits of raid bosses (8%, 17% for spells). Guida di classe shows the same limits.
+- Shadow Priest: the points in Shadow Focus lower the Precisione still needed.
 
 ## 3.16.0
 
