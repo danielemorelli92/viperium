@@ -17,7 +17,9 @@ local ARTISAN_LEATHER = 180
 
 -- Patterns outside the leveling routes, with their documented ranks:
 -- pattern item, spell, rank, first yellow, grey, copper, name, merchant, map.
--- https://timesaver.gg/tools/wow-forever/professions/cooking (and first-aid)
+-- https://timesaver.gg/tools/wow-forever/professions/cooking (and first-aid), 24
+-- December 2026; the items it does not show are matched to the merchant through
+-- RecipeSourceData.
 local patterns = {
     [185] = {
         { 6325, 7751, 1, 45, 85, 40, "Brilliant Smallfish", "Sewa", 1456 },
@@ -28,46 +30,38 @@ local patterns = {
         { 12228, 15855, 175, 215, 255, 5000, "Roast Raptor", "Ogg'marr", 1445 },
         { 18046, 22480, 225, 265, 305, 12000, "Tender Wolf Steak", "Dirge", 1446 },
         { 13939, 18238, 225, 265, 305, 16000, "Spotted Yellowtail", "Gikkix", 1446 },
+        { 12226, 15935, 1, 45, 85, 25, "Crispy Bat Wing", "Abigail Shiel", 1420 },
+        { 6326, 7752, 1, 45, 85, 40, "Slitherskin Mackerel", "Zansoa", 1411 },
+        { 5483, 6413, 20, 60, 100, 140, "Scorpid Surprise", "Grimtak", 1411 },
+        { 5484, 6414, 35, 75, 115, 240, "Roasted Kodo Meat", "Wunna Darkmane", 1412 },
+        { 6368, 7827, 50, 90, 130, 400, "Rainbow Fin Albacore", "Shankys", 1454 },
+        { 5486, 6416, 50, 90, 130, 440, "Strider Stew", "Tari'qa", 1413 },
+        { 21099, 25704, 80, 120, 160, 500, "Smoked Sagefish", "Xen'to", 1454 },
+        { 5488, 6418, 100, 140, 180, 400, "Crispy Lizard Tail", "Tari'qa", 1413 },
+        { 3735, 3398, 125, 175, 215, 1800, "Hot Lion Chops", "Zargh", 1413 },
+        { 20075, 24418, 150, 160, 180, 2000, "Heavy Crocolisk Stew", "Ogg'marr", 1445 },
+        { 6369, 7828, 175, 190, 210, 2200, "Rockscale Cod", "Shankys", 1454 },
+        { 17062, 20916, 175, 215, 255, 2200, "Mithril Head Trout", "Shankys", 1454 },
+        { 12231, 15861, 175, 215, 255, 3000, "Jungle Stew", "Nerrist", 1434 },
+        { 12232, 15863, 175, 215, 255, 5000, "Carrion Surprise", "Ogg'marr", 1445 },
+        { 12229, 15856, 175, 215, 255, 5000, "Hot Wolf Ribs", "Sheendra Tallgrass", 1444 },
+        { 21219, 25954, 175, 215, 255, 5000, "Sagefish Delight", "Xen'to", 1454 },
+        { 6039, 7213, 175, 215, 255, 5000, "Giant Clam Scorcho", "Kelsey Yance", 1434 },
+        { 12239, 15906, 200, 240, 280, 7000, "Dragonbreath Chili", "Ogg'marr", 1445 },
+        { 12240, 15910, 200, 240, 280, 7000, "Heavy Kodo Stew", "Kireena", 1443 },
+        { 16110, 15933, 225, 265, 305, 12000, "Monster Omelet", "Bale", 1448 },
+        { 16111, 15915, 225, 265, 305, 12000, "Spiced Chili Crab", "Uthok", 1434 },
+        { 13940, 18239, 225, 265, 305, 16000, "Cooked Glossy Mightfish", "Kelsey Yance", 1434 },
+        { 13941, 18241, 225, 265, 305, 16000, "Filet of Redgill", "Kelsey Yance", 1434 },
+        { 13942, 18240, 240, 280, 320, 16000, "Grilled Squid", "Gikkix", 1446 },
+        { 13943, 18242, 240, 280, 320, 16000, "Hot Smoked Bass", "Kelsey Yance", 1434 },
+        { 13945, 18243, 250, 290, 330, 20000, "Nightfin Soup", "Gikkix", 1446 },
+        { 13946, 18244, 250, 290, 330, 20000, "Poached Sunscale Salmon", "Gikkix", 1446 },
     },
     [FIRST_AID] = {
         { 16112, 7929, 180, 180, 240, 2200, "Heavy Silk Bandage", "Balai Lok'Wein", 1445 },
         { 16113, 10840, 210, 210, 270, 5000, "Mageweave Bandage", "Balai Lok'Wein", 1445 },
     },
-}
-
--- More Cooking recipes of merchants the Horde can use, without the pattern
--- item, which is looked up in the client (`patternOf`): spell, rank, first
--- yellow, grey, copper, name, merchant, map.
--- https://timesaver.gg/tools/wow-forever/professions/cooking, 24 December 2026
-local COOKING = 185
-local cookingVendors = {
-    { 15935, 1, 45, 85, 25, "Crispy Bat Wing", "Abigail Shiel", 1420 },
-    { 7752, 1, 45, 85, 40, "Slitherskin Mackerel", "Zansoa", 1411 },
-    { 6413, 20, 60, 100, 140, "Scorpid Surprise", "Grimtak", 1411 },
-    { 6414, 35, 75, 115, 240, "Roasted Kodo Meat", "Wunna Darkmane", 1412 },
-    { 7827, 50, 90, 130, 400, "Rainbow Fin Albacore", "Shankys", 1454 },
-    { 6416, 50, 90, 130, 440, "Strider Stew", "Tari'qa", 1413 },
-    { 25704, 80, 120, 160, 500, "Smoked Sagefish", "Xen'to", 1454 },
-    { 6418, 100, 140, 180, 400, "Crispy Lizard Tail", "Tari'qa", 1413 },
-    { 3398, 125, 175, 215, 1800, "Hot Lion Chops", "Zargh", 1413 },
-    { 24418, 150, 160, 180, 2000, "Heavy Crocolisk Stew", "Ogg'marr", 1445 },
-    { 7828, 175, 190, 210, 2200, "Rockscale Cod", "Shankys", 1454 },
-    { 20916, 175, 215, 255, 2200, "Mithril Head Trout", "Shankys", 1454 },
-    { 15861, 175, 215, 255, 3000, "Jungle Stew", "Nerrist", 1434 },
-    { 15863, 175, 215, 255, 5000, "Carrion Surprise", "Ogg'marr", 1445 },
-    { 15856, 175, 215, 255, 5000, "Hot Wolf Ribs", "Sheendra Tallgrass", 1444 },
-    { 25954, 175, 215, 255, 5000, "Sagefish Delight", "Xen'to", 1454 },
-    { 7213, 175, 215, 255, 5000, "Giant Clam Scorcho", "Kelsey Yance", 1434 },
-    { 15906, 200, 240, 280, 7000, "Dragonbreath Chili", "Ogg'marr", 1445 },
-    { 15910, 200, 240, 280, 7000, "Heavy Kodo Stew", "Kireena", 1443 },
-    { 15933, 225, 265, 305, 12000, "Monster Omelet", "Bale", 1448 },
-    { 15915, 225, 265, 305, 12000, "Spiced Chili Crab", "Uthok", 1434 },
-    { 18239, 225, 265, 305, 16000, "Cooked Glossy Mightfish", "Kelsey Yance", 1434 },
-    { 18241, 225, 265, 305, 16000, "Filet of Redgill", "Kelsey Yance", 1434 },
-    { 18240, 240, 280, 320, 16000, "Grilled Squid", "Gikkix", 1446 },
-    { 18242, 240, 280, 320, 16000, "Hot Smoked Bass", "Kelsey Yance", 1434 },
-    { 18243, 250, 290, 330, 20000, "Nightfin Soup", "Gikkix", 1446 },
-    { 18244, 250, 290, 330, 20000, "Poached Sunscale Salmon", "Gikkix", 1446 },
 }
 
 -- Cooking recipes that only drop or come from quests: { yellow, grey }.
@@ -170,16 +164,6 @@ local function build()
     end
     for spell, row in pairs(cookingRanks) do
         ranks[spell] = row
-    end
-    for _, row in ipairs(cookingVendors) do
-        ranks[row[1]] = { row[3], row[4] }
-        table.insert(sold[COOKING], {
-            spell = row[1],
-            rank = row[2],
-            cost = row[5],
-            name = row[6],
-            place = { npc = row[7], map = row[8] },
-        })
     end
     for _, row in ipairs(addon.ProfessionRoutes.patterns()) do
         pattern(row.skill, row)
@@ -438,6 +422,24 @@ local function onSale(prices, item)
     return row and row.quantity ~= 0 and row.age <= Offers.auctionAge and row.price or nil
 end
 
+-- After a look that found none, how long before looking again is worth it.
+Offers.lookAgain = 12 * 3600
+
+--- Whether the auction house may spare the trip to who gives a pattern:
+--- { price } when it is on sale, {} when nobody looked lately. Nil for a bound
+--- pattern, one the client has not loaded yet, or one just not found.
+function Offers.market(prices, item)
+    if not addon.Profile.id(item) or not prices:tradeable(item) then
+        return nil
+    end
+    local price = onSale(prices, item)
+    if price then
+        return { price = price }
+    end
+    local looked = prices:looked(item)
+    return not (looked and looked < Offers.lookAgain) and {} or nil
+end
+
 -- A recipe is replaced by a better one sooner or later: its price is never
 -- spread over more points than these.
 Offers.span = 20
@@ -531,16 +533,7 @@ function Offers.list(prices, skill, saved, stock)
             bySpell[recipe.spell] = { pattern = item, spell = recipe.spell, rank = recipe.rank }
         end
     end
-    local met = {}
-    for item, row in pairs(prices:soldPatterns()) do
-        met[row.spell] = { pattern = item }
-    end
     for _, row in ipairs(sold[skill.id] or {}) do
-        local found = not row.pattern and (met[row.spell] or bySpell[row.spell])
-        if found then
-            row = addon.copy(row)
-            row.pattern = found.pattern
-        end
         buy(row)
     end
     for _, row in pairs(bySpell) do
