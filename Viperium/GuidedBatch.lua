@@ -562,15 +562,14 @@ function View:presentFarmMaterials(farm, current, preview, choice)
     Theme.setText(farm.buyAll, coin and L.farmBuyAllPrice:format(coin) or L.farmBuyAll)
     farm.buyAll:SetShown(count > 0 and #order > 0)
     farm.buyAll:SetEnabled(pending)
-    local lines = {}
-    self:addPriceLines(lines, { reagents = reagents })
+    local facts = {}
     -- One craft of a preview has unit prices only; its total would mislead.
-    if not batch then
-        lines = {}
+    if batch then
+        self:addPriceFacts(facts, { reagents = reagents }, choice, true)
+    elseif prices then
+        facts = Choice.facts(prices, choice)
     end
-    lines[#lines + 1] = prices and Choice.line(prices, choice)
-    Theme.setText(farm.priceNote, table.concat(lines, "\n"))
-    farm.priceNote:SetShown(count > 0 and #lines > 0)
+    farm.priceNote:setFacts(count > 0 and facts or {})
     return switchable
 end
 

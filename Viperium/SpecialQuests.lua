@@ -63,8 +63,24 @@ function Special.owned(platform, entry)
     return entry.kind == "toy" and platform:read(api.PlayerHasToy, entry.item) == true
 end
 
+-- How many of its pieces the character has, when the quests are finished and
+-- the reward is still to be put together. Nil when there is nothing to join.
+-- A client that cannot tell about toys counts only when pieces are at hand.
+local function gathered(platform, entry)
+    local pieces = entry.pieces
+    if not pieces then
+        return nil
+    end
+    local api = platform.api
+    local held = platform:read(api.C_Item and api.C_Item.GetItemCount or api.GetItemCount, pieces.item, true)
+    if addon.isInteger(held, 1, 1000000) then
+        return held
+    end
+    return platform:read(api.PlayerHasToy, entry.item) == false and 0 or nil
+end
+
 -- The journal shows the real rewards of the last quest: when they do not
--- include the item, the catalogue is wrong and the row goes away.
+-- include the item or its pieces, the catalogue is wrong and the row goes away.
 local function contradicted(platform, entry, step)
     if not step.active or step.index ~= #entry.steps then
         return false
@@ -72,10 +88,11 @@ local function contradicted(platform, entry, step)
     if platform:read(platform.api.HaveQuestRewardData, step.id) == false then
         return false
     end
+    local expected = entry.pieces and entry.pieces.item or entry.item
     local seen = false
     for _, kind in ipairs({ "reward", "choice" }) do
         for _, item in ipairs(addon.ActivityReader.rewards(platform, step.id, kind)) do
-            if item == entry.item then
+            if item == expected then
                 return false
             end
             seen = true
@@ -147,7 +164,8 @@ end
 -- `smallest()` returns the size of the smallest bag worn.
 local function reward(platform, entry, level, smallest, title)
     local step
-    if not Special.owned(platform, entry) then
+    local owned = Special.owned(platform, entry)
+    if not owned then
         step = currentStep(platform, entry)
         if
             step == false
@@ -156,7 +174,22 @@ local function reward(platform, entry, level, smallest, title)
             return nil
         end
     end
-    if not step then
+    local held = not owned and not step and gathered(platform, entry)
+    if held then
+        return {
+            kind = "quest",
+            goal = "extra",
+            state = "now",
+            suited = true,
+            active = false,
+            priority = 10,
+            special = entry,
+            step = #entry.steps + 1,
+            held = held,
+        }
+    elseif not step and not owned and entry.choice then
+        return nil
+    elseif not step then
         return entry.kind ~= "bag" and { state = "done", special = entry, step = #entry.steps + 1 } or nil
     end
     local worn = entry.slots and smallest()
@@ -205,10 +238,10 @@ function Special.list(platform, member, level, faction, title)
     end
     table.sort(rows, ordered)
     -- One quest can lead to two rewards (the toolbox is on the way to the
-    -- sleeping bag): it is proposed once.
+    -- sleeping bag): it is proposed once. Pieces to join are no quest.
     local proposed = {}
     for _, row in ipairs(rows) do
-        if row.state == "now" and not proposed[row.id] then
+        if row.state == "now" and row.id and not proposed[row.id] then
             proposed[row.id] = true
             offers[#offers + 1] = row
         end

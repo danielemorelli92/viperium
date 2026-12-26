@@ -1204,6 +1204,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - Owner: a first page for world events with a very short description and the items one can get and use; the owner is thinking of moving world events and the collection away from progression.
 - **Curiosità & Mondo**, after Avventure, holds Eventi mondiali and Collezione. This supersedes "Eventi › Nel mondo" and "Progressione › Collezione" in the sections above. Eventi is left to what the guild organizes. The owner chose the name on 2026-12-25.
+- Owner, 2026-12-26: Collezione is the first tab and the one the section opens on. The rail opens it every time, also after a visit to Eventi mondiali; the link on Home still opens the event.
 - "Can get and use" is read as class, level and professions of the character being played. Fishing and Cooking do not hide a reward, because anyone can learn them; a recipe of a profession the character lacks is hidden, one above their rank is shown with the rank.
 - The level the client reads on an item wins over the guide's when higher.
 - A reward counts as owned by its quest flag, the item in bags or bank, or a learned toy. A learned companion or recipe without a quest of its own is not recognized.
@@ -1385,6 +1386,15 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - Left as they are: a change of level, talents or equipment (4–9 ms once, then spread over five seconds) and a guild list of 600 members (5–8 ms at each change).
 - Times are from the simulator: **NOT RUN** on Forever.
 
+## Interface icons in the style of the emblem (owner request, 2026-12-26)
+
+Owner: redo the icons of the menu and the similar ones elsewhere, nicer and closer to the style of the addon.
+
+- One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
+- `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
+- New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
+- The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
+
 ## First page after an update (owner request, 2026-12-26)
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
@@ -1415,6 +1425,17 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
 - Checked in the offline preview only: **NOT RUN** on Forever.
 
+## Prequests first in Dungeon & Raid (owner request, 2026-12-26)
+
+- Owner: give the prequests more weight. The page must say what to do before looking for a group, and the dungeon quests not done yet need a redesign that makes them easier to understand and to complete.
+- **`DungeonPlan`** works it out without widgets. Its answer has the chains (prequests in order, with the quests they unlock), the quests to take, the ones to do inside, the ones to hand in and the ones that wait for a level or for another quest of the dungeon. `ActivityDetails` only draws it. It replaces "Da accettare" and "Catene da iniziare o proseguire", which showed one step and the name of the next.
+- **Whole chains.** The catalogue kept up to three steps beyond the dungeon. The others are in `DungeonData.steps`, apart from the dungeon quests, so that the group search and the scan of offers do not grow.
+- Chains that share a step are one card. Of alternative prerequisites the one finished or in the journal counts, else the shortest way. A step of another class, race or profession is never shown.
+- **Given inside** (`within`): a quest whose giver, object or item is only in the dungeon cannot be taken before, so it does not count among what is missing.
+- A chain longer than four steps shows three and opens with a click. **Mappa** is only on what can be done now and goes through `Navigation.openQuestPlace`, by the rule of "Where a quest leads".
+- Anthion's Parting Words now asks for The Challenge, and Blackmaw Counter-Offensive for the Timbermaw chain, as in QuestieDB 1.1.17: they were offered too early.
+- Rehearsal "Prequest di un dungeon". Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## Deleting notices, and found recipes (owner request, 2026-12-26)
 
 - "Cancella lette (N)" in Notifiche deletes the read notices of the character in the current guild, without a confirmation. "Vecchie" was taken as "already read". Notices that stop a repeat (an unchanged opportunity, a change recovered at login) stay saved as `deleted`, unseen, until the 30 days pass: without them the same notice would come back.
@@ -1427,4 +1448,22 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
 - One character is shown for each player: the one online, else the highest level.
 - A name that another member already has is refused, with that member's name.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Scaglie with no event (owner request, 2026-12-26)
+
+- Owner: only Muzio or the guild leader can give them, also without any kind of event. Tesoro has "Assegna o togli Scaglie" for those two. Every client checks the sender, as for the decisions in a race.
+- **Scaglie only.** Points stay tied to a race or a tournament, where they mean a place.
+- **Same record, no new packet.** The record is of kind `C` on the key of who decides with an id of all zeros, which no race has. Versions from 3.10 accept it and count the Scaglie; they only show "gara" beside it. A new kind would have been refused by them, together with the other records of the same packet.
+- They cannot be deleted as a race: a removal of that key is refused. The opposite decision undoes one.
+- The form stays open after a decision, to give Scaglie to several members, and lists the latest ones: the guild leader does not see the Registro.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Auction purchases still in the mail (owner request, 2026-12-26)
+
+- Owner: with four materials to buy, each one bought in the auction house counts as bought and the next is shown; with all four bought the next step is the mail, then the rest.
+- **What is a purchase**: `ConfirmCommoditiesPurchase` followed by `COMMODITY_PURCHASE_SUCCEEDED`, or `PlaceBid` of at least the buyout followed by `AUCTION_HOUSE_PURCHASE_COMPLETED` (one item). A lower bid is not one: once won, the item is found when the mail is read.
+- **Never twice**: a purchase leaves `auctionBought` when a complete read of the mail shows it. What the bags gain at the mailbox (up to 3 seconds after it closes) is taken off the mail read last, then off the purchases not seen there. A purchase that a complete read does not show is kept for 10 minutes, because the client's list can be late, then dropped. Mail and purchases older than 30 days do not count.
+- **Order**: the mail comes after the last auction purchase or material to gather, so one visit takes everything, and before what only merchants sell. This is the order Leatherworking already had.
+- **Cost**: event-driven. The mail is counted again only when it is read or something is bought, and pages plan again only when a count changed.
 - Simulated tests only: **NOT RUN** on Forever.

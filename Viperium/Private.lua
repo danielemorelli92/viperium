@@ -1,7 +1,10 @@
 local _, addon = ...
 local ContainerReader, TrainingReader = addon.ContainerReader, addon.TrainingReader
+local Purchases = addon.AuctionPurchases
 local Private = {}
 local farmSources = { "bags", "bank", "mailbox" }
+-- What is taken just before closing the mailbox reaches the bags after it.
+local MAIL_TAIL = 3
 Private.__index = Private
 addon.Private = Private
 
@@ -407,6 +410,12 @@ function Private:dirty(category)
         if category == "bags" and self.mailOpen then
             self:farmPending("mailbox")
         end
+        if
+            category == "bags"
+            and (self.mailOpen or now and self.mailClosedAt and now - self.mailClosedAt < MAIL_TAIL)
+        then
+            self.mailTouched = true
+        end
         if category == "bags" or category == "bank" then
             self:farmDirty()
         end
@@ -470,12 +479,80 @@ function Private:mailbox(event)
         self.mailOpen, self.mailReady = true, false
     elseif event == "MAIL_CLOSED" then
         self.mailOpen, self.mailReady = nil, nil
+        self.mailClosedAt = self.platform:time()
     elseif self.mailOpen and (event == "MAIL_INBOX_UPDATE" or event == "MAIL_PICKUP_ATTEMPT") then
         if event == "MAIL_INBOX_UPDATE" then
             self.mailReady = true
         end
         self:farmPending("mailbox")
         self:farmDirty()
+    end
+end
+
+-- Compares what waits in the mail with the last count: pages plan again only
+-- when it changed.
+function Private:mailChanged()
+    local record = self:record()
+    local before, index = self.mailIndex, nil
+    if record then
+        index = {
+            record = record,
+            mail = record.farmInventory and record.farmInventory.mailbox,
+            counts = Purchases.waiting(record, self.platform:serverTime()),
+        }
+    end
+    self.mailIndex = index
+    local old, new = before and before.counts or {}, index and index.counts or {}
+    for id, count in pairs(new) do
+        if (old[id] or 0) ~= count then
+            return self:learningChanged()
+        end
+    end
+    for id, count in pairs(old) do
+        if (new[id] or 0) ~= count then
+            return self:learningChanged()
+        end
+    end
+end
+
+--- The units of an item that wait in the mail, as a function of the item and
+--- of its units in the bags now. Between a pickup and the next read of the bags
+--- the units just taken are in both: they count once.
+function Private:mailStock()
+    local record = self:record()
+    if not record then
+        return nil
+    end
+    local inventory = type(record.farmInventory) == "table" and record.farmInventory or {}
+    local index = self.mailIndex
+    if not index or index.record ~= record or index.mail ~= inventory.mailbox then
+        index = {
+            record = record,
+            mail = inventory.mailbox,
+            counts = Purchases.waiting(record, self.platform:serverTime()),
+        }
+        self.mailIndex = index
+    end
+    if not next(index.counts) then
+        return nil
+    end
+    local touched = self.mailTouched and inventory.bags
+    if touched and index.bags ~= touched then
+        index.bags, index.inBags = touched, Purchases.counts(touched.containers)
+    end
+    return function(item, bags)
+        local count = index.counts[item] or 0
+        if count > 0 and touched and bags then
+            count = math.max(0, count - math.max(0, bags - (index.inBags[item] or 0)))
+        end
+        return count
+    end
+end
+
+--- A purchase the auction house confirmed.
+function Private:purchased(item, count)
+    if Purchases.add(self:record(), item, count, self.platform:serverTime()) then
+        self:mailChanged()
     end
 end
 
@@ -551,11 +628,20 @@ function Private:scanFarm(record, at, sampled)
             end
         end
     end
+    Purchases.settle(record, {
+        before = inventory.bags,
+        after = fresh.bags,
+        known = inventory.mailbox,
+        fresh = fresh.mailbox,
+        touched = self.mailTouched,
+    }, at)
+    self.mailTouched = nil
     for source, snapshot in pairs(fresh) do
         inventory[source] = snapshot
         pending[source], incomplete[source] = nil, nil
     end
     record.farmInventory, record.farmPending = inventory, pending
+    self:mailChanged()
     -- Only one reserve is credited, and only from this in-session read.
     local source = fresh.bank and not fresh.mailbox and "bank"
         or fresh.mailbox and not fresh.bank and "mailbox"

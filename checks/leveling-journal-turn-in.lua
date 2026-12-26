@@ -1,6 +1,6 @@
 unpack = table.unpack
 local addon = {}
-for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","BagUpgrade","SpecialQuestData","SpecialQuests","QuestPlaceData","QuestPlaces","Navigation","QuestZones","RewardExperience"}) do
+for _, file in ipairs({"Base","Locale","Profile","SignalModel","NameCatalog","QuestData","DungeonData","DungeonCatalogue","ZoneQuestData","ActivityReader","BagUpgrade","SpecialQuestData","SpecialQuests","QuestPlaceData","QuestPlaces","Navigation","DungeonPlan","QuestZones","RewardExperience"}) do
     assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
 end
 
@@ -189,6 +189,7 @@ end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
 addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
+addon.AuctionPurchases = { watch = noop }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = create
 dispatch(nil, "ADDON_LOADED", "Viperium")

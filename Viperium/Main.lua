@@ -1,7 +1,7 @@
 local name, addon = ...
 local frame = CreateFrame("Frame")
 local platform = addon.Platform.new(_G)
-local core, ui, private, playedTime, ticker
+local core, ui, private, purchases, playedTime, ticker
 
 function addon.startBgAutoDiagnostic(session)
     if addon.debugBuild ~= true or addon.releaseBlocked or session.bgAutoDiagnostic then
@@ -143,6 +143,7 @@ local function initialize(loadedName)
             end
         end)
     end
+    purchases = addon.AuctionPurchases.watch(platform, private)
     -- Bindings.xml calls this global from the native key bindings menu.
     _G.BINDING_HEADER_VIPERIUM = "Viperium"
     _G.BINDING_NAME_VIPERIUM_TOGGLE = addon.L.bindingToggle
@@ -333,6 +334,15 @@ local handlers = {
     end,
     AUCTION_HOUSE_BROWSE_RESULTS_ADDED = function(_, rows)
         core.prices:observe(platform:plain(rows))
+    end,
+    COMMODITY_PURCHASE_SUCCEEDED = function()
+        purchases:commodityDone(true)
+    end,
+    COMMODITY_PURCHASE_FAILED = function()
+        purchases:commodityDone(false)
+    end,
+    AUCTION_HOUSE_PURCHASE_COMPLETED = function(_, auction)
+        purchases:auctionDone(platform:plain(auction))
     end,
     AUCTION_HOUSE_THROTTLED_SYSTEM_READY = function()
         core.prices:send()

@@ -564,6 +564,98 @@ test("in a tournament points decide its prizes and members go in and out of its 
     balanced(c.admin)
 end)
 
+test("Scaglie are given and taken with no race or tournament at all", function()
+    local world, c, p = guild()
+    local function direct(core, target, scaglie, reason, points)
+        return award(
+            core,
+            "C",
+            core.competitions.adjustments:directKey(),
+            target,
+            points or 0,
+            scaglie,
+            reason
+        )
+    end
+    equal(direct(c.leader, p.first.guid, 50, "Aiuto in banca"), "adjustSaved")
+    world:step(8)
+    equal(direct(c.admin, p.first.guid, -20, "Errore"), "adjustSaved")
+    world:step(8)
+    everywhere(c, function(core)
+        equal(balance(core, p.first.guid), 30)
+        equal(total(core, p.first.guid), 0)
+        equal(next(core.guild.competitions or {}), nil)
+    end)
+    equal(notices(c.first, "noticeScaglieGiven"), 1)
+    for _, notice in pairs(c.first.settings.notices[c.first.character]) do
+        if notice.key == "noticeScaglieGiven" then
+            equal(notice.subject, "Aiuto in banca")
+        end
+    end
+    local last = Scaglie.movements(c.first, p.first.guid)
+    equal(#last, 2)
+    equal(last[1].direct and last[2].direct, true)
+    -- Refusals.
+    equal(direct(c.vice, p.first.guid, 10), "competitionDenied")
+    equal(direct(c.first, p.first.guid, 10), "competitionDenied")
+    equal(direct(c.admin, p.first.guid, -31), "adjustTooMuch")
+    equal(direct(c.admin, p.first.guid, 0), "adjustScaglieAmount")
+    equal(direct(c.admin, p.first.guid, 10, nil, 5), "adjustScaglieAmount")
+    equal(direct(c.admin, p.first.guid, 10, " "), "adjustReason")
+    equal(
+        enrol(c.admin, "J", "C", c.admin.competitions.adjustments:directKey(), p.first.guid),
+        "adjustEnrolmentClosed"
+    )
+    -- A deputy cannot forge them, nor delete them as if they were a race.
+    local key = c.leader.competitions.adjustments:directKey()
+    local row = c.leader.competitions.adjustments:row("C", key, "Falso", p.vice.guid, "Falso", 1)
+    row.scaglie = 500
+    inject(c.first, { row }, p.vice)
+    equal(balance(c.first, p.vice.guid), 0)
+    equal(
+        c.first.competitions.removals:accept({ rows = { { kind = "C", key = key, at = 1 } } }, p.vice.guid),
+        false
+    )
+    equal(balance(c.first, p.first.guid), 30)
+    -- The log names who decided and why.
+    balanced(c.admin)
+    local line = c.admin.awardLog:movements(p.first.guid)[2]
+    equal(line.step.what, "given")
+    equal(line.step.by, p.leader.guid)
+    equal(line.step.hand.reason, "Aiuto in banca")
+    equal(line.scaglie, 50)
+    -- Who was away gets them from either of the two.
+    local db = c.third.db
+    world:logout(p.third)
+    equal(direct(c.leader, p.third.guid, 5), "adjustSaved")
+    world:step(8)
+    world:logout(p.leader)
+    c.third = world:connect(p.third, db)
+    world:step(60)
+    equal(balance(c.third, p.third.guid), 5)
+    equal(notices(c.third, "noticeScaglieGiven"), 1)
+end)
+
+test("a direct record with points or an enrolment is malformed", function()
+    local world, c, p = guild()
+    local service, now = c.leader.competitions.adjustments, c.leader.platform:serverTime()
+    local function decoded(changes)
+        local row = service:row("C", service:directKey(), "Titolo", p.first.guid, "Motivo", now)
+        for field, value in pairs(changes) do
+            row[field] = value
+        end
+        local parts = {}
+        for index, frame in ipairs(Adjustments.encode({ row })) do
+            parts[index] = select(4, addon.RecordWire.fragment(frame, Codec.maxParts))
+        end
+        return Adjustments.decode(table.concat(parts), now)
+    end
+    world:step(1)
+    equal(decoded({ scaglie = 5 }).rows[1].scaglie, 5)
+    equal(decoded({ scaglie = 5, points = 5 }), nil)
+    equal(decoded({ op = "J", team = 0, revision = 1 }), nil)
+end)
+
 test("the page says what is refused and leaves once the decision is sent", function()
     for _, key in ipairs({
         "adjustSaved",
@@ -571,6 +663,7 @@ test("the page says what is refused and leaves once the decision is sent", funct
         "adjustMember",
         "adjustReason",
         "adjustAmount",
+        "adjustScaglieAmount",
         "adjustNotEnrolled",
         "adjustHidden",
         "adjustTooMuch",

@@ -427,6 +427,10 @@ add("notices", "scaglieGiven", function(stage)
     decide(stage, key, 1, { points = 20, scaglie = 50 })
 end)
 
+add("notices", "scaglieDirect", function(stage)
+    decide(stage, stage.guests[1] .. ":" .. ("0"):rep(16), 1, { scaglie = 30, title = L.adjustDirectTitle })
+end)
+
 add("notices", "queue", function(stage)
     announce(stage, 1, texts.announcement)
     stage.needs = noNeeds()
@@ -707,6 +711,8 @@ add("scenes", "collection", function(stage)
     local work = addon.QuestPlaces.work(progress.id) or {}
     progress.map, progress.x, progress.y, progress.npc = work.map, work.x, work.y, nil
     reward("torch", "now", 1)
+    -- The quests are over, the pieces are still to be joined.
+    reward("disguise", "now", 4, { held = 1, suited = true })
     reward("talisman", "later", 1)
     reward("symbols", "later", 1)
     reward("compass", "done", 5)
@@ -776,6 +782,48 @@ end)
 
 add("scenes", "firstDungeon", function(stage)
     newcomer(stage)
+    stage:openPage("activities")
+end)
+
+-- Maraudon with prequests begun, quests to take and quests already taken,
+-- whatever the player's own journal holds.
+add("scenes", "dungeonPlan", function(stage)
+    local platform = stage.core.platform
+    local done = { [92914] = true, [96010] = true }
+    local taken = { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" }
+    local journal = {
+        IsQuestFlaggedCompleted = function(id)
+            return done[id] == true
+        end,
+        IsOnQuest = function(id)
+            return taken[id] ~= nil
+        end,
+        ReadyForTurnIn = function(id)
+            return taken[id] == "ready"
+        end,
+    }
+    local reader = setmetatable(
+        { api = setmetatable({ C_QuestLog = journal }, { __index = platform.api }) },
+        { __index = platform }
+    )
+    local who = { level = 50, faction = "Horde", class = 11, race = 6 }
+    local row = {
+        id = 0,
+        kind = "dungeon",
+        name = addon.DungeonCatalogue.name(platform, "maraudon"),
+        dungeonKey = "maraudon",
+        goal = "level",
+        activity = { id = 0, low = 46, high = 55 },
+        quests = {},
+        preparation = {},
+        plan = addon.DungeonPlan.build(reader, "maraudon", who),
+    }
+    local snapshot = { dungeons = { row }, hasDungeons = true }
+    stage.core.activities = {
+        snapshot = function()
+            return snapshot
+        end,
+    }
     stage:openPage("activities")
 end)
 

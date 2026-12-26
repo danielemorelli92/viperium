@@ -1,8 +1,9 @@
 local _, addon = ...
--- Tesoro: the Scaglie balance, the race prizes received (Movimenti) and a
+-- Tesoro: the Scaglie balance, those received or taken (Movimenti) and a
 -- preview of the guild shop. The shop is not active yet (owner,
 -- 2026-12-21): its items are fixed visual placeholders and Riscatta is
--- disabled; nothing can be redeemed.
+-- disabled; nothing can be redeemed. The administrator and the guild leader
+-- also give and take Scaglie here, outside every event (Adjustments.lua).
 local L, Widget, Date = addon.L, addon.Widgets, addon.CalendarDate
 local Theme, Scaglie, Look = addon.Theme, addon.Scaglie, addon.ScaglieUI
 local colors, sizes = Theme.colors, Theme.sizes
@@ -10,7 +11,7 @@ local View = {}
 View.__index = View
 addon.TreasuryView = View
 
-local HERO, MOVEMENT_ROW, MOVEMENTS_WIDTH = 82, 44, 250
+local HERO, MOVEMENT_ROW, MOVEMENTS_WIDTH, GIVE = 82, 44, 250, 34
 -- Placeholder shop items from the mockup. Item names come from the client
 -- in English; the other two use plain interface icons.
 View.preview = {
@@ -41,7 +42,42 @@ function View.new(core, parent, heading)
     self:buildHero(pane)
     self:buildShop(pane)
     self:buildMovements(pane)
+    self.give = Theme.actionButton(pane, "secondary", L.adjustDirect, 200, function()
+        self:need("adjustment")
+        self.adjustment:open(core.competitions.adjustments:directKey())
+        self.adjusting = true
+        self:refresh()
+    end, GIVE)
+    self.give:SetPoint("BOTTOMRIGHT")
+    self.give:Hide()
     return self
+end
+
+addon.PageParts.lazy(View, { adjustment = "buildAdjustment" })
+
+function View:buildAdjustment()
+    self.adjustment = addon.AdjustmentView.new(self.core, self.pane, "C", function()
+        self.adjusting = nil
+        self.adjustment:close()
+        self:refresh()
+    end)
+end
+
+-- Shows the page of what is given by hand instead of the treasury. False when
+-- it is not open, or this character may no longer decide.
+function View:showAdjustment(width, height)
+    if self.adjusting and not self.adjustment:refresh(width, height) then
+        self.adjusting = nil
+        self.adjustment:close()
+    end
+    local open = self.adjusting == true
+    if open or self.adjustment then
+        self:showBuilt(open and "adjustment" or nil)
+    end
+    for _, part in ipairs({ self.hero, self.shop, self.movements }) do
+        part:SetShown(not open)
+    end
+    return open
 end
 
 -- Balance, this week's prizes and the next race with prizes.
@@ -304,7 +340,16 @@ function View:refresh()
     if type(height) ~= "number" or height <= 0 then
         height = (self.parent:GetHeight() or sizes.window[2]) - sizes.contentTop - 18
     end
+    local gives = ready and core.competitions.adjustments:canAdjust() or false
+    local adjusting = self:showAdjustment(width, height)
+    self.give:SetShown(gives and not adjusting)
+    if adjusting then
+        return
+    end
     self:layout(width, height)
+    local foot = gives and GIVE + sizes.gap or 0
+    self.movements:SetPoint("BOTTOMRIGHT", 0, foot)
+    self.give:SetWidth(self.movements:GetWidth())
     local me = core.character
     local rows = ready and Scaglie.movements(core, me) or {}
     local balance, week = 0, 0
@@ -341,7 +386,8 @@ function View:refresh()
         card.name:SetTextColor(unpack(color))
     end
     -- Movimenti: race prizes and what was given or taken by hand, newest first.
-    local slots = math.max(1, math.floor((height - HERO - sizes.gap - sizes.panelHeader - 30) / MOVEMENT_ROW))
+    local room = height - foot - HERO - sizes.gap - sizes.panelHeader - 30
+    local slots = math.max(1, math.floor(room / MOVEMENT_ROW))
     slots = math.min(slots, #self.movementRows)
     local pages = math.max(1, math.ceil(#rows / slots))
     self.movementsPage = math.max(1, math.min(self.movementsPage, pages))
@@ -352,18 +398,20 @@ function View:refresh()
         if row then
             Theme.setText(control.amount, (row.amount > 0 and "+" or "") .. Look.signed(row.amount))
             control.amount:SetTextColor(unpack(row.amount > 0 and colors.successText or colors.danger))
+            local reason = row.place and L.scagliePlace:format(row.place) or Widget.display(row.reason or "")
             Theme.setText(
                 control.title,
-                ("%s · %s"):format(
-                    Widget.display(row.title or ""),
-                    row.place and L.scagliePlace:format(row.place) or Widget.display(row.reason or "")
-                )
+                row.direct and reason or ("%s · %s"):format(Widget.display(row.title or ""), reason)
             )
             Theme.setText(
                 control.meta,
                 shortDay(row.at, at)
                     .. " · "
-                    .. (row.kind == "tournament" and L.treasuryTournament or L.treasuryCompetition)
+                    .. (
+                        row.direct and L.treasuryDirect
+                        or row.kind == "tournament" and L.treasuryTournament
+                        or L.treasuryCompetition
+                    )
             )
         end
     end

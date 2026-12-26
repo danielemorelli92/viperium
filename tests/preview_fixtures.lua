@@ -137,6 +137,8 @@ local special = {
     [280612] = { "Night Watchman's Torch", nil, 15, 0, nil, 1 },
     [277260] = { "Researcher's Night Light", "INVTYPE_HOLDABLE", 4, 0, nil, 3 },
     [221498] = { "Old Toolbox", "INVTYPE_BAG", 1, 0, nil, 1 },
+    [279450] = { "Fractured Insignia", nil, 1, 40, nil, 2 },
+    [279471] = { "Alcaz Operative Insignia", nil, 1, 40, nil, 3 },
     [11324] = { "Explorer's Knapsack", "INVTYPE_BAG", 1, 0, nil, 2 },
     [277332] = { "Medium Mechanic's Satchel", "INVTYPE_BAG", 1, 0, nil, 1 },
     [280456] = { "Pet Weevil", nil, 15, 2, nil, 1 },
@@ -1212,6 +1214,78 @@ function Fixtures.views(ui, client)
             view:refresh()
         end,
     })
+    -- The same dungeon with the plan of the catalogue: prequests half done.
+    local function planned(taken, done)
+        local addon, platform = Fixtures.context.addon, ui.core.platform
+        local journal = {
+            IsQuestFlaggedCompleted = function(id)
+                return done[id] == true
+            end,
+            IsOnQuest = function(id)
+                return taken[id] ~= nil
+            end,
+            ReadyForTurnIn = function(id)
+                return taken[id] == "ready"
+            end,
+            GetQuestObjectives = function(id)
+                return id == 7068
+                        and {
+                            { text = "4/10 Shadowshard Fragment", numFulfilled = 4, numRequired = 10 },
+                        }
+                    or { { text = "0/1 Amulet of Union", numFulfilled = 0, numRequired = 1 } }
+            end,
+        }
+        local reader = setmetatable(
+            { api = setmetatable({ C_QuestLog = journal }, { __index = platform.api }) },
+            { __index = platform }
+        )
+        local view = ui.activities
+        view.selected.plan = addon.DungeonPlan.build(
+            reader,
+            "maraudon",
+            { level = 50, faction = "Horde", class = 11, race = 6 }
+        )
+        view.details:set(view.selected)
+        view.subtitle:SetText(addon.ActivitiesView.summary(view.selected))
+        view.arrange(view.scroll, view.scroll:GetWidth())
+    end
+    local openMaraudon = list[#list].open
+    local states = {
+        prequest = function()
+            planned(
+                { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" },
+                { [92914] = true, [96010] = true }
+            )
+        end,
+        passi = function()
+            planned(
+                { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" },
+                { [92914] = true, [96010] = true }
+            )
+            local view = ui.activities
+            view.details:expand(96018)
+            view.scroll:SetVerticalScroll(230)
+        end,
+        pronto = function()
+            local taken, done = { [7067] = "active", [7068] = "active", [7028] = "active" }, {}
+            for _, id in ipairs({ 7029, 7044, 7046, 7064, 7065, 7066, 96776, 93404 }) do
+                done[id] = true
+            end
+            planned(taken, done)
+        end,
+    }
+    for _, name in ipairs({ "prequest", "passi", "pronto" }) do
+        list[#list + 1] = {
+            name = "avventure-dungeon-" .. name,
+            page = "activities",
+            open = function()
+                restoreSnapshot()
+                openMaraudon()
+                states[name]()
+            end,
+            after = restoreSnapshot,
+        }
+    end
     page("avventure-spedizioni-bottino", "dungeonLoot", {
         restoreSnapshot,
         recommended,
@@ -1995,6 +2069,7 @@ function Fixtures.views(ui, client)
             core.platform.api.UnitLevel = function()
                 return 5
             end
+            core.roster.members[core.character].raceID = 2
             core.activities.snapshot = function()
                 return empty
             end
@@ -2005,6 +2080,7 @@ function Fixtures.views(ui, client)
         end,
         after = function()
             core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
+            core.roster.members[core.character].raceID = 1
             ui.activities:refresh()
             client.settle()
         end,
@@ -2100,6 +2176,30 @@ function Fixtures.views(ui, client)
     end, function()
         Fixtures.prices(core)
         restoreRead()
+    end)
+    -- Everything the page can say of a choice: gain, resale, lesson, runner-up.
+    local Choice = (Fixtures.context.runtime or Fixtures.context.addon).ProfessionChoice
+    local leatherworking = Choice.leatherworking
+    derived("progressione-professioni-scelta", function()
+        Choice.leatherworking = function(...)
+            local route, choice = leatherworking(...)
+            local full = setmetatable({
+                held = false,
+                offers = true,
+                cost = -17200,
+                points = 5,
+                learn = { cost = 12000, points = 20 },
+                resale = { total = 54500, auction = 5, vendor = false },
+                second = { recipe = { id = 10560, name = "Big Voodoo Pants" }, cost = 840 },
+            }, { __index = choice })
+            return route, full
+        end
+        Fixtures.prices(core, { [4304] = { 502, 900 }, [4291] = { 476, 900 } })
+        reread()
+    end, function()
+        Choice.leatherworking = leatherworking
+        Fixtures.prices(core)
+        reread()
     end)
     local function toLearn()
         local captures = core.activities:professionCaptures()
@@ -2321,7 +2421,7 @@ function Fixtures.views(ui, client)
     end, window)
     -- Every kind of step of the guided batch, for a helm that takes a cured
     -- hide: `bags`, `bank` and `mail` are { [item] = count }.
-    local function helm(name, bags, prices, bank, vendor)
+    local function helm(name, bags, prices, bank, vendor, bought)
         local inventory, itemCount, saved, values
         local api = core.platform.api
         derived(name, function()
@@ -2376,6 +2476,10 @@ function Fixtures.views(ui, client)
             local record = core.private:record()
             inventory = record.farmInventory
             record.farmInventory = { bags = held(bags), bank = bank and held(bank) }
+            for id, count in pairs(bought or {}) do
+                record.auctionBought = record.auctionBought or {}
+                record.auctionBought[id] = { count = count, at = at }
+            end
             itemCount = api.C_Item.GetItemCount
             api.C_Item.GetItemCount = function(id, all)
                 return (bags[id] or 0) + (all and bank and bank[id] or 0)
@@ -2387,6 +2491,7 @@ function Fixtures.views(ui, client)
         end, function()
             api.C_Item.GetItemCount = itemCount
             core.private:record().farmInventory = inventory
+            core.private:record().auctionBought = nil
             core.profiles:localProfile(core.character).recipes = saved
             Fixtures.prices(core)
             restoreRead()
@@ -2398,6 +2503,8 @@ function Fixtures.views(ui, client)
     helm("guidami-asta", { [8167] = 200, [8343] = 30 }, hides)
     helm("guidami-crea", { [8172] = 60, [8167] = 200, [8343] = 30 }, hides)
     helm("guidami-banca", { [8343] = 30 }, hides, { [8172] = 60, [8167] = 200 })
+    helm("guidami-asta-comprati", { [8343] = 30 }, hides, nil, nil, { [8172] = 60, [8167] = 20 })
+    helm("guidami-posta", { [8343] = 30 }, hides, nil, nil, { [8172] = 60, [8167] = 200 })
     helm("guidami-venditore", { [8172] = 60, [8167] = 200 }, hides, nil, 4291)
     derived("guidami", closeShell(), reset, window)
     derived("guidami-impara", function()
@@ -3203,6 +3310,66 @@ function Fixtures.views(ui, client)
     awardLog("tesoro-registro-cerca", function(view)
         view.search:SetText("zzz")
     end)
+    -- Scaglie outside every event, from Tesoro.
+    local function giving(name, after, logged)
+        list[#list + 1] = {
+            name = name,
+            page = logged and "awardLog" or "treasury",
+            open = function()
+                local service, others = core.competitions.adjustments, {}
+                for guid in pairs(core.roster.members) do
+                    others[#others + 1] = guid
+                end
+                table.sort(others)
+                for index, scaglie in ipairs({ 50, 30, -10 }) do
+                    local at = core.platform:serverTime() - index * 7200
+                    local target = index == 1 and core.character or others[index + 2]
+                    local row = service:row(
+                        "C",
+                        service:directKey(),
+                        "Fuori dagli eventi",
+                        target,
+                        "Aiuto dato in banca di gilda",
+                        at
+                    )
+                    row.scaglie = scaglie
+                    service:data(true)[row.id] = row
+                end
+                ui:navigate("treasury")
+                if after then
+                    ui.treasury.give:Click()
+                    after(ui.treasury.adjustment, others)
+                    ui.treasury:refresh()
+                end
+                if logged then
+                    core.guild.awardLog = nil
+                    core.awardLog:sync()
+                    ui:navigate("awardLog")
+                    ui.awardLog:choose(core.character)
+                end
+                client.settle()
+            end,
+            after = function()
+                core.guild.adjustments, core.guild.awardLog = nil, nil
+                ui.treasury.adjusting = nil
+                ui.treasury:refresh()
+                client.settle()
+            end,
+        }
+    end
+    giving("tesoro-movimenti-mano")
+    giving("tesoro-registro-fuori", nil, true)
+    giving("tesoro-assegna", function(form, others)
+        form.target = others[3]
+        form.scaglie:SetText("50")
+        form.reason:SetText("Aiuto dato in banca di gilda")
+    end)
+    giving("tesoro-togli", function(form, others)
+        form.action, form.target = "take", others[3]
+        form.scaglie:SetText("9000")
+        form.reason:SetText("Assegnate per errore")
+        form.save:Click()
+    end)
     page("eventi-competizioni-campi", function(view)
         view:open(key)
     end)
@@ -3545,6 +3712,14 @@ function Fixtures.views(ui, client)
     scene("prova-registro", "awardLog")
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
+    scene("prova-collezione-pezzi", "collection")
+    local pieces = list[#list]
+    local openCollection = pieces.open
+    function pieces.open()
+        openCollection()
+        ui.diagnostics.rehearsals.rehearsal.window.views.collection:select("disguise")
+        client.settle()
+    end
     scene("prova-reputazioni", "reputationsLoading", nil, 5)
     return list
 end

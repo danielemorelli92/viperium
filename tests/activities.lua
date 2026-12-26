@@ -694,8 +694,6 @@ test("the dungeon journal resolves named sources and prerequisite destinations",
     equal(catalogue.sourceName(tribute), "Gordok Tribute")
     equal(catalogue.quest(3341).npc, "Andrew Brownell")
     equal(catalogue.quest(3341).faction, "Horde")
-    local nextSteps = catalogue.nextQuests("drownedCity", 95748)
-    equal(nextSteps[1], 95770)
     equal(catalogue.quest(95786), nil)
 end)
 

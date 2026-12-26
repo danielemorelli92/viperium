@@ -2,7 +2,8 @@ local _, addon = ...
 -- The page of what the administrator and the guild leader decide by hand in a
 -- race or a tournament: give or take points and Scaglie, enrol or put out a
 -- member (Adjustments.lua). The pages of the races and of the tournaments
--- each have one, opened on the race or tournament being looked at.
+-- each have one, opened on the race or tournament being looked at. The one of
+-- Tesoro gives and takes Scaglie outside every event.
 local L, Widget, Model = addon.L, addon.Widgets, addon.CompetitionModel
 local Theme, Parts = addon.Theme, addon.PageParts
 local colors, sizes = Theme.colors, Theme.sizes
@@ -11,6 +12,7 @@ View.__index = View
 addon.AdjustmentView = View
 
 -- `done(status)` leaves the page; without a status nothing was decided.
+-- Outside the events the page stays open for the next member.
 function View.new(core, pane, kind, done)
     local frame = CreateFrame("Frame", nil, pane)
     frame:SetAllPoints()
@@ -57,8 +59,12 @@ function View.new(core, pane, kind, done)
     self.help:SetWordWrap(true)
     self.help:SetJustifyV("TOP")
     self.save = Theme.actionButton(body, "primary", "", 140, function()
-        local status = self:submit()
-        if status == "adjustSaved" then
+        local status, subject = self:submit(), self:subject()
+        if status == "adjustSaved" and subject and subject.direct then
+            self:open(self.key)
+            self.message = status
+            self:refresh()
+        elseif status == "adjustSaved" then
             done(status)
         else
             self.message = status
@@ -145,9 +151,10 @@ function View:submit()
             reason
         )
     end
-    local points, scaglie = amount(self.points), amount(self.scaglie)
+    local direct = addon.Adjustments.direct(self.kind, self.key)
+    local points, scaglie = direct and 0 or amount(self.points), amount(self.scaglie)
     if not points or not scaglie then
-        return "adjustAmount"
+        return direct and "adjustScaglieAmount" or "adjustAmount"
     end
     local sign = self.action == "take" and -1 or 1
     return service:award(self.kind, self.key, self.target, sign * points, sign * scaglie, reason)
@@ -199,18 +206,20 @@ function View:refresh(width, height)
     local held = ""
     if self.target then
         local points, scaglie = service:held(self.kind, self.key, self.target)
-        held = L.awardLogHolds:format(
-            points and addon.ScaglieUI.signed(points) or "?",
-            addon.ScaglieUI.signed(scaglie)
-        )
+        held = subject.direct and L.awardLogScaglieAmount:format(addon.ScaglieUI.signed(scaglie))
+            or L.awardLogHolds:format(
+                points and addon.ScaglieUI.signed(points) or "?",
+                addon.ScaglieUI.signed(scaglie)
+            )
     end
     -- A low window has no room for the message beside the button.
     local message = self.message and L[self.message] or ""
     Theme.setText(self.held, low and message ~= "" and message or held)
     y = y - step
     local awards = self.action == "give" or self.action == "take"
-    pin(self.points, self.points.caption, 0, math.min(140, half), awards)
-    pin(self.scaglie, self.scaglie.caption, math.min(140, half) + 12, math.min(140, half), awards)
+    local amountWidth = math.min(140, half)
+    pin(self.points, self.points.caption, 0, amountWidth, awards and not subject.direct)
+    pin(self.scaglie, self.scaglie.caption, subject.direct and 0 or amountWidth + 12, amountWidth, awards)
     local teams = not tournament and record and record.event.teams or 0
     self.team = math.min(self.team, math.max(1, teams))
     local chooses = self.action == "enrol" and teams > 0
@@ -226,6 +235,8 @@ function View:refresh(width, height)
         help = tournament and L.adjustHelpEnrolTournament or L.adjustHelpEnrol
     elseif self.action == "expel" then
         help = tournament and L.adjustHelpExpelTournament or L.adjustHelpExpel
+    elseif subject.direct then
+        help = L.adjustHelpDirect
     elseif subject.closed then
         help = tournament and L.adjustHelpClosedTournament or L.adjustHelpClosed
     else
@@ -245,7 +256,37 @@ function View:refresh(width, height)
     return true
 end
 
+-- The latest Scaglie given or taken outside the events, by either of the two.
+function View:showDirect()
+    local rows = {}
+    local list = addon.Scaglie.ledger(self.core.guild)
+    for index = #list, 1, -1 do
+        local row = list[index].adjustment
+        if row and addon.Adjustments.direct(row.kind, row.key) then
+            rows[#rows + 1] = {
+                self:named(row.target) or L.awardLogUnknown,
+                (row.scaglie > 0 and "+" or "") .. addon.ScaglieUI.signed(row.scaglie),
+            }
+        end
+        if #rows == #self.aside.rows then
+            break
+        end
+    end
+    self.aside:set({
+        file = addon.Art.addonFile("BannerTreasury"),
+        title = L.scaglie,
+        meta = L.adjustDirectTitle,
+        caption = L.adjustDirectLatest,
+        rows = rows,
+        note = #rows == 0 and L.adjustDirectNone or nil,
+    })
+end
+
 function View:showStandings(subject)
+    if subject.direct then
+        self:showDirect()
+        return
+    end
     local rows, record = {}, subject.record
     if self.kind == "T" then
         for index, row in ipairs((self.core.competitions.tournaments:standings(record))) do

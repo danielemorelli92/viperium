@@ -60,10 +60,10 @@ end
 
 --- Whether `actor` may delete the event. A race or a tournament: who manages
 --- them (owner, 2026-12-24). A calendar event: its organizer, or a member with
---- the moderation permission.
+--- the moderation permission. What was given outside every event is no race.
 function Removals:allowed(kind, key, actor)
     local core = self.core
-    if not core.roster or not Removals.kinds[kind] then
+    if not core.roster or not Removals.kinds[kind] or addon.Adjustments.direct(kind, key) then
         return false
     end
     if kind ~= "E" then
