@@ -157,9 +157,8 @@ local function newRow(self)
     row.meta:SetPoint("RIGHT", -8, 0)
     row.meta:SetWordWrap(false)
     row:HookScript("OnEnter", function(control)
-        if self.compact then
-            Theme.showTooltip(control, control.name:GetText(), { control.meta:GetText() })
-        end
+        -- The names of the long ones are cut in the list.
+        Theme.showTooltip(control, control.name:GetText(), { control.meta:GetText() })
     end)
     row:HookScript("OnLeave", Theme.hideTooltip)
     return row

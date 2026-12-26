@@ -500,6 +500,7 @@ function Fixtures.worldApi(api, level)
             [1443] = "Desolace",
             [1449] = "Un'Goro Crater",
             [1450] = "Moonglade",
+            [1458] = "Undercity",
             [1452] = "Winterspring",
         }
         return { mapID = id, name = zones[id] or "Kalimdor", mapType = 3 }
