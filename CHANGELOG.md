@@ -7,6 +7,11 @@
 - An ability of a boss with allies says again whose it is, as in "Hurricane · Sendariel".
 - Hyjal Summit and Barrow Deeps have new maps, with bosses, stairs and doors on the right side and the names of the rooms.
 - Dreamscythe, Weaver, Morphaz, Hazzas, Lorgus Jett and Baron Aquanis follow sources for Forever instead of Classic. The last two have one ability more.
+- Equipaggiamento values weapons as the class guides explain them. With equal damage per second, Warrior, Paladin, Shaman, Rogue and melee Hunter now prefer the slower weapon, because their strikes add the damage of a whole blow. The comparison shows it as "Danno medio per colpo dell’arma". It needs a recognized build.
+- The second weapon was worth too much: for a Fury Warrior about a fifth of the first, for a Rogue between a fifth and a half, as in the simulations of each build.
+- The talents for a type of weapon (Weaponmaster of the Warrior, Hack and Slash of the Rogue) count for axes, swords, maces, daggers and the others, by the points spent.
+- Below level 60 Precisione and Perizia stop counting at 6%, enough for the enemies of your dungeons, instead of the limits of raid bosses (8%, 17% for spells). Guida di classe shows the same limits.
+- Shadow Priest: the points in Shadow Focus lower the Precisione still needed.
 
 ## 3.16.0
 

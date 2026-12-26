@@ -1,4 +1,4 @@
-# Item weights for every Forever specialization (engine version 16)
+# Item weights for every Forever specialization (engine version 17)
 
 - **Scope/build:** WoW Forever 1.60.1; talent trees from client 71346 (cross-checked with 71309), weight sets checked 2026-12-24.
 - **Evidence:** one public weight set per specialization, one public simulation for melee Survival. No in-game measurement.
@@ -57,6 +57,28 @@ Version 9:
 | Restoration Druid | Intellect 0.4, Spirit 1, crit 0.71, mana per 5 s 0.8, ranged slot DPS 0 |
 
 Melee Survival: weapon DPS is 14 attack power of the hand that swings. Its hit value is from wowforeverbislist.com (26.3 against 2.53 for Agility), because the simulated build is already near the cap. It uses melee hit and its cap.
+
+## Weapons (engine version 17, 2026-12-26)
+
+Source: [WoWSims Forever](https://github.com/wowsims/forever) at 44b9325 (MIT). The `AllItems` rows of its `Test*.results` files run one build with each weapon that has an effect. For every class and hand: damage = a + b x DPS + c x DPS x speed + d x Strength, with a robust fit (outliers lose weight). The share of the average blow is c x speed / (b + c x speed).
+
+| Class and hand | Weapons | b | c | Share used, reference speed |
+|---|---|---|---|---|
+| Retribution, two hands | 55 | 0.00 (0.40) | 0.92 (0.09) | 0.9 at 3.5 |
+| Enhancement, two hands | 27 | 1.22 (0.47) | 0.54 (0.12) | 0.6 at 3.5 |
+| Warrior, two hands | 47 | 1.25 (0.19) | 0.56 (0.04) | 0.6 at 3.5 |
+| Warrior, one hand / main hand | 44 / 31 | 1.34 / 0.62 | 0.58 / 0.70 | 0.6 at 2.6 |
+| Rogue, one hand / main hand | 65 / 33 | 2.00 / 1.28 | 0.64 / 1.00 | 0.55 at 2.6 (daggers 1.8) |
+
+Standard errors in brackets. The effects of the weapons are noise in the fit. The Warrior runs use the Fury rotation; Arms takes the same share. Melee Survival (0.75 at 2.6) comes from the separate weights of DPS, average hit and speed in its preset. The turret Hunter's weights for average hit and shots per second cancel out: no share.
+
+Off-hand DPS, in the units of the main hand: Fury 1.33 (6.3 for the main hand), Combat 1.47 (5.3), Assassination 2.08 (4.22), Subtlety 1.14 (5.24), melee Survival 1.14 (4.2). They include the off-hand talent at full ranks.
+
+Weapon type talents, 1 to 5 ranks, each: Weaponmaster (1290261) 1% critical chance with axes and polearms, 3% of armor ignored with maces and staves, 1% chance of an extra attack with swords; Hack and Slash (13960) the extra attack with axes and swords, critical chance with daggers and fist weapons, armor with maces (client 1.60.1.71427). Values per rank, as a share of the weapon's DPS: 0.3 / 0.26 / 0.19 and 0.24 / 0.3 / 0.28. **Estimates**: critical chance from the crit weight at a level-60 blue weapon; armor with about 1,700 left after the group's reductions; extra attacks with about 0.75 landed blows a second for the Warrior and 1.3 for the Rogue.
+
+Chance to miss by level of the enemy (`sim/core/target.go`): melee 5%, 5.5%, 6% and 8% at 0 to 3 levels above; spells 4%, 5%, 6% and 17%; dodge 5% to 6.5%.
+
+Shadow Focus (15260) changes the hit of one school (aura 107), which `GetSpellHitModifier` is expected to leave out; the other hit talents are general (auras 54 and 55) and already in the client's value.
 
 ## Limits
 
