@@ -585,7 +585,7 @@ function View:caps(caps, texts)
         or { hit = {} }
     for _, cap in ipairs({
         { caps.hit, texts.hit, state.hit[caps.kind], "hit" },
-        { caps.expertise, L.classGuideExpertiseCap, state.expertise, "expertise" },
+        { caps.expertise, texts.expertise or L.classGuideExpertiseCap, state.expertise, "expertise" },
     }) do
         if cap[1] then
             local text = cap[2]:format(number(cap[1]))
@@ -617,7 +617,7 @@ function draw.stats(self, build)
         return statOrder(self, build)
     end
     local blocks = self.blocks
-    local rows, weapon, caps = Guide.stats(self.classID, build.model)
+    local rows, weapon, caps = Guide.stats(self.classID, build.model, self.level)
     local notes = build.statNotes
     if weapon then
         local entry = self:entry(L.upgradeStats.weaponDps, notes.weaponDps or L.classGuideWeaponNote, nil)
@@ -629,7 +629,11 @@ function draw.stats(self, build)
     for _, row in ipairs(rows) do
         self:stat(row.stat, row.share, notes[row.stat])
     end
-    self:caps(caps, { hit = L.classGuideHitCap })
+    local levelling = self.level < 60
+    self:caps(caps, {
+        hit = levelling and L.classGuideHitCapLevelling or L.classGuideHitCap,
+        expertise = levelling and L.classGuideExpertiseCapLevelling or nil,
+    })
     blocks:text(L.classGuideStatsSource, true)
 end
 

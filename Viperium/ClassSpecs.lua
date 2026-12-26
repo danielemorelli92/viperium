@@ -171,6 +171,7 @@ end
 -- (2026-12-25). For the builds it does not measure, the median of the other
 -- published simulations (MythicSim, SwingTimer, neverff), of the timesaver.gg
 -- weights and of those the Pawn Forever and OneGear addons share.
+-- `weaponSpeed` replaces the class rule of Upgrade.lua.
 -- docs/research/gear/scoring/specialization-weights.md.
 local list = {
     [1] = {
@@ -178,6 +179,7 @@ local list = {
             id = "warriorArms",
             tree = 1,
             mode = "physical",
+            weaponSpeed = { share = 0.6, reference = 3.5 },
             weights = { agility = 0.88, hit = 2.52, expertise = 0.79, haste = 0.65, weaponDps = 8.35 },
         },
         {
@@ -203,6 +205,7 @@ local list = {
             when = meleeHunter,
             -- One Agility point is 1. Weapon DPS adds the value of its
             -- average hit at the usual speed (2.6 melee, 2.8 ranged).
+            weaponSpeed = { share = 0.75 },
             weights = {
                 strength = 0.38,
                 agility = 1,
@@ -216,6 +219,7 @@ local list = {
                 haste = 0.83,
                 mana = 0.22,
                 weaponDps = 4.2,
+                offhandDps = 1.14,
                 rangedDps = 0.34,
             },
         },
@@ -226,14 +230,28 @@ local list = {
             id = "rogueAssassination",
             tree = 1,
             mode = "physical",
-            weights = { agility = 1.03, crit = 1.01, haste = 0.97, expertise = 1.39, weaponDps = 4.22 },
+            weights = {
+                agility = 1.03,
+                crit = 1.01,
+                haste = 0.97,
+                expertise = 1.39,
+                weaponDps = 4.22,
+                offhandDps = 2.08,
+            },
         },
         { id = "rogueCombat", tree = 2, mode = "physical" },
         {
             id = "rogueSubtlety",
             tree = 3,
             mode = "physical",
-            weights = { agility = 0.97, crit = 0.82, haste = 0.72, expertise = 1.21, weaponDps = 5.24 },
+            weights = {
+                agility = 0.97,
+                crit = 0.82,
+                haste = 0.72,
+                expertise = 1.21,
+                weaponDps = 5.24,
+                offhandDps = 1.14,
+            },
         },
     },
     [5] = {
