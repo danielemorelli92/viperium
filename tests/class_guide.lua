@@ -136,10 +136,16 @@ return function(addon, test, equal)
             local last, ready = 0, {}
             for index, event in ipairs(events) do
                 local spell = rotation.spells[event.key]
+                assert(
+                    index == 1 or event.lands > events[index - 1].lands,
+                    where .. " lands with the one before " .. index
+                )
                 assert(event.at >= last and event.lands >= event.at and event.lands < length, where)
                 assert(event.had >= (event.free and 0 or spell.cost or 0) - 0.001, where .. index)
                 assert(event.at >= (ready[event.key] or 0), where .. " cooldown " .. event.key)
-                assert(not spell.finish or event.used >= 4, where .. " finisher " .. index)
+                -- Slice and Dice only has to stay up: few points are enough.
+                local enough = event.key == "slice" and 2 or 4
+                assert(not spell.finish or event.used >= enough, where .. " finisher " .. index)
                 ready[event.key] = event.at + (spell.cooldown or 0)
                 last = event.at
                 -- What the page shows at that moment is the same state.

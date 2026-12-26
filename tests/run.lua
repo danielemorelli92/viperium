@@ -1828,9 +1828,9 @@ assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
 assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
 assert(loadfile("tests/activities.lua"))(addon, World, equal, test)
-assert(loadfile("tests/dungeon_loot.lua"))(addon, test, equal)
-assert(loadfile("tests/dungeon_guide.lua"))(addon, test, equal)
-assert(loadfile("tests/class_guide.lua"))(addon, test, equal)
+assert(loadfile("tests/dungeon_loot.lua"))()(addon, test, equal)
+assert(loadfile("tests/dungeon_guide.lua"))()(addon, test, equal)
+assert(loadfile("tests/class_guide.lua"))()(addon, test, equal)
 assert(loadfile("tests/training.lua"))(addon, World, equal, test)
 assert(loadfile("tests/class_coverage.lua"))(addon, equal, test)
 assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
@@ -1859,7 +1859,7 @@ assert(loadfile("tests/gathering.lua"))(addon, World, equal, test)
 assert(loadfile("tests/navigation.lua"))(addon, equal, test)
 assert(loadfile("tests/game_names.lua"))(addon, equal, test)
 assert(loadfile("tests/desktop.lua"))(addon, World, equal, test)
-assert(loadfile("tests/world_events.lua"))(addon, test, equal)
+assert(loadfile("tests/world_events.lua"))()(addon, test, equal)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
@@ -1874,6 +1874,20 @@ end
 test("the actual manifest and event entry point load with a simulated native UI", function()
     local testMain = assert(loadfile("tests/ui_smoke.lua"))
     testMain(addon, World, files, equal, personalEvidence)
+end)
+
+-- A file that returns its tests as a function needs a second call: with one
+-- call only, all its tests are skipped without a word.
+test("every test file listed here really runs its tests", function()
+    for line in io.lines("tests/run.lua") do
+        local path, calls = line:match('^%s*assert%(loadfile%("(tests/[%w_]+%.lua)"%)%)(.*)$')
+        if path and not calls:match("^%(%)%(") then
+            assert(
+                not io.lines(path)():match("^return function"),
+                path .. " returns its tests and nobody calls them"
+            )
+        end
+    end
 end)
 
 print(("%d Lua passed, %d failed"):format(passed, failed))

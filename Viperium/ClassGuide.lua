@@ -225,6 +225,7 @@ local shownStats = {
     "dodge",
     "parry",
     "blockRating",
+    "blockValue",
     "mana",
     "armor",
 }
@@ -335,8 +336,10 @@ function Guide.timeline(rotation)
         end
         event.state = snapshot(state)
         events[#events + 1] = event
-        -- Off the global cooldown the next one follows at once.
-        ready = spell.instant and math.max(ready, at + 0.5) or at + math.max(rotation.gcd, cast)
+        -- Off the global cooldown the next one follows at once. After a cast as
+        -- long as the cooldown it waits a beat: two abilities that land together
+        -- would hide the first one and stop "Indietro" there.
+        ready = spell.instant and math.max(ready, at + 0.5) or at + math.max(rotation.gcd, cast + 0.1)
     end
     return events, ready + 1.5
 end
