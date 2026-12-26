@@ -295,6 +295,18 @@ function View:learningPrice(recipe)
     end
 end
 
+-- The auction house as another way to a pattern that somebody far away sells
+-- or drops (a fact of the Guidami window), nil when it is no use.
+function View:marketFact(recipe)
+    local prices, labels = self.core.prices, L.guidamiFacts
+    if not prices or not recipe.pattern or recipe.source == "auction" or recipe.source == "owned" then
+        return nil
+    end
+    local market = addon.RecipeOffers.market(prices, recipe.pattern)
+    return market
+        and { labels.orAuction, market.price and prices:money(market.price) or labels.orAuctionLook }
+end
+
 function View:learningText(recipe)
     local cost, seen = self:learningPrice(recipe)
     local prices = self.core.prices
@@ -419,15 +431,17 @@ function View:recipeFacts(route)
     local zone = destinationName(platform, trainer and trainer.map or preview.map)
     local cost = self:learningPrice(recipe)
     local facts = {}
-    if npc and labels[recipe.source] then
+    if npc and labels[recipe.source] and recipe.source ~= "auction" then
         facts[#facts + 1] = { labels[recipe.source], Names.npc(npc) }
     end
     if zone then
         facts[#facts + 1] = { labels.zone, addon.Widgets.display(zone) }
     end
     if cost and prices then
-        facts[#facts + 1] = { labels.cost, prices:money(cost) }
+        facts[#facts + 1] =
+            { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
     end
+    facts[#facts + 1] = self:marketFact(recipe)
     return facts
 end
 

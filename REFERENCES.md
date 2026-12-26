@@ -367,3 +367,7 @@ Read on 2026-12-26 for facts and behavior only; no code was copied.
 
 - Open since 2026-12-09: [Warcraft Tavern](https://www.warcrafttavern.com/forever/news/wow-forevers-first-raids-are-now-live/).
 - Sizes, Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40: [Method](https://www.method.gg/wow-forever/wow-forever-raids-a-look-at-barrow-deeps-hyjal-summit-and-onyxias-lair) and [leprestore](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-raid-release-dates-sizes/), which agree.
+
+## Items of the Cooking recipes
+
+`RecipeOffers.lua` pairs 27 Cooking spells with their recipe items since 2026-12-26. [timesaver.gg](https://timesaver.gg/tools/wow-forever/professions/cooking) shows seven of them (5483, 5484, 20075, 21099, 6039, 13940, 12231). The other IDs are those of Classic; for all 27 the merchant of the route is among the sellers of that item in `RecipeSourceData.lua`. None was checked in game. Whether a recipe binds is read from the client (`GetItemInfo`), not listed here.
