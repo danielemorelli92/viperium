@@ -1478,3 +1478,14 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - **Order**: the mail comes after the last auction purchase or material to gather, so one visit takes everything, and before what only merchants sell. This is the order Leatherworking already had.
 - **Cost**: event-driven. The mail is counted again only when it is read or something is bought, and pages plan again only when a count changed.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Guides of the class quests (owner request, 2026-12-26)
+
+- Owner: a guide for the class quests, "ben articolata e spiegata per tutte le classi" and illustrated wherever possible. Approved place: Guida di classe, a tab "Missioni" next to the builds; Home opens the guide of the quest it advises.
+- **A chain is one goal**, not one quest: the list has the reward as its name ("Forma di orso"), because that is what a player looks for. Only the chains the character's race can do are shown; with two ways for the same race the page offers both and starts from the one under way.
+- **Progress is read from the journal**, never saved. A quest taken or finished proves the ones before it, so an optional letter that was skipped does not hold the page back.
+- **Pictures**: icons of rewards, items and abilities, the face of the bosses whose portrait is known, and the client's own map of the zone with the steps on it. Without the map picture the points stay on a plain ground, still in the right position. The other creatures have no known display ID, so they have no face.
+- Who gives a quest and where it is done come from `QuestPlaces`, as for every map button. What was wrong there was corrected in `catalogues/quest_place_supplement.json`, not in the guide.
+- **Left out**: Zul'Gurub, Ahn'Qiraj, Naxxramas and what starts in Molten Core (Benediction, Rhok'delar); the equipment sets every class has (Mokvar, Loren Ravenlock); the letters of level 1; quests that only give experience.
+- **Sunken Temple gives all three rewards** (Icy Veins, Conquest Capped, comments on Wowhead); ForeverDB still lists a choice. The dungeon catalogue follows the first.
+- Simulated tests only: **NOT RUN** on Forever.

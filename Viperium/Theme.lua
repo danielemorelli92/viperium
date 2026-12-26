@@ -1499,30 +1499,54 @@ function Theme.checkbox(parent, size)
     return control
 end
 
+-- The rounded border of the client's tooltips in the colors of the addon; false
+-- where the client has no such frame. The client paints it anew when shown.
+local function roundedTooltip(tip)
+    local slice = tip.NineSlice
+    if not slice or not slice.SetCenterColor or not slice.SetBorderColor or not tip.HookScript then
+        return false
+    end
+    local fill, edge = hex("#0E1411", 0.96), colors.frame
+    local function paint()
+        slice:SetCenterColor(unpack(fill))
+        slice:SetBorderColor(edge[1], edge[2], edge[3], 1)
+    end
+    paint()
+    tip:HookScript("OnShow", paint)
+    return true
+end
+
+-- The same colors on a square frame, for a client without that border.
+local function squareTooltip(tip)
+    if tip.NineSlice and tip.NineSlice.SetAlpha then
+        tip.NineSlice:SetAlpha(0)
+    end
+    local function clearBackdrop()
+        if tip.SetBackdropColor then
+            tip:SetBackdropColor(0, 0, 0, 0)
+            tip:SetBackdropBorderColor(0, 0, 0, 0)
+        end
+    end
+    clearBackdrop()
+    if tip.HookScript then
+        tip:HookScript("OnShow", clearBackdrop)
+    end
+    local fill = tip:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(unpack(hex("#0E1411", 0.96)))
+    Theme.outline(tip, colors.frame, 1, 0, "BORDER")
+end
+
 --- The addon's own tooltip for its texts (item tooltips stay on the real
---- GameTooltip): a dark well with the gold frame. Falls back to GameTooltip
---- where the client cannot create one.
+--- GameTooltip): a dark well with a rounded gold frame. Falls back to
+--- GameTooltip where the client cannot create one.
 function Theme.tooltip()
     if Theme.ownTooltip == nil then
         local ok, tip = pcall(CreateFrame, "GameTooltip", "ViperiumTooltip", UIParent, "GameTooltipTemplate")
         if ok and type(tip) == "table" and type(tip.SetOwner) == "function" and tip.CreateTexture then
-            if tip.NineSlice and tip.NineSlice.SetAlpha then
-                tip.NineSlice:SetAlpha(0)
+            if not roundedTooltip(tip) then
+                squareTooltip(tip)
             end
-            local function clearBackdrop()
-                if tip.SetBackdropColor then
-                    tip:SetBackdropColor(0, 0, 0, 0)
-                    tip:SetBackdropBorderColor(0, 0, 0, 0)
-                end
-            end
-            clearBackdrop()
-            if tip.HookScript then
-                tip:HookScript("OnShow", clearBackdrop)
-            end
-            local fill = tip:CreateTexture(nil, "BACKGROUND")
-            fill:SetAllPoints()
-            fill:SetColorTexture(unpack(hex("#0E1411", 0.96)))
-            Theme.outline(tip, colors.frame, 1, 0, "BORDER")
             Theme.ownTooltip = tip
         else
             Theme.ownTooltip = false

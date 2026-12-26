@@ -215,3 +215,23 @@ test("Home keeps the step of a profession until something changes", function()
     equal(read(), 6)
     addon.ProfessionStep.read = original
 end)
+
+test("the class quest of Home opens its guide", function()
+    local function shown(id, class)
+        return addon.HomeAdvice.list({
+            level = 12,
+            classID = class,
+            raceID = 2,
+            snapshot = { class = { { id = id, name = "Missione", unlock = "Abilità" } } },
+            context = {},
+            hidden = {},
+        }, 5)[1]
+    end
+    local row = shown(1498, 1)
+    equal(row.page, "classGuide")
+    equal(row.target, 1498)
+    -- Without a guide it stays on Esperienza.
+    row = shown(1498, 2)
+    equal(row.page, "rewardExperience")
+    equal(row.target.id, 1498)
+end)
