@@ -333,16 +333,12 @@ function Detail:questCards(add)
             tight = true,
         })
     end
-    local data = addon.ReputationJourney.get(status.faction.id)
     local notes = {}
     if totals.points > 0 then
         notes[1] = L.reputationQuestPoints:format(addon.HomeAdvice.number(totals.points))
     end
     if #rows == 0 then
         notes[1] = L.reputationQuestNone
-    end
-    if data.partial then
-        notes[#notes + 1] = L.reputationQuestPartial
     end
     return table.concat(notes, "\n")
 end

@@ -357,6 +357,14 @@ equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)
 player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
+-- Deaths and counts are heard only while a hunt is open.
+assert(root.events.PARTY_KILL and not root.events.UNIT_DIED and not root.events.CRITERIA_UPDATE)
+runtime.activeCore.competitions.watchDeaths(true)
+fire("PARTY_KILL", "Player-1-1", "Creature-0-1-2-3-77-00000001")
+fire("CRITERIA_UPDATE")
+fire("UNIT_DIED", "Creature-0-1-2-3-77-00000001")
+runtime.activeCore.competitions.watchDeaths(false)
+assert(not root.events.UNIT_DIED and not root.events.CRITERIA_UPDATE)
 -- The shell checks below read the pages themselves: the login preload (and
 -- its loading screen, tests/login_preload.lua) is stopped at once.
 runtime.activeCore.preload:finish("test")

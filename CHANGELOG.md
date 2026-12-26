@@ -5,11 +5,18 @@
 - Artigianato › Ricette tells where to find every recipe, about 1,440 more than before: the merchant and the reputation they ask for, the quest, the boss or creature, the level of the enemies for a random drop, the chest, or who teaches it. The list shows the kind and the place, the recipe itself all its sources.
 - A recipe only the Alliance sells or gets from a quest is marked as one to look for in the auction house. For 37 recipes no player is known to have found, the page says so.
 - When someone of the guild sees a merchant sell a recipe, that merchant comes first for everybody.
+- Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
+- Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
+- The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
+- Every reputation reward says what it takes, at every level: gold, Merchant's Favor, or the quest that gives it. The price read at the merchant still replaces the published one.
+- Secrets of the Colossus - Ashi is no longer listed: it belongs to Ahn'Qiraj, which is not open.
 - Equipaggiamento values weapons as the class guides explain them. With equal damage per second, Warrior, Paladin, Shaman, Rogue and melee Hunter now prefer the slower weapon, because their strikes add the damage of a whole blow. The comparison shows it as "Danno medio per colpo dell’arma". It needs a recognized build.
 - The second weapon was worth too much: for a Fury Warrior about a fifth of the first, for a Rogue between a fifth and a half, as in the simulations of each build.
 - The talents for a type of weapon (Weaponmaster of the Warrior, Hack and Slash of the Rogue) count for axes, swords, maces, daggers and the others, by the points spent.
 - Below level 60 Precisione and Perizia stop counting at 6%, enough for the enemies of your dungeons, instead of the limits of raid bosses (8%, 17% for spells). Guida di classe shows the same limits.
 - Shadow Priest: the points in Shadow Focus lower the Precisione still needed.
+- Hunting races count kills again. WoW Forever does not let addons read the combat log, so they counted none; the addon now uses the signals the game still gives, for the player's killing blows and for those of their pet. Kills inside dungeons stay unread, because the game hides which creature died.
+- Removed the attempt to learn the icons of boss abilities in an instance: the game hides those spells from addons.
 
 ## 3.16.0
 
