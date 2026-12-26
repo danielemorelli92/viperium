@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
 - The Guidami window says every step in the same order: a short title ("Crea 1 × Cured Thick Hide"), how many are in the bags, the materials one per line with icon and count, then seller, zone and price in two columns. The step after has its icon. "Converti 1 × … + 1 × … in 1 × …" is gone, also from the page of the profession.

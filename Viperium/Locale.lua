@@ -1971,6 +1971,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.18.2",
+            lines = {
+                "Seguimi mostra ogni passo nello stesso ordine: cosa fare, i materiali, poi dove e a che prezzo.",
+                "Dopo un aggiornamento Viperium si apre sulla Home.",
+            },
+        },
+        {
             version = "3.18.1",
             lines = {
                 "Niente più scatti quando crei, compri materiali o raccogli con Seguimi attivo.",
