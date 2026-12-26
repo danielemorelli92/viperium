@@ -1450,6 +1450,15 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - A name that another member already has is refused, with that member's name.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Scaglie with no event (owner request, 2026-12-26)
+
+- Owner: only Muzio or the guild leader can give them, also without any kind of event. Tesoro has "Assegna o togli Scaglie" for those two. Every client checks the sender, as for the decisions in a race.
+- **Scaglie only.** Points stay tied to a race or a tournament, where they mean a place.
+- **Same record, no new packet.** The record is of kind `C` on the key of who decides with an id of all zeros, which no race has. Versions from 3.10 accept it and count the Scaglie; they only show "gara" beside it. A new kind would have been refused by them, together with the other records of the same packet.
+- They cannot be deleted as a race: a removal of that key is refused. The opposite decision undoes one.
+- The form stays open after a decision, to give Scaglie to several members, and lists the latest ones: the guild leader does not see the Registro.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Auction purchases still in the mail (owner request, 2026-12-26)
 
 - Owner: with four materials to buy, each one bought in the auction house counts as bought and the next is shown; with all four bought the next step is the mail, then the rest.

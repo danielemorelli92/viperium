@@ -793,6 +793,15 @@ Automated tests (`tests/adjustments.lua`, the rehearsals `raceEnrolled` and `sca
 5. On Muzio, **Tesoro › Registro** has a line for each step, with author and reason, and the balance is right.
 6. Log in with a member who was away: the same numbers within a few minutes, while Muzio or the guild leader is online.
 
+## Scaglie with no event (owner, 2026-12-26)
+
+Automated tests (`tests/adjustments.lua`, the rehearsal `scaglieDirect`, preview pages `tesoro-movimenti-mano`, `tesoro-assegna`, `tesoro-togli`, `tesoro-registro-fuori`) cover who may decide, forged and malformed records, taking too much, deletion, the log and recovery. **NOT RUN** on Forever:
+
+1. On Muzio and on the guild leader open **Tesoro**: **Assegna o togli Scaglie** is under Movimenti. On a deputy and on a member it is not.
+2. With no race open, give 10 Scaglie to a member who is online. The page stays open and lists the decision; within a few seconds the member gets the notice with the reason, and the new balance.
+3. Take the 10 Scaglie back, then try to take one more than the member has: it is refused.
+4. On Muzio, **Tesoro › Registro** has both lines, with author and reason, and no race.
+
 ## Links to Discord and Telegram (owner, 2026-12-25)
 
 Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `link-*`) cover the accepted addresses, who may set them, delivery, removal and the layout. **NOT RUN** on Forever:

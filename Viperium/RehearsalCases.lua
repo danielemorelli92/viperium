@@ -427,6 +427,10 @@ add("notices", "scaglieGiven", function(stage)
     decide(stage, key, 1, { points = 20, scaglie = 50 })
 end)
 
+add("notices", "scaglieDirect", function(stage)
+    decide(stage, stage.guests[1] .. ":" .. ("0"):rep(16), 1, { scaglie = 30, title = L.adjustDirectTitle })
+end)
+
 add("notices", "queue", function(stage)
     announce(stage, 1, texts.announcement)
     stage.needs = noNeeds()

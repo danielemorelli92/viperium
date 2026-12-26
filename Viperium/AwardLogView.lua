@@ -385,6 +385,9 @@ end
 function View:explain(row)
     local facts = {}
     stepFacts(self, row.step, row.race, facts)
+    if addon.Adjustments.direct(row.step.hand and row.step.hand.kind, row.race.key) then
+        return facts
+    end
     raceFacts(self, row.race, facts)
     if row.race.at then
         pointFacts(self, row.race, row.step, facts)
