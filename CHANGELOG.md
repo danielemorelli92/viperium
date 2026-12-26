@@ -4,8 +4,15 @@
 
 - Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
 - The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
+- Seguimi names the auction house beside the merchant or the creature of a recipe that is not bound: the price when somebody sells it, also when it costs more than the merchant's, or the advice to look before leaving. It says nothing for twelve hours after a look that found none.
+- A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
+- The auction prices of 27 more Cooking recipes count, now that their items are known.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
+- Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
+- The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
 
 ## 3.18.2
 
