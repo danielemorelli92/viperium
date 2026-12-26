@@ -3334,6 +3334,7 @@ function Fixtures.views(ui, client)
                 end
                 if logged then
                     core.guild.awardLog = nil
+                    core.awardLog:sync()
                     ui:navigate("awardLog")
                     ui.awardLog:choose(core.character)
                 end
