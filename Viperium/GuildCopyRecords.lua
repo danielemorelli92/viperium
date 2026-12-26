@@ -78,7 +78,7 @@ local function calendarItems(core, at, actor, visit)
         for _, rows in ipairs({ record.responses, record.decisions }) do
             for _, row in pairs(rows) do
                 total, sum = total + 1, sum + row.revision
-                actors[row.actor] = true
+                actors[row.actor] = actors[row.actor] or not row.copied
                 waiting[row.actor] = row.copied
             end
         end
@@ -91,13 +91,13 @@ local function calendarItems(core, at, actor, visit)
             bodies = function(offline)
                 local list = {}
                 for _, row in pairs(record.responses) do
-                    if offline(row.actor) then
+                    if not row.copied and offline(row.actor) then
                         list[#list + 1] =
                             table.concat({ "R", row.actor, row.revision, row.at, row.status, row.role }, ",")
                     end
                 end
                 for target, row in pairs(record.decisions) do
-                    if offline(row.actor) then
+                    if not row.copied and offline(row.actor) then
                         list[#list + 1] = table.concat(
                             { "P", row.actor, row.revision, row.at, target, row.choice, row.response },
                             ","
@@ -412,7 +412,10 @@ function accept.B(core, _, text, at, offline)
     for index = 2, owner and math.min(#rows, 2 * Event.maxParticipants + 1) or 1 do
         local lead, actor, revision, stamp, rest = rows[index]:match("^([RP]),([^,]+),(%d+),(%d+),(.+)$")
         revision, stamp = addon.RecordWire.number(revision), addon.RecordWire.number(stamp)
-        if revision and stamp and offline(actor) then
+        local record = core.calendar:get(event.owner .. ":" .. event.id)
+        local answers = record and (lead == "R" and record.responses or record.decisions) or {}
+        local known = answers[lead == "R" and actor or rest and rest:match("^[^,]+")]
+        if revision and stamp and offline(actor) and not (known and not known.copied) then
             local detail = rest:gsub(",", "|")
             local message = ("%s|%s|%s|%.0f|%.0f|%s"):format(
                 lead,
@@ -459,11 +462,74 @@ function accept.W(core, actor, text, at)
     local any = false
     for index, packed in ipairs(fields(text, ";")) do
         local row = index > 1 and index <= Exchange.limit + 1 and Exchange.decode(packed, at)
-        if row and Exchange.active(row, at) and core.recipes:acceptListing(actor, row, true) then
+        local known = row and core.recipes:row(actor, Exchange.key(row.kind, row.spell))
+        if
+            row
+            and not (known and not known.copied)
+            and Exchange.active(row, at)
+            and core.recipes:acceptListing(actor, row, true)
+        then
             any = true
         end
     end
     return any
+end
+
+-- Rows that travel together, although each member may hold different ones.
+local bundles = { B = true, W = true }
+
+--- The parts of a copy that are compared and stored one by one.
+function Records.split(kind, text)
+    if not bundles[kind] then
+        return { text }
+    end
+    local rows, list = fields(text, ";"), {}
+    for index = 2, math.min(#rows, 2 * Event.maxParticipants + 1) do
+        list[index - 1] = rows[1] .. ";" .. rows[index]
+    end
+    return list
+end
+
+-- The tables that hold what a copy describes, and its key there.
+local function place(core, kind, actor, text)
+    local parts = fields(text, "|")
+    if kind == "E" or kind == "A" then
+        return core[kind == "E" and "calendar" or "announcements"]:data(), parts[1] .. ":" .. (parts[2] or "")
+    elseif kind == "O" then
+        local data = core.crafting:data(false)
+        return data and data.shared, Order.key(actor, text:match("^%x+") or "")
+    elseif kind == "W" then
+        local found, spell = text:match(";D|(%u)|%a+|%d+|(%d+)|")
+        return (core.guild.recipeExchange or {})[actor], (found or "") .. ":" .. (spell or "")
+    elseif kind == "B" then
+        local key, lead, author, rest = text:match("^([^;]+);([RP]),([^,]+),%d+,%d+,(.+)$")
+        local record = key and core.calendar:get((key:gsub(",", ":")))
+        if record then
+            return lead == "R" and record.responses or record.decisions,
+                lead == "R" and author or rest:match("^[^,]+")
+        end
+        return nil, text
+    end
+    local races, packet = core.competitions, parts[1]
+    if packet == "T" or packet == "U" then
+        return races.tournaments:data(), (parts[2] or "") .. ":" .. (parts[packet == "U" and 4 or 3] or "")
+    end
+    return races:data(), (parts[2] or "") .. ":" .. (parts[3] or "")
+end
+
+--- Names what a copy describes, the same for all its versions, and tells
+--- whether this client already holds something about it.
+function Records.subject(core, kind, actor, text)
+    local rows, key = place(core, kind, actor, text)
+    local name = kind == "W" and actor .. "|" .. key or key
+    if kind == "C" then
+        name = table.concat({ text:match("^([^|]*)|([^|]*)|([^|]*)") }, "|")
+    elseif kind == "B" then
+        local event, lead, author, rest = text:match("^([^;]+);([RP]),([^,]+),%d+,%d+,(.+)$")
+        name = event and table.concat({ event, lead, lead == "R" and author or rest:match("^[^,]+") }, "|")
+            or text
+    end
+    return kind .. "|" .. tostring(name), rows and rows[key] and true or false
 end
 
 --- Stores a copy that a third member handed over. `offline` tells whether a
@@ -475,13 +541,16 @@ function Records.accept(core, lead, actor, text, at, offline)
     return accept[lead](core, actor, text, at, offline) or false
 end
 
---- Whether a third member may hand the item over.
+--- Whether a third member may hand the item over: only what it received from
+--- the author, so that a false copy never travels further.
 function Records.relayed(item, offline)
-    if item.actor then
+    if item.copied then
+        return false
+    elseif item.actor then
         return offline(item.actor)
     end
-    for actor in pairs(item.actors) do
-        if offline(actor) then
+    for actor, direct in pairs(item.actors) do
+        if direct and offline(actor) then
             return true
         end
     end

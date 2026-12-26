@@ -122,7 +122,7 @@ test(
         world:logout(p.author)
         world:step(5)
         local reader = online(world, p.reader)
-        world:step(90)
+        world:step(150)
 
         local record = assert(reader.calendar:get(key), "the event did not reach the reader")
         equal(record.unconfirmed[p.author.guid], true)
@@ -179,6 +179,7 @@ test(
     function()
         local world, p, author, witness = setup()
         local reader = online(world, p.reader)
+        local second = online(world, world:player("Second", 6))
         world:step(60)
         local key, contest = event(author), race(author)
         world:step(20)
@@ -194,8 +195,9 @@ test(
         world:logout(p.author)
         world:step(5)
         reader = online(world, p.reader, saved)
-        world:step(90)
+        world:step(120)
         local record = reader.calendar:get(key)
+        assert(second.calendar:get(key))
         equal(record.current.title, "Serata spostata")
         equal(record.base.current.title, original.title)
         equal(reader.competitions:get(contest).cancelled.copied, true)
@@ -241,33 +243,132 @@ test("nobody speaks for a member who is online, and unasked copies are refused",
     assert(witness)
 end)
 
-test("a forged copy goes when its author comes back and does not confirm it", function()
+test("one member cannot change what this client knows, two must agree", function()
     local world, p, author = setup()
+    local second = world:player("Second", 6)
+    online(world, second)
     local key = event(author)
     world:step(20)
     local reader = online(world, p.reader)
     world:step(60)
     local saved = author.db
     world:logout(p.author)
-    world:step(5)
-    local fake = addon.copy(reader.calendar:get(key).current)
-    fake.id, fake.title = ("b"):rep(16), "Falso"
+    world:step(100)
     local altered = addon.copy(reader.calendar:get(key).current)
     altered.title, altered.revision, altered.changed = "Alterato", 900, altered.changed + 1
-    reader.guildCopies.expected[p.witness.guid] = world.now + 100
-    forge(reader, p.witness, "E", p.author.guid, CalendarWire.pack(fake))
+    local copies = reader.guildCopies
+    copies.expected[p.witness.guid], copies.expected[second.guid] = world.now + 200, world.now + 200
     forge(reader, p.witness, "E", p.author.guid, CalendarWire.pack(altered))
-    local fakeKey = Event.key(fake.owner, fake.id)
-    assert(reader.calendar:get(fakeKey))
+    forge(reader, p.witness, "E", p.author.guid, CalendarWire.pack(altered))
+    world:step(60)
+    equal(reader.calendar:get(key).current.title, "Serata di prova")
+    -- Two members who agree are believed until the author is back.
+    forge(reader, second, "E", p.author.guid, CalendarWire.pack(altered))
     equal(reader.calendar:get(key).current.title, "Alterato")
-    world:step(100)
     online(world, p.author, saved)
     world:step(120)
-    -- The author's own packet replaces the altered one, whatever its number.
     equal(reader.calendar:get(key).current.title, "Serata di prova")
     equal(reader.calendar:get(key).unconfirmed, nil)
-    world:step(400)
-    equal(reader.calendar:get(fakeKey), nil)
+end)
+
+test("whatever a member already holds is recognized in a copy of any kind", function()
+    local world, p, author, witness = setup()
+    local at = author.platform:serverTime()
+    local key = event(author)
+    race(author)
+    equal(author.announcements:save("Avviso", 24), "announcementSaved")
+    local tournaments = author.competitions.tournaments
+    equal(tournaments:create("Torneo", at + 3600, at + 5 * 86400), "tournamentSaved")
+    local wish = { kind = "W", state = "open", item = 50, spell = 60, profession = 197 }
+    wish.revision, wish.changed, wish.expires = 1, at, 0
+    assert(author.recipes:store(p.author.guid, wish))
+    author.recipes:enqueue(wish)
+    local order = {
+        owner = p.author.guid,
+        id = ("a"):rep(16),
+        revision = 1,
+        generation = 0,
+        status = "open",
+        profession = 197,
+        recipe = 12,
+        item = 123,
+        quantity = 1,
+        method = 0,
+        created = at,
+        changed = at,
+        expires = at + 86400,
+        sent = 0,
+        received = 0,
+        reason = "Quest",
+        notes = "",
+        materials = {},
+    }
+    assert(author.crafting:save(order))
+    author.crafting:publish(order)
+    world:step(20)
+    equal(author.calendar:respond(author.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(20)
+    local elsewhere = World.new()
+    local empty = online(elsewhere, elsewhere:player("Empty", 6))
+    elsewhere:step(5)
+    local kinds = {}
+    local Records = addon.GuildCopyRecords
+    local function away()
+        return true
+    end
+    Records.each(witness, at, nil, function(item)
+        for _, row in ipairs(item.bodies(away)) do
+            for _, text in ipairs(Records.split(row[1], row[3])) do
+                kinds[row[1]] = true
+                local subject, known = Records.subject(witness, row[1], row[2], text)
+                equal(known, true)
+                local same, held = Records.subject(empty, row[1], row[2], text)
+                equal(same, subject)
+                equal(held, false)
+            end
+        end
+    end)
+    for _, kind in ipairs({ "E", "B", "A", "C", "O", "W" }) do
+        assert(kinds[kind], "no copy of kind " .. kind)
+    end
+end)
+
+test("a new record told in two ways is not stored, and a forged one is not passed on and goes", function()
+    local world, p, author, witness = setup()
+    local second = world:player("Second", 6)
+    online(world, second)
+    local key = event(author)
+    world:step(20)
+    local reader = online(world, p.reader)
+    world:step(60)
+    local saved = author.db
+    world:logout(p.author)
+    world:step(100)
+    local function fake(id, title)
+        local row = addon.copy(reader.calendar:get(key).current)
+        row.id, row.title = id:rep(16), title
+        return row, Event.key(row.owner, row.id)
+    end
+    local copies = reader.guildCopies
+    copies.expected[p.witness.guid], copies.expected[second.guid] = world.now + 200, world.now + 200
+    local one, contested = fake("c", "Uno")
+    forge(reader, p.witness, "E", p.author.guid, CalendarWire.pack(one))
+    forge(reader, second, "E", p.author.guid, CalendarWire.pack((fake("c", "Due"))))
+    local forged, alone = fake("b", "Falso")
+    forge(reader, p.witness, "E", p.author.guid, CalendarWire.pack(forged))
+    equal(reader.calendar:get(alone), nil)
+    world:step(60)
+    equal(reader.calendar:get(contested), nil)
+    -- Nobody contradicts it: it stays here until the author is back.
+    assert(reader.calendar:get(alone).unconfirmed)
+    local late = online(world, world:player("Late", 6))
+    world:step(150)
+    assert(late.calendar:get(key))
+    equal(late.calendar:get(alone), nil)
+    equal(witness.calendar:get(alone), nil)
+    online(world, p.author, saved)
+    world:step(520)
+    equal(reader.calendar:get(alone), nil)
     assert(reader.calendar:get(key))
 end)
 

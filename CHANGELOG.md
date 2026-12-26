@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Events, answers, announcements, races, tournaments, public orders and recipe requests arrive also when who made them is offline: another member who has them hands them over at login. They can be used at once, and the author confirms them when back. Results, points and Scaglie still come only from who may give them.
+- Events, answers, announcements, races, tournaments, public orders and recipe requests arrive also when who made them is offline: another member who has them hands them over at login. They can be used at once, and the author confirms them when back. One member alone cannot change what you already have: two must say the same. Results, points and Scaglie still come only from who may give them.
 - Who comes back online tells the guild what the others missed in the meantime. Until now a member who logged in while the organizer was away learned of an event only by opening the calendar after the organizer's return.
 - A member who has just installed the addon receives what the guild has at login, without opening every page.
 - Calendario has the Raid kind, for Capitano and above and for Muzio, now that the raids of Forever are open. The seats go by the sizes of the game: 10, 20 and 40.

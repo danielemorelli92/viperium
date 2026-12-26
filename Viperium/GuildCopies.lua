@@ -3,7 +3,9 @@
 -- away asks for the missing ones; and asks an online member for the records
 -- whose author is offline. Those copies are provisional: the author's own
 -- packet always replaces them, and they go when an author who is back does
--- not confirm them. They never carry results, points, Scaglie or permissions.
+-- not confirm them. Only members who heard the author hand them over, and two
+-- of them must say exactly the same; one is enough only for something new that
+-- nobody contradicts. They never carry results, points, Scaglie or permissions.
 local _, addon = ...
 local Records, Wire = addon.GuildCopyRecords, addon.RecordWire
 local Codec = { prefix = "VIPERIUMK1", maxParts = 18 }
@@ -15,7 +17,9 @@ local markLength, perRequest = 8, 20
 Copies.maxMarks = 160 -- in one index
 Copies.maxPackets = 120 -- in the answers to one member
 Copies.maxQueries = 3 -- members asked in a session
-Copies.startDelay, Copies.queryDelay, Copies.queryInterval = 20, 12, 40
+Copies.startDelay, Copies.queryDelay, Copies.queryInterval = 20, 12, 30
+Copies.maxHeld = 400 -- copies waiting for a second member
+Copies.quietAfter = 20 -- without answers, before one member is enough
 Copies.replyWindow, Copies.publishWindow = 300, 180
 -- An author back online: asked after `remindAfter`, again the ordinary way
 -- after `askAfter`; the copies go after `forgetAfter` seconds.
@@ -64,6 +68,8 @@ function Copies:reset()
     self.transport, self.guild = nil, nil
     self.announceAt, self.queryAt, self.queries, self.asked = nil, nil, 0, {}
     self.requests, self.expected = {}, {}
+    self.held, self.order, self.unsettled = {}, {}, false
+    self.heardAt, self.exhausted, self.greetAt = 0, false, {}
     self.answered, self.published, self.budget = {}, {}, {}
     self.reviewAt, self.reminded = 0, {}
 end
@@ -139,7 +145,68 @@ function Copies:query(now)
     if best and self.transport:enqueue({ "Q" }, best, false) then
         self.asked[best], self.expected[best] = true, now + Copies.replyWindow
         self.queries = self.queries + 1
+        self.heardAt = now
     end
+    -- Nobody else to ask for now.
+    self.exhausted = best == nil
+end
+
+local answered = { E = "calendar", C = "competitions" }
+
+function Copies:store(entry, at)
+    entry.settled = Records.accept(self.core, entry.kind, entry.actor, entry.text, at, function(guid)
+        return self:offline(guid)
+    end)
+    local service = entry.settled and answered[entry.kind]
+    if service then
+        self.greetAt[service] = self.core.platform:time() + 8
+    end
+end
+
+-- Members who are present repeat their own answers to a record that arrived
+-- after they had told them.
+function Copies:greet(now)
+    for service, due in pairs(self.greetAt) do
+        if now >= due then
+            self.greetAt[service] = nil
+            self.core[service]:touch()
+            return
+        end
+    end
+end
+
+-- Keeps what one member says until a second one says exactly the same.
+function Copies:hold(kind, actor, text, sender, at)
+    local id = table.concat({ kind, actor, text }, "|")
+    local entry = self.held[id]
+    if entry then
+        entry.twice = entry.twice or entry.by ~= sender
+        if entry.twice and not entry.settled then
+            self:store(entry, at)
+        end
+    elseif #self.order < Copies.maxHeld then
+        entry = { by = sender, kind = kind, actor = actor, text = text }
+        self.held[id], self.order[#self.order + 1] = entry, entry
+        self.unsettled = true
+    end
+end
+
+-- Nobody else is going to answer: what a single member said is stored only
+-- when it is new and nobody else told a different version.
+function Copies:conclude(at)
+    local speaker, contested = {}, {}
+    for _, entry in ipairs(self.order) do
+        entry.subject, entry.known = Records.subject(self.core, entry.kind, entry.actor, entry.text)
+        -- One member may hand over two versions: the author's and a deputy's.
+        speaker[entry.subject] = speaker[entry.subject] or entry.by
+        contested[entry.subject] = contested[entry.subject] or speaker[entry.subject] ~= entry.by
+    end
+    for _, entry in ipairs(self.order) do
+        if not entry.settled and (entry.twice or not contested[entry.subject] and not entry.known) then
+            self:store(entry, at)
+        end
+    end
+    self.unsettled = false
 end
 
 -- The shared transport calls it for a greeting, which this prefix never uses.
@@ -222,11 +289,14 @@ function Copies:acceptSnapshot(row, sender, at, channel)
     end
     if row.lead == "J" then
         self.requests["J" .. sender] = { marks = row.marks, peer = sender, due = now }
+        self.heardAt = now
         return true
     end
-    return Records.accept(self.core, row.kind, row.actor, row.text, at, function(guid)
-        return guid ~= sender and self:offline(guid)
-    end)
+    self.heardAt = now
+    for _, text in ipairs(Records.split(row.kind, row.text)) do
+        self:hold(row.kind, row.actor, text, sender, at)
+    end
+    return true
 end
 
 function Copies:request(now, at)
@@ -296,10 +366,20 @@ function Copies:tick(now, allowed)
             if self.queries >= Copies.maxQueries then
                 self.queryAt = nil
             end
+        elseif
+            self.unsettled
+            and (not self.queryAt or self.exhausted)
+            and now >= self.heardAt + Copies.quietAfter
+        then
+            self:conclude(at)
         elseif now >= self.reviewAt then
             self.reviewAt = now + 30
             self:review(now, at)
+            if self.order[1] and not self.unsettled and now >= self.heardAt + Copies.replyWindow then
+                self.held, self.order = {}, {}
+            end
         else
+            self:greet(now)
             self:request(now, at)
         end
     end
