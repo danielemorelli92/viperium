@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
--- Avventure recommends expeditions only: quests and zones live in
+-- Dungeon & Raid recommends expeditions only: quests and zones live in
 -- Progressione › Esperienza, profession advice in Progressione › Professioni.
 local View = {}
 View.__index = View
