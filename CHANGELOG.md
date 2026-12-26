@@ -6,6 +6,9 @@
 - Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.
 - Gruppi offers the roles of the profile, until others are chosen there. Calendario proposes the role of the character instead of always Danni: an event still has one role for each member.
 - Gilda › Membri names a main profession in the list; Cucina, Pesca and Primo soccorso only for who has no main one. The growth panel shows the main ones first too.
+- Seguimi names the auction house beside the merchant or the creature of a recipe that is not bound: the price when somebody sells it, also when it costs more than the merchant's, or the advice to look before leaving. It says nothing for twelve hours after a look that found none.
+- A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
+- The auction prices of 27 more Cooking recipes count, now that their items are known.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 - Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.

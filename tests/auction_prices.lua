@@ -1237,6 +1237,67 @@ test("a pattern is bought where it costs less, or just used when owned", functio
     equal(#Offers.list(prices, skill, {}, none), 0)
 end)
 
+test("Guidami names the auction house beside the merchant of a pattern", function()
+    local bind, loaded, asked = 2, true, 0
+    local prices, state = fixture({
+        C_Item = {
+            GetItemInfo = function(id)
+                if loaded then
+                    return "Item " .. id, nil, 1, 1, 1, "", "", 1, "", 1, 1, 9, 1, bind
+                end
+            end,
+            RequestLoadItemDataByID = function()
+                asked = asked + 1
+            end,
+        },
+    })
+    prices.platform.api.Enum.ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3 }
+    prices.core.prices = prices
+    local view = setmetatable({ core = prices.core }, { __index = addon.RewardRecipeMaterialsView })
+    local labels = addon.L.guidamiFacts
+    local gauntlets =
+        { id = 19049, source = "vendor", pattern = 15725, npc = "Werg Thickblade", price = 12000 }
+    local function shown(recipe)
+        local fact = view:marketFact(recipe or gauntlets)
+        return fact and fact[1] == labels.orAuction and fact[2]
+    end
+    local store = prices:store()
+    -- Nobody looked: go and see. Somebody sells it, also for more: the price.
+    equal(shown(), labels.orAuctionLook)
+    store.items[15725] = { p = 15000, q = 1, t = NOW }
+    equal(shown(), prices:money(15000))
+    local facts = view:recipeFacts({ recipe = gauntlets })
+    equal(facts[#facts][1], labels.orAuction)
+    equal(facts[#facts - 1][2], prices:money(12000))
+    -- Just looked and none: silent, then worth another look.
+    store.items[15725] = { p = 15000, q = 0, t = NOW }
+    assert(not shown())
+    state.now = NOW + 13 * 3600
+    equal(shown(), labels.orAuctionLook)
+    -- Our own search keeps no row of a pattern never on sale.
+    store.items[15725], store.at = nil, state.now
+    assert(not shown())
+    store.at = nil
+    -- Bound, already at the auction house, or taught by a trainer.
+    bind = 1
+    assert(not shown())
+    bind = 2
+    assert(not shown({ id = 19049, source = "auction", pattern = 15725, price = 9000 }))
+    assert(not shown({ id = 10548, source = "trainer" }))
+    facts = view:recipeFacts({ recipe = { id = 19049, source = "auction", pattern = 15725, price = 9000 } })
+    equal(facts[1][1], labels.auction)
+    -- An item the client has not loaded is asked for once, and its arrival
+    -- draws the step again.
+    loaded = false
+    assert(not shown() and not shown())
+    equal(asked, 1)
+    local revision = prices.revision
+    loaded = true
+    prices:itemChanged(15725)
+    assert(prices.revision > revision)
+    equal(shown(), labels.orAuctionLook)
+end)
+
 test("patterns met at a merchant are remembered with the place", function()
     local reader = addon.RecipeItemReader.read
     local offered, extended = 1, false
