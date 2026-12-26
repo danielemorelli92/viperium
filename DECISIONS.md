@@ -1389,3 +1389,12 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The own Discord name from the list (owner request, 2026-12-26)
+
+- Owner: instead of typing the name, select one of those online and say "that is me"; all the alts inherit it. The text field is gone. Who is not in the list chooses when they are; a name chosen earlier stays.
+- **Which characters are one player's**: those that logged in with the addon in this guild from the same saved data (`guild.members`, account-wide). The game gives no other evidence, so characters of a second game account choose for themselves. The last choice made on any of them counts for all, also for a character created later, from its first login.
+- **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
+- One character is shown for each player: the one online, else the highest level.
+- A name that another member already has is refused, with that member's name.
+- Simulated tests only: **NOT RUN** on Forever.

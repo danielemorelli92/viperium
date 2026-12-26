@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
+- The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
