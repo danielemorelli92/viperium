@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.18.0
 
 - Competizioni, Calendario, Gruppi, Tornei and Ordini open with fewer controls to create: 950 instead of 3,750 for Competizioni, 1,040 instead of 2,420 for Ordini. The other screens of each page are made when they are first opened.
 - Home no longer compares every recipe of the professions every five seconds with nothing changed: its periodic redraw takes less than half the time. Bags, quests, skill, level and equipment still update it at once, new prices within 30 seconds.
