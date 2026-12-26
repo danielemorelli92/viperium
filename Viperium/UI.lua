@@ -57,7 +57,9 @@ local navigation = {
         label = "navigationDiscoveries",
         icon = "diamond",
         guild = true,
-        pages = { "worldEvents", "collection" },
+        pages = { "collection", "worldEvents" },
+        -- The rail always opens Collezione; Home links to a running event.
+        opensFirst = true,
     },
     {
         key = "events",
@@ -917,7 +919,7 @@ local function selectBannerButton(control, selected)
 end
 
 function UI:openGroup(group)
-    local remembered = self.groupPages[group.key]
+    local remembered = not group.opensFirst and self.groupPages[group.key]
     if remembered and self.tabs[remembered].available then
         return self:navigate(remembered)
     end
