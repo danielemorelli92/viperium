@@ -74,11 +74,80 @@ test("one member with the app shows Discord to the whole guild", function()
     equal(a.discord:inVoice(second.guid), true)
     equal(a.discord:inVoice(first.guid), false)
     equal(#addon.DiscordView.lines(row), 5)
-    -- The same name twice: neither member is believed.
-    equal(a.discord:setName("Alba, la rossa"), "discordNameSaved")
+    -- The name of another member is refused.
+    equal(a.discord:setName("alba, la rossa"), "discordNameTaken")
+    -- Declared before knowing it, by two players: neither is believed.
+    a.guild.discord.names[first.guid] = { name = "Alba, la rossa", at = at }
     equal(a.discord:member("Alba, la rossa"), nil)
+    equal(a.discord:inVoice(second.guid), false)
     equal(a.discord:setName("|cffff0000x"), "discordNameInvalid")
     equal(b.discord:presence(at + Discord.lifetime + 60), nil)
+end)
+
+test("the Discord name chosen on a character is the same for all of its player's", function()
+    local world = World.new()
+    local main, alt = world:player("Alfa", 6), world:player("Beta", 6)
+    local other, late = world:player("Gamma", 6), world:player("Delta", 6)
+    main.level, alt.level = 60, 20
+    local watcher = world:connect(other)
+    local a = world:connect(main)
+    local db = a.db
+    world:step(30)
+    equal(a.discord:setName("Dan"), "discordNameSaved")
+    world:step(30)
+    equal(watcher.discord:member("Dan").guid, main.guid)
+
+    -- A character created after the choice has it at the first login, and the
+    -- main one stays recognized until it confirms the new one.
+    world:logout(main)
+    local b = world:connect(alt, db)
+    world:step(60)
+    equal(b.discord:ownName(), "Dan")
+    equal(b.discord:member("Dan").guid, alt.guid)
+    equal(b.discord:takenBy("Dan"), nil)
+    equal(watcher.guild.discord.names[alt.guid].name, "Dan")
+    equal(watcher.discord:member("Dan").guid, main.guid)
+
+    -- Back on the main one, both are known and the one online is shown.
+    world:logout(alt)
+    world:setPresence(main, 1)
+    world:connect(main, db)
+    world:step(160)
+    watcher.discord:touch()
+    world:step(30)
+    equal(watcher.discord:samePlayer(main.guid, alt.guid), true)
+    equal(watcher.discord:member("Dan").guid, main.guid)
+    world:logout(main)
+    world:setPresence(alt, 1)
+    b = world:connect(alt, db)
+    world:step(60)
+    equal(watcher.discord:member("Dan").guid, alt.guid)
+
+    -- A change or a removal counts at once for the characters that are away.
+    equal(b.discord:setName("Dan il cuoco"), "discordNameSaved")
+    world:step(30)
+    equal(watcher.guild.discord.names[main.guid].name, "Dan il cuoco")
+    equal(watcher.discord:member("Dan"), nil)
+
+    -- Somebody else who claims the name and our characters gains nothing.
+    local thief = world:connect(late)
+    world:step(30)
+    thief.guild.discord = {
+        names = { [late.guid] = { name = "Dan il cuoco", at = thief.platform:serverTime() } },
+        answers = {},
+    }
+    thief.guild.members[main.guid], thief.guild.members[alt.guid] = true, true
+    thief.discord.transport:enqueue(thief.discord:namePackets(), nil, "name")
+    world:step(30)
+    equal(watcher.guild.discord.names[late.guid].name, "Dan il cuoco")
+    equal(watcher.discord:samePlayer(late.guid, main.guid), false)
+    equal(watcher.discord:member("Dan il cuoco").guid, alt.guid)
+
+    equal(b.discord:setName(""), "discordNameRemoved")
+    world:step(30)
+    equal(watcher.guild.discord.names[main.guid].name, "")
+    equal(watcher.guild.discord.alts[alt.guid], nil)
+    equal(b.guild.discord.names[main.guid].name, "")
 end)
 
 test("a crowded Discord server still fits the guild channel", function()

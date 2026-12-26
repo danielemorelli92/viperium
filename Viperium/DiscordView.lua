@@ -36,11 +36,14 @@ function View:buildList(pane)
     self.previous:SetPoint("RIGHT", self.next, "LEFT", -4, 0)
     self.empty = addon.PageParts.notice(list, "groups", Theme.sizes.panelHeader)
     for index = 1, maxRows do
-        local row = Theme.tableRow(list)
+        local row = Theme.tableRow(list, function(control)
+            if control.name then
+                self:selectName(control.name)
+            end
+        end)
         row:SetHeight(rowHeight)
         row:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight)
         row:SetPoint("TOPRIGHT", list.header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight)
-        row:EnableMouse(false)
         row.avatar = Theme.roundAvatar(row, 26)
         row.avatar:SetPoint("LEFT", 12, 0)
         row.title = Theme.text(row, "body", colors.text)
@@ -84,20 +87,69 @@ function View:buildSide(pane)
     self.caption:SetPoint("TOPLEFT", self.reload, "BOTTOMLEFT", 0, -14)
     self.caption:SetPoint("TOPRIGHT", self.reload, "BOTTOMRIGHT", 0, -14)
     self.caption:SetText(L.discordOwnName)
-    self.name = Theme.textField(body, sideWidth, L.discordNamePlaceholder, 32)
+    self.name = text("body", colors.text)
     self.name:SetPoint("TOPLEFT", self.caption, "BOTTOMLEFT", 0, -6)
     self.name:SetPoint("TOPRIGHT", self.caption, "BOTTOMRIGHT", 0, -6)
-    self.save = Theme.actionButton(body, "primary", L.discordNameSave, sideWidth, function()
-        self.status:SetText(L[self.core.discord:setName(self.name:GetText())])
-        self.name:ClearFocus()
-        self:refresh()
-    end, 32)
-    self.save:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -8)
-    self.save:SetPoint("TOPRIGHT", self.name, "BOTTOMRIGHT", 0, -8)
     self.status = text("meta", colors.muted)
-    self.status:SetPoint("TOPLEFT", self.save, "BOTTOMLEFT", 0, -8)
-    self.status:SetPoint("TOPRIGHT", self.save, "BOTTOMRIGHT", 0, -8)
-    self.status:SetText(L.discordOwnNameHint)
+    self.status:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -6)
+    self.status:SetPoint("TOPRIGHT", self.name, "BOTTOMRIGHT", 0, -6)
+    self.choose = Theme.actionButton(body, "primary", L.discordNameChoose, sideWidth, function()
+        self:setName(self.selected)
+    end, 32)
+    self.choose:SetPoint("TOPLEFT", self.status, "BOTTOMLEFT", 0, -10)
+    self.choose:SetPoint("TOPRIGHT", self.status, "BOTTOMRIGHT", 0, -10)
+    self.remove = Theme.actionButton(body, "secondary", L.discordNameRemove, sideWidth, function()
+        self:setName("")
+    end, 32)
+    self.remove:SetAllPoints(self.choose)
+end
+
+function View:setName(name)
+    if not name then
+        return
+    end
+    self.message = L[self.core.discord:setName(name)]
+    self.selected = nil
+    self:refresh()
+end
+
+function View:selectName(name)
+    self.message = nil
+    self.selected = name ~= self.selected and name or nil
+    self:refresh()
+end
+
+--- The player's own name, and what the selected one can do.
+function View:refreshName(ready, lines)
+    local service = self.core.discord
+    local listed = false
+    for _, line in ipairs(lines) do
+        listed = listed or line.name ~= nil and line.name == self.selected
+    end
+    if not listed then
+        self.selected = nil
+    end
+    local own = ready and service:ownName() or ""
+    local selected = ready and self.selected or nil
+    local taken = selected and service:takenBy(selected)
+    local free = selected and not taken and not service:isOwn(selected)
+    Theme.setText(self.name, own ~= "" and display(own) or L.discordNameNone)
+    self.name:SetTextColor(unpack(own ~= "" and colors.text or colors.muted))
+    local status = self.message
+    if taken then
+        status = L.discordNameTakenBy:format(display(taken.target or ""))
+    elseif free then
+        status = L.discordNameSelected:format(display(selected))
+    elseif not status then
+        status = own ~= "" and L.discordNameKept or #lines > 0 and L.discordNameHint or L.discordNameAbsent
+    end
+    Theme.setText(self.status, status)
+    self.choose:SetEnabled(free == true)
+    self.choose:SetAlpha(free and 1 or 0.4)
+    -- One button at a time: a small window has no room for both.
+    local removes = own ~= "" and not selected
+    self.choose:SetShown(not removes)
+    self.remove:SetShown(removes)
 end
 
 --- One line for each channel and each person, channels in the server's order.
@@ -142,10 +194,7 @@ function View:refresh()
         #lines == 0 and (presence and L.discordNobody or L.discordEmpty) or nil,
         L.discordEmptyHint
     )
-    if ready and not self.filled then
-        self.filled = true
-        self.name:SetText(service:ownName())
-    end
+    self:refreshName(ready, lines)
     local width = math.floor(self.pane:GetWidth() or 0)
     local side = width >= wideWidth and sideWidth or narrowSide
     self.side:SetWidth(side)
@@ -168,11 +217,13 @@ end
 
 function View:renderRow(row, line)
     row:SetShown(line ~= nil)
+    row.name = line and line.name
     if not line then
         return
     end
     local member = line.name and self.core.discord:member(line.name)
     row.avatar:SetShown(line.name ~= nil)
+    row:EnableMouse(line.name ~= nil)
     row.title:ClearAllPoints()
     row.title:SetPoint("LEFT", line.name and 48 or 12, 0)
     row.title:SetPoint("RIGHT", row.member, "LEFT", -8, 0)
@@ -184,8 +235,9 @@ function View:renderRow(row, line)
         row.member:SetTextColor(unpack(color))
         Theme.setText(row.member, member and display(member.target or "") or "")
         row.member:SetWidth(math.min(self.memberWidth, math.ceil(Theme.textWidth(row.member, 7)) + 2))
-        row.fill:SetColorTexture(0, 0, 0, 0)
+        Theme.selectRow(row, line.name == self.selected)
     else
+        Theme.selectRow(row, false)
         row.member:SetTextColor(unpack(colors.muted))
         Theme.setText(row.member, tostring(line.count))
         row.member:SetWidth(30)
