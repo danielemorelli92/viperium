@@ -3,31 +3,13 @@ local Data = addon.DungeonData
 local Catalogue = {}
 addon.DungeonCatalogue = Catalogue
 
-local questsByDungeon, chainSteps = {}, {}
+local questsByDungeon = {}
 for id, quest in pairs(Data.quests) do
     for _, key in ipairs(quest.dungeons) do
         local ids = questsByDungeon[key] or {}
         questsByDungeon[key] = ids
         ids[#ids + 1] = id
-        local steps = chainSteps[key] or {}
-        chainSteps[key] = steps
-        for _, prerequisites in ipairs({ quest.all or {}, quest.any or {} }) do
-            for _, prerequisite in ipairs(prerequisites) do
-                local nextSteps = steps[prerequisite] or {}
-                steps[prerequisite] = nextSteps
-                nextSteps[#nextSteps + 1] = id
-            end
-        end
     end
-end
-for _, steps in pairs(chainSteps) do
-    for _, ids in pairs(steps) do
-        table.sort(ids)
-    end
-end
-
-function Catalogue.nextQuests(key, id)
-    return chainSteps[key] and chainSteps[key][id] or {}
 end
 
 function Catalogue.quest(id)
@@ -240,41 +222,6 @@ function Catalogue.forLevel(level)
         end
     end
     return choice, range
-end
-
---- The Horde quests of a dungeon still to hand in, by level then name: what
---- to prepare before the client lists the dungeon for this character. The
---- second list holds those already in the log.
-function Catalogue.ahead(platform, key)
-    local rows, taken, seen = {}, {}, {}
-    local log = platform.api.C_QuestLog
-    for _, id in ipairs(questsByDungeon[key] or {}) do
-        local quest = Data.quests[id]
-        if
-            quest.npc
-            and not seen[quest.name]
-            and quest.faction ~= "Alliance"
-            and not quest.class
-            and not (log and platform:read(log.IsQuestFlaggedCompleted, id) == true)
-        then
-            seen[quest.name] = true
-            local list = log and platform:read(log.IsOnQuest, id) == true and taken or rows
-            list[#list + 1] = {
-                id = id,
-                name = addon.GameNames.quest(id, quest.name),
-                npc = quest.npc,
-                map = quest.map,
-                minimum = quest.minimum or 1,
-            }
-        end
-    end
-    table.sort(rows, function(a, b)
-        if a.minimum ~= b.minimum then
-            return a.minimum < b.minimum
-        end
-        return a.id < b.id
-    end)
-    return rows, taken
 end
 
 function Catalogue.destination(quest, byKey)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
+- The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
 - Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
 - Impostazioni del personaggio: a character can have more than one role (Tank, Guaritore, Danni). All of them are shown in the profile and in Gilda › Membri, and each counts for the filters and for "Mi serve". Members with an earlier version keep reading one of them.
 - Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.

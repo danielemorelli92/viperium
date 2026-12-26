@@ -155,11 +155,12 @@ end
 -- One meta line under the hero title: quests, upgrades and level range.
 function View.summary(row)
     local parts = {}
-    local quests = #(row.quests or {}) + #(row.preparation or {})
+    local plan = row.plan or addon.DungeonPlan.with(nil, row)
+    local quests = plan.total + #plan.found - #plan.deliver
     if quests > 0 then
         parts[#parts + 1] = L.activityQuestCount:format(quests)
     end
-    local ready = #(row.turnIn or {})
+    local ready = #plan.deliver
     if ready > 0 then
         parts[#parts + 1] = L.activityReadyCount:format(ready)
     end
@@ -224,9 +225,16 @@ function View:goalRow(snapshot)
     end
     if not self.goal or self.goal.level ~= level or self.goal.snapshot ~= snapshot then
         local key, range = addon.DungeonCatalogue.forLevel(level)
-        local ahead, taken = {}, {}
+        local plan
         if key then
-            ahead, taken = addon.DungeonCatalogue.ahead(platform, key)
+            local roster = self.core.roster
+            local member = roster and roster.members[self.core.character]
+            local faction = platform:read(platform.api.UnitFactionGroup, "player")
+            plan = addon.DungeonPlan.build(
+                platform,
+                key,
+                addon.DungeonPlan.character(platform, member, level, faction)
+            )
         end
         self.goal = {
             kind = "dungeon",
@@ -237,9 +245,9 @@ function View:goalRow(snapshot)
             high = range and range[2],
             dungeonKey = key,
             name = key and addon.DungeonCatalogue.name(platform, key),
-            quests = taken,
+            quests = {},
             preparation = {},
-            ahead = ahead,
+            plan = plan,
         }
     end
     return self.goal.dungeonKey and self.goal or nil
