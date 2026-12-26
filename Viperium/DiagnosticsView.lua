@@ -177,8 +177,8 @@ function View.new(core, frame, heading, redraw)
     self.logEmpty:SetPoint("TOP", 0, -70)
     self.logEmpty:SetText(L.technicalLogEmpty)
 
-    -- What does not match the game, from the members and from the addon.
-    self.reports = addon.ReportListView.new(core, pane, frame, self.redraw)
+    -- What the guild saw in the game against the published data.
+    self.reports = addon.ReportListView.new(core, pane, frame)
     self.reports.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
     self.reports.frame:SetPoint("BOTTOMRIGHT")
 
@@ -509,6 +509,4 @@ function View:refresh()
     elseif not log then
         self.rehearsals:refresh()
     end
-    local unread = self.core.dataReports:unread()
-    self.modes.rename("reports", unread > 0 and L.reportsCount:format(unread) or L.reports)
 end

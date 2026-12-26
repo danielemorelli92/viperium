@@ -1,11 +1,12 @@
 local _, addon = ...
 local Records = addon.RecordWire
 
--- Reports of published data that does not match the game, gathered by the
--- addon administrator. A member writes one from a page; the addon writes one
--- by itself for what only the member's client can see (the place of a quest).
--- They wait on the member's client until the administrator is online, go to
--- that character alone and are kept there until it takes them out.
+-- Differences between the published data and the game that only the client of
+-- the member who meets them can see, such as the place of a quest. The addon
+-- finds them by itself and nobody writes anything. They wait on that client
+-- until the administrator is online, go to that character alone and are kept
+-- there until it takes them out. What FieldData shares with the whole guild
+-- is compared by DataCheck instead.
 --
 --   D|...       whisper   one report, in the fragments of RecordWire
 --   A|id        whisper   the administrator has it
@@ -17,13 +18,11 @@ Reports.__index = Reports
 addon.DataReports = Reports
 
 local DAY = 86400
-Reports.maxParts = 5
-Reports.minimumText, Reports.maximumText = 3, 240 -- bytes
+Reports.maxParts = 3
+Reports.maximumText = 60 -- bytes of a name
 -- Waiting on one client, and kept by the administrator from one member and
--- from everybody: written by hand, and found by the addon.
-Reports.waiting = { hand = 40, seen = 100 }
-Reports.member = { hand = 40, seen = 100 }
-Reports.total = { hand = 400, seen = 800 }
+-- from everybody.
+Reports.waiting, Reports.member, Reports.total = 100, 100, 1000
 Reports.lifetime = 90 * DAY
 -- A quest giver this far from the published place, in hundredths of the map,
 -- is elsewhere: the player stands some steps away and some of them walk.
@@ -31,31 +30,25 @@ Reports.questDistance = 4
 local maxDone, maxTold, maxQueue = 2000, 600, 60
 local retries = { 60, 300, 1800 }
 
--- What can be wrong, as the player chooses it; then what the addon finds.
-Reports.reasons = { "place", "numbers", "missing", "absent", "name", "other" }
-local reasons = { start = "seen", finish = "seen" }
-for _, reason in ipairs(Reports.reasons) do
-    reasons[reason] = "hand"
-end
+-- Who gives a quest and who takes it back.
+local kinds = { start = true, finish = true }
 
---- { id, at, version, page, reason, subject, map, x, y, npc, text }: the map
---- and the position in thousandths are 0 when unknown.
+--- { id, at, version, kind, subject, map, x, y, npc, text }: the position in
+--- thousandths of the map, the creature and its name.
 local function valid(row, at)
     return addon.isHex(row.id, 16)
         and addon.isInteger(row.at, at - Reports.lifetime, at + 120)
         and type(row.version) == "string"
         and #row.version <= 24
         and row.version:find("^[%w%.%-]+$") ~= nil
-        and addon.DataSubjects.reportable(row.page)
-        and reasons[row.reason] ~= nil
-        and addon.DataSubjects.valid(row.subject)
-        and (reasons[row.reason] == "hand" or row.subject:find("^quest:%d+$") ~= nil and row.map > 0)
-        and addon.isInteger(row.map, 0, 1000000)
+        and kinds[row.kind] ~= nil
+        and type(row.subject) == "string"
+        and addon.isInteger(tonumber(row.subject:match("^quest:(%d%d?%d?%d?%d?%d?%d?)$")), 1, 9999999)
+        and addon.isInteger(row.map, 1, 1000000)
         and addon.isInteger(row.x, 0, 1000)
         and addon.isInteger(row.y, 0, 1000)
-        and addon.isInteger(row.npc, 0, 100000000)
+        and addon.isInteger(row.npc, 1, 100000000)
         and addon.Profile.validText(row.text, Reports.maximumText)
-        and #row.text >= Reports.minimumText
         and not row.text:find("|", 1, true)
 end
 
@@ -65,8 +58,7 @@ function Reports.pack(row)
             row.id,
             row.at,
             row.version,
-            row.page,
-            row.reason,
+            row.kind,
             row.subject,
             row.map,
             row.x,
@@ -80,23 +72,22 @@ end
 
 function Reports.unpack(body, at)
     local fields = addon.fields(body, "|")
-    if #fields ~= 11 then
+    if #fields ~= 10 then
         return nil
     end
     local row = {
         id = fields[1],
         at = Records.number(fields[2]),
         version = fields[3],
-        page = fields[4],
-        reason = fields[5],
-        subject = fields[6],
-        map = Records.number(fields[7]),
-        x = Records.number(fields[8]),
-        y = Records.number(fields[9]),
-        npc = Records.number(fields[10]),
-        text = Records.clean(Records.unescape(fields[11])),
+        kind = fields[4],
+        subject = fields[5],
+        map = Records.number(fields[6]),
+        x = Records.number(fields[7]),
+        y = Records.number(fields[8]),
+        npc = Records.number(fields[9]),
+        text = Records.clean(Records.unescape(fields[10])),
     }
-    return row.map and row.text and valid(row, at) and row or nil
+    return row.text and valid(row, at) and row or nil
 end
 
 function Reports.new(core)
@@ -138,7 +129,7 @@ function Reports:inbox()
     end
     local inbox = guild.reportInbox
     if type(inbox) ~= "table" or type(inbox.rows) ~= "table" or type(inbox.done) ~= "table" then
-        inbox = { rows = {}, done = {}, unread = 0 }
+        inbox = { rows = {}, done = {} }
         guild.reportInbox = inbox
     end
     return inbox
@@ -148,10 +139,10 @@ function Reports:changed()
     self.revision = self.revision + 1
 end
 
-local function count(rows, group, author)
+local function count(rows, author)
     local size, oldest = 0, nil
     for key, row in pairs(rows) do
-        if reasons[row.reason] == group and (not author or row.author == author) then
+        if not author or row.author == author then
             size = size + 1
             if not oldest or row.at < rows[oldest].at then
                 oldest = key
@@ -172,71 +163,23 @@ function Reports:keep(row, author)
     if inbox.done[key] or rows[key] then
         return true
     end
-    local group = reasons[row.reason]
-    if group == "seen" then
-        -- The same member about the same thing: the last word.
-        for other, known in pairs(rows) do
-            if known.author == author and known.subject == row.subject and known.reason == row.reason then
-                rows[other] = nil
-                break
-            end
+    -- The same member about the same thing: the last word.
+    for other, known in pairs(rows) do
+        if known.author == author and known.subject == row.subject and known.kind == row.kind then
+            rows[other] = nil
+            break
         end
     end
-    local size, oldest = count(rows, group, author)
-    if size >= Reports.member[group] then
+    local size, oldest = count(rows, author)
+    if size >= Reports.member then
         rows[oldest] = nil
-    elseif count(rows, group) >= Reports.total[group] then
+    elseif count(rows) >= Reports.total then
         return false
     end
     row.author = author
     rows[key] = row
-    if group == "hand" then
-        inbox.unread = (tonumber(inbox.unread) or 0) + 1
-    end
     self:changed()
     return true
-end
-
-local function append(rows, row, group)
-    local size, oldest = 0, nil
-    for index, known in ipairs(rows) do
-        if reasons[known.reason] == group then
-            size, oldest = size + 1, oldest or index
-        end
-    end
-    if size >= Reports.waiting[group] then
-        if group == "hand" then
-            return false
-        end
-        table.remove(rows, oldest)
-    end
-    rows[#rows + 1] = row
-    return true
-end
-
---- Where the player is and the creature it has as target: { map, x, y, npc,
---- name }, 0 for what the client does not tell.
-function Reports:context()
-    local platform = self.core.platform
-    local api = platform.api
-    local maps = api.C_Map
-    local map = maps and platform:read(maps.GetBestMapForUnit, "player")
-    map = addon.isInteger(map, 1, 1000000) and map or 0
-    local x, y = nil, nil
-    if map > 0 then
-        x, y = addon.FieldData.standing(platform, map)
-    end
-    local entry, name = addon.FieldData.creature(platform, "target"), nil
-    if entry then
-        name = platform:read(api.UnitName, "target")
-    end
-    return {
-        map = map,
-        x = math.floor((x or 0) * 1000 + 0.5),
-        y = math.floor((y or 0) * 1000 + 0.5),
-        npc = entry or 0,
-        name = addon.Profile.validText(name, 160) and name or nil,
-    }
 end
 
 -- Stores a report and has it sent. The administrator's own go straight in.
@@ -244,46 +187,24 @@ function Reports:file(row)
     local core = self.core
     local at = core.platform:serverTime()
     if not at or not core:ready() then
-        return "reportUnavailable"
+        return false
     end
     row.id = core.platform:nonce(core.character)
     row.at, row.version = at, addon.version
     if not valid(row, at) then
-        return "reportInvalid"
+        return false
     end
     if core:localAdministrator() then
-        return self:keep(row, core.character) and "reportKept" or "reportFull"
+        return self:keep(row, core.character)
     end
-    if not append(self:own(true).rows, row, reasons[row.reason]) then
-        return "reportFull"
+    local rows = self:own(true).rows
+    if #rows >= Reports.waiting then
+        table.remove(rows, 1)
     end
+    rows[#rows + 1] = row
     self.nextLook = nil
     self:changed()
-    return "reportSaved"
-end
-
---- A report written by hand: { page, subject, reason, text }, with the
---- `context` that was on screen. Returns the key of its message.
-function Reports:submit(report, context)
-    local text = (report.text or ""):gsub("%c+", " ")
-    text = addon.trim(Records.clean(text):gsub("|", ""))
-    if #text < Reports.minimumText then
-        return "reportShort"
-    elseif #text > Reports.maximumText then
-        return "reportLong"
-    end
-    context = context or {}
-    local placed = report.reason == "place"
-    return self:file({
-        page = report.page,
-        reason = report.reason,
-        subject = report.subject or "",
-        map = placed and context.map or 0,
-        x = placed and context.x or 0,
-        y = placed and context.y or 0,
-        npc = context.npc or 0,
-        text = text,
-    })
+    return true
 end
 
 --- QUEST_DETAIL ("start") and QUEST_COMPLETE ("finish"): whoever gives or
@@ -297,11 +218,16 @@ function Reports:quest(role)
     if not entry or platform:read(api.IsInInstance) == true then
         return
     end
-    local name = platform:read(api.UnitName, "npc")
-    local here = self:context()
-    if here.map == 0 or here.x + here.y == 0 or not addon.Profile.validText(name, 60) or #name < 3 then
+    local name, maps = platform:read(api.UnitName, "npc"), api.C_Map
+    local map = maps and platform:read(maps.GetBestMapForUnit, "player")
+    if not addon.isInteger(map, 1, 1000000) or not addon.Profile.validText(name, Reports.maximumText) then
         return
     end
+    local x, y = addon.FieldData.standing(platform, map)
+    if not x then
+        return
+    end
+    local here = { map = map, x = math.floor(x * 1000 + 0.5), y = math.floor(y * 1000 + 0.5) }
     if Reports.matches(id, role, here) then
         return
     end
@@ -312,9 +238,8 @@ function Reports:quest(role)
     if own.told[key] == mark or not own.told[key] and addon.count(own.told) >= maxTold then
         return
     end
-    local status = self:file({
-        page = "rewardExperience",
-        reason = role,
+    local filed = self:file({
+        kind = role,
         subject = "quest:" .. id,
         map = here.map,
         x = here.x,
@@ -322,7 +247,7 @@ function Reports:quest(role)
         npc = entry,
         text = Records.clean(name),
     })
-    if status == "reportSaved" or status == "reportKept" then
+    if filed then
         own.told[key] = mark
     end
 end
@@ -342,21 +267,15 @@ function Reports.matches(id, role, here)
         and math.abs(place.y - here.y / 10) <= Reports.questDistance
 end
 
-function Reports.byHand(row)
-    return reasons[row.reason] == "hand"
-end
-
---- The reports of the inbox as { key, row }, the newest first. Those of the
---- addon that the data of this version already corrects are taken out.
-function Reports:list(group)
+--- The reports of the inbox as { key, row }, the newest first. Those that the
+--- data of this version already corrects are taken out.
+function Reports:list()
     local inbox, result = self:inbox(), {}
     for key, row in pairs(inbox and inbox.rows or {}) do
-        if reasons[row.reason] == group then
-            if group == "seen" and Reports.matches(tonumber(row.subject:match("%d+")), row.reason, row) then
-                inbox.rows[key] = nil
-            else
-                result[#result + 1] = { key = key, row = row }
-            end
+        if Reports.matches(tonumber(row.subject:match("%d+")), row.kind, row) then
+            inbox.rows[key] = nil
+        else
+            result[#result + 1] = { key = key, row = row }
         end
     end
     table.sort(result, function(a, b)
@@ -382,19 +301,6 @@ function Reports:remove(keys)
         inbox.done[oldest] = nil
     end
     self:changed()
-end
-
---- The reports by hand that arrived since the list was last open.
-function Reports:unread()
-    local inbox = self:inbox()
-    return inbox and tonumber(inbox.unread) or 0
-end
-
-function Reports:read()
-    local inbox = self:inbox()
-    if inbox then
-        inbox.unread = 0
-    end
 end
 
 -- Exchange ------------------------------------------------------------------

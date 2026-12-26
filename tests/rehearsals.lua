@@ -190,17 +190,6 @@ local function run(id)
             end
             link.field:GetScript("OnKeyDown")(link.field, "C")
         end
-        local report = stage.ui.reportWindow
-        if report and report.frame:IsShown() and not seen.report then
-            seen.report = true
-            report.primary:Click()
-            assert(report.hint:GetText() == runtime.L.reportChoose)
-            report:choose(1)
-            assert(report.hint:GetText():find(runtime.L.rehearsalTexts.reportPlace, 1, true))
-            report.text:SetText("Altrove")
-            report.primary:Click()
-            assert(not report.primary:IsEnabled())
-        end
         for _, card in ipairs(stage.ui.toasts) do
             seen.toast = seen.toast or card:IsShown()
         end
@@ -258,7 +247,6 @@ local wanted = {
     groupSearch = { "alert", "search" },
     gathering = { "gathering" },
     guildLink = { "link" },
-    dataReport = { "report" },
     race = { "race", "overtaking", "toast" },
     raceLate = { "race" },
     suspended = { "suspended" },

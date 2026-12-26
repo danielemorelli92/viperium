@@ -1,16 +1,16 @@
 local _, addon = ...
 local L = addon.L
 
--- What the administrator reads and takes out of the game: the reports of the
--- members and the differences the addon found, as rows of the page and as a
--- text to correct the published data with.
+-- What the administrator reads and takes out of the game: the differences the
+-- addon found between its data and the game, as rows of the page and as a text
+-- to correct the published data with.
 local List = {}
 addon.ReportList = List
 
 List.partSize = 12000 -- characters of one part of the text
 
 local function place(core, row)
-    return row.map > 0 and addon.DataCheck.point(core, row.map, row.x / 10, row.y / 10) or nil
+    return addon.DataCheck.point(core, row.map, row.x / 10, row.y / 10)
 end
 
 local function coordinates(map, x, y)
@@ -22,60 +22,25 @@ local function line(...)
     return table.concat({ ... }, " ~ ")
 end
 
---- The reports written by members: { keys, title, detail, meta, line }.
-function List.written(core)
-    local result = {}
-    for index, entry in ipairs(core.dataReports:list("hand")) do
-        local row = entry.row
-        local member = core.roster and core.roster.members[row.author]
-        local detail = { row.text }
-        local where = place(core, row)
-        if where then
-            detail[2] = L.reportFrom:format(where)
-        end
-        local fields = { "M", addon.CalendarDate.formatRome(row.at), row.version, row.page, row.reason }
-        fields[#fields + 1] = row.subject ~= "" and row.subject or nil
-        fields[#fields + 1] = row.map > 0 and "place=" .. coordinates(row.map, row.x / 10, row.y / 10) or nil
-        fields[#fields + 1] = row.npc > 0 and "npc=" .. row.npc or nil
-        fields[#fields + 1] = "text=" .. row.text
-        result[index] = {
-            keys = { entry.key },
-            title = L.reportTitle:format(
-                addon.DataSubjects.label(core, row.subject, row.page),
-                L.reportReasons[row.reason]
-            ),
-            detail = table.concat(detail, " "),
-            meta = L.reportMeta:format(
-                addon.Widgets.display(member and (member.target or member.name) or L.reportFormerMember),
-                addon.CalendarDate.formatRome(row.at)
-            ),
-            line = line(unpack(fields)),
-        }
-    end
-    return result
-end
-
 -- The quests that members saw elsewhere: one row for each quest and side.
 local function quests(core, result)
     local byKey = {}
-    for _, entry in ipairs(core.dataReports:list("seen")) do
+    for _, entry in ipairs(core.dataReports:list()) do
         local row = entry.row
-        local group = byKey[row.subject .. row.reason]
+        local group = byKey[row.subject .. row.kind]
         if group then
             group.keys[#group.keys + 1] = entry.key
             group.members = group.members + 1
         else
             group = { keys = { entry.key }, members = 1, row = row }
-            byKey[row.subject .. row.reason], result[#result + 1] = group, group
+            byKey[row.subject .. row.kind], result[#result + 1] = group, group
         end
     end
     for _, group in ipairs(result) do
         local row = group.row
-        local published = addon.DataReports.published(tonumber(row.subject:match("%d+")), row.reason)
-        group.title = L.reportTitle:format(
-            addon.DataSubjects.label(core, row.subject, row.page),
-            L.reportKinds[row.reason]
-        )
+        local published = addon.DataReports.published(tonumber(row.subject:match("%d+")), row.kind)
+        group.title =
+            L.reportTitle:format(addon.DataSubjects.label(core, row.subject), L.reportKinds[row.kind])
         group.detail = published
                 and L.reportCompared:format(
                     addon.DataCheck.point(core, published.map, published.x, published.y),
@@ -85,7 +50,7 @@ local function quests(core, result)
         group.meta = (group.members == 1 and L.reportMember or L.reportMembers):format(group.members)
         group.line = line(
             "S",
-            row.reason,
+            row.kind,
             row.subject,
             "published=" .. (published and coordinates(published.map, published.x, published.y) or "none"),
             "seen=" .. coordinates(row.map, row.x / 10, row.y / 10),
@@ -96,8 +61,8 @@ local function quests(core, result)
     end
 end
 
---- What the addon found by itself, in the same form.
-function List.found(core)
+--- Every difference: { keys, title, detail, meta, line }.
+function List.rows(core)
     local result = {}
     quests(core, result)
     local inbox = core.dataReports:inbox()
@@ -131,14 +96,7 @@ function List.found(core)
 end
 
 --- The text to copy, in parts, for these rows. It names no member.
-function List.export(core, ...)
-    local lines, rows = {}, 0
-    for index = 1, select("#", ...) do
-        for _, row in ipairs((select(index, ...))) do
-            rows = rows + 1
-            lines[rows] = row.line
-        end
-    end
+function List.export(core, rows)
     local build = core.build or {}
     local at = core.platform:serverTime()
     local head = line(
@@ -146,10 +104,11 @@ function List.export(core, ...)
         addon.version,
         ("%s %s"):format(build.version or "?", build.build or "?"),
         at and addon.CalendarDate.formatRome(at) or "?",
-        rows .. " rows"
+        #rows .. " rows"
     )
     local parts, size = { {} }, 0
-    for _, text in ipairs(lines) do
+    for _, row in ipairs(rows) do
+        local text = row.line
         if size > 0 and size + #text > List.partSize then
             parts[#parts + 1], size = {}, 0
         end

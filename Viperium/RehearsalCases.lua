@@ -293,17 +293,6 @@ add("notices", "guildLink", function(stage)
     ui.linkWindow:open("D", addon.GuildLinks.url("D", "esempio"))
 end)
 
--- The form of a wrong datum: "Invia" answers as with the administrator away.
-add("notices", "dataReport", function(stage)
-    local ui = stage.ui
-    ui.reportWindow = ui.reportWindow
-        or addon.ReportWindow.new(UIParent, function(report)
-            return #addon.trim(report.text) >= addon.DataReports.minimumText and "reportSaved"
-                or "reportShort"
-        end)
-    ui.reportWindow:open("dungeonGuide", "", texts.report, { map = 0, npc = 0, where = texts.reportPlace })
-end)
-
 add("notices", "announcement", function(stage)
     announce(stage, 1, texts.announcement)
 end)

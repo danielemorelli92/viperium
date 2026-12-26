@@ -2714,103 +2714,62 @@ function Fixtures.views(ui, client)
     return list
 end
 
--- Reports of wrong data: the form of a member, then the list and the text of
--- the administrator.
+-- What the guild saw against the data: the list and the text of the
+-- administrator.
 local reportViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = reportViews(ui, client)
     local core = ui.core
-    local function view(name, page, action)
+    local function view(name, action)
         list[#list + 1] = {
             name = name,
-            page = page,
+            page = "diagnostics",
             open = function()
-                if ui.reportWindow then
-                    -- Made again: the lint gives a frame to the page it was made on.
-                    ui.reportWindow.frame:Hide()
-                    ui.reportWindow = nil
-                end
-                local reports = ui.diagnostics and ui.diagnostics.reports
-                if reports and reports.window then
-                    reports.window.frame:Hide()
-                    reports.window = nil
-                end
-                ui:navigate(page)
-                client.settle()
-                action()
+                ui:navigate("diagnostics")
+                ui.diagnostics.modes.buttons.reports:Click()
+                action(ui.diagnostics.reports)
                 client.settle()
             end,
         }
     end
-    local function seed()
-        local reports = core.dataReports
-        local inbox, at = reports:inbox(), core.platform:serverTime()
-        if not inbox then
-            return
+    view("differenze-vuoto", function(reports)
+        if reports.window then
+            reports.window.frame:Hide()
         end
-        inbox.rows, inbox.done = {}, {}
+        core.guild.reportInbox, reports.exported = nil, nil
+        core.dataReports:changed()
+        reports:refresh()
+    end)
+    view("differenze", function(reports)
         local authors = {}
         for guid in pairs(core.roster.members) do
             authors[#authors + 1] = guid
         end
         table.sort(authors)
-        local function add(index, row)
-            row.id, row.at, row.version = ("%016x"):format(index), at - index * 7000, "3.16.0"
-            row.map, row.x, row.y, row.npc = row.map or 0, row.x or 0, row.y or 0, row.npc or 0
-            reports:keep(row, authors[index % #authors + 1])
+        for index = 1, 2 do
+            core.dataReports:keep({
+                id = ("%016x"):format(index),
+                at = core.platform:serverTime() - index * 7000,
+                version = "3.16.0",
+                kind = "start",
+                subject = "quest:25",
+                map = 1440,
+                x = 610,
+                y = 520,
+                npc = 777,
+                text = "Mastok Wrilehiss",
+            }, authors[index])
         end
-        add(1, {
-            page = "dungeonLoot",
-            subject = "item:17780",
-            reason = "missing",
-            text = "Lo lascia anche Princess Theradras, l’abbiamo visto due volte.",
-        })
-        add(2, {
-            page = "reputations",
-            subject = "",
-            reason = "place",
-            map = 1411,
-            x = 541,
-            y = 684,
-            text = "Il venditore non è dove porta la mappa, si è spostato vicino alla banca e di notte non c’è: bisogna aspettare la mattina.",
-        })
-        add(3, {
-            page = "rewardExperience",
-            subject = "quest:25",
-            reason = "start",
-            map = 1440,
-            x = 610,
-            y = 520,
-            text = "Mastok Wrilehiss",
-        })
-        local field = core.fieldData
-        field:price("P", 2320, 25, { npc = 0, reaction = 4 })
-        field:write("F", { 1411, 6303, 60 })
-        field:write("F", { 1411, 6291, 240 })
-    end
-    view("segnala", "dungeonGuide", function()
-        ui:openReport()
+        core.fieldData:price("P", 2320, 25, { npc = 0, reaction = 4 })
+        core.fieldData:write("F", { 1411, 6303, 60 })
+        core.fieldData:write("F", { 1411, 6291, 240 })
+        reports:refresh()
     end)
-    view("segnala-scelto", "reputations", function()
-        ui:openReport()
-        ui.reportWindow:choose(1)
-        ui.reportWindow.text:SetText("Il venditore è vicino alla banca, non alla torre.")
+    view("differenze-esporta", function(reports)
+        reports.copy:Click()
     end)
-    view("segnalazioni-membri", "diagnostics", function()
-        seed()
-        ui.diagnostics.modes.buttons.reports:Click()
-    end)
-    view("segnalazioni-viste", "diagnostics", function()
-        ui.diagnostics.modes.buttons.reports:Click()
-        ui.diagnostics.reports.groups.buttons.found:Click()
-    end)
-    view("segnalazioni-esporta", "diagnostics", function()
-        ui.diagnostics.modes.buttons.reports:Click()
-        ui.diagnostics.reports.copy:Click()
-    end)
-    view("segnalazioni-esportate", "diagnostics", function()
-        -- The other views start from an empty list.
-        core.guild.reportInbox = nil
+    view("differenze-esportate", function(reports)
+        reports.window.frame:Hide()
     end)
     return list
 end

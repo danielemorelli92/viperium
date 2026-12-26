@@ -158,13 +158,11 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 4. Materiali | Saccheggia e scuoia creature che danno un materiale delle professioni. | Il numero dei materiali nella stessa riga aumenta. |
 | 5. Rientro | Uno esce, l'altro apre un altro venditore e aspetta tre minuti, poi il primo rientra. | Dopo circa un minuto il primo ha anche i prezzi nuovi. |
 
-## Sessione 10 · Segnalare i dati errati (Muzio e un altro membro, 15 minuti)
+## Sessione 10 · Differenze tra i dati e il gioco (Muzio e un altro membro, 15 minuti)
 
 | Passo | Cosa fare | Esito atteso |
 |---|---|---|
-| 1. Segnala | Il membro apre **Avventure › Guida** su un boss e preme **Segnala un dato errato**. | La finestra nomina quel boss. Senza una scelta o senza testo dice cosa manca. |
-| 2. Posto | In **Progressione › Reputazioni** sceglie «Posto sbagliato», scrive due parole e preme **Invia**. | Prima di inviare legge dove si trova. Poi compare «Grazie!» e la finestra si chiude. |
-| 3. Muzio | Muzio, online, aspetta un minuto. | L'ingranaggio ha un numero. In **Impostazioni › Diagnostica › Segnalazioni** ci sono le due segnalazioni con il nome di chi le ha scritte. |
-| 4. Offline | Muzio esce, il membro segnala ancora e fa `/reload`. Muzio rientra. | La segnalazione arriva entro un minuto o due, una volta sola. |
-| 5. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira. | In «Viste giocando» compaiono solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
-| 6. Esporta | Muzio preme **Esporta**, poi Ctrl+C, e incolla il testo nella chat del progetto. | Il testo è intero e non contiene nomi di membri. Poi **Togli le esportate** svuota l'elenco. |
+| 1. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira, mentre Muzio è online. | Dopo circa un minuto, in **Impostazioni › Diagnostica › Differenze** Muzio vede solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
+| 2. Offline | Muzio esce, il membro apre un'altra missione fuori posto e fa `/reload`. Muzio rientra. | La differenza arriva entro un minuto o due, una volta sola. |
+| 3. Prezzi | Il membro apre venditori e maestri. Aspettate tre minuti. | Compaiono solo i prezzi diversi dai dati, non quelli scontati dalla reputazione. |
+| 4. Esporta | Muzio preme **Esporta**, poi Ctrl+C, e incolla il testo nella chat del progetto. | Il testo è intero e non contiene nomi di membri. Poi **Togli le esportate** svuota l'elenco. |

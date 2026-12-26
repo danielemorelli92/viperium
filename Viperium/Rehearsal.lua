@@ -303,9 +303,6 @@ function Rehearsal:hide()
     if ui.linkWindow then
         ui.linkWindow.frame:Hide()
     end
-    if ui.reportWindow then
-        ui.reportWindow.frame:Hide()
-    end
 end
 
 function Rehearsal:available()
@@ -409,7 +406,6 @@ function Rehearsal:visible()
         ui.raceHud and ui.raceHud.overtaking,
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
-        ui.reportWindow and ui.reportWindow.frame,
         self.suspended,
     }) do
         if frame:IsShown() then

@@ -13,7 +13,6 @@ local captions = {
     ubrs = "accessUBRS",
     scholomance = "accessScholomance",
 }
-View.captions = captions
 -- The instance each access opens, for the cover of the detail.
 local instances = {
     dalaran = "cityOfDalaran",

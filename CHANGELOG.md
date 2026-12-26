@@ -2,9 +2,8 @@
 
 ## Unreleased
 
-- "Segnala un dato errato" on every page of game data (guides, loot, reputations, equipment, professions, quests, collection, events): choose what does not match, write two words, "Invia". What was on screen goes with it. The report waits until Muzio is online and reaches only him.
-- The addon also compares its data with the game by itself: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in.
-- Impostazioni › Diagnostica › Segnalazioni, for Muzio only: what the members wrote and what the addon saw, "Esporta" for a text to copy out of the game, "Togli le esportate" afterwards. The gear shows how many are unread.
+- The addon compares its data with the game by itself while the guild plays: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in. Nobody has anything to do.
+- Impostazioni › Diagnostica › Differenze, for Muzio only: every difference with what the data says, what the game shows and how many saw it. "Esporta" gives a text to copy out of the game, "Togli le esportate" empties the list afterwards.
 - Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
 - Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
 - The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
