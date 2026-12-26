@@ -1677,7 +1677,10 @@ local function snapshotKey(core)
         parts[#parts + 1] = link or (row and tostring(row.id)) or "-"
     end
     local combat = type(profile.combat) == "table" and profile.combat or {}
-    parts[#parts + 1] = ("%s:%s"):format(tostring(combat.preferred or combat.role), tostring(combat.primary))
+    parts[#parts + 1] = ("%s:%s"):format(
+        tostring(addon.Profile.playedRole(combat) or combat.role),
+        tostring(combat.primary)
+    )
     for _, talent in ipairs(profile.talents and profile.talents.values or {}) do
         parts[#parts + 1] = ("%s:%s"):format(tostring(talent.spellID), tostring(talent.rank))
     end
