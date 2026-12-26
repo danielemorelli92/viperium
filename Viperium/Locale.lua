@@ -4709,6 +4709,10 @@ addon.L = {
             "Personaggio di livello 5: il primo dungeon",
             "Dungeon & Raid mostra il prossimo dungeon, quanti livelli mancano e le missioni da prendere prima di entrare.",
         },
+        reputationsLoading = {
+            "Reputazioni in caricamento",
+            "Per quattro secondi vedi il riquadro del caricamento, poi la pagina compare già completa.",
+        },
     },
 }
 

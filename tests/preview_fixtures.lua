@@ -3470,7 +3470,7 @@ function Fixtures.views(ui, client)
         open = dungeonNotice,
         after = close,
     }
-    local function scene(name, id, page)
+    local function scene(name, id, page, frames)
         list[#list + 1] = {
             name = name,
             page = "diagnostics",
@@ -3484,6 +3484,9 @@ function Fixtures.views(ui, client)
                     ui.diagnostics.rehearsals.rehearsal:openPage(page)
                 end
                 client.settle()
+                for _ = 1, frames or 0 do
+                    client.settle(1)
+                end
             end,
             after = close,
         }
@@ -3498,6 +3501,7 @@ function Fixtures.views(ui, client)
     scene("prova-registro", "awardLog")
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
+    scene("prova-reputazioni", "reputationsLoading", nil, 5)
     return list
 end
 
