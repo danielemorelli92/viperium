@@ -1386,6 +1386,15 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - Left as they are: a change of level, talents or equipment (4–9 ms once, then spread over five seconds) and a guild list of 600 members (5–8 ms at each change).
 - Times are from the simulator: **NOT RUN** on Forever.
 
+## Interface icons in the style of the emblem (owner request, 2026-12-26)
+
+Owner: redo the icons of the menu and the similar ones elsewhere, nicer and closer to the style of the addon.
+
+- One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
+- `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
+- New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
+- The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
+
 ## First page after an update (owner request, 2026-12-26)
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
@@ -1450,4 +1459,13 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
 - One character is shown for each player: the one online, else the highest level.
 - A name that another member already has is refused, with that member's name.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Auction purchases still in the mail (owner request, 2026-12-26)
+
+- Owner: with four materials to buy, each one bought in the auction house counts as bought and the next is shown; with all four bought the next step is the mail, then the rest.
+- **What is a purchase**: `ConfirmCommoditiesPurchase` followed by `COMMODITY_PURCHASE_SUCCEEDED`, or `PlaceBid` of at least the buyout followed by `AUCTION_HOUSE_PURCHASE_COMPLETED` (one item). A lower bid is not one: once won, the item is found when the mail is read.
+- **Never twice**: a purchase leaves `auctionBought` when a complete read of the mail shows it. What the bags gain at the mailbox (up to 3 seconds after it closes) is taken off the mail read last, then off the purchases not seen there. A purchase that a complete read does not show is kept for 10 minutes, because the client's list can be late, then dropped. Mail and purchases older than 30 days do not count.
+- **Order**: the mail comes after the last auction purchase or material to gather, so one visit takes everything, and before what only merchants sell. This is the order Leatherworking already had.
+- **Cost**: event-driven. The mail is counted again only when it is read or something is bought, and pages plan again only when a count changed.
 - Simulated tests only: **NOT RUN** on Forever.

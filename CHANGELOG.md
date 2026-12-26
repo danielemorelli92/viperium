@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- The faces of the bosses in Bottini and Guida are ready when the page opens, without skulls for the first seconds. They load from the login on, one at a time and never in combat, starting from the dungeons that suit the character and the raids.
+- Seguimi counts what you bought in the auction house and have not taken from the mail yet. A material bought there is done and the next one is shown; with everything bought the step is to take it from the mail, then the craft. It holds after a /reload or a logout, for every profession. A bid is not a purchase until it is won.
+- The professions other than Leatherworking count what waits in the mail too, once the mailbox has been opened.
 - Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
 - The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
 - Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
@@ -14,6 +15,9 @@
 - A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
 - The auction prices of 27 more Cooking recipes count, now that their items are known.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
+- The faces of the bosses in Bottini and Guida are ready when the page opens, without skulls for the first seconds. They load from the login on, one at a time and never in combat, starting from the dungeons that suit the character and the raids.
+- New icons in the menu, the title bar and the pages, painted in gold and emerald like the emblem. Gilda has the banner with the V, Guida di classe the book, Curiosità & Mondo the viper around the world instead of a plain lozenge, Tesoro the Scaglia in green.
+- Missions have their own sign, no longer the book of the class guides. Small or colored signs are redrawn in the same shapes.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 - Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
 - "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
