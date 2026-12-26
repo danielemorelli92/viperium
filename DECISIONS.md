@@ -1390,6 +1390,16 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Several roles for one character (owner request, 2026-12-26)
+
+Owner: he is both tank and healer, and wants to choose more than one role.
+
+- **Saved** as `combat.preferredRoles`, a mask with the bits of `SignalModel.roles`, next to `combat.preferred`, one valid role. The mask exists only with two or more roles.
+- **On the wire** the mask is a skill line with a reserved ID (4294967295). The decoder of every version since 3.0.0 refuses a profile with an unknown record, but skips an unknown skill line, so earlier versions still read the profile, with one role.
+- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Guaritore, Danni (`Profile.playedRole`).
+- **Gruppi**: choosing roles in the profile replaces the last ones offered there. **Calendario** keeps one role for each answer, since a member takes one seat.
+- **Members list** (owner): when only one profession is shown it is a main one. If only a secondary one is registered as artisan, the highest main one is shown. With too little room the tags of several roles become their initials.
+
 ## Reputazioni opens complete (owner request, 2026-12-26)
 
 - Owner: the first time it opens the page looks out of shape while it loads, with nothing that says so. Load it ahead at the start, and show a loading state.
@@ -1409,4 +1419,12 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - "Cancella lette (N)" in Notifiche deletes the read notices of the character in the current guild, without a confirmation. "Vecchie" was taken as "already read". Notices that stop a repeat (an unchanged opportunity, a change recovered at login) stay saved as `deleted`, unseen, until the 30 days pass: without them the same notice would come back.
 - `noticeRecipeFound` is not sent when the finder can use the recipe (has the profession at any skill and is not known to have learned it) and nobody in the guild asked for it. When the learned recipes were never read, the finder counts as able to use it. A recipe of another specialization than the finder's is not theirs to use.
+
+## The own Discord name from the list (owner request, 2026-12-26)
+
+- Owner: instead of typing the name, select one of those online and say "that is me"; all the alts inherit it. The text field is gone. Who is not in the list chooses when they are; a name chosen earlier stays.
+- **Which characters are one player's**: those that logged in with the addon in this guild from the same saved data (`guild.members`, account-wide). The game gives no other evidence, so characters of a second game account choose for themselves. The last choice made on any of them counts for all, also for a character created later, from its first login.
+- **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
+- One character is shown for each player: the one online, else the highest level.
+- A name that another member already has is refused, with that member's name.
 - Simulated tests only: **NOT RUN** on Forever.

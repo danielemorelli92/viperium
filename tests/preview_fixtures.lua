@@ -570,6 +570,8 @@ function Fixtures.populate(context, core, tick)
         -- Gilda: the artisans also share a combat role for the role tags.
         local role = index == 1 and "HEALER" or "TANK"
         profile.combat = { observedAt = at, role = role, preferred = role }
+        -- One of them plays two roles, the other every one.
+        profile.combat.preferredRoles = index == 1 and 3 or 7
         try("registration " .. profession, function()
             return artisan.crafting:setRegistration(profession, true)
         end)
@@ -946,6 +948,12 @@ function Fixtures.views(ui, client)
     page("gilda-membri-mi-serve", "members", { "Cura" })
     page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
     page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })
+    page("gilda-membri-mio-profilo", "members", {
+        function()
+            ui.core.profiles:setPreferredRoles(3)
+            ui.members:openMember(ui.core.character)
+        end,
+    })
     page(
         "gilda-membri-profilo-equipaggiamento",
         "members",
@@ -954,6 +962,12 @@ function Fixtures.views(ui, client)
     page("gilda-membri-profilo-ricette", "members", { "Caterina Orsini", "?Profilo ›", "Ricette" })
     page("gilda-annunci", "announcements")
     page("gilda-discord", "discord")
+    page("gilda-discord-seleziona", "discord", { "Zoé" })
+    page("gilda-discord-di-un-altro", "discord", { "Cate" })
+    page("gilda-discord-da-scegliere", "discord", { "Togli la scelta" })
+    list[#list].after = function()
+        ui.core.discord:setName("Muzio")
+    end
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
     page("progressione-equipaggiamento-offerte", "upgrades", { "In gilda" }, upgradesReady)
     page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
@@ -2397,6 +2411,43 @@ function Fixtures.views(ui, client)
         restoreRead()
         reset()
     end, window)
+    -- A pattern of a far merchant: the auction house is named too.
+    local itemInfo, savedSkill
+    local function toBuy(prices)
+        return function()
+            local api = core.platform.api
+            itemInfo = api.C_Item.GetItemInfo
+            api.C_Item.GetItemInfo = function(id, ...)
+                if id == 15725 then
+                    return "Pattern: Wicked Leather Gauntlets", nil, 2, 47, 0, "", "", 1, "", 1, 1, 9, 1, 2
+                end
+                return itemInfo(id, ...)
+            end
+            local skill = core.profiles:localProfile(core.character).professions.values
+            for _, row in ipairs(skill) do
+                if row.id == 165 then
+                    savedSkill = { row, row.rank, row.maximum }
+                    row.rank, row.maximum = 239, 300
+                end
+            end
+            local captures = core.activities:professionCaptures()
+            savedCapture = captures[165]
+            captures[165] = { rank = 239, maximum = 300, recipes = {} }
+            Fixtures.prices(core, prices)
+            reread()
+            professions():setGuidamiActive(true, true)
+            closeShell()()
+        end
+    end
+    local function bought()
+        core.platform.api.C_Item.GetItemInfo = itemInfo
+        savedSkill[1].rank, savedSkill[1].maximum = savedSkill[2], savedSkill[3]
+        Fixtures.prices(core)
+        restoreRead()
+        reset()
+    end
+    derived("guidami-ricetta-asta", toBuy(), bought, window)
+    derived("guidami-ricetta-asta-prezzo", toBuy({ [15725] = { 15000, 1 } }), bought, window)
     derived(
         "guidami-compatto",
         closeShell(function(saved)
