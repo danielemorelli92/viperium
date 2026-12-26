@@ -81,6 +81,29 @@ test("a miner digs and smelts the bars, also when they cost less at the auction"
     equal(plan.made[#plan.made].make.own, true)
 end)
 
+test("a material chosen from the auction is bought finished, whatever it costs", function()
+    local miner = { id = 186, rank = 70, maximum = 75 }
+    local prices = fixture(miner, { [2841] = 900, [2770] = 1, [2771] = 1 })
+    local function place()
+        return {}
+    end
+    local plan = Choice.plan(prices, 164, { { 2841, 6 }, { 2840, 1 } }, 10, none, place, function(item)
+        return item == 2841
+    end)
+    equal(plan.missing[1][1], 2841)
+    equal(plan.missing[1][2], 60)
+    equal(plan.sources[2841], "auction")
+    equal(plan.chosen[2841], true)
+    -- The other material is still dug and smelted.
+    equal(plan.missing[2][1], 2770)
+    equal(plan.sources[2770], "gather")
+    -- What was chosen from the auction asks for no higher Mining.
+    plan = Choice.plan(prices, 164, { { 2841, 6 } }, 10, none, function() end, function()
+        return true
+    end)
+    equal(Pairs.need({ id = 186, rank = 1 }, plan), nil)
+end)
+
 test("a low Mining names the rank that the missing bar asks for", function()
     local miner = { id = 186, rank = 40, maximum = 75 }
     local plan = Choice.plan(fixture(miner, {}), 164, { { 2841, 6 } }, 10, none, function() end)

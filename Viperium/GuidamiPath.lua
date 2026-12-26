@@ -132,10 +132,17 @@ function View:procurement(result, skillID)
             row.kind, row.place, row.map = "gather", place.zone, place.map
             row.detail = place.how .. " · " .. place.zones
             facts[1] = { labels.gather, row.detail }
-            facts[2] = price and { labels.auction, price }
+            facts[2] = { labels.auction, price or labels.auctionUnread }
+            for _, fact in ipairs(self:finishedFacts(result)) do
+                facts[#facts + 1] = fact
+            end
+            row.detail = row.detail .. (price and " · " .. L.professionSourceAuction .. " " .. price or "")
         else
             row.auction, row.detail = true, L.professionSourceAuction .. (price and " · " .. price or "")
             facts[1] = { labels.auction, price or labels.auctionUnread }
+            -- Chosen on the page: where to gather it stays in sight.
+            local ground = plan.chosen[id] and self:materialPlace(id)
+            facts[2] = ground and { labels.orGather, ground.how .. " · " .. ground.zones } or nil
         end
         row.facts, row.price = facts, unit and unit.price * missing
         add(row)
@@ -284,6 +291,7 @@ local function stepState(self, selected, profile, faction, level, evidence)
             local total = need.need * (craft.craftCount or 1)
             state.goal = { have = math.min(need.have or 0, total), need = total }
             state.left = math.max(1, total - (need.have or 0))
+            state.facts = { { labels.orAuction, self:auctionText(stage.raw, state.left) } }
         end
         state.next = {
             title = step.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))),
@@ -371,6 +379,11 @@ local function stepState(self, selected, profile, faction, level, evidence)
                     state.facts = {
                         cost and { labels.cost, prices:money(cost) }
                             or { labels.auction, labels.auctionUnread },
+                    }
+                elseif first.kind == "gather" then
+                    state.facts = {
+                        { labels.auction, cost and prices:money(cost) or labels.auctionUnread },
+                        unpack(self:finishedFacts(result)),
                     }
                 end
             else
@@ -527,12 +540,9 @@ local function gathererState(self, selected, state, profile, faction, level)
     end
     own.facts = own.facts or {}
     if need then
-        local prices, item = self.core.prices, itemLabel(self.core.platform, need.item)
-        local unit = prices and prices:unit(need.item)
+        local item = itemLabel(self.core.platform, need.item)
         table.insert(own.facts, 1, { L.pairRaise:format(need.rank), L.pairRaiseFor:format(item) })
-        if unit then
-            own.facts[#own.facts + 1] = { L.guidamiFacts.orAuction, prices:money(unit.price * need.missing) }
-        end
+        own.facts[#own.facts + 1] = { L.guidamiFacts.orAuction, self:auctionText(need.item, need.missing) }
     end
     own.next = state and { title = state.title, item = state.item } or nil
     return own
@@ -545,6 +555,7 @@ end
 
 -- Guidami for the professions without the guided Leatherworking batch.
 function View:presentGuidami(selected, profile, faction, level)
+    self:presentSources(selected, not self.inspectedStage and self.evidence and self.evidence.result)
     if self.inspectedStage or not self.evidence then
         -- Another stage is on show: the followed step does not change.
         self:presentToggle()

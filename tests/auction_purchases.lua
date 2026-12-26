@@ -223,7 +223,7 @@ test("Guidami moves on to the next purchase, then to the mail, then to the craft
         core.prices:store().items[id] = { p = 100, q = 99, t = NOW }
     end
     local view = setmetatable(
-        { core = core, requestRouteItem = function() end },
+        { core = core, farmSource = {}, requestRouteItem = function() end },
         { __index = addon.RewardRecipeMaterialsView }
     )
     view.materialPlace = function() end

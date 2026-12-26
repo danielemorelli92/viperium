@@ -135,8 +135,82 @@ function View:batchPlan(result, skillID)
     end, function(id)
         result.places[id] = self:materialPlace(id)
         return result.places[id]
+    end, function(id)
+        return self.farmSource[id] == "auction"
     end)
     return result.plan
+end
+
+--- What units of an item cost in the auction house, or how to read it.
+function View:auctionText(id, units)
+    local prices = self.core.prices
+    local unit = prices and prices:unit(id)
+    return unit and prices:money(unit.price * units) or L.guidamiFacts.auctionUnread
+end
+
+--- The finished materials of a batch that the character makes from what it
+--- digs, with their price: { "Oppure all'asta", "60 × Copper Bar · 33a" }.
+function View:finishedFacts(result)
+    local facts, wanted, prices = {}, {}, self.core.prices
+    for _, reagent in ipairs(result and result.reagents or {}) do
+        wanted[reagent.id] = true
+    end
+    for _, row in ipairs(result and result.plan and result.plan.made or {}) do
+        local unit = row.make.own and wanted[row.item] and prices:unit(row.item)
+        if unit then
+            facts[#facts + 1] = {
+                L.guidamiFacts.orAuction,
+                ("%d × %s · %s"):format(
+                    row.quantity,
+                    itemLabel(self.core.platform, row.item),
+                    prices:money(unit.price * row.quantity)
+                ),
+            }
+        end
+    end
+    return facts
+end
+
+local function sourceSwitch(self, row)
+    local switch = Theme.segmented(
+        row,
+        { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
+        function(key)
+            self.farmSource[row.materialID] = key
+            self:refresh(true)
+        end,
+        26
+    )
+    row.source = switch
+    return switch
+end
+
+-- Raccogli/Asta beside each missing material that can be gathered, by this
+-- character or by the profession joined to the one on show. Raccogli first.
+function View:presentSources(selected, result)
+    local plan, short = result and result.plan, {}
+    for _, list in ipairs({ plan and plan.missing or {}, plan and plan.made or {} }) do
+        for _, entry in ipairs(list) do
+            short[entry.item or entry[1]] = true
+        end
+    end
+    for index, row in ipairs(self.reagentRows) do
+        local reagent = plan and result.reagents[index]
+        local id, can = reagent and reagent.id, false
+        if id and short[id] and plan.sources[id] ~= "vendor" then
+            local skill = addon.GatheringPlaces and addon.GatheringPlaces.requirement(id)
+            can = selected.gathering ~= nil and skill == selected.gathering.id
+                or self:materialPlace(id) ~= nil
+        end
+        if can then
+            row.materialID = id
+            local switch = type(row.source) == "table" and row.source or sourceSwitch(self, row)
+            switch.select(self.farmSource[id] or "gather")
+        end
+        if type(row.source) == "table" then
+            row.source:SetShown(can)
+        end
+    end
 end
 
 -- Adds a group of Facts, with its title, when it holds something.
@@ -163,11 +237,19 @@ function View:addPlaceFacts(facts, result, skillID)
     end
     for _, row in ipairs(plan and plan.missing or {}) do
         local place = result.places[row[1]] or self:materialPlace(row[1])
-        if place then
+        if place and not plan.chosen[row[1]] then
             places[#places + 1] = { itemLabel(platform, row[1]), place.how, detail = place.zones }
+            if plan.sources[row[1]] ~= "vendor" then
+                places[#places + 1] = { L.guidamiFacts.orAuction, self:auctionText(row[1], row[2]) }
+            end
         end
     end
     addGroup(facts, L.makeTitle, made)
+    if places[1] then
+        for _, row in ipairs(self:finishedFacts(result)) do
+            places[#places + 1] = row
+        end
+    end
     addGroup(facts, L.gatherTitle, places)
 end
 
@@ -184,6 +266,7 @@ function View:addGathererFacts(facts, selected, result, waits)
     if need then
         rows[1] =
             { L.pairRaise:format(need.rank), L.pairRaiseFor:format(itemLabel(self.core.platform, need.item)) }
+        rows[2] = { L.guidamiFacts.orAuction, self:auctionText(need.item, need.missing) }
     elseif waits and gathering.rank < gathering.maximum then
         local zone = addon.GatheringAdvisor.zone(self.core, gathering.id, gathering.rank)
         local name = destinationName(self.core.platform, zone)

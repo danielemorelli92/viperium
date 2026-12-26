@@ -4359,6 +4359,7 @@ addon.L = {
         alternative = "In alternativa",
         auction = "All’asta",
         orAuction = "Oppure all’asta",
+        orGather = "Oppure raccogli",
         orAuctionLook = "guarda prima di partire",
         lookFor = "Cerca",
         level = "Livello",

@@ -5,6 +5,7 @@
 - Seguimi is back in Blacksmithing for who has Mining. Once the Mining window had been read, a step that smelts bars stopped the page before the button appeared. A fault in one step no longer takes the button away.
 - Blacksmithing and Mining are one path when a character has both, as Leatherworking and Skinning: one card with both ranks and one Seguimi. It digs the ore, smelts the bars, then forges. When a bar asks for a higher Mining it raises Mining first, or sends to the trainer when its rank is full, with the auction price beside it. While Blacksmithing waits for the character's level, Mining goes on.
 - Alchemy and Herbalism are joined in the same way.
+- Every material that can be gathered offers the choice between gathering and buying, in all the professions, as Leatherworking does: where to gather comes first, with the auction cost beside it. On the page **Raccogli** or **Asta** beside the material changes the step of Seguimi; with Asta the finished bar is bought instead of digging the ore. Without a price it says to open the auction house.
 - At 300 in the crafting profession, the gathering one goes on alone.
 - Whoever has Mining sees the ore to dig instead of the finished bars to buy, for Engineering too.
 

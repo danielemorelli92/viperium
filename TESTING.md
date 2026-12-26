@@ -924,3 +924,4 @@ Automated: `tests/profession_pairs.lua`, the sweep of `tests/preview.lua` and th
 2. Follow a step with bars missing: ore to gather, then the smelting (**Professione** opens Mining), then the craft.
 3. With Mining too low for the bar: the step raises Mining, or sends to its trainer at the cap.
 4. The same with Alchemy and Herbalism.
+5. Beside a missing material press **Asta**: Seguimi says to buy it, with the cost, and names where to gather it as the alternative. Press **Raccogli**: the zone comes back first, the auction cost under it.
