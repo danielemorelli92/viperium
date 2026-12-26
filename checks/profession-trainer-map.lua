@@ -253,7 +253,8 @@ do
     local farm = setmetatable({ mapButtons = { frame() }, steps = {}, routeRows = {}, materialRows = {} }, {
         __index = function(self, key)
             local widget = frame()
-            widget.label, widget.detail, widget.lines = frame(), frame(), {}
+            widget.label, widget.facts, widget.lines = frame(), frame(), {}
+            widget.arrange, widget.facts.arrange = function() return 20 end, function() return 20 end
             rawset(self, key, widget)
             return widget
         end,

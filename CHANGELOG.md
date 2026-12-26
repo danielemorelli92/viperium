@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The dense blocks of text are rows now: a name on the left, its value on the right, a title for each subject. In Professioni this is what stood under "Materiali" and in the step and hints of every profession: what is left to spend, why the recipe is the cheapest, where it is learned, where to gather, what comes next. The same in the detail of the Registro, of a recipe in Artigianato and of the Discord answers in Calendario.
+- The list of the materials is no longer repeated in the first step of Conciatura, and quantities, reserves and price each have their line.
+- Item tooltips in Equipaggiamento keep each source apart, and Curiosità & Mondo lists the coordinates in columns.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.

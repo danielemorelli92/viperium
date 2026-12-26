@@ -909,7 +909,7 @@ local function costText(prices, cost)
 end
 
 -- Where the income taken off the cost comes from, nil without one.
-local function resaleText(prices, choice)
+local function resaleFact(prices, choice)
     local L, resale = addon.L, choice.resale
     if not resale or resale.total <= 0 then
         return nil
@@ -917,43 +917,68 @@ local function resaleText(prices, choice)
     local pieces = math.max(1, math.floor(resale.auction + 0.5))
     local where = resale.auction == 0 and L.priceResaleVendor
         or (resale.vendor and L.priceResaleBoth or L.priceResaleAuction):format(pieces)
-    return L.priceResale:format(prices:money(resale.total / choice.points), where)
+    return {
+        L.priceFacts.resale,
+        L.pricePerPoint:format(prices:money(resale.total / choice.points)),
+        detail = where,
+    }
 end
 
 --- What the guide page says about the cost of its recipe, what comes next,
---- what the resale is worth and what the comparison lacks.
-function Choice.line(prices, choice)
+--- what the resale is worth and what the comparison lacks (list of Facts).
+function Choice.facts(prices, choice)
     if not choice then
-        return nil
+        return {}
     end
     local L = addon.L
+    local labels = L.priceFacts
     if choice.fallback then
-        return choice.skipped and choice.skipped > 0 and L.priceFallbackPrices or L.priceFallbackRecipes
+        return {
+            { title = L.priceFallbackTitle },
+            choice.skipped and choice.skipped > 0 and L.priceFallbackPrices or L.priceFallbackRecipes,
+        }
     end
-    local lines = {
-        (choice.held and L.priceHeld or choice.offers and L.priceCheapestAll or L.priceCheapestThis):format(
-            costText(prices, choice.cost)
-        ),
+    local learn, resale = choice.learn, resaleFact(prices, choice)
+    learn = learn and learn.cost > 0 and learn or nil
+    local counted = resale and learn and L.priceCountedBoth
+        or resale and L.priceCountedResale
+        or learn and L.priceCountedLearn
+        or nil
+    local facts = {
+        {
+            title = choice.held and L.priceHeldTitle or L.priceCheapestTitle,
+            hint = choice.held and L.priceHeld or choice.offers and L.priceCheapestAll or L.priceCheapestThis,
+        },
+        {
+            labels.point,
+            costText(prices, choice.cost),
+            detail = counted,
+            tone = choice.cost < 0 and "success" or nil,
+        },
     }
-    if choice.second and not choice.held then
-        lines[#lines + 1] = L.priceSecond:format(
-            addon.Widgets.display(addon.GameNames.recipe(choice.second.recipe.name)),
-            costText(prices, choice.second.cost)
-        )
+    facts[#facts + 1] = resale
+    if learn then
+        facts[#facts + 1] = {
+            labels.learn,
+            prices:money(learn.cost),
+            detail = L.priceLearn:format(learn.points),
+        }
     end
-    local learn = choice.learn
-    if learn and learn.cost > 0 then
-        lines[#lines + 1] = L.priceLearn:format(prices:money(learn.cost), learn.points)
+    if choice.second and not choice.held then
+        facts[#facts + 1] = {
+            labels.second,
+            addon.Widgets.display(addon.GameNames.recipe(choice.second.recipe.name)),
+            detail = L.priceSecond:format(costText(prices, choice.second.cost)),
+        }
     end
     if choice.fished then
-        lines[#lines + 1] = L.priceFished
+        facts[#facts + 1] = L.priceFished
     end
-    lines[#lines + 1] = resaleText(prices, choice)
     if choice.skipped and choice.skipped > 0 then
-        lines[#lines + 1] = L.priceSkipped:format(choice.skipped)
+        facts[#facts + 1] = L.priceSkipped:format(choice.skipped)
     end
     if choice.estimated then
-        lines[#lines + 1] = L.priceEstimated
+        facts[#facts + 1] = L.priceEstimated
     end
-    return table.concat(lines, "\n")
+    return facts
 end

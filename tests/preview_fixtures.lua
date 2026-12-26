@@ -2086,6 +2086,30 @@ function Fixtures.views(ui, client)
         Fixtures.prices(core)
         restoreRead()
     end)
+    -- Everything the page can say of a choice: gain, resale, lesson, runner-up.
+    local Choice = (Fixtures.context.runtime or Fixtures.context.addon).ProfessionChoice
+    local leatherworking = Choice.leatherworking
+    derived("progressione-professioni-scelta", function()
+        Choice.leatherworking = function(...)
+            local route, choice = leatherworking(...)
+            local full = setmetatable({
+                held = false,
+                offers = true,
+                cost = -17200,
+                points = 5,
+                learn = { cost = 12000, points = 20 },
+                resale = { total = 54500, auction = 5, vendor = false },
+                second = { recipe = { id = 10560, name = "Big Voodoo Pants" }, cost = 840 },
+            }, { __index = choice })
+            return route, full
+        end
+        Fixtures.prices(core, { [4304] = { 502, 900 }, [4291] = { 476, 900 } })
+        reread()
+    end, function()
+        Choice.leatherworking = leatherworking
+        Fixtures.prices(core)
+        reread()
+    end)
     local function toLearn()
         local captures = core.activities:professionCaptures()
         savedCapture = captures[165]
