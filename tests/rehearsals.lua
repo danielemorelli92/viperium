@@ -317,6 +317,19 @@ assert(adventures.goal.dungeonKey == "ragefireChasm" and adventures.goal.level =
 assert(adventures.experience:IsShown() and not adventures.empty:IsShown())
 list.rehearsal:finish(true)
 
+-- Reputazioni stays behind its panel for the time of the rehearsal.
+list:start("reputationsLoading")
+local reputations = list.rehearsal.window.views.reputations
+for _ = 1, 5 do
+    client.settle(1)
+end
+assert(reputations.loading.pane:IsShown() and reputations.stage:GetAlpha() == 0)
+for _ = 1, 60 do
+    client.settle(1)
+end
+assert(reputations.steady and not reputations.loading.pane:IsShown() and reputations.stage:GetAlpha() == 1)
+list.rehearsal:finish(true)
+
 -- Notices the player turned off stay off, and the strip says why.
 core.settings.noticePreferences.announcements = "off"
 list:start("announcement")

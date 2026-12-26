@@ -566,6 +566,7 @@ function Exchange:trackDiscoveries(bags, at)
     end
     -- Only worth a notice when another member could use the recipe: someone
     -- else with that profession who does not know it yet, or who asked for it.
+    -- One the finder can learn too is worth it only when somebody asked.
     if interesting == 1 then
         self.core:notify("noticeRecipeFound", true, named)
     elseif interesting > 1 then
@@ -573,13 +574,39 @@ function Exchange:trackDiscoveries(bags, at)
     end
 end
 
---- True when another guild member has the recipe's profession and does not
---- know it yet, or asked for it. Professions come from the members' shared
+--- True when the recipe is of use to this character: the profession is one of
+--- theirs, at any skill, and the recipe is not known to be learned. One for
+--- another specialization than their own is not.
+function Exchange:usable(recipe)
+    if self:learning(recipe) then
+        return false
+    end
+    if recipe.specialization then
+        local profile = self.core.profiles:memberProfile(self.core.character)
+        local specs = profile and profile.combat and profile.combat.professionSpecs
+        for spell in pairs(specs and not specs[recipe.specialization] and specs or {}) do
+            if addon.Profile.professionSpecializations[spell] == recipe.profession then
+                return false
+            end
+        end
+    end
+    local professions = addon.ProfileReader.professions(self.platform, self.platform:serverTime())
+    for _, row in ipairs(professions and professions.values or {}) do
+        if row.id == recipe.profession then
+            return true
+        end
+    end
+    return false
+end
+
+--- True when another guild member asked for the recipe or, unless this
+--- character can use it, has its profession and does not know it yet. Professions come from the members' shared
 --- addon profiles, so members without Viperium are not counted.
 function Exchange:interested(recipe)
+    local usable = self:usable(recipe)
     for _, candidate in ipairs(self:candidates(recipe)) do
         -- Ranked candidates are never excluded; tier 1 asked for the recipe.
-        if candidate.rank ~= nil or candidate.tier == 1 then
+        if candidate.tier == 1 or (not usable and candidate.rank ~= nil) then
             return true
         end
     end

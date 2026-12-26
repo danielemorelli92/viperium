@@ -3758,7 +3758,7 @@ minimap.scripts.OnClick(minimap, "RightButton")
 equal(mainUi.page, "notifications")
 assert(not shown(mainUi.tabStrip) and not shown(notices))
 assert(not mainUi.railItems.inbox)
-local optionsLink = assert(findControl(runtime.L.noticeOptionsOpen))
+local optionsLink = assert(mainUi.notifications.optionsButton)
 optionsLink.scripts.OnClick(optionsLink)
 equal(mainUi.page, "notificationSettings")
 assert(shown(mainUi.tabStrip) and shown(notices) and notices.enabled == false)
@@ -3772,7 +3772,7 @@ assert(mainUi.noticeButton.selected)
 local filterUnread = assert(findControl(runtime.L.noticeUnread:format(1)))
 filterUnread.scripts.OnClick(filterUnread)
 equal(filterUnread.text, runtime.L.noticeShowAll)
-local markRead = assert(findControl(runtime.L.noticeMarkRead))
+local markRead = assert(mainUi.notifications.markRead)
 markRead.scripts.OnClick(markRead)
 equal(settings.notices[player.guid][2].read, true)
 equal(settings.notices[player.guid][4].read, nil)
@@ -3783,6 +3783,15 @@ for _, widget in ipairs(widgets) do
     emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible
 end
 assert(emptyInbox)
+do
+    -- Only the read notices of this guild go; without any the button is off.
+    local deleteRead = assert(findControl(runtime.L.noticeDeleteRead:format(2)))
+    deleteRead.scripts.OnClick(deleteRead)
+    equal(#settings.notices[player.guid], 1)
+    equal(settings.notices[player.guid][1].guild, "Other guild")
+    equal(deleteRead.text, runtime.L.noticeDeleteRead:format(0))
+    equal(deleteRead.enabled, false)
+end
 do
     -- The notification preferences store per-category modes, a return to
     -- the tier default, toast position and duration.

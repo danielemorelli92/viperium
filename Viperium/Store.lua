@@ -281,6 +281,9 @@ function Store.retire(db, guid, currentGuildKey, region)
             end
             if type(guild.discord) == "table" and type(guild.discord.names) == "table" then
                 guild.discord.names[guid] = nil
+                if type(guild.discord.alts) == "table" then
+                    guild.discord.alts[guid] = nil
+                end
             end
             if type(guild.privateFinalizations) == "table" then
                 guild.privateFinalizations[guid] = nil

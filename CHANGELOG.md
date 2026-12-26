@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+- Seguimi names the auction house beside the merchant or the creature of a recipe that is not bound: the price when somebody sells it, also when it costs more than the merchant's, or the advice to look before leaving. It says nothing for twelve hours after a look that found none.
+- A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
+- The auction prices of 27 more Cooking recipes count, now that their items are known.
+- Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
+- Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
+- The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
 - The dense blocks of text are rows now: a name on the left, its value on the right, a title for each subject. In Professioni this is what stood under "Materiali" and in the step and hints of every profession: what is left to spend, why the recipe is the cheapest, where it is learned, where to gather, what comes next. The same in the detail of the Registro, of a recipe in Artigianato and of the Discord answers in Calendario.
 - The list of the materials is no longer repeated in the first step of Conciatura, and quantities, reserves and price each have their line.
 - Item tooltips in Equipaggiamento keep each source apart, and Curiosità & Mondo lists the coordinates in columns.

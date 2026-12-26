@@ -733,7 +733,38 @@ end
 
 hold("sellPrice", "origin")
 
---- The client has loaded an item: its sell price may change the choice.
+--- Whether another player can sell an item: not when it binds on pickup or to
+--- a quest; nil while the client loads the item.
+function Prices:tradeable(item)
+    local items, kinds = self.platform.api.C_Item, (self.platform.api.Enum or {}).ItemBind
+    local name, _, bind = addon.DeliveryReader.itemInfo(self.platform, item)
+    if kinds and name and type(bind) == "number" then
+        return bind == kinds.None or bind == kinds.OnEquip or bind == kinds.OnUse
+    end
+    if items and not name then
+        self.awaited = self.awaited or {}
+        if not self.awaited[item] then
+            self.awaited[item] = true
+            self.platform:read(items.RequestLoadItemDataByID, item)
+        end
+    end
+    return nil
+end
+
+--- Seconds since the auction house was last searched for a pattern, whether
+--- or not somebody sold it; nil when it never was.
+function Prices:looked(item)
+    local row, store, now = self:auction(item), self:store(), self:clock()
+    local age = row and row.age
+    -- Our search asks for every pattern, and keeps no row of what is missing.
+    if store and now and addon.isInteger(store.at, 1, now) then
+        age = math.min(age or math.huge, now - store.at)
+    end
+    return age
+end
+
+--- The client has loaded an item: its sell price may change the choice, or
+--- its pattern be one to look for in the auction house.
 function Prices:itemChanged(item)
     if self.awaited and self.awaited[item] then
         self.awaited[item] = nil
