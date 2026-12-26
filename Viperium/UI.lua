@@ -2522,10 +2522,7 @@ function UI:refreshPage()
             view.pane:Show()
         end
     end
-    if name == "options" then
-        view:refresh(self.releaseNotes)
-        self:releaseNotesSeen()
-    elseif name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
+    if name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
         view:refresh(changedView)
     elseif view then
         view:refresh()
@@ -2821,7 +2818,7 @@ function UI:releaseNotices()
     end
 end
 
--- The options page has shown the notes of the update.
+-- The player has been shown the notes of the update.
 function UI:releaseNotesSeen()
     if self.releaseNotesPending then
         self.releaseNotesPending = nil
@@ -2862,10 +2859,16 @@ function UI:toggle()
         self.frame:Hide()
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     else
-        if self.releaseNotesPending and self.core.settings.hideReleaseNotes ~= true then
-            self.page = "options"
+        -- The first opening after an update is Home, with its notes on top.
+        local news = self.releaseNotesPending and self.core.settings.hideReleaseNotes ~= true
+        if news then
+            self.page = "overview"
         end
         self:show()
+        if news and self.frame and self.frame:IsShown() then
+            addon.ReleaseView.showUpdate(self.frame, self.core.release, self.releaseNotes)
+            self:releaseNotesSeen()
+        end
     end
 end
 

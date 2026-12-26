@@ -157,7 +157,7 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
                     self.window.resize(preset[2], preset[3])
                 end
             end
-            self:refresh(self.lastNotes)
+            self:refresh()
         end, 32)
         return self.windowSize
     end)
@@ -207,7 +207,7 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
         self.news = Theme.actionButton(line, "secondary", L.releaseNews, 96, function()
             local lines, version = currentNotes(core.release)
             if lines then
-                self:showNews(lines, version)
+                View.showNews(self.frame, lines, version)
             end
         end, 30)
         return self.news
@@ -222,9 +222,16 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
     return self
 end
 
-function View:showNews(lines, version)
-    self.newsWindow = self.newsWindow or buildNews(self.frame)
-    self.newsWindow.set(lines, versionTitle(version))
+-- Opens the "Novità" window over whatever page the frame is showing.
+function View.showNews(frame, lines, version)
+    frame.newsWindow = frame.newsWindow or buildNews(frame)
+    frame.newsWindow.set(lines, versionTitle(version))
+end
+
+-- The notes of an update, titled after the newest release among them.
+function View.showUpdate(frame, release, lines)
+    local _, version = currentNotes(release)
+    View.showNews(frame, lines, version)
 end
 
 function View:arrange()
@@ -251,7 +258,7 @@ function View:arrange()
     end
 end
 
-function View:refresh(notes)
+function View:refresh()
     local core, release = self.core, self.core.release
     Theme.setText(
         self.summary,
@@ -296,9 +303,4 @@ function View:refresh(notes)
     self.minimapRow:SetShown(self.window ~= nil and self.window.hasMinimap())
     self.minimapToggle:SetChecked(not (settings and settings.minimapHidden))
     self:arrange()
-    if notes and self.lastNotes ~= notes then
-        local _, version = currentNotes(release)
-        self:showNews(notes, version)
-    end
-    self.lastNotes = notes
 end

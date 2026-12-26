@@ -238,8 +238,13 @@ test("an update never opens the window: its notes wait for the player", function
         local ui = setmetatable({
             core = core,
             page = "overview",
-            show = function()
+            show = function(self)
                 displayed = displayed + 1
+                self.frame = {
+                    IsShown = function()
+                        return self.opened
+                    end,
+                }
             end,
         }, addon.UI)
         ui:releaseNotices()
@@ -252,20 +257,37 @@ test("an update never opens the window: its notes wait for the player", function
     -- Not opened in that session: still waiting at the next login.
     ui = login()
     assert(ui.releaseNotes)
+    local shownNotes
+    local view = addon.ReleaseView
+    addon.ReleaseView = {
+        showUpdate = function(_, _, lines)
+            shownNotes = lines
+        end,
+    }
+    -- A window that could not open keeps the notes for the next time.
     ui:toggle()
     equal(displayed, 1)
-    equal(ui.page, "options")
-    ui:releaseNotesSeen()
-    equal(core.settings.lastOperationalVersion, "2.0.0")
-    ui.page = "overview"
+    equal(shownNotes, nil)
+    equal(core.settings.lastOperationalVersion, nil)
+    -- Opened: Home, whatever page was left behind, with the notes on top.
+    ui.page, ui.opened = "groups", true
+    ui.frame = nil
     ui:toggle()
     equal(ui.page, "overview")
+    equal(shownNotes, ui.releaseNotes)
+    equal(core.settings.lastOperationalVersion, "2.0.0")
+    -- Once only: the next opening stays on the page the player left.
+    ui.page, ui.frame, shownNotes = "groups", nil, nil
+    ui:toggle()
+    equal(ui.page, "groups")
+    equal(shownNotes, nil)
+    addon.ReleaseView = view
     equal(login().releaseNotes, nil)
     core.settings.lastOperationalVersion = nil
     core.settings.hideReleaseNotes = true
     equal(login().releaseNotes, nil)
     equal(core.settings.lastOperationalVersion, "2.0.0")
-    equal(displayed, 2)
+    equal(displayed, 3)
 end)
 
 test("only the administrator sends release presence, once and again for an older member", function()

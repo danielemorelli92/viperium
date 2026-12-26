@@ -3563,6 +3563,23 @@ function Fixtures.views(ui, client)
             end,
         }
     end
+    -- The first opening after an update: Home under the "Novità" window.
+    list[#list + 1] = {
+        name = "home-novita",
+        page = "overview",
+        open = function()
+            if ui.frame:IsShown() then
+                ui:toggle()
+            end
+            ui.page = "options"
+            ui.releaseNotes, ui.releaseNotesPending = Fixtures.context.addon.L.releaseChanges[1].lines, true
+            ui:toggle()
+            client.settle()
+        end,
+        after = function()
+            ui.frame.newsWindow:Hide()
+        end,
+    }
     local order = {}
     for name in pairs(samples) do
         order[#order + 1] = name
