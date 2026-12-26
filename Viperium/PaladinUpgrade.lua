@@ -63,8 +63,6 @@ function Paladin.weights(ranks)
     }, { hit = 33.6, expertise = 26.7, crit = 15.5 * vengeance, haste = 10.3 }
 end
 
-function Paladin.weaponWeights(ranks)
-    local specialization = 1 + math.min(ranks.twoHanded or 0, 3) * 0.02
-    local command = ranks.command and 0.35 or nil
-    return specialization, command
+function Paladin.twoHandedWeight(ranks)
+    return 1 + math.min(ranks.twoHanded or 0, 3) * 0.02
 end

@@ -234,8 +234,8 @@ local shownStats = {
 --- a share of the best: { { stat, share } }. Also the points of the best one
 --- that a point of weapon damage per second is worth (nil when it counts
 --- little) and the caps of hit and expertise, in percent. `model` is a build
---- of Equipaggiamento.
-function Guide.stats(classID, model)
+--- of Equipaggiamento; the caps are those that matter at `level` (60).
+function Guide.stats(classID, model, level)
     local context = addon.Upgrade.manualContext({ classID = classID, level = 60 }, "model:" .. model)
     local rows, weights = {}, context.weights
     for _, stat in ipairs(shownStats) do
@@ -259,14 +259,14 @@ function Guide.stats(classID, model)
         end
     end
     local caps = context.caps or {}
+    local hitCaps, expertiseCaps = addon.Upgrade.capsAt(level)
     local weapon = (weights.weaponDps or 0) / best
     return rows,
         weapon >= 1 and weapon or nil,
         {
             kind = caps.hit and caps.hit.kind,
-            hit = caps.hit and (weights.hit or 0) > 0 and addon.Upgrade.hitCaps[caps.hit.kind] or nil,
-            expertise = caps.expertise and (weights.expertise or 0) > 0 and addon.Upgrade.expertiseCaps.dodge
-                or nil,
+            hit = caps.hit and (weights.hit or 0) > 0 and hitCaps[caps.hit.kind] or nil,
+            expertise = caps.expertise and (weights.expertise or 0) > 0 and expertiseCaps.dodge or nil,
         }
 end
 
