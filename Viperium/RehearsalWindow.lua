@@ -58,6 +58,7 @@ local pages = {
     "worldEvents",
     "activities",
     "rewardRecipeMaterials",
+    "reputations",
 }
 
 -- The views read their size from the main window's geometry, so this one has
@@ -158,6 +159,8 @@ local function makeView(self, page)
         return addon.CollectionView.new(core, window, window.anchor)
     elseif page == "rewardRecipeMaterials" then
         return addon.RewardRecipeMaterialsView.new(core, window, window.anchor)
+    elseif page == "reputations" then
+        return addon.ReputationView.new(core, window, window.anchor)
     elseif page == "activities" then
         -- Its buttons lead to pages of the main window.
         local away = Rehearsal.unavailable
