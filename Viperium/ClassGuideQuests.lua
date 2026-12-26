@@ -9,27 +9,35 @@ local _, addon = ...
 --   name     what the player gets, in Italian ("Posizione di difesa")
 --   level    from which level it can be started
 --   about    one or two sentences: what it is for and whether to do it
---   group    "alone", "help" (hard alone) or "dungeon" (needs a party)
+--   group    "alone", "help" (hard alone), "dungeon" (needs a party) or
+--            "solo" (it has to be done outside a party)
 --   icon     { spell = id } or { item = id }: the picture of the list
 --   races    race IDs; without it every race of the class has the chain
 --   rewards  { { spell = id, "why" } or { item = id, "why", choice = true } };
---            `races` when only some races receive it
+--            `races` when only some races receive it. Without `choice` it is
+--            always given, as the three of Sunken Temple on Forever
 --   bring    { { item = id, count = 10, "where to get it" } }: what is worth
 --            having before leaving. Optional
 --   tips     { "sentence" }: mistakes to avoid. Optional
 --   steps    the quests in order, or
 --   paths    { { races = { 5 }, steps = {...} }, ... } when the races start
---            from different quests
+--            from different quests. When the same race can choose between two
+--            ways, both paths list it and each has a `name` ("Succube")
 --
 -- A step is one quest:
 --   { quest, "English name", "What to do, in Italian.", ... }
 --   quest    its ID, or a list of IDs that lead to the same place (letters of
 --            different trainers): any of them counts
+--   parts    { "sentence", ... }: what to do inside this one quest, in order,
+--            when it has several moments. Start with "Facoltativo:" the ones
+--            that can be skipped
 --   items    { { itemID, count } }: what the quest asks for
+--   spells   { spellID }: abilities to use here
 --   pins     { { map, x, y, "what is there" } }: places the quest itself does
 --            not know (a chest, a cave entrance). Who gives and takes the
 --            quest and where it is done come from QuestPlaceData
 --   warn     one sentence on what goes wrong here
+--   lost     one sentence on how to get back an item of the quest
 --   level    when it is higher than the chain's
 --   group    as above, when only this step needs it
 --   dungeon  key of DungeonData, when it is done inside
@@ -40,7 +48,7 @@ local Quests = {}
 addon.ClassGuideQuests = Quests
 
 local classes = {}
-Quests.groups = { alone = true, help = true, dungeon = true }
+Quests.groups = { alone = true, help = true, dungeon = true, solo = true }
 
 function Quests.add(classID, data)
     classes[classID] = data
@@ -62,19 +70,20 @@ local function allows(races, race)
     return false
 end
 
---- The steps of a chain for a race, or nil when the race does not have it.
-function Quests.steps(chain, race)
+--- The ways a race has through a chain: { name, steps }. None when the race
+--- does not have the chain.
+function Quests.paths(chain, race)
     if not allows(chain.races, race) then
-        return nil
+        return {}
     end
     if chain.steps then
-        return chain.steps
+        return { chain }
     end
+    local rows = {}
     for _, path in ipairs(chain.paths) do
-        if allows(path.races, race) then
-            return path.steps
-        end
+        rows[#rows + 1] = allows(path.races, race) and path or nil
     end
+    return rows
 end
 
 --- The rewards of a chain for a race.
@@ -86,13 +95,13 @@ function Quests.rewards(chain, race)
     return rows
 end
 
---- The chains a race has, in level order: { chain, steps }.
+--- The chains a race has, in level order: { chain, paths }.
 function Quests.list(classID, race)
     local rows = {}
     for place, chain in ipairs(classes[classID] and classes[classID].chains or {}) do
-        local steps = Quests.steps(chain, race)
-        if steps then
-            rows[#rows + 1] = { chain = chain, steps = steps, place = place }
+        local paths = Quests.paths(chain, race)
+        if #paths > 0 then
+            rows[#rows + 1] = { chain = chain, paths = paths, place = place }
         end
     end
     table.sort(rows, function(a, b)
@@ -114,13 +123,16 @@ function Quests.before(steps, index)
     return steps[index].after or index > 1 and { index - 1 } or {}
 end
 
---- The chain with a quest, for a race: its row of Quests.list and the step.
+--- The chain with a quest, for a race: its row of Quests.list, the number of
+--- the path and of the step.
 function Quests.find(classID, race, quest)
     for _, row in ipairs(Quests.list(classID, race)) do
-        for index, step in ipairs(row.steps) do
-            for _, id in ipairs(Quests.ids(step)) do
-                if id == quest then
-                    return row, index
+        for number, path in ipairs(row.paths) do
+            for index, step in ipairs(path.steps) do
+                for _, id in ipairs(Quests.ids(step)) do
+                    if id == quest then
+                        return row, number, index
+                    end
                 end
             end
         end
