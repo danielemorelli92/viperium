@@ -146,6 +146,17 @@ test("Home asks only for useful readings and drops each one once made", function
     equal(Data.missing(core)[2].title, "Apri la finestra di Cooking")
     captures[185] = {}
     equal(missing(), "bank mailbox auction")
+    -- A lesson or a craft retires the capture: a window read once is not
+    -- asked for again.
+    captures[165], captures[185] = nil, nil
+    local profile = core.profiles.localProfile()
+    profile.recipes = { [165] = { values = {} } }
+    core.profiles.localProfile = function()
+        return profile
+    end
+    equal(Data.missing(core)[2].title, "Apri la finestra di Cooking")
+    profile.recipes[185] = { values = {} }
+    equal(missing(), "bank mailbox auction")
     record.farmInventory = { bank = {} }
     equal(missing(), "mailbox auction")
     record.farmInventory.mailbox = {}

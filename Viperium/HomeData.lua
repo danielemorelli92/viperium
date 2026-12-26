@@ -46,11 +46,14 @@ function Data.missing(core)
     local rows, unread, crafting = {}, {}, false
     local inventory = present(record.farmInventory) and record.farmInventory or {}
     local captures = core.activities and core.activities:professionCaptures() or {}
+    local recipes = present(profile.recipes) and profile.recipes or {}
     for _, id in ipairs(crafts) do
         local skill = learned[id]
         if skill then
             crafting = true
-            if not captures[id] then
+            -- Crafts and lessons retire a capture until the next open, which the
+            -- page of the profession asks for: here only a window never read.
+            if not captures[id] and not present(recipes[id]) then
                 unread[#unread + 1] = addon.Widgets.display(skill.name)
             end
         end

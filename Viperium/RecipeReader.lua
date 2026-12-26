@@ -41,6 +41,15 @@ local function professionIdentity(platform, record)
     end
 end
 
+--- The profession a recipe belongs to, or nil when the client does not name one
+--- of those whose windows are read.
+function RecipeReader.professionOf(platform, id)
+    local trades = platform.api.C_TradeSkillUI
+    local info = trades and id and platform:read(trades.GetProfessionInfoByRecipeID, id)
+    local skill = professionIdentity(platform, info)
+    return addon.TrainerRecipes[skill or 0] and skill or nil
+end
+
 local function recipeOutput(platform, id)
     local schematic = platform:read(platform.api.C_TradeSkillUI.GetRecipeSchematic, id, false)
     if type(schematic) ~= "table" or platform:plain(schematic.recipeID) ~= id then
