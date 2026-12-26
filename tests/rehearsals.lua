@@ -204,6 +204,7 @@ local function run(id)
             overtaking = stage.ui.raceHud and stage.ui.raceHud.overtaking,
             search = stage.ui.groupHud and stage.ui.groupHud.card,
             suspended = stage.suspended,
+            pointer = stage.ui.pointer.card,
             window = stage.window,
         }) do
             seen[name] = seen[name] or frame:IsShown()
@@ -240,6 +241,7 @@ local function run(id)
 end
 
 local wanted = {
+    pointer = { "pointer" },
     dungeonNeeded = { "alert" },
     dungeon = { "alert" },
     battleground = { "alert" },

@@ -896,6 +896,14 @@ addon.L = {
     rewardProfessionStretchUnconfirmed = "Nessuna ricetta ti dà punti con quello che hai.",
     farmLeatherworkingCombined = "Conciatura e Scuoiatura",
     guidamiPreference = "Abilita Guidami",
+    -- The arrow to a place chosen on a map button.
+    pointerTitle = "Destinazione",
+    pointerActions = { { "Clic", "apri la mappa" }, { "Trascina", "sposta" } },
+    pointerClose = "Chiudi la freccia",
+    pointerDistance = "%d iarde",
+    pointerPreference = "Freccia verso il posto scelto sulla mappa",
+    optionsMap = "Mappa",
+    questGuideOpen = "Apri la guida di Viperium",
     guidamiMinimap = "Guidami",
     guidamiMinimapActions = {
         pause = { { "Clic", "metti in pausa" } },
@@ -4718,6 +4726,7 @@ addon.L = {
         event = "Evento di prova",
         eventNumber = "Evento di prova %d",
         place = "Orgrimmar",
+        pointer = "È comparsa la freccia verso il posto scelto.",
         race = "Gara di prova",
         raceNumber = "Gara di prova %d",
         fullRace = "Gara di prova al completo",
@@ -4731,6 +4740,10 @@ addon.L = {
         suspended = "motivo di prova scritto da te",
     },
     rehearsalCases = {
+        pointer = {
+            "Freccia verso un posto",
+            "Compare il riquadro con la freccia che apri dai pulsanti Mappa. Girati e cammina: la freccia segue il punto, 120 iarde a nord.",
+        },
         dungeon = {
             "Dungeon per il tuo livello",
             "Un gildano cerca compagni per un dungeon adatto al tuo livello, dove però non hai nulla da fare.",

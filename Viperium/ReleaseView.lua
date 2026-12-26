@@ -192,6 +192,17 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
             end)
             return self.racePreference
         end)
+        section(L.optionsMap)
+        row(L.pointerPreference, function(line)
+            self.pointerPreference = Theme.toggle(line, function(checked)
+                core.settings.pointer = checked and true or false
+                local pointer = addon.WorldMap.pointer
+                if pointer and not checked then
+                    pointer:clear()
+                end
+            end)
+            return self.pointerPreference
+        end)
         section(L.optionsGuidami)
         row(L.guidamiPreference, function(line)
             self.guidamiPreference = Theme.toggle(line, function(checked)
@@ -273,6 +284,9 @@ function View:refresh()
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
     if self.racePreference then
         self.racePreference:SetChecked(settings.raceHud ~= false)
+    end
+    if self.pointerPreference then
+        self.pointerPreference:SetChecked(settings.pointer ~= false)
     end
     if self.guidamiPreference then
         self.guidamiPreference:SetChecked(settings.guidamiEnabled ~= false)

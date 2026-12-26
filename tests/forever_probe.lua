@@ -401,7 +401,7 @@ test("Forever probe reports the auction price sources without printing World of 
     local text = table.concat(Probe.lines(addon.Platform.new(api), core), "\n")
     assert(
         text:find(
-            "PROBE prices | wot=table auctionData=table(1) wotStore=none auctionator=table v1=table price=function",
+            "PROBE prices | wot=table auctionData=table(1) wotArrow=nil wayList=boolean wotApi=false tomtom=nil wotStore=none auctionator=table v1=table price=function",
             1,
             true
         ),

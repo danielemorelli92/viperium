@@ -21,7 +21,7 @@ end
 
 -- World of Tools moves to its map a place that another addon marks on the
 -- client's map as it opens: it reads `_fdjKey` and `target` from a shown child
--- of the map canvas (seen in 1.3.6, used with its author's permission), closes
+-- of the map canvas (seen from 1.3.6 to 1.3.9, used with its author's permission), closes
 -- the client's map and centers its own there, open already or not. When it
 -- does not (option off, map key left to the game, controller), the client's
 -- map simply stays open on the zone.
@@ -78,14 +78,46 @@ local function samePoint(waypoint, pin)
         and math.abs(position.y - pin.y) < 0.0005
 end
 
+-- World of Tools keeps the client's pin on the target of its own arrow, also
+-- for a tracked quest, and notes it per character (seen in 1.3.6 and 1.3.9).
+-- Such a pin is nobody's choice: it gives way to the place just asked for. One
+-- it only took over (`claimed`) was put there by the player.
+local function placedByWorldOfTools(platform, waypoint)
+    local saved = platform.api.WorldOfToolsCharDB
+    local pin = type(saved) == "table" and saved.arrowWorldPin
+    return type(pin) == "table"
+        and not pin.claimed
+        and type(pin.x) == "number"
+        and type(pin.y) == "number"
+        and samePoint(waypoint, pin)
+end
+
+-- The pin Viperium placed last, also before a /reload.
+local function ownPin()
+    local saved = not WorldMap.pin and WorldMap.pointer and WorldMap.pointer:saved()
+    local pin = saved and saved.pin
+    if type(pin) == "table" and type(pin.x) == "number" and type(pin.y) == "number" then
+        WorldMap.pin = pin
+    end
+    return WorldMap.pin
+end
+
+local function keepPin(pin)
+    WorldMap.pin = pin
+    local saved = WorldMap.pointer and WorldMap.pointer:saved()
+    if saved then
+        saved.pin = pin
+    end
+end
+
 local function inCombat(platform)
     local combat = platform:read(platform.api.InCombatLockdown)
     return combat == true or combat == 1
 end
 
 --- Places the user waypoint (coordinates 0-100), unless the player tracks
---- one of their own: a waypoint is replaced only when absent or the one
---- Viperium placed last. No super tracking is set (World of Tools owns
+--- one of their own: a waypoint is replaced only when absent, the one
+--- Viperium placed last or the one World of Tools moves with its arrow. No super tracking is set (World of Tools owns
 --- tracking). Returns "placed", "kept" (the player's own stays) or nil.
 function WorldMap.placePin(platform, map, x, y)
     local maps, point = platform.api.C_Map, platform.api.UiMapPoint
@@ -102,19 +134,44 @@ function WorldMap.placePin(platform, map, x, y)
     then
         return nil
     end
-    if
-        platform:read(maps.HasUserWaypoint) == true
-        and not samePoint(platform:read(maps.GetUserWaypoint), WorldMap.pin)
-    then
-        return "kept"
+    if platform:read(maps.HasUserWaypoint) == true then
+        local current = platform:read(maps.GetUserWaypoint)
+        if not samePoint(current, ownPin()) and not placedByWorldOfTools(platform, current) then
+            return "kept"
+        end
     end
     local waypoint = platform:read(point.CreateFromCoordinates, map, x / 100, y / 100)
     if not waypoint then
         return nil
     end
     platform:read(maps.SetUserWaypoint, waypoint)
-    WorldMap.pin = { map = map, x = x / 100, y = y / 100 }
+    keepPin({ map = map, x = x / 100, y = y / 100 })
     return "placed"
+end
+
+--- Removes the pin Viperium placed, once the place is reached.
+function WorldMap.dropPin(platform)
+    local maps = platform.api.C_Map
+    if
+        type(maps) == "table"
+        and type(maps.ClearUserWaypoint) == "function"
+        and platform:read(maps.HasUserWaypoint) == true
+        and samePoint(platform:read(maps.GetUserWaypoint), ownPin())
+    then
+        platform:read(maps.ClearUserWaypoint)
+        keepPin(nil)
+    end
+end
+
+--- Leads to a place: the pin on the map and the arrow (Pointer.lua). `owner`
+--- is for a guide that moves the arrow on by itself. Returns what placePin does.
+function WorldMap.lead(platform, map, x, y, label, owner)
+    local pin = WorldMap.placePin(platform, map, x, y)
+    x, y = coordinate(x), coordinate(y)
+    if WorldMap.pointer and x and y and addon.isInteger(map, 1, 100000) and not inCombat(platform) then
+        WorldMap.pointer:follow(map, x, y, label, owner)
+    end
+    return pin
 end
 
 --- Whether a zone can be shown: buttons hide when it cannot.
@@ -141,11 +198,11 @@ function WorldMap.show(platform, map, x, y, label)
     return true
 end
 
---- What a map button calls: show() and, with coordinates, the pin.
-function WorldMap.open(platform, map, x, y, label)
+--- What a map button calls: show() and, with coordinates, the pin and the arrow.
+function WorldMap.open(platform, map, x, y, label, owner)
     if not WorldMap.show(platform, map, x, y, label) then
         return false
     end
-    WorldMap.placePin(platform, map, x, y)
+    WorldMap.lead(platform, map, x, y, label, owner)
     return true
 end

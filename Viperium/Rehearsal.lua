@@ -225,6 +225,7 @@ function Rehearsal:reset(count)
     self.privateRecord = {
         raceHud = record and deepCopy(record.raceHud),
         groupHud = record and deepCopy(record.groupHud),
+        pointer = record and deepCopy(record.pointer),
     }
     core.character, core.identity = real.character, real.identity
     -- A case may invent the character's professions and the places found.
@@ -290,6 +291,7 @@ function Rehearsal:hide()
     if self.suspended then
         self.suspended:Hide()
     end
+    ui.pointer:clear()
     if ui.groupHud then
         ui.groupHud:hide()
         ui.groupHud.character = nil
@@ -402,6 +404,7 @@ function Rehearsal:visible()
         return true
     end
     for _, frame in pairs({
+        ui.pointer and ui.pointer.card,
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,

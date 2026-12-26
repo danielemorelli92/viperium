@@ -307,6 +307,7 @@ end
 function UI.new(core)
     local self =
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
+    self.pointer = addon.Pointer.new(self)
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
     end
@@ -714,6 +715,43 @@ function UI:openGathering(request)
     return self.gatheringMap:open(request)
 end
 
+-- The place of a step of Seguimi, with coordinates; nil when it has none.
+function UI.guidamiPlace(platform, target)
+    local place, stage = target, nil
+    if target.quest then
+        place, stage = addon.Navigation.questPlace(platform, target.quest, target, target)
+    end
+    if place and place.map and place.x and place.y then
+        return {
+            map = place.map,
+            x = place.x,
+            y = place.y,
+            label = target.quest and stage and place.npc or target.label,
+        }
+    end
+end
+
+-- The arrow asked for from the window of Seguimi goes on to the place of the
+-- next step by itself, until it is closed or another place is chosen. In
+-- combat it waits: the client's pin cannot move.
+function UI:followGuidami(state)
+    local pointer, platform = self.pointer, self.core.platform
+    if not pointer or pointer.owner ~= "guidami" or platform:inCombat() then
+        return
+    end
+    local place = state.map and UI.guidamiPlace(platform, state.map)
+    local led = self.guidamiLed
+    if place and led and place.map == led.map and place.x == led.x and place.y == led.y then
+        return
+    end
+    self.guidamiLed = place
+    if place then
+        addon.WorldMap.lead(platform, place.map, place.x, place.y, place.label, "guidami")
+    elseif led then
+        pointer:clear(true)
+    end
+end
+
 function UI:createGuidamiObjective()
     local card = addon.GuidamiFrame.create(self, {
         stop = function()
@@ -734,11 +772,20 @@ function UI:createGuidamiObjective()
                     target.quest,
                     target,
                     target,
-                    target.label
+                    target.label,
+                    "guidami"
                 )
             elseif target then
-                addon.WorldMap.open(self.core.platform, target.map, target.x, target.y, target.label)
+                addon.WorldMap.open(
+                    self.core.platform,
+                    target.map,
+                    target.x,
+                    target.y,
+                    target.label,
+                    "guidami"
+                )
             end
+            self.guidamiLed = target and self.guidamiPlace(self.core.platform, target)
         end,
         canMap = function()
             return addon.WorldMap.available(self.core.platform)
@@ -787,6 +834,7 @@ function UI:refreshGuidamiObjective(professions)
         return
     end
     card = card or self:createGuidamiObjective()
+    self:followGuidami(state)
     if state.path then
         addon.GuidamiFrame.present(card, state)
     else
@@ -2877,6 +2925,7 @@ function UI:suspendRelease(required)
         self.mailOrder,
         self.gatheringMap and self.gatheringMap.frame,
         self.linkWindow and self.linkWindow.frame,
+        self.pointer and self.pointer.card,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
         self.raceHud and self.raceHud.card,

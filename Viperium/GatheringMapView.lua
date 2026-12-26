@@ -491,7 +491,8 @@ function Map:reach(index)
     self.target, self.inside = index, false
     local platform = self.core.platform
     self.waiting = platform:inCombat() and index or nil
-    if addon.WorldMap.placePin(platform, self.map, area.x * 100, area.y * 100) == "kept" then
+    local name = L.gatherMapArea:format(index)
+    if addon.WorldMap.lead(platform, self.map, area.x * 100, area.y * 100, name) == "kept" then
         Theme.setText(self.note, L.gatherMapKept)
     end
     self:presentLoop()
