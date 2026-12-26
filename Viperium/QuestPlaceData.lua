@@ -2012,7 +2012,7 @@ addon.QuestPlaceData = [==[
 8253|S1447 29.2 40.2 Archmage Xylem|E=|i1435 69.9 53.5|
 8254|S1454 35.6 87.8 Ur'kyo|E1447 42.4 42.6 Ogtinc|
 8255|S1447 42.4 42.6 Ogtinc|E=|i1447 49.6 80.8|
-8256|S1447 42.4 42.6 Ogtinc|E=|i1422 44.5 68.7|
+8256|S1447 42.4 42.6 Ogtinc|E=|i1447 39 52|
 8257|S1447 42.4 42.6 Ogtinc|E1448 51.2 82.1 Greta Mosshoof|i1435 69.9 53.5|
 8258|S1454 38.7 35.9 Sagorne Creststrider|E=|i1422 69.7 73.2|
 8263|S1417 73.4 29.7 Rutherford Twing|E=|
