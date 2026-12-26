@@ -177,6 +177,10 @@ RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
 FieldData.lua
+DataSubjects.lua
+DataReports.lua
+DataCheck.lua
+ReportList.lua
 CalendarWire.lua
 RecordTransport.lua
 Announcements.lua
@@ -282,6 +286,7 @@ PageParts.lua
 GroupParts.lua
 NoticeCard.lua
 LinkWindow.lua
+ReportWindow.lua
 GroupHud.lua
 GroupAlert.lua
 GroupQuestsView.lua
@@ -336,6 +341,7 @@ SuspendedView.lua
 PublicRelayView.lua
 DebugRole.lua
 ReleaseView.lua
+ReportListView.lua
 DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua

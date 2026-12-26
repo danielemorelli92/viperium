@@ -926,6 +926,29 @@ function UI:openGroup(group)
     end
 end
 
+--- The form to tell the administrator what does not match the game on the
+--- page now open.
+function UI:openReport()
+    local core, page = self.core, self.page
+    local Subjects = addon.DataSubjects
+    if not core:ready() or not Subjects.reportable(page) then
+        return
+    end
+    local reports = core.dataReports
+    self.reportWindow = self.reportWindow
+        or addon.ReportWindow.new(self.frame, function(...)
+            return reports:submit(...)
+        end, function()
+            local own = reports:own()
+            return own and #own.rows or 0
+        end)
+    local subject, context = Subjects.of(page, self.activeView), reports:context()
+    context.where = context.map > 0
+            and addon.DataCheck.point(core, context.map, context.x / 10, context.y / 10)
+        or nil
+    self.reportWindow:open(page, subject, Subjects.label(core, subject, page), context)
+end
+
 --- The invite of a channel, ready to copy.
 function UI:openLink(channel)
     local discord = self.core.discord
@@ -1390,6 +1413,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     selectBannerButton(self.settingsButton, current.tools == true)
     selectBannerButton(self.noticeButton, self.page == "notifications")
     Theme.setBadge(self.noticeBadge, self:unreadNotices())
+    Theme.setBadge(self.reportBadge, memberAccess and self.core.dataReports:unread() or 0)
     local online
     local roster = memberAccess and self.core.roster
     if roster then
@@ -1419,6 +1443,20 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         self.bannerTitle:SetPoint(status == "" and "LEFT" or "BOTTOMLEFT", self.bannerEmblem, "RIGHT", 16, 0)
     end
     self:refreshScaglie(memberAccess)
+    -- The line beside the title ends where the report button begins.
+    local reportable = memberAccess and addon.DataSubjects.reportable(self.page) or false
+    if self.reportButton:IsShown() ~= reportable or not self.ruled then
+        self.ruled = true
+        self.reportButton:SetShown(reportable)
+        local middle = sizes.frame + sizes.banner + sizes.padTop + sizes.title / 2
+        self.headingRule:SetPoint(
+            "RIGHT",
+            self.frame,
+            "TOPRIGHT",
+            -sizes.padX - (reportable and self.reportButton:GetWidth() + 12 or 0),
+            -middle
+        )
+    end
 end
 
 -- The guild name as the client reports it, or nil; never stored.
@@ -1567,6 +1605,9 @@ function UI:build()
         if self.linkWindow then
             self.linkWindow.frame:Hide()
         end
+        if self.reportWindow then
+            self.reportWindow.frame:Hide()
+        end
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     end)
     -- Every map button closes the window, or the map would open behind it.
@@ -1703,6 +1744,9 @@ function UI:build()
     self.noticeButton = notices
     self.noticeBadge = Theme.badge(notices)
     self.noticeBadge:SetPoint("CENTER", notices, "TOPRIGHT", -3, -3)
+    -- The reports the administrator has not read yet.
+    self.reportBadge = Theme.badge(settings)
+    self.reportBadge:SetPoint("CENTER", settings, "TOPRIGHT", -3, -3)
     -- Scaglie counter: the leaf mark, the own balance and the caption.
     local scaglie = Theme.button(titleBar, "", 110, sizes.bannerButton, function()
         if addon.pageAvailable("treasury") and self.core.state == "authorized" then
@@ -1761,7 +1805,12 @@ function UI:build()
     self.headingMeta = headingMeta
     local rule = frame:CreateTexture(nil, "BORDER")
     rule:SetPoint("LEFT", headingMeta, "RIGHT", 14, 1)
-    rule:SetPoint("RIGHT", frame, "TOPRIGHT", -sizes.padX, -(headingTop + sizes.title / 2))
+    local report = Theme.actionButton(frame, "secondary", L.reportButton, 170, function()
+        self:openReport()
+    end, 24)
+    Theme.buttonFont(report, "meta")
+    report:SetPoint("RIGHT", frame, "TOPRIGHT", -sizes.padX, -(headingTop + sizes.title / 2))
+    self.reportButton, self.headingRule = report, rule
     rule:SetHeight(1)
     Theme.gradient(rule, colors.frame, { colors.frame[1], colors.frame[2], colors.frame[3], 0 }, "HORIZONTAL")
     -- Home footer: last sync on the left, the version on the right.

@@ -240,6 +240,8 @@ local function creature(platform, unit)
     return addon.isInteger(tonumber(entry), 1, 100000000) and tonumber(entry) or nil, guid
 end
 
+Field.creature = creature
+
 local function level(platform, unit)
     local value = platform:read(platform.api.UnitLevel, unit)
     return addon.isInteger(value, 1, 255) and value or 0
@@ -542,6 +544,15 @@ function Field:seen(kind, key)
     end)
 end
 
+--- Every price of an item or a recipe the guild saw, one for each member.
+function Field:prices(kind, key)
+    local rows = {}
+    self:each(kind, key, function(values)
+        rows[#rows + 1] = { price = values[2], reaction = values[3], npc = values[5] }
+    end)
+    return rows
+end
+
 --- The items of a kind anybody saw: { [item] = true }.
 function Field:items(kind)
     return self:cached("items" .. kind, function()
@@ -639,7 +650,12 @@ end
 --- The gathering places of a map the guild found and no list has: { item, x, y,
 --- skin, high }, the position as shares of the map.
 function Field:spots(map)
-    local all = self:cached("spots", function()
+    return self:spotted()[map] or {}
+end
+
+--- The same for every map: { [map] = rows }.
+function Field:spotted()
+    return self:cached("spots", function()
         local result, seen = {}, {}
         for _, author in pairs(self:authors() or {}) do
             for item, group in pairs(sound(author) and author.rows.M or {}) do
@@ -663,8 +679,7 @@ function Field:spots(map)
             end
         end
         return result
-    end)
-    return all and all[map] or {}
+    end) or {}
 end
 
 --- The spell of an ability the guide only names, or nil.

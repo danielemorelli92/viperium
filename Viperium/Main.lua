@@ -425,6 +425,12 @@ local handlers = {
     DUEL_FINISHED = function()
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
+    QUEST_DETAIL = function()
+        core.dataReports:quest("start")
+    end,
+    QUEST_COMPLETE = function()
+        core.dataReports:quest("finish")
+    end,
     QUEST_TURNED_IN = function(_, id)
         reputationChanged()
         rewardAccessChanged()

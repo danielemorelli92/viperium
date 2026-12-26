@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- "Segnala un dato errato" on every page of game data (guides, loot, reputations, equipment, professions, quests, collection, events): choose what does not match, write two words, "Invia". What was on screen goes with it. The report waits until Muzio is online and reaches only him.
+- The addon also compares its data with the game by itself: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in.
+- Impostazioni › Diagnostica › Segnalazioni, for Muzio only: what the members wrote and what the addon saw, "Esporta" for a text to copy out of the game, "Togli le esportate" afterwards. The gear shows how many are unread.
+
 ## 3.16.0
 
 - New section Guida di classe in the side menu, after Progressione: a guide to play one's class better, for all nine classes. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling) and the builds of the class; for the Druid Gatto, Orso, Gatto e Orso, Equilibrio and Cura, against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player and shows only the player's class.
