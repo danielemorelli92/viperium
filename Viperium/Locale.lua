@@ -1971,6 +1971,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.18.1",
+            lines = {
+                "Niente più scatti quando crei, compri materiali o raccogli con Seguimi attivo.",
+                "Seguimi finisce il passo iniziato e ti dice se un materiale conviene crearlo o comprarlo.",
+            },
+        },
+        {
             version = "3.18.0",
             lines = {
                 "Eventi, annunci e ordini arrivano anche quando chi li ha creati non è collegato.",
@@ -4222,6 +4229,8 @@ addon.L = {
         missing = "Mancano %d su %d",
         gather = "Raccogli: %s",
         convertRefused = "Non convertire %d × %s in %d × %s: vendendoli e comprando spendi meno.",
+        makes = "Serve per creare tu %d × %s: ti costa meno che comprarli.",
+        lacking = "Con quello che hai puoi crearne uno: ti manca %s.",
         auction = "Compra all’asta: %s",
         auctionUnread = "Compra all’asta: apri la casa d’aste per vedere il prezzo",
     },
@@ -4356,6 +4365,7 @@ addon.L = {
     priceCheapestAll = "È la ricetta più conveniente tra quelle che conosci e quelle che puoi già imparare. A punto: %s.",
     priceLearn = "È già contato quanto costa impararla: %s, divisi sui %d punti in cui rende di più.",
     priceFished = "Il pesce che peschi tu non è contato nel costo.",
+    priceHeld = "Finisci prima il passo già iniziato, poi si sceglie di nuovo la ricetta. A punto: %s.",
     priceSecond = "Subito dopo viene %s, a punto: %s.",
     priceSkipped = "Apri la casa d’aste per confrontare altre %d ricette.",
     priceEstimated = "Apri la professione per aggiornare il calcolo.",

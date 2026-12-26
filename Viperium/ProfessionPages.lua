@@ -29,6 +29,75 @@ local function playerClass(platform)
     end)
 end
 
+--- Whether a reading that this page waits for is under way: one more
+--- computation now would be thrown away in a moment.
+function View:settling()
+    local core = self.core
+    local private, profiles = core.private, core.profiles
+    return core.slices:busy("recipes")
+        or profiles.due ~= nil and (profiles.due.recipes or profiles.due.professions) ~= nil
+        or self.guided == 165
+            and private ~= nil
+            and private.farmDue ~= nil
+            and not core.platform:inCombat()
+end
+
+-- The long part of a refresh, the choice of the recipe, for the profession
+-- `id`. ProfessionChoice keeps the answer and the refresh finds it.
+local function prepare(self, id)
+    local core, model = self.core, addon.RewardRecipeMaterials
+    local profile = core.profiles:localProfile(core.character)
+    local member = core.roster and core.roster.members[core.character]
+    local level = member and member.level
+    local faction = core.platform:read(core.platform.api.UnitFactionGroup, "player")
+    local captures = professionCaptures(core.activities, core.character) or {}
+    if id == "combined" then
+        Choice.combined(core, profile, faction, level, captures[185], function(item)
+            return bagCount(core.platform, item)
+        end)
+        return
+    end
+    for _, skill in ipairs(model.skills(profile)) do
+        if skill.id == id then
+            local progress = model.progress(profile, faction, level, id)
+            Choice.summary(core, skill, faction, profile, progress, captures[id])
+        end
+    end
+end
+
+--- A refresh whose long part is spread over frames. `finish` runs after it.
+function View:refreshSoon(finish)
+    local id = self.guided or self.selectedSkill
+    self.core.slices:run("professions", function()
+        -- After a long one, once more: something may have changed since.
+        local computed = Choice.computed
+        prepare(self, id)
+        if Choice.computed ~= computed then
+            prepare(self, id)
+        end
+    end, function()
+        if self.owner ~= self.core.character or self.guild ~= self.core.guild then
+            return
+        end
+        local quiet = self.quiet
+        -- false: at once, and without laying out a page that is not shown.
+        self.quiet = nil
+        if self.fresh and not self.pane:IsVisible() then
+            self.quiet = false
+        end
+        Choice.counted = true
+        local ok, problem = pcall(self.refresh, self)
+        Choice.counted = nil
+        self.quiet = quiet
+        if not ok then
+            error(problem, 0)
+        end
+        if finish then
+            finish()
+        end
+    end)
+end
+
 function View:refresh(force)
     local core, owner = self.core, self.core.character
     local profile = core.profiles:localProfile(owner)
@@ -82,7 +151,19 @@ function View:refresh(force)
         if self.farmMetrics and self.farmDiagnostic and self.farmingEnabled then
             self.farmMetrics.hits = self.farmMetrics.hits + 1
         end
+        if self.layoutDue and self.quiet ~= false then
+            self:layout()
+        end
         return
+    end
+    -- On the screen: the page stays as it is until the new one is ready.
+    if not force and self.quiet and self.fresh and self.owner == owner and self.guild == core.guild then
+        if self.selectedSkill and not self:settling() and not core.slices:busy("professions") then
+            self:refreshSoon()
+        end
+        if self.selectedSkill then
+            return
+        end
     end
     self.fresh, self.owner, self.guild, self.skill, self.recipes, self.bags =
         true, owner, core.guild, professions, recipes, bags

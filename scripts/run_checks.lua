@@ -34,6 +34,15 @@ end
 local loadfile51 = loadfile
 function loadfile(path, ...)
     local chunk, message = loadfile51(path, ...)
+    -- The long readings pause between frames: nothing pauses in a fixture.
+    if chunk and (path:find("RecipeReader.lua", 1, true) or path:find("Main.lua", 1, true)) then
+        return function(name, addon)
+            if not addon.Slices then
+                assert(loadfile51((path:gsub("[%w_]+%.lua$", "Slices.lua"))))(name, addon)
+            end
+            chunk(name, addon)
+        end
+    end
     if not chunk or not path:find("RewardRecipeMaterialsView.lua", 1, true) then
         return chunk, message
     end

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.18.1
+
+- No more stutters while crafting, buying materials or looting with Seguimi on. Every craft and every new item compared all the recipes up to 300 and read the whole profession again in a single frame: 73 ms in the simulator, now at most 5 ms a frame. The same answer is no longer worked out twice, and the long readings are spread over several frames.
+- With the profession window open every craft read all the recipes at once, also with Seguimi off. That reading is spread too.
+- The reputation guide is read only when there is something to compare, not at every reputation change and every minute.
+- Seguimi finishes the step it advised before choosing another recipe. Every craft changes the materials owned, and so the costs: a cheaper recipe used to appear halfway. Before the first craft, with nothing bought, a better one still takes its place.
+- Seguimi tells whether to make or to buy a material by the auction prices. For Cured Thick Hide it asked to buy them all, even with a hide in the bags and with hide and salt a third cheaper than the finished one. It now compares each unit, counts what you own at what it would sell for, and asks only for what is missing.
+- What is in the bank counts for those materials too, also before the addon has read the bank.
+- The other professions make the units for which you already own the main material, and buy the rest.
+
 ## 3.18.0
 
 - Competizioni, Calendario, Gruppi, Tornei and Ordini open with fewer controls to create: 950 instead of 3,750 for Competizioni, 1,040 instead of 2,420 for Ordini. The other screens of each page are made when they are first opened.
