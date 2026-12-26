@@ -174,6 +174,7 @@ local function lessonFacts(self, recipe, npc, zone)
         facts[#facts + 1] =
             { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
     end
+    facts[#facts + 1] = self:marketFact(recipe)
     return facts
 end
 
@@ -222,6 +223,7 @@ function View:pathState(selected, profile, faction, level)
         if state.place then
             state.facts[#state.facts + 1] = { labels.zone, state.place }
         end
+        state.facts[#state.facts + 1] = self:marketFact({ pattern = pending.recipe, source = "vendor" })
         state.item = pending.recipe
     elseif
         shared

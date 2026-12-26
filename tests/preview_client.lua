@@ -1204,7 +1204,11 @@ function Client.new(options)
                 local ok, value = pcall(self._selectionText, selections)
                 text = ok and value or nil
             end
-            text = text or selections[1].entry.text
+            local texts = {}
+            for index, selection in ipairs(selections) do
+                texts[index] = selection.entry.text
+            end
+            text = text or table.concat(texts, ", ")
         end
         self._dropdownText:SetText(text or self._defaultText or "")
     end

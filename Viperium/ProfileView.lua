@@ -1,5 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local Profile = addon.Profile
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
 local ProfileView = {}
 ProfileView.__index = ProfileView
@@ -269,17 +270,26 @@ function ProfileView:buildCharacterSettings()
         if not saved then
             return
         end
-        local function selected(value)
+        local function declared()
             local combat = saved.combat
-            return (type(combat) == "table" and combat.preferred or false) == value
+            return type(combat) == "table" and Profile.declaredRoles(combat) or 0
         end
-        local function set(value)
-            core.profiles:setPreferredRole(value)
+        local function set(mask)
+            core.profiles:setPreferredRoles(mask)
             self:render(self.selected, self.width)
         end
-        menu:CreateRadio(L.profileAutomaticRole, selected, set, false)
-        for _, value in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
-            menu:CreateRadio(L.combatRoles[value], selected, set, value)
+        menu:CreateRadio(L.profileAutomaticRole, function()
+            return declared() == 0
+        end, set, 0)
+        -- One or more roles; without any the choice is automatic again.
+        local function selected(bit)
+            return math.floor(declared() / bit) % 2 == 1
+        end
+        local function toggle(bit)
+            set(declared() + (selected(bit) and -bit or bit))
+        end
+        for _, value in ipairs(Profile.roleOrder) do
+            menu:CreateCheckbox(L.combatRoles[value], selected, toggle, Profile.roleBits[value])
         end
     end)
     self.characterLinks, self.roleOverride = chooser, role
@@ -413,7 +423,11 @@ end
 function ProfileView:renderSummary(member, saved, current, width)
     local core = self.core
     local combat = saved and saved.combat
-    local role = L.combatRoles[addon.MemberDirectory.combatRole(saved)]
+    local roles = addon.MemberDirectory.combatRoles(saved)
+    for index, value in ipairs(roles) do
+        roles[index] = L.combatRoles[value]
+    end
+    local role = roles[1] and table.concat(roles, ", ")
     setText(
         self.specialization,
         type(combat) == "table" and type(combat.name) == "string" and display(combat.name) or L.profileUnknown
