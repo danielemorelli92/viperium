@@ -203,6 +203,7 @@ ProfessionAdvice.lua
 ProfessionRoutes.lua
 TrainerRecipes.lua
 ProfessionCosts.lua
+RecipeSourceData.lua
 RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua

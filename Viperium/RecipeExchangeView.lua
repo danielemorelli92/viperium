@@ -398,7 +398,7 @@ function View:missing(at)
 end
 
 -- Where the recipe is: text and tone for the "Dove trovarla" column.
-local function whereText(entry, missing, date)
+local function whereText(entry, missing, date, core)
     if missing then
         if entry.location then
             return L[entry.location], colors.secondary
@@ -407,7 +407,7 @@ local function whereText(entry, missing, date)
         elseif entry.wish then
             return L.recipeYouWant, Theme.chipStyles.gold[3]
         end
-        local source = Sources.text(Sources.of(entry.recipe))
+        local source = Sources.brief(Sources.of(entry.recipe, core))
         if source then
             return source, colors.secondary
         end
@@ -439,7 +439,7 @@ local function whereText(entry, missing, date)
 end
 
 -- Sorts a copy of entries by the chosen column; ties keep name, then item.
-local function sorted(entries, sort, missing)
+local function sorted(entries, sort, missing, core)
     if not sort then
         return entries
     end
@@ -450,7 +450,7 @@ local function sorted(entries, sort, missing)
         keys[entry] = {
             name = Catalog.key(addon.GameNames.item(recipe.name) or ""),
             skill = recipe.rank or 0,
-            where = sort.field == "where" and Catalog.key((whereText(entry, missing))) or "",
+            where = sort.field == "where" and Catalog.key((whereText(entry, missing, nil, core))) or "",
             item = recipe.item or 0,
         }
     end
@@ -561,7 +561,7 @@ function View:refreshList(at)
             query = query,
             sort = sort,
             descending = sort and sort.descending,
-            rows = sorted(filtered, sort, missing),
+            rows = sorted(filtered, sort, missing, self.core),
         }
         self.filtered = cache
     end
@@ -593,7 +593,7 @@ function View:refreshList(at)
             if entry.tier then
                 View.fillTier(row, entry)
             else
-                View.fillRecipe(row, entry, missing, self.dateText)
+                View.fillRecipe(row, entry, missing, self.dateText, self.core)
             end
             Theme.stripeRow(row, index)
             Theme.markRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
@@ -645,7 +645,7 @@ function View.fillTier(row, entry)
     row.action:Hide()
 end
 
-function View.fillRecipe(row, entry, missing, date)
+function View.fillRecipe(row, entry, missing, date, core)
     row.slot:Show()
     row.chevron:Hide()
     row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
@@ -655,7 +655,7 @@ function View.fillRecipe(row, entry, missing, date)
     Theme.setText(row.name, nameOf(recipe))
     row.name:SetTextColor(unpack(color))
     Theme.setText(row.skill, recipe.rank and tostring(recipe.rank) or "")
-    local where, tone = whereText(entry, missing, date)
+    local where, tone = whereText(entry, missing, date, core)
     Theme.setText(row.where, where)
     row.where:SetTextColor(unpack(tone))
     local action, primary
@@ -703,9 +703,8 @@ function View:refreshDetail(at)
     end
     Theme.setText(self.detailMeta, table.concat(meta, " · "))
     local lines = {}
-    local source = Sources.text(Sources.of(recipe))
-    if source then
-        lines[#lines + 1] = source
+    for _, source in ipairs(Sources.all(recipe, self.core)) do
+        lines[#lines + 1] = Sources.text(source)
     end
     if recipe.restricted then
         lines[#lines + 1] = L.recipeRestricted

@@ -140,6 +140,8 @@ Profile pages are requested with `V` and use the compact page format with observ
 - **Use.** `AuctionPrices` (`vendor`, `pattern`, `reward`, `soldPatterns`), `Private:learningCost`, `FishingLoot`, `GatheringPlaces.material` and `DungeonGuide.spell` ask it before the published value. Answers are cached until a row changes.
 - **Limits.** 200 authors, a cap of rows for each kind, ranges checked on receipt; one bad row refuses its packet.
 
+`RecipeSources` answers where a recipe comes from. It joins the generated `RecipeSourceData` (`scripts/generate_recipe_sources.py`), the merchants of the leveling routes, the reputation rewards and the dungeon journal, once per recipe and on its first lookup; a merchant in the "R" rows of `FieldData` comes before all of them. `of` gives the first source, `all` up to five, `dropsIn` tells whether the journal has the recipe in a dungeon, `brief` and `text` write one.
+
 `GatheringAdvisor` puts the zones in order for a gathering profession and finds the richest areas of one, joined in a loop. It reads the generated `GatheringSpots` (packed places, `scripts/generate_gathering_spots.py`), the places of the guild in `FieldData:spots`, prices and the character's profile, and only when a page asks; the order of the zones is cached until prices or guild data change. The professions pages, Home and Guidami take their zones from it and fall back to `ProfessionAdvice` and `GatheringPlaces`. `GatheringMapView` ("Dove farmare") draws a zone on the client's own map art; it updates twice a second and only while it is shown.
 
 `GuildLinks` recognizes the invites to the guild's Discord and Telegram. `Discord` keeps and sends them (record `K`, from the administrator only) and `LinkWindow` shows one ready to copy, or to write.
