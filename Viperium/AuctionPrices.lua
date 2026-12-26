@@ -533,8 +533,12 @@ function Prices:plan(materials, crafts, stock, makes)
         if make then
             local times, unit = math.ceil(quantity / make.quantity), self:unit(id)
             local cost, known = self:spend(make.materials, times, count, makes)
-            local worth = known and (not unit or cost < unit.price * quantity) or not unit and not make.swap
+            -- What the character gathers is not to be bought finished.
+            local worth = make.own
+                or known and (not unit or cost < unit.price * quantity)
+                or not unit and not make.swap
             local some = unit
+                and not make.own
                 and partial(make, times, function(_, item)
                     return count(item)
                 end)

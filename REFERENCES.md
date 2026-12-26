@@ -392,3 +392,7 @@ Read on 2026-12-26 for facts and behavior only; no code was copied.
 ## Items of the Cooking recipes
 
 `RecipeOffers.lua` pairs 27 Cooking spells with their recipe items since 2026-12-26. [timesaver.gg](https://timesaver.gg/tools/wow-forever/professions/cooking) shows seven of them (5483, 5484, 20075, 21099, 6039, 13940, 12231). The other IDs are those of Classic; for all 27 the merchant of the route is among the sellers of that item in `RecipeSourceData.lua`. None was checked in game. Whether a recipe binds is read from the client (`GetItemInfo`), not listed here.
+
+## Smelting
+
+The bars of `ProfessionPairs.lua` (Mining needed, ore, yield), read on 2026-12-26: [Forever mining techniques](https://warcraft.wiki.gg/wiki/Forever_mining_techniques) and [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/professions/mining-leveling/). The recipes read in the game replace them. Bars that need a special forge are left out.

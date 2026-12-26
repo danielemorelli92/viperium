@@ -257,6 +257,8 @@ function View:refresh(force)
             previous = 165
         end
     end
+    addon.ProfessionPairs.join(skills, faction)
+    previous = self:joinedSkill(skills, previous)
     self.skills = skills
     if not previous then
         self:summarizeSkills(skills, profile, faction, level)
@@ -685,6 +687,7 @@ function View:presentPath(selected, profile, faction, level, captured)
     if state ~= "learn" then
         self:addPlaceFacts(facts, nextPoints, selected.id)
     end
+    self:addGathererFacts(facts, selected, nextPoints, self:pairWaits(selected, progress))
     if faction == "Horde" then
         self:presentGather(selected, state ~= "learn" and nextPoints, progress.state == "gather")
     end

@@ -2,6 +2,7 @@ local _, addon = ...
 -- The pages of the single steps: materials, prices, where to gather, trainers,
 -- Pesca e Cucina, the Leatherworking bands and the leveling routes.
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
+local Pairs = addon.ProfessionPairs
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local bagCount, destinationName, guardianOpener, itemLabel =
@@ -110,6 +111,9 @@ function View:presentGather(selected, result, gathers)
         local place = result.places[row[1]]
         request = request or place and gatherRequest(row[1], place.map)
     end
+    if not request and selected.gathering then
+        request = { skill = selected.gathering.id }
+    end
     self.gatherTarget = request and advisor.available(self.core, request) and request or nil
     self.gather:SetShown(self.openGathering ~= nil and self.gatherTarget ~= nil)
     -- "Dove farmare" has its own way to the map of the zone.
@@ -154,7 +158,7 @@ function View:addPlaceFacts(facts, result, skillID)
         made[#made + 1] = {
             itemLabel(platform, row.item),
             (row.make.swap and L.makeSwap or L.makeYourself):format(row.quantity),
-            detail = row.make.swap and L.makeSwapWhy or L.makeYourselfWhy,
+            detail = row.make.swap and L.makeSwapWhy or row.make.own and L.makeSmeltWhy or L.makeYourselfWhy,
         }
     end
     for _, row in ipairs(plan and plan.missing or {}) do
@@ -165,6 +169,28 @@ function View:addPlaceFacts(facts, result, skillID)
     end
     addGroup(facts, L.makeTitle, made)
     addGroup(facts, L.gatherTitle, places)
+end
+
+-- What the gathering profession joined to this one does for it: the rank that
+-- a missing material asks for, or where to gather while the crafting one waits
+-- for the character's level. Adds its rows to `facts`.
+function View:addGathererFacts(facts, selected, result, waits)
+    local gathering = selected.gathering
+    if not gathering then
+        return
+    end
+    local need = Pairs.need(gathering, result and result.plan)
+    local rows = {}
+    if need then
+        rows[1] =
+            { L.pairRaise:format(need.rank), L.pairRaiseFor:format(itemLabel(self.core.platform, need.item)) }
+    elseif waits and gathering.rank < gathering.maximum then
+        local zone = addon.GatheringAdvisor.zone(self.core, gathering.id, gathering.rank)
+        local name = destinationName(self.core.platform, zone)
+        rows[1] = name
+            and { L.pairMeanwhile, L.professionNext.gatherZone:format(addon.Widgets.display(name)) }
+    end
+    addGroup(facts, ui.skillName(gathering), rows)
 end
 
 -- What is left to buy for the batch (one craft without a count) and why this
@@ -699,6 +725,7 @@ function View:presentRoute(skill, step, recipes, stock)
         end
     end
     self:addPlaceFacts(facts, result, skill.id)
+    self:addGathererFacts(facts, skill, result)
     self:presentGather(skill, result)
     self:addPriceFacts(facts, step.remaining and result, choice)
     local following = {}

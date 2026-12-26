@@ -256,6 +256,8 @@ function View:presentBanner(selected)
     local rows
     if selected.farmingSkinning then
         rows = { selected, selected.farmingSkinning }
+    elseif selected.gathering then
+        rows = { selected, selected.gathering }
     elseif selected.id == "combined" then
         rows = { selected.fishing, selected.cooking }
     else

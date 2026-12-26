@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Seguimi is back in Blacksmithing for who has Mining. Once the Mining window had been read, a step that smelts bars stopped the page before the button appeared. A fault in one step no longer takes the button away.
+- Blacksmithing and Mining are one path when a character has both, as Leatherworking and Skinning: one card with both ranks and one Seguimi. It digs the ore, smelts the bars, then forges. When a bar asks for a higher Mining it raises Mining first, or sends to the trainer when its rank is full, with the auction price beside it. While Blacksmithing waits for the character's level, Mining goes on.
+- Alchemy and Herbalism are joined in the same way.
+- At 300 in the crafting profession, the gathering one goes on alone.
+- Whoever has Mining sees the ore to dig instead of the finished bars to buy, for Engineering too.
+
 ## 3.19.0
 
 - Home no longer asks again to open a profession window it has already read. Learning any recipe erased the saved reading of every profession, so Cooking and First Aid came back in "Completa i dati di Viperium" after a Leatherworking lesson. Now only the profession of the new recipe is read again, at its next opening, and Home asks only for windows never opened.
