@@ -162,7 +162,7 @@ local ui = setmetatable({
 }, addon.UI)
 
 
-for _, name in ipairs({"Platform", "ContainerReader", "TrainingReader", "ProfessionRoutes", "ProfessionCosts", "Private"}) do
+for _, name in ipairs({"Platform", "ContainerReader", "AuctionPurchases", "TrainingReader", "ProfessionRoutes", "ProfessionCosts", "Private"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local main, alt = "Player-1-AAAA", "Player-1-BBBB"

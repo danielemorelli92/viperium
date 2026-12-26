@@ -151,6 +151,7 @@ end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
 addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
+addon.AuctionPurchases = { watch = noop }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = newFrame
 dispatch(nil, "ADDON_LOADED", "Viperium")

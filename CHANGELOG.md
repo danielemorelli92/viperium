@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Seguimi counts what you bought in the auction house and have not taken from the mail yet. A material bought there is done and the next one is shown; with everything bought the step is to take it from the mail, then the craft. It holds after a /reload or a logout, for every profession. A bid is not a purchase until it is won.
+- The professions other than Leatherworking count what waits in the mail too, once the mailbox has been opened.
 - Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
 - The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
 - Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.

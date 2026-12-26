@@ -126,7 +126,7 @@ local function batch(core, input, id, materials, crafts)
     end
     local place = placesOf(core, input)
     local plan = addon.ProfessionChoice.plan(prices, id, materials, crafts, input.stock, place)
-    if next(plan.bank) then
+    if next(plan.bank) or next(plan.mail) then
         return nil
     end
     for _, row in ipairs(plan.missing) do
