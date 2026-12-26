@@ -2,7 +2,7 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model = addon.DungeonCatalogue, addon.DungeonLootModel
--- Avventure › Bottini: the illustrated list of dungeons and raids.
+-- Dungeon & Raid › Bottini: the illustrated list of dungeons and raids.
 local Picker = {}
 Picker.__index = Picker
 addon.DungeonPickerView = Picker

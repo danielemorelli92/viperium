@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 - Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
 - The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
 

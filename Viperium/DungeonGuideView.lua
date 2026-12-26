@@ -4,7 +4,7 @@ local colors = Theme.colors
 local Catalogue, Model, Guide = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonGuide
 local Picker, Portrait, Strip = addon.DungeonPickerView, addon.BossPortrait, addon.DungeonStrip
 local Diagram = addon.DungeonGuideDiagram
--- Avventure › Guida: how to clear a dungeon. The way through, the enemies
+-- Dungeon & Raid › Guida: how to clear a dungeon. The way through, the enemies
 -- and the bosses are on the left; on the right the chosen one, with the
 -- positions drawn from above and each ability as a card that says what to do.
 local View = {}
