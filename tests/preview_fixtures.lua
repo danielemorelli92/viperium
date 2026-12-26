@@ -1212,6 +1212,78 @@ function Fixtures.views(ui, client)
             view:refresh()
         end,
     })
+    -- The same dungeon with the plan of the catalogue: prequests half done.
+    local function planned(taken, done)
+        local addon, platform = Fixtures.context.addon, ui.core.platform
+        local journal = {
+            IsQuestFlaggedCompleted = function(id)
+                return done[id] == true
+            end,
+            IsOnQuest = function(id)
+                return taken[id] ~= nil
+            end,
+            ReadyForTurnIn = function(id)
+                return taken[id] == "ready"
+            end,
+            GetQuestObjectives = function(id)
+                return id == 7068
+                        and {
+                            { text = "4/10 Shadowshard Fragment", numFulfilled = 4, numRequired = 10 },
+                        }
+                    or { { text = "0/1 Amulet of Union", numFulfilled = 0, numRequired = 1 } }
+            end,
+        }
+        local reader = setmetatable(
+            { api = setmetatable({ C_QuestLog = journal }, { __index = platform.api }) },
+            { __index = platform }
+        )
+        local view = ui.activities
+        view.selected.plan = addon.DungeonPlan.build(
+            reader,
+            "maraudon",
+            { level = 50, faction = "Horde", class = 11, race = 6 }
+        )
+        view.details:set(view.selected)
+        view.subtitle:SetText(addon.ActivitiesView.summary(view.selected))
+        view.arrange(view.scroll, view.scroll:GetWidth())
+    end
+    local openMaraudon = list[#list].open
+    local states = {
+        prequest = function()
+            planned(
+                { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" },
+                { [92914] = true, [96010] = true }
+            )
+        end,
+        passi = function()
+            planned(
+                { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" },
+                { [92914] = true, [96010] = true }
+            )
+            local view = ui.activities
+            view.details:expand(96018)
+            view.scroll:SetVerticalScroll(230)
+        end,
+        pronto = function()
+            local taken, done = { [7067] = "active", [7068] = "active", [7028] = "active" }, {}
+            for _, id in ipairs({ 7029, 7044, 7046, 7064, 7065, 7066, 96776, 93404 }) do
+                done[id] = true
+            end
+            planned(taken, done)
+        end,
+    }
+    for _, name in ipairs({ "prequest", "passi", "pronto" }) do
+        list[#list + 1] = {
+            name = "avventure-dungeon-" .. name,
+            page = "activities",
+            open = function()
+                restoreSnapshot()
+                openMaraudon()
+                states[name]()
+            end,
+            after = restoreSnapshot,
+        }
+    end
     page("avventure-spedizioni-bottino", "dungeonLoot", {
         restoreSnapshot,
         recommended,
@@ -1995,6 +2067,7 @@ function Fixtures.views(ui, client)
             core.platform.api.UnitLevel = function()
                 return 5
             end
+            core.roster.members[core.character].raceID = 2
             core.activities.snapshot = function()
                 return empty
             end
@@ -2005,6 +2078,7 @@ function Fixtures.views(ui, client)
         end,
         after = function()
             core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
+            core.roster.members[core.character].raceID = 1
             ui.activities:refresh()
             client.settle()
         end,
