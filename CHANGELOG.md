@@ -5,6 +5,10 @@
 - The faces of the bosses in Bottini and Guida are ready when the page opens, without skulls for the first seconds. They load from the login on, one at a time and never in combat, starting from the dungeons that suit the character and the raids.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+- Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
+- "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
+- Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
+- The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
 
 ## 3.18.2
 

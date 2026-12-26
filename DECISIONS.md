@@ -1415,3 +1415,17 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - The three-second wait stays: the client does not say when a model has loaded, and a portrait shown too early is a black square.
 - Opened in the first seconds after the login, or on a boss chosen at once in a dungeon just opened, the skull can still show for a moment.
 - The memory of the portraits is the client's and is not measured. Simulated tests only: **NOT RUN** on Forever.
+
+## Deleting notices, and found recipes (owner request, 2026-12-26)
+
+- "Cancella lette (N)" in Notifiche deletes the read notices of the character in the current guild, without a confirmation. "Vecchie" was taken as "already read". Notices that stop a repeat (an unchanged opportunity, a change recovered at login) stay saved as `deleted`, unseen, until the 30 days pass: without them the same notice would come back.
+- `noticeRecipeFound` is not sent when the finder can use the recipe (has the profession at any skill and is not known to have learned it) and nobody in the guild asked for it. When the learned recipes were never read, the finder counts as able to use it. A recipe of another specialization than the finder's is not theirs to use.
+
+## The own Discord name from the list (owner request, 2026-12-26)
+
+- Owner: instead of typing the name, select one of those online and say "that is me"; all the alts inherit it. The text field is gone. Who is not in the list chooses when they are; a name chosen earlier stays.
+- **Which characters are one player's**: those that logged in with the addon in this guild from the same saved data (`guild.members`, account-wide). The game gives no other evidence, so characters of a second game account choose for themselves. The last choice made on any of them counts for all, also for a character created later, from its first login.
+- **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
+- One character is shown for each player: the one online, else the highest level.
+- A name that another member already has is refused, with that member's name.
+- Simulated tests only: **NOT RUN** on Forever.
