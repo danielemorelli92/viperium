@@ -424,45 +424,6 @@ test("a gathered vein adds a zone the documents do not name", function()
     equal(#addon.GatheringPlaces.material(2770, 60, { [186] = 1 }).maps, #maps - 1)
 end)
 
-test("a spell seen in an instance gives its icon to a card without one", function()
-    local world, cores = guild({ "Alpha", "Beta" })
-    local a, b = cores[1], cores[2]
-    local name = next(addon.DungeonGuide.unnamed())
-    local line = {}
-    local spells = {
-        GetSpellName = function(spell)
-            return spell == 424242 and name or nil
-        end,
-        GetSpellTexture = function(spell)
-            return spell == 424242 and 99 or nil
-        end,
-    }
-    client(a, {
-        IsInInstance = function()
-            return true, "party"
-        end,
-        CombatLogGetCurrentEventInfo = function()
-            return unpack(line, 1, 13)
-        end,
-        C_Spell = spells,
-    })
-    client(b, { C_Spell = spells })
-    a.fieldData:moved()
-    local boss = "Creature-0-1-2-3-11519-00000000AB"
-    line = { 1, "SPELL_CAST_START", false, "Player-1-1", "P", 0, 0, "", "", 0, 0, 424242, name }
-    a.fieldData:combat()
-    line = { 1, "SPELL_CAST_START", false, boss, "B", 0, 0, "", "", 0, 0, 424243, "Another" }
-    a.fieldData:combat()
-    equal(next(a.fieldData:items("A")), nil)
-    line = { 1, "SPELL_CAST_START", false, boss, "B", 0, 0, "", "", 0, 0, 424242, name }
-    a.fieldData:combat()
-    world:step(150)
-    local title, icon = addon.DungeonGuide.spell(b.platform, { name = name }, b.fieldData)
-    equal(title, name)
-    equal(icon, 99)
-    equal(select(2, addon.DungeonGuide.spell(b.platform, { name = name })), nil)
-end)
-
 test("a price from another member's trainer replaces the published one", function()
     local world, cores = guild({ "Alpha", "Beta" })
     local spell = addon.TrainerRecipes[165][1][1]

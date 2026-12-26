@@ -262,7 +262,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - A response keeps its original signup time on the wire (`at`) while the member stays signed up with any status other than unavailable. Role and status changes therefore keep the seat order, and a role change after the signup deadline keeps a seated member eligible. After the deadline only role changes and withdrawals are possible, and a new signup after it remains ineligible. Withdrawing and signing up again starts a new signup time. Receivers still accept a later signup time in a revision, because a peer that missed a withdrawal and a new signup must apply it; such a member is ordered by that later time.
 - Each client derives seat changes from its own lineup. Gaining a seat (from the waiting list or a promoted reserve) and moving from a seat back to the waiting list notify the member through the calendar notice preference. Lineups computed within 60 seconds of the member's own new revision only set the baseline, so a fresh signup that meets earlier signups does not raise a false notice. No new message is sent.
 - Competition cancellation is final. A seal never clears a cancellation. A valid cancellation always predates the seal because it must be issued before the event ends, so a client that sealed first accepts the later cancellation, removes the stored outcome and records linked `competitionAttendanceVoided` and `competitionWinVoided` finalizations. An archive reply is refused for a competition held locally as cancelled.
-- Hunting credits a killing blow from the player's own pet or guardian (combat log affiliation mine with pet or guardian type, or the current `UnitGUID("pet")`). `PARTY_KILL` is not reported for pet killing blows, so a companion damage event with a non-negative overkill must be followed by the creature's `UNIT_DIED` within three seconds. The creature GUID still deduplicates the credit.
+- Hunting credits a killing blow from the player's own pet or guardian. How it is recognized: see "Hunting without the combat log".
 - The guild plays Horde only. The dungeon and quest generators keep the reviewed JSON intact and omit, behind the `HORDE_ONLY` switch, every quest marked Alliance or limited to Alliance races (1, 3, 4, 7 and 33), plus quests that require one of them. References to omitted quests are removed from alternative and exclusion lists. Forever race 33 is the Alliance High Order Skyborne and 34 the Horde Windshaper Skyborne, so quests open to 34 stay. The zone quest snapshot already contains only Horde-startable quests.
 - The automatic overview weights follow S11 (action 30, frequency 25, recent 20, relevance 15, urgency 10). The previous 30/20/20/15/15 values came with the imported initial history and had no recorded decision. A registered artisan always sees the available orders card in automatic mode, with an empty-state label at zero, until the card's visibility is chosen or the manual layout is used.
 ## Competition departures and organizer edits
@@ -1022,7 +1022,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A share of catches without its number of catches is shown as Forever data with its own sentence ("Percentuali delle catture registrate su Forever"), because the count is what tells the player how far to trust it.
 - Owner, later the same day: uncertain or conflicting sources count as reliable and are corrected along the way; REFERENCES.md says what came from where. This supersedes leaving out a site that does not say where its catches come from, and the rule against showing reputation prices.
 - Of two sources the more complete one is taken for the whole zone, never a mix. A value that contradicts itself on its own page stays empty.
-- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends are not interpolated.
+- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends come from the sell price of the item, or from the closest reward of the same vendor (2026-12-26, below).
 - A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
 - A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
 - Simulated tests only: **NOT RUN** on Forever.
@@ -1271,6 +1271,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Not noticed by the addon: which boss drops an item, because the client hides what died in an instance. It is reported by hand.
 - Simulated tests only: **NOT RUN** on Forever. `GetQuestID`, `QUEST_DETAIL` and `QUEST_COMPLETE` are taken from the Classic API; if Forever lacks them, quests are only reported by hand.
 
+## Reputation quests and prices completed (owner request, 2026-12-26)
+
+- Owner: a missing figure is never left to be learned in the game. It is taken online first, even when it is not certain that it is of Forever, and the game corrects it.
+- Every reputation reward has a price, a token, a currency or the quest that gives it; a test requires it. How each was derived: docs/FOREVER-REPUTATIONS.md.
+- **Powderfuse** follows the game logs collected by QuestieDB against the guides: the quests of the other goblin towns give it half their points. A step can name other reputations with `quests = { ids }` and their `share`.
+- Quests of raids that are not open (Ahn'Qiraj, Naxxramas) stay out of the lists.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Item scores checked against the class guides (owner request, 2026-12-26)
 
 Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se bisogna migliorare i punteggi sugli oggetti". Rotations, talents, advice and sources of the guides were compared with the weights; the statistic bars were not, because they come from the weights. Engine version 17.
@@ -1282,3 +1290,13 @@ Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se biso
 - **Caps below 60** are those of an enemy two levels above. A dungeon boss can be three levels above for a character at the low end of the dungeon: then some more hit would still help.
 - **Not changed**: the other statistics, on which guides and weights agree; Hunter bows, where simulations give speed no clear value; healers, whose guides give no numbers. The builds against players still have an order and no weights, because no source measures them.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Hunting without the combat log (2026-12-26)
+
+- `CombatLogGetCurrentEventInfo` is missing on Forever and `COMBAT_LOG_EVENT_UNFILTERED` is refused, so hunting races counted no kill. The reader is removed, not kept as a fallback.
+- **Own killing blows**: the `PARTY_KILL(attackerGUID, targetGUID)` event, only when the attacker is the player. It is also told for the other members of the group, whose own clients count theirs.
+- **Pets**: `PARTY_KILL` does not fire when a pet lands the blow. Statistic 1487, "Total Killing Blows", includes creatures and the pet's blows and rises in the frame of the death, just before `UNIT_DIED(unitGUID)`. A death counts when a rise at most 0.2 seconds old is still unused; the player's own kills use theirs too, and each creature counts once. A stranger's creature dying in the very frame of an own kill could be taken for it; accepted as rare.
+- **Cost**: `UNIT_DIED` and `CRITERIA_UPDATE` are registered only from about the start to the end of a hunt the character joined. Otherwise hunting costs one rare event.
+- **Instances**: the client hides creature GUIDs there, so nothing counts inside a dungeon. The organizer can still enter points by hand.
+- **Boss ability icons** cannot be learned in game: the spell ID of an enemy's cast is a secret value too, and so is who casts it. `FieldData` no longer has the row kind `A`, which no client can ever have written; missing icons need published data.
+- The signals were seen in game by the authors of other addons (REFERENCES.md); warlock demons and guardians were not. In Viperium simulated tests only: **NOT RUN** on Forever.

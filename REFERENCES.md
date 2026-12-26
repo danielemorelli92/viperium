@@ -200,10 +200,25 @@ GoldScout: no catch figure was taken, because Azeroth Angler covers the same zon
 Data only; no code was copied.
 
 - Prices of 143 recipes in `ReputationPrices.lua`: vendor prices of the Forever client (ItemSparse) as collected by the addon OneForAll Forever, `Data/ProfessionFees.lua`. Wherever [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/reputation/) also lists a price, the two agree.
-- Prices of the other 209 rewards: the faction pages of RankedBoost. Values left out: docs/FOREVER-REPUTATIONS.md.
+- Prices of the other 209 rewards: the faction pages of RankedBoost. Those added later: "Reputation prices completed".
 - Tokens asked by Barkskin Burrow and the centaur clans: the addon DungeonsForever, `Data_Factions.lua`.
 - Creatures for Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long Tail Feather in `GatheringPlaces.lua`: QuestieDB, Forever data at 3bd0486.
 - Spell IDs of Shadow Bolt, Mortal Strike, Intercept, Cleave, Frost Armor, Mana Burn and Virulent Poison in the dungeon guide: the addon DungeonSmart, `Data/Abilities.lua`. It has them for other creatures: name and icon are the same, the damage in the tooltip may differ.
+
+## Reputation quests (2026-12-26)
+
+- The quests added to `ReputationJourney.lua`, their points, levels, givers and places: [QuestieDB](https://www.curseforge.com/wow/addons/questiedb/files/10609295) 1.1.17-Forever (GPL-3, commit f310acf). Only facts were taken. Its reputation values come from game logs of players.
+- Powderfuse: [Icy Veins](https://www.icy-veins.com/wow-forever/powderfuse-reputation-guide) confirms the points of seven quests; [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-steamwheedle-reputations/) counts the same 27 quests. Both know no other source; the points from the other goblin towns are from QuestieDB alone.
+- Raids open on Forever: the roadmap of [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-roadmap/). What was left out and why: docs/FOREVER-REPUTATIONS.md.
+
+## Reputation prices completed (2026-12-26)
+
+How each was derived: docs/FOREVER-REPUTATIONS.md, "Rewards".
+
+- Sell prices: the item pages of [Wowhead Forever](https://www.wowhead.com/forever/item=19527), one per reward.
+- Merchant's Favor: [Gishah](https://www.wow-professions.com/forever/npc/gishah) and [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-durotar-supply-and-logistics-reputation/).
+- Guardians of Hyjal, prices and quests: [Icy Veins](https://www.icy-veins.com/wow-forever/guardians-of-hyjal-reputation-guide).
+- Venomhide Ravasaur: [metammo](https://metammo.com/wow-forever/mounts).
 
 ## Gathering places (read on 2026-12-25)
 
@@ -293,3 +308,13 @@ Read on 2026-12-25 for `ClassGuideDruid` and `ClassGuideDruidPvp`. Only facts we
 ## Item scores against the class guides (2026-12-26)
 
 [WoWSims Forever](https://github.com/wowsims/forever) at 44b9325 (MIT): item runs (`Test*.results`), presets of Warrior, Rogue and Hunter, and the attack table, for weapon speed, the off hand and the chance to miss by level. Talent ranks and auras from the client data of build 1.60.1.71427 through wowforeverultimatecalculator (facts only). Method and numbers in `docs/research/gear/scoring/specialization-weights.md`.
+
+## Kills without the combat log
+
+Read on 2026-12-26 for behavior only; no code was copied.
+
+- `PARTY_KILL` and `UNIT_DIED`, payloads and Forever availability: [warcraft.wiki.gg PARTY_KILL](https://warcraft.wiki.gg/wiki/PARTY_KILL), [UNIT_DIED](https://warcraft.wiki.gg/wiki/UNIT_DIED).
+- `PARTY_KILL` works on the Forever client for own and group kills of creatures: [calderon/mapscout#253](https://github.com/calderon/mapscout/pull/253), tested in game by its author.
+- A pet's blow fires no `PARTY_KILL`; statistic 1487 rises with it, counts creatures and is already new when `CRITERIA_UPDATE` and `UNIT_DIED` fire: [vBaustad/Grudgekeeper#60](https://github.com/vBaustad/Grudgekeeper/issues/60), one test of each case with a hunter on Forever 1.60.1 (2026-12-08). The pet's victim in that test was a player, not a creature.
+- Creature names, GUIDs and IDs are secret in instances: [patch 12.0.0 API notes](https://warcraft.wiki.gg/wiki/Patch_12.0.0/API_changes/notes); [KillDex](https://www.curseforge.com/wow/addons/killdex) states the same for Forever.
+- The spell ID of an enemy's cast is a secret value on Forever: error report in [max-ri/Guidelime#184](https://github.com/max-ri/Guidelime/pull/184).

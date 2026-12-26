@@ -43,6 +43,7 @@ L.reputationPrice = "Prezzo: circa %s"
 L.reputationPriceSeen = "Prezzo: %s"
 L.reputationPriceEach = "%s l'uno"
 L.reputationPriceToken = "Prezzo: %d × %s"
+L.reputationPriceQuest = "Dalla missione %s"
 L.reputationPvp = "PvP"
 L.reputationItemLoading = "Oggetto in caricamento…"
 L.reputationNeedSkill = "%s %d"
@@ -76,7 +77,7 @@ L.reputationGuide = {
             "Mending Old Wounds: consegna 40 Linen Cloth e 4 Empty Vial, solo finché sei sotto Neutral.",
             "Fai le missioni di Ratchet e dintorni.",
             "Elimina i pirati Southsea sulla Merchant Coast. Non colpire mai i Bruiser.",
-            "Per salire ancora, dal 45 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
+            "Per salire ancora, dal 56 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
         },
     },
     [21] = {
@@ -85,7 +86,7 @@ L.reputationGuide = {
             "Traitor to the Bloodsail: consegna 40 Silk Cloth e 4 Red Dye, solo finché sei sotto Neutral.",
             "Fai le missioni di Booty Bay e di Stranglethorn.",
             "Elimina i nemici della Venture Co. a Stranglethorn.",
-            "Per salire ancora, dal 45 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
+            "Per salire ancora, dal 56 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
         },
     },
     [369] = {
@@ -94,7 +95,7 @@ L.reputationGuide = {
             "War at Sea: consegna 40 Mageweave Cloth e 4 Strong Flux, solo finché sei sotto Neutral.",
             "Fai le missioni di Gadgetzan e Tanaris.",
             "Elimina i pirati di Lost Rigger Cove, nell'est di Tanaris.",
-            "Per salire ancora, dal 45 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
+            "Per salire ancora, dal 56 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
         },
     },
     [577] = {
@@ -103,14 +104,16 @@ L.reputationGuide = {
             "Making Amends: consegna 40 Runecloth e 4 Coal, solo finché sei sotto Neutral.",
             "Fai le missioni di Everlook tra Winterspring, Feralas e Burning Steppes.",
             "Elimina i pirati di Lost Rigger Cove, a Tanaris: metà dei punti di Gadgetzan arriva anche qui.",
-            "Dal 45 consegna The Gordok Ogre Suit a Dire Maul.",
+            "Dal 56 consegna The Gordok Ogre Suit a Dire Maul.",
         },
     },
     [2827] = {
-        summary = "Anello, guanti e gambali dal livello 40. Le missioni note valgono circa 2.200 punti.",
+        summary = "Anello, guanti e gambali dal livello 40. Le missioni del porto e delle altre città goblin portano a Honored.",
         steps = {
             "A Taste of the Sea: è la prima missione di Powderfuse Port.",
             "Continua con i pirati di Whizzbuzz e la catena di Friz Frazzlespark.",
+            "Fai le missioni di Booty Bay, Gadgetzan ed Everlook: metà dei loro punti arriva anche qui.",
+            "Dal 56 consegna The Gordok Ogre Suit a Dire Maul.",
         },
     },
     [889] = {

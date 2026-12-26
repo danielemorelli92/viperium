@@ -60,6 +60,13 @@ local function suspend(required)
     ui:suspendRelease(required)
 end
 
+-- Deaths and counts change all the time: heard only while a hunt is open.
+local function watchDeaths(on)
+    for _, event in ipairs({ "UNIT_DIED", "CRITERIA_UPDATE" }) do
+        pcall(on and frame.RegisterEvent or frame.UnregisterEvent, frame, event)
+    end
+end
+
 local function initialize(loadedName)
     if loadedName ~= name then
         return
@@ -74,6 +81,7 @@ local function initialize(loadedName)
     end
     core = addon.Core.new(platform, _G.ViperiumDB)
     addon.startBgAutoDiagnostic(core)
+    core.competitions.watchDeaths = watchDeaths
     if core.db then
         _G.ViperiumDB = core.db
     end
@@ -289,7 +297,6 @@ local handlers = {
         private:enter()
         playedTime:enter()
         zoneContextChanged()
-        core.fieldData:moved()
         if core.build.project == addon.project then
             ui:attachMinimap()
         end
@@ -422,6 +429,9 @@ local handlers = {
         addon.LootEvidence.cast(core.competitions, unit, cast, spell)
         core.fieldData:cast(spell)
     end,
+    PARTY_KILL = function(_, attacker, target)
+        addon.CompetitionEvidence.kill(core.competitions, attacker, target)
+    end,
     DUEL_FINISHED = function()
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
@@ -467,7 +477,6 @@ local handlers = {
         core.activities:invalidate()
         addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
         zoneContextChanged()
-        core.fieldData:moved()
     end,
     CHAT_MSG_COMBAT_HONOR_GAIN = function(_, text, ...)
         addon.BattlegroundHonor.chat(core.competitions, text, (select(10, ...)))
@@ -657,14 +666,12 @@ for event in pairs(handlers) do
         addon.DebugLog.event("event_unavailable")
     end
 end
-if
-    type(platform.api.CombatLogGetCurrentEventInfo) == "function"
-    and pcall(frame.RegisterEvent, frame, "COMBAT_LOG_EVENT_UNFILTERED")
-then
-    handlers.COMBAT_LOG_EVENT_UNFILTERED = function()
-        addon.CompetitionEvidence.combat(core.competitions)
-        core.fieldData:combat()
-    end
+-- Not registered here: see watchDeaths.
+handlers.UNIT_DIED = function(_, target)
+    addon.CompetitionEvidence.died(core.competitions, target)
+end
+handlers.CRITERIA_UPDATE = function()
+    addon.CompetitionEvidence.blow(core.competitions)
 end
 if addon.LiveChecks then
     for _, event in ipairs(addon.LiveSurfaceChecks.optionalEvents) do

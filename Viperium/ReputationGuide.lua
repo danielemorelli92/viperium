@@ -15,7 +15,9 @@ Guide.floors = floors
 --               `from` the first reaction that can use it, `gain` the base
 --               reputation of one completion (absent when no source gives
 --               it), `quest` a one-time quest checked in the quest log,
---               `quests` the one-time quests of ReputationJourney.lua,
+--               `quests` the one-time quests of ReputationJourney.lua: true
+--               for its own, or the reputations whose quests give it a
+--               `share` of their points,
 --               `once` a one-time source without a checked quest ID. An NPC
 --               inside a camp or a cave takes the published point of its
 --               camp or entrance.
@@ -78,7 +80,7 @@ local factions = {
             { npc = "Mupsi Shacklefridd", map = 1413, x = 61.2, y = 37.8, gain = 500, upTo = 4 },
             { map = 1413, level = 10, quests = true },
             { map = 1413, level = 12, gain = 5, upTo = 7 },
-            { map = 1444, level = 45, gain = 50 },
+            { map = 1444, level = 56, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274740, level = 20 },
@@ -100,7 +102,7 @@ local factions = {
             { npc = "Bloodsail Traitor", map = 1434, x = 31.6, y = 70.8, gain = 500, upTo = 4 },
             { map = 1434, level = 26, quests = true },
             { map = 1434, level = 34, gain = 5, upTo = 7 },
-            { map = 1444, level = 45, gain = 50 },
+            { map = 1444, level = 56, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274745, level = 30 },
@@ -122,7 +124,7 @@ local factions = {
             { npc = "Rumsen Fizzlebrack", map = 1446, x = 50.4, y = 26.2, gain = 500, upTo = 4 },
             { map = 1446, level = 40, quests = true },
             { map = 1446, level = 44, gain = 5, upTo = 7 },
-            { map = 1444, level = 45, gain = 50 },
+            { map = 1444, level = 56, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274750, level = 40 },
@@ -143,7 +145,7 @@ local factions = {
             { npc = "Bronn Fitzwrench", map = 1452, x = 60.0, y = 40.0, gain = 500, upTo = 4 },
             { map = 1452, level = 50, quests = true },
             { map = 1446, level = 44, gain = 2, upTo = 7 },
-            { map = 1444, level = 45, gain = 50 },
+            { map = 1444, level = 56, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274755, level = 50 },
@@ -166,6 +168,8 @@ local factions = {
         steps = {
             { npc = "Fimbo Greasemitz", map = 2548, level = 36, gain = 100, quest = 95121 },
             { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8, level = 38, quests = true },
+            { map = 1434, level = 26, quests = { 21, 369, 577, 470 }, share = 0.5 },
+            { map = 1444, level = 56, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 276200, level = 40 },
@@ -1048,10 +1052,16 @@ end
 
 -- The quests of the complete guide the character can take alone now: open
 -- while there are any, done once every one the client knows is completed.
-local function questsState(faction, rank, context)
-    local _, totals = addon.ReputationJourney.quests(faction.id, rank, context)
-    local state = totals.solo > 0 and "open" or totals.done == totals.count and "done" or "locked"
-    return state, totals.soloPoints
+-- A step can name other reputations whose quests give it a `share` of theirs.
+local function questsState(faction, step, rank, context)
+    local solo, points, left = 0, 0, 0
+    for _, id in ipairs(type(step.quests) == "table" and step.quests or { faction.id }) do
+        local _, totals = addon.ReputationJourney.quests(id, rank, context)
+        solo, points = solo + totals.solo, points + totals.soloPoints
+        left = left + totals.count - totals.done
+    end
+    local state = solo > 0 and "open" or left == 0 and "done" or "locked"
+    return state, math.floor(points * (step.share or 1))
 end
 
 local function stepState(step, rank, context)
@@ -1094,7 +1104,7 @@ function Guide.status(faction, standing, context)
         local state = stepState(step, rank, context)
         local row = { index = index, step = step, state = state, gain = step.gain }
         if step.quests and state == "open" then
-            row.state, row.gain = questsState(faction, rank, context)
+            row.state, row.gain = questsState(faction, step, rank, context)
             state = row.state
         end
         -- Completions left to the next goal, or to where the source stops.

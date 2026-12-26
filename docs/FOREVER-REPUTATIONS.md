@@ -55,11 +55,17 @@ Left out because no source confirms them for Forever:
 
 Taken from RankedBoost although other sources name no seller or doubt it: **Jagged Obsidian Shield** (22219) and **Obsidian Mail Tunic** (22221) from Lieutenant General Andorov in Ruins of Ahn'Qiraj, **Icebane Gauntlets** (22704) and **Icebane Breastplate** (22703) from Quartermaster Miranda Breechlock.
 
-Prices (`ReputationPrices.lua`) are for one piece, before the discount of the standing, and shown with "circa" until a merchant shows the real one. Recipes use the vendor price of the Forever client, the rest RankedBoost. Left without a price:
+Prices (`ReputationPrices.lua`) are for one piece, before the discount of the standing, and shown with "circa" until a merchant shows the real one. Recipes use the vendor price of the Forever client, the rest RankedBoost. Those neither source gives were completed on 2026-12-26:
 
-- no source: Durotar Supply and Logistics, Guardians of Hyjal, Ravasaur Trainers, Nightclaw Mantle, the rewards of Thorium Brotherhood added in Forever (229008, 229009), and the cloaks, weapons, tomes, bandages and part of the gloves and shoulders of the Darkspear Raiders;
-- the middle levels of the Warsong and Defilers rewards, for which RankedBoost prints only the lowest and the highest price;
-- Darkspear Voodoo Seal: the page asks more for the level 33 version (11g 84s) than for the level 48 one (3g 45s), so the two look exchanged.
+- the middle levels of the Warsong and Defilers rewards, and the cloaks, weapons, tomes, shoulders and gloves of the Darkspear Raiders: five times the sell price on the Wowhead Forever page of the item. The rule matches the known prices of the same vendors (Battle Healer's Cloak 58: 1g 81s 16c, sold at 9g 5s 80c);
+- 19521 (the same as the other two rings of its level), 20168, 20173, 272059, 272082 and 272100, whose page could not be read: the ratio between two levels of the closest reward of the same vendor. Tried on 20205, it was 1% off;
+- Darkspear food and bandages: the same as those of the other two battlegrounds;
+- 229008 and 229009: four times the sell price, the ratio of every other recipe;
+- Darkspear Voodoo Seal: 7g 5s 75c for level 48 and about 1g 51s for level 33. RankedBoost asks more for the lower level, against every other reward;
+- Durotar Supply and Logistics, in Merchant's Favor: Gishah's stock on wow-professions.com, the receipt and the Kodo from docs/FOREVER-COMMERCE.md and Conquest Capped;
+- Rousing Seed Pod 10g and the Hyjal tabard 25g: Icy Veins and Conquest Capped. The Friendly recipes of Hyjal and the Seal of Armorcrafting are quest rewards, and the page names the quest;
+- Whistle of the Venomhide Ravasaur 200g: metammo.com, one source only;
+- Nightclaw Mantle 8s 15c: five times the sell price on Wowhead.
 
 Barkskin Burrow asks for Deadwood Tribal Beads (5 to 25) and the centaur clans for Carved Centaur Totems (15 at Honored, 60 at Exalted). The client also has a money price for some of those recipes; only the tokens are shown.
 
@@ -76,7 +82,7 @@ The standing of the Warsong Gulch bandages (Friendly here) differs between guide
 | Cloth hand-ins of the four goblin towns | repeatable only below Neutral | first step, closed at Neutral (it was wrongly shown as always repeatable) |
 | Goblin town pirates | stop at Honored in one guide, at Revered in another | counts them to Revered and says to check |
 | Encrypted Twilight Text (Cenarion Circle) | the repeatable hand-in is disabled; the first one is disputed | not suggested, with a note |
-| Powderfuse | no repeatable source; the known quests give about 2,200 points, less than Friendly needs | says so and lists the quests |
+| Powderfuse | no repeatable source and no points from the other goblin towns, in the guides; the game logs collected by QuestieDB show half the points of most quests of the other four towns, and all those of The Gordok Ogre Suit, Free Knot! and Zorbin Fandazzle | follows the logs: about 2,400 points at the port, 8,500 from the other towns, then the repeatable hand-ins |
 | Clear the Forest! (Warsong Outriders) | one guide only, 1,000 points a day | listed as reported by one guide |
 | Vanndar Stormpike (Frostwolf Clan) | 350 points in one guide, recently lowered in another | listed with the doubt |
 | Bosses of Barrow Deeps (The Watchers) | 700 points in one guide, no figure in the others | listed as reported by one guide |
@@ -84,11 +90,21 @@ The standing of the Warsong Gulch bandages (Friendly here) differs between guide
 
 | Kills of the rival centaur clan | they count to the end of Friendly in most guides; Icy Veins gives no limit | counts them to Honored |
 | Shen'dralas quests of the centaur clans | the quest log asks to keep Honored; the database says Friendly | locked until Honored |
-| Price of the Whistle of the Venomhide Ravasaur | not confirmed | no price shown |
+| Price of the Whistle of the Venomhide Ravasaur | 200g in one list, not confirmed in the others | shows "circa 200g" until Mor'vek is visited |
 
 The one-time quests of the goblin towns, Powderfuse, Argent Dawn and Cenarion Circle were rebuilt on 2026-12-23 from QuestieDB's Forever data (quests open to the Horde, not repeatable, not seasonal, not of a class). Its values were compared with Wowhead Forever on a sample and agree; the guides used before gave 75, 150, 250, 350 or 500 points where the game now gives 25 to 200. A quest that rewards several goblin towns is listed under the one it rewards most.
 
-The quest lists of the goblin towns and of the reputations marked `partial` are not complete: the page says so. Quests without a published ID cannot be checked in the quest log and are listed apart.
+The seven lists that were still open (the four goblin towns, Powderfuse, Argent Dawn, Cenarion Circle) were completed on 2026-12-26 from QuestieDB 1.1.17, by the same rule: open to the Horde, once, not seasonal, not of a class or profession.
+
+- Added: 5021, 5058, 5236 (Argent Dawn); 8276 (Cenarion Circle); 8551, 8552, 95384, 95385 (Booty Bay); 95296, 95383, 96379 (Powderfuse); 97003 (Ratchet). Gadgetzan and Everlook missed none.
+- 95789 and 95791 give 175 points to Booty Bay, not 100.
+- A quest that starts from an item names the creature that drops it.
+- 96379 State Secrets gives 150 points to all five goblin towns and is listed under Powderfuse. 96376, its Orgrimmar version, excludes it.
+- Left out: 1198 (taken in Darnassus), 96403 (taken in Ironforge), 618 (the same quest as 8554), 9422 (already among the repeatable sources), and the quests of Ahn'Qiraj, its gates and Naxxramas, which no published roadmap lists as open. 8857 was removed for the same reason. Add them when those raids open.
+- Points "from the other goblin towns" in the texts are the sum of the QuestieDB values of the quests listed under them.
+- The Gordok Ogre Suit asks for level 56 and Free Knot! for 57.
+
+Quests without a published ID cannot be checked in the quest log and are listed apart.
 
 ## Choices and open points
 
