@@ -186,6 +186,7 @@ local loadingKeys = {
     "dashboardRefreshing",
     "loadingGuild",
     "reputationItemLoading",
+    "reputationPageLoading",
 }
 local loadingTexts = {}
 for _, key in ipairs(loadingKeys) do

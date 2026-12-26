@@ -820,3 +820,9 @@ add("scenes", "dungeonPlan", function(stage)
     }
     stage:openPage("activities")
 end)
+
+-- The panel that covers Reputazioni until everything on it has arrived.
+add("scenes", "reputationsLoading", function(stage)
+    stage:openPage("reputations")
+    stage.window.views.reputations:reload(4)
+end)

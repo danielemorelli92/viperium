@@ -107,6 +107,21 @@ function Art.competitionPicture(kind)
     return Art.picture(Art.competitionPictures[kind] or "EventTrophy")
 end
 
+local kept, keeper = {}, nil
+
+--- Asks the client for a picture ahead of its page and keeps it loaded.
+function Art.keep(file)
+    if kept[file] then
+        return
+    end
+    if not keeper then
+        keeper = CreateFrame("Frame")
+        keeper:Hide()
+    end
+    kept[file] = keeper:CreateTexture()
+    kept[file]:SetTexture(file)
+end
+
 --- Crops the subject of an original picture as a square, for a list row.
 function Art.thumbnail(texture, file)
     local cover = covers[file]

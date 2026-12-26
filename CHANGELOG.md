@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
+- The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
+- Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
+- The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.

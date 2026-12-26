@@ -2910,7 +2910,7 @@ do
         world.now = world.now + 0.5
         tick()
     end
-    -- Avventure › Consigliate keeps only expeditions: no quest, zone or
+    -- Dungeon & Raid › Consigliate keeps only expeditions: no quest, zone or
     -- profession filters (owner decision B, 2026-12-22).
     local suggested = assert(findControl(runtime.L.navigationTabs.activities))
     suggested.scripts.OnClick(suggested)
@@ -2967,7 +2967,7 @@ do
     equal(mapOpened, 42)
     assert(not mainUi.frame:IsShown(), "the zone map closes the window")
     mainUi:show()
-    -- The expedition keeps its group action in Avventure.
+    -- The expedition keeps its group action in Dungeon & Raid.
     suggested.scripts.OnClick(suggested)
     local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
     findGroup.scripts.OnClick(findGroup)
@@ -3040,8 +3040,9 @@ do
     view.scroll:SetWidth(480)
     view:refresh()
     local pickup, loot = view.details.panels[1], view.details.panels[2]
-    equal(pickup.title:GetText(), runtime.L.activityDetailPickupTitle)
-    equal(pickup.rows[1].sub:GetText(), "Andrew Brownell")
+    equal(pickup.title:GetText(), runtime.L.planPickup)
+    equal(pickup.rows[1].sub:GetText(), runtime.L.planTake:format("Andrew Brownell"))
+    equal(view.details.strip.title:GetText(), runtime.L.planBefore)
     equal(loot.rows[1].main:GetText(), "Abomination Chain")
     -- Each item names its boss or other source.
     equal(loot.title:GetText(), runtime.L.activityLootForYou)
@@ -3519,7 +3520,7 @@ do
     first.scripts.OnEnter(first)
     equal(env.GameTooltip.link, first.itemLink)
     first.scripts.OnLeave(first)
-    -- Expedition tiles stay in Avventure.
+    -- Expedition tiles stay in Dungeon & Raid.
     first.scripts.OnClick(first)
     equal(route.page, "activities")
     equal(route.key.id, 4)

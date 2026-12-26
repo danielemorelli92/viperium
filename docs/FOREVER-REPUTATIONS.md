@@ -71,7 +71,7 @@ Barkskin Burrow asks for Deadwood Tribal Beads (5 to 25) and the centaur clans f
 
 The standing of the Warsong Gulch bandages (Friendly here) differs between guides.
 
-"Per me" follows the class with the same rule as Avventure › Bottini (the armor type worn from level 40, the weapons the class can train). A trinket's classes come from the client's tooltip. Recipes count for the professions the character has. An item needing a higher level or skill stays listed with that requirement.
+"Per me" follows the class with the same rule as Dungeon & Raid › Bottini (the armor type worn from level 40, the weapons the class can train). A trinket's classes come from the client's tooltip. Recipes count for the professions the character has. An item needing a higher level or skill stays listed with that requirement.
 
 ## Complete guides
 

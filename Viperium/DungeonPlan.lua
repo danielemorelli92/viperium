@@ -274,7 +274,7 @@ end
 --- those in the journal, `found` those given inside, `deliver` the finished
 --- ones, `later` those that wait
 --- for a level or for another quest of the same dungeon.
-function Plan.build(platform, key, who, step)
+function Plan.build(platform, key, who)
     local reading, plan = newReading(platform, who, key), empty()
     local waiting, names, offered = {}, {}, {}
     local function find(id)
@@ -293,9 +293,6 @@ function Plan.build(platform, key, who, step)
         elseif not stage and reading:possible(id) then
             waiting[#waiting + 1] = id
         end
-        if step then
-            step()
-        end
     end
     -- The shortest way first: of quests that exclude each other one is shown.
     local ways = {}
@@ -303,9 +300,6 @@ function Plan.build(platform, key, who, step)
         local path = reading:path(id)
         if path then
             ways[#ways + 1] = { id = id, path = path }
-        end
-        if step then
-            step()
         end
     end
     table.sort(ways, function(a, b)
@@ -363,9 +357,6 @@ function Plan.build(platform, key, who, step)
         end
         row.started = row.started or row.done > 0
         row.order, row.seen, row.finished = nil, nil, nil
-        if step then
-            step()
-        end
     end
     table.sort(plan.groups, function(a, b)
         if a.started ~= b.started then

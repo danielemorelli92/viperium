@@ -4,7 +4,7 @@ local colors = Theme.colors
 local Catalogue, Model, Loot = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonLoot
 local Picker, Portrait = addon.DungeonPickerView, addon.BossPortrait
 local Strip = addon.DungeonStrip
--- Avventure › Bottini: a dungeon under its picture, its bosses with their
+-- Dungeon & Raid › Bottini: a dungeon under its picture, its bosses with their
 -- portraits on the left and the loot of the chosen one on the right. The
 -- comparison with the worn item shows only for the item selected. Another
 -- dungeon is chosen among illustrated cards; the search covers them all.

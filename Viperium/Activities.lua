@@ -227,7 +227,7 @@ local function bestReward(service, quest, measure, step, staticOnly)
     return best, rewards, alternate ~= best and alternate or nil, positiveRewards
 end
 
--- The page that shows a recommendation: expeditions stay in Avventure,
+-- The page that shows a recommendation: expeditions stay in Dungeon & Raid,
 -- quests and zones go to Esperienza, profession advice to Professioni.
 function Service.page(row)
     if row.family == "profession" then
@@ -624,7 +624,7 @@ function Service:scan(member, level, now)
             goal = "level",
         }
         dungeon.plan = addon.DungeonPlan.with(
-            dungeonKey and addon.DungeonPlan.build(platform, dungeonKey, character, step),
+            dungeonKey and addon.DungeonPlan.build(platform, dungeonKey, character),
             dungeon
         )
         result.dungeons[#result.dungeons + 1] = dungeon

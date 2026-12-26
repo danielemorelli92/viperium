@@ -1233,7 +1233,7 @@ function Fixtures.views(ui, client)
         view.subtitle:SetText(addon.ActivitiesView.summary(view.selected))
         view.arrange(view.scroll, view.scroll:GetWidth())
     end
-    local maraudon = list[#list].open
+    local openMaraudon = list[#list].open
     local states = {
         prequest = function()
             planned(
@@ -1254,7 +1254,8 @@ function Fixtures.views(ui, client)
             name = "avventure-dungeon-" .. name,
             page = "activities",
             open = function()
-                maraudon()
+                restoreSnapshot()
+                openMaraudon()
                 states[name]()
             end,
             after = restoreSnapshot,
@@ -3524,7 +3525,7 @@ function Fixtures.views(ui, client)
         open = dungeonNotice,
         after = close,
     }
-    local function scene(name, id, page)
+    local function scene(name, id, page, frames)
         list[#list + 1] = {
             name = name,
             page = "diagnostics",
@@ -3538,6 +3539,9 @@ function Fixtures.views(ui, client)
                     ui.diagnostics.rehearsals.rehearsal:openPage(page)
                 end
                 client.settle()
+                for _ = 1, frames or 0 do
+                    client.settle(1)
+                end
             end,
             after = close,
         }
@@ -3552,6 +3556,7 @@ function Fixtures.views(ui, client)
     scene("prova-registro", "awardLog")
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
+    scene("prova-reputazioni", "reputationsLoading", nil, 5)
     return list
 end
 

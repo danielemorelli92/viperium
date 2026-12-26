@@ -1389,3 +1389,29 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Reputazioni opens complete (owner request, 2026-12-26)
+
+- Owner: the first time it opens the page looks out of shape while it loads, with nothing that says so. Load it ahead at the start, and show a loading state.
+- **Likely cause** (read in the code, not reproduced in the game): the page was made, measured and shown in one frame, before the client had laid it out and loaded its pictures, and it was drawn again only after five seconds.
+- **Ahead of time.** The reputations step of the login preload also asks for the pictures, one a frame (`Art.keep`, about 8.6 MB for 22 pictures kept loaded). Once the window is open and the preload is over, `UI:prepareReputations` makes the page in `Slices` of 2 ms, never starting in combat. In the simulator it takes four frames.
+- **Loading state.** The page stays invisible behind the loading panel until two frames in a row measure the same. Missing pictures and names on screen hold it for 1.5 seconds at most. The panel appears after 0.15 seconds, so a page that is ready does not flash it.
+- A resize, a change of tab and the opening of the complete guide draw once more at the next frame, for the same reason.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Avventure becomes Dungeon & Raid (owner request, 2026-12-26)
+
+- The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
+- Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
+- Checked in the offline preview only: **NOT RUN** on Forever.
+
+## Prequests first in Dungeon & Raid (owner request, 2026-12-26)
+
+- Owner: give the prequests more weight. The page must say what to do before looking for a group, and the dungeon quests not done yet need a redesign that makes them easier to understand and to complete.
+- **`DungeonPlan`** works it out without widgets. Its answer has the chains (prequests in order, with the quests they unlock), the quests to take, the ones to do inside, the ones to hand in and the ones that wait for a level or for another quest of the dungeon. `ActivityDetails` only draws it. It replaces "Da accettare" and "Catene da iniziare o proseguire", which showed one step and the name of the next.
+- **Whole chains.** The catalogue kept up to three steps beyond the dungeon. The others are in `DungeonData.steps`, apart from the dungeon quests, so that the group search and the scan of offers do not grow.
+- Chains that share a step are one card. Of alternative prerequisites the one finished or in the journal counts, else the shortest way. A step of another class, race or profession is never shown.
+- **Given inside** (`within`): a quest whose giver, object or item is only in the dungeon cannot be taken before, so it does not count among what is missing.
+- A chain longer than four steps shows three and opens with a click. **Mappa** is only on what can be done now and goes through `Navigation.openQuestPlace`, by the rule of "Where a quest leads".
+- Anthion's Parting Words now asks for The Challenge, and Blackmaw Counter-Offensive for the Timbermaw chain, as in QuestieDB 1.1.17: they were offered too early.
+- Rehearsal "Prequest di un dungeon". Simulated tests and offline previews only: **NOT RUN** on Forever.

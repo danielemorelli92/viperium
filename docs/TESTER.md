@@ -21,7 +21,7 @@ La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede i
 | Gilda | Membri, Annunci |
 | Progressione | Equipaggiamento, Sblocca accesso, Esperienza, Professioni |
 | Artigianato | Ordini, Ricette |
-| Avventure | Consigliate, Guida, Bottini, Gruppi |
+| Dungeon & Raid | Consigliate, Guida, Bottini, Gruppi |
 | Eventi | Calendario, Competizioni, Tornei |
 | Tesoro | Bottega |
 
@@ -73,7 +73,7 @@ Un pacchetto senza l'hash della gilda resta chiuso e lo dice nella finestra: chi
 | 6. Gara pubblica | In **Eventi › Competizioni** crea una gara breve con «Scaglie ai primi posti» 100 e 50. Assegna punti a entrambi e sigilla dopo la fine. | Il primo riceve «+100 Scaglie a fine gara», il secondo «+50». **Tesoro** mostra il saldo e il movimento. |
 | 7. Gara nascosta | Crea una gara «Nascosta» con 100 Scaglie al primo. Assegna punti a entrambi e sigilla. | Durante la gara ognuno vede solo i propri punti e «Classifica nascosta fino alla fine della gara.». Dopo il sigillo la classifica diventa pubblica per tutti, il vincitore riceve «+100 Scaglie» senza un secondo avviso di punti. |
 | 8. Torneo e duello | Crea un torneo con «Premi in Scaglie», collega la gara pubblica e chiudi il torneo. Registra un duello assistito. | Il torneo somma le tappe. Alla chiusura il podio riceve le Scaglie. |
-| 9. Segnali | In **Avventure › Gruppi** pubblica una ricerca per un dungeon, poi fermala. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
+| 9. Segnali | In **Dungeon & Raid › Gruppi** pubblica una ricerca per un dungeon, poi fermala. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
 | 10. Ricerca compagni | A cerca compagni per un dungeon dove B ha una missione nel diario. B è del livello giusto. | A sente un suono e vede il tasto sulla minimappa e il riquadro «Cerchi compagni». A B arriva la scheda «Questo dungeon ti serve» con il nome della missione. Un terzo gildano senza niente da fare lì riceve l'avviso normale. |
 | 11. Risposta | B sceglie il ruolo e preme **Mi interessa**. A preme **Invita** nel riquadro. | A riceve un solo avviso con il ruolo di B, il posto si riempie e il numero sul tasto sale. L'invito di gioco arriva a B. |
 | 12. Fine | A nasconde il riquadro, lo riapre dal tasto, poi preme **Ferma la ricerca**. | Nascondere non ferma la ricerca. Dopo lo stop il tasto sparisce e la ricerca sparisce anche per B. |
@@ -134,15 +134,15 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 4. Chiave | Con una chiave in borsa apri la sua voce. | Tutti i passi hanno la spunta e la voce mostra «In borsa». |
 | 5. Dalaran | Se fai la catena, guarda quando arriva la Dalaran Sewer Key. | **Riporta** se la ricevi accettando Heart of Disruption o solo consegnandola: le fonti non concordano. |
 
-## Sessione 8 · Avventure consigliate (10 minuti)
+## Sessione 8 · Dungeon & Raid, spedizioni consigliate (10 minuti)
 
 | Passo | Cosa fare | Esito atteso |
 |---|---|---|
-| 1. Missioni | Apri **Avventure › Consigliate** su una spedizione con missioni nel diario. | Quelle finite sono in «Da consegnare», le altre in «Da completare» con i progressi uguali al diario. |
+| 1. Missioni | Apri **Dungeon & Raid › Consigliate** su una spedizione con missioni nel diario. | Quelle finite sono in «Da consegnare», le altre in «Da completare» con i progressi uguali al diario. |
 | 2. Progressi | Avanza un obiettivo e torna sulla pagina. | Il numero e la barra si aggiornano entro pochi secondi. |
 | 3. Bottino | Guarda «Bottino per te» a Maraudon. | Ogni oggetto ha icona, boss e miglioramento. **Riporta** un oggetto utile che manca. |
 | 4. Profilo | Con una sola build: in **Equipaggiamento › Per me** scegli Orso, poi torna su Consigliate. | Il titolo diventa «Bottino per te · Orso» e l'elenco cambia. |
-| 5. Doppia build | Con la doppia specializzazione apri Consigliate, poi **Avventure › Bottini**. | Il titolo nomina le due build («Gatto e Cura») e ogni oggetto dice per quale serve. **Riporta** il titolo se manca la seconda build o se è sbagliata. |
+| 5. Doppia build | Con la doppia specializzazione apri Consigliate, poi **Dungeon & Raid › Bottini**. | Il titolo nomina le due build («Gatto e Cura») e ogni oggetto dice per quale serve. **Riporta** il titolo se manca la seconda build o se è sbagliata. |
 | 6. Per me | Con la doppia specializzazione apri **Equipaggiamento › Per me** su «Automatica». | Compaiono anche gli oggetti utili solo alla seconda build, con il suo nome accanto alla fonte. |
 | 7. Cambio build | Cambia specializzazione e riapri Consigliate. | Le due build restano nel titolo, con quella attiva per prima. |
 | 8. Diagnostica | Apri **Impostazioni › Diagnostica** ed esporta. | **Riporta** la riga `PROBE talents \| second`. |
