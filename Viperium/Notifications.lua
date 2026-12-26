@@ -366,7 +366,9 @@ function Notifications.visible(core, entry)
     return true
 end
 
-function Notifications.list(settings, guid, at)
+--- The saved notices that are valid at `at`, oldest first. The deleted ones
+--- still kept against a repeat come only with `deleted`.
+function Notifications.list(settings, guid, at, deleted)
     local entries = settings and type(settings.notices) == "table" and settings.notices[guid]
     local valid = {}
     if type(entries) == "table" and at then
@@ -375,6 +377,7 @@ function Notifications.list(settings, guid, at)
             if
                 type(entry) == "table"
                 and registry[entry.key]
+                and (deleted or not entry.deleted)
                 and (not counted[entry.key] or addon.isInteger(entry.points, 1, 1000000))
                 and addon.isInteger(entry.at, 1, at)
                 and at - entry.at <= RETENTION
@@ -386,6 +389,35 @@ function Notifications.list(settings, guid, at)
         end
     end
     return valid
+end
+
+local function readHere(entry, guild)
+    return entry.read and (entry.guild == nil or entry.guild == guild)
+end
+
+--- Deletes the read notices of the character in this guild. The ones whose
+--- record stops a repeat (an unchanged opportunity, a change recovered at
+--- login) stay saved as deleted until they expire, or they would come back.
+function Notifications.deleteRead(settings, guid, guild, at)
+    local kept, removed = {}, 0
+    if not settings or not guid or not at then
+        return removed
+    end
+    for _, entry in ipairs(Notifications.list(settings, guid, at, true)) do
+        if entry.deleted or not readHere(entry, guild) then
+            kept[#kept + 1] = entry
+        else
+            removed = removed + 1
+            if (opportunities[entry.key] and entry.scope ~= nil) or (entry.offline and entry.occurredAt) then
+                entry.deleted = true
+                kept[#kept + 1] = entry
+            end
+        end
+    end
+    if removed > 0 then
+        settings.notices[guid] = kept
+    end
+    return removed
 end
 
 function Notifications.isCalendar(key)
@@ -475,7 +507,7 @@ function Notifications.add(
     then
         return false
     end
-    local entries = Notifications.list(settings, guid, at)
+    local entries = Notifications.list(settings, guid, at, true)
     for _, entry in ipairs(entries) do
         if
             opportunities[key]
@@ -494,7 +526,7 @@ function Notifications.add(
             and entry.guild == guild
             and (
                 (offline and occurredAt and entry.offline and entry.occurredAt == occurredAt)
-                or at - entry.at < COOLDOWN
+                or (not entry.deleted and at - entry.at < COOLDOWN)
             )
         then
             entry.count = math.min(999, (entry.count or 1) + 1)

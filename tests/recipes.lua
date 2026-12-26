@@ -498,6 +498,7 @@ test("recipe discoveries survive late item metadata without treating login conte
     local world = World.new()
     local player = world:player("Collector", 1)
     local core = connect(world, player)
+    player.learned = { [504] = true }
     -- Another blacksmith in the guild could use what the collector finds.
     local smith = connect(world, world:player("Smith", 2))
     world:step(4)
@@ -550,6 +551,78 @@ test("a found recipe is not announced when nobody else in the guild could use it
     world:step(6)
     equal(#core.recipes:find("bags"), 1)
     equal(notices(core, "noticeRecipeFound"), 0)
+end)
+
+test("a found recipe the finder can learn is announced only when somebody asked for it", function()
+    local function found(prepare)
+        local world = World.new()
+        local player = world:player("Finder", 1)
+        local core = connect(world, player)
+        local smith = connect(world, world:player("Smith", 2))
+        world:step(5)
+        local seen = addon.Store.remoteProfile(core.guild, smith.character, true)
+        local at = core.platform:serverTime()
+        seen.professions = {
+            observedAt = at,
+            values = {
+                { slot = 1, id = 164, name = "Forgiatura", rank = 120, maximum = 150, observedAt = at },
+            },
+        }
+        snapshot(core, "bags", true)
+        snapshot(smith, "bags", true)
+        snapshot(smith, "bank", true)
+        if prepare then
+            prepare(player, smith, core)
+        end
+        world:step(8)
+        snapshot(core, "bags", true, { copy(105, false) })
+        world:step(6)
+        equal(#core.recipes:find("bags"), 1)
+        return notices(core, "noticeRecipeFound")
+    end
+    -- A smith at skill 20 will learn it later: nothing to say.
+    equal(found(), 0)
+    equal(
+        found(function(_, smith)
+            equal(smith.recipes:publish("W", 105, 7), "recipeSaved")
+        end),
+        1
+    )
+    -- Of no use to the finder: known already, or another profession.
+    equal(
+        found(function(player)
+            player.learned = { [504] = true }
+        end),
+        1
+    )
+    equal(
+        found(function(player)
+            player.professions = { [20] = { id = 197, name = "Sartoria", rank = 20, maximum = 75 } }
+        end),
+        1
+    )
+end)
+
+test("a recipe of another specialization is of no use to the finder", function()
+    local world = World.new()
+    local core = connect(world, world:player("Finder", 1))
+    world:step(4)
+    local ids = {}
+    for spell, profession in pairs(addon.Profile.professionSpecializations) do
+        ids[profession] = ids[profession] or {}
+        table.insert(ids[profession], spell)
+    end
+    local own, other = ids[164][1], ids[164][2]
+    local specs
+    core.profiles.memberProfile = function()
+        return { combat = { professionSpecs = specs } }
+    end
+    local recipe = { spell = 504, profession = 164, specialization = other }
+    equal(core.recipes:usable(recipe), true)
+    specs = { [own] = true }
+    equal(core.recipes:usable(recipe), false)
+    specs = { [own] = true, [other] = true }
+    equal(core.recipes:usable(recipe), true)
 end)
 
 test("recipe sources name the dungeon boss or the route vendor of a pattern", function()
