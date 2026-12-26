@@ -610,7 +610,7 @@ Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournamen
 
 Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview views `avventure-bottini*`) cover the encounter order, completeness of the groups against the catalogue, the sections of a boss, the search, the shelves of the dungeon page, a picture for every instance, the starting dungeon, row tooltips, the measuring budget and the page layout at the default and minimum window size. They use the simulated client, which draws no portraits. The in-game test is **NOT RUN**.
 
-1. Open **Avventure › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate, with its picture on top.
+1. Open **Dungeon & Raid › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate, with its picture on top.
 2. Look at the boss list for five seconds. Each boss first shows its initial, then its portrait. Report by name the bosses that keep the initial, end as an empty ring or show the wrong creature. Rare bosses have a blue ring.
 3. Choose Maraudon, then a boss. Items are cards with icon, slot and gain. **Tutti** adds the items of other classes. Report any item your class can use that **Per me** hides.
 4. Click an item: its detail opens with the comparison. The button to Equipaggiamento opens the same item with the same gain. Shift-click with the chat open links it.
@@ -623,7 +623,7 @@ Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview v
 
 Automated tests (`tests/dungeon_guide.lua`, UI smoke additions, offline preview views `avventure-guida*`) cover: a guide for every instance, a strategy or a listed gap for every encounter, valid plans, actions and texts, the client's spell names with their fallback, the switch to and from Bottini and the page at the default and minimum size. The simulated client draws no portraits and no spell icons. The in-game test is **NOT RUN**.
 
-1. In **Avventure › Consigliate** press **Guida**. Expect the guide of that dungeon on "Panoramica".
+1. In **Dungeon & Raid › Consigliate** press **Guida**. Expect the guide of that dungeon on "Panoramica".
 2. Choose a boss: portrait, drawing of the positions, ability cards. Report cards whose icon or name does not match the ability described.
 3. Press **Bottino**, then **Guida** on another boss: each page opens on the same boss.
 4. Enter a dungeon and open the page: it shows that dungeon. During the run, report every strategy that does not match the fight, with boss and ability.
@@ -648,10 +648,10 @@ Automated tests (`tests/reputations.lua`, `tests/milestone09.lua`, UI smoke, pre
 ## Contextual pictures and borders (2026-12-22)
 
 In game, with the default UI scale and then with UI scale 0.64 (Opzioni di sistema › Grafica):
-1. Avventure › Consigliate on Maraudon, Stratholme and a Scarlet Monastery wing: the hero shows a picture of the dungeon across its whole width, dark on the left under the text. Expected: no black box with a single icon. If only the zone map shows, report which dungeon; if only the glyph shows, run `/run local t=UIParent:CreateTexture() print(t:SetTexture("Interface\\LFGFrame\\LFGIcon-Maraudon"), t:GetTextureFileID(), EJ_GetInstanceForMap and EJ_GetInstanceForMap(349))` and report the output.
+1. Dungeon & Raid › Consigliate on Maraudon, Stratholme and a Scarlet Monastery wing: the hero shows a picture of the dungeon across its whole width, dark on the left under the text. Expected: no black box with a single icon. If only the zone map shows, report which dungeon; if only the glyph shows, run `/run local t=UIParent:CreateTexture() print(t:SetTexture("Interface\\LFGFrame\\LFGIcon-Maraudon"), t:GetTextureFileID(), EJ_GetInstanceForMap and EJ_GetInstanceForMap(349))` and report the output.
 2. Home: tiles of dungeon, zone and profession suggestions show a picture or icon, not the generic book or key. On a window taller than the default the first suggestion is taller with its picture on the right.
 3. Every button, chip and panel keeps its bottom border at both UI scales.
-4. The window banner changes picture when you move between Home, Gilda, Artigianato, Avventure, Eventi and Tesoro; the emblem, title and buttons stay readable over it.
+4. The window banner changes picture when you move between Home, Gilda, Artigianato, Dungeon & Raid, Eventi and Tesoro; the emblem, title and buttons stay readable over it.
 5. Gilda › Membri and Annunci: each member shows a round class emblem; a member of unknown class keeps the initial.
 6. Attunement, Reputazioni (a faction), Bottini and a calendar event whose place names a dungeon (for example "Maraudon"): a picture on top. On the minimum window size the event detail hides its picture and keeps the description visible.
 
@@ -703,7 +703,7 @@ Automated tests (`tests/home_advice.lua`, `tests/auction_prices.lua`, UI smoke, 
 Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 
 1. With QuestIT active, open Progressione › Professioni and Guidami: recipe, trainer and materials have the same names as in the trainer's window.
-2. Avventure › Bottini: items and bosses are in Italian. Search the same item by its Italian name, then by its English name: both find it.
+2. Dungeon & Raid › Bottini: items and bosses are in Italian. Search the same item by its Italian name, then by its English name: both find it.
 3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
 4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
 5. Disable QuestIT and `/reload`: English names, no Lua errors.
@@ -875,7 +875,7 @@ Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`) cover own kills
 1. Impostazioni › Diagnostica › Prove › "Personaggio senza professioni": nine main professions with two marked "Consigliata" for your class, then the three secondary ones. "Mappa" opens the city with a pin on the trainer.
 2. Prove › "Personaggio di livello 5: il primo dungeon": Ragefire Chasm, "ti mancano 8 livelli" and its quests with who gives them.
 3. With a character of level 1–10: Progressione › Esperienza with an empty log shows quests to take; "Portami qui" leads to the giver. After learning the first profession, Professioni shows its card and the second to choose.
-4. Avventure › Bottini: until a face loads there is a skull, never a letter.
+4. Dungeon & Raid › Bottini: until a face loads there is a skull, never a letter.
 
 ## Stutters and advice of Seguimi (owner, 2026-12-26)
 
