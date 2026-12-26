@@ -121,7 +121,7 @@ local afflictionRotation = {
     },
     steps = {
         { "elements", "Curse of the Elements, se nessun altro la mette.", phase = "Apertura" },
-        { "corruption", "Rimettila appena finisce." },
+        { "corruption", "Corruption: con i talenti è istantanea." },
         { "amplify", "Amplify Curse rende più forte la prossima Agony." },
         { "agony", "Fa sempre più male: lasciala finire." },
         { "siphon", "Siphon Life. Ora sono tutte attive." },
@@ -139,7 +139,7 @@ local afflictionRotation = {
 }
 local demonologyRotation = {
     gcd = 1.5,
-    track = { "searing", "corruption", "doom" },
+    track = { "searing", "doom" },
     spells = {
         elements = { spells.elements, lasts = 300 },
         doom = { spells.doom, lasts = 60, cooldown = 60 },
@@ -153,12 +153,12 @@ local demonologyRotation = {
         { "elements", "Curse of the Elements, se nessun altro la mette.", phase = "Apertura" },
         { "doom", "Bane of Doom: un colpo enorme fra un minuto." },
         { "searing", "Searing Pain marca il boss: il demone fa più danno.", phase = "Il marchio" },
-        { "bolt", "Il lancio di base fra una magia e l’altra." },
-        { "bolt", "Il lancio di base fra una magia e l’altra." },
+        { "bolt", "Shadow Bolt mentre il demone colpisce il marchio." },
+        { "bolt", "Ancora Shadow Bolt." },
         { "bolt", "Il marchio dura 10 secondi o 6 colpi del demone." },
         { "searing", "Marchio finito: Searing Pain.", phase = "Il ciclo", after = "searing" },
-        { "bolt", "Il lancio di base fra una magia e l’altra." },
-        { "bolt", "Il lancio di base fra una magia e l’altra." },
+        { "bolt", "Shadow Bolt, quasi sempre." },
+        { "bolt", "Shadow Bolt finché il marchio regge." },
         { "tap", "Life Tap se il mana è sotto un terzo." },
         { "searing", "Rimettilo prima che finisca.", after = "searing" },
         { "bolt", "Sotto il 35% ogni Shadow Bolt accende Decimation.", phase = "Sotto il 35%" },
@@ -182,16 +182,16 @@ local destructionRotation = {
     steps = {
         { "elements", "Curse of the Elements: aumenta il danno di tutti.", phase = "Apertura" },
         { "immolate", "Immolate per prima: tutto il resto ne ha bisogno." },
-        { "corruption", "Rimettila appena finisce." },
+        { "corruption", "Corruption: istantanea con i talenti." },
         { "conflagrate", "Conflagrate: danno subito, e Ombra più forte.", phase = "Il ciclo" },
-        { "burn", "Shadowburn approfitta di quell’aumento." },
+        { "burn", "Shadowburn: per 20 secondi il fuoco fa il 20% in più." },
         { "incinerate", "Incinerate: 25% in più con Immolate attiva." },
-        { "incinerate", "Il lancio di base, sempre su Immolate." },
-        { "incinerate", "Il lancio di base, sempre su Immolate." },
+        { "incinerate", "Ancora Incinerate." },
+        { "incinerate", "Incinerate, finché Conflagrate non torna." },
         { "conflagrate", "Conflagrate appena è pronto." },
         { "immolate", "Immolate è finita: rimettila.", phase = "Rinnova", after = "immolate" },
         { "corruption", "Rimettila appena finisce.", after = "corruption" },
-        { "incinerate", "Il lancio di base, sempre su Immolate." },
+        { "incinerate", "Incinerate, quasi sempre." },
         { "conflagrate", "Istantaneo, appena torna." },
         { "burn", "Shadowburn di nuovo." },
         { "tap", "Life Tap quando il mana scende.", phase = "Mana" },
@@ -214,11 +214,11 @@ local pvpAffliction = {
         drain = { spells.drain, cast = 5 },
     },
     steps = {
-        { "corruption", "Corruption su tutti quelli a tiro, curatori per primi.", phase = "Su tutti" },
+        { "corruption", "Corruption su tutti quelli a tiro, guaritori per primi.", phase = "Su tutti" },
         { "amplify", "Amplify Curse…" },
         { "agony", "…e Bane of Agony sul bersaglio della squadra." },
         { "siphon", "Siphon Life: mentre soffre, tu ti curi." },
-        { "fear", "Fear sul curatore quando i tuoi attaccano.", phase = "Attacca" },
+        { "fear", "Fear sul guaritore quando i tuoi attaccano.", phase = "Attacca" },
         { "wrack", "Wrack sul bersaglio: tutto corre il doppio." },
         { "bolt", "Nightfall acceso: Shadow Bolt istantaneo." },
         { "coil", "Ti raggiungono: Death Coil, 3 secondi in fuga.", phase = "Se arrivano" },
@@ -244,7 +244,7 @@ local pvpDemonology = {
     },
     steps = {
         { "tongues", "Da 30 metri: Curse of Tongues su chi lancia.", phase = "Da lontano" },
-        { "corruption", "Rimettila appena finisce." },
+        { "corruption", "Corruption su ogni nemico a tiro." },
         { "agony", "Fa sempre più male: lasciala finire." },
         { "lock", "Spell Lock del Felhunter sulla prima cura.", phase = "Interrompi" },
         { "bolt", "Shadow Bolt mentre è zitto." },
@@ -276,6 +276,7 @@ local free = { 5634, "Contro chi ti rallenta e ti insegue." }
 local leveling = {
     id = "warlockLeveling",
     mode = "pve",
+    stands = "ranged",
     name = "Per salire",
     icon = spells.corruption,
     model = "warlockAffliction",
@@ -386,6 +387,7 @@ local leveling = {
 local affliction = {
     id = "warlockAffliction",
     mode = "pve",
+    stands = "ranged",
     name = "Afflizione",
     icon = spells.wrack,
     model = "warlockAffliction",
@@ -422,7 +424,7 @@ local affliction = {
     },
     statNotes = {
         hit = "Suppression ne dà già il 5%.",
-        spellPower = "Dopo la precisione, viene prima di tutto.",
+        spellPower = "Vale su ogni danno nel tempo.",
     },
     rotations = { { "Contro un boss", afflictionRotation } },
     priority = {
@@ -453,13 +455,13 @@ local affliction = {
     kit = {
         { 9264, "Più danno d’Ombra." },
         { 13454, "Più danno, si somma all’altro." },
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
         { 13512, "Per i boss più difficili." },
     },
     mistakes = {
         { spells.wrack, "Wrack senza Agony attiva.", "Prima tutte e tre, poi Wrack." },
         { spells.agony, "Rimettere Agony in anticipo.", "Gli ultimi secondi sono i più forti." },
-        { spells.tap, "Life Tap con poca vita.", "Il curatore ha altro da fare: usalo presto." },
+        { spells.tap, "Life Tap con poca vita.", "Il guaritore ha altro da fare: usalo presto." },
     },
 }
 local demonology = {
@@ -508,7 +510,7 @@ local demonology = {
     },
     statNotes = {
         spellPower = "Rende più forte anche il demone.",
-        hit = "Qui non hai talenti che la danno.",
+        hit = "Qui i talenti ne danno solo l’1%.",
     },
     rotations = { { "Contro un boss", demonologyRotation } },
     priority = {
@@ -538,7 +540,7 @@ local demonology = {
     kit = {
         { 9264, "Più danno d’Ombra. Con la build Fuoco usa Elixir of Fire Power." },
         { 13454, "Più danno, si somma all’altro." },
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
         mana,
     },
     mistakes = {
@@ -566,7 +568,7 @@ local destruction = {
     },
     rules = {
         { spells.immolate, "Immolate sempre", "Senza, Conflagrate non parte e Incinerate fa meno." },
-        { spells.conflagrate, "Conflagrate ogni 10 secondi", "Rende più forte anche l’Ombra." },
+        { spells.conflagrate, "Conflagrate ogni 10 secondi", "L’Ombra fa il 20% in più per 20 secondi." },
         { spells.havoc, "Bane of Havoc su un secondo nemico", "Prende il 15% di tutto quello che fai." },
     },
     spells = {
@@ -617,7 +619,7 @@ local destruction = {
     kit = {
         { 6373, "Più danno di fuoco." },
         { 13454, "Più danno, si somma all’altro." },
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
         mana,
     },
     mistakes = {
@@ -629,6 +631,7 @@ local destruction = {
 local pvpDemonologyBuild = {
     id = "pvpWarlockDemonology",
     mode = "pvp",
+    stands = "ranged",
     suits = "warlockDemonology",
     name = "Demonologia",
     icon = spells.link,
@@ -660,7 +663,7 @@ local pvpDemonologyBuild = {
     },
     why = {
         { 19028, "Il motivo per cui è così difficile ucciderti." },
-        { 1225217, "Resistere: il demone che ferma i curatori." },
+        { 1225217, "Resistere: il demone che ferma i guaritori." },
         { 425464, "Il sacrificio e il demone insieme." },
         { 18697, "Resistere: 15% di vita in più." },
         { 17959, "Danno: i critici di Shadow Bolt valgono doppio." },
@@ -684,10 +687,10 @@ local pvpDemonologyBuild = {
     },
     play = {
         {
-            "Interrompere il curatore",
+            "Interrompere il guaritore",
             draw = "interrupt",
             icons = { { spells.lock, "Spell Lock" } },
-            "Manda il Felhunter sul curatore, tu resta con la squadra.",
+            "Manda il Felhunter sul guaritore, tu resta con la squadra.",
         },
         {
             "Se ti raggiungono",
@@ -709,7 +712,7 @@ local pvpDemonologyBuild = {
         {
             spells.hunter,
             "Lasciare il demone fermo.",
-            "Mandalo sul curatore: interrompe da solo se lo comandi.",
+            "Mandalo sul guaritore, e ordina tu Spell Lock.",
         },
         { spells.tap, "Life Tap nel mezzo dello scontro.", "Fallo prima, o dietro un ostacolo." },
     },
@@ -717,18 +720,19 @@ local pvpDemonologyBuild = {
 local pvpAfflictionBuild = {
     id = "pvpWarlockAffliction",
     mode = "pvp",
+    stands = "ranged",
     suits = "warlockAffliction",
     name = "Afflizione",
     icon = spells.agony,
-    about = "Nei grandi scontri consumi tutta la squadra nemica. Nessun curatore riesce a starti dietro.",
+    about = "Nei grandi scontri consumi tutta la squadra nemica. Nessun guaritore riesce a starti dietro.",
     flow = {
         { spells.corruption, "Su tutti" },
         { { spells.amplify, spells.agony }, "Sul bersaglio" },
-        { spells.fear, "Sul curatore" },
+        { spells.fear, "Sul guaritore" },
         { spells.wrack, "Finisci" },
     },
     rules = {
-        { spells.corruption, "Su tutti, sempre", "Più nemici soffrono, meno i curatori riescono." },
+        { spells.corruption, "Su tutti, sempre", "Più nemici soffrono, meno i guaritori riescono." },
         { spells.wrack, "Wrack al riparo", "6 secondi fermo: solo se nessuno ti guarda." },
         {
             spells.exhaustion,
@@ -737,7 +741,7 @@ local pvpAfflictionBuild = {
         },
     },
     spells = {
-        { spells.fear, "Controllo", "Sul curatore, quando i tuoi attaccano.", from = 8 },
+        { spells.fear, "Controllo", "Sul guaritore, quando i tuoi attaccano.", from = 8 },
         { spells.exhaustion, "Distanza", "30% più lento per 12 secondi.", from = 25 },
         { spells.tongues, "Contro chi lancia", "Ogni incantesimo diventa molto più lento.", from = 26 },
         { spells.coil, "Difesa", "3 secondi in fuga, e ti cura.", from = 42 },
@@ -767,9 +771,9 @@ local pvpAfflictionBuild = {
     caps = { kind = "spell", hit = 4 },
     rotations = { { "In un campo di battaglia", pvpAffliction } },
     priority = {
-        { spells.corruption, "Su ogni nemico a tiro, curatori prima.", from = 4 },
+        { spells.corruption, "Su ogni nemico a tiro, guaritori prima.", from = 4 },
         { spells.agony, "Sul bersaglio della squadra.", from = 8 },
-        { spells.fear, "Sul curatore, quando si attacca.", from = 8 },
+        { spells.fear, "Sul guaritore, quando si attacca.", from = 8 },
         { spells.bolt, "Con Nightfall acceso." },
         { spells.wrack, "Se nessuno ti guarda.", from = 40 },
         { spells.drain, "Quando hai perso vita.", from = 14 },
@@ -778,7 +782,7 @@ local pvpAfflictionBuild = {
         {
             "Dove stare",
             draw = "backline",
-            icons = { { spells.corruption, "Fino a 36 metri" } },
+            icons = { { spells.corruption, "Fino a 30 metri" } },
             "Dietro i tuoi, spostandoti sempre: quasi tutto è istantaneo.",
         },
         {

@@ -57,15 +57,24 @@ function Pictures.flow(blocks, steps)
     if width / columns < 92 then
         columns = math.ceil(columns / 2)
     end
-    local cell = math.floor((width - 16) / columns)
-    local used, y, tallest = 0, 14, 0
+    -- A column with two pictures is wider by one, so its arrows stay free.
+    local size, wide, spare = 46, {}, width - 16
+    for index, step in ipairs(steps) do
+        local column = (index - 1) % columns
+        wide[column] = math.max(wide[column] or 0, (#step[1] - 1) * (size + 8))
+    end
+    for column = 0, columns - 1 do
+        spare = spare - wide[column]
+    end
+    local base = math.floor(spare / columns)
+    local used, y, tallest, left = 0, 14, 0, 8
     for index, step in ipairs(steps) do
         local column = (index - 1) % columns
         if column == 0 and index > 1 then
-            y, tallest = y + tallest + 12, 0
+            y, tallest, left = y + tallest + 12, 0, 8
         end
-        local size, count = 46, #step[1]
-        local x = 8 + column * cell + (cell - count * size - (count - 1) * 8) / 2
+        local cell, count = base + wide[column], #step[1]
+        local x = left + (cell - count * size - (count - 1) * 8) / 2
         for position, spell in ipairs(step[1]) do
             used = used + 1
             pane.icons[used] = pane.icons[used] or picture(pane, size)
@@ -79,7 +88,7 @@ function Pictures.flow(blocks, steps)
             pane.captions[index] = caption
         end
         caption:ClearAllPoints()
-        caption:SetPoint("TOPLEFT", 8 + column * cell + 4, -y - size - 8)
+        caption:SetPoint("TOPLEFT", left + 4, -y - size - 8)
         caption:SetWidth(cell - 8)
         Theme.setText(caption, step[2])
         caption:Show()
@@ -91,9 +100,10 @@ function Pictures.flow(blocks, steps)
             pane.arrows[index] = arrow
         end
         arrow:ClearAllPoints()
-        arrow:SetPoint("CENTER", pane, "TOPLEFT", 8 + column * cell, -y - size / 2)
+        arrow:SetPoint("CENTER", pane, "TOPLEFT", left, -y - size / 2)
         Diagram.glyph(arrow, "arrow", colors.gold)
         arrow:SetShown(column > 0)
+        left = left + cell
     end
     hideFrom(pane.icons, used + 1)
     hideFrom(pane.captions, #steps + 1)

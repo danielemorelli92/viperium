@@ -77,7 +77,7 @@ local soloRotation = {
     track = { "shield", "pain", "embrace" },
     spells = {
         shield = { spells.shield, lasts = 30, cooldown = 4 },
-        blast = { spells.blast, cast = 1.5, cooldown = 6.5 },
+        blast = { spells.blast, cast = 1.5, cooldown = 5.5 },
         pain = { spells.pain, lasts = 24 },
         embrace = { spells.embrace, lasts = 30, cooldown = 30 },
         flay = { spells.flay, cast = 3 },
@@ -98,7 +98,7 @@ local shadowRotation = {
     gcd = 1.5,
     track = { "pain", "plague" },
     spells = {
-        blast = { spells.blast, cast = 1.5, cooldown = 5.5 },
+        blast = { spells.blast, cast = 1.5, cooldown = 6 },
         pain = { spells.pain, lasts = 24 },
         plague = { spells.plague, lasts = 24, cooldown = 24 },
         death = { spells.death, cooldown = 18 },
@@ -108,15 +108,15 @@ local shadowRotation = {
     steps = {
         { "pain", "Shadow Word: Pain per prima.", phase = "Apertura" },
         { "plague", "Devouring Plague subito dopo." },
-        { "blast", "Appena torna, prima di Mind Flay.", phase = "Il ciclo" },
+        { "blast", "Mind Blast: il colpo più forte, ogni 6 secondi.", phase = "Il ciclo" },
         { "death", "Shadow Word: Death. Se il nemico non muore, ti fa male." },
         { "focus", "Inner Focus: il prossimo incantesimo è gratis." },
         { "flay", "Mind Flay: ogni colpo fa più del precedente. Non fermarlo prima." },
         { "blast", "Mind Blast appena è pronto." },
         { "flay", "Mind Flay fino in fondo." },
-        { "blast", "Appena torna, prima di Mind Flay." },
+        { "blast", "Mind Blast viene sempre prima di Mind Flay." },
         { "flay", "Riempi l’attesa di Mind Blast." },
-        { "blast", "Appena torna, prima di Mind Flay." },
+        { "blast", "Di nuovo Mind Blast." },
         { "pain", "Shadow Word: Pain è finita: rimettila.", phase = "Rinnova", after = "pain" },
         { "plague", "Devouring Plague di nuovo pronta." },
         { "blast", "Mind Blast, e si ricomincia." },
@@ -195,7 +195,7 @@ local pvpShadow = {
         { "pain", "Shadow Word: Pain appena è a tiro.", phase = "Danno nel tempo" },
         { "plague", "Devouring Plague: ti cura mentre lo consuma." },
         { "embrace", "Vampiric Embrace: ogni danno ti cura." },
-        { "blast", "Appena torna, prima di Mind Flay." },
+        { "blast", "Mind Blast mentre si avvicina." },
         { "scream", "Ti raggiunge: Psychic Scream.", phase = "Tienilo lontano" },
         { "flay", "Mind Flay da 20 metri: lo rallenta della metà." },
         { "silence", "Prova a curarsi o a lanciare: Silence.", phase = "Zittisci" },
@@ -246,12 +246,12 @@ local versusShadow = {
 local versusDiscipline = {
     { 1, "Mortal Strike dimezza le cure: scudo prima. Niente Scream con Berserker Rage." },
     { 2, "Dispel Magic su Blessing of Protection e Freedom." },
-    { 3, "Dispel sulle trappole e i veleni magici. Resta dietro un ostacolo." },
+    { 3, "Dispel su chi è congelato dalla trappola. Resta dietro un ostacolo." },
     { 4, "Scudo e Scream. Non iniziare Greater Heal: Kick blocca tutte le cure." },
     { 5, "Togli il suo scudo e Power Infusion. Mana Burn se è solo." },
     { 7, "Toglie i tuoi scudi: rimettili e usa Penance." },
     { 8, "Libera subito chi è in Polymorph. Togli Ice Barrier." },
-    { 9, "Fear Ward sul curatore. Dispel sulle paure appena partono." },
+    { 9, "Fear Ward sul guaritore. Dispel sulle paure appena partono." },
     { 11, "Togli Rejuvenation e Regrowth prima che le usi." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere, non per il primo." }
@@ -357,7 +357,7 @@ local leveling = {
         },
     },
     kit = {
-        { 13444, "Quella del tuo livello, nelle spedizioni." },
+        { 13444, "Quella del tuo livello, nei dungeon." },
         { 14530, "Risparmia mana dopo lo scontro." },
         { 9264, "Più danno d’Ombra, dal livello 40." },
     },
@@ -370,10 +370,11 @@ local leveling = {
 local shadow = {
     id = "priestShadow",
     mode = "pve",
+    stands = "ranged",
     name = "Ombra",
     icon = spells.form,
     model = "priestShadow",
-    about = "Danni nel tempo e Mind Flay. Rende più forte chi fa danni d’Ombra e cura il gruppo.",
+    about = "Danni nel tempo e Mind Flay. E una parte del danno che fai cura il gruppo.",
     flow = {
         { spells.pain, "Sempre attiva" },
         { spells.plague, "Ogni 24 secondi" },
@@ -390,7 +391,7 @@ local shadow = {
         { spells.plague, "Danno e cura", "Il danno che fa ti cura.", from = 20 },
         { spells.blast, "Colpo forte", "Fa molta minaccia: aspetta il tank.", from = 10 },
         { spells.flay, "Riempitivo", "3 secondi fermo.", from = 20 },
-        { spells.embrace, "Cura al gruppo", "Quando il curatore è in difficoltà.", from = 25 },
+        { spells.embrace, "Cura al gruppo", "Quando il guaritore è in difficoltà.", from = 25 },
     },
     layouts = {
         {
@@ -400,7 +401,7 @@ local shadow = {
     },
     why = {
         { 15473, "10% di danni d’Ombra in più, e il mana dura." },
-        { 15257, "Aumenta i danni d’Ombra di tutti sul bersaglio." },
+        { 15257, "I tuoi danni d’Ombra crescono fino al 15%." },
         { 1225139, "Ogni colpo è più forte del precedente." },
         { 15259, "Un altro 10%." },
         { 15260, "5% di precisione senza cercarla sugli oggetti." },
@@ -438,7 +439,7 @@ local shadow = {
         { 9264, "Più danno d’Ombra." },
         { 13454, "Più danno, si somma all’altro." },
         mana,
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
     },
     mistakes = {
         { spells.flay, "Fermare Mind Flay a metà.", "L’ultimo colpo è il più forte: aspettalo." },
@@ -530,7 +531,7 @@ local holy = {
     name = "Sacro",
     icon = spells.prayer,
     model = "priestHoly",
-    about = "Il curatore per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
+    about = "Il guaritore per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
     flow = {
         { spells.mending, "Sempre in giro" },
         { spells.renew, "Danni leggeri" },
@@ -609,10 +610,11 @@ local holy = {
 local pvpShadowBuild = {
     id = "pvpPriestShadow",
     mode = "pvp",
+    stands = "ranged",
     suits = "priestShadow",
     name = "Ombra",
     icon = spells.silence,
-    about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci i curatori.",
+    about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci i guaritori.",
     flow = {
         { spells.shield, "Prima" },
         { { spells.pain, spells.plague }, "Subito" },
@@ -644,7 +646,7 @@ local pvpShadowBuild = {
     },
     why = {
         { 15326, "Ogni incantesimo può stordire per 3 secondi." },
-        { 15487, "Ferma il curatore quando conta." },
+        { 15487, "Ferma il guaritore quando conta." },
         { 15392, "Scream torna 4 secondi prima." },
         { 15473, "Più danno, e prendi meno colpi." },
         { 14747, "Contro la mischia: molta più armatura." },
@@ -659,7 +661,7 @@ local pvpShadowBuild = {
     caps = { kind = "spell", hit = 4 },
     rotations = { { "Uno contro uno", pvpShadow } },
     priority = {
-        { spells.silence, "Sul curatore, quando la squadra attacca.", from = 30 },
+        { spells.silence, "Sul guaritore, quando la squadra attacca.", from = 30 },
         { spells.death, "Sotto il 20%, se tu hai più di metà vita.", from = 32 },
         { spells.pain, "Su ogni nemico a tiro.", from = 4 },
         { spells.plague, "Sul bersaglio della squadra.", from = 20 },
@@ -668,7 +670,7 @@ local pvpShadowBuild = {
     },
     play = {
         {
-            "Zittire il curatore",
+            "Zittire il guaritore",
             draw = "interrupt",
             icons = { { spells.silence, "Silence" } },
             "Avvicinati a 20 metri quando i tuoi scelgono un bersaglio.",
@@ -716,8 +718,8 @@ local pvpDisciplineBuild = {
         { spells.dispel, "Libera", "Due magie alla volta.", from = 18 },
         { spells.shield, "Protezione", "Con Soul Warding senza attesa.", from = 6 },
         { spells.penance, "Cura", "Ogni 12 secondi.", from = 30 },
-        { spells.ward, "Contro la paura", "Su di te o sull’altro curatore.", from = 20 },
-        { spells.burn, "Attacco", "Svuota il mana del curatore nemico.", from = 24 },
+        { spells.ward, "Contro la paura", "Su di te o sull’altro guaritore.", from = 20 },
+        { spells.burn, "Attacco", "Svuota il mana del guaritore nemico.", from = 24 },
     },
     layouts = {
         {

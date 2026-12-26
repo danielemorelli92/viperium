@@ -95,7 +95,7 @@ local soloRotation = {
     gcd = 1.5,
     track = { "rend", "hamstring" },
     spells = {
-        charge = { spells.charge, gain = 21 },
+        charge = { spells.charge, gain = 18 },
         rend = { spells.rend, cost = 10, lasts = 21 },
         overpower = { spells.overpower, cost = 5, cooldown = 5 },
         slam = { spells.slam, cost = 15, cast = 1 },
@@ -137,7 +137,7 @@ local armsRotation = {
         { "charge", "Charge da Battle Stance, dopo il tank.", phase = "Apertura" },
         { "rend", "Rend: finché dura può accendere Overpower." },
         { "rage", "Bloodrage: altra rabbia, subito." },
-        { "slam", "Slam prima di tutto: con Improved Slam non ferma i tuoi colpi.", phase = "Colpi forti" },
+        { "slam", "Slam appena è pronto: con Improved Slam non ferma i tuoi colpi.", phase = "Colpi forti" },
         { "mortal", "Mortal Strike appena è pronto." },
         { "overpower", "Si è acceso Overpower: quasi gratis e spesso critico.", phase = "Riempi" },
         { "spear", "Spearing Strike: fa danno e ti dà 15 di rabbia." },
@@ -243,7 +243,7 @@ local packRotation = {
         { "block", "Shield Block: più nemici, più rabbia.", phase = "Tieni tutti" },
         { "revenge", "Revenge sul secondo nemico: cambia spesso bersaglio." },
         { "slam", "Shield Slam su quello che attacca il gruppo." },
-        { "taunt", "Uno scappa verso il curatore? Taunt.", phase = "Chi scappa" },
+        { "taunt", "Uno scappa verso il guaritore? Taunt.", phase = "Chi scappa" },
         { "clap", "Thunder Clap ogni volta che è pronto.", phase = "Ripeti" },
         { "cleave", "Rabbia sopra 40: Cleave ne colpisce due.", pool = 40 },
         { "revenge", "E ancora Revenge." },
@@ -256,7 +256,7 @@ local pvpArms = {
     gcd = 1.5,
     track = { "hamstring", "rend", "mortal" },
     spells = {
-        charge = { spells.charge, gain = 21 },
+        charge = { spells.charge, gain = 15 },
         hamstring = { spells.hamstring, cost = 10, lasts = 15 },
         rend = { spells.rend, cost = 10, lasts = 21 },
         mortal = { spells.mortal, cost = 30, lasts = 10, cooldown = 6 },
@@ -314,7 +314,7 @@ local pvpLock = {
     gcd = 1.5,
     track = { "concussion", "howl" },
     spells = {
-        charge = { spells.charge, gain = 15 },
+        charge = { spells.charge, gain = 21 },
         rage = { spells.rage, gain = 15, instant = true },
         howl = { spells.howl, cost = 7, lasts = 6 },
         concussion = { spells.concussion, cost = 7, lasts = 5, cooldown = 45 },
@@ -323,7 +323,7 @@ local pvpLock = {
         execute = { spells.execute, cost = 12 },
     },
     steps = {
-        { "charge", "Charge sul curatore, con Vanguard da Defensive Stance.", phase = "Entra" },
+        { "charge", "Charge sul guaritore, con Vanguard da Defensive Stance.", phase = "Entra" },
         { "rage", "Bloodrage: ti serve rabbia per tutto il resto." },
         { "howl", "Piercing Howl: rallenta lui e chi lo aiuta." },
         { "concussion", "Concussion Blow: stordito 5 secondi.", phase = "Bloccalo" },
@@ -420,7 +420,7 @@ local leveling = {
         { 12294, "Al livello 40: il colpo più forte." },
     },
     statNotes = {
-        weaponDps = "È quasi tutto il tuo danno mentre sali. Prendi la spedizione che dà l’arma migliore.",
+        weaponDps = "È quasi tutto il tuo danno mentre sali. Fai il dungeon che dà l’arma migliore.",
         hit = "Contro nemici del tuo livello ne basta poca.",
     },
     rotations = { { "Un nemico", soloRotation } },
@@ -453,7 +453,7 @@ local leveling = {
         },
     },
     kit = {
-        { 14530, "Le bende sono la tua cura: tieni Primo soccorso al passo." },
+        { 14530, "Le bende sono la tua cura: tieni Primo Soccorso al passo." },
         { 12404, "Per lame: danni in più a ogni colpo." },
         { 13446, "Quella del tuo livello, per gli imprevisti." },
     },
@@ -482,12 +482,12 @@ local arms = {
         { spells.execute, "Sotto il 20%" },
     },
     rules = {
-        { spells.slam, "Slam è il primo colpo", "Con il talento non ferma più i colpi normali." },
+        { spells.slam, "Slam è il colpo principale", "Con il talento non ferma più i colpi normali." },
         { spells.rend, "Rend mai spento", "I colpi su chi sanguina accendono Overpower." },
         { spells.battle, "Pochi cambi di posa", "Ogni cambio fa perdere rabbia: prima spendila." },
     },
     spells = {
-        { spells.slam, "Il colpo principale", "Ogni 10 secondi, prima di tutto il resto.", from = 20 },
+        { spells.slam, "Il colpo principale", "Ogni 10 secondi, appena è pronto.", from = 20 },
         { spells.mortal, "Ogni 6 secondi", "Subito dopo Slam.", from = 40 },
         {
             spells.overpower,
@@ -659,7 +659,7 @@ local protection = {
         { 16538, "10% di danni in più con lo scudo: più minaccia." },
     },
     statNotes = {
-        stamina = "La base di tutto: dà tempo al curatore.",
+        stamina = "La base di tutto: dà tempo al guaritore.",
         defense = "Meno critici e meno colpi pieni dai boss.",
         blockValue = "Meno danni a ogni blocco, e Shield Slam più forte.",
     },
@@ -709,7 +709,7 @@ local pvpArmsBuild = {
     suits = "warriorArms",
     name = "Armi",
     icon = spells.mortal,
-    about = "Il più forte in mezzo alla mischia, con un curatore dietro. Mortal Strike dimezza le cure sul bersaglio.",
+    about = "Il più forte in mezzo alla mischia, con un guaritore dietro. Mortal Strike dimezza le cure sul bersaglio.",
     flow = {
         { spells.charge, "Entra" },
         { spells.hamstring, "Rallenta" },
@@ -718,7 +718,7 @@ local pvpArmsBuild = {
         { spells.execute, "Finisci" },
     },
     rules = {
-        { spells.mortal, "Mortal Strike mai spento", "Sul curatore o su chi state uccidendo insieme." },
+        { spells.mortal, "Mortal Strike mai spento", "Sul guaritore o su chi state uccidendo insieme." },
         { spells.hamstring, "Hamstring sempre", "Chi è rallentato non ti scappa." },
         { spells.berserk, "La posa giusta", "Berserker Stance contro Stregoni e Sacerdoti: ferma la paura." },
     },
@@ -735,13 +735,13 @@ local pvpArmsBuild = {
         { spells.retaliation, "Difesa", "Rimanda i colpi di chi hai davanti per 15 secondi.", from = 20 },
     },
     layouts = {
-        { "Con un curatore", text = "03303213132215231-55000105" },
+        { "Con un guaritore", text = "03303213132215231-55000105" },
         { "Da solo", text = "03303213132215231-05-2032301" },
     },
     why = {
         { 12294, "50% di cure in meno per 10 secondi." },
         { 12289, "Hamstring può bloccare sul posto per 5 secondi." },
-        { 12323, "Con un curatore: rallenta un gruppo intero." },
+        { 12323, "Con un guaritore: rallenta un gruppo intero." },
         { 12962, "Da solo: stordimenti e paure più corti." },
         { 12975, "Da solo: 30% di vita in più quando serve." },
     },
@@ -750,7 +750,7 @@ local pvpArmsBuild = {
         { "hit", "Un Hamstring mancato è un nemico che scappa." },
         { "crit", "Impale e Deep Wounds rendono i critici molto più forti." },
         { "strength", "Potenza d’attacco per ogni colpo." },
-        { "stamina", "Senza curatore mettila al terzo posto." },
+        { "stamina", "Senza guaritore mettila al terzo posto." },
         { "agility", "Un po’ di critico e di schivata." },
     },
     caps = { kind = "melee", hit = 5 },
@@ -769,7 +769,7 @@ local pvpArmsBuild = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.mortal, "Metà cure" } },
-            "Il curatore, o chi porta la bandiera. Resta dove il tuo curatore ti vede.",
+            "Il guaritore, o chi porta la bandiera. Resta dove il tuo guaritore ti vede.",
         },
         {
             "Fermare un lancio",
@@ -851,7 +851,7 @@ local pvpProt = {
         { "armor", "Ottima contro chi picchia, inutile contro gli incantesimi." },
     },
     caps = { kind = "melee", hit = 5 },
-    rotations = { { "Bloccare un curatore", pvpLock }, { "Se ti attaccano", pvpDefend } },
+    rotations = { { "Bloccare un guaritore", pvpLock }, { "Se ti attaccano", pvpDefend } },
     priority = {
         { spells.bash, "Sul lancio che conta.", from = 12 },
         { spells.concussion, "Se Shield Bash non è pronto.", from = 30 },
@@ -867,7 +867,7 @@ local pvpProt = {
             "Vicino alla bandiera: basta colpire chi la prende per fermarlo.",
         },
         {
-            "Zittire il curatore",
+            "Zittire il guaritore",
             draw = "interrupt",
             icons = { { spells.bash, "Zittiscilo" } },
             "Prima lo stordimento, poi Shield Bash quando prova a curare.",

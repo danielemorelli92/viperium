@@ -175,7 +175,7 @@ local consumables = {
     [15993] = { "Thorium Grenade", "", 0, 0, "Consumabile", 1 },
     [17708] = { "Elixir of Frost Power", "", 0, 0, "Consumabile", 1 },
     [20747] = { "Lesser Mana Oil", "", 0, 0, "Consumabile", 1 },
-    [20749] = { "Brilliant Wizard Oil", "", 0, 0, "Consumabile", 1 },
+    [20750] = { "Wizard Oil", "", 0, 0, "Consumabile", 1 },
     [20844] = { "Deadly Poison V", "", 0, 0, "Consumabile", 1 },
 }
 local maraudon = {
@@ -3577,30 +3577,32 @@ function Fixtures.views(ui, client)
             view.player:show(time)
         end
     end
-    guide("progressione-classe", "overview")
-    guide("progressione-classe-livelli", "overview", nil, down(420))
-    guide("progressione-classe-gatto", "overview", "feralCat")
-    guide("progressione-classe-talenti", "talents")
-    guide("progressione-classe-talenti-perche", "talents", nil, down(420))
-    guide("progressione-classe-talenti-60", "talents", "druidBalance")
-    guide("progressione-classe-statistiche", "stats", "feralCat")
-    guide("progressione-classe-statistiche-orso", "stats", "feralBear")
-    guide("progressione-classe-rotazione", "rotation", "feralCat", at(7.6))
-    guide("progressione-classe-rotazione-orso", "rotation", "feralBear", at(15.5))
-    guide("progressione-classe-rotazione-equilibrio", "rotation", "druidBalance", at(5))
-    guide("progressione-classe-rotazione-cura", "rotation", "druidRestoration", at(6))
-    guide("progressione-classe-situazioni", "play")
-    guide("progressione-classe-situazioni-gatto", "play", "feralCat")
-    guide("progressione-classe-consumabili", "kit", "feralCat")
-    guide("progressione-classe-errori", "mistakes", "feralCat")
-    guide("progressione-classe-pvp", "overview", "pvpCat")
-    guide("progressione-classe-pvp-statistiche", "stats", "pvpCat")
-    guide("progressione-classe-pvp-rotazione", "rotation", "pvpCat", at(4.5))
-    guide("progressione-classe-pvp-bandiera", "play", "pvpCarrier")
-    guide("progressione-classe-pvp-equilibrio", "play", "pvpBalance")
-    guide("progressione-classe-pvp-cura", "play", "pvpRestoration")
-    guide("progressione-classe-pvp-classi", "versus", "pvpCat")
-    guide("progressione-classe-pvp-oggetti", "kit", "pvpCat")
+    guide("guida-classe", "overview")
+    guide("guida-classe-livelli", "overview", nil, down(420))
+    guide("guida-classe-gatto", "overview", "feralCat")
+    guide("guida-classe-talenti", "talents")
+    guide("guida-classe-talenti-perche", "talents", nil, down(420))
+    guide("guida-classe-talenti-60", "talents", "druidBalance")
+    guide("guida-classe-statistiche", "stats", "feralCat")
+    guide("guida-classe-statistiche-orso", "stats", "feralBear")
+    guide("guida-classe-rotazione", "rotation", "feralCat", at(7.6))
+    -- The controls and the meters, in sight at the minimum size too.
+    guide("guida-classe-rotazione-comandi", "rotation", "feralCat", down(200))
+    guide("guida-classe-rotazione-orso", "rotation", "feralBear", at(15.5))
+    guide("guida-classe-rotazione-equilibrio", "rotation", "druidBalance", at(5))
+    guide("guida-classe-rotazione-cura", "rotation", "druidRestoration", at(6))
+    guide("guida-classe-situazioni", "play")
+    guide("guida-classe-situazioni-gatto", "play", "feralCat")
+    guide("guida-classe-consumabili", "kit", "feralCat")
+    guide("guida-classe-errori", "mistakes", "feralCat")
+    guide("guida-classe-pvp", "overview", "pvpCat")
+    guide("guida-classe-pvp-statistiche", "stats", "pvpCat")
+    guide("guida-classe-pvp-rotazione", "rotation", "pvpCat", at(4.5))
+    guide("guida-classe-pvp-bandiera", "play", "pvpCarrier")
+    guide("guida-classe-pvp-equilibrio", "play", "pvpBalance")
+    guide("guida-classe-pvp-cura", "play", "pvpRestoration")
+    guide("guida-classe-pvp-classi", "versus", "pvpCat")
+    guide("guida-classe-pvp-oggetti", "kit", "pvpCat")
     -- The other classes: the page of a build, its rotation, its situations
     -- and, against players, what to do against each class.
     for _, row in ipairs({
@@ -3613,7 +3615,7 @@ function Fixtures.views(ui, client)
         { 8, "mago", "mageFire", "pvpMageFrost" },
         { 9, "stregone", "warlockDemonology", "pvpWarlockAffliction" },
     }) do
-        local name = "progressione-" .. row[2]
+        local name = "guida-" .. row[2]
         guide(name, "overview", nil, nil, row[1])
         guide(name .. "-rotazione", "rotation", row[3], at(9), row[1])
         guide(name .. "-situazioni", "play", row[3], nil, row[1])

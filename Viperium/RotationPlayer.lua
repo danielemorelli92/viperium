@@ -15,6 +15,7 @@ addon.RotationPlayer = Player
 local margin = 14
 local phaseHeight, stripIcon, largeIcon, nextIcon = 28, 34, 60, 38
 local effectHeight, controlsHeight = 24, 40
+local controlWidth, againWidth = 84, 104
 -- Each ability stays for the time its note takes to read.
 local charactersPerSecond, leastSeconds = 20, 2.6
 
@@ -70,18 +71,18 @@ function Player.new(parent)
     self.amount:SetPoint("CENTER")
     self.resourceName = Theme.text(pane, "meta", colors.secondary)
     self.pointsName = Theme.text(pane, "meta", colors.secondary)
-    self.previous = Theme.actionButton(pane, "secondary", L.classGuidePrevious, 84, function()
+    self.previous = Theme.actionButton(pane, "secondary", L.classGuidePrevious, controlWidth, function()
         self:step(-1)
     end, 26)
-    self.play = Theme.actionButton(pane, "primary", L.classGuidePause, 84, function()
+    self.play = Theme.actionButton(pane, "primary", L.classGuidePause, controlWidth, function()
         self:setPaused(not self.paused)
     end, 26)
     self.play:SetPoint("LEFT", self.previous, "RIGHT", 6, 0)
-    self.next = Theme.actionButton(pane, "secondary", L.classGuideNext, 84, function()
+    self.next = Theme.actionButton(pane, "secondary", L.classGuideNext, controlWidth, function()
         self:step(1)
     end, 26)
     self.next:SetPoint("LEFT", self.play, "RIGHT", 6, 0)
-    self.again = Theme.actionButton(pane, "secondary", L.classGuideAgain, 104, function()
+    self.again = Theme.actionButton(pane, "secondary", L.classGuideAgain, againWidth, function()
         self:openPhase(self.phase)
     end, 26)
     self.again:SetPoint("LEFT", self.next, "RIGHT", 6, 0)
@@ -138,7 +139,8 @@ function Player:tab(index)
     return tab
 end
 
--- The phases fill the width, on more rows when their names need them.
+-- The phases fill the width, on more rows of about as many when their names
+-- need them.
 function Player:layoutPhases(y)
     local room, widths = self.width - 2 * margin, {}
     local row, taken = {}, 0
@@ -153,11 +155,17 @@ function Player:layoutPhases(y)
         end
         y = y + phaseHeight + 4
     end
+    local total = 0
     for index, phase in ipairs(self.phases) do
         local tab = self:tab(index)
         Theme.setText(tab.label, index .. ". " .. phase.name)
         widths[index] = math.min(room, math.ceil(Theme.textWidth(tab.label, 6)) + 16)
-        if #row > 0 and taken + widths[index] + #row * 4 > room then
+        total = total + widths[index] + 4
+    end
+    local most = math.ceil(#self.phases / math.ceil((total - 4) / room))
+    for index in ipairs(self.phases) do
+        local tab = self.tabs[index]
+        if #row == most or #row > 0 and taken + widths[index] + #row * 4 > room then
             place()
             row, taken = {}, 0
         end
@@ -296,6 +304,8 @@ end
 function Player:layoutMeters(y)
     local rotation = self.rotation
     self.meter = self.width - 172
+    -- Room for "15 s ×5" and "59 min" after the bar.
+    self.effectMeter = self.meter - 52
     self.bar:SetShown(rotation.resource ~= nil)
     self.resourceName:SetShown(rotation.resource ~= nil)
     if rotation.resource then
@@ -318,7 +328,7 @@ function Player:layoutMeters(y)
             row:SetWidth(self.width - 2 * margin)
             row.icon:SetTexture(self.looks[key].texture)
             Theme.setText(row.name, self.looks[key].name)
-            row.bar:SetWidth(self.meter - 40)
+            row.bar:SetWidth(self.effectMeter)
             y = y + effectHeight
         end
     end
@@ -346,6 +356,11 @@ function Player:set(platform, rotation, width)
     -- The controls stay above the meters, in sight in a small window too.
     self.previous:ClearAllPoints()
     self.previous:SetPoint("TOPLEFT", margin, -y)
+    local fit = math.min(1, (width - 2 * margin - 18) / (3 * controlWidth + againWidth))
+    for _, control in ipairs({ self.previous, self.play, self.next }) do
+        control:SetWidth(math.floor(controlWidth * fit))
+    end
+    self.again:SetWidth(math.floor(againWidth * fit))
     self.height = self:layoutMeters(y + controlsHeight) + 8
     self.pane:SetSize(width, self.height)
     self.shown = nil
@@ -418,10 +433,15 @@ function Player:show(time)
         Theme.setProgress(
             row.bar,
             left > 0 and left / (effect.to - effect.from) or 0,
-            self.meter - 40,
+            self.effectMeter,
             effectColors[position]
         )
-        local text = left > 0 and L.classGuideSeconds:format(math.ceil(left)) or "–"
+        local text = "–"
+        if left > 120 then
+            text = L.classGuideMinutes:format(math.floor(left / 60))
+        elseif left > 0 then
+            text = L.classGuideSeconds:format(math.ceil(left))
+        end
         if left > 0 and rotation.spells[key].stacks then
             text = L.classGuideStacks:format(text, effect.stacks)
         end

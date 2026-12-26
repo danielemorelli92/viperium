@@ -138,7 +138,7 @@ local tankRotation = {
     spells = {
         fury = { spells.fury, lasts = 30 },
         shield = { spells.shield, lasts = 10, cooldown = 10 },
-        judge = { spells.judge, instant = true, cooldown = 10 },
+        judge = { spells.judge, instant = true, cooldown = 8 },
         strike = { spells.strike, cooldown = 6 },
         cons = { spells.cons, lasts = 8, cooldown = 8 },
         swift = { spells.swift, instant = true, cooldown = 60 },
@@ -164,7 +164,7 @@ local packRotation = {
     spells = {
         fury = { spells.fury, lasts = 30 },
         shield = { spells.shield, lasts = 10, cooldown = 10 },
-        judge = { spells.judge, instant = true, cooldown = 10 },
+        judge = { spells.judge, instant = true, cooldown = 8 },
         strike = { spells.strike, cooldown = 6 },
         cons = { spells.cons, lasts = 8, cooldown = 8 },
     },
@@ -202,7 +202,7 @@ local holyRotation = {
         { "vigil", "Il gruppo sta per prendere danni: Light’s Vigil su uno.", phase = "Danni a tutti" },
         { "shock", "Holy Shock su di lui: la cura si divide fra i vicini." },
         { "favor", "Emergenza: Divine Favor, la prossima cura è critica.", phase = "Emergenza" },
-        { "heal", "E Holy Light sul tank. Metà del mana torna indietro." },
+        { "heal", "E Holy Light sul tank. Se è critica torna il 70% del mana." },
         { "flash", "Passato il pericolo, torna a Flash of Light.", phase = "Respira" },
     },
 }
@@ -292,6 +292,7 @@ local speed = { 2459, "Per raggiungere chi scappa: ti mancano scatti." }
 local leveling = {
     id = "paladinLeveling",
     mode = "pve",
+    stands = "melee",
     name = "Per salire",
     icon = spells.command,
     model = "retribution",
@@ -391,7 +392,7 @@ local leveling = {
     kit = {
         { 14530, "Risparmiano mana dopo ogni scontro." },
         { 12404, "Per lame. Per mazze usa Dense Weightstone." },
-        { 13444, "Quella del tuo livello, nelle spedizioni." },
+        { 13444, "Quella del tuo livello, nei dungeon." },
     },
     mistakes = {
         { spells.cons, "Consecration su un nemico solo.", "Costa molto mana: aspetta che siano in due." },
@@ -460,7 +461,7 @@ local retribution = {
         {
             "Se un compagno è in pericolo",
             flow = {
-                { spells.protect, "Curatore attaccato" },
+                { spells.protect, "Guaritore attaccato" },
                 { spells.freedom, "Chi è bloccato" },
                 { spells.cleanse, "Veleni e magia" },
                 { spells.hands, "Tank quasi morto" },
@@ -514,7 +515,7 @@ local protection = {
         { 20177, "Dopo un blocco puoi avere colpi in più." },
     },
     statNotes = {
-        stamina = "La vita prima di tutto.",
+        stamina = "Più vita, più tempo per curarti.",
         defense = "Meno critici dai boss.",
         blockValue = "Meno danni a ogni blocco.",
     },
@@ -533,7 +534,7 @@ local protection = {
             "Contro più nemici",
             draw = "swipe",
             icons = { { spells.cons, "Tutti insieme" }, { spells.judge, "Chi scappa" } },
-            "Entra in mezzo e lasciati colpire. Judgement su chi va dal curatore.",
+            "Entra in mezzo e lasciati colpire. Judgement su chi va dal guaritore.",
         },
         {
             "Quando la vita scende",
@@ -567,7 +568,7 @@ local holy = {
     name = "Sacro",
     icon = spells.flash,
     model = "paladinHoly",
-    about = "Il miglior curatore per il tank: cure veloci, precise e che costano poco.",
+    about = "Il miglior guaritore per il tank: cure veloci, precise e che costano poco.",
     flow = {
         { spells.oath, "Sul tank, prima" },
         { spells.flash, "Quasi sempre" },
@@ -588,7 +589,7 @@ local holy = {
     },
     layouts = { { "Al 60", text = "55320015022101251-503020005001" } },
     why = {
-        { 20210, "Le cure critiche ridanno metà del mana." },
+        { 20210, "Le cure critiche ridanno il 70% del loro mana." },
         { 426065, "Dopo un critico Holy Light è un secondo più veloce." },
         { 1328548, "Le cure sul tank valgono di più." },
         { 5923, "I critici curano molto di più." },
@@ -640,6 +641,7 @@ local holy = {
 local pvpRetribution = {
     id = "pvpRetribution",
     mode = "pvp",
+    stands = "melee",
     suits = "retribution",
     name = "Castigo",
     icon = spells.stun,
@@ -685,7 +687,7 @@ local pvpRetribution = {
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpRet } },
     priority = {
-        { spells.stun, "Sul curatore nemico, o su chi state uccidendo." },
+        { spells.stun, "Sul guaritore nemico, o su chi state uccidendo." },
         { spells.judge, "Durante lo stordimento, con Command.", from = 4 },
         { spells.swift, "Subito dopo.", from = 25 },
         { spells.strike, "Appena è pronto." },
@@ -697,13 +699,13 @@ local pvpRetribution = {
             "Chi colpire",
             draw = "healerFirst",
             icons = { { spells.stun, "6 secondi" } },
-            "Stordisci il curatore mentre i tuoi colpiscono il bersaglio.",
+            "Stordisci il guaritore mentre i tuoi colpiscono il bersaglio.",
         },
         {
             "Proteggere i tuoi",
             draw = "backline",
             icons = { { spells.freedom, "Freedom" } },
-            "Resta vicino al curatore: martello su chi lo attacca.",
+            "Resta vicino al guaritore: martello su chi lo attacca.",
         },
         {
             "Scontro perso",
@@ -729,7 +731,7 @@ local pvpHolyBuild = {
     suits = "paladinHoly",
     name = "Sacro",
     icon = spells.shock,
-    about = "Il curatore più difficile da abbattere in mischia. Libera e protegge tutta la squadra.",
+    about = "Il guaritore più difficile da abbattere in mischia. Libera e protegge tutta la squadra.",
     flow = {
         { spells.freedom, "Sul portabandiera" },
         { spells.flash, "Danni normali" },
@@ -745,7 +747,7 @@ local pvpHolyBuild = {
         { spells.shock, "Istantanea", "Se è critica, Holy Light diventa veloce.", from = 30 },
         { spells.voice, "Protezione", "6 secondi senza interruzioni.", from = 20 },
         { spells.bulwark, "Difesa", "Ottima contro chi picchia. Non contro chi toglie la magia.", from = 20 },
-        { spells.protect, "Aiuto", "Su curatori e incantatori attaccati in mischia.", from = 10 },
+        { spells.protect, "Aiuto", "Su guaritori e incantatori attaccati in mischia.", from = 10 },
         { spells.cleanse, "Aiuto", "Toglie anche paure e Polymorph.", from = 42 },
     },
     layouts = {

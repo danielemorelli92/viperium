@@ -243,14 +243,14 @@ local versus = {
     { 2, "Allontanati finché dura la bolla. Viper Sting: senza mana è finito." },
     { 3, "Vince chi spara per primo. Spaventa o uccidi il suo compagno." },
     { 4, "Track Hidden sempre, e Flare dove lo aspetti. Ninnolo sul secondo stordimento." },
-    { 5, "Viper Sting e resta alla distanza massima: la sua paura è corta." },
+    { 5, "Viper Sting e resta lontano: la sua paura arriva solo a 8 metri." },
     { 7, "Colpisci i totem con gli spari automatici. Viper Sting." },
     { 8, "Free Action Potion contro il gelo. Feign Death annulla il lancio in arrivo." },
     { 9, "Il più difficile: prima il suo demone, ninnolo sulla paura." },
     { 11, "Scare Beast quando è in forma animale. Hunter’s Mark gli toglie il nascondiglio." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento o la paura che ti farebbe perdere." }
-local healing = { 13446, "Quando non hai un curatore." }
+local healing = { 13446, "Quando non hai un guaritore." }
 local free = { 5634, "Niente gelo né radici per 30 secondi." }
 local mana = { 13444, "I colpi costano tanto." }
 
@@ -350,7 +350,7 @@ local leveling = {
         },
     },
     kit = {
-        { 13444, "Quella del tuo livello, nelle spedizioni." },
+        { 13444, "Quella del tuo livello, nei dungeon." },
         { 14530, "Dopo lo scontro, senza spendere mana." },
         { 9187, "Quello del tuo livello: agilità per un’ora." },
     },
@@ -597,6 +597,7 @@ local melee = {
 local pvpMarksman = {
     id = "pvpHunterMarksman",
     mode = "pvp",
+    stands = "ranged",
     suits = "hunterMarksman",
     name = "Precisione",
     icon = spells.sniper,
@@ -646,7 +647,7 @@ local pvpMarksman = {
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpSniper } },
     priority = {
-        { spells.viper, "Sul curatore nemico.", from = 36 },
+        { spells.viper, "Sul guaritore nemico.", from = 36 },
         { spells.aimed, "Appena è pronto.", from = 20 },
         { spells.arcane, "In movimento.", from = 6 },
         { spells.concussive, "Su chi viene verso di te.", from = 8 },
@@ -685,6 +686,7 @@ local pvpMarksman = {
 local pvpSurvival = {
     id = "pvpHunterSurvival",
     mode = "pvp",
+    stands = "ranged",
     suits = "hunterSurvival",
     name = "Sopravvivenza",
     icon = spells.freeze,
@@ -698,7 +700,7 @@ local pvpSurvival = {
     },
     rules = {
         { spells.frost, "La trappola prima", "Mettila e resta dietro: il nemico deve attraversarla." },
-        { spells.clip, "Wing Clip e indietro", "Con Entrapment la trappola lo blocca per 5 secondi." },
+        { spells.clip, "Wing Clip e indietro", "Con Entrapment la trappola lo blocca per 3 secondi." },
         { spells.deterrence, "Deterrence senza trappola", "Copre i secondi in cui non ne hai una pronta." },
     },
     spells = {
@@ -719,7 +721,7 @@ local pvpSurvival = {
         },
     },
     why = {
-        { 19184, "Chi tocca una trappola può restare bloccato 5 secondi." },
+        { 19184, "Chi fa scattare una trappola resta bloccato 3 secondi." },
         { 1310496, "Una trappola ogni 18 secondi." },
         { 19168, "15% di agilità in più." },
         { 19503, "Nei duelli: ferma chi ti raggiunge." },

@@ -45,18 +45,25 @@ end
 
 --- The drawing of a situation, with its own abilities: `icons` lists { spell,
 --- caption } for the spell tokens in order; those beyond the list are left out.
-function Guide.scene(part)
+--- `stands` of the build is the token of "Tu" (melee, ranged, tank, healer), when
+--- the drawing's own does not fit; who levels alone has no healer.
+function Guide.scene(part, build)
     local base = Guide.scenes[part.draw]
-    if not part.icons then
+    if not (part.icons or build.stands or build.below) then
         return base
     end
     if not part.scene then
         local tokens, used = {}, 0
         for _, token in ipairs(base.tokens) do
-            if token[1] == "spell" then
+            local kind = token[1]
+            if kind == "spell" and part.icons then
                 used = used + 1
                 local icon = part.icons[used]
                 token = icon and { "spell", token[2], token[3], spell = icon[1], text = icon[2] or "" }
+            elseif token.you and build.stands then
+                token = { build.stands, token[2], token[3], text = token.text, color = token.color }
+            elseif kind == "healer" and not token.you and build.below then
+                token = nil
             end
             tokens[#tokens + 1] = token or nil
         end

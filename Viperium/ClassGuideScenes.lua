@@ -7,7 +7,7 @@ local scenes = {}
 addon.ClassGuide.scenes = scenes
 
 local function you(x, y, kind)
-    return { kind or "melee", x, y, text = "Tu", color = "gold" }
+    return { kind or "melee", x, y, text = "Tu", color = "gold", you = true }
 end
 local function enemy(x, y, text)
     return { "kill", x, y, text = text or "", color = "danger" }
@@ -68,6 +68,22 @@ scenes.swipe = {
         { "healer", 0.14, 0.5 },
     },
 }
+-- Two enemies close together: what hits one hits the other.
+scenes.cleave = {
+    height = 180,
+    shapes = {
+        { "cone", 0.3, 0.5, 170, 120, "danger", true },
+        { "area", 0.5, 0.5, 140, 168, "safe" },
+    },
+    tokens = {
+        { "tank", 0.24, 0.5 },
+        enemy(0.47, 0.3, "Nemico"),
+        enemy(0.47, 0.68, "L’altro"),
+        you(0.6, 0.5),
+        { "spell", 0.77, 0.3, spell = 0 },
+        { "spell", 0.77, 0.7, spell = 0 },
+    },
+}
 scenes.stealth = {
     height = 170,
     shapes = {
@@ -86,8 +102,8 @@ scenes.caster = {
     tokens = {
         { "tank", 0.26, 0.5 },
         enemy(0.38, 0.5, "Nemico"),
-        { "healer", 0.84, 0.22 },
-        you(0.8, 0.5, "ranged"),
+        { "healer", 0.93, 0.26 },
+        you(0.78, 0.5, "ranged"),
         { "watch", 0.36, 0.14, text = "Stai fuori", color = "danger" },
     },
 }
@@ -194,7 +210,7 @@ scenes.healerFirst = {
         { "arrow", 0.42, 0.5, 40, 40, "gold", true },
     },
     tokens = {
-        { "heal", 0.24, 0.5, text = "Il curatore", color = "danger" },
+        { "heal", 0.24, 0.5, text = "Il guaritore", color = "danger" },
         enemy(0.6, 0.18),
         enemy(0.6, 0.8),
         you(0.56, 0.5),

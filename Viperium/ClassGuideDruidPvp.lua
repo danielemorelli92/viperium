@@ -17,7 +17,7 @@ local bearRotation = {
         bark = { spells.bark, lasts = 15, instant = true, cooldown = 60 },
         charge = { spells.charge, cost = 5, cooldown = 15 },
         bash = { spells.bash, cost = 10, lasts = 5, cooldown = 30 },
-        maul = { spells.maul, cost = 15, instant = true },
+        maul = { spells.maul, cost = 10, instant = true },
         frenzied = { spells.frenzied, cooldown = 180 },
         travel = { spells.travel },
     },
@@ -54,7 +54,7 @@ local catRotation = {
     track = { "pounce", "rake", "rip" },
     spells = {
         pounce = { spells.pounce, cost = 50, points = 1, lasts = 3 },
-        rake = { spells.rake, cost = 40, points = 1, lasts = 9 },
+        rake = { spells.rake, cost = 35, points = 1, lasts = 9 },
         shifting = { spells.shifting, gain = 40, cooldown = 8 },
         shred = { spells.shred, cost = 42, points = 1 },
         rip = { spells.rip, cost = 30, lasts = 12, finish = true },
@@ -116,8 +116,8 @@ local balanceRotation = {
     points = { maximum = 4, name = "eclipse" },
     track = { "roots", "moonfire", "swarm" },
     spells = {
-        moonfire = { spells.moonfire, lasts = 12 },
-        swarm = { spells.swarm, lasts = 12 },
+        moonfire = { spells.moonfire, lasts = 15 },
+        swarm = { spells.swarm, lasts = 14 },
         wrath = { spells.wrath, cast = 1.5, points = 2 },
         roots = { spells.roots, cast = 1.5, lasts = 27 },
         starfire = { spells.starfire, cast = 3, fast = 2.5, points = -1 },
@@ -142,8 +142,8 @@ local healRotation = {
     gcd = 1.5,
     track = { "rejuvenation", "regrowth", "bark" },
     spells = {
-        rejuvenation = { spells.rejuvenation, lasts = 12 },
-        regrowth = { spells.regrowth, cast = 2, lasts = 21 },
+        rejuvenation = { spells.rejuvenation, lasts = 15 },
+        regrowth = { spells.regrowth, cast = 2, lasts = 27 },
         swiftmend = { spells.swiftmend, cooldown = 15 },
         swiftness = { spells.swiftness, instant = true, cooldown = 180 },
         touch = { spells.touch },
@@ -215,7 +215,7 @@ local cat = {
         { spells.bite, "Finisci" },
     },
     rules = {
-        { spells.prowl, "Attacca per primo", "Curatori e incantatori soli sono i bersagli migliori." },
+        { spells.prowl, "Attacca per primo", "Guaritori e incantatori soli sono i bersagli migliori." },
         { spells.direBear, "Orso prima dei colpi", "Cambia quando li vedi arrivare, non a vita finita." },
         {
             spells.travel,
@@ -268,7 +268,7 @@ local cat = {
         {
             "Chi colpire",
             draw = "healerFirst",
-            "Prima il curatore lasciato solo, mai chi sta in mezzo ai suoi.",
+            "Prima il guaritore lasciato solo, mai chi sta in mezzo ai suoi.",
         },
         { "L’apertura", draw = "stealth", "Sempre alle spalle. Aspetta che stia già combattendo." },
         {
@@ -298,6 +298,7 @@ local cat = {
 local carrier = {
     id = "pvpCarrier",
     mode = "pvp",
+    stands = "tank",
     suits = "feralBear",
     name = "Portabandiera",
     icon = spells.direBear,
@@ -311,7 +312,7 @@ local carrier = {
     rules = {
         { spells.regrowth, "Curati prima", "Le cure nel tempo lavorano mentre corri." },
         { spells.dash, "Dash dopo la stanza", "Dura 15 secondi e torna dopo 5 minuti: una volta a corsa." },
-        { spells.travel, "Vai verso i compagni", "Con un curatore accanto vali il doppio." },
+        { spells.travel, "Vai verso i compagni", "Con un guaritore accanto vali il doppio." },
     },
     spells = {
         { spells.bark, "Difesa", "20% di danni fisici in meno, in ogni forma.", from = 44 },
@@ -322,7 +323,7 @@ local carrier = {
     },
     layouts = {
         { "Da solo", text = "-052023021220121205-055330010211" },
-        { "Con un curatore", text = "-5523230212310210051-05503" },
+        { "Con un guaritore", text = "-5523230212310210051-05503" },
     },
     why = {
         { 16929, "Molta armatura in più." },
@@ -374,6 +375,7 @@ local carrier = {
 local balance = {
     id = "pvpBalance",
     mode = "pvp",
+    stands = "ranged",
     suits = "druidBalance",
     name = "Equilibrio",
     icon = spells.moonkin,

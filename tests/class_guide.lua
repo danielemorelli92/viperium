@@ -264,7 +264,7 @@ return function(addon, test, equal)
                     flow(part.flow)
                 end
                 if part.draw then
-                    for _, token in ipairs(Guide.scene(part).tokens) do
+                    for _, token in ipairs(Guide.scene(part, build).tokens) do
                         if token[1] == "spell" then
                             spell(token.spell, "x")
                             assert(#(token.text or "") <= 24, where .. " caption")

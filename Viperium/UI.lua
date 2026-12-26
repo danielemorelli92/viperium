@@ -25,12 +25,18 @@ local navigation = {
         guild = true,
         pages = {
             "upgrades",
-            "classGuide",
             "rewardAccess",
             "rewardExperience",
             "rewardRecipeMaterials",
             "reputations",
         },
+    },
+    {
+        key = "classGuide",
+        label = "navigationClassGuide",
+        icon = "quest",
+        guild = true,
+        pages = { "classGuide" },
     },
     {
         key = "crafting",
@@ -1239,6 +1245,7 @@ local bannerFiles = {
     home = "BannerHome",
     guild = "BannerGuild",
     progression = "BannerProgression",
+    classGuide = "BannerProgression",
     crafting = "BannerCrafting",
     adventures = "BannerAdventures",
     discoveries = "BannerTreasury",

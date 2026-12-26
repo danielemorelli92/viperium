@@ -86,7 +86,7 @@ local soloRotation = {
     steps = {
         { "bolt", "Frostbolt dalla distanza massima.", phase = "Apertura" },
         { "bolt", "Ancora: rallentato del 40%, ci mette molto ad arrivare." },
-        { "bolt", "Il lancio di base: danno e rallentamento." },
+        { "bolt", "E un altro, finché non ti raggiunge." },
         { "nova", "È arrivato: Frost Nova, e fai qualche passo indietro.", phase = "Bloccalo" },
         { "bolt", "Frostbolt mentre è congelato: spesso è critico.", phase = "Finisci" },
         { "lance", "Ice Lance: su chi è congelato fa quattro volte il danno." },
@@ -106,16 +106,16 @@ local frostRotation = {
     steps = {
         { "barrier", "Ice Barrier: 15% di danni di gelo in più.", phase = "Apertura" },
         { "chill", "Frostbolt: ogni colpo aggiunge un Winter’s Chill." },
-        { "chill", "Il lancio di base: danno e rallentamento." },
+        { "chill", "Ancora Frostbolt: due." },
         { "chill", "Si accende Fingers of Frost?", phase = "Fingers of Frost" },
         { "lance", "Ice Lance, come se il nemico fosse congelato." },
-        { "chill", "Il lancio di base: danno e rallentamento." },
+        { "chill", "Un altro Frostbolt." },
         { "chill", "Winter’s Chill a 5: è il momento.", phase = "Il colpo grosso" },
         { "cone", "Cone of Cold da vicino: consuma tutto e fa molto più danno." },
         { "chill", "E si ricomincia con Frostbolt.", phase = "Il ciclo" },
-        { "chill", "Il lancio di base: danno e rallentamento." },
+        { "chill", "Ricomincia a contare fino a 5." },
         { "lance", "Ice Lance solo se Fingers of Frost è acceso." },
-        { "chill", "Il lancio di base: danno e rallentamento." },
+        { "chill", "Avanti così, sempre Frostbolt." },
         { "barrier", "Ice Barrier di nuovo, se l’hanno rotta.", phase = "Rinnova" },
     },
 }
@@ -123,7 +123,7 @@ local fireRotation = {
     gcd = 1.5,
     track = { "scorch", "combustion" },
     spells = {
-        scorch = { spells.scorch, cast = 1.5, lasts = 30, stacks = 3 },
+        scorch = { spells.scorch, cast = 1.5, lasts = 30, stacks = 5 },
         fireball = { spells.fireball, cast = 3 },
         blast = { spells.fireBlast, cooldown = 6 },
         pyro = { spells.pyro, cast = 1.5 },
@@ -132,16 +132,18 @@ local fireRotation = {
     steps = {
         { "fireball", "Fireball mentre il tank prende il nemico.", phase = "Apertura" },
         { "scorch", "Scorch: rende il nemico più debole al fuoco.", phase = "Prepara" },
-        { "scorch", "Ancora Scorch." },
-        { "scorch", "Finché l’effetto non è pieno. Poi dura 30 secondi." },
+        { "scorch", "Ancora Scorch: si accumula fino a 5." },
+        { "scorch", "Tre. Intanto accende Heating Up." },
+        { "scorch", "Quattro." },
+        { "scorch", "Cinque: l’effetto è pieno e dura 30 secondi." },
         { "combustion", "Combustion: critici sempre più frequenti.", phase = "Tutta forza" },
         { "blast", "Fire Blast prepara Pyroblast più di ogni altro." },
-        { "fireball", "Il lancio di base, finché resta Scorch." },
+        { "fireball", "Fireball: un critico lo fa bruciare." },
         { "blast", "Fire Blast di nuovo. Heating Up a 3." },
         { "pyro", "Pyroblast: ora si lancia in un attimo.", phase = "Pyroblast" },
-        { "fireball", "Il lancio di base, finché resta Scorch.", phase = "Il ciclo" },
+        { "fireball", "Fireball, finché Scorch regge.", phase = "Il ciclo" },
         { "blast", "Fire Blast appena è pronto." },
-        { "fireball", "Il lancio di base, finché resta Scorch." },
+        { "fireball", "Ancora Fireball." },
         { "scorch", "Uno Scorch prima che l’effetto finisca.", phase = "Rinnova" },
         { "pyro", "Heating Up a 3? Pyroblast." },
     },
@@ -171,7 +173,7 @@ local arcaneRotation = {
         { "wrath", "Arcane Wrath appena è pronto." },
         { "wrath", "Finito Arcane Power, solo Arcane Wrath…", phase = "Risparmia" },
         { "missiles", "…e Missile Barrage quando si accende." },
-        { "wrath", "Usalo quando il mana è alto." },
+        { "wrath", "Arcane Wrath costa sempre lo stesso." },
         { "blast", "Lascia cadere gli accumuli, poi riparti da uno.", after = "blast" },
         { "evocation", "Poco mana? Evocation, 8 secondi fermo.", phase = "Mana" },
     },
@@ -201,7 +203,7 @@ local pvpFrost = {
         { "cone", "Si avvicina di nuovo: Cone of Cold.", phase = "Tienilo lontano" },
         { "blink", "Blink, e di nuovo distanza." },
         { "snap", "Cold Snap: tutto il gelo è di nuovo pronto.", phase = "Una seconda volta" },
-        { "bolt", "Il lancio di base: danno e rallentamento." },
+        { "bolt", "Frostbolt, e si ricomincia." },
         { "lance", "Ice Lance, se è congelato o con Fingers of Frost." },
     },
 }
@@ -220,7 +222,7 @@ local pvpArcane = {
         nova = { spells.nova, lasts = 8, cooldown = 21 },
     },
     steps = {
-        { "sheep", "Polymorph sul curatore, o sul secondo nemico.", phase = "Togline uno" },
+        { "sheep", "Polymorph sul guaritore, o sul secondo nemico.", phase = "Togline uno" },
         { "blast", "Arcane Blast sul bersaglio.", phase = "Prepara" },
         { "blast", "Un altro. Portalo intorno al 60% di vita." },
         { "power", "Arcane Power…", phase = "Tutto insieme" },
@@ -313,7 +315,7 @@ local leveling = {
     why = {
         { 11070, "Mezzo secondo in meno su ogni Frostbolt." },
         { 11071, "A volte il nemico si congela da solo." },
-        { 11170, "Chi è congelato prende quasi sempre critici." },
+        { 11170, "50% di critico in più su chi è congelato." },
         { 11958, "Dal livello 25: 10 secondi al sicuro." },
         { 11426, "Dal livello 40, uno scudo ogni 30 secondi." },
     },
@@ -352,7 +354,7 @@ local leveling = {
         },
     },
     kit = {
-        { 13444, "Quella del tuo livello, nelle spedizioni." },
+        { 13444, "Quella del tuo livello, nei dungeon." },
         { 14530, "Vita senza bere: usala dopo lo scontro." },
         { 17708, "Più danno di gelo per mezz’ora." },
     },
@@ -392,12 +394,12 @@ local frost = {
         { 11180, "Prepara Cone of Cold." },
         { 400647, "Il nemico conta come congelato." },
         { 11207, "I critici fanno danno doppio." },
-        { 11170, "Con Fingers of Frost quasi sempre critico." },
+        { 11170, "Con Fingers of Frost, 50% di critico in più." },
         { 11426, "Scudo e più danno insieme." },
     },
     statNotes = {
         hit = "Precision ne dà già il 6%.",
-        spellPower = "Dopo la precisione, viene prima di tutto.",
+        spellPower = "Vale su ogni incantesimo.",
     },
     rotations = { { "Contro un boss", frostRotation } },
     priority = {
@@ -419,7 +421,7 @@ local frost = {
     kit = {
         { 17708, "Più danno di gelo." },
         { 13454, "Più danno, si somma all’altro." },
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
         mana,
     },
     mistakes = {
@@ -442,7 +444,7 @@ local fire = {
         { spells.pyro, "Heating Up a 3" },
     },
     rules = {
-        { spells.scorch, "Scorch attivo sul boss", "Tutto il fuoco fa più danno. Basta un Mago a tenerlo." },
+        { spells.scorch, "Scorch attivo sul boss", "Il tuo fuoco fa fino al 15% di danno in più." },
         { spells.pyro, "Pyroblast solo a 3", "Da 6 secondi scende a uno e mezzo." },
         { spells.fireBlast, "Fire Blast sempre", "È il modo più veloce per arrivare a 3." },
     },
@@ -457,7 +459,7 @@ local fire = {
     why = {
         { 400624, "I critici rendono veloce Pyroblast." },
         { 11119, "Ogni critico continua a bruciare." },
-        { 11095, "Il boss prende più danni dal fuoco." },
+        { 11095, "Il boss prende più danni dal tuo fuoco." },
         { 11129, "Critici quasi sicuri quando servono." },
         { 11124, "Più effetti di fuoco sul nemico, più danno." },
     },
@@ -473,7 +475,7 @@ local fire = {
         { spells.fireball, "In tutti gli altri casi." },
     },
     play = {
-        { "Dove stare", draw = "caster", "Fermo, a meno di 20 metri: Fire Blast arriva più vicino." },
+        { "Dove stare", draw = "caster", "Fermo, a meno di 30 metri: Scorch arriva fin lì." },
         {
             "Se il nemico guarda te",
             flow = {
@@ -487,7 +489,7 @@ local fire = {
     kit = {
         { 6373, "Più danno di fuoco." },
         { 13454, "Più danno, si somma all’altro." },
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
         mana,
     },
     mistakes = {
@@ -553,7 +555,7 @@ local arcane = {
     },
     kit = {
         { 13454, "Più danno arcano." },
-        { 20749, "Sull’arma: danno magico e critico." },
+        { 20750, "Sull’arma: più danno magico." },
         mana,
         { 12662, "Altro mana, in cambio di vita." },
     },
@@ -581,13 +583,17 @@ local pvpFrostBuild = {
         { spells.blink, "Distanza" },
     },
     rules = {
-        { spells.sheep, "Uno sempre in Polymorph", "Il curatore, o chi viene da te." },
-        { spells.counter, "Counterspell per la cura", "10 secondi zitto: vale più di qualsiasi colpo." },
+        { spells.sheep, "Uno sempre in Polymorph", "Il guaritore, o chi viene da te." },
+        {
+            spells.counter,
+            "Counterspell per la cura",
+            "10 secondi senza quella magia: vale più di un colpo.",
+        },
         { spells.block, "Ice Block non è l’ultimo respiro", "Usalo a un terzo di vita, poi ricomincia." },
     },
     spells = {
         { spells.sheep, "Controllo", "Un nemico fuori gioco. I colpi lo liberano.", from = 8 },
-        { spells.counter, "Interruzione", "10 secondi, da 30 metri.", from = 24 },
+        { spells.counter, "Interruzione", "Blocca quella magia per 10 secondi, da 30 metri.", from = 24 },
         { spells.blink, "Uscita", "Toglie anche stordimenti e radici.", from = 20 },
         { spells.barrier, "Difesa", "Ogni 30 secondi, prima dello scontro.", from = 40 },
         { spells.snap, "Tutto di nuovo", "Nova, barriera e Ice Block pronti.", from = 30 },
@@ -603,7 +609,7 @@ local pvpFrostBuild = {
         },
     },
     why = {
-        { 11170, "Chi è congelato prende quasi sempre critici." },
+        { 11170, "50% di critico in più su chi è congelato." },
         { 11255, "Zittisce per 4 secondi ogni lancio." },
         { 11426, "Lo scudo che regge l’apertura nemica." },
         { 12472, "Due Ice Block nello stesso scontro." },
@@ -636,7 +642,7 @@ local pvpFrostBuild = {
             "Uno fuori gioco",
             draw = "control",
             icons = { { spells.sheep } },
-            "Polymorph sul curatore mentre i tuoi uccidono l’altro.",
+            "Polymorph sul guaritore mentre i tuoi uccidono l’altro.",
         },
         {
             "Se ti raggiungono",
@@ -658,6 +664,7 @@ local pvpFrostBuild = {
 local pvpArcaneBuild = {
     id = "pvpMageArcane",
     mode = "pvp",
+    stands = "ranged",
     suits = "mageArcane",
     name = "Arcano",
     icon = spells.presence,
@@ -675,7 +682,7 @@ local pvpArcaneBuild = {
     },
     spells = {
         { spells.presence, "Istantaneo", "Il prossimo lancio parte subito.", from = 30 },
-        { spells.counter, "Interruzione", "10 secondi, da 30 metri.", from = 24 },
+        { spells.counter, "Interruzione", "Blocca quella magia per 10 secondi, da 30 metri.", from = 24 },
         { spells.sheep, "Controllo", "Anche istantanea, con Presence of Mind.", from = 8 },
         { spells.nova, "Difesa", "Con i talenti torna ogni 21 secondi.", from = 10 },
         { spells.manaShield, "Difesa", "Mana al posto della vita, contro chi picchia.", from = 20 },
@@ -708,7 +715,7 @@ local pvpArcaneBuild = {
     rotations = { { "Il colpo", pvpArcane } },
     priority = {
         { spells.counter, "Sulla cura più importante.", from = 24 },
-        { spells.sheep, "Sul curatore o sul secondo nemico.", from = 8 },
+        { spells.sheep, "Sul guaritore o sul secondo nemico.", from = 8 },
         { spells.wrath, "Su chi è al 60%, con tutto attivo.", from = 25 },
         { spells.fireBlast, "Per finire, o in movimento.", from = 6 },
         { spells.blast, "In tutti gli altri casi.", from = 20 },

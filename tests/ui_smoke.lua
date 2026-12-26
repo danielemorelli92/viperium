@@ -3280,7 +3280,7 @@ do
     platform.api.GetInstanceInfo = instance
 end
 do
-    -- Progressione › Classe: the player's own build, its talents and a
+    -- Guida di classe: the player's own build, its talents and a
     -- rotation that moves only while it is on screen.
     local Guide, L = runtime.ClassGuide, runtime.L
     local values = {}
@@ -3645,6 +3645,7 @@ do
             runtime.L.navigationHome,
             runtime.L.navigationGuild,
             runtime.L.navigationProgression,
+            runtime.L.navigationClassGuide,
             runtime.L.navigationCrafting,
             runtime.L.navigationAdventures,
             runtime.L.navigationDiscoveries,

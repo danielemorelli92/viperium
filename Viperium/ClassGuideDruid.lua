@@ -6,6 +6,7 @@ local _, addon = ...
 -- - `model`: the build of Equipaggiamento whose weights give the statistics;
 --   `below`: the build is meant for characters under this level. Without a
 --   model `suits` names the one it resembles and `stats` lists them by hand, { stat, reason }, with `caps`.
+-- - `stands`: the token of the player in the drawings, when not the drawing's own.
 -- - `about`, `flow`: the build in a picture, { spell or spells, caption }.
 -- - `rules`: { spell, title, text }. `spells`: { spell, chip, advice }.
 -- - `ladder`: what comes at each level, { level, spell }.
@@ -63,7 +64,7 @@ local spells = {
     rejuvenation = 25299,
     touch = 25297,
     swiftmend = 18562,
-    wild = 408120,
+    wild = 1238215,
     swiftness = 17116,
     tranquility = 9863,
     rebirth = 20748,
@@ -558,7 +559,7 @@ local cat = {
         { 13452, "Agilità e critico, i valori migliori per il Gatto. In incursione." },
         { 12643, "Per mazze e bastoni: il danno dell’arma conta anche in forma." },
         { 13444, "Il mana diventa energia con Shifting Power. Nei boss lunghi." },
-        { 12662, "Altro mana, in cambio di vita. Avvisa il curatore." },
+        { 12662, "Altro mana, in cambio di vita. Avvisa il guaritore." },
         { 8345, "Dà 5 di energia in più a ogni Shifting Power." },
     },
     mistakes = {
@@ -646,7 +647,7 @@ local bear = {
         {
             "Contro più nemici",
             draw = "swipe",
-            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dal curatore.",
+            "Swipe ne colpisce 3: cambia bersaglio fra uno e l’altro. Growl solo per chi corre dal guaritore.",
         },
         {
             "Restare vivo",
@@ -725,7 +726,7 @@ local hybrid = {
     },
     play = {
         { "Da Gatto", draw = "behind", "Alle spalle, come ogni attaccante in mischia." },
-        { "Da Orso", draw = "swipe", "Raccogli i nemici che scappano dal tank: proteggi il curatore." },
+        { "Da Orso", draw = "swipe", "Raccogli i nemici che scappano dal tank: proteggi il guaritore." },
         {
             "Se il tank cade",
             flow = {
@@ -804,7 +805,7 @@ local balance = {
         { spells.wrath, "Altrimenti. Non a cariche piene: quelle nuove andrebbero perse." },
     },
     play = {
-        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino al curatore: così ti può curare." },
+        { "Dove stare", draw = "caster", "Lontano dal nemico e vicino al guaritore: così ti può curare." },
         {
             "Cinque nemici o più",
             draw = "hurricane",
@@ -816,7 +817,7 @@ local balance = {
                 { spells.wrath, "Costa la metà" },
                 { spells.starfire, "Solo quando è gratis" },
                 { 13444, "Appena puoi", item = true },
-                { spells.innervate, "Se il curatore non lo usa" },
+                { spells.innervate, "Se il guaritore non lo usa" },
             },
         },
     },

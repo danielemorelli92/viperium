@@ -655,7 +655,7 @@ function draw.play(self, build)
     for _, part in ipairs(build.play) do
         self.blocks:title(part[1])
         if part.draw then
-            self.blocks:drawing(Guide.scene(part))
+            self.blocks:drawing(Guide.scene(part, build))
         end
         if part.flow then
             self:flow(part.flow)
@@ -682,7 +682,11 @@ function draw.versus(self, build)
 end
 
 function draw.kit(self, build)
-    self.blocks:text(build.mode == "pvp" and L.classGuideKitPvp or L.classGuideKitIntro)
+    self.blocks:text(
+        build.mode == "pvp" and L.classGuideKitPvp
+            or build.below and L.classGuideKitLevelling
+            or L.classGuideKitIntro
+    )
     for _, row in ipairs(build.kit) do
         self:item(type(row[1]) == "table" and row[1][self:faction()] or row[1], row[2])
     end
