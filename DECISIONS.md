@@ -1458,3 +1458,12 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - They cannot be deleted as a race: a removal of that key is refused. The opposite decision undoes one.
 - The form stays open after a decision, to give Scaglie to several members, and lists the latest ones: the guild leader does not see the Registro.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Auction purchases still in the mail (owner request, 2026-12-26)
+
+- Owner: with four materials to buy, each one bought in the auction house counts as bought and the next is shown; with all four bought the next step is the mail, then the rest.
+- **What is a purchase**: `ConfirmCommoditiesPurchase` followed by `COMMODITY_PURCHASE_SUCCEEDED`, or `PlaceBid` of at least the buyout followed by `AUCTION_HOUSE_PURCHASE_COMPLETED` (one item). A lower bid is not one: once won, the item is found when the mail is read.
+- **Never twice**: a purchase leaves `auctionBought` when a complete read of the mail shows it. What the bags gain at the mailbox (up to 3 seconds after it closes) is taken off the mail read last, then off the purchases not seen there. A purchase that a complete read does not show is kept for 10 minutes, because the client's list can be late, then dropped. Mail and purchases older than 30 days do not count.
+- **Order**: the mail comes after the last auction purchase or material to gather, so one visit takes everything, and before what only merchants sell. This is the order Leatherworking already had.
+- **Cost**: event-driven. The mail is counted again only when it is read or something is bought, and pages plan again only when a count changed.
+- Simulated tests only: **NOT RUN** on Forever.

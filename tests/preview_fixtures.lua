@@ -2419,7 +2419,7 @@ function Fixtures.views(ui, client)
     end, window)
     -- Every kind of step of the guided batch, for a helm that takes a cured
     -- hide: `bags`, `bank` and `mail` are { [item] = count }.
-    local function helm(name, bags, prices, bank, vendor)
+    local function helm(name, bags, prices, bank, vendor, bought)
         local inventory, itemCount, saved, values
         local api = core.platform.api
         derived(name, function()
@@ -2474,6 +2474,10 @@ function Fixtures.views(ui, client)
             local record = core.private:record()
             inventory = record.farmInventory
             record.farmInventory = { bags = held(bags), bank = bank and held(bank) }
+            for id, count in pairs(bought or {}) do
+                record.auctionBought = record.auctionBought or {}
+                record.auctionBought[id] = { count = count, at = at }
+            end
             itemCount = api.C_Item.GetItemCount
             api.C_Item.GetItemCount = function(id, all)
                 return (bags[id] or 0) + (all and bank and bank[id] or 0)
@@ -2485,6 +2489,7 @@ function Fixtures.views(ui, client)
         end, function()
             api.C_Item.GetItemCount = itemCount
             core.private:record().farmInventory = inventory
+            core.private:record().auctionBought = nil
             core.profiles:localProfile(core.character).recipes = saved
             Fixtures.prices(core)
             restoreRead()
@@ -2496,6 +2501,8 @@ function Fixtures.views(ui, client)
     helm("guidami-asta", { [8167] = 200, [8343] = 30 }, hides)
     helm("guidami-crea", { [8172] = 60, [8167] = 200, [8343] = 30 }, hides)
     helm("guidami-banca", { [8343] = 30 }, hides, { [8172] = 60, [8167] = 200 })
+    helm("guidami-asta-comprati", { [8343] = 30 }, hides, nil, nil, { [8172] = 60, [8167] = 20 })
+    helm("guidami-posta", { [8343] = 30 }, hides, nil, nil, { [8172] = 60, [8167] = 200 })
     helm("guidami-venditore", { [8172] = 60, [8167] = 200 }, hides, nil, 4291)
     derived("guidami", closeShell(), reset, window)
     derived("guidami-impara", function()
