@@ -380,6 +380,16 @@ function View:materialFacts(need)
         lines[#lines + 1] = unit and labels.auction:format(prices:money(unit.price * need.quantity))
             or labels.auctionUnread
     end
+    if need.makes then
+        lines[#lines + 1] = labels.makes:format(need.makes.quantity, itemLabel(platform, need.makes.item))
+    end
+    if need.lacking then
+        local names = {}
+        for index, row in ipairs(need.lacking) do
+            names[index] = ("%d × %s"):format(row.quantity, itemLabel(platform, row.id))
+        end
+        lines[#lines + 1] = labels.lacking:format(table.concat(names, ", "))
+    end
     if need.refused then
         lines[#lines + 1] = convertText(platform, need.refused, labels.convertRefused)
     end
@@ -801,8 +811,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     farm.action:SetShown(not complete)
     local summary = {}
     for _, row in ipairs(current and current.materials or {}) do
-        local name = itemLabel(platform, row.id)
-        summary[#summary + 1] = ("%d × %s"):format(row.total, name)
+        if not row.makes then
+            summary[#summary + 1] = ("%d × %s"):format(row.total, itemLabel(platform, row.id))
+        end
     end
     farm.batchSummary:SetShown(#summary > 0)
     local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
@@ -889,6 +900,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 for _, row in ipairs(current.materials) do
                     for _, action in ipairs(row.id == reagent and row.actions or {}) do
                         need.reserves, need.refused = row.reserves, row.refused
+                        need.makes, need.lacking = row.makes, row.lacking
                         if action.kind == "gather" then
                             need.gather = action
                         elseif action.kind == "purchase" and action.source == "auction" then

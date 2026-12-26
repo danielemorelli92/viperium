@@ -478,6 +478,12 @@ function View.layoutStepLines(_, card, offset, width)
 end
 
 function View:layout(width)
+    -- Behind a closed window nobody sees it: laid out once, when it opens.
+    if self.quiet == false then
+        self.layoutDue = true
+        return
+    end
+    self.layoutDue = nil
     width = math.max(1, width or self.scroll:GetWidth() or 460)
     self.content:SetWidth(width)
     local y = 0

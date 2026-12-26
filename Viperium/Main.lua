@@ -80,6 +80,8 @@ local function initialize(loadedName)
         return
     end
     core = addon.Core.new(platform, _G.ViperiumDB)
+    -- Frames drive the long computations; without this everything runs at once.
+    core.slices = addon.Slices.new(platform, CreateFrame("Frame"))
     addon.startBgAutoDiagnostic(core)
     core.competitions.watchDeaths = watchDeaths
     if core.db then
@@ -171,7 +173,7 @@ local function initialize(loadedName)
             local guidamiInputsChanged = farmRead or core.guidamiInputsChanged
             core.guidamiInputsChanged = nil
             ui:releaseNotices()
-            ui:refresh(guidamiInputsChanged)
+            ui:refresh(guidamiInputsChanged, true)
             if report then
                 addon.LiveChecks.sampleSurfaces(report, core)
             end

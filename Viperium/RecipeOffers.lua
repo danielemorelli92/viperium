@@ -205,7 +205,13 @@ end
 -- The likely yellow and grey rank of a recipe nobody documented, from what the
 -- recipes trainers teach at a similar rank do: the middle one of the nearest
 -- five. Within a profession the distances change slowly with the rank.
+local likelyRanks = {}
+
 local function likely(skill, rank)
+    local known = likelyRanks[skill * 1000 + rank]
+    if known then
+        return known[1], known[2]
+    end
     local rows = {}
     for _, row in ipairs((addon.TrainerRecipes or {})[skill] or {}) do
         rows[#rows + 1] = row
@@ -223,7 +229,9 @@ local function likely(skill, rank)
         return first < second or first == second and a[1] < b[1]
     end)
     local middle = near[3]
-    return rank + middle[3] - middle[2], rank + middle[4] - middle[2]
+    known = { rank + middle[3] - middle[2], rank + middle[4] - middle[2] }
+    likelyRanks[skill * 1000 + rank] = known
+    return known[1], known[2]
 end
 
 --- What a trainer asks for a recipe, as published, and its English name.
@@ -460,6 +468,7 @@ function Offers.list(prices, skill, saved, stock)
     end
     for _, row in ipairs((addon.TrainerRecipes or {})[skill.id] or {}) do
         local spell, rank, cost, seen = row[1], row[2], row[5], false
+        addon.breathe()
         if skill.rank >= rank and not saved[spell] then
             if private and type(private.learningCost) == "function" then
                 cost, seen = private:learningCost(spell)
@@ -502,10 +511,15 @@ function Offers.list(prices, skill, saved, stock)
     local member = prices.core.roster and prices.core.roster.members[prices.core.character]
     local level = member and member.level
     local bySpell = {}
+    local readable = readings[platform] or {}
     for _, item in ipairs((addon.RecipeItems or {})[skill.id] or {}) do
-        local owned = stock and stock(item)
+        addon.breathe()
+        -- Learned recipes and documented patterns are not looked up again.
+        local before = readable[item]
+        local open = not soldByItem[item] and not (before and saved[before.spell])
+        local owned = open and stock and stock(item)
         owned = addon.isInteger(owned, 1, 10000000)
-        local recipe = not soldByItem[item] and (owned or onSale(prices, item)) and reading(platform, item)
+        local recipe = open and (owned or onSale(prices, item)) and reading(platform, item)
         if
             recipe
             and recipe.profession == skill.id
@@ -530,6 +544,7 @@ function Offers.list(prices, skill, saved, stock)
         buy(row)
     end
     for _, row in pairs(bySpell) do
+        addon.breathe()
         buy(row)
     end
     -- Patterns met at a merchant, whatever they are.

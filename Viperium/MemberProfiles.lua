@@ -267,6 +267,50 @@ function MemberProfiles:itemInfoUpdated(id)
     end
 end
 
+-- What follows a reading of the open profession.
+function MemberProfiles:recipesRead(profile, data, at)
+    local core = self.core
+    profile.recipes = data
+    addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
+    -- Ricette mancanti: in place, from the saved set.
+    if core.recipes then
+        core.recipes:learnedChanged()
+    end
+    core.crafting:invalidateCatalogue()
+    core.guidamiInputsChanged = true
+    core.upgrades:dirty(false)
+end
+
+-- The open profession, read over a few frames: hundreds of recipes, and the
+-- client asks for a new reading at every craft.
+function MemberProfiles:readRecipes(at)
+    local core = self.core
+    local owner, guild = core.character, core.identity.key
+    local function saved(create)
+        return Store.profile(core.db, guild, owner, create)
+    end
+    local before = saved(false)
+    before = before and before.recipes
+    core.slices:run("recipes", function()
+        return addon.RecipeReader.scan(self.platform, at, before, function(skill, rows)
+            if core.character == owner then
+                core.activities:observeProfession(skill, rows)
+            end
+        end)
+    end, function(data)
+        if not data or not core:ready() or core.character ~= owner or core.identity.key ~= guild then
+            return
+        end
+        local profile = saved(true)
+        if profile.recipes ~= before then
+            -- Changed meanwhile, by a profession that was replaced.
+            self:markProfileDirty("recipes")
+            return
+        end
+        self:recipesRead(profile, data, at)
+    end)
+end
+
 function MemberProfiles:refreshProfile(now)
     if not next(self.due) or not self.core:ready() then
         return
@@ -337,6 +381,8 @@ function MemberProfiles:refreshProfile(now)
                     elseif combat then
                         retrain = true
                     end
+                elseif category == "recipes" and self.core.slices then
+                    self:readRecipes(at)
                 elseif category == "recipes" then
                     data = addon.RecipeReader.scan(
                         self.platform,
@@ -390,20 +436,17 @@ function MemberProfiles:refreshProfile(now)
                                 end
                             end
                         end
-                        profile[category] = data
                         if category == "recipes" then
-                            addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
-                            -- Ricette mancanti: in place, from the saved set.
-                            if self.core.recipes then
-                                self.core.recipes:learnedChanged()
-                            end
+                            self:recipesRead(profile, data, at)
+                        else
+                            profile[category] = data
                         end
-                        if category == "recipes" or category == "professions" then
+                        if category == "professions" then
                             self.core.crafting:invalidateCatalogue()
                             self.core.guidamiInputsChanged = true
                         end
                     end
-                    if category ~= "equipment" or changed then
+                    if category ~= "recipes" and (category ~= "equipment" or changed) then
                         local loadout = category == "equipment"
                             or category == "combat"
                             or category == "talents"

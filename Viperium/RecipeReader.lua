@@ -220,6 +220,7 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
         or { [0] = "optimal", [1] = "medium", [2] = "easy" }
     local older = type(previous) == "table" and previous[skill]
     for index = 1, #ids do
+        addon.breathe()
         local id = traitID(platform:plain(ids[index]))
         local info = id and platform:read(trades.GetRecipeInfo, id)
         if type(info) == "table" and platform:plain(info.learned) == true then

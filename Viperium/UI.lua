@@ -2165,16 +2165,33 @@ function UI:refreshRace()
     end
 end
 
-function UI:refresh(guidamiInputsChanged)
+-- `quiet` marks the periodic refresh: nobody has just clicked, so the
+-- professions may take a few frames.
+function UI:refresh(guidamiInputsChanged, quiet)
     local core = self.core
     local professions = self.rewardRecipeMaterials
     local inProfessions = self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials"
+    if professions then
+        professions.quiet = quiet and core.slices ~= nil or nil
+    end
     if guidamiInputsChanged and not inProfessions and professions and professions.guidamiStarted then
-        if professions.guided then
+        if not professions.guided then
+            professions.guidamiInputsPending = true
+        elseif professions.quiet then
+            professions.guidamiDue = true
+        else
             professions:refresh()
             self:refreshGuidamiObjective(professions)
-        else
-            professions.guidamiInputsPending = true
+        end
+    end
+    if professions and professions.guidamiDue and quiet then
+        if inProfessions or not professions.guided then
+            professions.guidamiDue = nil
+        elseif not professions:settling() then
+            professions.guidamiDue = nil
+            professions:refreshSoon(function()
+                self:refreshGuidamiObjective(professions)
+            end)
         end
     end
     for _, card in ipairs(self.toasts or {}) do
