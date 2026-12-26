@@ -7,6 +7,7 @@ addon.RewardKeys = Keys
 --   quests  every quest of the step must be turned in
 --   items   or all of these are carried
 --   ready   or this quest only waits for its turn-in
+--   taken   or this quest, which the step starts, is in the log
 --   map     zone of the step
 -- `faction` marks a chain verified for that faction only.
 Keys.routes = {
@@ -43,10 +44,15 @@ Keys.routes = {
             { quests = { 4743 }, map = 1428 },
         },
     },
-    -- The quest IDs are not known yet: steps without progress.
+    -- The five shards combine into the Corrupted Gemstone, which starts 96265.
     barrow = {
         item = 277136,
-        steps = { {}, { map = 1452 }, { map = 1452 }, { map = 1452 } },
+        steps = {
+            { items = { 277154 }, taken = 96265 },
+            { quests = { 96265 }, map = 1452 },
+            { items = { 277153 }, map = 1452 },
+            { quests = { 96266 }, map = 1452 },
+        },
     },
 }
 
@@ -100,7 +106,7 @@ function Keys.read(platform, target)
             or every(step.quests, completed)
             or step.ready ~= nil
                 and (completed(step.ready) or platform:read(log.ReadyForTurnIn, step.ready) == true)
-        local done = passed or every(step.items, carried)
+        local done = passed or every(step.items, carried) or step.taken ~= nil and active(step.taken)
         local current
         if not done then
             for _, id in ipairs(step.quests or { step.ready }) do

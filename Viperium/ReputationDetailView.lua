@@ -324,7 +324,7 @@ function Detail:questCards(add)
             check = state == "done",
             muted = state == "done",
             source = state ~= "done" and self:mapped(quest) and {
-                questID = quest.id,
+                questID = addon.ReputationJourney.questId(quest, context.level),
                 npc = quest.npc,
                 map = quest.map,
                 x = quest.x,

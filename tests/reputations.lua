@@ -357,6 +357,12 @@ test("the guide sorts quests by what can be done now and counts what is left", f
     -- Without an ID the client cannot answer.
     context.level = 60
     equal(Journey.questState({ name = "X", level = 10 }, 4, context), "unknown")
+    -- A quest with a copy for each range of levels: one of them is enough.
+    local copies = { id = 1, versions = { [10] = 1, [40] = 8460, [60] = 3 }, level = 10 }
+    equal(Journey.questState(copies, 4, context), "done")
+    equal(Journey.questId(copies, 50), 8460)
+    equal(Journey.questId(copies, 12), 1)
+    equal(Journey.questId({ id = 7 }, 50), 7)
 end)
 
 test("the step of the one-time quests follows the quest log", function()

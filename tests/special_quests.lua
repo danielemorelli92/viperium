@@ -253,7 +253,7 @@ test("a quest in progress leads to its first unfinished objective", function()
     equal(Places.work(92847, objectives(true)).map, 1443)
     -- The same through the map button, and what cannot be on a map is said.
     local calls, lines = {}, {}
-    local listed = { [791] = objectives(false), [713] = { { type = "item", text = "Frost Oil: 0/1" } } }
+    local listed = { [791] = objectives(false), [1] = { { type = "item", text = "Frost Oil: 0/1" } } }
     local platform = addon.Platform.new({
         C_QuestLog = {
             IsOnQuest = function()
@@ -274,7 +274,7 @@ test("a quest in progress leads to its first unfinished objective", function()
     addon.Widgets.printLine = function(text)
         lines[#lines + 1] = text
     end
-    for _, id in ipairs({ 713, 8367, 100363 }) do
+    for _, id in ipairs({ 1, 8367, 3 }) do
         Navigation.openQuestPlace(platform, id, { map = 1418, x = 1, y = 1 })
     end
     addon.Widgets.printLine = printLine
@@ -284,7 +284,7 @@ test("a quest in progress leads to its first unfinished objective", function()
     equal(lines[3], L.questHowJournal)
     -- Whoever takes back an unknown or unmoved quest.
     equal(Places.finish(791), Places.start(791))
-    equal(Places.start(100363), nil)
+    equal(Places.start(3), nil)
 end)
 
 test("event quests lead to the giver, the work and the end in turn", function()

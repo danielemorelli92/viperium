@@ -35,7 +35,7 @@ addon.SpecialQuestData = {
         level = 4,
         maximum = 15,
         races = { 6 },
-        steps = { { 95805, "Grace of An'she and Mu'sha", 1412 } },
+        steps = { { 95805, "Grace of An'she and Mu'sha", 1412, 42.5, 90.1, "Seer Graytongue" } },
     },
     {
         key = "tirisfalBag",
@@ -46,7 +46,7 @@ addon.SpecialQuestData = {
         level = 6,
         maximum = 15,
         races = { 5 },
-        steps = { { 86784, "Sticks and Bones", 1420 } },
+        steps = { { 86784, "Sticks and Bones", 1420, 58.5, 51.4, "Deathguard Bartholomew" } },
     },
     {
         key = "zephrasBag",
@@ -342,8 +342,8 @@ addon.SpecialQuestData = {
         level = 52,
         group = true,
         steps = {
-            { 96335, "The Man in the Iron Chains", 1434, 21.2, 27.8, "Mason Connery" },
-            { 96337, "More Valuable Than Gold", 1434, 21.2, 27.8, "Mason Connery" },
+            { 96335, "The Man in the Iron Chains", 1445, 75.3, 14.1, "Mason Connery" },
+            { 96337, "More Valuable Than Gold", 1445, 75.3, 14.1, "Mason Connery" },
             { 96376, "State Secrets", 1454, 32.4, 36.0, "Nazgrel", 96377 },
         },
     },

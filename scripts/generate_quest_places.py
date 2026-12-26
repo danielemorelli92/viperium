@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import zipfile
 
-from generate_zone_quest_catalogue import ROOT, decode, numeric_map
+from generate_zone_quest_catalogue import ROOT, WITHDRAWN, decode, numeric_map
 
 
 # Reviewed places that the pinned reference export misses. "work": [] says that
@@ -161,6 +161,26 @@ def person(reference, sources, *preferred):
     return [*place, name]
 
 
+def starter(reference, sources, *preferred):
+    """Where the item that starts a quest is found, with the item's name."""
+    for item in items(at(sources, 3)):
+        place = choose(reference.item(item), *preferred)
+        if place:
+            return [*place, reference.name("Item", item)]
+    return None
+
+
+def extra(reference, record, *preferred):
+    """The first place the reference adds to a quest beyond its objectives."""
+    for row in items(record.get("29")):
+        found = reference.spots(at(row, 1))
+        for target in items(at(row, 5)):
+            merge(found, reference.entity("Npc" if at(target, 1) == b"monster" else "Object", at(target, 2)))
+        if found:
+            return [["any", *choose(found, *preferred)]]
+    return []
+
+
 def work(reference, quest, *preferred):
     record, area = reference.record("Quest", quest), reference.scalar("Quest", quest, 17)
     objectives, places = record.get("10"), []
@@ -185,13 +205,10 @@ def work(reference, quest, *preferred):
         add("item", found)
     if at(record.get("9"), 2):
         add("event", reference.spots(at(record["9"], 2)))
-    if places and all(len(place) == 1 for place in places):
-        for extra in items(record.get("29")):
-            found = reference.spots(at(extra, 1))
-            for target in items(at(extra, 5)):
-                merge(found, reference.entity("Npc" if at(target, 1) == b"monster" else "Object", at(target, 2)))
-            if found:
-                return [["any", *choose(found, *preferred)]]
+    if all(len(place) == 1 for place in places):
+        added = extra(reference, record, *preferred)
+        if added or not places:
+            return added
         if area in reference.entrances:
             return [["any", *choose(reference.entrance(area))]]
         if area in BATTLEGROUNDS and reference.zone(area):
@@ -213,17 +230,36 @@ def extract(path):
         if races and not races & HORDE and quest not in shown:
             continue
         record = reference.record(kind, quest)
+        if any(WITHDRAWN in line for line in items(record.get("8"))):
+            continue
         area = reference.scalar(kind, quest, 17)
         entrance = next(iter(reference.entrance(area)), None)
         zone = entrance or (area and area > 0 and reference.zone(area)) or None
-        start = person(reference, record.get("2"), zone)
+        start = person(reference, record.get("2"), zone) or starter(reference, record.get("2"), zone)
         giver = start and start[0]
         rows[quest] = {
             "start": start,
             "end": person(reference, record.get("3"), giver, zone),
             "work": work(reference, quest, zone, giver),
+            "found": bool(items(at(record.get("2"), 3))),
         }
     return rows
+
+
+def keep(rows, table):
+    """Givers the reference still names but no longer places stay where the last table had them."""
+    for quest, line in table.items():
+        row, places = rows.get(int(quest)), {}
+        if not row:
+            continue
+        for field in line.split("|"):
+            match = re.fullmatch(r"([SE])(\d+) ([\d.]+) ([\d.]+) ?(.*)", field)
+            if match:
+                places[match[1]] = [int(match[2]), float(match[3]), float(match[4]), match[5]]
+            elif field == "E=":
+                places["E"] = places.get("S")
+        row["start"] = row["start"] or (None if row["found"] else places.get("S"))
+        row["end"] = row["end"] or places.get("E")
 
 
 def number(value):
@@ -271,6 +307,7 @@ def main():
                 parser.exit(1, f"{OUTPUT.name} is stale: {quest}\n")
         return
     rows = extract(args.reference)
+    keep(rows, dict(re.findall(r"^(\d+)\|(.*)$", OUTPUT.read_text(encoding="utf-8"), re.M)))
     for quest, row in supplement.items():
         rows[quest].update(row)
     OUTPUT.write_text(render(rows), encoding="utf-8")
