@@ -3206,6 +3206,8 @@ addon.L = {
     classGuideModes = { pve = "PvE", pvp = "PvP", quests = "Missioni" },
     classQuestSummary = "Missioni di classe: %d fatte su %d",
     classQuestLevel = "Livello %d",
+    classQuestLengthOne = "un passo",
+    classQuestLength = "%d passi",
     classQuestAt = "Passo %d di %d",
     classQuestStates = {
         done = "Fatta",

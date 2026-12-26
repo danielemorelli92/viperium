@@ -4055,8 +4055,8 @@ function Fixtures.views(ui, client)
     guide("guida-classe-situazioni-gatto", "play", "feralCat")
     guide("guida-classe-consumabili", "kit", "feralCat")
     guide("guida-classe-errori", "mistakes", "feralCat")
-    -- The class quests: `quests` are done (true) or in the journal ("active").
-    local function missions(name, classID, race, level, quest, quests, offset, way)
+    -- The class quests: `journal` are done (true) or in the journal ("active").
+    local function missions(name, classID, race, level, quest, journal, offset, way)
         guide(name, "overview", nil, function(view)
             local log, member = core.platform.api.C_QuestLog, core.roster.members[core.character]
             missionKept = {
@@ -4067,10 +4067,10 @@ function Fixtures.views(ui, client)
                 GetTitleForQuestID = log.GetTitleForQuestID,
             }
             log.IsQuestFlaggedCompleted = function(id)
-                return quests[id] == true
+                return journal[id] == true
             end
             log.IsOnQuest = function(id)
-                return quests[id] == "active"
+                return journal[id] == "active"
             end
             log.GetQuestObjectives = function()
                 return { { type = "monster", text = "0/1", finished = false } }

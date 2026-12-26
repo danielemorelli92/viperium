@@ -769,6 +769,28 @@ function View:itemInfoUpdated(id)
     end
 end
 
+-- The choices on top. The race, which decides the quests, may be read later.
+function View:offerModes()
+    local quests = self:hasQuests()
+    if self.offered == quests then
+        return
+    end
+    self.offered = quests
+    local items = {}
+    for _, mode in ipairs({ "pve", "pvp" }) do
+        for _, build in ipairs(Guide.get(self.classID).builds) do
+            if build.mode == mode then
+                items[#items + 1] = { mode, L.classGuideModes[mode] }
+                break
+            end
+        end
+    end
+    if quests then
+        items[#items + 1] = { "quests", L.classGuideModes.quests }
+    end
+    self.modes:set(items)
+end
+
 function View:refresh()
     local member = self:member()
     if not member then
@@ -780,22 +802,10 @@ function View:refresh()
     self.talents, self.level, self.ownClass = talents, level, member.classID
     if not self.classID then
         self.classID = Guide.get(member.classID) and member.classID or Guide.classes()[1]
-        local guide, items = Guide.get(self.classID), {}
-        self.band:show(addon.Art.addonFile(guide.cover))
+        self.band:show(addon.Art.addonFile(Guide.get(self.classID).cover))
         Theme.setText(self.className, L.classGuideClassNames[self.classID])
-        for _, mode in ipairs({ "pve", "pvp" }) do
-            for _, build in ipairs(guide.builds) do
-                if build.mode == mode then
-                    items[#items + 1] = { mode, L.classGuideModes[mode] }
-                    break
-                end
-            end
-        end
-        if self:hasQuests() then
-            items[#items + 1] = { "quests", L.classGuideModes.quests }
-        end
-        self.modes:set(items)
     end
+    self:offerModes()
     if not self.build or (talents and not self.settled) then
         -- The talents may be read after the page opens.
         self.settled = talents ~= nil

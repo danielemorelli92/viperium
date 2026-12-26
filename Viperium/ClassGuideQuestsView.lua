@@ -764,7 +764,7 @@ function View:layoutQuestPanel()
         table.concat({
             L.classQuestLevel:format(chain.level),
             L.classQuestGroups[chain.group],
-            #row.steps == 1 and L.planStepOne or L.planSteps:format(#row.steps),
+            #row.steps == 1 and L.classQuestLengthOne or L.classQuestLength:format(#row.steps),
         }, " · ")
     )
     self.missing = nil

@@ -694,9 +694,9 @@ addon.QuestPlaceData = [==[
 1690|S1446 52.5 28.5 Chief Engineer Bilgewhizzle|E=|x1446 63.8 29.8|
 1691|S1446 52.5 28.5 Chief Engineer Bilgewhizzle|E=|x1446 61.7 38.2|
 1707|S1446 52.5 28.4 Spigot Operator Luglunket|E=|i1446 62 35.5|
-1712|S1416 80.5 66.9 Bath'rah the Windwatcher|E=|i1416 34.8 9.8|i1434 24.4 11.2|i1417 83.1 33|
+1712|S1416 80.5 66.9 Bath'rah the Windwatcher|E=|i1416 34.8 9.8|i1434 24.4 11.2|i1417 52.1 50.4|
 1713|S1416 80.5 66.9 Bath'rah the Windwatcher|E=|i1416 80.3 62.1|
-1714|S1416 79.3 66.8|E=|x1417 83.1 33|
+1714|S1416 79.3 66.8|E=|i1417 25.6 28.5|i1417 52.1 50.4|i1417 66.2 28.5|
 1718|S1454 80.4 32.4 Sorek|E1413 68.6 49.2 Klannoc Macleod|
 1719|S1413 68.6 49.2 Klannoc Macleod|E=|x1413 68.6 48.7|
 1740|S1413 49.3 57.2 Doan Karhan|E=|i1440 14.5 14.2|i1421 44.8 67.8|
@@ -751,14 +751,14 @@ addon.QuestPlaceData = [==[
 1951|S1441 78.3 75.7 Magus Tirth|E1445 46.1 57.1 Tabetha|i1420 82.6 33.8|
 1952|S1445 46.1 57.1 Tabetha|E=|
 1953|S1454 38.5 86.1 Deino|E1445 46.1 57.1 Tabetha|
-1954|S1445 46.1 57.1 Tabetha|E=|i1443 80.5 77.8|
+1954|S1445 46.1 57.1 Tabetha|E=|i1443 53.3 79.3|
 1955|S1445 46.1 57.1 Tabetha|E=|x1445 45.8 57|
 1956|S1445 46.1 57.1 Tabetha|E=|i1418 44.6 12.1|
 1957|S1445 46.1 57.1 Tabetha|E=|m1445 45.8 56.9|
 1958|S1445 46.1 57.1 Tabetha|E=|
 1959|S1411 56.3 75.1 Un'Thuwa|E1458 85.1 10 Anastasia Hartwell|
-1960|S1458 85.1 10 Anastasia Hartwell|E=|i|i1458 85.6 9.9|i1458 85.7 10.1|
-1961|S1458 85.1 10 Anastasia Hartwell|E1458 70.8 30.7 Josef Gregorian|i1429 41.7 81.6|i1421 60.9 63.2|
+1960|S1458 85.1 10 Anastasia Hartwell|E=|i1458 53.3 74.6|i1458 85.6 9.9|i1458 85.7 10.1|
+1961|S1458 85.1 10 Anastasia Hartwell|E1458 70.8 30.7 Josef Gregorian|i|i1421 60.9 63.2|
 1962|S1458 70 30.6 Rhiannon Davis|E=|
 1963|S1454 42.7 53.5 Therzok|E=|i1413 63.1 44.3|
 1978|S1458 83.5 69.1 Mennet Carkad|E1458 56.2 92.2 Varimathras|
@@ -2007,7 +2007,7 @@ addon.QuestPlaceData = [==[
 8246|S1434 15.1 16 Rin'wosho the Trader|E=|x1434 53.9 17.6|
 8249|S1416 84.5 80.3 Fahrad|E=|
 8250|S1454 39.2 86.3 Uthel'nay|E1447 28.1 50.1 Sanath Lim-yo|
-8251|S1447 29.2 40.2 Archmage Xylem|E=|i1447 68.1 29.4|
+8251|S1447 29.2 40.2 Archmage Xylem|E=|i1447 57 28|
 8252|S1447 29.2 40.2 Archmage Xylem|E=|i1447 40.5 52.1|
 8253|S1447 29.2 40.2 Archmage Xylem|E=|i1435 69.9 53.5|
 8254|S1454 35.6 87.8 Ur'kyo|E1447 42.4 42.6 Ogtinc|
@@ -2715,7 +2715,7 @@ addon.QuestPlaceData = [==[
 9338|S1451 50 36.4 Windcaller Kaldon|E=|
 9339|S1454 42.8 35 Festival Talespinner|E=|
 9343|S1454 53.1 73.5 Argent Outfitter|E=|i1446 50.6 34.2|
-9362|S1447 29.2 40.2 Archmage Xylem|E=|i1447 53.2 48.5|
+9362|S1447 29.2 40.2 Archmage Xylem|E=|i1447 41 53|
 9364|S1447 29.2 40.2 Archmage Xylem|E=|m1447 29.9 53.5|
 9368|S1454 42.8 35 Festival Talespinner|E=|o1454 42.1 34.3|o1456 21 26.8|o1458 66 36.9|
 9386|S1438 56.6 91.9 Festival Flamekeeper|E=|o|o1427 34.8 85.3|o1423 26.5 10.4|o1422 69.7 73.2|
