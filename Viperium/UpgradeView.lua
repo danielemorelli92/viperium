@@ -57,6 +57,11 @@ for _, specs in pairs(addon.ClassSpecs.list) do
         modelRoles[spec.id] = spec.mode
     end
 end
+for _, rows in pairs(addon.PvpWeights.list) do
+    for _, row in ipairs(rows) do
+        modelRoles[row.id] = modelRoles[row.base]
+    end
+end
 
 local function personalMember(core)
     local members = core.roster and core.roster.members
@@ -136,7 +141,7 @@ function View.buildProfiles(member)
     local available, rows, covered = {}, {}, {}
     for _, row in ipairs(member and addon.Upgrade.manualProfiles(member) or {}) do
         available[row.key] = row
-        if row.kind == "model" then
+        if row.kind == "model" and not row.pvp then
             local role = modelRoles[row.id]
             if role then
                 covered[role] = true
@@ -211,7 +216,8 @@ end
 function View:manualCaption()
     local selection = self.manualSelection
     if selection then
-        return L.upgradeManualNamed:format(selection.name)
+        -- Only a hand can choose a build against players: its name says it.
+        return selection.pvp and selection.name or L.upgradeManualNamed:format(selection.name)
     end
     return self:automaticCaption()
 end
@@ -256,6 +262,7 @@ function View:selectPersonalProfile(row)
                 classID = member.classID,
                 key = row.key,
                 name = manualName(row),
+                pvp = row.pvp,
             }
             self.selections[cacheKey] = selection
         end
@@ -425,10 +432,13 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
                     self:selectPersonalProfile(nil)
                 end, "auto")
                 local member = self.core:verified() and personalMember(self.core)
-                local specific, generic = false, false
+                local specific, pvp, generic = false, false, false
                 for _, option in ipairs(member and addon.Upgrade.manualProfiles(member) or {}) do
                     local row = option
-                    if row.kind == "model" and not specific then
+                    if row.pvp and not pvp then
+                        menu:CreateTitle(L.upgradeChoosePvp)
+                        pvp = true
+                    elseif row.kind == "model" and not specific then
                         menu:CreateTitle(L.upgradeChooseBuild)
                         specific = true
                     elseif row.kind ~= "model" and not generic then

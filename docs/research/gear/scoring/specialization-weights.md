@@ -80,6 +80,16 @@ Chance to miss by level of the enemy (`sim/core/target.go`): melee 5%, 5.5%, 6% 
 
 Shadow Focus (15260) changes the hit of one school (aura 107), which `GetSpellHitModifier` is expected to leave out; the other hit talents are general (auras 54 and 55) and already in the client's value.
 
+## Against other players (2026-12-26)
+
+`Viperium/PvpWeights.lua` has a full set of weights for each of the 28 builds of the guides against players. Units are those of the base build. **Estimates**, not simulations: conquestcapped.com publishes editorial numbers for 13 specializations and an order for the others.
+
+- **Taken from its numbers**: Arms, Beast Mastery, Survival, Combat, Assassination, Holy Paladin, Elemental, Enhancement, Restoration Shaman, Frost, Affliction, Destruction, Balance.
+- **By likeness**, following the published order: Fury from Arms, Marksmanship from Beast Mastery, Subtlety from Assassination, Discipline, Holy Priest and Restoration Druid from the other healers, Shadow, Arcane, Fire and Demonology from the other casters, Retribution, the Cat, the flag carrier and the Protection builds from their base weights.
+- **Weapon damage per second** keeps about the value of the base build; the weights of the base for weapon speed apply too.
+- **Armor** is worth about 0.02 of a Stamina point: 5,500 armor halve physical damage and a point of Stamina is 15 health. Bear and Protection count it more.
+- **Caps**: 5% melee and ranged hit, 4% spell hit, 5% expertise.
+
 ## Limits
 
 - One weight set per specialization, rounded by its author. Specializations that share a table are still named separately.
@@ -98,4 +108,4 @@ Shadow Focus (15260) changes the hit of one school (aura 107), which `GetSpellHi
 
 ## Verification
 
-`tests/class_coverage.lua` runs every class and specialization. **NOT RUN** on Forever.
+`tests/class_coverage.lua` runs every class and specialization, `tests/pvp_builds.lua` every build against players. **NOT RUN** on Forever.

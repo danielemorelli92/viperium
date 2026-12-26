@@ -1,5 +1,6 @@
 local _, addon = ...
 local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.ClassSpecs
+local Pvp = addon.PvpWeights
 -- Bump `version` whenever weights or scoring rules change: services discard
 -- comparisons computed by an older version. Version 6 joins the version 5
 -- weights and caps with the comparison contract of the 2.31 line. Version 7
@@ -399,7 +400,11 @@ local function capRules(context, classID)
     end
     local tank = context.role == "TANK"
     local hitCaps, expertiseCaps = Upgrade.capsAt(context.level)
-    local past = (kind == "melee" and context.dualWield and not tank) and dualWieldPastCap or 0
+    local pastCap = dualWieldPastCap
+    if context.pvp then
+        hitCaps, expertiseCaps, pastCap = Pvp.hitCaps, Pvp.expertiseCaps, Pvp.dualWieldPastCap
+    end
+    local past = (kind == "melee" and context.dualWield and not tank) and pastCap or 0
     local rules = { hit = { kind = kind, bands = { { hitCaps[kind], 1 }, { math.huge, past } } } }
     if kind == "melee" then
         local caps = expertiseCaps
@@ -542,13 +547,16 @@ local function manualChoice(classID, key)
     end
     local kind, id = key:match("^(%a+):(%w+)$")
     if kind == "model" then
+        -- A build against players starts from the one it comes from.
+        local pvp = Pvp.get(id, classID)
+        id = pvp and pvp.base or id
         local models = registry[classID]
         if models and models.variants[id] then
-            return kind, id, models.variants[id]
+            return kind, id, models.variants[id], nil, pvp
         end
         local spec = Specs.get(id, classID)
         if spec then
-            return kind, id, nil, spec
+            return kind, id, nil, spec, pvp
         end
     elseif kind == "generic" and classPrimary[classID] and roleWeights[id] then
         return kind, id
@@ -565,6 +573,9 @@ function Upgrade.manualProfiles(member)
     end)
     for _, spec in ipairs(Specs.list[member.classID] or {}) do
         rows[#rows + 1] = { key = "model:" .. spec.id, id = spec.id, kind = "model" }
+    end
+    for _, pvp in ipairs(Pvp.list[member.classID] or {}) do
+        rows[#rows + 1] = { key = "model:" .. pvp.id, id = pvp.id, kind = "model", pvp = true }
     end
     if classPrimary[member.classID] then
         for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
@@ -753,7 +764,10 @@ function Upgrade.applyDefenseModel(context, perPoint)
     return context
 end
 
-local function finishContext(context, classID)
+local function finishContext(context, classID, pvp)
+    if pvp then
+        Pvp.apply(context, pvp, level60RatingsPerPercent)
+    end
     capRules(context, classID)
     Upgrade.applyDefenseModel(context)
     Upgrade.applyRatingFactors(context, nil)
@@ -761,9 +775,9 @@ local function finishContext(context, classID)
 end
 
 function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
-    local manualKind, manualId, manualModel, manualSpec
+    local manualKind, manualId, manualModel, manualSpec, pvp
     if manualKey ~= nil then
-        manualKind, manualId, manualModel, manualSpec = manualChoice(member.classID, manualKey)
+        manualKind, manualId, manualModel, manualSpec, pvp = manualChoice(member.classID, manualKey)
         if not manualKind then
             return nil
         end
@@ -858,7 +872,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
             build.model(context, talents, build.ranks)
         end
         context.inferred = fallback or profile.talents == nil
-        return finishContext(context, member.classID)
+        return finishContext(context, member.classID, pvp)
     end
     primary = not fallback and (primary or combat.primary) or nil
     local spec = build.spec
@@ -953,7 +967,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         or (build.source == "fallback" and registry[member.classID] ~= nil)
         or profile.talents == nil
         or (not spec and (role == nil or primaryStats[primary] == nil))
-    return finishContext(context, member.classID)
+    return finishContext(context, member.classID, pvp)
 end
 
 function Upgrade.manualContext(member, key, dualWield)

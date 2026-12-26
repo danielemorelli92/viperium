@@ -5,7 +5,9 @@ local _, addon = ...
 -- - `id`; `mode` ("pve" or "pvp"); `name`; `icon`, the spell that shows it.
 -- - `model`: the build of Equipaggiamento whose weights give the statistics;
 --   `below`: the build is meant for characters under this level. Without a
---   model `suits` names the one it resembles and `stats` lists them by hand, { stat, reason }, with `caps`.
+--   model `suits` names the one it resembles and `stats` lists them by hand,
+--   { stat, reason }, with `caps`: in the order of PvpWeights, which scores
+--   the items under the same `id`. `also`: a second model it serves at 60.
 -- - `stands`: the token of the player in the drawings, when not the drawing's own.
 -- - `about`, `flow`: the build in a picture, { spell or spells, caption }.
 -- - `rules`: { spell, title, text }. `spells`: { spell, chip, advice }.
