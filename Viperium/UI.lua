@@ -32,6 +32,13 @@ local navigation = {
         },
     },
     {
+        key = "classGuide",
+        label = "navigationClassGuide",
+        icon = "quest",
+        guild = true,
+        pages = { "classGuide" },
+    },
+    {
         key = "crafting",
         label = "navigationCrafting",
         icon = "crafting",
@@ -91,6 +98,7 @@ local pageViews = {
     members = addon.MembersView,
     crafting = addon.CraftingView,
     upgrades = addon.UpgradeView,
+    classGuide = addon.ClassGuideView,
     recipeExchange = addon.RecipeExchangeView,
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
@@ -1178,11 +1186,25 @@ function UI:layoutTabs(tabs)
             pad = math.max(10, math.min(32, math.floor((available - sum - gaps) / count)))
         end
     end
-    local total = sum + pad * count + gaps
-    local scale = available > 0 and total > available and (available - gaps) / (total - gaps) or 1
+    -- When even that is too much only the longest captions are cut.
+    local widths, sorted = {}, {}
+    for index, tab in ipairs(tabs) do
+        widths[index] = math.ceil(Theme.textWidth(tab.label, 8)) + pad
+        sorted[index] = widths[index]
+    end
+    table.sort(sorted)
+    local left, cap = available > 0 and available - gaps or math.huge, math.huge
+    for index, width in ipairs(sorted) do
+        local share = math.floor(left / (count - index + 1))
+        if width > share then
+            cap = share
+            break
+        end
+        left = left - width
+    end
     local x = 0
-    for _, tab in ipairs(tabs) do
-        local width = math.floor((math.ceil(Theme.textWidth(tab.label, 8)) + pad) * scale)
+    for index, tab in ipairs(tabs) do
+        local width = math.min(widths[index], cap)
         tab:SetWidth(math.max(40, width))
         tab:ClearAllPoints()
         tab:SetPoint("BOTTOMLEFT", x, 0)
@@ -1223,6 +1245,7 @@ local bannerFiles = {
     home = "BannerHome",
     guild = "BannerGuild",
     progression = "BannerProgression",
+    classGuide = "BannerProgression",
     crafting = "BannerCrafting",
     adventures = "BannerAdventures",
     discoveries = "BannerTreasury",

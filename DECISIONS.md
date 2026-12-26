@@ -1241,3 +1241,20 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Armor**: a suggestion is the preferred kind or one kind lighter. This narrows the earlier rule, which let any lighter piece through on its score. Cloth stays possible for Druid and Shaman (below 40) casters and healers, whose leather is scarce; not for a healing Paladin. A comparison opened by hand still answers, with the note on the armor kind.
 - Engine version 16, so saved estimates are made again.
 - The tester's level, talents and version are unknown: the cause is deduced from the code. Simulated tests only: **NOT RUN** on Forever.
+
+## Class guides (owner request, 2026-12-25)
+
+- Owner: guides to play one's class better (builds, statistics, rotation), condensed from online guides, clear, with images and animations; "not for the next version but for the one after". The Druid was the example; approved the same day ("molto meglio, implementa pure"), the other eight classes follow its format.
+- **Second round (owner, same day)**: every build has a guide of its own and play against players is included; the rotation must be clearer, with a way back to the phases of the fight; the rest must explain more with images. Hence the PvE/PvP switch, the phases and the strip of abilities in `RotationPlayer`, and `GuidePictures`. Tests require phases in every rotation and a picture for every situation.
+- **Pace**: an ability stays on screen for the time its note takes to read, not for its time in the fight; the meters follow the computed time.
+- **Against players** no weights exist: the statistics are an order with reasons, taken from the guides. The build is never proposed as the player's own, only chosen.
+- **Place (owner, 2026-12-26 Rome time)**: a section of its own in the side menu, "Guida di classe", instead of a tab of Progressione. It follows Progressione, with the open book as icon; the dungeon guides stay in Avventure › Guida. Same frame and `GuideBlocks` column as the dungeon guides, whose style the owner liked.
+- **No GIF**: the client loads textures only, so a GIF cannot be shown by an addon. `RotationPlayer` draws the animation with the client's icons and adds no files. It does work only while visible.
+- **The rotation is computed** by `ClassGuide.timeline` from costs, cooldowns and durations, not drawn by hand, and a test checks that it never spends what it lacks. Rage income is illustrative. The Cat keeps the thresholds of the WoWSims Forever rotation: Ferocious Bite with 4 seconds of Rip left, and 70 energy at 5 points or 75 at 4.
+- **Review against the client's data (2026-12-26)**: ranks, levels, costs, cooldowns, durations and the talents each build takes were compared with build 1.60.1.71427. Corrected, among others: Death Mark lasts 6 seconds, so the Subtlety rotation follows the WoWSims order (Death Mark at 4 points, then Rupture when it is over); Improved Scorch stacks to 5; Illumination returns 70% of the mana; Entrapment holds for 3 seconds; weapon imbues last an hour; Wizard Oil is item 20750. Advice still rests on online guides and simulations.
+- **Statistics** come from the weights of `Upgrade`, so the two pages cannot disagree. Shares under 5% are not listed.
+- **Talents**: `ClassTalents.lua` is generated from the client's talents (1.60.1.71427) by `scripts/generate_class_talents.py`. Tests check rows, requirements and ranks, at each level for the levelling order.
+- **Texts** live in the class file, like the dungeon guides. Names of abilities and talents come from the client; the English name is only a fallback.
+- **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
+- **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
+- Simulated tests only: **NOT RUN** on Forever.

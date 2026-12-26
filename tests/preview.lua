@@ -82,7 +82,12 @@ local mainUi
 client.tag = "shell"
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
+    -- The views show the guides of every class: with a class of its own the
+    -- client would build only that one.
+    local unitClass = env.UnitClass
+    env.UnitClass = not file:match("^ClassGuide") and unitClass or nil
     setfenv(chunk, env)("Viperium", runtime)
+    env.UnitClass = unitClass
     if file == "Base.lua" then
         runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
         runtime.administratorName = player.name

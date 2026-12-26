@@ -824,3 +824,17 @@ Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready
 3. With a quest that asks to collect something, half done: the map opens where it is collected, never on the giver. With two things to collect in two places it opens on the first unfinished one.
 4. With a quest that asks for a crafted item (Coolant Heads Prevail, Frost Oil): the journal opens and the chat says how to get it.
 5. Repeat 3 in Reputazioni › Guida completa › Missioni and, during an event, in Eventi mondiali.
+
+## Class guides (owner, 2026-12-25)
+
+Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `guida-*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid and then on each other class at hand:
+
+1. Open **Guida di classe** from the side menu (the name reads in full; with the menu collapsed it is the open book): the build you play is chosen (under level 60 a Cat gets **Per salire**). **PvE**/**PvP** and the builds change the whole guide. Every ability has a real icon, not a question mark.
+2. **Talenti**: names, places and ranks match the game's talent window; your own points are the first number. Change a point: the page follows.
+3. **Rotazione**: there is time to read each line; a click on a phase plays from there, a click on an icon stops there, **Ripeti fase**, **Pausa**, **Indietro** and **Avanti** work, and it stands still when the page is closed. Report any drop of the frame rate.
+4. **Statistiche**: "Tu: …%" is the value on the character sheet; every statistic has a real icon.
+5. **Consumabili**: hover the items; the tooltip is the item named.
+6. Shrink the window to the minimum: the chapters become icons with a tooltip.
+7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
+8. On two characters of different classes, each sees only the guide of its own class.
+9. Report any advice that does not match what you see while playing, with the ability's name.

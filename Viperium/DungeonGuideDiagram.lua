@@ -114,7 +114,8 @@ end
 -- rectangle, with its opacity in place of `flipped`.
 -- Tokens: { kind, x, y, glyph shown beside it }. The kind is a role, a glyph
 -- or the ID of an encounter, shown with its portrait. `text` is the label,
--- `number` replaces the glyph, `color` its ring.
+-- `number` replaces the glyph, `color` its ring. The kind "spell" shows the
+-- icon of the spell in `spell`.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
 local function scene(shapeList, tokenList, boss)
@@ -357,7 +358,13 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
             local token = self:take("token", small and 26 or 36, newToken)
             token.ring:SetVertexColor(unpack(tints[row.color] or look[2]))
             token.glyph:SetShown(row.number == nil)
-            Diagram.glyph(token.glyph, look[1], colors.text)
+            if kind == "spell" then
+                token.glyph:SetTexture((select(2, addon.ClassGuide.spell(platform, row.spell))))
+                token.glyph:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                token.glyph:SetVertexColor(1, 1, 1, 1)
+            else
+                Diagram.glyph(token.glyph, look[1], colors.text)
+            end
             Theme.setText(token.number, row.number and tostring(row.number) or "")
             token.mark:SetShown(row[4] ~= nil)
             if row[4] then
