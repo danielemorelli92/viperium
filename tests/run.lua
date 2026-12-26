@@ -778,7 +778,7 @@ test("profile whispers retry lost chunks and relay original observations through
     local traffic = #world.traffic
     equal(a:sendAddon("profile fixture", nil, addon.ProfileSync.prefix), "dropped")
     equal(#world.traffic, traffic)
-    assert(a.profiles:setPreferredRole("HEALER"))
+    assert(a.profiles:setPreferredRoles(3))
     owner.recipePane = {
         profession = { professionID = 171, professionName = "Alchimie" },
         ids = { 101 },
@@ -818,7 +818,8 @@ test("profile whispers retry lost chunks and relay original observations through
     assert(received.syncedAt > observed)
     equal(received.professions.values[1].rank, 9)
     equal(received.combat.role, "DAMAGER")
-    equal(received.combat.preferred, "HEALER")
+    equal(received.combat.preferred, "TANK")
+    equal(received.combat.preferredRoles, 3)
     equal(received.combat.skills[43].rank, 150)
     equal(received.recipes[171].values[101].output.item, 123)
     equal(received.recipes[171].values[101].output.materials[1].options[1].id, 456)
@@ -1857,6 +1858,7 @@ assert(loadfile("tests/world_gear.lua"))(addon, World, equal, test)
 assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/presence.lua"))(addon, World, equal, test)
+assert(loadfile("tests/member_roles.lua"))(addon, World, equal, test)
 assert(loadfile("tests/guild_copies.lua"))(addon, World, equal, test)
 assert(loadfile("tests/field_data.lua"))(addon, World, equal, test)
 assert(loadfile("tests/data_reports.lua"))(addon, World, equal, test)

@@ -658,6 +658,7 @@ function ProfileReader.combat(platform, observedAt, previous)
         name = name or (sameBuild and previous.name) or nil,
         role = role,
         preferred = previous.preferred,
+        preferredRoles = previous.preferredRoles,
         primary = primary,
         specialization = specialization,
         professionSpecs = next(professionSpecs) and professionSpecs or nil,

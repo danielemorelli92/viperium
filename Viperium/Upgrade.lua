@@ -592,8 +592,9 @@ function Upgrade.resolveBuild(member, profile, mode)
     local combat = profile.combat or {}
     local committed = profile.buildStatus == "committed" or profile.buildStatus == nil
     -- The role the member declared in the profile overrides the observed one,
-    -- as in earlier engine versions; it is the player's own statement.
-    local declared = combat.preferred
+    -- as in earlier engine versions; it is the player's own statement. Of
+    -- several declared roles the active build tells which one is played.
+    local declared = addon.Profile.playedRole(combat)
     if declared then
         combat = setmetatable({ role = declared }, { __index = combat })
     end

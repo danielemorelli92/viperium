@@ -1,5 +1,6 @@
 local _, addon = ...
 local Model, Codec, Reader = addon.SignalModel, addon.SignalWire, addon.SignalReader
+local Profile = addon.Profile
 local Groups = {}
 Groups.__index = Groups
 addon.Groups = Groups
@@ -612,12 +613,18 @@ function Groups:acceptInterestRoles(key, revision, roles, sender)
 end
 
 --- The roles the player offers: the last ones chosen on this character, else
---- the role of the active build. Zero when neither is known.
+--- those declared in the profile, else the role of the active build. Zero when
+--- none is known.
 function Groups:myRoles()
     local me, settings = self.core.character, self.core.settings
     local saved = settings and type(settings.groupRoles) == "table" and settings.groupRoles[me]
     if addon.isInteger(saved, 1, 7) then
         return saved
+    end
+    local profile = self.core.profiles and self.core.profiles:localProfile(me)
+    local declared = profile and type(profile.combat) == "table" and Profile.declaredRoles(profile.combat)
+    if declared and declared > 0 then
+        return declared
     end
     local now = self.platform:time() or 0
     if not self.guessedAt or now >= self.guessedAt then
@@ -635,6 +642,12 @@ function Groups:chooseRoles(roles)
         end
         settings.groupRoles[self.core.character] = roles > 0 and roles or nil
     end
+end
+
+--- The roles declared in the profile replace the last ones offered.
+function Groups:forgetRoles()
+    self:chooseRoles(0)
+    self.guessedAt = nil
 end
 
 function Groups:setInterest(key, active, roles)
