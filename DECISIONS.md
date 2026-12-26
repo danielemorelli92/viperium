@@ -1389,3 +1389,9 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Avventure becomes Dungeon & Raid (owner request, 2026-12-26)
+
+- The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
+- Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
+- Checked in the offline preview only: **NOT RUN** on Forever.

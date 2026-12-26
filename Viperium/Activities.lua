@@ -227,7 +227,7 @@ local function bestReward(service, quest, measure, step, staticOnly)
     return best, rewards, alternate ~= best and alternate or nil, positiveRewards
 end
 
--- The page that shows a recommendation: expeditions stay in Avventure,
+-- The page that shows a recommendation: expeditions stay in Dungeon & Raid,
 -- quests and zones go to Esperienza, profession advice to Professioni.
 function Service.page(row)
     if row.family == "profession" then
