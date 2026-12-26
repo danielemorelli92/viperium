@@ -78,11 +78,13 @@ add("onyxiasLair", {
             "Onyxian Whelp",
             "kill",
             "Escono dalle uova sui due lati. Un tank per lato li raccoglie, poi attacchi ad area.",
+            "INV_Misc_Head_Dragon_Black",
         },
         {
             "Onyxian Lair Guard",
             "tank",
             "Due guardie nella seconda fase. Un tank le prende e la mischia le abbatte.",
+            "INV_Misc_Head_Dragon_Black",
         },
     },
     bosses = {
@@ -139,6 +141,7 @@ add("onyxiasLair", {
                         "Onyxian Whelp",
                         "kill",
                         "Arrivano a ondate dai due lati: un tank li raccoglie, poi attacchi ad area.",
+                        "INV_Misc_Head_Dragon_Black",
                     },
                     draw = {
                         ground = "lava",
@@ -179,7 +182,7 @@ add("onyxiasLair", {
                         "Fa scappare tutti. Tremor Totem in ogni gruppo, Fear Ward e Berserker Rage per il tank.",
                     },
                     {
-                        0,
+                        17731,
                         "Eruption",
                         "move",
                         "A ogni ruggito le crepe del pavimento eruttano lava: state negli spazi fra una crepa e l'altra.",

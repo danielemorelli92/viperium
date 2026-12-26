@@ -18,6 +18,9 @@ return function(addon, test, equal)
             assert(type(card.name) == "string" and card.name ~= "", where)
             assert(type(card.advice) == "string" and #card.advice > 0 and #card.advice <= 170, where)
             assert(card.spell == nil or addon.Profile.id(card.spell), where)
+            local icon = card.icon
+            assert(card.spell or icon, where .. " has no icon: " .. card.name)
+            assert(icon == nil or addon.Profile.id(icon) or tostring(icon):find("^%a+_[%w_]+$"), where)
         end
         for _, entry in ipairs(Catalogue.journal()) do
             local guide, encounters = Guide.get(entry.key), {}
@@ -120,6 +123,14 @@ return function(addon, test, equal)
         equal(name, "Spell 15531")
         equal(icon, 135848)
         equal(Guide.spell(platform, { name = "Cura" }), "Cura")
+        -- What follows the name stays, a creature keeps its own name.
+        equal(Guide.spell(platform, { name = "Hurricane · Sendariel", spell = 7 }), "Spell 7 · Sendariel")
+        name, icon = Guide.spell(platform, { name = "Guardia", icon = 3391 })
+        equal(name, "Guardia")
+        equal(icon, 135848)
+        name, icon = Guide.spell(platform, { name = "Murloc", icon = "INV_Shield_05" })
+        equal(name, "Murloc")
+        equal(icon, "Interface\\Icons\\INV_Shield_05")
         platform.api.C_Spell = nil
         name, icon = Guide.spell(platform, known)
         equal(name, "Frost Nova")

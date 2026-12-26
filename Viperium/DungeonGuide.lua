@@ -43,9 +43,16 @@ Guide.plans = {
 
 local entries = {}
 
--- An ability or an enemy as a card.
-local function card(name, action, advice, spell)
-    return { name = name, action = action, advice = advice, spell = spell ~= 0 and spell or nil }
+-- An ability or an enemy as a card. `icon` is the picture of a card named
+-- after a creature or an event: a spell ID or a file of Interface\\Icons.
+local function card(name, action, advice, spell, icon)
+    return {
+        name = name,
+        action = action,
+        advice = advice,
+        spell = spell ~= 0 and spell or nil,
+        icon = icon,
+    }
 end
 
 -- The abilities of a list from its first ability on, also added to `all`.
@@ -53,7 +60,7 @@ local function abilities(row, first, all)
     local list = {}
     for index = first, #row do
         local ability = row[index]
-        local made = card(ability[2], ability[3], ability[4], ability[1])
+        local made = card(ability[2], ability[3], ability[4], ability[1], ability[5])
         list[#list + 1], all[#all + 1] = made, made
     end
     return list
@@ -73,8 +80,9 @@ function Guide.add(key, data)
         mobs = {},
         bosses = {},
     }
+    -- An enemy keeps its own name: the spell only gives the picture.
     for _, mob in ipairs(data.mobs or {}) do
-        entry.mobs[#entry.mobs + 1] = card(mob[1], mob[2], mob[3], mob[4])
+        entry.mobs[#entry.mobs + 1] = card(mob[1], mob[2], mob[3], nil, mob[4])
     end
     for id, row in pairs(data.bosses) do
         local boss = {
@@ -112,14 +120,23 @@ function Guide.boss(key, id)
     return entry and entry.bosses[id]
 end
 
---- Name and icon of a card's spell as the client knows them.
+--- Name and icon of a card's spell as the client knows them. A card without
+--- one keeps its name and takes its own icon. What follows the name, such as
+--- who casts it (" · Baelin"), stays.
 function Guide.spell(platform, ability)
     local spells = platform.api.C_Spell
     local spell = ability.spell
-    if not spell or not spells then
-        return ability.name
+    if spell and spells then
+        local name = platform:read(spells.GetSpellName, spell)
+        name = addon.Profile.validText(name, 80) and name
+        return name and name .. (ability.name:match(" · .+$") or "") or ability.name,
+            platform:read(spells.GetSpellTexture, spell)
     end
-    local name = platform:read(spells.GetSpellName, spell)
-    return addon.Profile.validText(name, 80) and name or ability.name,
-        platform:read(spells.GetSpellTexture, spell)
+    local icon = ability.icon
+    if type(icon) == "number" then
+        icon = spells and platform:read(spells.GetSpellTexture, icon)
+    elseif icon then
+        icon = "Interface\\Icons\\" .. icon
+    end
+    return ability.name, icon
 end

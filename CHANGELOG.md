@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Avventure › Guida: every ability, creature and event has an icon. 102 of the 810 boss abilities had none.
+- The enemies of a dungeon keep their name on their card. Until now the name of their spell took its place.
+- An ability of a boss with allies says again whose it is, as in "Hurricane · Sendariel".
+- Hyjal Summit and Barrow Deeps have new maps, with bosses, stairs and doors on the right side and the names of the rooms.
+- Dreamscythe, Weaver, Morphaz, Hazzas, Lorgus Jett and Baron Aquanis follow sources for Forever instead of Classic. The last two have one ability more.
 - Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
 - Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
 - The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
