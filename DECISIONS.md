@@ -1322,6 +1322,20 @@ Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se biso
 - **Boss ability icons** cannot be learned in game: the spell ID of an enemy's cast is a secret value too, and so is who casts it. `FieldData` no longer has the row kind `A`, which no client can ever have written; missing icons need published data.
 - The signals were seen in game by the authors of other addons (REFERENCES.md); warlock demons and guardians were not. In Viperium simulated tests only: **NOT RUN** on Forever.
 
+## Public records whoever is online (completeness review, 2026-12-26)
+
+Owner: every built-in feature must be complete. Until now a record came only from its author, so an event was invisible to who never met its organizer online, and an author who came back told nobody.
+
+- **Announcement at login**: a member sends short marks of its own live records (`VIPERIUMK1`, one or two packets). Who lacks one asks at a random moment, and the author publishes it again to everybody, once.
+- **Copies**: a member asks up to three others for the records of authors who are offline. This replaces, only for these copies, the alpha rule that nobody else may carry a record. A copy is provisional: it goes through the same permission checks as the author's packet, is marked in the store with what was known directly before it, and the author's own packet replaces it whatever its revision.
+- **Limits**: nobody speaks for a member who is online; a copy is taken only from a member who was asked. Results, seals, points, Scaglie, deletions, permissions and personal orders never travel this way. A copy that its author, present for seven minutes, does not confirm is dropped.
+- **Agreement**: who hands a record over must not be able to change it. Only members who heard the author pass it on, a copy never travels a second time, and it is stored when two members sent exactly the same text. One member is enough only for something new, when nobody else can answer and nobody told a different version. So a single member can never change, move or cancel what a client already holds. The price: a change made while only one other member was online reaches the rest when the author, or a second member who heard it, is there.
+- **Known limit**: addons cannot sign what they send. A modified client could still invent a new record of an offline member where nobody contradicts it, and two that agree could change one, until that member comes back. The owner accepted that what cannot be prevented is not a problem; nothing with a value depends on it.
+- **Traffic**: nothing in a quiet guild; at most 120 packets answer one member in five minutes. Simulated evening of four hours, 40 members, 60 to 69 logins, about 30 online at the peak, 5 events, 2 races, 1 tournament, 1 announcement and 10 orders: 1150 to 1420 packets of this kind in total, about 20 for each login, at most 230 sent by one member and 127 in the busiest minute for the whole guild. All the traffic of the addon went from about 5500 to 7500-8000 packets, partly because records that used to be missing now arrive and are answered. Versions up to 3.17 ignore the prefix and keep working as before.
+- **Raids** in the calendar follow the moderation capability (Capitano and above, and the administrator): they give no points, so the rule on races does not apply. Earlier versions refuse them.
+- The page "Dati di chi è offline" stays for finished races and planned signals.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Pages of a new character (2026-12-26)
 
 Found by opening every personal page with characters from level 1 to 60, with an empty log and no profession, in both window sizes.

@@ -180,20 +180,30 @@ function Platform:send(message, channel, target, prefix)
     return "failed"
 end
 
-function Platform:inviteToParty(target)
+-- Invites a member. With `seats` above a party, a full party becomes a raid
+-- first: the client needs a moment, so the next click invites.
+function Platform:inviteToParty(target, seats)
     if type(target) ~= "string" or self:inCombat() then
         return false
     end
     local api = self.api
     local inGroup = self:read(api.IsInGroup) == true
     local count = inGroup and self:read(api.GetNumGroupMembers)
-    if
-        self:read(api.IsInRaid) == true
-        or (
-            inGroup
-            and (not addon.isInteger(count, 1, 4) or self:read(api.UnitIsGroupLeader, "player") ~= true)
-        )
-    then
+    local inRaid = self:read(api.IsInRaid) == true
+    local leads = inGroup and self:read(api.UnitIsGroupLeader, "player") == true
+    seats = addon.isInteger(seats, 6, 40) and seats or 5
+    if inRaid then
+        local assists = self:read(api.UnitIsGroupAssistant, "player") == true
+        if seats == 5 or not (leads or assists) or not addon.isInteger(count, 1, seats - 1) then
+            return false, seats == 5 and "calendarInviteGroup" or "calendarInviteRaid"
+        end
+    elseif inGroup and seats > 5 and leads and count == 5 then
+        local convert = api.C_PartyInfo and api.C_PartyInfo.ConvertToRaid
+        if type(convert) ~= "function" or not pcall(convert) then
+            return false, "calendarInviteClient"
+        end
+        return false, "calendarRaidFormed"
+    elseif inGroup and (not addon.isInteger(count, 1, 4) or not leads) then
         return false, "calendarInviteGroup"
     end
     local invite = api.C_PartyInfo and api.C_PartyInfo.InviteUnit
@@ -211,4 +221,10 @@ end
 
 function Platform.jitter()
     return math.random(0, 400) / 100
+end
+
+--- How long after login a service asks the guild for what it missed. A client
+--- without any stored record asks a little later: it needs everything.
+function Platform:probeDelay(stored)
+    return self.jitter() * (stored and 1 or 2) + (stored and 0 or 5)
 end

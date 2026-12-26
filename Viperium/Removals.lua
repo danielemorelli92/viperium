@@ -13,6 +13,8 @@ Removals.limit, Removals.batch = 512, 40
 -- Deletions kept for a member who can delete only their own events, so that
 -- one member cannot push out those of the guild.
 Removals.ownLimit = 128
+-- Seconds the packets for earlier versions wait after a deletion.
+Removals.legacyDelay = 6
 -- Seconds before the same member is sent the whole list, or one record, again.
 Removals.replyEvery, Removals.correctEvery = 600, 120
 
@@ -258,9 +260,12 @@ function Removals:remove(kind, keys, legacy)
     for _, row in ipairs(rows) do
         self:store(kind, row.key, me, at)
     end
-    -- After the deletion, so that who has this version ignores them.
+    -- After the deletion, so that who has this version ignores them. They may
+    -- use another service's queue, which does not wait for this one.
     for _, item in ipairs(legacy or {}) do
-        item[2]:enqueue(item[1])
+        if item[2]:enqueue(item[1]) then
+            item[2].outbox:hold(item[1], at + Removals.legacyDelay)
+        end
     end
     if addon.DebugLog then
         addon.DebugLog.event("event_removed")

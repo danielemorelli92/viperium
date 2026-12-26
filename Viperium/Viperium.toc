@@ -277,6 +277,8 @@ GatheringSource.lua
 LootEvidence.lua
 RelayRecords.lua
 PublicRelay.lua
+GuildCopyRecords.lua
+GuildCopies.lua
 LiveCheckNetwork.lua
 LiveCheckShare.lua
 GuildTransport.lua

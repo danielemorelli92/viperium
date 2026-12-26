@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Events, answers, announcements, races, tournaments, public orders and recipe requests arrive also when who made them is offline: another member who has them hands them over at login. They can be used at once, and the author confirms them when back. One member alone cannot change what you already have: two must say the same. Results, points and Scaglie still come only from who may give them.
+- Who comes back online tells the guild what the others missed in the meantime. Until now a member who logged in while the organizer was away learned of an event only by opening the calendar after the organizer's return.
+- A member who has just installed the addon receives what the guild has at login, without opening every page.
+- Calendario has the Raid kind, for Capitano and above and for Muzio, now that the raids of Forever are open. The seats go by the sizes of the game: 10, 20 and 40.
+- "Invita" from an event with more than five seats turns a full party into a raid and keeps inviting, also as an assistant.
+- An answer to an event, or a change to its line-up, is refused with a message when the send queue is full. Until now it stayed on the own screen only.
+- A deleted event is told as deleted before the notice for earlier versions leaves, so nobody reads "cancelled" first.
+- Tesoro › Movimenti has pages: the older ones can be read too.
 - Progressione › Professioni lists the professions still to learn, with what each gives and the nearest trainer on the map. The pair that suits the class comes first, then the partner of the one already known. A new character found an empty page there.
 - Progressione › Esperienza opens on the quests of the best zone when the log is empty: who gives them, where, and "Portami qui". Each zone proposes up to six quests instead of four.
 - Avventure › Consigliate always names a dungeon: with nothing to suggest it shows the next one, how many levels are missing and the quests to take before going.

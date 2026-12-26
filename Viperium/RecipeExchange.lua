@@ -328,10 +328,32 @@ function Exchange:settleOpening(clock, closed)
     end
 end
 
-function Exchange:store(owner, row)
+--- Forgets the provisional copies of `owner`: they were present long enough
+--- to confirm them and did not.
+function Exchange:forgetCopies(owner)
+    local rows = self:rows(owner) or {}
+    for key, row in pairs(rows) do
+        if row.copied then
+            rows[key] = row.base
+            self.reconciled, self.findCache = nil, {}
+        end
+    end
+end
+
+-- `copied` marks a provisional copy handed over by a third member while the
+-- owner is offline.
+function Exchange:store(owner, row, copied)
     local rows = self:rows(owner, true)
     local key = Model.key(row.kind, row.spell)
     local previous = self:row(owner, key)
+    local base = previous and previous.copied and previous.base
+        or not (previous and previous.copied) and previous
+        or nil
+    if copied then
+        row.copied, row.base = true, base
+    else
+        previous = base
+    end
     if previous and (row.revision <= previous.revision or row.changed < previous.changed) then
         return false
     end
@@ -635,15 +657,34 @@ function Exchange:start()
         self.outbox = addon.Outbox.new(self.core, Exchange.prefix)
         local rows = self:rows(self.core.character)
         local at = self.platform:serverTime()
+        local active = false
         if rows and at then
             for _, row in pairs(rows) do
                 if Model.active(row, at) then
                     self:enqueue(row)
-                    self:touch()
+                    active = true
                 end
             end
         end
+        self.hello = true
+        if not active then
+            local now = self.platform:time() or 0
+            self.nextHello = math.max(self.nextHello, now + self.platform:probeDelay())
+        end
     end
+end
+
+--- Stores a listing of `owner` when it names a real recipe.
+function Exchange:acceptListing(owner, row, copied)
+    local recipe, reason, profession = self:metadataFor(row.item)
+    if
+        reason == "other"
+        or (recipe and not self:validated(row))
+        or (profession and profession ~= row.profession)
+    then
+        return false
+    end
+    return self:store(owner, row, copied)
 end
 
 function Exchange:receive(message, channel, sender, now)
@@ -670,15 +711,7 @@ function Exchange:receive(message, channel, sender, now)
     local at = self.platform:serverTime()
     local row = at and Model.decode(message, at)
     if row then
-        local recipe, reason, profession = self:metadataFor(row.item)
-        if
-            reason == "other"
-            or (recipe and not self:validated(row))
-            or (profession and profession ~= row.profession)
-        then
-            return
-        end
-        local accepted = self:store(sender, row)
+        local accepted = self:acceptListing(sender, row)
         if accepted and addon.DebugLog then
             addon.DebugLog.event("recipe_sync_applied")
         end

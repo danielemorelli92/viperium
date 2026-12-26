@@ -147,15 +147,15 @@ function Service:start(now)
     end
     if self.transport and self.guild ~= self.core.guild then
         self.guild = self.core.guild
+        -- Also without stored races: a new member has the most to receive.
         local guild = self.guild
-        if
-            next(self:data() or {})
-            or next(guild.tournaments or {})
-            or next(guild.competitionResults or {})
-            or next(guild.calendar or {})
-        then
-            self.probe = now + self.platform.jitter()
-        end
+        self.probe = now
+            + self.platform:probeDelay(
+                next(self:data() or {})
+                    or next(guild.tournaments or {})
+                    or next(guild.competitionResults or {})
+                    or next(guild.calendar or {})
+            )
         self.tournaments:start(now)
     end
 end
@@ -443,6 +443,10 @@ function Service:revise(record, row, actor, at)
     record.event = candidate
     -- Who has the revision besides the organizer, who may be offline.
     record.editor = actor ~= event.owner and actor or nil
+    if actor == self.core.character then
+        -- This client now answers for the whole definition.
+        record.base = nil
+    end
     local me = self.core.character
     if actor ~= me and record.players[me] and Model.meaningful(event, candidate) then
         local key = Model.key(event)
@@ -508,7 +512,52 @@ function Service:removed(row, actor)
     return self.removals:refuses(kind, key, actor)
 end
 
+-- A definition or a cancellation from the organizer replaces what a third
+-- member handed over while the organizer was offline. Players and pending
+-- results of this client stay. Returns whether the race was only a copy.
+function Service:settle(record, row, actor)
+    local copied, base, me = record.copied, record.base, self.core.character
+    if actor ~= record.event.owner or not (copied or base) then
+        return false
+    end
+    if record.cancelled and record.cancelled.copied then
+        record.cancelled = nil
+    end
+    if base then
+        record.event, record.editor, record.base = base.event, base.editor, nil
+    elseif row and row.packet == "E" then
+        -- An edit made here on the copy stays, on the organizer's race.
+        record.event = record.editor == me and Model.revise(row, record.event) or row
+        record.editor = record.editor == me and me or nil
+        record.copied = nil
+        return true
+    end
+    return false
+end
+
+--- Forgets the provisional copies of `actor`: they were present long enough
+--- to confirm them and did not.
+function Service:forgetCopies(actor)
+    local data = self:data() or {}
+    for key, record in pairs(data) do
+        if record.event.owner == actor then
+            if record.copied then
+                data[key] = nil
+            elseif record.base then
+                self:settle(record, nil, actor)
+            end
+        end
+    end
+    self.tournaments:forgetCopies(actor)
+end
+
+-- `channel` is "COPY" for a provisional copy handed over by a third member:
+-- only the definition of a race or tournament, never results or seals.
 function Service:acceptSnapshot(row, actor, at, channel)
+    local copied = channel == "COPY"
+    if copied and row.packet ~= "E" and row.packet ~= "V" and row.packet ~= "T" and row.packet ~= "U" then
+        return false
+    end
     if row.packet == "W" then
         return self.removals:accept(row, actor)
     elseif row.packet == "B" then
@@ -517,7 +566,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
         return false
     end
     if row.packet == "T" or row.packet == "U" then
-        local accepted = self.tournaments:accept(row, actor)
+        local accepted = self.tournaments:accept(row, actor, copied)
         if accepted and addon.DebugLog then
             addon.DebugLog.event("tournament_received")
         end
@@ -584,10 +633,14 @@ function Service:acceptSnapshot(row, actor, at, channel)
     local data = self:data(true)
     if row.packet == "E" then
         self:prune(at)
+        if data[key] and not copied and self:settle(data[key], row, actor) then
+            return true
+        end
         if data[key] or not self:can(actor, "createRestrictedEvent") or count(data) >= 96 then
             return false
         end
         data[key] = { event = row, players = {}, ledger = {}, duels = {}, index = {}, head = 0, pending = {} }
+        data[key].copied = copied or nil
         if actor ~= self.core.character and row.start > at then
             self.core:notify("noticeCompetition", false, row.title, key, "competitions", key, row.created)
         end
@@ -607,11 +660,22 @@ function Service:acceptSnapshot(row, actor, at, channel)
     end
     local record = self:get(key)
     if not record then
-        self:defer(key, row.packet, row, actor, at, channel)
+        if not copied then
+            self:defer(key, row.packet, row, actor, at, channel)
+        end
         return false
     end
     if row.packet == "V" then
-        return self:revise(record, row, actor, at)
+        if not copied then
+            self:settle(record, row, actor)
+            return self:revise(record, row, actor, at)
+        end
+        local base = self:copyBase(record)
+        if not self:revise(record, row, actor, at) then
+            return false
+        end
+        record.base = base
+        return true
     elseif row.packet == "L" then
         -- A hidden ledger is published only with the seal.
         if
@@ -640,6 +704,12 @@ function Service:acceptSnapshot(row, actor, at, channel)
         return true
     end
     return false
+end
+
+-- What this client knew directly before a copy changes it: nothing when the
+-- race itself is a copy.
+function Service.copyBase(_, record)
+    return record.base or not record.copied and { event = record.event, editor = record.editor } or nil
 end
 
 function Service:recordReceipt(record, id, outcome, at)
@@ -805,6 +875,15 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         return false
     end
     local record = self:get(Model.key(row))
+    if channel == "COPY" then
+        -- Only shown as cancelled: the results stay until the organizer says it.
+        if lead ~= "X" or not record or record.cancelled or record.seal or row.at < record.event.created then
+            return false
+        end
+        record.base = self:copyBase(record)
+        record.cancelled = { at = row.at, actor = actor, copied = true }
+        return true
+    end
     if not record then
         row.lead = lead
         self:defer(Model.key(row), lead, row, actor, at, channel)
@@ -873,6 +952,9 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
     elseif lead == "Q" then
         return depart(record, row)
     elseif lead == "X" then
+        if record.cancelled and record.cancelled.copied then
+            record.cancelled = nil
+        end
         if not record.cancelled and row.at >= event.created and row.at <= Model.limit(event) then
             -- A valid cancellation predates any seal, which needs the event to
             -- have ended. Clients that sealed first void the stored outcome so
