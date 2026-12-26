@@ -3203,6 +3203,59 @@ function Fixtures.views(ui, client)
     awardLog("tesoro-registro-cerca", function(view)
         view.search:SetText("zzz")
     end)
+    -- Scaglie outside every event, from Tesoro.
+    local function giving(name, after)
+        list[#list + 1] = {
+            name = name,
+            page = "treasury",
+            open = function()
+                local service, others = core.competitions.adjustments, {}
+                for guid in pairs(core.roster.members) do
+                    others[#others + 1] = guid
+                end
+                table.sort(others)
+                for index, scaglie in ipairs({ 50, 30, -10 }) do
+                    local at = core.platform:serverTime() - index * 7200
+                    local target = index == 1 and core.character or others[index + 2]
+                    local row = service:row(
+                        "C",
+                        service:directKey(),
+                        "Fuori dagli eventi",
+                        target,
+                        "Aiuto dato in banca di gilda",
+                        at
+                    )
+                    row.scaglie = scaglie
+                    service:data(true)[row.id] = row
+                end
+                ui:navigate("treasury")
+                if after then
+                    ui.treasury.give:Click()
+                    after(ui.treasury.adjustment, others)
+                    ui.treasury:refresh()
+                end
+                client.settle()
+            end,
+            after = function()
+                core.guild.adjustments = nil
+                ui.treasury.adjusting = nil
+                ui.treasury:refresh()
+                client.settle()
+            end,
+        }
+    end
+    giving("tesoro-movimenti-mano")
+    giving("tesoro-assegna", function(form, others)
+        form.target = others[3]
+        form.scaglie:SetText("50")
+        form.reason:SetText("Aiuto dato in banca di gilda")
+    end)
+    giving("tesoro-togli", function(form, others)
+        form.action, form.target = "take", others[3]
+        form.scaglie:SetText("9000")
+        form.reason:SetText("Assegnate per errore")
+        form.save:Click()
+    end)
     page("eventi-competizioni-campi", function(view)
         view:open(key)
     end)

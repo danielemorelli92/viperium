@@ -9,6 +9,10 @@ local _, addon = ...
 -- alone hand them to who was away. Saved as `guild.adjustments`, id -> row:
 --   { id, kind = "C"/"T", key, target, actor, at, points, scaglie, reason,
 --     title, op = "J"/"Q" for an enrolment, team, revision }
+--
+-- Scaglie outside every event (owner, 2026-12-26) are records of kind "C" on
+-- a race that never exists: the key of who decides with an id of all zeros.
+-- Versions that do not know them count those Scaglie all the same.
 local Record, Model = addon.RecordWire, addon.CompetitionModel
 local Adjustments = {}
 Adjustments.__index = Adjustments
@@ -22,6 +26,12 @@ Adjustments.maximumPoints, Adjustments.maximumScaglie = 1000000, 100000
 Adjustments.packetSize, Adjustments.replyEvery = 2400, 600
 
 local int, max = addon.isInteger, 4294967295
+local noRace = ("0"):rep(16)
+
+--- Whether a record of `kind` and `key` belongs to no race or tournament.
+function Adjustments.direct(kind, key)
+    return kind == "C" and type(key) == "string" and key:sub(-17) == ":" .. noRace
+end
 
 function Adjustments.new(competitions)
     return setmetatable(
@@ -44,6 +54,11 @@ end
 --- Whether `actor` may decide by hand: the administrator or the guild leader.
 function Adjustments:allows(actor)
     return addon.Permissions.adjusts(self.core.roster, actor)
+end
+
+--- The key of what this character gives outside every event.
+function Adjustments:directKey()
+    return self.core.character .. ":" .. noRace
 end
 
 --- Whether the pages show the action; follows the role preview.
@@ -240,6 +255,7 @@ function Adjustments.decode(body, now)
             or (row.op and (row.points ~= 0 or row.scaglie ~= 0))
             or (row.op and (not int(row.team, 0, 4) or not int(row.revision, 1, max)))
             or (not row.op and row.points == 0 and row.scaglie == 0)
+            or (Adjustments.direct(row.kind, row.key) and (row.op ~= nil or row.points ~= 0))
         then
             return nil
         end
@@ -250,6 +266,9 @@ end
 
 -- A cancelled race gives nothing, and a deleted one is gone.
 function Adjustments:refuses(row)
+    if Adjustments.direct(row.kind, row.key) then
+        return false
+    end
     local record = row.kind == "C" and (self.core.guild.competitions or {})[row.key]
     return self.competitions.removals:has(row.kind, row.key) or (record and record.cancelled ~= nil) or false
 end
@@ -443,10 +462,14 @@ end
 -- Decisions -----------------------------------------------------------------
 
 --- The race or the tournament: { title, record, result, closed }, or nil.
+--- Outside every event it has only the title and `direct`.
 function Adjustments:subject(kind, key)
     local competitions, guild = self.competitions, self.core.guild
     if not competitions:ready() or not guild then
         return nil
+    end
+    if Adjustments.direct(kind, key) then
+        return { title = addon.L.adjustDirectTitle, direct = true }
     end
     if kind == "T" then
         local record = competitions.tournaments:get(key)
@@ -506,7 +529,7 @@ function Adjustments:held(kind, key, target)
     elseif subject and subject.result then
         local totals = Adjustments.racePoints(guild, key, subject.result)
         points = totals and (totals[target] or 0)
-    elseif subject and self.competitions:canSeeScores(subject.record) then
+    elseif subject and subject.record and self.competitions:canSeeScores(subject.record) then
         points = Model.totals(subject.record)[target] or 0
     end
     return points, balances[target] or 0
@@ -569,8 +592,9 @@ function Adjustments:award(kind, key, target, points, scaglie, reason)
         not int(points, -Adjustments.maximumPoints, Adjustments.maximumPoints)
         or not int(scaglie, -Adjustments.maximumScaglie, Adjustments.maximumScaglie)
         or (points == 0 and scaglie == 0)
+        or (subject.direct and points ~= 0)
     then
-        return "adjustAmount"
+        return subject.direct and "adjustScaglieAmount" or "adjustAmount"
     end
     if points ~= 0 and kind == "C" and not subject.closed and not subject.record.players[target] then
         return "adjustNotEnrolled"
@@ -630,7 +654,7 @@ end
 --- Whether members can still be enrolled ("J") or put out ("Q"): of a race
 --- until its end, and out of it until it is closed.
 function Adjustments.open(subject, kind, op, at)
-    if not subject or subject.closed then
+    if not subject or subject.closed or subject.direct then
         return false
     end
     return kind == "T" or op == "Q" or at < Model.finish(subject.record.event)

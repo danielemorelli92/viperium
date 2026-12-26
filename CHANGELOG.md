@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tesoro has "Assegna o togli Scaglie", seen only by the addon administrator and the guild leader: Scaglie to any member with a reason, with no race or tournament needed. The member gets a notice with the reason, and the Registro keeps who decided. Members with 3.10 or later receive them without updating.
 - Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
 - Impostazioni del personaggio: a character can have more than one role (Tank, Guaritore, Danni). All of them are shown in the profile and in Gilda › Membri, and each counts for the filters and for "Mi serve". Members with an earlier version keep reading one of them.
 - Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.

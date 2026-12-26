@@ -1,6 +1,6 @@
 local _, addon = ...
--- Scaglie: the guild currency. For now they are won only as place prizes of
--- competitions and tournaments (owner, 2026-12-21). The organizer sets the
+-- Scaglie: the guild currency. They are won as place prizes of competitions
+-- and tournaments (owner, 2026-12-21) or given by hand (Adjustments.lua). The organizer sets the
 -- prize of the first three places; an empty place is worth 0. Every client
 -- derives the same ledger from finalized results, so no authority issues or
 -- approves balances. The shop (Bottega) is visible but not active.
@@ -309,7 +309,8 @@ function Scaglie.raceAwards(core, id)
 end
 
 --- Credits and withdrawals of `guid`, newest first: { id, kind, key, title,
---- at, place, amount, reason }. By hand they have a reason and no place.
+--- at, place, amount, reason, direct }. By hand they have a reason and no
+--- place; `direct` ones belong to no race or tournament.
 function Scaglie.movements(core, guid)
     local rows = {}
     if not core.guild or not addon.isGUID(guid) then
@@ -327,6 +328,7 @@ function Scaglie.movements(core, guid)
                 place = award.place,
                 amount = award.amount,
                 reason = race.adjustment and race.adjustment.reason,
+                direct = race.adjustment and addon.Adjustments.direct(race.adjustment.kind, race.key) or nil,
             }
         end
     end
@@ -364,7 +366,7 @@ function Scaglie.notify(core)
                 core:notify(
                     row.place and "noticeScaglieWon" or "noticeScaglieGiven",
                     false,
-                    row.title,
+                    row.direct and row.reason or row.title,
                     row.id,
                     "treasury",
                     row.id,

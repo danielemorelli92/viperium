@@ -303,6 +303,9 @@ function View:explain(row)
             say(tournament and L.awardLogUncountedTournament or L.awardLogUncounted)
         end
     end
+    if addon.Adjustments.direct(step.hand and step.hand.kind, race.key) then
+        return table.concat(lines, "\n")
+    end
     if race.owner then
         say(tournament and L.awardLogOwnerTournament or L.awardLogOwner, self:named(race.owner))
     end
