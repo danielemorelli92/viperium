@@ -74,7 +74,19 @@ function loadfile(path, ...)
                     }
                 end,
             }
-        return chunk(name, addon)
+        chunk(name, addon)
+        -- The rest of the page is in files of its own.
+        for _, part in ipairs({
+            "ProfessionCards",
+            "ProfessionSteps",
+            "GuidedBatch",
+            "GuidedBatchPage",
+            "GuidamiPath",
+            "ProfessionPages",
+        }) do
+            local file = path:gsub("RewardRecipeMaterialsView", part)
+            assert(loadfile51(file))(name, addon)
+        end
     end
 end
 

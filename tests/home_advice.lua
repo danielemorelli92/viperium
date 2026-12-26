@@ -164,3 +164,43 @@ test("Home asks only for useful readings and drops each one once made", function
     local _, unread = dataCore(nil)
     equal(unread(), "")
 end)
+
+test("Home keeps the step of a profession until something changes", function()
+    local reads, at, step = 0, 1000, { kind = "next" }
+    local original = addon.ProfessionStep.read
+    addon.ProfessionStep.read = function()
+        reads = reads + 1
+        return step
+    end
+    local home = {
+        professionSteps = {},
+        core = {
+            platform = {
+                serverTime = function()
+                    return at
+                end,
+            },
+        },
+    }
+    local context = { level = 50, skills = { [165] = 205 } }
+    local function read()
+        equal(addon.Dashboard.professionStep(home, 165, context), step)
+        return reads
+    end
+    equal(read(), 1)
+    at = at + 29
+    equal(read(), 1)
+    at = at + 1
+    equal(read(), 2)
+    context.skills[165] = 206
+    equal(read(), 3)
+    context.level = 51
+    equal(read(), 4)
+    -- The level of the product is still loading: asked again soon.
+    step = { kind = "next", crafted = 4303 }
+    context.level = 52
+    equal(read(), 5)
+    at = at + 5
+    equal(read(), 6)
+    addon.ProfessionStep.read = original
+end)

@@ -70,8 +70,8 @@ local feasts = {
 }
 local recurring = { darkmoonFaire = faire, fishingContest = contest }
 
---- When the event running at `at` began and ends, or nil.
-function Events.window(key, at)
+-- When the event running at `at` began and ends, or nil.
+local function window(key, at)
     if recurring[key] then
         local start, finish, month = recurring[key](at)
         if at >= start and at < finish then
@@ -86,6 +86,24 @@ function Events.window(key, at)
             return start, finish
         end
     end
+end
+
+-- Events begin and end on the hour, and the menu asks twice a second: what was
+-- found for an hour holds until the next one.
+local found, foundHour = {}, nil
+
+--- When the event running at `at` began and ends, and its month, or nil.
+function Events.window(key, at)
+    local hour = math.floor(at / 3600)
+    if hour ~= foundHour then
+        found, foundHour = {}, hour
+    end
+    local row = found[key]
+    if not row then
+        row = { window(key, at) }
+        found[key] = row
+    end
+    return row[1], row[2], row[3]
 end
 
 --- The events running at `at`, the one that ends first on top:

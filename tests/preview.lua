@@ -124,6 +124,16 @@ for key in pairs(pageRoots) do
             end
             return unpack(results, 2)
         end
+        -- A screen built later belongs to its page too, whoever opened it.
+        local need = view.need
+        if need then
+            view.need = function(...)
+                local outer = client.tag
+                client.tag = key
+                need(...)
+                client.tag = outer
+            end
+        end
     end
 end
 

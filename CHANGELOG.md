@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Competizioni, Calendario, Gruppi, Tornei and Ordini open with fewer controls to create: 950 instead of 3,750 for Competizioni, 1,040 instead of 2,420 for Ordini. The other screens of each page are made when they are first opened.
+- Home no longer compares every recipe of the professions every five seconds with nothing changed: its periodic redraw takes less than half the time. Bags, quests, skill, level and equipment still update it at once, new prices within 30 seconds.
+- The menu uses less memory while the window is open: it no longer works out the dates of the game's events twice a second for each page.
 - Events, answers, announcements, races, tournaments, public orders and recipe requests arrive also when who made them is offline: another member who has them hands them over at login. They can be used at once, and the author confirms them when back. One member alone cannot change what you already have: two must say the same. Results, points and Scaglie still come only from who may give them.
 - Who comes back online tells the guild what the others missed in the meantime. Until now a member who logged in while the organizer was away learned of an event only by opening the calendar after the organizer's return.
 - A member who has just installed the addon receives what the guild has at login, without opening every page.

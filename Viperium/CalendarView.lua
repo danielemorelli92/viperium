@@ -96,9 +96,6 @@ function View.new(core, parent, heading, openCompetition)
     }, View)
     self:buildBoard()
     self:buildOffline()
-    self:buildDetail()
-    self:buildLineup()
-    self.form = addon.CalendarForm.new(self)
     self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT", 0, 0)
@@ -111,6 +108,12 @@ function View.new(core, parent, heading, openCompetition)
         end
     end)
     return self
+end
+
+addon.PageParts.lazy(View, { detail = "buildDetail", lineup = "buildLineup", form = "buildForm" })
+
+function View:buildForm()
+    self.form = addon.CalendarForm.new(self)
 end
 
 --- The pane size, with a fallback from the window before the first layout.
@@ -850,6 +853,7 @@ function View:openForm(record)
     if at and self.service:ready() then
         self.screen, self.message = "form", nil
         self.confirm:Hide()
+        self:need("form")
         self.form:open(record, at, self.day)
         self:refresh()
     end
@@ -1675,9 +1679,7 @@ function View:refresh()
         end
     end
     self.board:SetShown(ready and self.screen == "board" or false)
-    self.detail:SetShown(ready and self.screen == "detail" or false)
-    self.lineup:SetShown(ready and self.screen == "lineup" or false)
-    self.form.frame:SetShown(ready and self.screen == "form" or false)
+    self:showBuilt(ready and self.screen or nil)
     if not ready then
         self.status:SetText(L.unavailable)
         return
