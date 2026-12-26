@@ -61,6 +61,15 @@ function Outbox:enqueue(packets, recipient, key)
     return true
 end
 
+--- Keeps queued packets from leaving before the server time `at`.
+function Outbox:hold(packets, at)
+    for _, row in ipairs(self.rows or {}) do
+        if row.packets == packets then
+            row.retryAt = at
+        end
+    end
+end
+
 function Outbox:tick(now)
     if not self.rows or #self.rows == 0 or (self.checkAt and now < self.checkAt) then
         return false

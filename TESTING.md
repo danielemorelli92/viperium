@@ -18,7 +18,7 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T12 | Mail send, pickup, partial attachments, return, duplicate events; an item order is completed when its full quantity is shipped (pickup is recorded but not required, DECISIONS "Order revival and shipment notice"); a partial shipment never completes it; missing API fallback manual, no automatic transfer. |
 | T13 | Upgrade score validates eligibility, class/talents/role, slot, weapons, ring/trinket slots, negative changes, unknown stats; explanations and lower-quality recipients prioritized. |
 | T14 | Recipe candidate ranking around required skill, explicit wants, stale/unknown, already learned, incompatibility; own bags/bank block duplicate requests, stale bank warning; acquired or learned/expired/manual close. |
-| T15 | Calendar ordinary vs restricted types, capacity/waitlist, edits, cancellation, reminders, roles and time zone; Novizio cannot create, Armigero cannot create competitions/raid. |
+| T15 | Calendar ordinary vs restricted types, capacity/waitlist, edits, cancellation, reminders, roles and time zone; Novizio cannot create, Armigero cannot create competitions/raid, Capitano can create a raid. |
 | T16 | All ranks search/assist; matching quests/roles, expiry and offline requests, no unauthorized invites, moderation restricted. |
 | T17 | Fishing/gathering/hunting provenance counted only within valid event; trade/mail/purchased items excluded; disconnection and duplicates, teams/ties and corrections; unsupported detection assisted. |
 | T18 | Duel and custom competition assisted, organizer finalization, score/visibility, history; excluded types absent in 1.0. |

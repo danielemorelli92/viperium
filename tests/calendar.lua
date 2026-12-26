@@ -142,6 +142,52 @@ test("calendar creator permissions and restricted titles apply locally and to di
     equal(c.calendar:save(draft(c), nil, 1), "calendarDenied")
 end)
 
+test(
+    "officers and the administrator organize raids, a lower rank cannot, also with a forged packet",
+    function()
+        local world = World.new()
+        local captain = world:player("Captain", 3)
+        local knight = world:player("Knight", 4)
+        local admin = world:administrator(world:player("Admin", 5))
+        world:player("Leader", 1)
+        local a, b, c = world:connect(captain), world:connect(knight), world:connect(admin)
+        world:step(9)
+        local values = { kind = "raid", title = "Barrow Deeps", capacity = 40, tanks = 4, healers = 10 }
+        local key = create(a, values)
+        local own = create(c, values)
+        equal(b.calendar:save(draft(b, values), nil, 1), "calendarDenied")
+        equal(b.calendar:canCreate("raid", knight.guid, true), false)
+        equal(a.calendar:canCreate("raid", captain.guid, true), true)
+        local forged = addon.copy(a.calendar:get(key).current)
+        forged.owner, forged.id = knight.guid, string.rep("a", 16)
+        inject(a, forged, knight)
+        equal(a.calendar:get(Event.key(knight.guid, forged.id)), nil)
+        world:step(12)
+        equal(b.calendar:get(key).current.capacity, 40)
+        assert(b.calendar:get(own))
+        equal(b.calendar:respond(b.calendar:get(key), "C", "H"), "calendarResponseSaved")
+        world:step(6)
+        equal(statuses(a, key)[knight.guid], "C")
+    end
+)
+
+test("a full send queue refuses an answer instead of keeping it from the guild", function()
+    local world = World.new()
+    local owner, member = world:player("Owner", 1), world:player("Member", 6)
+    local a, b = world:connect(owner), world:connect(member)
+    world:step(9)
+    local key = create(a)
+    world:step(9)
+    local record = b.calendar:get(key)
+    b.calendar.transport.outbox.canEnqueue = function()
+        return false
+    end
+    equal(b.calendar:respond(record, "C", "D"), "syncQueueFull")
+    equal(record.responses[member.guid], nil)
+    b.calendar.transport.outbox.canEnqueue = nil
+    equal(b.calendar:respond(record, "C", "D"), "calendarResponseSaved")
+end)
+
 test("calendar quotas reserve seats until the signup deadline and promotion stays deterministic", function()
     local world = World.new()
     local owner = world:player("Owner", 1)
@@ -354,7 +400,8 @@ test(
         local owner = world:player("Owner", 1)
         local joiner = world:player("Joiner", 6)
         local a, b = world:connect(owner), world:connect(joiner)
-        world:step(8)
+        -- The questions of the login are over: nothing repairs the loss alone.
+        world:step(60)
         local dropped
         world.drop = function(packet)
             if
@@ -581,6 +628,63 @@ test(
     end
 )
 
+test("inviting to an event with more seats than a party forms a raid first", function()
+    local invited, converted, inRaid, count, leads, assists = 0, 0, false, 5, true, false
+    local platform = addon.Platform.new({
+        IsInGroup = function()
+            return true
+        end,
+        IsInRaid = function()
+            return inRaid
+        end,
+        GetNumGroupMembers = function()
+            return count
+        end,
+        UnitIsGroupLeader = function()
+            return leads
+        end,
+        UnitIsGroupAssistant = function()
+            return assists
+        end,
+        C_PartyInfo = {
+            InviteUnit = function()
+                invited = invited + 1
+            end,
+            ConvertToRaid = function()
+                converted = converted + 1
+            end,
+        },
+    })
+    local function result(seats)
+        return select(2, platform:inviteToParty("Joiner Fixture", seats))
+    end
+    equal(result(5), "calendarInviteGroup")
+    equal(result(20), "calendarRaidFormed")
+    equal(converted, 1)
+    equal(invited, 0)
+    inRaid = true
+    equal(platform:inviteToParty("Joiner Fixture", 20), true)
+    leads, assists = false, true
+    equal(platform:inviteToParty("Joiner Fixture", 20), true)
+    assists = false
+    equal(result(20), "calendarInviteRaid")
+    leads, count = true, 20
+    equal(result(20), "calendarInviteRaid")
+    equal(result(5), "calendarInviteGroup")
+    equal(invited, 2)
+end)
+
+test("raid seats follow the sizes of the game", function()
+    equal(Event.stepCapacity("raid", 10, 1, 0), 20)
+    equal(Event.stepCapacity("raid", 20, 1, 0), 40)
+    equal(Event.stepCapacity("raid", 40, 1, 0), 40)
+    equal(Event.stepCapacity("raid", 40, -1, 12), 20)
+    equal(Event.stepCapacity("raid", 20, -1, 12), 20)
+    equal(Event.stepCapacity("raid", 15, -1, 0), 10)
+    equal(Event.stepCapacity("dungeon", 5, 1, 0), 6)
+    equal(Event.stepCapacity("dungeon", 1, -1, 0), 1)
+end)
+
 test(
     "calendar concurrent revisions converge by timestamp and cancellation survives replay before creation",
     function()
@@ -734,7 +838,7 @@ test("a refused weekly occurrence publishes no part of the series", function()
     local world = World.new()
     local owner = world:player("Owner", 1)
     local core = world:connect(owner)
-    world:step(4)
+    world:step(45)
     local accept, calls = core.calendar.acceptSnapshot, 0
     core.calendar.acceptSnapshot = function(self, ...)
         calls = calls + 1

@@ -21,6 +21,7 @@ function Crafting:reply(sender, now)
     self.replies[sender] = now + 55
     local data, guid = self:data(false), self.core.character
     if not data then
+        self.served[sender], self.replies[sender] = nil, nil
         return
     end
     -- Registrations travel as one queued batch.
@@ -55,6 +56,10 @@ function Crafting:reply(sender, now)
             end
         end
     end
+    if count == 0 and #registrations == 0 then
+        -- Nothing was sent: the next request is a first one too.
+        self.served[sender], self.replies[sender] = nil, nil
+    end
 end
 
 function Crafting:request(order)
@@ -83,8 +88,30 @@ function Crafting:replyToOrder(sender, id, now)
     end
 end
 
-function Crafting:acceptSnapshot(order)
-    local current = self:get(order.owner, order.id)
+--- Forgets the provisional copies of `actor`: they were present long enough
+--- to confirm them and did not.
+function Crafting:forgetCopies(actor)
+    local data = self:data(false)
+    for key, order in pairs(data and data.shared or {}) do
+        if order.copied and order.owner == actor then
+            data.shared[key], self.listCache = order.base, nil
+        end
+    end
+end
+
+-- `copied` marks a provisional copy handed over by a third member while the
+-- requester is offline.
+function Crafting:acceptSnapshot(order, copied)
+    local held = self:get(order.owner, order.id)
+    local current = held
+    if held and held.copied and not copied then
+        if order.revision == held.revision and order.changed == held.changed then
+            -- The copy was right: a waiting claim stays as it is.
+            self:save(order)
+            return true
+        end
+        current = held.base
+    end
     if current then
         if
             order.revision <= current.revision
@@ -105,6 +132,10 @@ function Crafting:acceptSnapshot(order)
             return
         end
     end
+    if copied then
+        order.copied, order.base =
+            true, held and (held.copied and held.base or not held.copied and held) or nil
+    end
     if self:save(order) then
         addon.Finalizations.order(self.core, order)
         if addon.DebugLog then
@@ -118,12 +149,13 @@ function Crafting:acceptSnapshot(order)
         if order.target or order.assignee == self.core.character then
             self.core:notify("noticeOrder", false, nil, key, "crafting", key, order.changed)
         elseif
-            not current
+            not held
             and order.owner ~= self.core.character
             and Order.state(order, self.core.platform:serverTime()) == "open"
             and self:eligible(self.core.character, order)
         then
             self.core:notify("noticeCompatibleOrder", false, nil, key, "crafting")
         end
+        return true
     end
 end

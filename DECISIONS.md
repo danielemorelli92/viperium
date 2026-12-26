@@ -1321,3 +1321,16 @@ Owner: "in base alle informazioni che abbiamo raccolto sulle classi vedi se biso
 - **Instances**: the client hides creature GUIDs there, so nothing counts inside a dungeon. The organizer can still enter points by hand.
 - **Boss ability icons** cannot be learned in game: the spell ID of an enemy's cast is a secret value too, and so is who casts it. `FieldData` no longer has the row kind `A`, which no client can ever have written; missing icons need published data.
 - The signals were seen in game by the authors of other addons (REFERENCES.md); warlock demons and guardians were not. In Viperium simulated tests only: **NOT RUN** on Forever.
+
+## Public records whoever is online (completeness review, 2026-12-26)
+
+Owner: every built-in feature must be complete. Until now a record came only from its author, so an event was invisible to who never met its organizer online, and an author who came back told nobody.
+
+- **Announcement at login**: a member sends short marks of its own live records (`VIPERIUMK1`, one or two packets). Who lacks one asks at a random moment, and the author publishes it again to everybody, once.
+- **Copies**: a member asks up to three others for the records of authors who are offline. This replaces, only for these copies, the alpha rule that nobody else may carry a record. A copy is provisional: it goes through the same permission checks as the author's packet, is marked in the store with what was known directly before it, and the author's own packet replaces it whatever its revision.
+- **Limits**: nobody speaks for a member who is online; a copy is taken only from a member who was asked. Results, seals, points, Scaglie, deletions, permissions and personal orders never travel this way. A copy that its author, present for seven minutes, does not confirm is dropped.
+- **Known limit**: a modified client could show a false event of an offline member until that member comes back. The owner accepted that what cannot be prevented is not a problem; nothing with a value depends on it.
+- **Traffic**: nothing in a quiet guild; at most 120 packets answer one member in five minutes. Versions up to 3.17 ignore the prefix and keep working as before.
+- **Raids** in the calendar follow the moderation capability (Capitano and above, and the administrator): they give no points, so the rule on races does not apply. Earlier versions refuse them.
+- The page "Dati di chi è offline" stays for finished races and planned signals.
+- Simulated tests only: **NOT RUN** on Forever.

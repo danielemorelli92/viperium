@@ -204,6 +204,17 @@ function View:buildMovements(pane)
     self.movementsEmpty = addon.PageParts.notice(movements.body, "treasury")
     self.movementsMore = Theme.text(movements.body, "meta", colors.muted)
     self.movementsMore:SetPoint("BOTTOMLEFT")
+    self.movementsPage = 1
+    local function turn(by)
+        return function()
+            self.movementsPage = self.movementsPage + by
+            self:refresh()
+        end
+    end
+    self.movementsNext = Theme.iconButton(movements.body, "right", L.membersNext, 22, turn(1))
+    self.movementsNext:SetPoint("BOTTOMRIGHT")
+    self.movementsPrevious = Theme.iconButton(movements.body, "left", L.membersPrevious, 22, turn(-1))
+    self.movementsPrevious:SetPoint("RIGHT", self.movementsNext, "LEFT", -4, 0)
 end
 
 local function shortDay(at, now)
@@ -332,8 +343,11 @@ function View:refresh()
     -- Movimenti: race prizes and what was given or taken by hand, newest first.
     local slots = math.max(1, math.floor((height - HERO - sizes.gap - sizes.panelHeader - 30) / MOVEMENT_ROW))
     slots = math.min(slots, #self.movementRows)
+    local pages = math.max(1, math.ceil(#rows / slots))
+    self.movementsPage = math.max(1, math.min(self.movementsPage, pages))
+    local first = (self.movementsPage - 1) * slots
     for index, control in ipairs(self.movementRows) do
-        local row = index <= slots and rows[index] or nil
+        local row = index <= slots and rows[first + index] or nil
         control:SetShown(row ~= nil)
         if row then
             Theme.setText(control.amount, (row.amount > 0 and "+" or "") .. Look.signed(row.amount))
@@ -355,5 +369,11 @@ function View:refresh()
     end
     self.movements.count:SetText(#rows > 0 and tostring(#rows) or "")
     self.movementsEmpty:say(#rows == 0 and L.treasuryNoMovements or nil, L.treasuryNoMovementsHint)
-    Theme.setText(self.movementsMore, #rows > slots and ("+%d"):format(#rows - slots) or "")
+    Theme.setText(self.movementsMore, pages > 1 and ("%d / %d"):format(self.movementsPage, pages) or "")
+    for _, control in ipairs({ self.movementsPrevious, self.movementsNext }) do
+        control:SetShown(pages > 1)
+        local enabled = self.movementsPage ~= (control == self.movementsNext and pages or 1)
+        control:SetEnabled(enabled)
+        control:SetAlpha(enabled and 1 or 0.4)
+    end
 end

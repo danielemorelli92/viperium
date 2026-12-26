@@ -348,3 +348,8 @@ Read on 2026-12-26 for facts and behavior only; no code was copied.
 - Encounter IDs of `EncounterData.lua`, with the creature of each fight: [DBM-Dungeons](https://github.com/DeadlyBossMods/DBM-Dungeons) (Party-Forever, Party-Vanilla) and [DBM-Vanilla](https://github.com/DeadlyBossMods/DBM-Vanilla) (Raids-Forever, Raids-Vanilla). Four fights without a creature there were matched by the name of the boss. 67 of the 322 bosses of the addon, mostly rare ones and arena fighters, have no known encounter: only their loot window is compared.
 - `GetLootSourceInfo` gives the creature of a body also inside a dungeon, and `C_LootHistory` names drops by the encounter of `ENCOUNTER_END`: [MaddisonM79/ryna_agent](https://github.com/MaddisonM79/ryna_agent/blob/HEAD/docs/forever-client-api.md), read in game by its author on 2026-11-20 and 2026-11-23.
 - Payloads of `ENCOUNTER_LOOT_RECEIVED` and `LOOT_HISTORY_UPDATE_DROP`: client export of build 1.60.1.71139 (docs/FOREVER-API.md).
+
+## Raids in the calendar (2026-12-26)
+
+- Open since 2026-12-09: [Warcraft Tavern](https://www.warcrafttavern.com/forever/news/wow-forevers-first-raids-are-now-live/).
+- Sizes, Barrow Deeps 10, Hyjal Summit 20, Onyxia's Lair 40: [Method](https://www.method.gg/wow-forever/wow-forever-raids-a-look-at-barrow-deeps-hyjal-summit-and-onyxias-lair) and [leprestore](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-raid-release-dates-sizes/), which agree.

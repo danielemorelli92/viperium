@@ -10,7 +10,7 @@ addon.CalendarForm = Form
 
 local quotaFields = { T = "tanks", H = "healers", D = "damage" }
 local roleChips = { T = "sky", H = "green", D = "red" }
-local maximumRepeats = 8
+local maximumRepeats, partySeats = 8, 5
 
 -- A caption and the input right under it; the input is created first after
 -- its caption so the pair stays together.
@@ -52,7 +52,7 @@ function Form.new(view)
     self.kindCaption = Theme.caption(content, L.calendarActivity)
     self.kind = Theme.choices(content, captions, function(index)
         if not self.record then
-            self.kindChoice = Event.kindOrder[index]
+            self:chooseKind(Event.kindOrder[index])
             self:refresh()
         end
     end)
@@ -100,6 +100,19 @@ function Form.new(view)
     return self
 end
 
+-- A new raid starts from the seats of a raid, any other event from a party,
+-- until the organizer changes them.
+function Form:chooseKind(kind)
+    local counts, before = self.counts, self.kindChoice
+    if kind == "raid" and before ~= "raid" and counts.capacity == partySeats then
+        counts.capacity = Event.raidSizes[1]
+    elseif before == "raid" and kind ~= "raid" and counts.capacity == Event.raidSizes[1] then
+        local reserved = counts.tanks + counts.healers + counts.damage
+        counts.capacity = math.max(partySeats, reserved)
+    end
+    self.kindChoice = kind
+end
+
 function Form:buildSeats(frame)
     local seats, content = Theme.scrollPanel(frame, L.calendarSeats)
     self.seats, self.seatContent = seats, content
@@ -123,7 +136,7 @@ function Form:buildSeats(frame)
     self.capacityCaption:SetText(L.calendarCapacity)
     self.capacity = Theme.stepper(content, function(delta)
         local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-        self.counts.capacity = math.max(math.max(1, reserved), math.min(40, self.counts.capacity + delta))
+        self.counts.capacity = Event.stepCapacity(self.kindChoice, self.counts.capacity, delta, reserved)
         self:refresh()
     end)
     self.fields.minimum = field(content, L.calendarMinimum, 3)
@@ -236,7 +249,7 @@ function Form:open(record, at, day)
         start = initial,
         duration = 60,
         cutoff = "",
-        capacity = 5,
+        capacity = partySeats,
         minimum = 0,
         maximum = 0,
         tanks = 0,

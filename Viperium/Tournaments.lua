@@ -73,7 +73,32 @@ local function supersedes(row, before)
     return Codec.headerBody(row) > Codec.headerBody(before)
 end
 
-function Service:accept(row, actor)
+-- A header from whoever wrote the copied one replaces what a third member
+-- handed over.
+function Service.unwrap(record, actor)
+    local base = record.base
+    if (not record.copied and not base) or (actor ~= record.header.owner and actor ~= record.editor) then
+        return
+    end
+    record.header, record.stages = base and base.header or nil, base and base.stages or {}
+    record.editor = base and base.editor or nil
+    record.copied, record.base, record.publication = nil, nil, nil
+end
+
+--- Forgets the copies of the tournaments of `actor`, who did not confirm them.
+function Service:forgetCopies(actor)
+    local data = self:data() or {}
+    for key, record in pairs(data) do
+        if (record.copied or record.base) and (record.editor or record.header.owner) == actor then
+            Service.unwrap(record, actor)
+            if not record.header then
+                data[key] = nil
+            end
+        end
+    end
+end
+
+function Service:accept(row, actor, copied)
     local comp = self.competitions
     if not comp:ready() or not self:manages(actor) then
         return false
@@ -82,6 +107,25 @@ function Service:accept(row, actor)
         local key = Model.key(row)
         local data = self:data(true)
         local record = data[key]
+        if copied and row.closed then
+            return false
+        elseif copied and record and not record.copied and not record.base then
+            if supersedes(row, record.header) then
+                record.base =
+                    { header = record.header, stages = addon.copy(record.stages), editor = record.editor }
+            end
+        elseif record and actor == self.core.character then
+            -- This client now answers for the whole tournament.
+            record.copied, record.base = nil, nil
+        elseif record and not copied then
+            Service.unwrap(record, actor)
+            if not record.header then
+                record.header = row
+                record.editor = actor ~= row.owner and actor or nil
+                comp.adjustments:apply("T", key)
+                return true
+            end
+        end
         if record then
             local before = record.header
             if row.placement ~= before.placement or not supersedes(row, before) then
@@ -97,7 +141,7 @@ function Service:accept(row, actor)
             record.publication = nil
             self:changed(record, before, actor)
         elseif count(data) < Model.maximumTournaments then
-            record = { header = row, stages = {} }
+            record = { header = row, stages = {}, copied = copied or nil }
             data[key] = record
         else
             return false
@@ -113,6 +157,9 @@ function Service:accept(row, actor)
     end
 
     local record = self:get(row.owner .. ":" .. row.tournament)
+    if copied and not (record and (record.copied or record.base)) then
+        return false
+    end
     if
         not record
         or record.header.stages[row.id] ~= row.revision

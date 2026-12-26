@@ -20,6 +20,7 @@ local featureOrder = {
     "announcements",
     "discord",
     "publicRelay",
+    "guildCopies",
 }
 if addon.LiveCheckNetwork then
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
@@ -68,6 +69,7 @@ function Core.new(platform, saved)
     self.announcements = addon.Announcements.new(self)
     self.discord = addon.Discord.new(self)
     self.publicRelay = addon.PublicRelay.new(self)
+    self.guildCopies = addon.GuildCopies.new(self)
     if addon.LiveCheckNetwork then
         self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
     end
@@ -210,6 +212,7 @@ function Core:clearSession(lost)
     self.fieldData:reset()
     self.dataReports:reset()
     self.publicRelay:reset()
+    self.guildCopies:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -333,6 +336,7 @@ function Core:refresh(now)
         self.fieldData:start(now)
         self.dataReports:start(now)
         self.publicRelay:start()
+        self.guildCopies:start(now)
         self.sync:observeRoster(roster.members, now)
         addon.NoticeSession.start(self, self.platform:serverTime())
         self.retry = 1

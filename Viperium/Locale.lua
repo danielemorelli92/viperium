@@ -687,6 +687,8 @@ addon.L = {
     calendarInviteUnavailable = "Invito non disponibile. Invitalo dall’elenco della gilda.",
     calendarInviteGroup = "Per invitare, esci dal raid oppure guida un gruppo con un posto libero.",
     calendarInviteMember = "Questo personaggio non si può invitare: controlla che sia online.",
+    calendarInviteRaid = "Per invitare, il raid deve avere un posto libero e tu devi guidarlo o esserne assistente.",
+    calendarRaidFormed = "Il gruppo ora è un raid. Premi di nuovo Invita.",
     calendarInviteClient = "Il gioco ha rifiutato l’invito. Prova dall’elenco della gilda.",
     noticeCalendarDay = "Evento entro 24 ore",
     noticeCalendar60 = "Evento entro 1 ora",
@@ -4544,6 +4546,10 @@ addon.L = {
         emptyGuild = {
             "Gilda vuota",
             "Le stesse pagine quando non c’è ancora nulla: cosa vede chi apre Viperium per la prima volta.",
+        },
+        raidEvent = {
+            "Raid nel calendario",
+            "Un raid da 10 posti quasi pieno, organizzato da te: posti per ruolo, lista d'attesa e incerti.",
         },
         lateRace = {
             "Gara con ritardatari, vista da chi organizza",

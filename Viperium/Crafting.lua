@@ -28,6 +28,7 @@ end
 
 function Crafting:reset()
     self.transport, self.pingAt, self.registerAt, self.maintenanceAt = nil, nil, nil, nil
+    self.probeAt = nil
     self.pending, self.claims, self.replies, self.queries, self.retries = {}, {}, {}, {}, {}
     self.outcomes, self.nextCompaction, self.reconcileAt = {}, nil, nil
     self.publicClaims, self.served = {}, {}
@@ -45,6 +46,8 @@ function Crafting:start(now)
                 data.intents = data.intents or {}
                 self.pending = data.intents[self.core.character] or {}
                 self:touch()
+            else
+                self.probeAt = now + self.core.platform:probeDelay()
             end
         else
             self.registerAt = now + 30
@@ -481,6 +484,10 @@ function Crafting:maintain(now)
 end
 
 function Crafting:tick(now, canSend)
+    if self.probeAt and now >= self.probeAt then
+        self.probeAt = nil
+        self:touch()
+    end
     self:maintain(now)
     return self.transport and self.transport:tick(now, canSend)
 end
