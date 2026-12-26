@@ -2430,12 +2430,12 @@ addon.QuestPlaceData = [==[
 8864|S1450 53.6 35.3 Valadar Starsong|E=|
 8865|S1450 53.6 35.3 Valadar Starsong|E=|
 8866|S1455 29.2 17.1 Elder Bronzebeard|E=|
-8867|S1453 37.6 65.6 Lunar Festival Harbinger|E=|o1453 37 65|o1453 62.7 50.8|
+8867|S1454 41.7 32 Lunar Festival Harbinger|E=|x1454 40.5 31.6|
 8868|S1450 53.6 35.3 Valadar Starsong|E=|e1450 63.9 62.5|
 8869|i1423 26.5 10.4|
 8873|S1454 51 70.5 Lunar Festival Herald|E1454 41.7 32 Lunar Festival Harbinger|
-8874|E1453 37.6 65.6 Lunar Festival Harbinger|
-8875|E1453 37.6 65.6 Lunar Festival Harbinger|
+8874|E1454 41.7 32 Lunar Festival Harbinger|
+8875|E1454 41.7 32 Lunar Festival Harbinger|
 8876|S1450 53.8 35.3 Fariel Starsong|E=|
 8877|S1450 53.8 35.3 Fariel Starsong|E=|
 8878|S1450 53.8 35.3 Fariel Starsong|E=|
@@ -2443,7 +2443,7 @@ addon.QuestPlaceData = [==[
 8880|S1450 53.8 35.3 Fariel Starsong|E=|
 8881|S1450 53.8 35.3 Fariel Starsong|E=|
 8882|S1450 53.8 35.3 Fariel Starsong|E=|
-8883|S1453 37.6 65.6 Lunar Festival Harbinger|E1450 53.6 35.3 Valadar Starsong|
+8883|S1454 41.7 32 Lunar Festival Harbinger|E1450 53.6 35.3 Valadar Starsong|
 8893|S1446 52.4 27|E=|i1444 56.6 75.9|
 8900|S1454 51.3 70.2 Orok Deathbane|E1458 66.9 45.2 Elenia Haydon|
 8901|S1456 44.8 60.1 Temma of the Wells|E1458 66.9 45.2 Elenia Haydon|
@@ -2492,7 +2492,7 @@ addon.QuestPlaceData = [==[
 8978|S1446 52.5 27.2 Mux Manascrambler|E1454 35 38.3 Mokvar|
 8979|S1458 66.7 44.7 Fenstad Argyle|E1458 50.1 68 Apothecary Zinge|x1458 67.7 37.9|
 8980|S1458 50.1 68 Apothecary Zinge|E1458 66.7 44.7 Fenstad Argyle|
-8981|S1453 80.5 37.9 Kwee Q. Peddlefeet|E=|
+8981|S1454 32.6 36.8 Kwee Q. Peddlefeet|E=|
 8982|S1458 66.7 44.7 Fenstad Argyle|E1458 67.7 37.9 Innkeeper Norman|
 8983|S1458 67.7 37.9 Innkeeper Norman|E1458 70.7 29.2 Mara Rennick|
 8984|S1458 70.7 29.2 Mara Rennick|E1416 89.4 74.9 Apothecary Staffron Lerent|
@@ -2755,7 +2755,7 @@ addon.QuestPlaceData = [==[
 78830|S1434 35.7 10.8 Hemet Nesingwary|E=|i1418 21.7 68.2|
 78917|E1456 71.1 34.2 Bashana Runetotem|
 79007|S1413 46.4 73.9|E1436 37.4 50.7|
-79091|S1455 76 10.4|E1458 73.4 33 Owen Thadd|i1455 76 10.4|
+79091|S1458 73.4 33 Owen Thadd|E=|i1455 76 10.4|
 79092|S1429 65.4 70.1|E1458 73.4 33 Owen Thadd|i1429 65.4 70.1|
 79093|S1432 35.6 48.9|E1458 73.4 33 Owen Thadd|i1432 35.6 48.9|
 79094|S1454 38.7 78.4|E1458 73.4 33 Owen Thadd|i1454 38.7 78.4|

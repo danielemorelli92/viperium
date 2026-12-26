@@ -130,6 +130,8 @@ def choose(found, *preferred):
     """The spot with the most neighbours, in the quest's own zone if it has a fair share."""
     if not found:
         return None
+    # A character who stands in the cities of both factions is met in the Horde's.
+    found = {zone: points for zone, points in found.items() if zone not in ALLIANCE_CITIES} or found
     ranked = sorted(found, key=lambda zone: (-len(found[zone]), zone))
     most = len(found[ranked[0]])
     zone = next((zone for zone in preferred if zone in found and len(found[zone]) * 10 >= most), ranked[0])

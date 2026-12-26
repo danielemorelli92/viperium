@@ -3167,7 +3167,6 @@ addon.L = {
     dungeonGuideMissing = "Affrontalo con prudenza",
     dungeonGuideMissingText = "Tiralo da solo, con la zona libera e il gruppo a vita piena.",
     dungeonGuideSource = "Da guide online per Forever, non ancora provata dalla gilda.",
-    dungeonGuideClassic = "Da guide di Classic: in Forever può essere diverso.",
     dungeonGuideTokens = {
         tank = "Tank",
         healer = "Guaritore",
@@ -4389,7 +4388,7 @@ addon.L = {
     },
     recipeSourceMaker = "La crea chi ha %s",
     recipeSourceAllianceQuest = "Asta: si ottiene da una missione dell'Alleanza (%s)",
-    recipeSourceUnfound = "Nessuno l'ha ancora trovata in gioco",
+    recipeSourceUnfound = "Oggi non si può ancora ottenere in gioco. Quando un gildano la vede da un mercante, qui compare chi la vende.",
     recipeSourceAlliance = "Asta: la vende solo l'Alleanza (%s)",
     recipeOwnedBags = "In borsa",
     recipeOwnedBank = "In banca (%s)",
