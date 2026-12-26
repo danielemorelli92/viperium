@@ -6,6 +6,8 @@ end
 local undead, troll = 5, 8
 addon.ClassGuideQuests.add(5, {
     names = {
+        [1243] = "Power Word: Fortitude",
+        [2052] = "Lesser Heal",
         [2652] = "Touch of Weakness",
         [9035] = "Hex of Weakness",
         [18137] = "Shadowguard",
@@ -40,6 +42,7 @@ addon.ClassGuideQuests.add(5, {
                     "Garments of Spirituality",
                     "Grunt Kor'ja è appena fuori dalla porta sud di Razor Hill, tra le rocce a est della strada. "
                         .. "Lancia su di lei Lesser Heal (Rank 2) e subito dopo Power Word: Fortitude, poi torna da Tai'jin.",
+                    spells = { 2052, 1243 },
                     warn = "Serve proprio il Rank 2 di Lesser Heal, che impari dall'istruttore al livello 4: "
                         .. "gli altri gradi non contano.",
                 },
@@ -73,6 +76,7 @@ addon.ClassGuideQuests.add(5, {
                     "Garments of Darkness",
                     "Deathguard Kel è a nord del cimitero di Brill. "
                         .. "Lancia su di lui Lesser Heal (Rank 2) e subito dopo Power Word: Fortitude, poi torna da Beryl.",
+                    spells = { 2052, 1243 },
                     warn = "Serve proprio il Rank 2 di Lesser Heal, che impari dall'istruttore al livello 4: "
                         .. "gli altri gradi non contano.",
                 },
@@ -258,9 +262,15 @@ addon.ClassGuideQuests.add(5, {
                 {
                     8257,
                     "Blood of Morphaz",
-                    "Entra nel Sunken Temple, nella Swamp of Sorrows. Abbattete i sei difensori sui balconi, poi "
-                        .. "Jammal'an: Morphaz e Hazzas sono a sud, davanti a Shade of Eranikus. Prendi il sangue e "
-                        .. "portalo a Greta Mosshoof, all'Emerald Sanctuary nel sud di Felwood.",
+                    "Uccidi Morphaz, un drago del Sunken Temple, e porta il suo sangue a Greta Mosshoof, "
+                        .. "all'Emerald Sanctuary nel sud di Felwood.",
+                    parts = {
+                        "Con il gruppo entra nel tempio, nella Swamp of Sorrows: il volo più vicino è Stonard.",
+                        "Uccidete i sei difensori sui balconi: cade lo scudo di Jammal'an.",
+                        "Uccidete Jammal'an e Ogom, a est della fossa dei draghi.",
+                        "A sud ci sono Morphaz e Hazzas, che combattono insieme. Prendi il sangue da Morphaz.",
+                        "Vola a Splintertree Post, in Ashenvale, e sali a nord in Felwood fino a Greta.",
+                    },
                     items = { { 20025, 1 } },
                     pins = {
                         { 1435, 46.1, 54.8, "Volo dell'Orda, Stonard" },
@@ -299,9 +309,12 @@ addon.ClassGuideQuests.add(5, {
                 {
                     7504,
                     "Holy Bologna: What the Light Won't Tell You",
-                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Javon, nell'Athenaeum. "
-                        .. "È la biblioteca in fondo all'ala ovest di Dire Maul, dopo Immol'thar. "
-                        .. "Ci si arriva anche dall'ala nord, da una porta chiusa a chiave.",
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Javon, nell'Athenaeum: "
+                        .. "è la biblioteca in fondo all'ala ovest di Dire Maul.",
+                    parts = {
+                        "Dall'ala ovest: ci si arriva dopo Immol'thar.",
+                        "Dall'ala nord: c'è una porta chiusa, che si apre con la Crescent Key.",
+                    },
                     items = { { 18362, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulWest",
