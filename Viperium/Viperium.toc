@@ -194,6 +194,8 @@ DungeonData.lua
 QuestData.lua
 ZoneQuestData.lua
 DungeonCatalogue.lua
+EncounterData.lua
+DataWatch.lua
 SignalModel.lua
 SignalWire.lua
 SignalReader.lua

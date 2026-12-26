@@ -158,11 +158,15 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 4. Materiali | Saccheggia e scuoia creature che danno un materiale delle professioni. | Il numero dei materiali nella stessa riga aumenta. |
 | 5. Rientro | Uno esce, l'altro apre un altro venditore e aspetta tre minuti, poi il primo rientra. | Dopo circa un minuto il primo ha anche i prezzi nuovi. |
 
-## Sessione 10 · Differenze tra i dati e il gioco (Muzio e un altro membro, 15 minuti)
+## Sessione 10 · Differenze tra i dati e il gioco (Muzio e un altro membro, 40 minuti)
 
 | Passo | Cosa fare | Esito atteso |
 |---|---|---|
 | 1. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira, mentre Muzio è online. | Dopo circa un minuto, in **Impostazioni › Diagnostica › Differenze** Muzio vede solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
 | 2. Offline | Muzio esce, il membro apre un'altra missione fuori posto e fa `/reload`. Muzio rientra. | La differenza arriva entro un minuto o due, una volta sola. |
-| 3. Prezzi | Il membro apre venditori e maestri. Aspettate tre minuti. | Compaiono solo i prezzi diversi dai dati, non quelli scontati dalla reputazione. |
-| 4. Esporta | Muzio preme **Esporta**, poi Ctrl+C, e incolla il testo nella chat del progetto. | Il testo è intero e non contiene nomi di membri. Poi **Togli le esportate** svuota l'elenco. |
+| 3. Già note | Il membro riapre la stessa missione, fa `/reload` e la riapre ancora. Se potete, la apre anche un terzo membro. | L'elenco non cambia: la riga resta una sola, con il numero di chi l'ha vista. |
+| 4. Prezzi | Il membro apre venditori e maestri. Aspettate tre minuti. | Compaiono solo i prezzi diversi dai dati, non quelli scontati dalla reputazione. |
+| 5. Bottino | Il membro apre il corpo di un boss in un dungeon, da solo o in gruppo con i tiri per gli oggetti. | Compaiono solo gli oggetti che i dati danno a un altro boss o a nessuno. Se non compare nulla va bene. **Riporta** gli oggetti che compaiono ma nella pagina del dungeon ci sono. |
+| 6. Reputazione | Il membro consegna una missione elencata in **Reputazioni** e annota i punti scritti in chat. | Compare solo se i punti sono diversi da quelli della pagina. |
+| 7. Ricette | Il membro apre un venditore che ha ricette. Aspettate tre minuti. | Compare solo se i dati non danno quel venditore per la ricetta. |
+| 8. Esporta | Muzio preme **Esporta**, poi Ctrl+C, e incolla il testo nella chat del progetto. | Il testo è intero e non contiene nomi di membri. Poi **Togli le esportate** svuota l'elenco. |

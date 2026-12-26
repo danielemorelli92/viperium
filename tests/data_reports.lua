@@ -1,5 +1,5 @@
 local addon, World, equal, test = ...
-local Reports, Check, List = addon.DataReports, addon.DataCheck, addon.ReportList
+local Reports, Check, List, Watch = addon.DataReports, addon.DataCheck, addon.ReportList, addon.DataWatch
 
 -- The first player is the addon administrator; `away` leaves it offline.
 local function guild(names, away)
@@ -72,9 +72,9 @@ test("a report reaches the administrator alone, once, and leaves the member", fu
     world:step(60)
     local rows = inbox(cores[1])
     equal(#rows, 1)
-    equal(rows[1].row.author, cores[2].character)
-    equal(rows[1].row.text, "Mastok Wrilehiss")
-    equal(rows[1].row.x, 100)
+    equal(rows[1].author, cores[2].character)
+    equal(rows[1].text, "Mastok Wrilehiss")
+    equal(rows[1].x, 100)
     equal(#cores[2].dataReports:own().rows, 0)
     equal(inbox(cores[3])[1], nil)
     equal(cores[3].guild.reportInbox, nil)
@@ -108,15 +108,15 @@ end)
 test("a lost answer sends the report again and it is kept once, also when taken out", function()
     local world, cores = guild({ "Muzio", "Beta" })
     world.drop = function(packet)
-        return packet.prefix == Reports.prefix and packet.message:sub(1, 2) == "A|"
+        return packet.prefix == Reports.prefix and packet.message:sub(1, 2) == "K|"
     end
     meet(cores[2])
     world:step(40)
     equal(#inbox(cores[1]), 1)
     equal(#cores[2].dataReports:own().rows, 1)
-    cores[1].dataReports:remove({ inbox(cores[1])[1].key })
+    cores[1].dataReports:remove({ inbox(cores[1])[1].id })
     world.drop = nil
-    world:step(120)
+    world:step(400)
     equal(#cores[2].dataReports:own().rows, 0)
     equal(#inbox(cores[1]), 0)
 end)
@@ -149,7 +149,7 @@ test("the administrator's own reports and those of its other characters need no 
     local core = world:connect(players[1], cores[2].db)
     world:step(60)
     equal(#inbox(core), 1)
-    equal(inbox(core)[1].row.author, cores[2].character)
+    equal(inbox(core)[1].author, core.character)
 end)
 
 test("a malformed, forged or excessive report changes nothing for the others", function()
@@ -158,7 +158,7 @@ test("a malformed, forged or excessive report changes nothing for the others", f
     local beta, gamma = cores[2].character, cores[3].character
     local function row(changes)
         local result = {
-            id = ("%016x"):format(1),
+            mark = "00000001",
             at = at,
             version = "3.16.0",
             kind = "start",
@@ -167,6 +167,7 @@ test("a malformed, forged or excessive report changes nothing for the others", f
             x = 100,
             y = 200,
             npc = 777,
+            amount = 0,
             text = "Testo",
         }
         for key, value in pairs(changes or {}) do
@@ -180,7 +181,7 @@ test("a malformed, forged or excessive report changes nothing for the others", f
         end
     end
     for _, changes in ipairs({
-        { id = "xyz" },
+        { mark = "xyz" },
         { at = at + 121 },
         { at = at - Reports.lifetime - 1 },
         { version = "3 16" },
@@ -192,6 +193,10 @@ test("a malformed, forged or excessive report changes nothing for the others", f
         { map = 1000001 },
         { x = 1001 },
         { npc = 0 },
+        { amount = 1 },
+        { kind = "loot", subject = "item:5" },
+        { kind = "loot", map = 0, x = 0, y = 0 },
+        { kind = "gain", map = 0, x = 0, y = 0, amount = 100001 },
         { npc = 100000001 },
         { text = "" },
         { text = ("x"):rep(61) },
@@ -204,41 +209,113 @@ test("a malformed, forged or excessive report changes nothing for the others", f
     equal(addon.count(admin:inbox().rows), 0)
     -- A mark of the client is taken out of the text.
     deliver({ text = "|cffff0000Rosso|r" })
-    equal(inbox(cores[1])[1].row.text:find("|", 1, true), nil)
+    equal(inbox(cores[1])[1].text:find("|", 1, true), nil)
     -- Only the administrator's answer takes a report off the member.
     world.drop = function(packet)
         return packet.prefix == Reports.prefix
     end
     meet(cores[2])
     local id = cores[2].dataReports:own().rows[1].id
-    cores[2].dataReports:receive("A|" .. id, "WHISPER", gamma, world.now)
+    cores[2].dataReports:receive("K|" .. id, "WHISPER", gamma, world.now)
+    cores[2].dataReports:receive("K|" .. id .. ",x", "WHISPER", cores[1].character, world.now)
     equal(#cores[2].dataReports:own().rows, 1)
-    cores[2].dataReports:receive("A|" .. id, "WHISPER", cores[1].character, world.now)
+    cores[2].dataReports:receive("K|" .. id, "WHISPER", cores[1].character, world.now)
     equal(#cores[2].dataReports:own().rows, 0)
-    -- Another member keeps nothing.
+    -- Another member keeps nothing and answers nothing.
+    cores[3].dataReports.queue = {}
     cores[3].dataReports:receive(Reports.pack(row())[1], "WHISPER", beta, world.now)
+    cores[3].dataReports:receive("Q|" .. id, "WHISPER", beta, world.now)
     equal(cores[3].guild.reportInbox, nil)
-    -- One member fills only its own room.
-    deliver({ id = ("%016x"):format(2) }, gamma)
+    equal(#cores[3].dataReports.queue, 0)
+    -- One member fills only its own room, and what is there stays.
+    deliver({ mark = "00000002" }, gamma)
     for index = 10, 10 + Reports.member * 2 do
-        deliver({ id = ("%016x"):format(index), subject = "quest:" .. 1000000 + index, at = at - 300 + index })
+        deliver({ subject = "quest:" .. 1000000 + index })
     end
     local mine, others = 0, 0
     for _, entry in ipairs(inbox(cores[1])) do
-        mine = mine + (entry.row.author == beta and 1 or 0)
-        others = others + (entry.row.author == gamma and 1 or 0)
+        mine = mine + (entry.author == beta and 1 or 0)
+        others = others + (entry.author == gamma and 1 or 0)
     end
     equal(mine, Reports.member)
     equal(others, 1)
     -- A full list refuses, without an answer: the member keeps its report.
     local rows, total = admin:inbox().rows, Reports.total
     for index = addon.count(rows) + 1, total do
-        rows["other" .. index] = row({ author = "other" .. index })
+        rows["other" .. index] = row({ author = "other" .. index, seen = {} })
     end
     admin.queue = {}
-    deliver({ id = ("%016x"):format(999) }, "Player-1-00000009")
+    deliver({ mark = "00000999" }, "Player-1-00000009")
+    admin:receive("Q|" .. ("%016x"):format(999), "WHISPER", gamma, world.now)
     equal(addon.count(rows), total)
     equal(#admin.queue, 0)
+end)
+
+test("a difference the administrator knows is never sent again, by anybody", function()
+    local world, cores, players = guild({ "Muzio", "Beta", "Gamma", "Delta" })
+    local function quiet(from)
+        equal(packets(world, from, "D"), 0)
+    end
+    meet(cores[2])
+    world:step(60)
+    -- The same member again, also after a reload.
+    local at = world.now
+    meet(cores[2])
+    cores[2] = world:connect(players[2], cores[2].db)
+    world:step(60)
+    meet(cores[2])
+    world:step(60)
+    equal(packets(world, at), 0)
+    -- Another member asks in a few letters and sends nothing.
+    meet(cores[3])
+    world:step(60)
+    quiet(at)
+    equal(packets(world, at, "Q"), 1)
+    equal(#cores[3].dataReports:own().rows, 0)
+    equal(#inbox(cores[1]), 1)
+    equal(addon.count(inbox(cores[1])[1].seen), 2)
+    -- Also when the administrator has taken it out.
+    cores[1].dataReports:remove({ inbox(cores[1])[1].id })
+    meet(cores[4])
+    world:step(60)
+    quiet(at)
+    equal(#cores[4].dataReports:own().rows, 0)
+    equal(#inbox(cores[1]), 0)
+    -- Published again, and still wrong: a new difference, sent once.
+    local place = addon.QuestPlaces.start(25)
+    local before = { place.x, place.y }
+    place.x, place.y = 80, 80
+    at = world.now
+    meet(cores[2])
+    meet(cores[3])
+    world:step(60)
+    equal(packets(world, at, "D"), #Reports.pack(inbox(cores[1])[1]))
+    equal(#inbox(cores[1]), 1)
+    -- Corrected: gone, and what waited on a member leaves without a word.
+    world.drop = function(packet)
+        return packet.prefix == Reports.prefix
+    end
+    meet(cores[2], 26)
+    place.x, place.y = 10, 20
+    equal(#inbox(cores[1]), 0)
+    place.x, place.y = before[1], before[2]
+end)
+
+test("a waiting difference that a new version corrects is not sent", function()
+    local world, cores, players = guild({ "Muzio", "Beta" }, true)
+    meet(cores[2])
+    local place = addon.QuestPlaces.start(25)
+    local before = { place.x, place.y, place.map }
+    place.x, place.y, place.map = 10, 20, 1440
+    local at = world.now
+    players[1].presence = 1
+    local admin = world:connect(players[1])
+    cores[2]:rosterChanged()
+    world:step(120)
+    place.x, place.y, place.map = unpack(before)
+    equal(#cores[2].dataReports:own().rows, 0)
+    equal(packets(world, at), 0)
+    equal(#inbox(admin), 0)
 end)
 
 test("a quest giver found elsewhere is told once, until the data is corrected", function()
@@ -256,11 +333,10 @@ test("a quest giver found elsewhere is told once, until the data is corrected", 
         restore()
         equal(#core.dataReports:own().rows, 1)
     end
-    world:step(60)
-    equal(#cores[1].dataReports:list(), 2)
+    world:step(150)
+    equal(#cores[1].dataReports:list(), 1)
     local found = List.rows(cores[1])
     equal(#found, 1)
-    equal(#found[1].keys, 2)
     assert(found[1].line:find("quest:25", 1, true) and found[1].line:find("seen=1440 10.0 20.0", 1, true))
     assert(found[1].line:find("members=2", 1, true))
     -- The next version has the right place: the reports go by themselves.
@@ -328,6 +404,19 @@ test("the list compares prices, fish, creatures, sellers and new places with the
     equal(#List.rows(core), #before - 1)
     field:price("P", 2320, 30, { npc = 50, reaction = 4 })
     equal(#List.rows(core), #before)
+    -- Of a zone only the places not yet taken out come back.
+    local spots
+    for _, row in ipairs(List.rows(core)) do
+        spots = row.line:find("~ spots ~", 1, true) and row or spots
+    end
+    core.dataReports:remove(spots.keys)
+    equal(#List.rows(core), #before - 1)
+    field:write("M", { 2447, 1411, 90000000 + 9000, 1, 0, 0, 0 })
+    local again
+    for _, row in ipairs(List.rows(core)) do
+        again = row.line:find("~ spots ~", 1, true) and row or again
+    end
+    assert(again.line:find("count=1", 1, true))
 end)
 
 test("the exported text has every row, no names of members and parts of a size to paste", function()
@@ -355,4 +444,196 @@ test("the exported text has every row, no names of members and parts of a size t
     equal(text:find("Beta", 1, true), nil)
     equal(text:find("Player-", 1, true), nil)
     equal(text:find("|", 1, true), nil)
+end)
+
+-- A boss with loot, another one of the same dungeon and an item of each.
+local function twoBosses()
+    for _, dungeon in ipairs(addon.DungeonCatalogue.journal()) do
+        local found = {}
+        for _, group in ipairs(addon.DungeonCatalogue.lootGroups(dungeon.key).groups) do
+            if group.kind == "boss" then
+                for _, item in ipairs(group.items) do
+                    if
+                        #Watch.droppedBy(item) == 1
+                        and #addon.DungeonCatalogue.sources(dungeon.key, item) == 1
+                    then
+                        found[#found + 1] = { creature = group.id, item = item, name = group.name }
+                        break
+                    end
+                end
+            end
+            if #found == 2 then
+                return found[1], found[2]
+            end
+        end
+    end
+end
+
+-- The loot window of a body with these items.
+local function window(core, creature, items)
+    local api = core.platform.api
+    api.IsInInstance = function()
+        return true
+    end
+    api.GetNumLootItems = function()
+        return #items
+    end
+    api.GetLootSourceInfo = function()
+        return "Creature-0-1-1-1-" .. creature .. "-0000000001", 1
+    end
+    api.GetLootSlotLink = function(slot)
+        return "|cff0070dd|Hitem:" .. items[slot] .. "::::::::60:::::|h[Oggetto]|h|r"
+    end
+    Watch.window(core.dataReports, false)
+end
+
+test("the loot of a boss that the data gives to another, or to none, reaches the administrator", function()
+    local world, cores = guild({ "Muzio", "Beta" })
+    local first, second = twoBosses()
+    local core = cores[2]
+    window(core, first.creature, { first.item })
+    -- An item nobody has in the data counts only when it is a boss's.
+    core.platform.api.C_Item = setmetatable({
+        GetItemInfo = function(item)
+            local rare = item == 9000001
+            return "Oggetto", nil, rare and 3 or 2, 60, 55, "", "", 1, "", 1, 1, 4, 1, rare and 1 or 2
+        end,
+    }, { __index = core.platform.api.C_Item })
+    window(core, first.creature, { 9000002 })
+    -- Not a boss.
+    window(core, 99999999, { second.item })
+    equal(core.dataReports:own(), nil)
+    window(core, first.creature, { second.item, 9000001 })
+    window(core, first.creature, { second.item })
+    equal(#core.dataReports:own().rows, 2)
+    world:step(60)
+    local rows = List.rows(cores[1])
+    equal(#rows, 2)
+    local text = rows[1].line .. rows[2].line
+    assert(
+        text:find(
+            "item:" .. second.item .. " ~ published=" .. second.creature .. " ~ seen=" .. first.creature,
+            1,
+            true
+        )
+    )
+    assert(text:find("item:9000001 ~ published=none", 1, true))
+end)
+
+test("the loot history names the fight, whose creatures the addon knows", function()
+    local _, cores = guild({ "Muzio", "Beta" })
+    local core, api = cores[2], cores[2].platform.api
+    for _, creatures in pairs(addon.EncounterData) do
+        for _, creature in ipairs(creatures) do
+            assert(Watch.boss(creature), creature)
+        end
+    end
+    -- Herod, then an item of Arcanist Doan.
+    local herod, doan = next(Watch.boss(3975).items), nil
+    for item in pairs(Watch.boss(6487).items) do
+        doan = Watch.drops({ 3975 }, item) == false and item or doan
+    end
+    Watch.encounter(core.dataReports, 448, herod)
+    Watch.encounter(core.dataReports, 9999, doan)
+    equal(core.dataReports:own(), nil)
+    api.C_LootHistory = {
+        GetSortedInfoForDrop = function()
+            return { itemHyperlink = "|cff0070dd|Hitem:" .. doan .. "::::::::60:::::|h[Oggetto]|h|r" }
+        end,
+    }
+    Watch.rolled(core.dataReports, 448, 1)
+    Watch.encounter(core.dataReports, 448, doan)
+    local rows = core.dataReports:own().rows
+    equal(#rows, 1)
+    equal(rows[1].subject, "item:" .. doan)
+    equal(rows[1].npc, 3975)
+end)
+
+test("the reputation of a quest is compared with the points it gave", function()
+    local world, cores = guild({ "Muzio", "Beta" })
+    local core, api = cores[2], cores[2].platform.api
+    local quest, faction, gain, level
+    for id, journey in pairs(addon.ReputationJourney.all) do
+        for _, row in ipairs(journey.quests or {}) do
+            if
+                row.id
+                and row.gain
+                and (not quest or row.id < quest)
+                and addon.count(Watch.gains(row.id)) == 1
+            then
+                quest, faction, gain, level = row.id, id, row.gain, row.level or 1
+            end
+        end
+    end
+    local standing, mine = 100, level
+    api.GetQuestID = function()
+        return quest
+    end
+    api.UnitLevel = function()
+        return mine
+    end
+    api.C_Reputation = {
+        GetFactionDataByID = function(id)
+            return {
+                factionID = id,
+                name = "Fazione",
+                reaction = 5,
+                currentReactionThreshold = 0,
+                nextReactionThreshold = 90000,
+                currentStanding = standing,
+            }
+        end,
+    }
+    local function hand(points, also)
+        Watch.finishing(core.dataReports)
+        Watch.finished(core.dataReports, quest)
+        if also then
+            Watch.finished(core.dataReports, also)
+        end
+        standing = standing + points
+        world:step(5)
+        local own = core.dataReports:own()
+        return own and #own.rows or 0
+    end
+    world.drop = function(packet)
+        return packet.prefix == Reports.prefix
+    end
+    equal(hand(gain), 0)
+    equal(hand(math.floor(gain * 1.1)), 0)
+    -- Two quests at once, and a quest too easy for the character.
+    equal(hand(gain * 3, quest + 1), 0)
+    mine = level + 20
+    equal(hand(math.floor(gain / 2)), 0)
+    mine = level
+    equal(hand(gain * 3), 1)
+    equal(hand(gain * 3), 1)
+    world.drop = nil
+    world:step(120)
+    local rows = List.rows(cores[1])
+    equal(#rows, 1)
+    assert(
+        rows[1].line:find("published=" .. gain .. " ~ seen=" .. gain * 3 .. " ~ faction=" .. faction, 1, true)
+    )
+end)
+
+test("a merchant the data does not name for a recipe is a difference", function()
+    local _, cores = guild({ "Muzio" })
+    local core, field = cores[1], cores[1].fieldData
+    -- Sold by two merchants in the data.
+    local sellers = addon.RecipeSources.sellers(3682)
+    equal(#sellers.names, 2)
+    field:write("N", { 1148, 1434, 0, 0, sellers.names[1] })
+    field:write("N", { 60, 1411, 100, 200, "Altro mercante" })
+    field:price("R", 3682, 400, { npc = 1148, reaction = 4 })
+    local function count()
+        local found = 0
+        for _, row in ipairs(Check.rows(core)) do
+            found = found + (row.kind == "seller" and 1 or 0)
+        end
+        return found
+    end
+    equal(count(), 0)
+    field:price("R", 3734, 400, { npc = 60, reaction = 4 })
+    equal(count(), 1)
+    assert(#List.rows(core) >= 1)
 end)

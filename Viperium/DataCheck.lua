@@ -159,6 +159,42 @@ local function compareFishing(core, add)
     end
 end
 
+-- Who sells a recipe, where the data names other merchants or none.
+local function compareSellers(core, add)
+    local field = core.fieldData
+    for item in pairs(field:items("R")) do
+        local sellers, told = addon.RecipeSources.sellers(item), {}
+        for _, row in ipairs(sellers and field:prices("R", item) or {}) do
+            local npc = not sellers.ids[row.npc] and not told[row.npc] and field:npc(row.npc)
+            local known = not npc or not npc.name
+            for _, name in ipairs(sellers.names) do
+                known = known or name == npc.name
+            end
+            if not known then
+                told[row.npc] = true
+                local seen = addon.GameNames.npc(npc.name)
+                if npc.map then
+                    seen = L.reportNamed:format(seen, Check.point(core, npc.map, npc.x or 0, npc.y or 0))
+                end
+                local names = table.concat(sellers.names, ", ")
+                add({
+                    kind = "seller",
+                    subject = "item:" .. item,
+                    published = sellers.names[1] and names,
+                    seen = sellers.names[1] and seen or L.reportUnlisted:format(seen),
+                    raw = {
+                        published = sellers.names[1] and names or "none",
+                        seen = row.npc,
+                        name = npc.name,
+                        place = npc.map and ("%d %.1f %.1f"):format(npc.map, npc.x or 0, npc.y or 0)
+                            or "none",
+                    },
+                })
+            end
+        end
+    end
+end
+
 local function compareMaterials(core, add)
     local field = core.fieldData
     local function zone(map)
@@ -228,30 +264,38 @@ function Check.point(core, map, x, y)
     return x + y > 0 and L.reportPoint:format(zone, x, y) or zone
 end
 
--- Herbs, veins and hides where no list has one: a row for each zone.
+-- Herbs, veins and hides where no list has one: a row for each zone, without
+-- the places the administrator already took out.
 local function newSpots(core, add)
-    local field = core.fieldData
+    local field, inbox = core.fieldData, core.dataReports:inbox()
     for map, rows in pairs(field:spotted()) do
-        local list = {}
-        for index, row in ipairs(rows) do
-            list[index] = ("%d:%.1f/%.1f%s"):format(
+        local list, keys = {}, {}
+        for _, row in ipairs(rows) do
+            local place = ("%d:%.1f/%.1f%s"):format(
                 row.item,
                 row.x * 100,
                 row.y * 100,
                 row.skin and "s" .. (row.high or 0) or ""
             )
+            local key = ("spot|%d|%d:%.1f/%.1f"):format(map, row.item, row.x * 100, row.y * 100)
+            if not (inbox and inbox.done[key]) then
+                list[#list + 1], keys[#keys + 1] = place, key
+            end
         end
-        table.sort(list)
-        add({
-            kind = "spots",
-            subject = "zone:" .. map,
-            seen = L.reportSpots:format(#rows),
-            raw = { count = #rows, places = table.concat(list, " ") },
-        })
+        if list[1] then
+            table.sort(list)
+            add({
+                kind = "spots",
+                subject = "zone:" .. map,
+                keys = keys,
+                seen = L.reportSpots:format(#list),
+                raw = { count = #list, places = table.concat(list, " ") },
+            })
+        end
     end
 end
 
-local order = { price = 1, npc = 2, zone = 3, levels = 4, fish = 5, spots = 6 }
+local order = { price = 1, seller = 2, npc = 3, zone = 4, levels = 5, fish = 6, spots = 7 }
 
 --- Every difference: { key, kind, subject, published, seen, note, raw }. The
 --- key changes with the values, so one taken off the list comes back only
@@ -274,6 +318,7 @@ function Check.rows(core)
         rows[#rows + 1] = row
     end
     comparePrices(core, add)
+    compareSellers(core, add)
     compareVendors(core, add)
     compareMaterials(core, add)
     compareFishing(core, add)

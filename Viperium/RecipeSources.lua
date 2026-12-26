@@ -209,6 +209,42 @@ function Sources.of(recipe, core)
     return Sources.all(recipe, core)[1]
 end
 
+--- The merchants the addon's data names for a recipe item, Alliance ones
+--- too: { ids = { [creature] = true }, names = { ... } }; nil for an item that
+--- is not in the data.
+function Sources.sellers(item)
+    if not packed then
+        build()
+    end
+    local codes, reputation, route = packed[item], reputations[item], routes[item]
+    if not codes and not reputation and not route then
+        return nil
+    end
+    local result, seenNames = { ids = {}, names = {} }, {}
+    local function add(name)
+        if name and not seenNames[name] then
+            seenNames[name] = true
+            table.insert(result.names, name)
+        end
+    end
+    for code in (codes or ""):gmatch("[^,]+") do
+        local entry = unpackSource(code)
+        if entry.kind == "vendor" or entry.kind == "alliance" then
+            result.ids[entry.npc] = true
+            add(entry.name)
+        end
+    end
+    if route and route.kind == "vendor" then
+        add(route.name)
+    end
+    for _, faction in ipairs(reputation and addon.ReputationGuide.factions or {}) do
+        if faction.name == reputation.name and faction.vendor then
+            add(faction.vendor.npc)
+        end
+    end
+    return result
+end
+
 --- Whether the dungeon journal lists the recipe in the dungeon of this name.
 function Sources.dropsIn(recipe, dungeon)
     if not packed then
