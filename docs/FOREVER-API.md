@@ -334,7 +334,7 @@ Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimen
 
 ## Creature portraits
 
-`BossPortrait.lua` calls `SetPortraitTextureFromCreatureDisplayID(texture, displayID)` when the client has it. DungeonJournal uses it on Forever for its boss list. The portrait needs the creature model, so a first call can leave the texture empty until the model arrives; the addon asks once off-screen and applies it three seconds later. Neither the function nor the delay was verified in game by this project.
+`BossPortrait.lua` calls `SetPortraitTextureFromCreatureDisplayID(texture, displayID)` when the client has it. DungeonJournal uses it on Forever for its boss list. The portrait needs the creature model, so a first call can leave the texture empty until the model arrives; the addon asks once off-screen and applies it three seconds later, from the login on for every boss. Neither the function nor the delay was verified in game by this project.
 
 ## Group search window
 

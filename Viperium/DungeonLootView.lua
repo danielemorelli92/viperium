@@ -225,6 +225,7 @@ function View:open(key, group, item)
     end
     self.key, self.source, self.cursor = key, group or journal.groups[1], 1
     Catalogue.chosen = key
+    Portrait.stock(self.core, key)
     self.strip:set(key, self:member())
     self.search:SetText("")
     self.query, self.selected = "", nil

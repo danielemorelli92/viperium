@@ -113,6 +113,7 @@ function View:open(key, group)
         return
     end
     self.key, Catalogue.chosen = key, key
+    Portrait.stock(self.core, key)
     self.guide = Guide.get(key)
     self.entries = { { kind = "overview", glyph = "arrow", name = L.dungeonGuideOverview } }
     if #self.guide.mobs > 0 then

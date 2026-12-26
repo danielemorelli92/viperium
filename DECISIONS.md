@@ -1404,3 +1404,14 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 - The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
 - Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
 - Checked in the offline preview only: **NOT RUN** on Forever.
+
+## The faces of the bosses load at login (owner request, 2026-12-26)
+
+- Owner: the pictures are fine, but for a couple of seconds the skulls show instead of the faces. Load them ahead.
+- **Cause**: a portrait was asked for when its row was first drawn, then waited three seconds off-screen for the model. The choice of a boss waited again, because the title needs a portrait of its own.
+- **Ahead of time.** From the catalogue step of the login preload `BossPortrait.prepare` makes one portrait of every boss, one every 0.2 seconds and never in combat: first the dungeon that suits the level, then the other suited ones, the raids and the rest. About 390 portraits in 80 seconds in the simulator. It holds no step of the loading screen.
+- **The open dungeon goes first**: `stock` asks for two more of each of its bosses, for the title and for the drawings of Guida.
+- **Shared.** A token off the screen gives its portrait back, so Bottini and Guida use the same ones.
+- The three-second wait stays: the client does not say when a model has loaded, and a portrait shown too early is a black square.
+- Opened in the first seconds after the login, or on a boss chosen at once in a dungeon just opened, the skull can still show for a moment.
+- The memory of the portraits is the client's and is not measured. Simulated tests only: **NOT RUN** on Forever.
