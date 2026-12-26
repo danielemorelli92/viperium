@@ -492,10 +492,14 @@ function Fixtures.worldApi(api, level)
     end
     api.C_Map.GetMapInfo = function(id)
         local zones = {
+            [1411] = "Durotar",
+            [1413] = "The Barrens",
+            [1421] = "Silverpine Forest",
             [1422] = "Western Plaguelands",
             [1423] = "Eastern Plaguelands",
             [1443] = "Desolace",
             [1449] = "Un'Goro Crater",
+            [1450] = "Moonglade",
             [1452] = "Winterspring",
         }
         return { mapID = id, name = zones[id] or "Kalimdor", mapType = 3 }
@@ -4055,8 +4059,8 @@ function Fixtures.views(ui, client)
     guide("guida-classe-situazioni-gatto", "play", "feralCat")
     guide("guida-classe-consumabili", "kit", "feralCat")
     guide("guida-classe-errori", "mistakes", "feralCat")
-    -- The class quests: `journal` are done (true) or in the journal ("active").
-    local function missions(name, classID, race, level, quest, journal, offset, way)
+    -- The class quests: `taken` are done (true) or in the journal ("active").
+    local function missions(name, classID, race, level, quest, taken, offset, way)
         guide(name, "overview", nil, function(view)
             local log, member = core.platform.api.C_QuestLog, core.roster.members[core.character]
             missionKept = {
@@ -4067,10 +4071,10 @@ function Fixtures.views(ui, client)
                 GetTitleForQuestID = log.GetTitleForQuestID,
             }
             log.IsQuestFlaggedCompleted = function(id)
-                return journal[id] == true
+                return taken[id] == true
             end
             log.IsOnQuest = function(id)
-                return journal[id] == "active"
+                return taken[id] == "active"
             end
             log.GetQuestObjectives = function()
                 return { { type = "monster", text = "0/1", finished = false } }

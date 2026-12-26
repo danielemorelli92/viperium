@@ -639,5 +639,62 @@ addon.ClassGuideQuests.add(2, {
                 },
             },
         },
+        {
+            id = "quelSerrar",
+            name = "Quel'Serrar, spada del tank",
+            level = 60,
+            group = "dungeon",
+            icon = { item = 18348 },
+            about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di Guerrieri e Paladini "
+                .. "e l'ultimo passo richiede un'incursione.",
+            rewards = {
+                { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },
+            },
+            bring = {
+                {
+                    item = 18401,
+                    count = 1,
+                    "Raro dai boss e dai tomi del Dire Maul: controlla anche la casa d'aste.",
+                },
+            },
+            tips = {
+                "Parla con chi guida l'incursione prima di partire: Onyxia va girata verso la lama nel momento giusto.",
+            },
+            steps = {
+                {
+                    7507,
+                    "Nostro's Compendium",
+                    "Usa il libro per iniziare la missione e portalo a Lorekeeper Lydros, nell'Athenaeum del Dire Maul.",
+                    items = { { 18401, 1 } },
+                    group = "dungeon",
+                    dungeon = "direMaulWest",
+                },
+                {
+                    7508,
+                    "The Forging of Quel'Serrar",
+                    "Usa la lama elfica smussata ricevuta con il libro e consegnala subito a Lydros, senza uscire.",
+                    items = { { 18513, 1 } },
+                    dungeon = "direMaulWest",
+                    group = "dungeon",
+                },
+                {
+                    7509,
+                    "The Forging of Quel'Serrar",
+                    "Scalda la lama con il soffio di Onyxia, piantala nel suo corpo e riportala a Lydros.",
+                    parts = {
+                        "Prima di uscire controlla di avere la lama non temprata (Unfired Ancient Blade).",
+                        "Verso la fine del combattimento, con Onyxia a terra, pianta la lama dove arriva il suo soffio.",
+                        "Quando la lama è rovente, raccoglila e finite Onyxia.",
+                        "Usa subito la lama rovente sul suo corpo, poi torna da Lydros.",
+                    },
+                    items = { { 18492, 1 } },
+                    group = "dungeon",
+                    dungeon = "onyxiasLair",
+                    boss = 10184,
+                    pins = { { 1445, 52.6, 76.8, "Onyxia's Lair" } },
+                    warn = "La lama rovente si raffredda: scaldatela solo quando Onyxia è quasi morta.",
+                },
+            },
+        },
     },
 })
