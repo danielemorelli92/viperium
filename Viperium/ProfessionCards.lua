@@ -64,13 +64,14 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         local line = nextStepLine(core, profile, faction, level, skill.gathering, capital)
         return line, { "gold", L.professionChips.shared }
     end
-    local chip = skill.farmingSkinning and { "gold", L.professionChips.guided } or nil
+    -- The same words for the same thing: a path to 300, or two professions in one.
+    local chip = nil
     local craft = (state == "craft" or state == "cookingPractice" or state == "firstAidStarter")
         and Choice.summary(core, skill, faction, profile, progress, capture)
-    if progress.route then
+    if progress.route or skill.id == 165 and faction == "Horde" then
         chip = { "gold", L.professionChips.route }
     end
-    if skill.gathering then
+    if skill.gathering or skill.farmingSkinning then
         chip = { "gold", L.professionChips.shared }
     end
     if state == "complete" then
@@ -96,9 +97,10 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
     elseif state == "fishingPractice" and zone then
         return next.fish:format(zone), chip
     elseif state == "miningGather" and progress.miningHint then
-        return L[progress.miningHint], chip
+        return L.homeGatherVeins[progress.miningHint], chip
     end
-    local gather = (skill.id == 182 or skill.id == 186 or skill.id == 393)
+    local gather = faction == "Horde"
+        and (skill.id == 182 or skill.id == 186 or skill.id == 393)
         and addon.GatheringAdvisor.zone(core, skill.id, skill.rank)
     local area = gather and destinationName(platform, gather)
     if area then

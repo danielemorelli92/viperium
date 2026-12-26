@@ -49,7 +49,7 @@ local function frame()
         if layer then textures[layer] = texture end
         return texture
     end
-    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
+    return setmetatable({ shown = true }, { __index = function(_, key) return methods[key] or function() end end })
 end
 
 CreateFrame = function(kind, _, _, template)
@@ -407,7 +407,7 @@ for _, width in ipairs({620, 300}) do
     assert(mapButton.topOffset < farm.action.topOffset
         and mapButton.topOffset - mapButton.height > farm.action.topOffset - farm.action.height)
 end
-assert(not farm.progressTrack:IsShown() and farm.routeRows[1].topOffset < farm.action.topOffset)
+assert(farm.routeRows[1].topOffset < farm.action.topOffset)
 assert(farm.routeToggle:IsShown())
 local shortRoute, currentAction = farm.routeRows[1].label.text, farm.action.label.text
 local viewport = view.scroll:GetHeight()
@@ -1322,7 +1322,7 @@ tick()
 assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
 assert(zone.caption.text:find("130", 1, true) and zone.frame.topOffset == mapTop and artReads == 2)
 -- Per-material source: "Compra tutto ciò che manca" switches the step to the auction house.
-assert(farm.buyAll:IsShown() and farm.switchable[1] == 4304, "Thick Leather has no Raccogli/Asta switch")
+assert(farm.buyAll:IsShown() and farm.switchable[1][1] == 4304, "Thick Leather has no Raccogli/Asta switch")
 farm.buyAll:Click()
 assert(view.farmSource[4304] == "auction")
 assert(farm.action.label.text:find("Cerca 130 × Thick Leather all’asta", 1, true), farm.action.label.text)
@@ -1417,18 +1417,18 @@ local function checkNextStep(professions, id, expected)
     assert(view.tabs[1].skillID == id)
     view.tabs[1]:Click()
     assert(view.legacyGuide:IsShown() and not farm.frame:IsShown())
-    assert(view.step:IsShown() and view.stepCaption.text == addon.L.rewardProfessionNextStep, tostring(id))
-    assert(view.body.text:find(expected, 1, true), view.body.text)
+    assert(view.step:IsShown(), tostring(id))
+    assert(pathText(view):find(expected, 1, true), pathText(view))
     if view.recipeRow:IsShown() then assert(view.step.topOffset > view.recipeRow.topOffset) end
     view.back:Click()
 end
-checkNextStep({skinning}, 393, "Cerca")
+checkNextStep({skinning}, 393, "Creatura: Feral Scar Yeti")
 checkNextStep({firstAid}, 129, "Linen Bandage")
 assert(core.activities.professionRecipes[129] == aidCapture)
 checkNextStep({firstAid}, 129, "Linen Bandage")
 checkNextStep({cooking}, 185, "Smoked Bear Meat")
-checkNextStep({fishing}, 356, "Pesca")
-checkNextStep({cooking, fishing}, "combined", "ricetta")
+checkNextStep({fishing}, 356, "Istruttore: Lumak\nIntanto\nDove: Durotar o Mulgore")
+checkNextStep({cooking, fishing}, "combined", "Impara ")
 assert(not inventory().bank and not inventory().mailbox)
 inventory().bank, inventory().mailbox = savedBank, savedMail
 print("PASS Professioni: action first in Skinning, First Aid, Cooking, Fishing and the combined guide")

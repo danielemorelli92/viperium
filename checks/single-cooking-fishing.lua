@@ -26,6 +26,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -105,7 +106,7 @@ probe("Cucina 175/225, ricetta non osservata", function()
     assert(result.recipe and result.recipe.id == 15855 and result.recipe.pattern == 12228, "Roast Raptor assente")
     refreshGuide()
     assert(view.selectedSkill == 185 and view.patternRow.shown and view.mapID == 1445)
-    assert(view.body.text:find("Ogg", 1, true) and view.body.text:find("fuoco da cucina", 1, true))
+    assert(pathText(view):find("Ogg", 1, true) and pathText(view):find("fuoco da cucina", 1, true))
 end)
 
 probe("Pesca 226/300, destinazione senza ricetta", function()
@@ -113,8 +114,8 @@ probe("Pesca 226/300, destinazione senza ricetta", function()
     local result = model.progress(profile, faction, 35, 356)
     assert(result.state == "fishingPractice" and result.map == 1445 and not result.recipe, "azione di pesca assente")
     refreshGuide()
-    assert(view.selectedSkill == 356 and view.mapID == 1445 and not view.recipeRow.shown)
-    assert(view.body.text:find("Dustwallow Marsh", 1, true))
+    assert(view.selectedSkill == 356 and view.mapID == 1445 and not craftShown(view))
+    assert(pathText(view):find("Dustwallow Marsh", 1, true))
 end)
 
 if failures > 0 then os.exit(1) end
@@ -123,8 +124,8 @@ profile.professions.values = { cooking }
 cooking.rank = 224
 profile.recipes[185] = { values = { [15855] = { name = "Roast Raptor" } } }
 refreshGuide()
-assert(not view.patternRow.shown and view.mapID == nil and not view.body.text:find("Ogg", 1, true))
-assert(view.body.text:find("Roast Raptor", 1, true))
+assert(not view.patternRow.shown and view.mapID == nil and not pathText(view):find("Ogg", 1, true))
+assert(pathText(view):find("Roast Raptor", 1, true))
 assert(not model.progress(profile, faction, 35, 185).recipe.pattern)
 cooking.rank = 174
 assert(model.progress(profile, faction, 35, 185).recipe.id == 3376)
@@ -147,39 +148,41 @@ assert(model.progress(profile, faction, 35, 185).source.quest == 6610)
 assert(model.progress(profile, faction, 35, 356).source.quest == 6607)
 profile.professions.values = { cooking }
 refreshGuide()
-assert(view.body.text:find("Clamlette Surprise", 1, true) and not view.recipeRow.shown)
+assert(pathText(view):find("Clamlette Surprise", 1, true) and not craftShown(view))
 profile.professions.values = { fishing }
 refreshGuide()
-assert(view.body.text:find("Nat Pagle", 1, true) and not view.recipeRow.shown)
+assert(pathText(view):find("Nat Pagle", 1, true) and not craftShown(view))
 refreshGuide()
 profile.professions.values = { cooking, fishing }
 refreshGuide()
-assert(view.combined and view.selectedSkill == "combined" and view.body.text:find(addon.L.rewardProfessionCombinedCap, 1, true))
+assert(view.combined and view.selectedSkill == "combined" and pathText(view):find(addon.L.rewardProfessionCombinedCap, 1, true))
 print("PASS appresa, confini delle fasce, quest al cap, selettore combinato")
 
 fishing.rank = 210
 view.back.click(view.back)
 refreshGuide()
-local nextStep = view.body.text
+local nextStep = pathText(view)
 assert(view.combined and view.selectedSkill == "combined")
-assert(nextStep:find(addon.L.rewardFishingExpertPractice, 1, true) == 1, nextStep)
-assert(nextStep:find("Clamlette Surprise", 1, true) and not view.recipeRow.shown, nextStep)
+for _, fact in ipairs(addon.L.rewardFishingExpertPractice) do
+    assert(nextStep:find(fact[1] .. ": " .. fact[2], 1, true), nextStep)
+end
+assert(nextStep:find("Clamlette Surprise", 1, true) and not craftShown(view), nextStep)
 print("PASS combined Cooking 225/225, Fishing 210/225: fishing first, Cooking unlock preserved")
 
 fishing.rank, cooking.rank = 225, 200
 profile.recipes[185] = { values = { [20916] = { name = "Mithril Headed Trout" } } }
 core.platform.api.GetItemCount = function(id) return id == 8365 and 15 or 0 end
 refreshGuide()
-local cookingStep = view.body.text
+local cookingStep = pathText(view)
 cooking.rank = 225
 refreshGuide()
-local cappedStep = view.body.text
+local cappedStep = pathText(view)
 probe("Combinata: Cucina sotto cap con pesce e ricetta, sblocco Pesca visibile", function()
-    assert(cookingStep:find("Usa ", 1, true) == 1 and cookingStep:find("Nat Pagle", 1, true), cookingStep)
+    assert(cookingStep:find("Crea ", 1, true) == 1 and cookingStep:find("Nat Pagle", 1, true), cookingStep)
 end)
 probe("Combinata: entrambi al cap, solo sblocchi", function()
     assert(cappedStep:find("Clamlette Surprise", 1, true)
         and cappedStep:find("Nat Pagle", 1, true), cappedStep)
-    assert(not cappedStep:find("Usa ", 1, true) and not view.recipeRow.shown)
+    assert(not cappedStep:find("Crea ", 1, true) and not craftShown(view))
 end)
 assert(failures == 0)

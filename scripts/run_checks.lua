@@ -92,6 +92,7 @@ function loadfile(path, ...)
         if not addon.Facts then
             assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "Facts"))))(name, addon)
         end
+        assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "ProfessionBoard"))))(name, addon)
         chunk(name, addon)
         -- The rest of the page is in files of its own.
         for _, part in ipairs({
@@ -104,6 +105,20 @@ function loadfile(path, ...)
         }) do
             local file = path:gsub("RewardRecipeMaterialsView", part)
             assert(loadfile51(file))(name, addon)
+        end
+        -- The addon always has its prices, and plans what is missing with them. A
+        -- fixture that looks at that plan asks for them; none was ever read.
+        function usePrices(core)
+            for _, part in ipairs({ "Slices", "AuctionPrices" }) do
+                if not addon[part] then
+                    assert(loadfile51((path:gsub("RewardRecipeMaterialsView", part))))(name, addon)
+                end
+            end
+            core.platform.serverTime = core.platform.serverTime or function()
+                return 100
+            end
+            core.private.rankCost = core.private.rankCost or function() end
+            core.prices = addon.AuctionPrices.new(core)
         end
     end
 end
@@ -124,6 +139,51 @@ function factsText(block)
         end
     end
     return table.concat(lines, "\n")
+end
+
+-- Everything the card of the current step says: title, remark and facts.
+function stepText(view)
+    local step = view.step
+    return table.concat({ step.label.text or "", step.remark.text or "", factsText(step.facts) }, "\n")
+end
+
+-- The whole path on show: the current step, the later cards with their lines
+-- and what each panel says it is for.
+function pathText(view)
+    local board, texts = view.board, { stepText(view) }
+    local function lines(card)
+        for _, line in ipairs(card.lines) do
+            if line.shown ~= false then
+                texts[#texts + 1] = (line.name.text or "") .. " " .. (line.count.text or "")
+            end
+        end
+    end
+    lines(view.step)
+    for _, card in ipairs(board.steps) do
+        if card.shown then
+            texts[#texts + 1] = (card.tag.text or "") .. " " .. (card.title.text or "")
+            lines(card)
+        end
+    end
+    texts[#texts + 1] = board.pathBox.meta.text or ""
+    if view.reagentRows[1] and view.reagentRows[1].shown then
+        texts[#texts + 1] = board.materialsBox.meta.text or ""
+    end
+    return table.concat(texts, "\n")
+end
+
+-- Asserts what a row of "Materiali" says: bags out of total, or the total alone
+-- when the bags were not read (`have` nil or false).
+function checkMaterial(view, index, total, have)
+    local row = view.reagentRows[index]
+    local expected = have and ("%d/%d"):format(math.min(have, total), total) or ("× %d"):format(total)
+    local text = row.count.text or ""
+    assert(row.shown and (text == expected or text:find(expected .. " · ", 1, true) == 1), index .. ": " .. text)
+end
+
+-- A page that names something to craft shows it as the current or a later step.
+function craftShown(view)
+    return pathText(view):find("Crea ", 1, true) ~= nil or pathText(view):find("Impara ", 1, true) ~= nil
 end
 
 local forwarded = { [0] = fixture }

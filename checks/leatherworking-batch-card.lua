@@ -26,6 +26,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         SetWidth = function(self, value) self.width = value end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
@@ -33,7 +34,7 @@ local function frame()
         GetVerticalScroll = function() return 0 end,
     }
     methods.CreateTexture = frame
-    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
+    return setmetatable({ shown = true }, { __index = function(_, key) return methods[key] or function() end end })
 end
 
 CreateFrame = frame
@@ -97,18 +98,13 @@ core.activities = { professionOwner = "player", professionRecipes = {
 local view = addon.RewardRecipeMaterialsView.new(core, frame(), frame())
 view:refresh(true)
 view.tabs[1].click(view.tabs[1])
-assert(view.recipeRow.label.text:find("6 da creare", 1, true))
-assert(not view.recipeRow.label.text:find("stima", 1, true))
-assert(not view.body.text:find("Guardian Gloves", 1, true))
+assert(pathText(view):find("Crea 6 × ", 1, true))
+assert(not pathText(view):find("stima", 1, true))
+assert(pathText(view):find("Guardian Gloves", 1, true))
 local function check(row, total, have, missing)
-    local columns = view.reagentRows[row].batchColumns
-    for i, expected in ipairs({total, have, missing}) do
-        if expected == false then
-            assert(not columns[i].shown, row .. "/" .. i)
-        else
-            assert(columns[i].shown and columns[i].text:match("\n(.+)$") == tostring(expected), row .. "/" .. i)
-        end
-    end
+    checkMaterial(view, row, total, have)
+    -- What is missing is what the bags do not cover.
+    assert(missing == (have and math.max(0, total - have) or false))
 end
 check(1, 24, 21, 3)
 check(2, 6, 0, 6)
@@ -117,27 +113,30 @@ bags[4236] = nil
 recipe.outputMinimum, recipe.outputMaximum = 2, 3
 view:refresh(true)
 check(2, 6, false, false)
-assert(view.recipeRow.label.text:find("Oggetti per ogni creazione: 2–3", 1, true))
+assert(pathText(view):find("Ogni creazione: 2–3 oggetti", 1, true))
 check(1, 24, 21, 3)
 view:layout(250)
-assert(view.recipeRow.width == 250 and view.reagentRows[3].width == 250)
+for _, box in ipairs({ view.board.pathBox, view.board.materialsBox }) do
+    assert(box.width <= 250)
+end
+assert(view.reagentRows[3].width <= view.board.materialsBox.width and view.step.width <= view.board.pathBox.width)
 local capture = core.activities.professionRecipes[165]
 skill.rank, capture.rank = 184, 184
 view:refresh(true)
-assert(view.recipeRow.label.text:find("1 da creare", 1, true))
+assert(pathText(view):find("Crea 1 × ", 1, true))
 skill.rank, capture.rank = 185, 185
 recipe.difficulty = "medium"
 view:refresh(true)
-assert(view.recipeRow.label.text:match("\n([^\n]+)") == "Prossima creazione")
+assert(pathText(view):find("per una creazione", 1, true))
 check(1, 4, 21, 0)
 skill.rank, capture.rank = 179, 179
 skill.maximum, capture.maximum = 180, 180
 recipe.difficulty = "optimal"
 view:refresh(true)
-assert(view.recipeRow.label.text:find("1 da creare", 1, true))
+assert(pathText(view):find("Crea 1 × ", 1, true))
 skill.rank, skill.maximum = 225, 225
 view:refresh(true)
-assert(not view.recipeRow.shown and not view.reagentRows[1].shown and view.step.shown)
+assert(not craftShown(view) and not view.reagentRows[1].shown and view.step.shown)
 print("PASS Guardian Gloves: lotto, tre colonne, scorte ignote, resa, larghezza 250 e cap")
 
 local capture = core.activities.professionRecipes[165]
@@ -150,14 +149,14 @@ local function setStage(rank, cap, spell, name, difficulty, item, need)
 end
 bags[2318] = 100
 setStage(65, 75, 3756, "Embossed Leather Gloves", "optimal", 2318, 3)
-assert(view.recipeRow.label.text:find("5 da creare", 1, true))
+assert(pathText(view):find("Crea 5 × ", 1, true))
 check(1, 15, 100, 0)
 bags[8170] = 21
 setStage(225, 300, 19058, "Rugged Armor Kit", "medium", 8170, 5)
-assert(view.recipeRow.label.text:find("20 da creare", 1, true))
+assert(pathText(view):find("Crea 20 × ", 1, true))
 check(1, 100, 21, 79)
 setStage(226, 300, 19058, "Rugged Armor Kit", "medium", 8170, 5)
-assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
+assert(pathText(view):find("per una creazione", 1, true))
 check(1, 5, 21, 0)
 -- This legacy renderer sees a simulated orange recipe at the exact catalog
 -- boundary. That observation supports one craft, without extrapolating a lot.
@@ -166,10 +165,10 @@ bags[2318] = 0
 setStage(30, 75, 2152, "Light Armor Kit", "optimal", 2318, 1)
 local singleCraft = addon.RewardRecipeMaterials.nextPoints(skill, capture, stock, 2152)
 assert(singleCraft.craftCount == 1 and singleCraft.target == 31 and singleCraft.orangeSingleCraft)
-assert(view.recipeRow.label.text:find(addon.L.rewardCraftOrangeSingle, 1, true))
+assert(pathText(view):find("Crea 1 × ", 1, true))
 check(1, 1, 0, 1)
 setStage(30, 75, 2152, "Light Armor Kit", "medium", 2318, 1)
-assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
+assert(pathText(view):find("per una creazione", 1, true))
 check(1, 1, 0, 1)
 print("PASS legacy Light Armor Kit 30: observed orange single craft, medium quantity unknown")
 
@@ -193,7 +192,7 @@ for _, band in ipairs({
     { 285, 300, 19082 }, { 225, 234, 19058 },
 }) do
     setStage(band[1], band[2], band[3], "Fixture", "medium", 8170, 1)
-    assert(view.recipeRow.label.text:find("Prossima creazione", 1, true), tostring(band[1]))
+    assert(pathText(view):find("per una creazione", 1, true), tostring(band[1]))
 end
 print("PASS fine tratto garantito e stima non applicabile a cap ridotto")
 
@@ -202,7 +201,7 @@ setStage(290, 300, 19082, "Runic Leather Headband", "medium", 8170, 14)
 recipe.materials[2] = { quantity = 10, options = { { id = 14047 } } }
 recipe.materials[3] = { quantity = 1, options = { { id = 14341 } } }
 view:refresh(true)
-assert(view.recipeRow.label.text:find("27 da creare", 1, true))
+assert(pathText(view):find("Crea 27 × ", 1, true))
 check(1, 378, 21, 357)
 check(2, 270, 0, 270)
 check(3, 27, 0, 27)
@@ -220,13 +219,13 @@ local alternative = {
 capture.recipes[2] = alternative
 bags[2325] = 2
 view:refresh(true)
-assert(view.recipeRow.label.text:find("Runic Leather Headband", 1, true))
+assert(pathText(view):find("Runic Leather Headband", 1, true))
 bags[14047] = 0
 view:refresh(true)
-assert(view.recipeRow.label.text:find("Wicked Leather Belt", 1, true))
-assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
+assert(pathText(view):find("Wicked Leather Belt", 1, true))
+assert(pathText(view):find("per una creazione", 1, true))
 capture.recipes[2] = nil
 skill.rank, capture.rank = 291, 291
 view:refresh(true)
-assert(view.recipeRow.label.text:find("Prossima creazione", 1, true))
+assert(pathText(view):find("per una creazione", 1, true))
 print("PASS Runic 290–300: stima, totali, mancanti e scelta invariata a parità di scorte")

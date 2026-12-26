@@ -20,9 +20,7 @@ local function professionCaptures(activities, owner)
     return activities.professionOwner == owner and activities.professionRecipes or nil
 end
 
-local batchColumnOffsets = { 65, 4, 126 }
-
-local prominentStep = { [129] = true, [185] = true, [356] = true, [393] = true, combined = true }
+local Board = addon.ProfessionBoard
 
 local View = {}
 View.__index = View
@@ -226,12 +224,6 @@ local function styled(control, kind, compact)
     return Theme.styleButton(control, kind, true)
 end
 
-local function stepCard(frame)
-    Theme.rectangle(frame, Theme.hex("#3A3018", 0.35), "BORDER"):SetAllPoints()
-    Theme.outline(frame, Theme.colors.gold, 1, 0, "ARTWORK")
-    return frame
-end
-
 function View:updateScroll()
     local scroll = self.scroll
     local overflow = math.max(0, self.contentHeight - scroll:GetHeight())
@@ -330,27 +322,19 @@ function View:layoutBanner(width)
     return beside and 58 or below and 130 or 88
 end
 
--- The sentences of the step, then its facts; returns the height of the card.
-function View:stepHeight(width)
-    local text = self.body:GetText() or ""
-    local height = text ~= "" and 34 + self.body:GetStringHeight() or 24
-    local facts = self.stepFacts
-    if facts:IsShown() then
-        height = height + 10
-        facts:ClearAllPoints()
-        facts:SetPoint("TOPLEFT", 12, -height)
-        height = height + facts:arrange(width - 24) + 7
-    end
-    return height + 9
-end
-
--- Guided path (board Professioni): "Il tuo percorso" with the current step
--- card and the following steps on the left, "Materiali" on the right with
--- the Raccogli/Asta sources and the buy-all action at its foot. Below 620
--- points the materials panel follows the path.
-function View:layoutFarming(farm, width, top)
+-- The one layout of a guide (board Professioni): "Il tuo percorso" with the
+-- current step card, the later ones and the following stages on the left,
+-- "Materiali" with the Raccogli/Asta sources on the right. Below 620 points the
+-- materials follow the path; without materials the path takes the whole width.
+function View:layoutBoard(board, width, top)
     local gap, pad, header = 14, 12, 34
-    local two = width >= 620
+    local rows = {}
+    for _, row in ipairs(board.materialRows) do
+        rows[#rows + 1] = row:IsShown() and row or nil
+    end
+    local noted = board.priceNote:IsShown()
+    local materials = rows[1] ~= nil or noted
+    local two = materials and width >= 620
     local rightWidth = two and math.min(330, math.floor(width * 0.38)) or width
     local leftWidth = two and width - rightWidth - gap or width
     local guide = self.guide
@@ -360,25 +344,19 @@ function View:layoutFarming(farm, width, top)
         widget:SetWidth(w)
         widget:SetHeight(h)
     end
-    farm.progressTrack:Hide()
     -- Left: the path.
     local inner = leftWidth - 2 * pad
     local y = top + header + pad
-    local action = farm.action
+    local function add(widget, height, room)
+        put(widget, pad, y, room or inner, height)
+        y = y + height + 8
+    end
+    local action = board.action
     if action:IsShown() then
-        local buttons = { farm.placeMapButton, farm.trainerMap }
-        for _, button in ipairs(farm.mapButtons or {}) do
-            buttons[#buttons + 1] = button
-        end
-        action.label:SetPoint("TOPLEFT", 46, -32)
-        action.label:SetPoint("TOPRIGHT", -12, -32)
-        local labelHeight = action.label:GetStringHeight()
-        action.facts:SetPoint("TOPLEFT", 46, -38 - labelHeight)
-        local inside = 46 + labelHeight + action.facts:arrange(inner - 58)
-        inside = self:layoutStepLines(action, inside, inner)
-        -- The map actions sit in the card, wrapping as needed.
+        local inside = self:layoutAction(action, inner)
+        -- The buttons of the step sit in its card, wrapping as needed.
         local x, rowTop, any = 12, inside + 6, false
-        for _, button in ipairs(buttons) do
+        for _, button in ipairs(board.buttons) do
             if button:IsShown() then
                 local caption = Theme.textWidth(button.label or button, 7)
                 local buttonWidth =
@@ -386,52 +364,33 @@ function View:layoutFarming(farm, width, top)
                 if x > 12 and x + buttonWidth > inner - 12 then
                     x, rowTop = 12, rowTop + 36
                 end
-                button:ClearAllPoints()
-                button:SetPoint("TOPLEFT", guide, "TOPLEFT", pad + x, -(y + rowTop))
-                button:SetSize(buttonWidth, 30)
+                put(button, pad + x, y + rowTop, buttonWidth, 30)
                 -- Above the card, which takes the mouse for its item tooltip.
                 button:SetFrameLevel((action:GetFrameLevel() or 0) + 5)
                 x, any = x + buttonWidth + 8, true
             end
         end
-        local height = any and rowTop + 30 + 10 or inside + 6
-        put(action, pad, y, inner, height)
-        y = y + height + 8
-    elseif farm.trainerMap:IsShown() then
-        put(farm.trainerMap, pad, y, math.min(inner, 234), 28)
-        y = y + 36
+        add(action, any and rowTop + 30 + 10 or inside + 6)
     end
-    for _, card in ipairs(farm.steps or {}) do
+    for _, card in ipairs(board.steps) do
         if card:IsShown() then
-            local height = self:layoutStepLines(card, 34, inner) + 8
-            put(card, pad, y, inner, height)
-            y = y + height + 8
+            add(card, self:layoutStepLines(card, 34, inner) + 8)
         end
     end
-    if farm.zone and farm.zone.frame:IsShown() then
-        local height = farm.zone:layout(inner)
-        put(farm.zone.frame, pad, y, inner, height)
-        y = y + height + 8
+    if board.zone and board.zone.frame:IsShown() then
+        add(board.zone.frame, board.zone:layout(inner))
     end
-    if farm.complete:IsShown() then
-        local height = farm.complete:GetStringHeight() + 12
-        put(farm.complete, pad, y, inner, height)
-        y = y + height + 8
+    for _, extra in ipairs(board.extras) do
+        if extra.widget:IsShown() then
+            add(extra.widget, extra.height(extra.widget, inner), extra.width and math.min(inner, extra.width))
+        end
     end
-    if farm.lastReading:IsShown() then
-        local height = farm.lastReading:arrange(inner)
-        put(farm.lastReading, pad, y + 4, inner, height)
-        y = y + height + 16
+    if board.routeToggle:IsShown() then
+        add(board.routeToggle, 28, math.min(inner, 234))
     end
-    if farm.routeToggle:IsShown() then
-        put(farm.routeToggle, pad, y, math.min(inner, 234), 28)
-        y = y + 36
-    end
-    for _, row in ipairs(farm.routeRows) do
+    for _, row in ipairs(board.routeRows) do
         if row:IsShown() then
-            local height = math.max(34, row.label:GetStringHeight() + 8)
-            put(row, pad, y, inner, height)
-            y = y + height + 8
+            add(row, math.max(34, row.label:GetStringHeight() + 8))
         end
     end
     local leftHeight = y - top + pad
@@ -439,41 +398,60 @@ function View:layoutFarming(farm, width, top)
     local rightX = two and leftWidth + gap or 0
     local rightTop = two and top or top + leftHeight + gap
     local ry = rightTop + header + 4
-    local rows = 0
-    for _, row in ipairs(farm.materialRows) do
-        if row:IsShown() then
-            put(row, rightX + 1, ry, rightWidth - 2, 44)
-            ry = ry + 44
-            rows = rows + 1
-        end
+    for _, row in ipairs(rows) do
+        put(row, rightX + 1, ry, rightWidth - 2, 44)
+        ry = ry + 44
     end
-    if farm.priceNote:IsShown() then
-        local height = farm.priceNote:arrange(rightWidth - 2 * pad)
-        put(farm.priceNote, rightX + pad, ry + 12, rightWidth - 2 * pad, height)
+    if noted then
+        local height = board.priceNote:arrange(rightWidth - 2 * pad)
+        put(board.priceNote, rightX + pad, ry + 12, rightWidth - 2 * pad, height)
         ry = ry + height + 16
     end
-    local materialsShown = farm.materialsTitle:IsShown()
-    farm.materialsBox:SetShown(materialsShown)
-    farm.materialsTitle:Hide()
+    board.materialsBox:SetShown(materials)
     local viewport = math.max(1, (self.scroll:GetHeight() or 0) - 2)
-    local rightHeight = ry - rightTop + (farm.buyAll:IsShown() and 30 + 2 * pad or pad)
+    local rightHeight = ry - rightTop + (board.buyAll:IsShown() and 30 + 2 * pad or pad)
     if two then
         local height = math.max(leftHeight, rightHeight, viewport - top)
         leftHeight, rightHeight = height, height
+    elseif not materials then
+        leftHeight = math.max(leftHeight, viewport - top)
     end
-    if farm.buyAll:IsShown() then
+    if board.buyAll:IsShown() then
         -- At the foot of the panel, or of the visible part of a long page.
         local foot = rightTop + rightHeight
         if two then
             foot = math.max(ry + 30 + 2 * pad, math.min(foot, viewport))
         end
-        put(farm.buyAll, rightX + pad, foot - pad - 30, rightWidth - 2 * pad, 30)
+        put(board.buyAll, rightX + pad, foot - pad - 30, rightWidth - 2 * pad, 30)
     end
-    put(farm.pathBox, 0, top, leftWidth, leftHeight)
-    put(farm.materialsBox, rightX, rightTop, rightWidth, rightHeight)
-    farm.pathBox:Show()
-    local bottom = math.max(top + leftHeight, materialsShown and rightTop + rightHeight or 0)
-    self:finishLayout(bottom)
+    put(board.pathBox, 0, top, leftWidth, leftHeight)
+    put(board.materialsBox, rightX, rightTop, rightWidth, rightHeight)
+    board.pathBox:Show()
+    self:finishLayout(math.max(top + leftHeight, materials and rightTop + rightHeight or 0))
+end
+
+-- Title, remark, facts and material lines of the current step card; returns the
+-- height they take.
+function View:layoutAction(card, width)
+    local offset = 32
+    for _, text in ipairs({ card.label, card.remark }) do
+        local filled = (text:GetText() or "") ~= ""
+        text:SetShown(filled)
+        if filled then
+            text:SetPoint("TOPLEFT", 46, -offset)
+            text:SetPoint("TOPRIGHT", -12, -offset)
+            offset = offset + text:GetStringHeight() + 6
+        end
+    end
+    -- A titled group stands a little apart from what is above it.
+    local first = card.facts.list and card.facts.list[1]
+    if (card.remark:GetText() or "") ~= "" or type(first) == "table" and first.title then
+        offset = offset + 6
+    end
+    card.facts:SetPoint("TOPLEFT", 46, -offset)
+    offset = offset + card.facts:arrange(width - 58)
+    -- The picture is taller than a title on one line.
+    return self:layoutStepLines(card, math.max(offset + 8, 62), width)
 end
 
 -- Material lines of a step card from `offset`; returns the height used.
@@ -578,116 +556,16 @@ function View:layout(width)
         self:finishLayout(height)
         return
     end
-    self.step:SetWidth(width)
-    self.recipeRow:SetWidth(width)
-    self.patternRow:SetWidth(width)
-    for _, row in ipairs(self.reagentRows) do
-        row:SetWidth(width)
-    end
-    self.destination:SetWidth(width)
-    self.materials:SetWidth(width)
-    local function place(widget, height)
-        if widget:IsShown() then
-            widget:ClearAllPoints()
-            widget:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
-            widget:SetPoint("TOPRIGHT", self.guide, "TOPRIGHT", 0, -y)
-            widget:SetHeight(height)
-            y = y + height + 8
-        end
-    end
-    self.progressFill:SetWidth(math.max(0.01, (width - 2) * (self.progressRatio or 0)))
     local bannerHeight = self:layoutBanner(width)
     if self.guideFile then
         Art.coverFile(self.guidePicture, self.guideFile, width - 2, bannerHeight - 2)
     end
-    place(self.guideHeader, bannerHeight)
+    self.guideHeader:ClearAllPoints()
+    self.guideHeader:SetPoint("TOPLEFT", self.guide, "TOPLEFT")
+    self.guideHeader:SetPoint("TOPRIGHT", self.guide, "TOPRIGHT")
+    self.guideHeader:SetHeight(bannerHeight)
     local farm = self.farmingPanel
-    if farm and farm.frame:IsShown() then
-        self:layoutFarming(farm, width, y)
-        return
-    end
-    local stepFirst = not self.batch or prominentStep[self.selectedSkill]
-    if stepFirst then
-        place(self.step, self:stepHeight(width))
-    end
-    place(self.recipeRow, math.max(58, self.recipeRow.label:GetStringHeight() + 8))
-    place(self.routeNav, math.max(54, 35 + self.routeCaption:GetStringHeight()))
-    local navWidth = math.max(1, (width - 16) / 3)
-    for index, control in ipairs(self.routeButtons) do
-        control:SetWidth(navWidth)
-        control:SetPoint("TOPLEFT", (index - 1) * (navWidth + 8), 0)
-    end
-    -- The banner bars already show the rank; the old strip only stays without them.
-    local bannerBars = false
-    for _, bar in ipairs(self.bannerBars or {}) do
-        bannerBars = bannerBars or bar:IsShown()
-    end
-    if bannerBars then
-        self.progressTrack:Hide()
-    end
-    place(self.progressTrack, 8)
-    place(self.nativeRecipe, 28)
-    place(self.nativeRecipeStatus, self.nativeRecipeStatus:GetStringHeight() + 4)
-    place(self.patternRow, math.max(34, self.patternRow.label:GetStringHeight() + 8))
-    place(self.reagentTitle, self.reagentTitle:GetStringHeight() + 4)
-    for _, row in ipairs(self.reagentRows) do
-        local compact = self.batch and width < 320 and type(row.batchColumns) == "table"
-        local right = self.batch and not compact and type(row.batchColumns) == "table" and -215 or -8
-        local switched = type(row.source) == "table"
-        if switched then
-            row.source:SetPoint("RIGHT", right, 0)
-            row.label:SetPoint(
-                "TOPRIGHT",
-                right - (row.source:IsShown() and row.source:GetWidth() + 8 or 0),
-                -4
-            )
-        end
-        if type(row.batchColumns) == "table" then
-            if not switched then
-                row.label:SetPoint("TOPRIGHT", right, -4)
-            end
-            for index, column in ipairs(row.batchColumns) do
-                column:ClearAllPoints()
-                column:SetPoint(
-                    compact and "BOTTOMRIGHT" or "RIGHT",
-                    row,
-                    compact and "BOTTOMRIGHT" or "RIGHT",
-                    -batchColumnOffsets[index],
-                    compact and 4 or 0
-                )
-            end
-        end
-        place(row, math.max(compact and 58 or 34, row.label:GetStringHeight() + (compact and 34 or 8)))
-    end
-    if not stepFirst then
-        place(self.step, self:stepHeight(width))
-    end
-    place(self.openMaterialPlan, 28)
-    place(self.merchantSources, self.merchantSources:GetStringHeight() + 8)
-    place(self.gatheringSources, self.gatheringSources:GetStringHeight() + 8)
-    place(self.destination, self.destination:GetStringHeight() + 4)
-    if self.gather:IsShown() then
-        self.gather:ClearAllPoints()
-        self.gather:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
-        y = y + 36
-    end
-    if self.openMap:IsShown() then
-        self.openMap:ClearAllPoints()
-        self.openMap:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
-        self.openMap:SetSize(math.min(width, 170), 28)
-        y = y + 36
-    end
-    if self.trainerMap:IsShown() then
-        -- Compact: its own width, left aligned under the destination.
-        self.trainerMap:ClearAllPoints()
-        self.trainerMap:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
-        self.trainerMap:SetSize(math.min(width, 170), 28)
-        y = y + 36
-    end
-    place(self.threadChoice, 28)
-    place(self.details, 28)
-    place(self.materials, self.materials:GetStringHeight() + 8)
-    self:finishLayout(y)
+    self:layoutBoard(farm and farm.frame:IsShown() and farm or self.board, width, bannerHeight + 8)
 end
 
 local function itemRow(parent)
@@ -807,6 +685,8 @@ function View.new(core, frame, heading)
     guide = legacyGuide
     self.routeNav = CreateFrame("Frame", nil, guide)
     self.routeNav:Hide()
+    -- A stage on show in place of the current one (Leatherworking without the
+    -- guided batch).
     self.routeCaption = wrapped(self.routeNav, "GameFontHighlightSmall", Theme.colors.muted, 4)
     self.routeCaption:SetPoint("TOPLEFT", 4, -34)
     self.routeCaption:SetPoint("TOPRIGHT", -8, -34)
@@ -827,7 +707,7 @@ function View.new(core, frame, heading)
         end),
     }
     for _, control in ipairs(self.routeButtons) do
-        styled(control, "secondary", true)
+        Board.button(control, "secondary")
     end
     local planFrame = CreateFrame("Frame", nil, content)
     planFrame:SetAllPoints(content)
@@ -858,65 +738,67 @@ function View.new(core, frame, heading)
         self.scroll:SetVerticalScroll(0)
         self:refresh(true)
     end)
-    styled(self.openMaterialPlan, "secondary", true)
+    Board.button(self.openMaterialPlan, "secondary")
     self.openMaterialPlan:Hide()
-    local step = stepCard(Theme.plate(guide))
-    self.step = step
-    local caption = titleStyle(wrapped(step, "GameFontNormalLarge", Theme.colors.gold, 12))
-    self.stepCaption = caption
-    caption:SetText(L.rewardProfessionNextStep)
-    caption:SetPoint("TOPLEFT", 12, -9)
-    self.progressTrack = Theme.plate(guide)
-    self.progressFill = Theme.rectangle(self.progressTrack, Theme.colors.gold, "ARTWORK")
-    self.progressFill:SetPoint("TOPLEFT", 1, -1)
-    self.progressFill:SetHeight(6)
+    -- The panels first, below everything that lies on them.
+    local board = {
+        frame = guide,
+        pathBox = Board.box(guide, L.professionPathTitle),
+        materialsBox = Board.box(guide, L.farmMaterials),
+        action = Board.currentCard(guide),
+        steps = {},
+        routeRows = {},
+        materialRows = self.reagentRows,
+    }
+    self.board = board
+    local step = board.action
+    self.step, self.stepCaption, self.destination = step, step.heading, step.place
+    self.body, self.stepFacts = step.remark, step.facts
+    board.priceNote = addon.Facts.new(board.materialsBox)
+    board.buyAll = Board.buyAll(guide, function()
+        self:buyAll(board.switchable)
+    end)
+    board.routeToggle = Theme.button(guide, L.farmRouteExpand, 234, 28, function()
+        board.routeExpanded = not board.routeExpanded
+        self:refresh(true)
+    end)
+    Board.button(board.routeToggle, "secondary")
     self.recipeRow = itemRow(guide)
-    self.recipeRow.label:SetFontObject("GameFontNormalLarge")
     self.nativeRecipe = Theme.button(guide, L.rewardGuardianOpenNative, 220, 28, function()
         self:openGuardianRecipe()
     end)
-    styled(self.nativeRecipe, "primary", true)
+    Board.button(self.nativeRecipe, "secondary")
     self.nativeRecipeStatus = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
     self.nativeRecipe:Hide()
     self.nativeRecipeStatus:Hide()
     self.patternRow = itemRow(guide)
-    self.reagentTitle = titleStyle(wrapped(guide, "GameFontNormal", Theme.colors.gold, 4))
-    for i = 1, 6 do
-        self.reagentRows[i] = itemRow(guide)
+    for index = 1, 6 do
+        self:materialRow(board, index):Hide()
     end
     self.merchantSources = wrapped(guide, "GameFontHighlight", Theme.colors.text, 4)
     self.gatheringSources = wrapped(guide, "GameFontHighlight", Theme.colors.text, 4)
     self.merchantSources:Hide()
     self.gatheringSources:Hide()
-    self.destination = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
     self.gather = Theme.button(guide, L.gatherMapOpen, 170, 28, function()
         if self.pane:IsVisible() and self.gatherTarget and self.openGathering then
             self.openGathering(self.gatherTarget)
         end
     end)
-    styled(self.gather, "primary", true)
+    Board.button(self.gather, "primary")
     self.gather:Hide()
-    self.openMap = Theme.button(guide, L.rewardProfessionOpenMap, 142, 28, function()
+    self.openMap = Theme.button(guide, L.experienceZoneMap, 142, 28, function()
         if self.pane:IsVisible() and self.mapID then
             addon.WorldMap.open(self.core.platform, self.mapID)
         end
     end)
-    styled(self.openMap, "primary", true)
+    Board.button(self.openMap, "primary")
     self.trainerMap = Theme.button(guide, L.experienceZoneMap, 170, 28, function()
         if self.pane:IsVisible() then
             showTrainer(self.core, self.trainerSource)
         end
     end)
-    styled(self.trainerMap, "secondary", true)
+    Board.button(self.trainerMap, "primary")
     self.trainerMap:Hide()
-    local body = Theme.label(step, "GameFontHighlight", Theme.colors.text)
-    Theme.font(body, "body")
-    body:SetPoint("TOPLEFT", 12, -34)
-    body:SetPoint("TOPRIGHT", -12, -34)
-    body:SetJustifyH("LEFT")
-    body:SetWordWrap(true)
-    body:SetSpacing(3)
-    self.stepFacts = addon.Facts.new(step)
     self.threadChoice = Theme.button(guide, L.rewardThreadChooseAuction, 200, 26, function()
         local hint = self.threadHint
         local activities = self.core.activities
@@ -941,17 +823,51 @@ function View.new(core, frame, heading)
         Theme.setText(self.body, table.concat(hint.lines, "\n"))
         self:layout()
     end)
-    styled(self.threadChoice, "secondary", true)
+    Board.button(self.threadChoice, "secondary")
     self.threadChoice:Hide()
     local details = Theme.button(guide, L.rewardProfessionMaterialCheck, 200, 26, function()
         self.showRecipe = not self.showRecipe
         self:refresh(true)
     end)
-    styled(details, "secondary", true)
+    Board.button(details, "secondary")
     local materials = Theme.label(guide, "GameFontHighlight", Theme.colors.muted)
     materials:SetJustifyH("LEFT")
     materials:SetWordWrap(true)
-    self.body, self.details, self.materials = body, details, materials
+    self.details, self.materials = details, materials
+    board.buttons = {
+        self.gather,
+        self.openMap,
+        self.trainerMap,
+        self.nativeRecipe,
+        self.threadChoice,
+        self.openMaterialPlan,
+        details,
+    }
+    local function text(widget)
+        return widget:GetStringHeight() + 8
+    end
+    local function item(row)
+        return math.max(row == self.recipeRow and 58 or 34, row.label:GetStringHeight() + 8)
+    end
+    board.extras = {
+        { widget = self.recipeRow, height = item },
+        {
+            widget = self.routeNav,
+            height = function(_, width)
+                local room = math.max(1, (width - 16) / 3)
+                for index, control in ipairs(self.routeButtons) do
+                    control:SetWidth(room)
+                    control:SetPoint("TOPLEFT", (index - 1) * (room + 8), 0)
+                end
+                return math.max(54, 35 + self.routeCaption:GetStringHeight())
+            end,
+        },
+        { widget = self.nativeRecipeStatus, height = text },
+        { widget = self.patternRow, height = item },
+        { widget = self.merchantSources, height = text },
+        { widget = self.gatheringSources, height = text },
+        { widget = materials, height = text },
+    }
     pane:HookScript("OnHide", function()
         self:closeFarmingMap()
     end)
@@ -1043,13 +959,11 @@ View.ui = {
     materialLines = materialLines,
     professionArt = professionArt,
     professionCaptures = professionCaptures,
-    prominentStep = prominentStep,
     recipeLearned = recipeLearned,
     setCardRank = setCardRank,
     showTrainer = showTrainer,
     skillName = skillName,
     skillRank = skillRank,
-    stepCard = stepCard,
     styled = styled,
     titleStyle = titleStyle,
     trainerSource = trainerSource,

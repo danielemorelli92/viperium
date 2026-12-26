@@ -5,48 +5,11 @@ local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.Pro
 local Pairs = addon.ProfessionPairs
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName, guardianOpener, itemLabel =
-    ui.bagCount, ui.destinationName, ui.guardianOpener, ui.itemLabel
-local professionArt, prominentStep, recipeLearned, skillRank =
-    ui.professionArt, ui.prominentStep, ui.recipeLearned, ui.skillRank
+local Board = addon.ProfessionBoard
+local bagCount, destinationName, guardianOpener, itemLabel, itemRow =
+    ui.bagCount, ui.destinationName, ui.guardianOpener, ui.itemLabel, ui.itemRow
+local professionArt, recipeLearned, skillRank = ui.professionArt, ui.recipeLearned, ui.skillRank
 local trainerSource, wrapped = ui.trainerSource, ui.wrapped
-
-local batchColumns = { "rewardCraftBatchTotal", "rewardCraftBatchBags", "rewardCraftBatchMissing" }
-
-local function batchColumnsFor(row)
-    if type(row.batchColumns) ~= "table" then
-        row.batchColumns = {}
-        for index = 1, #batchColumns do
-            local primary = index == 3
-            local label = Theme.label(
-                row,
-                primary and "GameFontHighlight" or "GameFontHighlightSmall",
-                primary and Theme.colors.gold or Theme.colors.muted
-            )
-            label:SetWidth(primary and 84 or 60)
-            label:SetJustifyH("CENTER")
-            row.batchColumns[index] = label
-        end
-    end
-    return row.batchColumns
-end
-
--- Unit price of a reagent, and the units on sale when they are fewer than
--- the missing ones. Nil without a price.
-function View:priceText(id, missing)
-    local prices = self.core.prices
-    local unit = prices and prices:unit(id)
-    if not unit then
-        return nil
-    end
-    local text = (unit.source == "vendor" and L.priceEachVendor or L.priceEach):format(
-        prices:money(unit.price)
-    )
-    if missing and unit.quantity and unit.quantity < missing then
-        text = text .. " · " .. L.priceListed:format(unit.quantity)
-    end
-    return text
-end
 
 -- How and where to gather a material, as { text, map, zone }; nil when nothing
 -- documents a place for the Horde.
@@ -171,46 +134,35 @@ function View:finishedFacts(result)
     return facts
 end
 
-local function sourceSwitch(self, row)
-    local switch = Theme.segmented(
-        row,
-        { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
-        function(key)
-            self.farmSource[row.materialID] = key
-            self:refresh(true)
-        end,
-        26
-    )
-    row.source = switch
-    return switch
-end
-
 -- Raccogli/Asta beside each missing material that can be gathered, by this
--- character or by the profession joined to the one on show. Raccogli first.
+-- character or by the profession joined to the one on show, Raccogli first;
+-- "Venditore" beside what a merchant sells.
 function View:presentSources(selected, result)
-    local plan, short = result and result.plan, {}
-    for _, list in ipairs({ plan and plan.missing or {}, plan and plan.made or {} }) do
-        for _, entry in ipairs(list) do
-            short[entry.item or entry[1]] = true
-        end
+    local plan, short, board = result and result.plan, {}, self.board
+    for _, entry in ipairs(plan and plan.missing or {}) do
+        short[entry[1]] = entry[2]
     end
+    for _, entry in ipairs(plan and plan.made or {}) do
+        short[entry.item] = entry.quantity
+    end
+    local rows = {}
     for index, row in ipairs(self.reagentRows) do
         local reagent = plan and result.reagents[index]
         local id, can = reagent and reagent.id, false
-        if id and short[id] and plan.sources[id] ~= "vendor" then
+        local vendor = id ~= nil and short[id] ~= nil and plan.sources[id] == "vendor"
+        if id and short[id] and not vendor then
             local skill = addon.GatheringPlaces and addon.GatheringPlaces.requirement(id)
             can = selected.gathering ~= nil and skill == selected.gathering.id
                 or self:materialPlace(id) ~= nil
         end
         if can then
             row.materialID = id
-            local switch = type(row.source) == "table" and row.source or sourceSwitch(self, row)
-            switch.select(self.farmSource[id] or "gather")
+            rows[#rows + 1] = { id, short[id] }
         end
-        if type(row.source) == "table" then
-            row.source:SetShown(can)
-        end
+        Board.setSource(row, can and (self.farmSource[id] or "gather") or nil, vendor)
     end
+    board.switchable = rows
+    Board.presentBuyAll(board.buyAll, self.core.prices, rows, self.farmSource)
 end
 
 -- Adds a group of Facts, with its title, when it holds something.
@@ -224,10 +176,12 @@ local function addGroup(facts, title, rows)
 end
 
 -- Where to gather what is missing for the batch, zone and creature, and what
--- to make instead of buying it. Adds its rows to `facts`.
-function View:addPlaceFacts(facts, result, skillID)
+-- to make instead of buying it: its own list, which the card of the current step
+-- shows once the recipe is learned. The cards of the later steps name the places.
+function View:addPlaceFacts(result, skillID)
     local plan, platform = self:batchPlan(result, skillID), self.core.platform
-    local made, places = {}, {}
+    local prices = self.core.prices
+    local made, places, unread = {}, {}, false
     for _, row in ipairs(plan and plan.made or {}) do
         made[#made + 1] = {
             itemLabel(platform, row.item),
@@ -240,17 +194,26 @@ function View:addPlaceFacts(facts, result, skillID)
         if place and not plan.chosen[row[1]] then
             places[#places + 1] = { itemLabel(platform, row[1]), place.how, detail = place.zones }
             if plan.sources[row[1]] ~= "vendor" then
-                places[#places + 1] = { L.guidamiFacts.orAuction, self:auctionText(row[1], row[2]) }
+                if prices:unit(row[1]) then
+                    places[#places + 1] = { L.guidamiFacts.orAuction, self:auctionText(row[1], row[2]) }
+                else
+                    unread = true
+                end
             end
         end
     end
-    addGroup(facts, L.makeTitle, made)
     if places[1] then
         for _, row in ipairs(self:finishedFacts(result)) do
             places[#places + 1] = row
         end
     end
-    addGroup(facts, L.gatherTitle, places)
+    -- Said once, however many materials have no price.
+    if unread then
+        places[#places + 1] = { L.guidamiFacts.orAuction, L.guidamiFacts.auctionUnread }
+    end
+    self.placeFacts = {}
+    addGroup(self.placeFacts, L.makeTitle, made)
+    addGroup(self.placeFacts, L.gatherTitle, places)
 end
 
 -- What the gathering profession joined to this one does for it: the rank that
@@ -302,26 +265,14 @@ function View:presentEvidence(progress, result, recipes)
     local platform = self.core.platform
     self.evidence = { progress = progress, result = result }
     local skill = progress.skill
-    local valid = skill
-        and addon.isInteger(skill.maximum, 1, 100000)
-        and addon.isInteger(skill.rank, 0, skill.maximum)
-    self.progressTrack:SetShown(valid == true)
-    self.progressRatio = valid and skill.rank / skill.maximum or 0
     local observed = result and result.recipe
     local suggestion = observed or progress.recipe
     local group = suggestion and skill and recipes and recipes[skill.id]
     local historical = not observed and group and group.values and group.values[suggestion.id]
     local output = observed and observed.item or historical and historical.output and historical.output.item
     local creations = result and addon.isInteger(result.craftCount, 1, 65535) and result.craftCount
-    -- A recipe just read whose number of crafts nobody knows: one at a time.
-    local single = not creations and observed ~= nil
     self.batch = suggestion ~= nil and (not not creations or skill ~= nil and skill.id == 165)
     self.step:SetShown(true)
-    Theme.setText(
-        self.stepCaption,
-        self.batch and not prominentStep[self.selectedSkill] and L.rewardCraftBatchDetails
-            or L.rewardProfessionNextStep
-    )
     self.recipeRow.itemIcon:SetSize(48, 48)
     self.recipeRow.label:SetPoint("TOPLEFT", 60, -4)
     local planned = progress.recipe
@@ -352,39 +303,25 @@ function View:presentEvidence(progress, result, recipes)
     end
     if suggestion then
         local caption = historical and L.rewardProfessionHistorical or L.rewardProfessionRecipe
-        if self.batch then
-            local count = creations and L.rewardCraftBatchCount:format(result.target, creations)
-                or single and L.rewardCraftOrangeSingle
-                or L.rewardCraftBatchUnknown
-            if creations and result.orangeSingleCraft then
-                count = L.rewardCraftOrangeSingle
-            elseif creations and not result.estimatedCraftCount then
-                count = count .. L.rewardCraftBatchSkillGain:format(creations)
-            end
-            if self.combined then
-                count = L.rewardProfessionCombinedBatch:format(count)
-            end
-            local text = addon.Widgets.display(Names.recipe(suggestion.name)) .. "\n" .. count
-            local minimum, maximum = suggestion.outputMinimum, suggestion.outputMaximum
-            if
-                addon.isInteger(minimum, 1, 65535)
-                and addon.isInteger(maximum, minimum, 65535)
-                and maximum > 1
-            then
-                text = text
-                    .. "\n"
-                    .. (
-                        minimum == maximum and L.rewardCraftBatchYield:format(maximum)
-                        or L.rewardCraftBatchYieldRange:format(minimum, maximum)
-                    )
-            end
-            Theme.setText(self.recipeRow.label, text)
-        else
-            Theme.setText(
-                self.recipeRow.label,
-                caption:format(addon.Widgets.display(Names.recipe(suggestion.name)))
-            )
-        end
+        Theme.setText(
+            self.recipeRow.label,
+            caption:format(addon.Widgets.display(Names.recipe(suggestion.name)))
+        )
+    end
+    -- How many items each craft gives, when it is more than one.
+    self.yield = nil
+    local minimum, maximum = suggestion and suggestion.outputMinimum, suggestion and suggestion.outputMaximum
+    if
+        self.batch
+        and addon.isInteger(minimum, 1, 65535)
+        and addon.isInteger(maximum, minimum, 65535)
+        and maximum > 1
+    then
+        self.yield = {
+            L.professionGuide.yield,
+            minimum == maximum and L.professionGuide.yieldItems:format(maximum)
+                or L.professionGuide.yieldRange:format(minimum, maximum),
+        }
     end
     local savedMaterials = historical and historical.output and historical.output.materials
     local reagents = result and result.reagents or {}
@@ -401,76 +338,52 @@ function View:presentEvidence(progress, result, recipes)
             end
         end
     end
-    self.reagentTitle:SetShown(self.batch or #reagents > 0)
-    Theme.setText(
-        self.reagentTitle,
-        savedMaterials and L.rewardProfessionHistoricalReagents or L.rewardProfessionReagents
-    )
-    if self.batch then
+    for index, stock in ipairs(reagents) do
+        local row = self:materialRow(self.board, index)
+        local crafts = self.batch and creations or 1
+        addon.Widgets.setItem(row, stock.id)
+        local name = addon.NameCatalog.itemName(platform, stock.id)
+            or View.materialName(stock.id)
+            or self.combined and L.rewardProfessionCombinedFishNames[stock.id]
+            or "#" .. stock.id
+        local total = stock.need * crafts
+        Theme.setText(row.name, addon.Widgets.display(name))
         Theme.setText(
-            self.reagentTitle,
-            creations
-                    and #reagents > 0
-                    and (result.orangeSingleCraft and L.rewardCraftOrangeSingleMaterials or L.rewardCraftBatchMaterials)
-                or single and #reagents > 0 and L.rewardCraftOrangeSingleMaterials
-                or L.rewardCraftBatchMaterialsUnknown
+            row.count,
+            self:countText(stock.id, total, stock.have, stock.have and math.max(0, total - stock.have))
         )
+        Board.setSource(row, nil, false)
+        Theme.stripeRow(row, index)
+        row:Show()
     end
-    for index, row in ipairs(self.reagentRows) do
-        local stock = reagents[index]
-        row:SetShown(stock ~= nil)
-        addon.Widgets.setItem(row, stock and stock.id)
-        if type(row.batchColumns) == "table" then
-            for _, column in ipairs(row.batchColumns) do
-                column:Hide()
-            end
-        end
-        row.label:SetPoint("TOPRIGHT", self.batch and -215 or -8, -4)
-        if stock then
-            local name = addon.NameCatalog.itemName(platform, stock.id)
-                or View.materialName(stock.id)
-                or self.combined and L.rewardProfessionCombinedFishNames[stock.id]
-                or "#" .. stock.id
-            local counts = stock.have == nil and L.rewardProfessionReagentUnknown:format(stock.need)
-                or L.rewardProfessionReagentStock:format(
-                    stock.need,
-                    stock.have,
-                    math.max(0, stock.need - stock.have)
-                )
-            if self.batch then
-                local crafts = creations or single and 1
-                local total = crafts and stock.need * crafts
-                local values = {
-                    total or false,
-                    stock.have or false,
-                    total and stock.have and math.max(0, total - stock.have) or false,
-                }
-                local price = self:priceText(stock.id, type(values[3]) == "number" and values[3] or nil)
-                Theme.setText(row.label, addon.Widgets.display(name) .. (price and "\n" .. price or ""))
-                for i, column in ipairs(batchColumnsFor(row)) do
-                    -- What was not read has no column: the title says how to read it.
-                    Theme.setText(column, values[i] and L[batchColumns[i]] .. "\n" .. values[i] or "")
-                    column:SetShown(values[i] ~= false)
-                end
-            else
-                local price = self:priceText(stock.id)
-                counts = price and counts .. " · " .. price or counts
-                Theme.setText(row.label, addon.Widgets.display(name) .. "\n" .. counts)
-            end
-        end
+    for index = #reagents + 1, #self.reagentRows do
+        self.reagentRows[index]:Hide()
     end
+    self.board.buyAll:Hide()
+    local target = creations and result.target or progress.target
+    Theme.setText(
+        self.board.pathBox.meta,
+        addon.isInteger(target, 1, 300) and L.professionPathTarget:format(target)
+            or skill and addon.isInteger(skill.maximum, 1, 300) and L.professionPathTarget:format(
+                skill.maximum
+            )
+            or ""
+    )
+    Theme.setText(
+        self.board.materialsBox.meta,
+        savedMaterials and L.professionMaterialsSaved
+            or self.batch and creations and creations > 1 and L.professionMaterialsFor:format(creations)
+            or L.professionMaterialsForOne
+    )
     self.mapID = progress.map
     if (progress.state == "cookingPractice" or progress.state == "firstAidStarter") and observed then
         self.mapID = nil
     end
     local zone = destinationName(platform, self.mapID)
-    self.destination:SetShown(zone ~= nil)
-    if zone then
-        Theme.setText(self.destination, L.rewardProfessionSource .. " · " .. zone)
-    end
+    Theme.setText(self.destination, zone and addon.Widgets.display(zone) or "")
     local canOpen = addon.WorldMap.available(platform)
     -- A step naming an NPC (rank trainer, book or quest giver, the First Aid
-    -- vendor and doctor) gets "Mostra sulla mappa" instead of "Apri mappa".
+    -- vendor and doctor) opens the map on the spot, the others on the zone.
     local rankStep = progress.state == "trainer" or progress.state == "book" or progress.state == "quest"
     -- Coordinates only on an actionable rank step; otherwise the zone alone.
     local source = trainerSource(rankStep and progress.source, self.mapID, progress.trainer)
@@ -479,6 +392,7 @@ function View:presentEvidence(progress, result, recipes)
     self.openMap:SetShown(self.mapID ~= nil and canOpen and not self.trainerSource)
 end
 
+-- The quest that opens the next rank of Cooking or Fishing, as one fact.
 local function combinedArtisan(unlock)
     local quest = unlock and unlock.source and unlock.source.quest
     if quest ~= 6610 and quest ~= 6607 then
@@ -486,84 +400,71 @@ local function combinedArtisan(unlock)
     end
     if unlock.state == "levelUnknown" then
         return L.rewardProfessionCombinedArtisanLevelUnknown
-    end
-    if unlock.state == "level" then
-        return quest == 6610 and L.rewardProfessionCombinedArtisanCookingLocked
-            or L.rewardProfessionCombinedArtisanFishingLocked
-    end
-    if unlock.state == "quest" then
-        return quest == 6610 and L.rewardProfessionCombinedArtisanCooking
-            or L.rewardProfessionCombinedArtisanFishing
+    elseif unlock.state == "level" or unlock.state == "quest" then
+        local label, value, place = unpack(L.rewardProfessionCombinedArtisan[quest])
+        return {
+            label,
+            value,
+            detail = unlock.state == "quest" and place or L.professionGuide.levelAt:format(35),
+        }
     end
 end
 
-function View:presentCombined(result, choice)
+function View:presentCombined(result, choice, limit)
     local state, stage = result.state, result.stage
-    local message
+    local words = L.professionGuide
+    local message, facts, costs = nil, {}, {}
     if stage then
-        local name = addon.NameCatalog.itemName(self.core.platform, stage.raw)
-            or L.rewardProfessionCombinedFishNames[stage.raw]
         if state == "verifyRecipe" then
-            message = stage.vendor and L.rewardProfessionCombinedRecipe:format(Names.npc(stage.vendor))
-                or L.rewardProfessionCombinedRecipeUnknownVendor
-            if stage.vendorLocation then
-                message = message .. " " .. L[stage.vendorLocation] .. "."
-            end
+            local place = stage.vendorLocation and L[stage.vendorLocation]
+            facts[1] = {
+                words.missing,
+                stage.vendor and Names.npc(stage.vendor) or words.findSeller,
+                detail = place or nil,
+            }
         elseif state == "learn" then
             message = L.rewardProfessionCombinedLearn
         elseif state == "fish" then
-            message = L.rewardProfessionCombinedFish:format(addon.Widgets.display(name), L[stage.location])
+            facts[1] = { words.waters, L[stage.location] }
             if stage.fishingMinimum then
-                message = message
-                    .. "\n"
-                    .. L.rewardProfessionCombinedFishingThresholds:format(
-                        stage.fishingMinimum,
-                        stage.fishingNoEscape
-                    )
+                facts[2] = {
+                    L.rewardProfessionCombinedFishingRank,
+                    words.fishFrom:format(stage.fishingMinimum),
+                    detail = words.fishSafe:format(stage.fishingNoEscape),
+                }
             end
         elseif state == "fishingSkill" then
             message = L.rewardProfessionCombinedFishingSkill:format(stage.fishingMinimum)
         elseif state == "fishingUnknown" then
             message = L.rewardProfessionCombinedFishingUnknown
         elseif state == "bridgeCook" then
-            message = L.rewardProfessionCombinedBridge:format(addon.Widgets.display(name))
-        elseif state == "cook" then
-            message = L.rewardProfessionCombinedCook:format(addon.Widgets.display(name))
-        else
-            message = L.rewardProfessionCombinedStock:format(addon.Widgets.display(name))
+            message = L.rewardProfessionCombinedBridge
         end
         if result.fishingUnlock then
-            message = message
-                .. "\n"
-                .. (combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap)
+            facts[#facts + 1] = combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap
         end
-        message = message .. "\n" .. L.rewardProfessionCombinedFire
-        local facts = {}
-        self:addPriceFacts(facts, result.craft, choice)
-        self.stepFacts:setFacts(facts)
+        facts[#facts + 1] = { words.needs, words.fire }
+        self:addPriceFacts(costs, result.craft, choice, true)
     elseif state == "cap" then
         message = L.rewardProfessionCombinedCap
         if result.fishingHint then
-            message = L[result.fishingHint] .. "\n" .. message
+            addGroup(facts, nil, L[result.fishingHint])
         end
         local artisan = combinedArtisan(result.unlock)
         if artisan then
-            message = message .. "\n" .. artisan
+            facts[#facts + 1] = artisan
         elseif result.unlock.state == "trainer" then
-            message = message
-                .. "\n"
-                .. L.rewardProfessionCombinedTrain:format(Names.npc(result.unlock.trainer))
+            facts[#facts + 1] = { words.nextRank, Names.npc(result.unlock.trainer) }
         elseif result.unlock.book then
             local book = result.unlock.book
-            local hint = addon.isInteger(result.bookCount, 1, 100000)
-                    and L.rewardProfessionCombinedBookOwned:format(book.item)
-                or L.rewardProfessionCombinedBookCheck:format(book.item, Names.npc(book.npc))
-            message = message .. "\n" .. hint
+            local owned = addon.isInteger(result.bookCount, 1, 100000)
+            facts[#facts + 1] = {
+                words.book,
+                itemLabel(self.core.platform, book.item),
+                detail = owned and words.bookOwned or words.sells:format(Names.npc(book.npc)),
+            }
         end
-        local fishingArtisan = combinedArtisan(result.fishingUnlock)
-        if fishingArtisan then
-            message = message .. "\n" .. fishingArtisan
-        end
+        facts[#facts + 1] = combinedArtisan(result.fishingUnlock)
     elseif state == "outside" then
         message = L.rewardProfessionCombinedOutside
     elseif state == "unknown" then
@@ -571,16 +472,22 @@ function View:presentCombined(result, choice)
     else
         message = L.rewardProfessionCombinedUnavailable
     end
+    message = message or ""
+    self.stepFacts:setFacts(facts)
+    self.board.priceNote:setFacts(costs)
     Theme.setText(self.body, message)
     local unlock = state == "cap" and result.unlock
     if unlock and (unlock.state == "trainer" or unlock.state == "book" or unlock.state == "quest") then
         -- The Cooking rank NPC: "Mostra sulla mappa" with its waypoint.
-        self:presentEvidence(
-            { map = unlock.map, source = unlock.source, state = unlock.state, trainer = unlock.trainer },
-            result.craft
-        )
+        self:presentEvidence({
+            target = limit,
+            map = unlock.map,
+            source = unlock.source,
+            state = unlock.state,
+            trainer = unlock.trainer,
+        }, result.craft)
     else
-        self:presentEvidence({ map = result.map }, result.craft)
+        self:presentEvidence({ target = limit, map = result.map }, result.craft)
     end
     self.evidence.combined = result
     if stage and (state == "verifyRecipe" or state == "learn") then
@@ -628,7 +535,7 @@ function View:previewItemInfoUpdated(item)
         end
     end
     if item == self.previewItem then
-        leatherItemIcon(self.core.platform, self.recipeRow, item)
+        leatherItemIcon(self.core.platform, self.step, item)
     end
     local farm = self.farmingPanel
     if not farm or not farm.frame:IsShown() then
@@ -695,17 +602,13 @@ function View:presentLeatherPreview(skill, recipes, route)
     end
     self:presentEvidence({ recipe = { id = recipe.id, name = recipe.name }, skill = skill })
     self.previewItem = preview and preview.item
-    addon.Widgets.setItem(self.recipeRow, self.previewItem)
-    if self.previewItem then
-        self:requestLeatherItemIcon(self.recipeRow, self.previewItem)
-    else
-        self.recipeRow.itemIcon:SetTexture(professionArt[165])
-        self.recipeRow.itemIcon:Show()
-    end
+    self.previewTitle = ("%d–%d · %s"):format(
+        route.minimum,
+        route.target,
+        addon.Widgets.display(Names.recipe(recipe.name))
+    )
     Theme.setText(self.body, table.concat(lines, "\n"))
     self.stepFacts:setFacts(facts)
-    self.reagentTitle:Hide()
-    self.step:SetShown(#lines > 0)
     self.details:Hide()
     local materials = {}
     for _, reagent in ipairs(preview and preview.materials or {}) do
@@ -719,10 +622,6 @@ function View:presentLeatherPreview(skill, recipes, route)
         #materials > 0 and (L.rewardLeatherPreviewMaterials .. "\n" .. table.concat(materials, " · ")) or ""
     )
     self:layout()
-end
-
-local function routeStepName(row)
-    return row.disenchant and L.professionRouteDisenchantStep or addon.Widgets.display(Names.recipe(row.name))
 end
 
 -- Where the recipe of a route step is learned (list of Facts, with its title).
@@ -749,33 +648,22 @@ end
 -- learned and the steps that follow.
 function View:presentRoute(skill, step, recipes, stock)
     local platform, routes = self.core.platform, addon.ProfessionRoutes
-    local inspecting = step.index ~= step.current
     local choice
     step, choice = Choice.routeStep(self.core.prices, skill, step, self.capture, stock)
-    self.routeButtons[1]:SetEnabled(step.index > step.current)
-    self.routeButtons[2]:SetEnabled(inspecting)
-    self.routeButtons[3]:SetEnabled(step.index < step.last)
-    Theme.setText(
-        self.routeCaption,
-        (inspecting and L.rewardLeatherRoutePreview or L.rewardLeatherRouteFollowing):format(
-            step.index,
-            step.last,
-            step.minimum,
-            step.target
-        )
-    )
-    local lines, facts, evidence, result = {}, {}, { skill = skill }, nil
+    local lines, facts, evidence, result = {}, {}, { skill = skill, target = step.finish }, nil
     if step.disenchant then
-        lines[#lines + 1] = L.professionRouteDisenchant:format(step.target)
+        facts[1] = { L.professionGuide.what, L.professionGuide.disenchant }
+        facts[2] = { L.professionGuide.why, L.professionGuide.disenchantWhy }
     else
         local recipe = step.recipe
         local learned = recipeLearned(platform, recipes, skill.id, recipe.id)
         if learned ~= true and recipe.source ~= "known" then
             local place = routes.learnAt(step, self.capital)
-            lines[#lines + 1] = learned == false and L.rewardLeatherRouteUnlearned
-                or L.rewardLeatherRouteUnobserved
+            if learned ~= false then
+                lines[#lines + 1] = L.rewardLeatherRouteUnobserved
+            end
             addGroup(facts, nil, routeLearning(platform, step, place, self:learningText(recipe)))
-            if place and place.map then
+            if place then
                 evidence.state, evidence.source = "trainer", place
                 evidence.map, evidence.trainer = place.map, place.npc
             end
@@ -799,51 +687,191 @@ function View:presentRoute(skill, step, recipes, stock)
     elseif skill.maximum < step.target then
         lines[#lines + 1] = L.professionRouteRank:format(skill.maximum)
     end
-    if not inspecting and step.recipe and not step.advised then
+    if step.recipe and not step.advised then
         local live = addon.RewardRecipeMaterials.nextPoints(skill, self.capture, stock, step.recipe.id)
         local other = live and (live.state == "covered" and live.recipe or live.coveredAlternative)
         if other and other.id ~= step.recipe.id then
-            lines[#lines + 1] =
-                L.professionRouteCovered:format(addon.Widgets.display(Names.recipe(other.name)))
+            addGroup(facts, L.professionGuide.meanwhile, {
+                {
+                    L.professionGuide.make,
+                    addon.Widgets.display(Names.recipe(other.name)),
+                    detail = L.professionGuide.covered,
+                },
+            })
         end
     end
-    self:addPlaceFacts(facts, result, skill.id)
+    self:addPlaceFacts(result, skill.id)
     self:addGathererFacts(facts, skill, result)
     self:presentGather(skill, result)
-    self:addPriceFacts(facts, step.remaining and result, choice)
-    local following = {}
-    if choice and choice.steps and choice.steps[2] then
-        for index = 2, #choice.steps do
-            local row = choice.steps[index]
-            -- The same recipe goes on, green from here.
-            if #following < 3 and row.recipe.id ~= choice.steps[index - 1].recipe.id then
-                following[#following + 1] = {
-                    L.professionRouteFrom:format(row.from),
-                    addon.Widgets.display(Names.recipe(row.recipe.name)),
-                }
-            end
-        end
-    elseif not (choice and choice.steps) or choice.steps[1].to < skill.maximum then
-        for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
-            following[#following + 1] = { L.professionRouteFrom:format(row.minimum), routeStepName(row) }
-        end
-    end
-    addGroup(facts, L.professionRouteThen, following)
+    local costs = {}
+    self:addPriceFacts(costs, step.remaining and result, choice, true)
+    self.board.priceNote:setFacts(costs)
     self:presentEvidence(evidence, result, recipes)
     self.evidence.recipe, self.evidence.steps = step.recipe, choice and choice.steps
     for _, reagent in ipairs(result and result.reagents or {}) do
         self:requestRouteItem(reagent.id)
     end
-    Theme.setText(
-        self.stepCaption,
-        step.disenchant and L.rewardProfessionNextStep or L.rewardCraftBatchDetails
-    )
     Theme.setText(self.body, table.concat(lines, "\n"))
     self.stepFacts:setFacts(facts)
-    self.step:SetShown(#lines + #facts > 0)
+    self:presentStages(skill, step, choice, recipes)
     self.details:Hide()
     self.materials:Hide()
     self:layout()
+end
+
+-- The stages after the current one: ranks, what to make, its materials and,
+-- for a recipe still to learn, who teaches it. One of them until the player
+-- asks for all, as for Leatherworking.
+function View:presentStages(skill, step, choice, recipes)
+    local platform, board, routes = self.core.platform, self.board, addon.ProfessionRoutes
+    local stages = {}
+    if choice and choice.steps and choice.steps[2] then
+        for index = 2, #choice.steps do
+            local row = choice.steps[index]
+            -- The same recipe goes on, green from here.
+            if row.recipe.id ~= choice.steps[index - 1].recipe.id then
+                stages[#stages + 1] = {
+                    from = row.from,
+                    to = row.to,
+                    recipe = row.recipe,
+                    crafts = row.crafts,
+                    materials = row.materials,
+                }
+            end
+        end
+    end
+    local from = stages[1] and stages[#stages].to or choice and choice.steps and choice.steps[1].to
+    for index = step.index + 1, step.last do
+        local row = routes.stage(skill.id, index)
+        if not from or row.minimum >= from then
+            stages[#stages + 1] = {
+                from = row.minimum,
+                to = row.target,
+                recipe = row.recipe,
+                crafts = row.crafts,
+                materials = row.materials,
+                place = row.recipe and routes.learnAt(row, self.capital),
+            }
+        end
+    end
+    local shown = board.routeExpanded and #stages or math.min(1, #stages)
+    for index = 1, shown do
+        local stage = stages[index]
+        local recipe = stage.recipe
+        local row = board.routeRows[index] or itemRow(board.frame)
+        board.routeRows[index] = row
+        addon.Widgets.setItem(row, recipe and recipe.item)
+        if not (recipe and recipe.item) then
+            local api = platform.api
+            local texture = recipe
+                and platform:read(
+                    api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture,
+                    recipe.id
+                )
+            row.itemIcon:SetTexture(texture or professionArt[skill.id])
+            row.itemIcon:Show()
+        end
+        local title = recipe and addon.Widgets.display(Names.recipe(recipe.name))
+            or L.professionRouteDisenchantStep
+        local lines = {}
+        if stage.from >= skill.maximum then
+            lines[1] = L.farmProjectionLocked
+        elseif recipe then
+            local place = stage.place
+            if place and recipeLearned(platform, recipes, skill.id, recipe.id) == false then
+                title = L.farmLearnRecipe:format(title)
+                lines[1] = learningPlace(platform, place.npc, place.map, L.professionRoutePlaces[place.place])
+            end
+            local materials = {}
+            for position, material in ipairs(stage.materials or {}) do
+                local name = addon.NameCatalog.itemName(platform, material[1])
+                self:requestRouteItem(material[1])
+                materials[position] = name
+                    and L.farmProjectionMaterial:format(
+                        addon.Widgets.display(name),
+                        math.ceil(material[2] * (stage.crafts or 1))
+                    )
+            end
+            if materials[1] and #materials == #(stage.materials or {}) then
+                lines[#lines + 1] = table.concat(materials, " · ")
+            end
+        end
+        table.insert(lines, 1, ("%d–%d · %s"):format(stage.from, stage.to, title))
+        Theme.setText(row.label, table.concat(lines, "\n"))
+        row:Show()
+    end
+    self:hideStages(shown + 1)
+    board.routeToggle:SetShown(#stages > 1)
+    Theme.setText(board.routeToggle, board.routeExpanded and L.farmRouteCollapse or L.farmRouteExpand)
+end
+
+function View:hideStages(from)
+    for index = from, #self.board.routeRows do
+        self.board.routeRows[index]:Hide()
+    end
+    self.board.routeToggle:Hide()
+end
+
+--- Draws the current step and the later ones from the state that Seguimi
+--- shows too, so that page and window always say the same. Without a state (the
+--- profession is complete, or another stage is on show) the first sentence of the
+--- page is the title.
+function View:presentStep(state, skill)
+    local board, step = self.board, self.board.action
+    local steps = state and state.steps or {}
+    local text = self.body:GetText() or ""
+    if state then
+        Theme.setText(step.label, state.title)
+        self.recipeRow:SetShown(state.fault == true and self.recipeRow:IsShown())
+        addon.Widgets.setItem(step, state.item)
+        step.itemIcon:SetTexture(state.icon or professionArt[skill.id])
+        if state.place then
+            Theme.setText(step.place, state.place)
+        end
+        if self.placeFacts and state.kind ~= L.guidamiKinds.learn then
+            local facts = {}
+            for _, list in ipairs({ self.stepFacts.list, { self.yield }, self.placeFacts }) do
+                addGroup(facts, nil, list)
+            end
+            self.stepFacts:setFacts(facts)
+        end
+    else
+        local first, rest = text:match("^([^\n]*)\n?(.*)$")
+        -- A stage looked at from the strip is titled by its recipe.
+        Theme.setText(step.label, self.previewTitle or first)
+        Theme.setText(self.body, self.previewTitle and text or rest)
+        self.recipeRow:SetShown(self.previewTitle == nil and self.recipeRow:IsShown())
+        addon.Widgets.setItem(step, self.previewItem)
+        step.itemIcon:SetTexture(professionArt[skill.id] or professionArt[356])
+        if self.previewItem then
+            self:requestLeatherItemIcon(step, self.previewItem)
+        end
+    end
+    step.itemIcon:Show()
+    Board.setKind(step, state and state.action, state and state.kind)
+    for index = 1, math.max(1, #steps, #board.steps + 1) do
+        local entry = steps[index]
+        local card = index == 1 and step or board.steps[index - 1]
+        if entry and not card then
+            card = Board.laterCard(board.frame)
+            board.steps[index - 1] = card
+        end
+        local lines = entry and entry.lines or {}
+        for position, line in ipairs(lines) do
+            Board.setLine(card, position, line)
+        end
+        Board.hideLines(card, #lines + 1)
+        if index > 1 then
+            card:SetShown(entry ~= nil)
+            if entry then
+                Theme.setText(card.number, tostring(index))
+                Theme.setText(card.tag, entry.tag)
+                card.tag:SetTextColor(unpack(Theme.colors[Board.tagColors[entry.kind]] or {}))
+                Theme.setText(card.title, entry.title)
+                Theme.setText(card.place, entry.place or "")
+            end
+        end
+    end
 end
 
 -- Names of materials never seen by the client load on request.

@@ -18,6 +18,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -110,10 +111,10 @@ for _, band in ipairs(bands) do
         assert(step.recipe.pattern == pattern and #step.recipe.reagents == #reagents)
         for index, id in ipairs(reagents) do assert(step.recipe.reagents[index] == id) end
         refreshGuide()
-        assert(#view.skills == 1 and view.recipeRow.shown and view.mapID == map)
-        assert(view.body.text:find(name, 1, true) and view.body.text:find("fuoco da cucina", 1, true))
-        assert(not view.body.text:find("Puoi provare", 1, true))
-        if sourceName then assert(view.body.text:find(sourceName, 1, true)) end
+        assert(#view.skills == 1 and craftShown(view) and view.mapID == map)
+        assert(pathText(view):find(name, 1, true) and pathText(view):find("fuoco da cucina", 1, true))
+        assert(not pathText(view):find("Puoi provare", 1, true))
+        if sourceName then assert(pathText(view):find(sourceName, 1, true)) end
     end
 end
 for _, cap in ipairs({ 75, 150, 225, 300 }) do
@@ -121,13 +122,13 @@ for _, cap in ipairs({ 75, 150, 225, 300 }) do
     local expected = ({ [75] = "trainer", [150] = "book", [225] = "quest", [300] = "complete" })[cap]
     assert(model.progress(profile, faction, 35, 185).state == expected)
     refreshGuide()
-    assert(not view.recipeRow.shown)
+    assert(not craftShown(view))
 end
 
 cooking.rank, cooking.maximum = 40, 75
 profile.recipes[185] = { values = { [8607] = { name = "Smoked Bear Meat" } } }
 refreshGuide()
-assert(view.mapID == nil and not view.patternRow.shown and not view.body.text:find("Andrew", 1, true))
+assert(view.mapID == nil and not view.patternRow.shown and not pathText(view):find("Andrew", 1, true))
 core.activities.professionOwner = core.character
 local observed = {
     id = 8607, name = "Smoked Bear Meat", difficulty = "optimal", skillUpConfirmed = true, gates = "clear",
@@ -135,8 +136,9 @@ local observed = {
 }
 core.activities.professionRecipes = { [185] = { rank = 40, maximum = 75, recipes = { observed } } }
 refreshGuide()
-assert(view.body.text:find(addon.L.rewardProfessionStretchUnknown, 1, true))
-assert(not view.body.text:find("Puoi provare", 1, true))
+assert(pathText(view):find("Crea 35 × Smoked Bear Meat", 1, true))
+checkMaterial(view, 1, 35, nil)
+assert(not pathText(view):find("Puoi provare", 1, true))
 local alternative = {
     id = 8604, name = "Herb Baked Egg", difficulty = "easy", skillUpConfirmed = true, gates = "clear",
     materials = { { quantity = 1, options = { { id = 6889 } } }, { quantity = 1, options = { { id = 2678 } } } },
@@ -144,13 +146,13 @@ local alternative = {
 core.activities.professionRecipes[185].recipes[2] = alternative
 bags[6889], bags[2678] = 1, 1
 refreshGuide()
-assert(view.body.text == addon.L.rewardProfessionStretchCovered:format(alternative.name))
+assert(pathText(view):find("Crea " , 1, true) and pathText(view):find(alternative.name, 1, true))
 bags[3173] = 0
 refreshGuide()
-assert(view.body.text == addon.L.rewardProfessionStretchCovered:format(alternative.name))
+assert(pathText(view):find("Crea " , 1, true) and pathText(view):find(alternative.name, 1, true))
 local fishing = { id = 356, name = "Pesca", rank = 50, maximum = 75 }
 profile.professions.values = { cooking, fishing }
 refreshGuide()
 refreshGuide()
-assert(view.combined and view.body.text:find("Sewa", 1, true) and not view.body.text:find("Smoked Bear Meat", 1, true))
+assert(view.combined and pathText(view):find("Sewa", 1, true) and not pathText(view):find("Smoked Bear Meat", 1, true))
 print("PASS Cucina singola: sei fasce, scorte ignote, ricetta praticabile, cap e isolamento combinato")

@@ -41,6 +41,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
         GetStringHeight = function() return 20 end,
@@ -118,8 +119,8 @@ for _, case in ipairs({
 }) do
     firstAid.rank = case[1]
     refreshGuide()
-    assert(view.selectedSkill == 129 and view.body.text:find(case[2], 1, true), "missing UI recipe")
-    local doctor = view.body.text:find("Doctor Gregory Victor", 1, true)
+    assert(view.selectedSkill == 129 and pathText(view):find(case[2], 1, true), "missing UI recipe")
+    local doctor = pathText(view):find("Doctor Gregory Victor", 1, true)
     assert((doctor ~= nil) == (case[1] >= 240), "unexpected trainer advice")
     assert(view.mapID == (case[1] >= 240 and 1417 or nil))
 end

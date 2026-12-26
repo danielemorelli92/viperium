@@ -121,6 +121,7 @@ local function frame()
         IsShown = function(self) return self.shown end,
         SetEnabled = function(self, enabled) self.enabled = enabled end,
         SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
         SetTexture = function(self, value) self.texture = value end,
         GetWidth = function() return 500 end,
         GetHeight = function() return 500 end,
@@ -191,17 +192,17 @@ assert(#view.skills == 1 and not view.selectedSkill)
 view.tabs[1].click(view.tabs[1])
 assert(view.selectedSkill == "combined" and view.combined)
 assert(view.tabs[1].ranks[2].label.text:find("50/75", 1, true) and view.tabs[1].icon.texture == 136245)
-assert(view.body.text:find("Raw Longjaw Mud Snapper", 1, true))
+assert(pathText(view):find("Pesca #6289", 1, true) == 1 and pathText(view):find("#6289 0/25", 1, true))
 cooking.rank = 75
 view:refresh(true)
-assert(view.body.text:find(addon.L.rewardProfessionCombinedCap, 1, true))
+assert(pathText(view):find(addon.L.rewardProfessionCombinedCap, 1, true))
 cooking.rank, cooking.maximum = 225, 225
 view:refresh(true)
-assert(view.body.text:find("#6610", 1, true) == nil) -- Level is unavailable in this fixture.
-assert(view.body.text:find(addon.L.rewardProfessionCombinedArtisanLevelUnknown, 1, true))
+assert(pathText(view):find("#6610", 1, true) == nil) -- Level is unavailable in this fixture.
+assert(pathText(view):find(addon.L.rewardProfessionCombinedArtisanLevelUnknown, 1, true))
 cooking.maximum, bags[4603] = 300, 0
 view:refresh(true)
-assert(view.body.text:find("Pesca 205", 1, true) and not view.mapID)
+assert(pathText(view):find("Pesca 205", 1, true) and not view.mapID)
 cooking.rank = 300
 view:refresh(true)
 -- Cooking is complete: Fishing goes on alone.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every profession guide has the same look, the one Leatherworking had: **Il tuo percorso** on the left with the step to do now and the ones after it, **Materiali** on the right with what you have, the price, **Raccogli** or **Asta** and **Compra tutto ciò che manca**. The page and the Seguimi window name the same step.
+- The long sentences of the guides are now short rows: where, from whom, what it needs, what it costs. The zone and the map buttons are inside the step they belong to.
+- Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring have **Mostra tutte le tappe** as Leatherworking, with the materials of each stage.
+- When the next rank can be learned, Fishing, Herbalism and Mining say it first and then where to go on in the meantime.
 - Seguimi is back in Blacksmithing for who has Mining. Once the Mining window had been read, a step that smelts bars stopped the page before the button appeared. A fault in one step no longer takes the button away.
 - Blacksmithing and Mining are one path when a character has both, as Leatherworking and Skinning: one card with both ranks and one Seguimi. It digs the ore, smelts the bars, then forges. When a bar asks for a higher Mining it raises Mining first, or sends to the trainer when its rank is full, with the auction price beside it. While Blacksmithing waits for the character's level, Mining goes on.
 - Alchemy and Herbalism are joined in the same way.
