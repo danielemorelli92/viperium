@@ -1392,7 +1392,7 @@ Owner: redo the icons of the menu and the similar ones elsewhere, nicer and clos
 - One script, `scripts/generate_interface_icons.py`, draws both textures from the same shapes: `SectionIcons.tga` (64-pixel cells, gold and emerald) and `InterfaceIcons.tga` (32-pixel cells, white, tinted in game).
 - `Theme.setIcon` chooses: a gold icon of 18 units or more is the painted picture; a smaller one, or one whose color has a meaning (green, muted, the text of a button), is the plain sign. Pages keep asking for an icon by name.
 - New names: `guild`, `discoveries` and `classGuide` for the menu. `quest` is now a quest mark, no longer the book it shared with the class guides.
-- The proposal waits for the owner's opinion on the preview. Offline preview only: **NOT RUN** on Forever.
+- The owner approved the preview. Offline preview only: **NOT RUN** on Forever.
 
 ## First page after an update (owner request, 2026-12-26)
 
