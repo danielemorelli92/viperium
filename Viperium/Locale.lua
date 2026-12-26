@@ -1948,6 +1948,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.20.0",
+            lines = {
+                "Professioni: tutte le guide hanno lo stesso aspetto, con il percorso e i materiali.",
+                "Forgiatura con Estrazione e Alchimia con Erbalismo si seguono insieme, con un solo Seguimi.",
+                "Per ogni materiale scegli se raccoglierlo o comprarlo all'asta, con il costo accanto.",
+            },
+        },
+        {
             version = "3.19.0",
             lines = {
                 "Guida di classe: nuova scheda Missioni, con una guida per ogni missione della tua classe.",
