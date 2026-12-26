@@ -336,6 +336,12 @@ ReputationDetailView.lua
 ReputationView.lua
 ProfessionLearning.lua
 RewardRecipeMaterialsView.lua
+ProfessionCards.lua
+ProfessionSteps.lua
+GuidedBatch.lua
+GuidedBatchPage.lua
+GuidamiPath.lua
+ProfessionPages.lua
 ProfessionStep.lua
 HomeAdvice.lua
 HomeData.lua
