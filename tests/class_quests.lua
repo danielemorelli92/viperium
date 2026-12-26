@@ -16,19 +16,28 @@ return function(addon, test, equal)
         assert(group == nil or Quests.groups[group], where .. " group")
     end
 
-    local function checkStep(steps, index, where)
+    local function checkStep(classID, steps, index, where)
         local step = steps[index]
         for _, id in ipairs(Quests.ids(step)) do
             assert(known(id), where .. " quest without a place " .. id)
         end
         text(step[2], 80, where .. " name")
         text(step[3], 320, where)
-        if step.warn then
-            text(step.warn, 220, where .. " warn")
+        for _, line in ipairs({ step.warn or false, step.lost or false }) do
+            assert(not line or #line > 0 and #line <= 220, where .. " warn or lost too long")
+        end
+        for _, part in ipairs(step.parts or {}) do
+            text(part, 240, where .. " part")
         end
         checkGroup(step.group, where)
         for _, item in ipairs(step.items or {}) do
             assert(addon.isInteger(item[1], 1, 9999999) and addon.isInteger(item[2], 1, 1000), where)
+        end
+        for _, spell in ipairs(step.spells or {}) do
+            assert(
+                Quests.spell({ api = {} }, classID, spell) ~= "",
+                where .. " spell without a name " .. spell
+            )
         end
         for _, pin in ipairs(step.pins or {}) do
             assert(addon.isInteger(pin[1], 1, 99999), where .. " map")
@@ -73,11 +82,11 @@ return function(addon, test, equal)
                 end
                 assert((chain.steps == nil) ~= (chain.paths == nil), where .. " steps or paths")
                 for number, path in ipairs(chain.paths or { chain }) do
-                    assert(not chain.paths or #path.races > 0, where .. " races of path " .. number)
                     local quests = {}
+                    assert(not chain.paths or #path.races > 0, where .. " races of path " .. number)
                     for index, step in ipairs(path.steps) do
                         local place = ("%s path %d step %d"):format(where, number, index)
-                        checkStep(path.steps, index, place)
+                        checkStep(classID, path.steps, index, place)
                         for _, id in ipairs(Quests.ids(step)) do
                             assert(not quests[id], place .. " twice " .. id)
                             quests[id] = true
@@ -94,7 +103,8 @@ return function(addon, test, equal)
             for _, row in ipairs(Quests.list(1, race)) do
                 if row.chain.id == "defensive" then
                     found = found + 1
-                    equal(row.steps[1][1], race == 5 and 1818 or race == 34 and 94003 or 1505)
+                    equal(#row.paths, 1)
+                    equal(row.paths[1].steps[1][1], race == 5 and 1818 or race == 34 and 94003 or 1505)
                 end
             end
         end
@@ -129,7 +139,7 @@ return function(addon, test, equal)
         }
         local row = Quests.find(1, 2, 1498)
         local function states(level)
-            local rows, finished, current = Quests.progress(platform, row.chain, row.steps, level)
+            local rows, finished, current = Quests.progress(platform, row.chain, row.paths[1].steps, level)
             local list = {}
             for index = 1, 4 do
                 list[index] = rows[index].state
