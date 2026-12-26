@@ -18,7 +18,6 @@ addon.ReputationJourney = Journey
 --            take it, `from` the reaction to take it, `group` when it needs
 --            a party ("group", "dungeon", "pvp"), `other` a quest that
 --            excludes it. Without an ID the client cannot say it is done.
---   partial  the list of quests is known to miss some.
 local journeys = {
     [2587] = {
         cover = "RepSupply",
@@ -72,7 +71,6 @@ local journeys = {
     },
     [470] = {
         cover = "RepRatchet",
-        partial = true,
         people = {
             { npc = "Winklespark", map = 1413, x = 62.4, y = 37.6 },
             { npc = "Mupsi Shacklefridd", map = 1413, x = 61.2, y = 37.8 },
@@ -81,7 +79,7 @@ local journeys = {
             { from = 1, to = 4, use = { 1 } },
             { from = 4, to = 6, use = { 2 } },
             { from = 6, to = 7, use = { 2 } },
-            { from = 7, to = 8, use = { 3, 4 } },
+            { from = 7, to = 8, use = { 5, 3, 4 } },
         },
         sources = {
             {
@@ -95,8 +93,16 @@ local journeys = {
                 y = 37.8,
             },
             { kind = "kill", gain = 5, upTo = 7, level = 12, map = 1413 },
-            { kind = "item", gain = 50, level = 45, map = 1444 },
+            { kind = "item", gain = 50, level = 56, map = 1444 },
             { kind = "item", gain = 25, level = 45, map = 1444 },
+            {
+                kind = "item",
+                gain = 150,
+                need = 1,
+                unit = "Gordok Shackle Key",
+                level = 57,
+                map = 1444,
+            },
         },
         quests = {
             {
@@ -354,6 +360,16 @@ local journeys = {
             },
             { id = 92706, name = "WANTED: Bruuz", gain = 150, level = 15, map = 1413, x = 62.6, y = 37.5 },
             {
+                id = 97003,
+                name = "Chol'aruk the Ravener",
+                gain = 150,
+                level = 15,
+                npc = "Gur'ak",
+                map = 1413,
+                x = 52.6,
+                y = 29.1,
+            },
+            {
                 id = 1093,
                 name = "Super Reaper 6000",
                 gain = 100,
@@ -598,7 +614,6 @@ local journeys = {
     },
     [21] = {
         cover = "RepBootyBay",
-        partial = true,
         people = {
             { npc = "Gezzy Gunkgear", map = 1434, x = 28.2, y = 74.8 },
             { npc = "Bloodsail Traitor", map = 1434, x = 31.6, y = 70.8 },
@@ -608,7 +623,7 @@ local journeys = {
             { from = 1, to = 4, use = { 1 } },
             { from = 4, to = 6, use = { 2, 3 } },
             { from = 6, to = 7, use = { 2 } },
-            { from = 7, to = 8, use = { 4, 5 } },
+            { from = 7, to = 8, use = { 6, 4, 5 } },
         },
         sources = {
             {
@@ -623,8 +638,16 @@ local journeys = {
             },
             { kind = "kill", gain = 5, upTo = 7, level = 34, map = 1434 },
             { kind = "kill", gain = 5, upTo = 5, level = 38, map = 1434 },
-            { kind = "item", gain = 50, level = 45, map = 1444 },
+            { kind = "item", gain = 50, level = 56, map = 1444 },
             { kind = "item", gain = 25, level = 45, map = 1444 },
+            {
+                kind = "item",
+                gain = 150,
+                need = 1,
+                unit = "Gordok Shackle Key",
+                level = 57,
+                map = 1444,
+            },
         },
         quests = {
             {
@@ -789,6 +812,16 @@ local journeys = {
                 y = 77.6,
             },
             {
+                id = 95384,
+                name = "Partial Mystical Notes",
+                gain = 50,
+                level = 32,
+                npc = "Skullsplitter Mystic",
+                map = 1434,
+                x = 45.9,
+                y = 38,
+            },
+            {
                 id = 703,
                 name = "Barbecued Buzzard Wings",
                 gain = 75,
@@ -801,7 +834,7 @@ local journeys = {
             {
                 id = 95789,
                 name = "Shady Saltseers",
-                gain = 100,
+                gain = 175,
                 level = 34,
                 npc = "Krazek",
                 map = 1434,
@@ -812,7 +845,7 @@ local journeys = {
             {
                 id = 95791,
                 name = "The Saltseer Captain",
-                gain = 100,
+                gain = 175,
                 level = 34,
                 npc = "Krazek",
                 map = 1434,
@@ -919,6 +952,26 @@ local journeys = {
                 map = 1434,
                 x = 27.2,
                 y = 77,
+            },
+            {
+                id = 8551,
+                name = "The Captain's Chest",
+                gain = 75,
+                level = 35,
+                npc = "Captain Hecklebury Smotts",
+                map = 1434,
+                x = 26.7,
+                y = 73.6,
+            },
+            {
+                id = 95385,
+                name = "Torn Mystical Scroll",
+                gain = 50,
+                level = 35,
+                npc = "Skullsplitter Mystic",
+                map = 1434,
+                x = 45.9,
+                y = 38,
             },
             {
                 id = 209,
@@ -1053,6 +1106,16 @@ local journeys = {
                 y = 73.6,
                 group = "group",
             },
+            {
+                id = 8552,
+                name = "The Monogrammed Sash",
+                gain = 50,
+                level = 40,
+                npc = "Mok'rash",
+                map = 1434,
+                x = 23.2,
+                y = 72.1,
+            },
             { id = 351, name = "Find OOX-17/TN!", gain = 100, level = 43, map = 1446 },
             { id = 485, name = "Find OOX-09/HL!", gain = 100, level = 43, map = 1425 },
             {
@@ -1108,16 +1171,6 @@ local journeys = {
                 y = 21.8,
             },
             {
-                id = 8857,
-                name = "Secrets of the Colossus - Ashi",
-                gain = 200,
-                level = 51,
-                npc = "Colossus Researcher Nestor",
-                map = 1451,
-                x = 49.5,
-                y = 37.2,
-            },
-            {
                 id = 4981,
                 name = "Operative Bijou",
                 gain = 100,
@@ -1132,7 +1185,6 @@ local journeys = {
     },
     [369] = {
         cover = "RepGadgetzan",
-        partial = true,
         people = {
             { npc = "Rettrick", map = 1446, x = 51.6, y = 28.6 },
             { npc = "Rumsen Fizzlebrack", map = 1446, x = 50.4, y = 26.2 },
@@ -1141,7 +1193,7 @@ local journeys = {
             { from = 1, to = 4, use = { 1 } },
             { from = 4, to = 6, use = { 2, 3 } },
             { from = 6, to = 7, use = { 2 } },
-            { from = 7, to = 8, use = { 4, 5 } },
+            { from = 7, to = 8, use = { 6, 4, 5 } },
         },
         sources = {
             {
@@ -1156,8 +1208,16 @@ local journeys = {
             },
             { kind = "kill", gain = 5, upTo = 7, level = 44, map = 1446 },
             { kind = "kill", gain = 5, upTo = 5, level = 40, map = 1446 },
-            { kind = "item", gain = 50, level = 45, map = 1444 },
+            { kind = "item", gain = 50, level = 56, map = 1444 },
             { kind = "item", gain = 25, level = 45, map = 1444 },
+            {
+                kind = "item",
+                gain = 150,
+                need = 1,
+                unit = "Gordok Shackle Key",
+                level = 57,
+                map = 1444,
+            },
         },
         quests = {
             {
@@ -1504,16 +1564,15 @@ local journeys = {
     },
     [577] = {
         cover = "RepEverlook",
-        partial = true,
         people = {
             { npc = "Zippie Fizzbolt", map = 1452, x = 61.4, y = 38.4 },
             { npc = "Bronn Fitzwrench", map = 1452, x = 60.0, y = 40.0 },
         },
         phases = {
             { from = 1, to = 4, use = { 1 } },
-            { from = 4, to = 6, use = { 3, 4, 2 } },
-            { from = 6, to = 7, use = { 3, 4, 2 } },
-            { from = 7, to = 8, use = { 3, 4 } },
+            { from = 4, to = 6, use = { 5, 3, 4, 2 } },
+            { from = 6, to = 7, use = { 5, 3, 4, 2 } },
+            { from = 7, to = 8, use = { 5, 3, 4 } },
         },
         sources = {
             {
@@ -1527,8 +1586,16 @@ local journeys = {
                 y = 40.0,
             },
             { kind = "kill", gain = 2.5, level = 44, map = 1446 },
-            { kind = "item", gain = 50, level = 45, map = 1444 },
+            { kind = "item", gain = 50, level = 56, map = 1444 },
             { kind = "item", gain = 25, level = 45, map = 1444 },
+            {
+                kind = "item",
+                gain = 150,
+                need = 1,
+                unit = "Gordok Shackle Key",
+                level = 57,
+                map = 1444,
+            },
         },
         quests = {
             {
@@ -1768,9 +1835,21 @@ local journeys = {
         },
         phases = {
             { from = 4, to = 5, use = {} },
-            { from = 5, to = 8, use = {} },
+            { from = 5, to = 6, use = { 3, 1, 2 } },
+            { from = 6, to = 8, use = { 3, 1, 2 } },
         },
-        sources = {},
+        sources = {
+            { kind = "item", gain = 50, level = 56, map = 1444 },
+            { kind = "item", gain = 25, level = 45, map = 1444 },
+            {
+                kind = "item",
+                gain = 150,
+                need = 1,
+                unit = "Gordok Shackle Key",
+                level = 57,
+                map = 1444,
+            },
+        },
         quests = {
             {
                 id = 94895,
@@ -1972,6 +2051,26 @@ local journeys = {
                 y = 39.8,
             },
             {
+                id = 95296,
+                name = "Shipping and Handling",
+                gain = 10,
+                level = 38,
+                npc = "Friz Frazzlespark",
+                map = 2548,
+                x = 77.1,
+                y = 52.9,
+            },
+            {
+                id = 95383,
+                name = "Shipping and Handling",
+                gain = 10,
+                level = 38,
+                npc = "Wharfmaster Steamfizzle",
+                map = 1446,
+                x = 67.6,
+                y = 23.1,
+            },
+            {
                 id = 95321,
                 name = "Tazzik's Dues",
                 gain = 100,
@@ -1991,8 +2090,19 @@ local journeys = {
                 x = 67.3,
                 y = 24,
             },
+            {
+                id = 96379,
+                name = "State Secrets",
+                gain = 150,
+                level = 48,
+                npc = "Rix Xizzix",
+                map = 1434,
+                x = 28.5,
+                y = 75.8,
+                group = "dungeon",
+                other = 96376,
+            },
         },
-        partial = true,
     },
     [889] = {
         cover = "RepWarsong",
@@ -3021,7 +3131,6 @@ local journeys = {
     },
     [529] = {
         cover = "RepArgentDawn",
-        partial = true,
         people = {
             { npc = "Argent Officer Garush", map = 1420, x = 83.3, y = 68.1 },
             { npc = "Argent Quartermaster Hasana", map = 1420, x = 83.3, y = 68.1 },
@@ -3242,6 +3351,15 @@ local journeys = {
                 y = 71.9,
             },
             {
+                id = 5236,
+                name = "Return to the Bulwark",
+                gain = 50,
+                level = 50,
+                map = 1422,
+                x = 62.5,
+                y = 58.5,
+            },
+            {
                 id = 5238,
                 name = "Mission Accomplished!",
                 gain = 200,
@@ -3320,6 +3438,25 @@ local journeys = {
                 map = 1452,
                 x = 61.4,
                 y = 39,
+            },
+            {
+                id = 5021,
+                name = "Better Late Than Never",
+                gain = 5,
+                level = 50,
+                npc = "Janice Felstone",
+                map = 1422,
+                x = 38.4,
+                y = 54,
+            },
+            {
+                id = 5058,
+                name = "Mrs. Dalson's Diary",
+                gain = 5,
+                level = 52,
+                map = 1422,
+                x = 47.8,
+                y = 50.7,
             },
             {
                 id = 5212,
@@ -3731,7 +3868,6 @@ local journeys = {
     },
     [609] = {
         cover = "RepCenarion",
-        partial = true,
         people = {
             { npc = "Bor Wildmane", map = 1451, x = 48.6, y = 37.4 },
             { npc = "Mishta", map = 1451, x = 48.6, y = 37.4 },
@@ -4001,6 +4137,16 @@ local journeys = {
                 map = 2482,
                 x = 68.8,
                 y = 50.6,
+            },
+            {
+                id = 8276,
+                name = "Taking Back Silithus",
+                gain = 10,
+                level = 54,
+                npc = "Cenarion Emissary Blackhoof",
+                map = 1454,
+                x = 47.6,
+                y = 65.8,
             },
             {
                 id = 5526,

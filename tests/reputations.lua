@@ -133,9 +133,25 @@ test("reward prices belong to listed rewards and a merchant's own price replaces
     copper, seen = Prices.money(learned, 19325)
     equal(copper, 680000)
     equal(seen, true)
-    -- A range published without its middle figures leaves the middle empty.
-    equal(Prices.money(nil, 20150), 83877)
-    equal(Prices.money(nil, 20151), nil)
+    -- Every reward says what it takes, at every level, before anybody sees a merchant.
+    for _, faction in ipairs(Guide.factions) do
+        for _, reward in ipairs(faction.rewards) do
+            for _, version in ipairs(reward.versions or { { 0, reward.item } }) do
+                local item = version[2]
+                assert(
+                    Prices.money(nil, item) or Prices.token(faction, reward) or Prices.quest(item),
+                    faction.name .. " " .. item
+                )
+            end
+            -- A lower level never costs more than a higher one.
+            local above
+            for _, version in ipairs(reward.versions or {}) do
+                local price = Prices.money(nil, version[2])
+                assert(not (above and price) or price <= above, faction.name .. " " .. version[2])
+                above = price
+            end
+        end
+    end
     -- Vendors that take their own item instead of money.
     local barkskin = Guide.faction(2747)
     for _, reward in ipairs(barkskin.rewards) do
@@ -360,6 +376,41 @@ test("the step of the one-time quests follows the quest log", function()
     status = Guide.status(faction, standing(4, 0), context)
     equal(status.steps[1].state, "done")
     equal(status.step.index, 2)
+end)
+
+test("Powderfuse goes on with the quests of the other goblin towns", function()
+    local done, faction = {}, Guide.faction(2827)
+    local context = {
+        level = 60,
+        skills = {},
+        completed = function(id)
+            return done[id] == true
+        end,
+    }
+    local function finish(id)
+        for _, quest in ipairs(Journey.get(id).quests) do
+            done[quest.id] = true
+        end
+    end
+    finish(2827)
+    local status = Guide.status(faction, standing(4, 2360), context)
+    equal(status.step.index, 3)
+    local points = 0
+    for _, id in ipairs({ 21, 369, 577, 470 }) do
+        points = points + select(2, Journey.quests(id, 4, context)).soloPoints
+    end
+    equal(status.steps[3].gain, math.floor(points / 2))
+    for _, id in ipairs({ 21, 369, 577, 470 }) do
+        finish(id)
+    end
+    status = Guide.status(faction, standing(5, 6000), context)
+    equal(status.steps[3].state, "done")
+    equal(status.step.index, 4)
+    -- State Secrets handed in at Orgrimmar closes the goblin version.
+    done = { [96376] = true }
+    for _, row in ipairs((Journey.quests(2827, 4, context))) do
+        assert(row.quest.id ~= 96379 or row.state == "done")
+    end
 end)
 
 test("the centaur clans start above Neutral and exclude each other", function()

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
+- Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
+- The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
+- Every reputation reward says what it takes, at every level: gold, Merchant's Favor, or the quest that gives it. The price read at the merchant still replaces the published one.
+- Secrets of the Colossus - Ashi is no longer listed: it belongs to Ahn'Qiraj, which is not open.
 - Equipaggiamento values weapons as the class guides explain them. With equal damage per second, Warrior, Paladin, Shaman, Rogue and melee Hunter now prefer the slower weapon, because their strikes add the damage of a whole blow. The comparison shows it as "Danno medio per colpo dell’arma". It needs a recognized build.
 - The second weapon was worth too much: for a Fury Warrior about a fifth of the first, for a Rogue between a fifth and a half, as in the simulations of each build.
 - The talents for a type of weapon (Weaponmaster of the Warrior, Hack and Slash of the Rogue) count for axes, swords, maces, daggers and the others, by the points spent.

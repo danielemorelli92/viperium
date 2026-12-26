@@ -706,6 +706,15 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
 5. Disable QuestIT and `/reload`: English names, no Lua errors.
 
+## Reputation quests completed (2026-12-26)
+
+**NOT RUN** on Forever. In game:
+
+1. Hand in any quest of Ratchet, Booty Bay, Gadgetzan or Everlook and read the chat: Powderfuse should rise by about half. If it does not, report the quest: the Powderfuse guide depends on it.
+2. Progressione › Reputazioni › Powderfuse › Guida completa: after the quests of the port the next step is those of the other goblin towns.
+
+3. Ricompense: compare the level 48 prices of The Defilers or Darkspear Raiders and the Whistle of the Venomhide Ravasaur with their merchant. After the visit "circa" is gone.
+
 ## Complete reputation guides
 
 Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the data and texts of all 19 guides, quest and phase states, completions and the first opening. **NOT RUN** on Forever. In game:

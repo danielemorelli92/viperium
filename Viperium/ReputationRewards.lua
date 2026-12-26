@@ -229,13 +229,16 @@ local function hex(color)
     return ("|cff%02x%02x%02x"):format(part(color.r), part(color.g), part(color.b))
 end
 
--- What the vendor asks, or nil when no source gives it.
+-- What the vendor asks or the quest that gives it, or nil without a source.
 function Rewards:priceText(faction, reward, item)
     local prices = self.core.prices
     local copper, seen = addon.ReputationPrices.money(prices, item)
     local token, count = addon.ReputationPrices.token(faction, reward)
-    if token and not seen then
-        local name = self:itemName(token)
+    local quest = addon.ReputationPrices.quest(item)
+    if quest then
+        return L.reputationPriceQuest:format(Widgets.display(addon.GameNames.quest(quest.id, quest.name)))
+    elseif token and not seen then
+        local name = type(token) == "string" and token or self:itemName(token)
         return name and L.reputationPriceToken:format(count, Widgets.display(name)) or nil
     elseif copper and prices then
         local text = prices:money(copper)

@@ -1022,7 +1022,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A share of catches without its number of catches is shown as Forever data with its own sentence ("Percentuali delle catture registrate su Forever"), because the count is what tells the player how far to trust it.
 - Owner, later the same day: uncertain or conflicting sources count as reliable and are corrected along the way; REFERENCES.md says what came from where. This supersedes leaving out a site that does not say where its catches come from, and the rule against showing reputation prices.
 - Of two sources the more complete one is taken for the whole zone, never a mix. A value that contradicts itself on its own page stays empty.
-- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends are not interpolated.
+- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends come from the sell price of the item, or from the closest reward of the same vendor (2026-12-26, below).
 - A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
 - A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
 - Simulated tests only: **NOT RUN** on Forever.
@@ -1257,6 +1257,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Texts** live in the class file, like the dungeon guides. Names of abilities and talents come from the client; the English name is only a fallback.
 - **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
 - **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
+- Simulated tests only: **NOT RUN** on Forever.
+
+## Reputation quests and prices completed (owner request, 2026-12-26)
+
+- Owner: a missing figure is never left to be learned in the game. It is taken online first, even when it is not certain that it is of Forever, and the game corrects it.
+- Every reputation reward has a price, a token, a currency or the quest that gives it; a test requires it. How each was derived: docs/FOREVER-REPUTATIONS.md.
+- **Powderfuse** follows the game logs collected by QuestieDB against the guides: the quests of the other goblin towns give it half their points. A step can name other reputations with `quests = { ids }` and their `share`.
+- Quests of raids that are not open (Ahn'Qiraj, Naxxramas) stay out of the lists.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Item scores checked against the class guides (owner request, 2026-12-26)
