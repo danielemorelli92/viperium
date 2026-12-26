@@ -847,3 +847,14 @@ Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `g
 7. **PvP › Contro ogni classe**: nine classes, each with the icon of its ability. In a battleground check that the stuns and interrupts last as written (Druid: Pounce, Bash and Feral Charge).
 8. On two characters of different classes, each sees only the guide of its own class.
 9. Report any advice that does not match what you see while playing, with the ability's name.
+
+## Hunting races without the combat log
+
+Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`) cover own kills, pets, several deaths at once, strangers' kills, hidden values and when the events are registered. **NOT RUN** on Forever. In game, outdoors, with a hunter or a warlock if possible:
+
+1. Create a **Caccia** in the current zone with the creature you are about to kill, starting in a few minutes, and join it.
+2. After the start kill one creature yourself: the points go up by one kill, once.
+3. Run `/run print(GetStatistic(1487))`, stop attacking and let the pet finish a creature, then run it again. Expected: the number is one higher and the race has one more kill. Report both numbers. Repeat with a warlock's demon.
+4. Kill several with one area spell: all of them count.
+5. Stand beside someone else who kills the same creature without your help: nothing is added. In a group, each kill goes to whoever landed the blow.
+6. Kill the creature after the end, and one in another zone: nothing is added.

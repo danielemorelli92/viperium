@@ -308,3 +308,13 @@ Read on 2026-12-25 for `ClassGuideDruid` and `ClassGuideDruidPvp`. Only facts we
 ## Item scores against the class guides (2026-12-26)
 
 [WoWSims Forever](https://github.com/wowsims/forever) at 44b9325 (MIT): item runs (`Test*.results`), presets of Warrior, Rogue and Hunter, and the attack table, for weapon speed, the off hand and the chance to miss by level. Talent ranks and auras from the client data of build 1.60.1.71427 through wowforeverultimatecalculator (facts only). Method and numbers in `docs/research/gear/scoring/specialization-weights.md`.
+
+## Kills without the combat log
+
+Read on 2026-12-26 for behavior only; no code was copied.
+
+- `PARTY_KILL` and `UNIT_DIED`, payloads and Forever availability: [warcraft.wiki.gg PARTY_KILL](https://warcraft.wiki.gg/wiki/PARTY_KILL), [UNIT_DIED](https://warcraft.wiki.gg/wiki/UNIT_DIED).
+- `PARTY_KILL` works on the Forever client for own and group kills of creatures: [calderon/mapscout#253](https://github.com/calderon/mapscout/pull/253), tested in game by its author.
+- A pet's blow fires no `PARTY_KILL`; statistic 1487 rises with it, counts creatures and is already new when `CRITERIA_UPDATE` and `UNIT_DIED` fire: [vBaustad/Grudgekeeper#60](https://github.com/vBaustad/Grudgekeeper/issues/60), one test of each case with a hunter on Forever 1.60.1 (2026-12-08). The pet's victim in that test was a player, not a creature.
+- Creature names, GUIDs and IDs are secret in instances: [patch 12.0.0 API notes](https://warcraft.wiki.gg/wiki/Patch_12.0.0/API_changes/notes); [KillDex](https://www.curseforge.com/wow/addons/killdex) states the same for Forever.
+- The spell ID of an enemy's cast is a secret value on Forever: error report in [max-ri/Guidelime#184](https://github.com/max-ri/Guidelime/pull/184).

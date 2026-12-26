@@ -173,6 +173,7 @@ core.tick, core.private, ui.releaseNotices = noop, {tick = noop, leveled = noop}
 core.activities = service
 addon.DesktopData = { suspended = function() end }
 addon.Platform = {new = function() return platform end}
+core.competitions = {}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end
 local events, dispatch, ticker = {}

@@ -52,7 +52,6 @@ local kinds = {
     -- Material, map, creature (0 = node, SPOT and up = a place), loots, levels,
     -- 1 when skinned.
     M = { keys = 3, limit = 600, id, id, npc, count, { 0, 255 }, { 0, 255 }, { 0, 1 } },
-    A = { keys = 1, limit = 200, id, npc }, -- spell cast by a creature of an instance
 }
 
 local digits = "0123456789abcdefghijklmnopqrstuvwxyz"
@@ -427,49 +426,6 @@ function Field:place(item, map, skinned, rank)
     return true
 end
 
---- PLAYER_ENTERING_WORLD and zone changes: the combat log is read only inside
---- an instance, and only while the guide still names a spell without its ID.
-function Field:moved()
-    local platform = self.core.platform
-    self.unnamed = nil
-    if platform:read(platform.api.IsInInstance) == true then
-        local names = addon.DungeonGuide.unnamed()
-        for name in pairs(names) do
-            if self:ability(name) then
-                names[name] = nil
-            end
-        end
-        self.unnamed = next(names) and names or nil
-    end
-end
-
-local casts = {
-    SPELL_CAST_START = true,
-    SPELL_CAST_SUCCESS = true,
-    SPELL_AURA_APPLIED = true,
-    SPELL_DAMAGE = true,
-}
-
--- Every line of the combat log comes here.
-function Field:combat()
-    local names, platform = self.unnamed, self.core.platform
-    if not names then
-        return
-    end
-    local ok, _, action, _, source, _, _, _, _, _, _, _, spell, name =
-        pcall(platform.api.CombatLogGetCurrentEventInfo)
-    action, name = platform:plain(action), platform:plain(name)
-    if not ok or not casts[action] or type(name) ~= "string" or not names[name] then
-        return
-    end
-    source, spell = platform:plain(source), platform:plain(spell)
-    local entry = type(source) == "string" and tonumber(source:match("^Creature%-.*%-(%d+)%-%x+$"))
-    if entry and addon.Profile.id(spell) and self.core:ready() and self:write("A", { spell, entry }) then
-        names[name] = nil
-        self.unnamed = next(names) and names or nil
-    end
-end
-
 -- Answers -------------------------------------------------------------------
 
 -- One value for each question until a row changes; false stands for nothing.
@@ -665,22 +621,6 @@ function Field:spots(map)
         return result
     end)
     return all and all[map] or {}
-end
-
---- The spell of an ability the guide only names, or nil.
-function Field:ability(name)
-    local spells = self:cached("abilities", function()
-        local platform, result = self.core.platform, {}
-        local reader = platform.api.C_Spell
-        for spell in pairs(self:items("A")) do
-            local title = reader and platform:read(reader.GetSpellName, spell)
-            if type(title) == "string" and (not result[title] or spell < result[title]) then
-                result[title] = spell
-            end
-        end
-        return result
-    end)
-    return spells and spells[name]
 end
 
 --- How much there is, for Diagnostics: prices, catches, loots, authors.

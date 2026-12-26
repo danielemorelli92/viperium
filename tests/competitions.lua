@@ -140,11 +140,16 @@ test(
         equal(a.competitions:get(key).head, 0)
         local saved = a.db
         owner.core = nil
-        b.platform.api.CombatLogGetCurrentEventInfo = function()
-            return 1, "PARTY_KILL", false, hunter.guid, "Hunter", 0, 0, creature
+        local secret = {}
+        b.platform.api.issecretvalue = function(value)
+            return value == secret
         end
-        Evidence.combat(b.competitions)
-        Evidence.combat(b.competitions)
+        Evidence.kill(b.competitions, secret, creature)
+        Evidence.kill(b.competitions, hunter.guid, secret)
+        Evidence.kill(b.competitions, owner.guid, creature)
+        assert(not next(b.competitions:get(key).pending))
+        Evidence.kill(b.competitions, hunter.guid, creature)
+        Evidence.kill(b.competitions, hunter.guid, creature)
         assert(next(b.competitions:get(key).pending))
         world:step(14)
         a = world:connect(owner, saved)
@@ -153,7 +158,7 @@ test(
         equal(rec.head, 1)
         equal(rec.ledger[1].source, "N")
         equal(next(b.competitions:get(key).pending), nil)
-        Evidence.combat(b.competitions)
+        Evidence.kill(b.competitions, hunter.guid, creature)
         world:step(14)
         equal(rec.head, 1)
         for _, frame in ipairs(world.traffic) do
@@ -1229,7 +1234,7 @@ test("a moderator cancellation stays final whether the organizer seal arrives be
     equal(a.competitions:finalize(a.competitions:get(key), nil, ""), "competitionDenied")
 end)
 
-test("hunting credits killing blows from the player's own pet or guardian once per creature", function()
+test("a pet's killing blow counts through the character's own count of killing blows", function()
     local world = World.new()
     local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
     local a, b = world:connect(owner), world:connect(hunter)
@@ -1238,93 +1243,101 @@ test("hunting credits killing blows from the player's own pet or guardian once p
     world:step(8)
     local key = create(a, { kind = 3 })
     world:step(8)
-    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
-    world:step(8)
-    local row = a.competitions:get(key).event
-    setTime(world, a, row.start + 1)
-    local api = b.platform.api
-    local unitGUID = api.UnitGUID
-    local pet = "Pet-0-1-2-3-416-000000AA"
-    everyCatch(b.competitions)
-    api.UnitGUID = function(unit)
-        if unit == "pet" then
-            return pet
-        end
-        return unitGUID(unit)
+    local service, watched, blows = b.competitions, {}, 5412
+    service.watchDeaths = function(on)
+        watched[#watched + 1] = on
     end
-    local ownPet, otherPet = 0x1111, 0x1112
-    local function log(...)
-        local values = { ... }
-        api.CombatLogGetCurrentEventInfo = function()
-            return unpack(values)
-        end
-        Evidence.combat(b.competitions)
+    b.platform.api.GetStatistic = function(id)
+        return id == 1487 and tostring(blows) or nil
     end
+    everyCatch(service)
+    equal(service:join(service:get(key), 0), "competitionJoined")
+    world:step(14)
+    -- Long before the start nothing is followed.
+    equal(#watched, 0)
     local function creature(index)
         return ("Creature-0-1-2-3-77-%08X"):format(index)
     end
-    local function petBlow(source, flags, target, overkill)
-        log(
-            1,
-            "SPELL_DAMAGE",
-            false,
-            source,
-            "Pet",
-            flags,
-            0,
-            target,
-            "Boar",
-            0,
-            0,
-            3110,
-            "Fire",
-            4,
-            12,
-            overkill
-        )
+    local function rise(by)
+        blows = blows + by
+        Evidence.blow(service)
     end
-    -- A pet killing blow corroborated by the death counts.
-    petBlow(pet, ownPet, creature(1), 4)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(1), "Boar", 0, 0)
-    -- Ordinary pet damage, another player's pet and a death without a blow do not.
-    petBlow(pet, ownPet, creature(2), -1)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(2), "Boar", 0, 0)
-    petBlow("Pet-0-1-2-3-416-000000BB", otherPet, creature(3), 2)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(3), "Boar", 0, 0)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(4), "Boar", 0, 0)
-    -- A guardian's melee killing blow counts like a pet's.
-    log(
-        1,
-        "SWING_DAMAGE",
-        false,
-        "Creature-0-1-2-3-89-000000CC",
-        "Infernal",
-        0x2111,
-        0,
-        creature(5),
-        "Boar",
-        0,
-        0,
-        30,
-        0
-    )
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(5), "Boar", 0, 0)
-    -- A party kill reported for the pet counts once even if the player also gets it.
-    log(1, "PARTY_KILL", false, pet, "Pet", 0x1111, 0, creature(6), "Boar", 0, 0)
-    log(1, "PARTY_KILL", false, hunter.guid, "Hunter", 0x511, 0, creature(6), "Boar", 0, 0)
-    petBlow(pet, ownPet, creature(6), 1)
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(6), "Boar", 0, 0)
-    -- A delayed death beyond the window is not attributed to the pet.
-    petBlow(pet, ownPet, creature(7), 3)
-    world.now = world.now + Evidence.companionWindow + 1
-    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(7), "Boar", 0, 0)
+    local row = a.competitions:get(key).event
+    setTime(world, a, row.start + 1)
+    world:step(14)
+    equal(#watched, 1)
+    equal(watched[1], true)
+    -- The count rises, then the creature dies: the pet's kill.
+    rise(1)
+    Evidence.died(service, creature(1))
+    -- Someone else's creature: no rise, or a rise already used.
+    Evidence.died(service, creature(2))
+    world:step(1)
+    Evidence.died(service, creature(3))
+    -- The player's own kill, whichever event comes first, counts once.
+    Evidence.kill(service, hunter.guid, creature(4))
+    rise(1)
+    Evidence.died(service, creature(4))
+    Evidence.died(service, creature(5))
+    world:step(1)
+    rise(1)
+    Evidence.died(service, creature(6))
+    Evidence.kill(service, hunter.guid, creature(6))
+    Evidence.died(service, creature(7))
+    world:step(1)
+    -- Three at once, told together; the fourth is not ours.
+    rise(3)
+    for index = 8, 11 do
+        Evidence.died(service, creature(index))
+    end
+    world:step(1)
+    -- A death without its criteria event reads the count by itself.
+    blows = blows + 1
+    Evidence.died(service, creature(12))
+    world:step(1)
+    -- A rise whose death never came does not wait for a stranger's.
+    rise(1)
+    world:step(1)
+    Evidence.died(service, creature(13))
+    -- The statistics arriving late are not kills.
+    rise(5000)
+    Evidence.died(service, creature(14))
     world:step(14)
     local rec = a.competitions:get(key)
-    equal(rec.head, 3)
+    equal(rec.head, 7)
     for _, entry in pairs(rec.ledger) do
         equal(entry.target, hunter.guid)
         equal(entry.source, "N")
     end
+    -- After the end the deaths are no longer followed.
+    setTime(world, a, Model.finish(row) + 1)
+    world:step(14)
+    equal(#watched, 2)
+    equal(watched[2], false)
+    rise(1)
+    Evidence.died(service, creature(15))
+    equal(service.blows, nil)
+end)
+
+test("without the statistic a hunt still counts the player's own killing blows", function()
+    local world = World.new()
+    local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
+    local a, b = world:connect(owner), world:connect(hunter)
+    hunter.zone = 41
+    location(b, hunter)
+    world:step(8)
+    local key = create(a, { kind = 3 })
+    world:step(8)
+    local service = b.competitions
+    everyCatch(service)
+    equal(service:join(service:get(key), 0), "competitionJoined")
+    setTime(world, a, a.competitions:get(key).event.start + 1)
+    world:step(14)
+    Evidence.blow(service)
+    Evidence.died(service, "Creature-0-1-2-3-77-00000001")
+    Evidence.kill(service, hunter.guid, "Creature-0-1-2-3-77-00000002")
+    world:step(14)
+    equal(a.competitions:get(key).head, 1)
 end)
 
 -- A guild race of half an hour: forty members, about ninety catches each.

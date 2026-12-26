@@ -12,6 +12,8 @@
 - The talents for a type of weapon (Weaponmaster of the Warrior, Hack and Slash of the Rogue) count for axes, swords, maces, daggers and the others, by the points spent.
 - Below level 60 Precisione and Perizia stop counting at 6%, enough for the enemies of your dungeons, instead of the limits of raid bosses (8%, 17% for spells). Guida di classe shows the same limits.
 - Shadow Priest: the points in Shadow Focus lower the Precisione still needed.
+- Hunting races count kills again. WoW Forever does not let addons read the combat log, so they counted none; the addon now uses the signals the game still gives, for the player's killing blows and for those of their pet. Kills inside dungeons stay unread, because the game hides which creature died.
+- Removed the attempt to learn the icons of boss abilities in an instance: the game hides those spells from addons.
 
 ## 3.16.0
 
