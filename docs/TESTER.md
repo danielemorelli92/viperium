@@ -162,8 +162,9 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 
 | Passo | Cosa fare | Esito atteso |
 |---|---|---|
-| 1. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira, mentre Muzio è online. | Dopo circa un minuto, in **Impostazioni › Diagnostica › Differenze** Muzio vede solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
-| 2. Offline | Muzio esce, il membro apre un'altra missione fuori posto e fa `/reload`. Muzio rientra. | La differenza arriva entro un minuto o due, una volta sola. |
+| 1. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira, mentre Muzio è online. | Dopo cinque minuti al massimo, fuori da dungeon e combattimenti, in **Impostazioni › Diagnostica › Differenze** Muzio vede solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
+| 2. Offline | Muzio esce, il membro apre un'altra missione fuori posto e fa `/reload`. Muzio rientra. | La differenza arriva entro dieci minuti, una volta sola. |
+| 2b. Lunga assenza | Muzio resta fuori almeno un giorno mentre più membri giocano, poi rientra e resta collegato un'ora. | Le differenze arrivano a poco a poco, senza scatti. Se sono più di 100 la pagina mostra le prime 100 e dice quante sono. |
 | 3. Già note | Il membro riapre la stessa missione, fa `/reload` e la riapre ancora. Se potete, la apre anche un terzo membro. | L'elenco non cambia: la riga resta una sola, con il numero di chi l'ha vista. |
 | 4. Prezzi | Il membro apre venditori e maestri. Aspettate tre minuti. | Compaiono solo i prezzi diversi dai dati, non quelli scontati dalla reputazione. |
 | 5. Bottino | Il membro apre il corpo di un boss in un dungeon, da solo o in gruppo con i tiri per gli oggetti. | Compaiono solo gli oggetti che i dati danno a un altro boss o a nessuno. Se non compare nulla va bene. **Riporta** gli oggetti che compaiono ma nella pagina del dungeon ci sono. |

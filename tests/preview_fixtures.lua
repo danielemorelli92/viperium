@@ -2740,7 +2740,7 @@ function Fixtures.views(ui, client)
         if reports.window then
             reports.window.frame:Hide()
         end
-        core.guild.reportInbox, reports.exported = nil, nil
+        core.guild.reportInbox, reports.exported, reports.list = nil, nil, nil
         core.dataReports:changed()
         reports:refresh()
     end)
@@ -2779,6 +2779,7 @@ function Fixtures.views(ui, client)
         core.fieldData:price("P", 2320, 25, { npc = 0, reaction = 4 })
         core.fieldData:write("F", { 1411, 6303, 60 })
         core.fieldData:write("F", { 1411, 6291, 240 })
+        reports.list = nil
         reports:refresh()
     end)
     view("differenze-esporta", function(reports)
