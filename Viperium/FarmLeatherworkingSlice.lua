@@ -885,6 +885,7 @@ local function routeBatch(
                         quantity = row.missing,
                         map = place.map,
                         text = place.text,
+                        spot = place.how and place.how .. " · " .. place.zones or nil,
                     }
                 end
             end

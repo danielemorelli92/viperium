@@ -225,19 +225,26 @@ test("a profession trainer's prices are kept for the guided recipes only", funct
     })
     local route = { recipe = { id = 10548, source = "trainer" }, preview = { map = 1444 } }
     local labels = addon.L.guidamiFacts
+    local function value(facts, label)
+        for _, fact in ipairs(facts) do
+            if fact[1] == label then
+                return fact[2]
+            end
+        end
+    end
     local facts = view:recipeFacts(route)
-    assert(facts:find(labels.trainer:format("Hahrana Ironhide"), 1, true), facts)
-    assert(facts:find(labels.cost:format(core.prices:money(4500)), 1, true), facts)
+    equal(value(facts, labels.trainer), "Hahrana Ironhide")
+    equal(value(facts, labels.cost), core.prices:money(4500))
     -- Never seen in game: about the published price; unknown: no line.
     route.recipe.id = 7135
     facts = view:recipeFacts(route)
-    assert(facts:find(labels.listed:format(core.prices:money(400)), 1, true), facts)
+    equal(value(facts, labels.cost), core.prices:money(400))
     route.recipe.id = 999999
-    assert(not view:recipeFacts(route):find("Costo", 1, true))
+    equal(value(view:recipeFacts(route), labels.cost), nil)
     view.farmLearnTrainer = nil
     route.recipe = { id = 19049, source = "vendor", pattern = 15725, npc = "Werg Thickblade" }
     facts = view:recipeFacts(route)
-    assert(facts:find(labels.vendor:format("Werg Thickblade"), 1, true), facts)
+    equal(value(facts, labels.vendor), "Werg Thickblade")
 end)
 
 test("Guidami points out the next rank the trainer at hand teaches", function()

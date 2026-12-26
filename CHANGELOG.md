@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Guidami window says every step in the same order: a short title ("Crea 1 × Cured Thick Hide"), how many are in the bags, the materials one per line with icon and count, then seller, zone and price in two columns. The step after has its icon. "Converti 1 × … + 1 × … in 1 × …" is gone, also from the page of the profession.
+- The window shows the materials while crafting, what is missing for a gated recipe, and the total cost of a list to buy.
+
 ## 3.18.0
 
 - Competizioni, Calendario, Gruppi, Tornei and Ordini open with fewer controls to create: 950 instead of 3,750 for Competizioni, 1,040 instead of 2,420 for Ordini. The other screens of each page are made when they are first opened.

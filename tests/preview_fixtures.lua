@@ -1615,6 +1615,11 @@ end
 local materials = {
     [4304] = { "Thick Leather", 1, 134256, 96 },
     [4291] = { "Silken Thread", 1, 132912, 12 },
+    [8150] = { "Deeprock Salt", 1, 134459, 0 },
+    [8167] = { "Turtle Scale", 1, 134303, 0 },
+    [8169] = { "Thick Hide", 1, 134358, 0 },
+    [8172] = { "Cured Thick Hide", 1, 134359, 0 },
+    [8343] = { "Heavy Silken Thread", 1, 132912, 0 },
     [8170] = { "Rugged Leather", 1, 134257, 0 },
     [8193] = { "Nightscape Pants", 2, 134586, 0, "INVTYPE_LEGS", 4, 2 },
     [2934] = { "Ruined Leather Scraps", 0, 134254, 0 },
@@ -2299,6 +2304,86 @@ function Fixtures.views(ui, client)
         restoreRead()
         reset()
     end, window)
+    -- Every kind of step of the guided batch, for a helm that takes a cured
+    -- hide: `bags`, `bank` and `mail` are { [item] = count }.
+    local function helm(name, bags, prices, bank, vendor)
+        local inventory, itemCount, saved, values
+        local api = core.platform.api
+        derived(name, function()
+            local captures = core.activities:professionCaptures()
+            savedCapture = captures[165]
+            captures[165] = {
+                rank = 205,
+                maximum = 225,
+                recipes = {
+                    {
+                        id = 10552,
+                        item = 8191,
+                        name = "Turtle Scale Helm",
+                        difficulty = "optimal",
+                        skillUpConfirmed = true,
+                        gates = "clear",
+                        materials = {
+                            { quantity = 2, options = { { id = 8172 } } },
+                            { quantity = 8, options = { { id = 8167 } } },
+                            { quantity = 1, options = { { id = vendor or 8343 } } },
+                        },
+                    },
+                },
+            }
+            local profile = core.profiles:localProfile(core.character)
+            saved, values = profile.recipes, {}
+            for id, row in pairs(saved[165].values) do
+                values[id] = row
+            end
+            values[10482] = {
+                name = "Cured Thick Hide",
+                observedAt = 1,
+                output = {
+                    item = 8172,
+                    minimum = 1,
+                    maximum = 1,
+                    materials = {
+                        { quantity = 1, options = { { id = 8169 } } },
+                        { quantity = 1, options = { { id = 8150 } } },
+                    },
+                },
+            }
+            profile.recipes = { [165] = { name = saved[165].name, values = values } }
+            local at = core.platform:serverTime()
+            local function held(units)
+                local rows = {}
+                for id, count in pairs(units) do
+                    rows[#rows + 1] = { id = id, count = count }
+                end
+                return { complete = true, observedAt = at, containers = { [0] = { slots = rows } } }
+            end
+            local record = core.private:record()
+            inventory = record.farmInventory
+            record.farmInventory = { bags = held(bags), bank = bank and held(bank) }
+            itemCount = api.C_Item.GetItemCount
+            api.C_Item.GetItemCount = function(id, all)
+                return (bags[id] or 0) + (all and bank and bank[id] or 0)
+            end
+            Fixtures.prices(core, prices)
+            reread()
+            professions():setGuidamiActive(true, true)
+            closeShell()()
+        end, function()
+            api.C_Item.GetItemCount = itemCount
+            core.private:record().farmInventory = inventory
+            core.profiles:localProfile(core.character).recipes = saved
+            Fixtures.prices(core)
+            restoreRead()
+            reset()
+        end, window)
+    end
+    local hides = { [8172] = { 1300, 90 }, [8167] = { 150, 900 }, [8343] = { 900, 90 } }
+    helm("guidami-crea-materiale", { [8169] = 1, [8150] = 1, [8167] = 200, [8343] = 30 }, hides)
+    helm("guidami-asta", { [8167] = 200, [8343] = 30 }, hides)
+    helm("guidami-crea", { [8172] = 60, [8167] = 200, [8343] = 30 }, hides)
+    helm("guidami-banca", { [8343] = 30 }, hides, { [8172] = 60, [8167] = 200 })
+    helm("guidami-venditore", { [8172] = 60, [8167] = 200 }, hides, nil, 4291)
     derived("guidami", closeShell(), reset, window)
     derived("guidami-impara", function()
         toLearn()

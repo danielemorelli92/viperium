@@ -84,6 +84,8 @@ function View:materialPlace(item)
     end
     return {
         text = L.gatherWhere:format(itemLabel(platform, item), how, table.concat(zones, L.gatherOr)),
+        how = how,
+        zones = table.concat(zones, L.gatherOr),
         map = first,
         zone = zones[1],
     }

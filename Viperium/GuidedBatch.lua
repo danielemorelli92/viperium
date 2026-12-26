@@ -53,8 +53,20 @@ local function farmingArea(platform, zone)
     return zone.areaKey and ("%s, %s"):format(L[zone.areaKey], name) or name
 end
 
--- "Converti 96 × Heavy Leather in 16 × Thick Leather", or another sentence
--- with the same four values.
+-- "Crea 16 × Thick Leather con 96 × Heavy Leather".
+local function makeText(platform, action)
+    local inputs = {}
+    for index, input in ipairs(action.inputs) do
+        inputs[index] = ("%d × %s"):format(input.quantity, itemLabel(platform, input.id))
+    end
+    return L.farmConvertAction:format(
+        action.quantity,
+        itemLabel(platform, action.item),
+        table.concat(inputs, " + ")
+    )
+end
+
+-- A sentence with what a conversion takes and what it gives.
 local function convertText(platform, action, format)
     local inputs = {}
     for index, input in ipairs(action.inputs) do
@@ -77,7 +89,7 @@ local function farmingAction(action, platform, name)
             action.source == "bank" and L.farmBank or L.farmMailbox
         )
     elseif action.kind == "convert" then
-        return convertText(platform, action, L.farmConvertAction)
+        return makeText(platform, action)
     elseif action.kind == "gather" then
         local area = action.zone and farmingArea(platform, action.zone)
             or destinationName(platform, action.map)
