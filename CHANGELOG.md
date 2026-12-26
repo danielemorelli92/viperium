@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.20.0
 
 - Every profession guide has the same look, the one Leatherworking had: **Il tuo percorso** on the left with the step to do now and the ones after it, **Materiali** on the right with what you have, the price, **Raccogli** or **Asta** and **Compra tutto ciò che manca**. The page and the Seguimi window name the same step.
 - The long sentences of the guides are now short rows: where, from whom, what it needs, what it costs. The zone and the map buttons are inside the step they belong to.
