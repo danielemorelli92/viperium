@@ -133,8 +133,13 @@ add("blackrockDepths", {
         "Nel Lyceum non serve uccidere tutti: cercate chi porta le torce.",
     },
     mobs = {
-        { "Shadowforge Flame Keeper", "kill", "Porta la torcia del Lyceum: abbattilo in fretta e prosegui." },
-        { "Nani medici", "interrupt", "Curano il gruppo: uccidili per primi." },
+        {
+            "Shadowforge Flame Keeper",
+            "kill",
+            "Porta la torcia del Lyceum: abbattilo in fretta e prosegui.",
+            "Spell_Fire_Fire",
+        },
+        { "Nani medici", "interrupt", "Curano il gruppo: uccidili per primi.", "Spell_Holy_Heal" },
     },
     bosses = {
         [9018] = {
@@ -230,7 +235,7 @@ add("blackrockDepths", {
         [9033] = {
             "Chiama rinforzi: usa tutto subito per abbatterlo in fretta.",
             "adds",
-            { 0, "Rinforzi", "kill", "Colpisci ad area quando arrivano." },
+            { 0, "Rinforzi", "kill", "Colpisci ad area quando arrivano.", "Ability_Warrior_BattleShout" },
             { 15572, "Sunder Armor", "tank", "Il tank perde armatura." },
         },
         [8983] = {
@@ -243,7 +248,13 @@ add("blackrockDepths", {
         [9537] = {
             "Appare se distruggi i tre barili nel retro del bar. Prima gli aiutanti.",
             "adds",
-            { 0, "Blackbreath Crony", "kill", "Uccidi i due aiutanti, poi Hurley." },
+            {
+                0,
+                "Blackbreath Crony",
+                "kill",
+                "Uccidi i due aiutanti, poi Hurley.",
+                "INV_Misc_Head_Dwarf_01",
+            },
         },
         [9502] = {
             "Porta sei Dark Iron Ale Mug a Rocknot: Phalanx si attiva e la porta si apre.",
@@ -255,7 +266,13 @@ add("blackrockDepths", {
         [9543] = {
             "Parlagli per iniziare. A vita bassa scappa: rallentalo.",
             "adds",
-            { 0, "Ribbly's Crony", "kill", "Colpiscili insieme, senza toccare gli altri clienti." },
+            {
+                0,
+                "Ribbly's Crony",
+                "kill",
+                "Colpiscili insieme, senza toccare gli altri clienti.",
+                "INV_Misc_Bandana_01",
+            },
         },
         [9499] = {
             "Attaccarlo può rendere ostile tutto il bar.",
@@ -301,8 +318,14 @@ add("blackrockDepths", {
         [9034] = {
             "Parla con Doom'rel. I sette nani attaccano uno dopo l'altro, a tempo.",
             "simple",
-            { 0, "Ritmo", "watch", "Uccidi ognuno prima che arrivi il successivo." },
-            { 0, "Pausa", "heal", "L'healer beve mentre il gruppo finisce i più deboli." },
+            {
+                0,
+                "Ritmo",
+                "watch",
+                "Uccidi ognuno prima che arrivi il successivo.",
+                "INV_Misc_PocketWatch_01",
+            },
+            { 0, "Pausa", "heal", "L'healer beve mentre il gruppo finisce i più deboli.", "INV_Drink_17" },
             steps = {
                 "Bevete e mangiate prima di parlare con Doom'rel: dopo non c'è pausa.",
                 "Il tank prende ognuno appena si alza. Uccidete sempre quello più vicino a morire.",
@@ -313,7 +336,7 @@ add("blackrockDepths", {
         [9938] = {
             "Le statue ai lati sputano fuoco per tutta la sala: serve un angolo riparato.",
             "move",
-            { 0, "Statue", "move", "Non stare davanti alle bocche di fuoco." },
+            { 0, "Statue", "move", "Non stare davanti alle bocche di fuoco.", "Spell_Fire_Fire" },
             { 13900, "Fiery Burst", "heal", "Fuoco su chi gli sta attorno." },
             { 24375, "War Stomp", "range", "Stordisce chi è vicino." },
             steps = {
@@ -392,6 +415,7 @@ add("blackrockDepths", {
                 "Quattro gladiatori",
                 "control",
                 "Controllane uno o due e uccidi gli altri uno alla volta.",
+                "Ability_DualWield",
             },
             { 16856, "Mortal Strike", "heal", "Dimezza le cure ricevute: tieni alta la vita." },
             { 20252, "Intercept", "slow", "Corre addosso e stordisce: rallentalo o bloccalo." },
@@ -467,7 +491,12 @@ add("lowerBlackrockSpire", {
     mobs = {
         { "Firebrand Invoker", "interrupt", "Fuoco ad area sul gruppo: interrompi e blocca.", 11829 },
         { "Spirestone Ogre", "tank", "Spinge lontano: combatti contro un muro.", 26027 },
-        { "Spire Spider", "kill", "Alla morte libera piccoli ragni: colpiscili insieme." },
+        {
+            "Spire Spider",
+            "kill",
+            "Alla morte libera piccoli ragni: colpiscili insieme.",
+            "Ability_Hunter_Pet_Spider",
+        },
     },
     bosses = {
         [9196] = {
@@ -497,7 +526,7 @@ add("lowerBlackrockSpire", {
         [10584] = {
             "Ondate di ogre, poi Urok. Un giocatore resta alla picca.",
             "adds",
-            { 0, "Picca", "watch", "Cliccala ogni 30 secondi: uccide un ogre." },
+            { 0, "Picca", "watch", "Cliccala ogni 30 secondi: uccide un ogre.", "INV_Spear_06" },
             { 16508, "Intimidating Roar", "watch", "Fa scappare chi è vicino." },
             { 13443, "Rend", "heal", "Sanguinamento sul tank." },
             steps = {
@@ -530,7 +559,7 @@ add("lowerBlackrockSpire", {
             "wall",
             { 25322, "Sweeping Slam", "tank", "Lancia via chi è vicino." },
             { 19983, "Cleave", "face", "Davanti solo il tank." },
-            { 0, "Aiutanti", "control", "Bloccali mentre finite il boss." },
+            { 0, "Aiutanti", "control", "Bloccali mentre finite il boss.", "INV_Misc_GroupNeedMore" },
             steps = {
                 "Libera la rampa e la sala prima di iniziare.",
                 "Il tank lo mette con le spalle al muro, gli altri dietro al boss.",
@@ -571,7 +600,13 @@ add("lowerBlackrockSpire", {
         [9718] = {
             "Raro, dopo la stanza di Halycon, con due élite. Controlla gli aiutanti e uccidilo per primo.",
             "control",
-            { 0, "Due élite", "control", "Tienili fermi finché il boss è vivo." },
+            {
+                0,
+                "Due élite",
+                "control",
+                "Tienili fermi finché il boss è vivo.",
+                "Ability_Warrior_DefensiveStance",
+            },
             { 11972, "Shield Bash", "watch", "Interrompe le magie di chi ha vicino per alcuni secondi." },
             { 8269, "Enrage", "heal", "Con poca vita colpisce più forte." },
         },
@@ -632,7 +667,7 @@ add("upperBlackrockSpire", {
     mobs = {
         { "Blackhand Summoner", "kill", "Evoca aiuti e brucia il gruppo: è il primo bersaglio.", 25306 },
         { "Blackhand Dreadweaver", "interrupt", "Lancia ombra: interrompi.", 25307 },
-        { "Blackhand Assassin", "watch", "Arriva invisibile, spesso sull'healer." },
+        { "Blackhand Assassin", "watch", "Arriva invisibile, spesso sull'healer.", "Ability_Stealth" },
         { "Rage Talon Fire Tongue", "interrupt", "Esplosioni di fuoco sul gruppo.", 11313 },
         { "Rage Talon Captain", "tank", "Lancia via il tank: spalle al muro.", 18945 },
     },
@@ -640,7 +675,7 @@ add("upperBlackrockSpire", {
         [9816] = {
             "Uccidi insieme gli Incarcerator, poi il boss. Chi può resti lontano.",
             "range",
-            { 0, "Blackhand Incarcerator", "kill", "Colpiscili ad area." },
+            { 0, "Blackhand Incarcerator", "kill", "Colpiscili ad area.", "INV_Misc_Head_Orc_01" },
             { 16079, "Fire Nova", "range", "Fuoco su chi è vicino." },
             steps = {
                 "Mettetevi tutti attorno all'altare e attivatelo insieme.",
@@ -651,7 +686,7 @@ add("upperBlackrockSpire", {
         [10264] = {
             "Ondate di draconici, poi Solakar. Uccidi subito chi rompe le uova.",
             "wall",
-            { 0, "Rookery Hatcher", "kill", "Sempre per primo." },
+            { 0, "Rookery Hatcher", "kill", "Sempre per primo.", "INV_Egg_03" },
         },
         [10509] = {
             "Raro, con altri nemici attorno. Blocca gli aiutanti.",
@@ -701,7 +736,7 @@ add("upperBlackrockSpire", {
         [10363] = {
             "Un cacciatore porta via Drakkisath mentre il gruppo uccide le due Elite Guard.",
             "kite",
-            { 0, "Chromatic Elite Guard", "kill", "Prima le due guardie." },
+            { 0, "Chromatic Elite Guard", "kill", "Prima le due guardie.", "INV_Misc_Head_Dragon_Bronze" },
             { 16805, "Conflagration", "watch", "Il bersaglio brucia: allontanati da lui." },
             { 9573, "Flame Breath", "face", "Davanti solo il tank." },
             { 20569, "Cleave", "face", "Tienilo di spalle al gruppo." },
@@ -811,8 +846,13 @@ add("direMaulEast", {
     },
     tips = { "Alcuni nemici sono legati fra loro: se tiri un Tangler arrivano anche gli alberi." },
     mobs = {
-        { "Baccelli", "dispel", "Bloccano e avvelenano chi passa vicino." },
-        { "Satiri invisibili", "watch", "Attaccano di sorpresa: healer al centro del gruppo." },
+        { "Baccelli", "dispel", "Bloccano e avvelenano chi passa vicino.", "Ability_Creature_Poison_06" },
+        {
+            "Satiri invisibili",
+            "watch",
+            "Attaccano di sorpresa: healer al centro del gruppo.",
+            "Ability_Stealth",
+        },
     },
     bosses = {
         [14354] = {
@@ -849,7 +889,13 @@ add("direMaulEast", {
         [11492] = {
             "Cambia forma di continuo. Al 35% arrivano molti piccoli nemici.",
             "adds",
-            { 0, "Aiutanti al 35%", "kill", "Tenete gli attacchi ad area per questo momento." },
+            {
+                0,
+                "Aiutanti al 35%",
+                "kill",
+                "Tenete gli attacchi ad area per questo momento.",
+                "Spell_Shadow_SummonImp",
+            },
             { 22662, "Wither", "dispel", "Indebolisce: toglilo." },
             { 22689, "Mangle", "heal", "Forma ferale: sanguinamento sul tank." },
             { 10101, "Knock Away", "tank", "Lancia via il tank." },
@@ -908,8 +954,18 @@ add("direMaulWest", {
     },
     tips = { "Lord Hel'nurath compare solo durante la missione della cavalcatura degli stregoni." },
     mobs = {
-        { "Guardiani dei piloni", "kill", "Elementali arcani: uno alla volta, lontano dagli altri." },
-        { "Ancient e treant", "watch", "Liberali prima di Tendris, o si uniscono a lui." },
+        {
+            "Guardiani dei piloni",
+            "kill",
+            "Elementali arcani: uno alla volta, lontano dagli altri.",
+            "Spell_Nature_WispSplode",
+        },
+        {
+            "Ancient e treant",
+            "watch",
+            "Liberali prima di Tendris, o si uniscono a lui.",
+            "Spell_Nature_ForceOfNature",
+        },
     },
     bosses = {
         [11489] = {
@@ -942,7 +998,13 @@ add("direMaulWest", {
             "Uccidi gli occhi che genera. Al 50% si infuria.",
             "adds",
             { 22899, "Eye of Immol'thar", "kill", "Cambia bersaglio appena compaiono." },
-            { 0, "Teletrasporto", "tank", "Richiama un giocatore: il tank lo riprende subito." },
+            {
+                0,
+                "Teletrasporto",
+                "tank",
+                "Richiama un giocatore: il tank lo riprende subito.",
+                "Spell_Arcane_Blink",
+            },
             { 16128, "Infected Bite", "dispel", "Togli la malattia." },
             { 8269, "Enrage", "heal", "Dal 50% colpisce più forte." },
             steps = {
@@ -1022,7 +1084,12 @@ add("direMaulNorth", {
     },
     tips = { "Nel giro normale puoi uccidere tutti, ma il baule finale avrà meno premi." },
     mobs = {
-        { "Wandering Eye of Kilrogg", "kill", "Se ti vede chiama rinforzi: uccidilo all'istante." },
+        {
+            "Wandering Eye of Kilrogg",
+            "kill",
+            "Se ti vede chiama rinforzi: uccidilo all'istante.",
+            "INV_Misc_Eye_01",
+        },
     },
     bosses = {
         [14326] = {
@@ -1177,14 +1244,25 @@ add("scholomance", {
     },
     mobs = {
         { "Reanimated Corpse", "kill", "Si rialza dopo circa 10 secondi: finitelo di nuovo.", 10481 },
-        { "Risen Aberration", "watch", "Immune a quasi tutte le magie: servono colpi fisici o Sacro." },
+        {
+            "Risen Aberration",
+            "watch",
+            "Immune a quasi tutte le magie: servono colpi fisici o Sacro.",
+            "Spell_Shadow_AntiMagicShell",
+        },
         { "Plagued Ghoul", "move", "Morendo lascia una nube di veleno: esci.", 16447 },
     },
     bosses = {
         [10506] = {
             "Boss evocato. Servono spalle al muro e chi toglie le maledizioni.",
             "wall",
-            { 0, "Maledizioni", "dispel", "Toglile in fretta da tank e healer." },
+            {
+                0,
+                "Maledizioni",
+                "dispel",
+                "Toglile in fretta da tank e healer.",
+                "Spell_Shadow_CurseOfTounges",
+            },
         },
         [14861] = {
             "Togli maledizioni e veleno dal tank.",
@@ -1288,7 +1366,13 @@ add("scholomance", {
             "Manda a turno i giocatori in una stanza chiusa: uccidi i nemici ed esci.",
             "interrupt",
             { 25346, "Arcane Missiles", "interrupt", "Interrompi più lanci che puoi." },
-            { 0, "Portale", "kill", "Libera la stanza in fretta e torna al centro." },
+            {
+                0,
+                "Portale",
+                "kill",
+                "Libera la stanza in fretta e torna al centro.",
+                "Spell_Arcane_PortalUnderCity",
+            },
             { 18702, "Curse of the Darkmaster", "dispel", "Togli la maledizione." },
             { 12040, "Shadow Shield", "watch", "Assorbe i danni." },
             steps = {
@@ -1321,7 +1405,13 @@ add("scholomance", {
         [14516] = {
             "Si evoca per la missione della cavalcatura, dopo gli spiriti. Giralo lontano dal gruppo.",
             "cleave",
-            { 0, "Ondate di spiriti", "kill", "Uccidili tutti prima che arrivi il cavaliere." },
+            {
+                0,
+                "Ondate di spiriti",
+                "kill",
+                "Uccidili tutti prima che arrivi il cavaliere.",
+                "Spell_Shadow_AntiShadow",
+            },
             { 7645, "Dominate Mind", "control", "Controlla un compagno: tienilo fermo senza ucciderlo." },
             { 15284, "Cleave", "face", "Davanti solo il tank." },
             { 17393, "Shadow Bolt", "heal", "Danni d'ombra su un bersaglio." },
@@ -1419,9 +1509,19 @@ add("stratholme", {
         "Nel mattatoio tira gli abomini uno alla volta.",
     },
     mobs = {
-        { "Thuzadin Acolyte", "kill", "Uccidili tutti in ogni ziggurat, o il cancello resta chiuso." },
-        { "Abomini del mattatoio", "tank", "Uno alla volta, lontano dagli altri." },
-        { "Undead Postman", "kill", "Escono dalle cassette della posta: tre alla volta." },
+        {
+            "Thuzadin Acolyte",
+            "kill",
+            "Uccidili tutti in ogni ziggurat, o il cancello resta chiuso.",
+            "INV_Misc_Bone_HumanSkull_01",
+        },
+        {
+            "Abomini del mattatoio",
+            "tank",
+            "Uno alla volta, lontano dagli altri.",
+            "Ability_Creature_Disease_02",
+        },
+        { "Undead Postman", "kill", "Escono dalle cassette della posta: tre alla volta.", "INV_Letter_15" },
     },
     bosses = {
         [10393] = {
@@ -1445,7 +1545,7 @@ add("stratholme", {
         [10516] = {
             "Libera la zona: arriva con altri spiriti.",
             "adds",
-            { 0, "Spiriti", "kill", "Colpiscili insieme, poi il boss." },
+            { 0, "Spiriti", "kill", "Colpiscili insieme, poi il boss.", "Spell_Shadow_AntiShadow" },
         },
         [10808] = {
             "Appare quando la piazza è vuota. Colpisce più forte nel finale.",
@@ -1468,12 +1568,18 @@ add("stratholme", {
         [11120] = {
             "Appare se tocchi i progetti del fabbro. Arriva con altri nemici.",
             "adds",
-            { 0, "Aiutanti", "kill", "Blocca o abbatti prima loro." },
+            { 0, "Aiutanti", "kill", "Blocca o abbatti prima loro.", "INV_Misc_GroupNeedMore" },
         },
         [10997] = {
             "I cannoni continuano a chiamare nemici: usate le palle di cannone per fermarli.",
             "adds",
-            { 0, "Cannoni", "kill", "Un giocatore spara sui rinforzi, gli altri sul boss." },
+            {
+                0,
+                "Cannoni",
+                "kill",
+                "Un giocatore spara sui rinforzi, gli altri sul boss.",
+                "INV_Misc_Bomb_05",
+            },
         },
         [10811] = {
             "Fuoco ad area attorno a lui: distanza.",
@@ -1552,7 +1658,7 @@ add("stratholme", {
             "Tank sul lato destro, distanza a sinistra sui mucchi d'ossa. Prima gli scheletri.",
             "adds",
             { 17467, "Unholy Aura", "range", "Danno continuo a chi gli sta vicino." },
-            { 0, "Scheletri", "kill", "Abbatteteli prima che possa consumarli." },
+            { 0, "Scheletri", "kill", "Abbatteteli prima che possa consumarli.", "Spell_Shadow_RaiseDead" },
             { 16856, "Mortal Strike", "tank", "Meno cure sul tank." },
             { 15496, "Cleave", "face", "Davanti solo il tank." },
             steps = {
@@ -1594,7 +1700,13 @@ add("stratholme", {
             { 15749, "Shield Charge", "watch", "Sothos corre addosso a un compagno." },
             { 16856, "Mortal Strike", "heal", "Jarien riduce le cure sul suo bersaglio." },
             { 15284, "Cleave", "face", "Jarien: davanti solo chi lo tiene." },
-            { 0, "L'ultimo rimasto", "watch", "Diventa più forte quando l'altro muore: tieni una difesa." },
+            {
+                0,
+                "L'ultimo rimasto",
+                "watch",
+                "Diventa più forte quando l'altro muore: tieni una difesa.",
+                "Spell_Shadow_UnholyFrenzy",
+            },
         },
     },
 })
@@ -1651,7 +1763,7 @@ add("blackmawHold", {
         [247231] = {
             "Parla con Elder Bramblesnap per iniziare, poi distruggi i tre totem.",
             "adds",
-            { 0, "Profane Totem", "kill", "Sono i primi bersagli." },
+            { 0, "Profane Totem", "kill", "Sono i primi bersagli.", "Spell_Nature_StoneClawTotem" },
             { 1248131, "Fireball", "interrupt", "Interrompi le palle di fuoco." },
             { 1248008, "Fire Nova", "range", "Brucia chi è vicino." },
         },
@@ -1704,7 +1816,7 @@ add("shapersTerrace", {
         { "Tyrannosaur e Devilsaur", "watch", "Fanno scappare tutti: Tremor Totem.", 14100 },
         { "Ravasaur", "heal", "Sanguinamento e rallentamento su un bersaglio.", 13443 },
         { "Tar Walker", "dispel", "Blocca con le radici e rallenta con la pece.", 14180 },
-        { "Stalker", "watch", "Attacca da invisibile: restate uniti." },
+        { "Stalker", "watch", "Attacca da invisibile: restate uniti.", "Ability_Stealth" },
     },
     bosses = {
         [253201] = {

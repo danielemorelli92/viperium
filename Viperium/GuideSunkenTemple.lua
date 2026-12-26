@@ -118,6 +118,7 @@ add("sunkenTemple", {
             "Sacerdoti Atal'ai",
             "interrupt",
             "Uccidili per primi. Interrompi le cure e rallentali quando scappano a vita bassa.",
+            "Spell_Holy_Heal",
         },
         {
             "Atal'ai Deathwalker",
@@ -135,11 +136,13 @@ add("sunkenTemple", {
             "Vermi del sotterraneo",
             "watch",
             "Quelli neutrali si uniscono se combatti vicino a loro. Porta i nemici indietro.",
+            "Ability_Creature_Poison_06",
         },
         {
             "Draconici della fossa",
             "tank",
             "Un gruppo alla volta, lontano dal buco. Quelli lasciati vivi arrivano tutti insieme con Eranikus.",
+            "INV_Misc_Head_Dragon_01",
         },
     },
     bosses = {
@@ -224,6 +227,7 @@ add("sunkenTemple", {
                 "Totem",
                 "kill",
                 "Evoca scheletri finché resta in piedi: è sempre il primo bersaglio.",
+                "Spell_Nature_StoneClawTotem",
             },
             {
                 2860,
@@ -253,6 +257,7 @@ add("sunkenTemple", {
                 "Demoni evocati",
                 "tank",
                 "Voidwalker, imp e succube. Il tank li prende, voi restate su Hukku: morto lui è finita.",
+                "Spell_Shadow_SummonVoidWalker",
             },
             steps = { "Tutti su Hukku dall'inizio, demoni sul tank." },
             classic = true,
@@ -272,7 +277,7 @@ add("sunkenTemple", {
                 "move",
                 "Fuoco a terra su un'area ampia. State larghi e uscite subito.",
             },
-            { 0, "Healing Wave", "interrupt", "Si cura: tieni sempre un'interruzione pronta." },
+            { 12492, "Healing Wave", "interrupt", "Si cura: tieni sempre un'interruzione pronta." },
             steps = {
                 "Libera tutta la sala con i banchi, un gruppo alla volta in un angolo: i nemici fanno scappare.",
                 "Tutti su Ogom, che ha meno vita. Il tank tiene Jammal'an.",
@@ -303,9 +308,9 @@ add("sunkenTemple", {
         [5711] = {
             "L'aiutante di Jammal'an. Ha meno vita di lui e muore per primo.",
             "interrupt",
-            { 9613, "Shadow Bolt", "interrupt", "Interrompi i dardi: colpiscono forte un giocatore." },
-            { 10892, "Shadow Word: Pain", "dispel", "Danno nel tempo: dissolvilo presto." },
-            { 11707, "Curse of Weakness", "dispel", "Riduce i danni: togli la maledizione dal tank." },
+            { 12471, "Shadow Bolt", "interrupt", "Interrompi i dardi: colpiscono forte un giocatore." },
+            { 11639, "Shadow Word: Pain", "dispel", "Danno nel tempo: dissolvilo presto." },
+            { 12493, "Curse of Weakness", "dispel", "Riduce i danni: togli la maledizione dal tank." },
             steps = {
                 "Tutti su di lui dal primo secondo, mentre il tank tiene Jammal'an.",
                 "Se un compagno viene controllato, uno di voi lo blocca e gli altri restano su Ogom.",
@@ -315,7 +320,7 @@ add("sunkenTemple", {
             "Vola al centro della sala e scende dopo la morte di Jammal'an. Tirala da sola: Weaver segue lo stesso giro.",
             "sides",
             {
-                12533,
+                12884,
                 "Acid Breath",
                 "face",
                 "Soffio che può colpire tutto il gruppo: davanti c'è solo il tank.",
@@ -333,13 +338,12 @@ add("sunkenTemple", {
             },
             mistakes = { "Combattere al centro: una spinta e cadi nel sotterraneo." },
             draw = drake,
-            classic = true,
         },
         [5720] = {
             "Stesse abilità di Dreamscythe. Preparate la parete prima di tirarlo.",
             "sides",
             {
-                12533,
+                12884,
                 "Acid Breath",
                 "face",
                 "Soffio che può colpire tutto il gruppo: davanti c'è solo il tank.",
@@ -356,13 +360,12 @@ add("sunkenTemple", {
             },
             mistakes = { "Combattere al centro: una spinta e cadi nel sotterraneo." },
             draw = drake,
-            classic = true,
         },
         [5719] = {
             "Arriva sempre insieme a Hazzas: preparatevi a due draghi nel corridoio a sud.",
             "sides",
             {
-                12533,
+                12884,
                 "Acid Breath",
                 "face",
                 "Due soffi nella stessa direzione: nessuno davanti oltre al tank.",
@@ -390,13 +393,12 @@ add("sunkenTemple", {
                     { "ranged", 0.78, 0.7 },
                 },
             },
-            classic = true,
         },
         [5722] = {
             "Arriva sempre insieme a Morphaz e muore per secondo.",
             "sides",
             {
-                12533,
+                12884,
                 "Acid Breath",
                 "face",
                 "Due soffi nella stessa direzione: nessuno davanti oltre al tank.",
@@ -419,7 +421,6 @@ add("sunkenTemple", {
                     { "ranged", 0.78, 0.7 },
                 },
             },
-            classic = true,
         },
         [5709] = {
             "Boss finale. Addormenta il giocatore con più minaccia: qualcuno deve essere pronto a prendere il drago al suo posto.",
@@ -431,7 +432,7 @@ add("sunkenTemple", {
                 "Addormenta chi ha più minaccia, per 8-15 secondi. Il secondo in minaccia prende il drago. Un Grounding Totem lo assorbe.",
             },
             {
-                16359,
+                12891,
                 "Acid Breath",
                 "face",
                 "Soffio davanti a lui: di spalle al gruppo per tutto lo scontro.",
@@ -483,18 +484,21 @@ add("sunkenTemple", {
                         "Hakkari Bloodkeeper",
                         "kill",
                         "Il primo bersaglio di ogni ondata: lascia l'Hakkari Blood, che spegne una fiamma.",
+                        "INV_Misc_Head_Troll_01",
                     },
                     {
                         0,
                         "Eternal Flame",
                         "move",
                         "Usa il sangue su una fiamma diversa ogni volta. Prima dell'ultima mettetevi contro il muro.",
+                        "Spell_Fire_Fire",
                     },
                     {
                         0,
                         "Draconici che canalizzano",
                         "interrupt",
                         "Non lasciarli finire: cambia bersaglio appena arrivano.",
+                        "INV_Misc_Head_Dragon_01",
                     },
                     draw = {
                         ground = "temple",
@@ -528,7 +532,7 @@ add("sunkenTemple", {
                         "Un compagno vi attacca per pochi secondi: stordiscilo o fallo scappare.",
                     },
                     {
-                        13338,
+                        12889,
                         "Curse of Tongues",
                         "dispel",
                         "Rallenta i lanci: toglila per prima cosa dal curatore.",

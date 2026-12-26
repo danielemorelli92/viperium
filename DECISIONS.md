@@ -1258,3 +1258,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Only the player's class is built**: every class file starts with `Guide.wanted(classID)` and returns at once for the others, so nine guides cost the memory of one. Tests and preview load all of them.
 - **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Dungeon guide: icons, Forever data and raid maps (owner request, 2026-12-26)
+
+- Owner's rule: a missing datum is taken online first, even when it is not certain that it is of Forever; the game corrects it later. `REFERENCES.md` gives source and certainty.
+- **Icons**: a card without a spell of its own names a creature or an event and has `icon`, a spell ID or a file of the client's icons. A test refuses a card without either.
+- **Enemies** keep their own name: their spell only gives the picture.
+- **Raid maps** use the places published by other addons, drawn as schemes of our own.
+- `classic` stays on seven encounters, whose abilities on Forever nobody has published. The entries keep the Classic data.
+- Simulated tests only: **NOT RUN** on Forever.

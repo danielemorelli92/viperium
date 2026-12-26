@@ -3,8 +3,10 @@ local add = addon.DungeonGuide.add
 
 -- Strategy guide, dungeons up to level 40. Written for Viperium from the
 -- facts of published guides (REFERENCES.md); spells keep the client's names.
--- Boss: { summary, plan, { spell ID, name, action, advice }, ... }.
--- Enemy: { name, action, advice, spell ID }.
+-- Boss: { summary, plan, { spell ID, name, action, advice, icon }, ... }.
+-- Enemy: { name, action, advice, icon }. The spell ID is 0 for a creature or
+-- an event, which has an icon instead: the ID of a spell with a fitting one
+-- or a file of Interface\Icons.
 
 add("ragefireChasm", {
     route = {
@@ -88,15 +90,26 @@ add("hallOfThanes", {
             "Dark Iron Looter",
             "kill",
             "Colpiscono in fretta: in tanti svuotano la vita del tank. Uccidili per primi.",
+            "Ability_DualWield",
         },
-        { "Dark Iron Engineer", "move", "Lancia bombe in un punto preciso. Esci dall'area." },
+        {
+            "Dark Iron Engineer",
+            "move",
+            "Lancia bombe in un punto preciso. Esci dall'area.",
+            "INV_Misc_Bomb_05",
+        },
         {
             "Dark Iron Summoner",
             "kill",
             "Lancia palle di fuoco da lontano. Mettiti dietro un pilastro per farlo avvicinare.",
             1291218,
         },
-        { "Lesser Stone Golem", "control", "Colpisce forte. Tirane uno alla volta, o blocca gli altri." },
+        {
+            "Lesser Stone Golem",
+            "control",
+            "Colpisce forte. Tirane uno alla volta, o blocca gli altri.",
+            5568,
+        },
     },
     bosses = {
         [261306] = {
@@ -108,7 +121,13 @@ add("hallOfThanes", {
         [261316] = {
             "Porta il boss lontano dal gruppo e uccidi prima il Summoner che lo accompagna.",
             "adds",
-            { 0, "Onda di fuoco", "heal", "Fuoco su tutti i vicini. L'healer tiene pronte le cure." },
+            {
+                0,
+                "Onda di fuoco",
+                "heal",
+                "Fuoco su tutti i vicini. L'healer tiene pronte le cure.",
+                "Spell_Fire_SelfDestruct",
+            },
             { 1293228, "Combust", "heal", "Brucia un giocatore a caso: curalo subito." },
         },
         [261311] = {
@@ -207,6 +226,7 @@ add("wailingCaverns", {
                 "Guardie druide",
                 "interrupt",
                 "Interrompi il loro sonno: il tank è già sotto pressione.",
+                "Spell_Nature_Sleep",
             },
         },
     },
@@ -226,10 +246,30 @@ add("ruinsOfLordaeron", {
         "Le pattuglie sono vicine fra loro: tira indietro i nemici, verso la zona già libera.",
     },
     mobs = {
-        { "Venom Lurker", "tank", "Gruppi di ragni in movimento. Aspetta che passino e tirali indietro." },
-        { "Shrieking Banshee", "interrupt", "Zittisce chi lancia magie: stordiscila." },
-        { "Flesh Golem", "tank", "Colpisce forte e lancia via il tank. Combatti con le spalle al muro." },
-        { "Ragged Ghoul", "tank", "Gruppi da 3 o 4, vicini ad altri: è facile tirarne troppi." },
+        {
+            "Venom Lurker",
+            "tank",
+            "Gruppi di ragni in movimento. Aspetta che passino e tirali indietro.",
+            "Ability_Hunter_Pet_Spider",
+        },
+        {
+            "Shrieking Banshee",
+            "interrupt",
+            "Zittisce chi lancia magie: stordiscila.",
+            "Spell_Shadow_PsychicScream",
+        },
+        {
+            "Flesh Golem",
+            "tank",
+            "Colpisce forte e lancia via il tank. Combatti con le spalle al muro.",
+            "Ability_Creature_Disease_02",
+        },
+        {
+            "Ragged Ghoul",
+            "tank",
+            "Gruppi da 3 o 4, vicini ad altri: è facile tirarne troppi.",
+            "Spell_Shadow_AnimateDead",
+        },
     },
     bosses = {
         [250660] = {
@@ -251,7 +291,13 @@ add("ruinsOfLordaeron", {
         [256035] = {
             "Prima arrivano cinque ondate di scheletri: sono la parte difficile.",
             "adds",
-            { 0, "Ondate di scheletri", "heal", "L'healer finisce il mana: usate pozioni e bende." },
+            {
+                0,
+                "Ondate di scheletri",
+                "heal",
+                "L'healer finisce il mana: usate pozioni e bende.",
+                "Spell_Shadow_RaiseDead",
+            },
             { 3358, "Leech Poison", "dispel", "Togli il veleno e lascia al tank il tempo di prenderlo." },
         },
         [250631] = {
@@ -270,7 +316,7 @@ add("ruinsOfLordaeron", {
                 "watch",
                 "Per pochi istanti ignora la magia: tieni i colpi migliori.",
             },
-            { 0, "Spinta", "tank", "Combatti lontano dagli altri nemici." },
+            { 0, "Spinta", "tank", "Combatti lontano dagli altri nemici.", "Ability_Kick" },
         },
         [250657] = {
             "Libera i nemici attorno a lui, poi fermate ogni Flamestrike.",
@@ -281,12 +327,24 @@ add("ruinsOfLordaeron", {
                 "interrupt",
                 "Uno stordimento lo annulla. Se parte, esci dal punto in cui eri.",
             },
-            { 0, "Onda attorno al boss", "heal", "Danni a chi è vicino, da curare." },
+            {
+                0,
+                "Onda attorno al boss",
+                "heal",
+                "Danni a chi è vicino, da curare.",
+                "Spell_Shadow_ShadowWordPain",
+            },
         },
         [255699] = {
             "Compare solo dopo tutti gli altri boss. Il pericolo è la sua lunga ronda.",
             "simple",
-            { 0, "Ronda", "tank", "Libera prima i nemici attorno, poi tiralo in un punto sicuro." },
+            {
+                0,
+                "Ronda",
+                "tank",
+                "Libera prima i nemici attorno, poi tiralo in un punto sicuro.",
+                "INV_Misc_SpyGlass_02",
+            },
         },
     },
 })
@@ -357,7 +415,13 @@ add("deadmines", {
             "Uccidi le due guardie, poi VanCleef. A metà vita ne chiama altre due.",
             "adds",
             { 3391, "Thrash", "tank", "Raffica di colpi: tieni pronte le difese del tank." },
-            { 0, "Rinforzi al 50%", "interrupt", "Uno stordimento fra il 55% e il 51% può evitarli." },
+            {
+                0,
+                "Rinforzi al 50%",
+                "interrupt",
+                "Uno stordimento fra il 55% e il 51% può evitarli.",
+                "Ability_Warrior_BattleShout",
+            },
         },
         [645] = {
             "Boss facoltativo. Tiralo verso l'uscita, lontano dagli altri nemici.",
@@ -453,8 +517,9 @@ add("shadowfangKeep", {
                 "Quattro Voidwalker",
                 "tank",
                 "Vanno verso chi cura: il tank li raccoglie appena appaiono.",
+                "Spell_Shadow_SummonVoidWalker",
             },
-            { 0, "Danni ad area", "kill", "Non sono élite: uccidili insieme." },
+            { 0, "Danni ad area", "kill", "Non sono élite: uccidili insieme.", "Spell_Shadow_RainOfFire" },
         },
     },
 })
@@ -478,7 +543,12 @@ add("blackfathomDeeps", {
             "Brucia il mana dell'healer: interrompilo e uccidilo per primo.",
             20817,
         },
-        { "Aku'mai Snapjaw", "kite", "Le tartarughe dei bracieri colpiscono forte: allontanane una." },
+        {
+            "Aku'mai Snapjaw",
+            "kite",
+            "Le tartarughe dei bracieri colpiscono forte: allontanane una.",
+            "Ability_Hunter_Pet_Turtle",
+        },
     },
     bosses = {
         [4887] = {
@@ -499,15 +569,25 @@ add("blackfathomDeeps", {
             { 6533, "Net", "tank", "Blocca il tank: gli altri non si allontanino." },
         },
         [12902] = {
-            "Uno sciamano che combatte con i fulmini.",
+            "Uno sciamano che combatte con i fulmini e si copre con uno scudo.",
             "interrupt",
-            { 12167, "Lightning Bolt", "interrupt", "Interrompi i fulmini." },
-            classic = true,
+            {
+                12167,
+                "Lightning Bolt",
+                "interrupt",
+                "Un dardo ogni pochi secondi: è quasi tutto il suo danno.",
+            },
+            {
+                12550,
+                "Lightning Shield",
+                "dispel",
+                "Ferisce chi lo colpisce. Dissolvilo, o la mischia aspetta che si consumi.",
+            },
         },
         [4830] = {
             "Boss facoltativo sott'acqua. Il pericolo è finire l'aria.",
             "simple",
-            { 0, "Respiro", "watch", "Risali prima che la barra finisca." },
+            { 0, "Respiro", "watch", "Risali prima che la barra finisca.", "Spell_Shadow_DemonBreath" },
         },
         [4832] = {
             "Poco pericoloso, se l'healer resta sveglio.",
@@ -522,10 +602,15 @@ add("blackfathomDeeps", {
             { 3490, "Frenzied Rage", "tank", "Attacca molto più in fretta per 5 secondi." },
         },
         [12876] = {
-            "Un elementale d'acqua legato a una missione.",
+            "Un elementale d'acqua legato a una missione: appare quando si usa la Fathom Stone, sott'acqua.",
             "interrupt",
             { 15043, "Frostbolt", "interrupt", "Interrompi i dardi di gelo." },
-            classic = true,
+            {
+                15531,
+                "Frost Nova",
+                "range",
+                "Blocca chi gli sta vicino fino a 8 secondi: chi cura e chi lancia resta lontano.",
+            },
         },
     },
 })
@@ -587,7 +672,7 @@ add("scarletGraveyard", {
             9613,
         },
         { "Anguished Dead", "dispel", "Il più pericoloso: la sua maledizione blocca le cure.", 7068 },
-        { "Haunting Phantasm", "kill", "Evoca un'illusione: uccidilo in fretta." },
+        { "Haunting Phantasm", "kill", "Evoca un'illusione: uccidilo in fretta.", "Spell_Shadow_Haunting" },
     },
     bosses = {
         [3983] = {

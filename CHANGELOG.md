@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Avventure › Guida: every ability, creature and event has an icon. 102 of the 810 boss abilities had none.
+- The enemies of a dungeon keep their name on their card. Until now the name of their spell took its place.
+- An ability of a boss with allies says again whose it is, as in "Hurricane · Sendariel".
+- Hyjal Summit and Barrow Deeps have new maps, with bosses, stairs and doors on the right side and the names of the rooms.
+- Dreamscythe, Weaver, Morphaz, Hazzas, Lorgus Jett and Baron Aquanis follow sources for Forever instead of Classic. The last two have one ability more.
+
 ## 3.16.0
 
 - New section Guida di classe in the side menu, after Progressione: a guide to play one's class better, for all nine classes. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling) and the builds of the class; for the Druid Gatto, Orso, Gatto e Orso, Equilibrio and Cura, against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player and shows only the player's class.

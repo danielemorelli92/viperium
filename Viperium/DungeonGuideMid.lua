@@ -15,9 +15,14 @@ add("excavationWetlands", {
         "Molti nemici chiamano aiuto: tira gruppi piccoli.",
     },
     mobs = {
-        { "Thicket Stalker", "watch", "Raptor nascosti nell'erba alta: avanza piano e libera i cespugli." },
+        {
+            "Thicket Stalker",
+            "watch",
+            "Raptor nascosti nell'erba alta: avanza piano e libera i cespugli.",
+            "Ability_Hunter_Pet_Raptor",
+        },
         { "Dragonmaw Warder", "tank", "Blocca con la rete e riduce le cure sul tank.", 12294 },
-        { "Dragonmaw Saboteur", "move", "Lancia bombe ad area: spostati." },
+        { "Dragonmaw Saboteur", "move", "Lancia bombe ad area: spostati.", "INV_Misc_Bomb_05" },
         { "Highland Spider", "dispel", "Il suo veleno si accumula: toglilo presto.", 1316489 },
     },
     bosses = {
@@ -74,8 +79,13 @@ add("cityOfDalaran", {
     },
     mobs = {
         { "Mana Phantom", "interrupt", "Brucia il mana: interrompilo e uccidilo per primo.", 20817 },
-        { "Saturated Remnant", "stack", "Morendo lascia un campo che ridà mana: restaci dentro." },
-        { "Angry Tome", "kill", "Eliminali prima di tirare Unstable Sentinel." },
+        {
+            "Saturated Remnant",
+            "stack",
+            "Morendo lascia un campo che ridà mana: restaci dentro.",
+            "Spell_Nature_ManaRegenTotem",
+        },
+        { "Angry Tome", "kill", "Eliminali prima di tirare Unstable Sentinel.", "INV_Misc_Book_09" },
     },
     bosses = {
         [247126] = {
@@ -89,7 +99,13 @@ add("cityOfDalaran", {
             "move",
             { 1241501, "Focal Blast", "move", "Uccide chi resta fermo. Guarda da che parte gira." },
             { 15230, "Arcane Bolt", "heal", "Danno su un giocatore." },
-            { 0, "Nemici ai bordi", "watch", "Resta sulla piattaforma, o ne tiri altri." },
+            {
+                0,
+                "Nemici ai bordi",
+                "watch",
+                "Resta sulla piattaforma, o ne tiri altri.",
+                "INV_Misc_GroupNeedMore",
+            },
         },
         [246003] = {
             "Lascia pozze velenose a terra: spostati di continuo.",
@@ -107,7 +123,13 @@ add("cityOfDalaran", {
             "simple",
             { 1240750, "Debilitate", "heal", "Danno e 200 mana in meno a tutti." },
             { 1240738, "Drain Vitality", "heal", "Danno nel tempo sul tank." },
-            { 0, "Nemici vicini", "tank", "Libera la zona: altrimenti si uniscono allo scontro." },
+            {
+                0,
+                "Nemici vicini",
+                "tank",
+                "Libera la zona: altrimenti si uniscono allo scontro.",
+                "INV_Misc_GroupNeedMore",
+            },
         },
         [246016] = {
             "Uccidi i due Mana Phantom, poi il boss.",
@@ -147,17 +169,28 @@ add("gnomeregan", {
         "La porta sul retro si apre con la Workshop Key o con un ladro.",
     },
     mobs = {
-        { "Mobile Alert System", "kill", "Se l'allarme suona a lungo chiama rinforzi: distruggilo subito." },
+        {
+            "Mobile Alert System",
+            "kill",
+            "Se l'allarme suona a lungo chiama rinforzi: distruggilo subito.",
+            "INV_Misc_Bell_01",
+        },
         { "Dark Iron Agent", "move", "Piazza mine: allontanati o distruggile.", 11802 },
         { "Arcane Nullifier X-21", "watch", "Riflette la magia: i maghi si fermano.", 10831 },
         { "Irradiated Pillager", "dispel", "Le sue scariche possono lasciare una malattia.", 9771 },
-        { "Holdout Medic", "kill", "Cura gli altri: uccidilo per primo." },
+        { "Holdout Medic", "kill", "Cura gli altri: uccidilo per primo.", "INV_Misc_Bandage_12" },
     },
     bosses = {
         [7361] = {
             "Evento a ondate: difendi Emi finché non fa saltare le due grotte.",
             "adds",
-            { 0, "Ondate", "kill", "Recupera mana fra un'ondata e l'altra. Grubbis arriva alla fine." },
+            {
+                0,
+                "Ondate",
+                "kill",
+                "Recupera mana fra un'ondata e l'altra. Grubbis arriva alla fine.",
+                "INV_Misc_GroupNeedMore",
+            },
         },
         [7079] = {
             "Libera tutta la zona attorno, poi tiralo da solo.",
@@ -184,6 +217,7 @@ add("gnomeregan", {
                 "Walking Bomb",
                 "kill",
                 "Un giocatore preme i pulsanti dei distributori, gli altri abbattono le bombe.",
+                "INV_Misc_Bomb_04",
             },
             { 11130, "Knock Away", "tank", "Allontana il tank: tienilo con le spalle al muro." },
         },
@@ -205,19 +239,36 @@ add("razorfenKraul", {
     },
     tips = { "Quasi ogni boss arriva con due aiutanti: porta un modo sicuro per bloccarne uno." },
     mobs = {
-        { "Razorfen Spearhide", "move", "Quando inizia a girare su sé stesso allontanati." },
-        { "Death's Head Priest", "interrupt", "Cura i compagni: uccidilo per primo." },
+        {
+            "Razorfen Spearhide",
+            "move",
+            "Quando inizia a girare su sé stesso allontanati.",
+            "Ability_Whirlwind",
+        },
+        { "Death's Head Priest", "interrupt", "Cura i compagni: uccidilo per primo.", "Spell_Holy_Heal" },
     },
     bosses = {
         [6168] = {
             "Facoltativo. Uccidi il Seer, blocca l'elementale di pietra.",
             "control",
-            { 0, "Stone Rumbler", "control", "Bloccalo per proteggere il tank." },
+            {
+                0,
+                "Stone Rumbler",
+                "control",
+                "Bloccalo per proteggere il tank.",
+                "Spell_Nature_EarthElemental_Totem",
+            },
         },
         [4424] = {
             "Evoca di continuo spiriti di cinghiale con poca vita.",
             "adds",
-            { 0, "Boar Spirit", "kill", "Uccidili subito, prima che arrivino all'healer." },
+            {
+                0,
+                "Boar Spirit",
+                "kill",
+                "Uccidili subito, prima che arrivino all'healer.",
+                "Ability_Hunter_Pet_Boar",
+            },
         },
         [4428] = {
             "Uccidi prima l'Acolyte, poi il Groundshaker, infine Jargba.",
@@ -236,13 +287,19 @@ add("razorfenKraul", {
             "Fa molti danni. Restate tutti vicini per evitare la carica.",
             "stack",
             { 8260, "Rushing Charge", "stack", "Carica chi è lontano, poi colpisce più forte." },
-            { 0, "Finta morte", "watch", "Continua a colpirlo, o si rialza più forte." },
+            {
+                0,
+                "Finta morte",
+                "watch",
+                "Continua a colpirlo, o si rialza più forte.",
+                "Ability_Rogue_FeignDeath",
+            },
         },
         [4421] = {
             "Boss finale. Tienila a metà rampa, fuori dalla capanna, e state larghi.",
             "interrupt",
             { 8292, "Chain Bolt", "spread", "Rimbalza fra chi è vicino." },
-            { 0, "Cura", "interrupt", "Interrompi più lanci che puoi." },
+            { 0, "Cura", "interrupt", "Interrompi più lanci che puoi.", "Spell_Holy_Heal" },
             { 8361, "Purity", "watch", "Per pochi secondi è immune e si pulisce dai malus." },
         },
         [4425] = {
@@ -272,9 +329,24 @@ add("drownedCity", {
         "I cristalli instabili esplodono e spingono chi è vicino: non colpirli.",
     },
     mobs = {
-        { "Brinescale Priestess", "interrupt", "Cura i naga: interrompila e uccidila per prima." },
-        { "Deathless Guardian", "kill", "Stordisce con lo scudo: è il primo da abbattere." },
-        { "Undying Offering", "watch", "Uccidili tutti solo se volete Primeval Elemental." },
+        {
+            "Brinescale Priestess",
+            "interrupt",
+            "Cura i naga: interrompila e uccidila per prima.",
+            "Spell_Holy_Heal",
+        },
+        {
+            "Deathless Guardian",
+            "kill",
+            "Stordisce con lo scudo: è il primo da abbattere.",
+            "INV_Shield_05",
+        },
+        {
+            "Undying Offering",
+            "watch",
+            "Uccidili tutti solo se volete Primeval Elemental.",
+            "Spell_Shadow_AnimateDead",
+        },
     },
     bosses = {
         [258905] = {
@@ -309,7 +381,13 @@ add("drownedCity", {
         [260202] = {
             "Arrivano ondate di naga. Uccidine alcuni, poi concentratevi sul boss.",
             "adds",
-            { 0, "Deathless Guardian", "kill", "Ogni aiutante ucciso aumenta i danni del boss del 20%." },
+            {
+                0,
+                "Deathless Guardian",
+                "kill",
+                "Ogni aiutante ucciso aumenta i danni del boss del 20%.",
+                "INV_Shield_05",
+            },
             { 1283034, "Bloodbolt", "heal", "Danno a tutto il gruppo." },
         },
         [263886] = {
@@ -326,7 +404,13 @@ add("drownedCity", {
         [264172] = {
             "Raro. I cinque murloc che lo accompagnano sono la parte difficile.",
             "adds",
-            { 0, "Saltscale Murloc", "kill", "Fanno sanguinare: uccidili prima del boss." },
+            {
+                0,
+                "Saltscale Murloc",
+                "kill",
+                "Fanno sanguinare: uccidili prima del boss.",
+                "INV_Misc_MonsterScales_14",
+            },
         },
         [260468] = {
             "Raro, nella zona dei pirati.",
@@ -433,7 +517,12 @@ add("kroldokStronghold", {
             "La rete blocca il tank per 10 secondi. Fallo avvicinare da dietro un angolo.",
             14030,
         },
-        { "Twilight Peon", "slow", "Corre ad avvisare gli altri: rallentalo o stordiscilo." },
+        {
+            "Twilight Peon",
+            "slow",
+            "Corre ad avvisare gli altri: rallentalo o stordiscilo.",
+            "INV_Misc_Head_Orc_01",
+        },
         { "Krol'dok Centurion", "tank", "Riduce le cure sul tank: uccidilo dopo gli sciamani.", 16856 },
     },
     bosses = {
@@ -454,7 +543,13 @@ add("kroldokStronghold", {
             "Uccidi o stordisci i suoi due lupi, poi Ashka.",
             "adds",
             { 1282076, "Command: Kill!", "heal", "I lupi puntano un giocatore a caso." },
-            { 0, "Paura", "watch", "Un lupo può farvi scappare: libera i bordi della gabbia." },
+            {
+                0,
+                "Paura",
+                "watch",
+                "Un lupo può farvi scappare: libera i bordi della gabbia.",
+                "Spell_Shadow_PsychicScream",
+            },
         },
         [258964] = {
             "Blocca Curseweaver e Warlock. Converte i giocatori: fermatevi al 50% della loro vita.",
@@ -499,8 +594,9 @@ add("uldaman", {
             "Shadowforge Darkcaster",
             "watch",
             "Per 10 secondi ogni magia, tua o sua, colpisce forte: smetti di lanciare.",
+            "Spell_Shadow_ShadowBolt",
         },
-        { "Stone Steward", "tank", "Molta armatura e molta vita: pazienza." },
+        { "Stone Steward", "tank", "Molta armatura e molta vita: pazienza.", "INV_Misc_StoneTablet_04" },
         { "Maghi Shadowforge", "move", "Fuoco a terra: esci subito.", 11829 },
     },
     bosses = {
@@ -611,7 +707,7 @@ add("zulfarrak", {
         [7796] = {
             "Arriva dopo le scale con Sezz'ziz. Uccidi prima lui.",
             "adds",
-            { 0, "Sezz'ziz", "interrupt", "Uno di voi resta sul sacerdote e ferma le cure." },
+            { 0, "Sezz'ziz", "interrupt", "Uno di voi resta sul sacerdote e ferma le cure.", 12039 },
         },
         [7275] = {
             "Il sacerdote delle scale. Muore dopo Nekrum.",
@@ -623,8 +719,8 @@ add("zulfarrak", {
         [7604] = {
             "Facoltativo, se gli parli dopo le scale. Uccidi prima i suoi compagni.",
             "adds",
-            { 0, "Murta Grimgut", "kill", "È l'healer: va per prima." },
-            { 0, "Oro Eyegouge", "interrupt", "Danni ad area." },
+            { 0, "Murta Grimgut", "kill", "È l'healer: va per prima.", "Spell_Holy_FlashHeal" },
+            { 0, "Oro Eyegouge", "interrupt", "Danni ad area.", "Spell_Shadow_RainOfFire" },
             { 11972, "Shield Bash", "watch", "Interrompe i maghi." },
         },
         [7795] = {
@@ -731,15 +827,26 @@ add("maraudon", {
         "Attento alle spinte: in fondo un volo ti porta in mezzo ad altri nemici.",
     },
     mobs = {
-        { "Putridus Shadowstalker", "watch", "Pattuglia invisibile nella Wicked Grotto: avanza piano." },
+        {
+            "Putridus Shadowstalker",
+            "watch",
+            "Pattuglia invisibile nella Wicked Grotto: avanza piano.",
+            "Ability_Stealth",
+        },
         { "Deeprot Tangler", "dispel", "Blocca con le radici.", 12747 },
         {
             "Subterranean Diemetradon",
             "range",
             "Zittisce ad area: maghi lontani. Arrivano sempre in gruppo.",
+            "Ability_Hunter_Pet_Crocolisk",
         },
-        { "Theradrim Guardian", "kill", "Alla morte si divide in schegge: colpiscile insieme." },
-        { "Primordial Behemoth", "tank", "Colpisce fortissimo: uno alla volta." },
+        {
+            "Theradrim Guardian",
+            "kill",
+            "Alla morte si divide in schegge: colpiscile insieme.",
+            "Spell_Nature_EarthElemental_Totem",
+        },
+        { "Primordial Behemoth", "tank", "Colpisce fortissimo: uno alla volta.", "INV_Misc_MonsterClaw_03" },
     },
     bosses = {
         [13282] = {
@@ -780,7 +887,13 @@ add("maraudon", {
             "wall",
             { 10101, "Knock Away", "tank", "Contro il muro non voli via." },
             { 5568, "Trample", "range", "Danno a chi è vicino." },
-            { 0, "Theradrim Shardling", "watch", "Non perdere tempo sulle schegge." },
+            {
+                0,
+                "Theradrim Shardling",
+                "watch",
+                "Non perdere tempo sulle schegge.",
+                "Spell_Nature_EarthElemental_Totem",
+            },
         },
         [13601] = {
             "Giralo di spalle e restate tutti vicini: usa meno bombe.",
