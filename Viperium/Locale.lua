@@ -922,7 +922,11 @@ addon.L = {
     rewardProfessionBookZone = "Compra il manuale %s da %s a %s.",
     farmLeatherworkingCombined = "Conciatura e Scuoiatura",
     guidamiPreference = "Abilita Guidami",
-    guidamiMinimap = "Guidami — metti in pausa o riprendi",
+    guidamiMinimap = "Guidami",
+    guidamiMinimapActions = {
+        pause = { { "Clic", "metti in pausa" } },
+        resume = { { "Clic", "riprendi" } },
+    },
     guidamiWorldMapZone = "Guidami · zona da visitare",
     farmToggleOff = "Guidami",
     farmToggleOn = "Smetti di guidarmi",
@@ -3554,7 +3558,12 @@ addon.L = {
     help = "/viperium e /vm aprono la finestra. Comandi: diagnosi, cerca, hash.",
     helpNormal = "/viperium e /vm aprono la finestra. Comandi: cerca, hash.",
     resize = "Ridimensiona",
-    minimap = "Viperium\nSinistro: apri o chiudi\nDestro: notifiche\nTrascina per spostare",
+    minimap = "Viperium",
+    minimapActions = {
+        { "Clic", "apri o chiudi" },
+        { "Clic destro", "notifiche" },
+        { "Trascina", "sposta il pulsante" },
+    },
     -- Shell, Home and the settings group.
     shellCharacter = "Il mio personaggio",
     shellCollapse = "Comprimi menu",
@@ -3982,7 +3991,10 @@ addon.L = {
     -- The search window and its minimap button.
     groupHudTitle = "Cerchi compagni",
     groupHudMinimap = "Ricerca compagni attiva",
-    groupHudMinimapHint = "Clic: mostra o nascondi il riquadro. Clic destro: apri la pagina Gruppi.",
+    groupHudMinimapActions = {
+        { "Clic", "mostra o nascondi il riquadro" },
+        { "Clic destro", "apri la pagina Gruppi" },
+    },
     groupHudMove = "Trascina per spostare · clic per aprire la pagina",
     groupHudHide = "Nascondi (la ricerca continua)",
     groupHudOpen = "Dettagli",
