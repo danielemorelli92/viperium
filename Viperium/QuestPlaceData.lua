@@ -2005,7 +2005,7 @@ addon.QuestPlaceData = [==[
 8242|S1427 38.8 28.5 Master Smith Burninate|E=|i1427 48.5 26.5|i1447 55.9 26.2|i1427 38.8 28.5|
 8243|S1434 15.1 16 Rin'wosho the Trader|E=|x1434 53.9 17.6|
 8246|S1434 15.1 16 Rin'wosho the Trader|E=|x1434 53.9 17.6|
-8249|S1416 84.5 80.3 Fahrad|E=|i1459 51.3 7|
+8249|S1416 84.5 80.3 Fahrad|E=|
 8250|S1454 39.2 86.3 Uthel'nay|E1447 28.1 50.1 Sanath Lim-yo|
 8251|S1447 29.2 40.2 Archmage Xylem|E=|i1447 68.1 29.4|
 8252|S1447 29.2 40.2 Archmage Xylem|E=|i1447 40.5 52.1|
@@ -2768,11 +2768,11 @@ addon.QuestPlaceData = [==[
 79235|S1443 62.3 39 Bibbly F'utzbuckle|E1434 27 77.3 Tokal|
 79236|S1434 27 77.3 Tokal|E=|i1434 27 77.2|
 79242|S1434 27 77.3 Tokal|E1417 94.1 69.4|m1417 93.8 71.4|
-79360|S1441 46.1 51.7 Rau Cliffrunner|E=|i1413 42.9 90.2|
-79361|S1416 80.5 66.9 Bath'rah the Windwatcher|E=|i1445 57.8 11.6|i1435 60.9 23.9|i1418 10.7 75.9|i1443 30.8 55.7|
-79364|S1416 80.5 66.9 Bath'rah the Windwatcher|E=|
+79360|S1441 53.5 42.6 Prate Cloudseer|E1441 46.1 51.7 Rau Cliffrunner|i1413 42.9 90.2|
+79361|S1441 53.5 42.6 Prate Cloudseer|E=|i1445 57.8 11.6|i1435 60.9 23.9|i1418 10.7 75.9|i1443 30.8 55.7|
+79364|S1441 46.1 51.7 Rau Cliffrunner|E1441 53.5 42.6 Prate Cloudseer|
 79365|S1416 80.5 66.9 Bath'rah the Windwatcher|E1441 46.1 51.7 Rau Cliffrunner|
-79366|S1441 46.1 51.7 Rau Cliffrunner|E=|i1441 36.7 40.1|
+79366|S1441 53.5 42.6 Prate Cloudseer|E1441 46.1 51.7 Rau Cliffrunner|i1441 36.7 40.1|
 79442|S1441 46.1 51.7 Rau Cliffrunner|E1416 80.5 66.9 Bath'rah the Windwatcher|
 79483|S1454 53.2 66.4 Kaymard Copperpinch|E1416 35.4 72.4 Strange Snowman|
 79495|S1454 53.2 66.4 Kaymard Copperpinch|E=|
@@ -2877,7 +2877,7 @@ addon.QuestPlaceData = [==[
 84211|S1428 53 24.4 Red Bag|E1452 61.3 36.9 Nami|x1428 50.2 31.3|
 84212|S1452 61.3 36.9 Nami|E1414 59.2 99.6 Sebastian Jurgens|
 84213|S1414 59.2 99.6 Sebastian Jurgens|E1420 53.6 57.2|x1420 53.6 57.2|
-84318|S1423 53.4 58.5 Orthas|E=|i1423 53.5 58.6|
+84318|S1423 32.9 67.2 Orthas|E1423 53.4 58.5 Orthas|i1423 53.5 58.6|
 84319|S1423 53.4 58.5 Orthas|E=|i1423 28.6 22.3|
 84330|S1423 53.4 58.5 Orthas|E1423 23.1 73.5 Rotting Dwarf Corpse|i1423 26.5 10.4|
 84332|S1423 23.1 73.5|E=|
@@ -3365,11 +3365,11 @@ addon.QuestPlaceData = [==[
 94411|S2521 43.5 44.8 Illaya Amberwind|E=|m2521 46.4 38.9|
 94414|S2521 43.8 24.1 Halaan Hawk-Eye|E=|m2521 43.8 24.1|
 94427|S1420 22.1 44.7 Danitha Morr|E1458 65.5 37.5 Tanis Alderwood|
-94434|S1458 65.5 37.5 Tanis Alderwood|E=|i1429 41.7 81.6|
+94434|S1458 65.5 37.5 Tanis Alderwood|E=|
 94435|S1458 65.5 37.5 Tanis Alderwood|E1420 22.1 44.7 Danitha Morr|
 94436|S1420 22.1 44.7 Danitha Morr|E1420 21.9 44.5 Deathguard Billmuth|
 94438|S1420 21.9 44.5 Deathguard Billmuth|E1420 86.7 47.7 Deathguard Falgan|
-94440|S1420 86.7 47.7 Deathguard Falgan|E1420 21.9 44.5 Deathguard Billmuth|i1420 12.9 63.3|
+94440|S1420 86.7 47.7 Deathguard Falgan|E1420 21.9 44.5 Deathguard Billmuth|i1420 87.1 43.2|
 94441|S1420 21.9 44.5 Deathguard Billmuth|E1420 22.1 44.7 Danitha Morr|
 94479|S2482 66.2 83.3|E2482 73.3 81.9 Ketharas|
 94480|S2548 59.4 45.6 Krom'rosh|E2548 58.6 44.6 Gorg|
@@ -3715,7 +3715,7 @@ addon.QuestPlaceData = [==[
 97180|S1424 60.4 26.2 Ott|E1420 22.1 44.7 Danitha Morr|
 97182|S1420 22.1 44.7 Danitha Morr|i1444 59.2 45.1|
 97183|E1420 22.1 44.7 Danitha Morr|
-97184|S1420 22.1 44.7 Danitha Morr|E=|i1428 80.2 43.5|i1423 76.1 72.5|
+97184|S1420 22.1 44.7 Danitha Morr|E=|
 97185|S1420 22.1 44.7 Danitha Morr|i|i1422 69.7 73.2|
 97186|S1423 22.2 63.5 Nathanos Blightcaller|E=|i1423 71.8 50.2|
 97194|S1454 69.4 13.1 Kildar|E1454 69.4 12.2 Ogunaro Wolfrunner|m1454 69.4 13.1|
