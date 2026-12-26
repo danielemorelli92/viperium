@@ -884,8 +884,14 @@ function View:layoutDrawer()
     end
     self.drawerPending = problem == "upgradeLoading" or problem == "upgradeNoEquipment"
     self:showWorn(result)
+    if not result then
+        drawer.item:SetWidth(self.lootWidth - 58)
+    end
     local value, x = self.values[item.id], 14
-    local compare = wearable and addon.pageAvailable("upgrades")
+    -- Without a result a small drawer spends the line on the reason.
+    local compare = wearable
+        and addon.pageAvailable("upgrades")
+        and (result ~= nil or value ~= nil or self.drawerPending or not self.compact)
     drawer.compare:SetShown(compare and true or false)
     local gain, color
     if value then
@@ -907,14 +913,13 @@ function View:layoutDrawer()
     Theme.setText(drawer.gain, gain or "")
     drawer.gain:SetTextColor(unpack(color or colors.muted))
     drawer.gain:ClearAllPoints()
-    if self.compact then
-        drawer.gain:SetPoint("LEFT", drawer, "LEFT", 12, 0)
-    end
     if compare then
         drawer.gain:SetPoint("RIGHT", drawer.compare, "LEFT", -12, 0)
     else
         drawer.gain:SetPoint("BOTTOMRIGHT", -14, 16)
     end
+    -- A long reason is cut inside the drawer, not drawn over the list.
+    drawer.gain:SetWidth(math.max(1, self.lootWidth - (compare and drawer.compare:GetWidth() + 40 or 28)))
     -- Differences fill the line up to the verdict.
     local limit = self.lootWidth - (compare and 190 or 14) - math.ceil(Theme.textWidth(drawer.gain, 7)) - 14
     local used = 0

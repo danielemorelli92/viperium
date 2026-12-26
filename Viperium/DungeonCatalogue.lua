@@ -213,6 +213,70 @@ function Catalogue.forActivities(platform, activities)
     return byActivity, byKey
 end
 
+-- Dungeons in the middle of Alliance lands, never a first advice for the Horde.
+local farFromHorde = { hallOfThanes = true, deadmines = true, stockade = true, gnomeregan = true }
+
+--- The dungeon to aim at when no quest or reward points to one: the last one
+--- opened to `level`, else the first to come. Returns its key and level range.
+function Catalogue.forLevel(level)
+    local choice, range
+    for key, entry in pairs(Data.instances) do
+        local own = entry.level
+        if own and not entry.raid and not farFromHorde[key] and own[2] >= level then
+            local better = not range
+            if range then
+                local open, chosen = own[1] <= level, range[1] <= level
+                if open ~= chosen then
+                    better = open
+                elseif own[1] ~= range[1] then
+                    better = (own[1] > range[1]) == open
+                else
+                    better = key < choice
+                end
+            end
+            if better then
+                choice, range = key, own
+            end
+        end
+    end
+    return choice, range
+end
+
+--- The Horde quests of a dungeon still to hand in, by level then name: what
+--- to prepare before the client lists the dungeon for this character. The
+--- second list holds those already in the log.
+function Catalogue.ahead(platform, key)
+    local rows, taken, seen = {}, {}, {}
+    local log = platform.api.C_QuestLog
+    for _, id in ipairs(questsByDungeon[key] or {}) do
+        local quest = Data.quests[id]
+        if
+            quest.npc
+            and not seen[quest.name]
+            and quest.faction ~= "Alliance"
+            and not quest.class
+            and not (log and platform:read(log.IsQuestFlaggedCompleted, id) == true)
+        then
+            seen[quest.name] = true
+            local list = log and platform:read(log.IsOnQuest, id) == true and taken or rows
+            list[#list + 1] = {
+                id = id,
+                name = addon.GameNames.quest(id, quest.name),
+                npc = quest.npc,
+                map = quest.map,
+                minimum = quest.minimum or 1,
+            }
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a.minimum ~= b.minimum then
+            return a.minimum < b.minimum
+        end
+        return a.id < b.id
+    end)
+    return rows, taken
+end
+
 function Catalogue.destination(quest, byKey)
     for _, key in ipairs(quest.dungeons) do
         if byKey[key] then

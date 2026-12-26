@@ -1965,6 +1965,30 @@ function Fixtures.views(ui, client)
         return list
     end
     local core = ui.core
+    -- Avventure for a character still below every dungeon.
+    local unitLevel, snapshotOf = core.platform.api.UnitLevel, core.activities.snapshot
+    list[#list + 1] = {
+        name = "avventure-primo-dungeon",
+        page = "activities",
+        open = function()
+            local empty = { dungeons = {}, hasDungeons = true }
+            core.platform.api.UnitLevel = function()
+                return 5
+            end
+            core.activities.snapshot = function()
+                return empty
+            end
+            ui:navigate("activities")
+            ui.activities.exactRecommendation = nil
+            ui.activities:refresh()
+            client.settle()
+        end,
+        after = function()
+            core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
+            ui.activities:refresh()
+            client.settle()
+        end,
+    }
     local function derived(name, prepare, after, root)
         list[#list + 1] = {
             name = name,
@@ -2017,6 +2041,18 @@ function Fixtures.views(ui, client)
         reread()
     end)
     derived("progressione-professioni-da-leggere", dropRead, restoreRead)
+    -- A character without professions: what to learn and from whom.
+    local localProfile = core.profiles.localProfile
+    derived("progressione-professioni-da-imparare", function()
+        core.profiles.localProfile = function()
+            return { professions = { values = {}, observedAt = 1 } }
+        end
+        professions().selectedSkill = nil
+        reread()
+    end, function()
+        core.profiles.localProfile = localProfile
+        reread()
+    end)
     -- A learned recipe that costs less than the guide's, still to learn.
     derived("progressione-professioni-economica", function()
         local captures = core.activities:professionCaptures()
