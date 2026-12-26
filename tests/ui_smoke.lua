@@ -3727,6 +3727,22 @@ do
     assert(overview.marker:IsShown() and not shown(mainUi.tabStrip))
     events.scripts.OnClick(events)
     equal(mainUi.page, "tournaments")
+    -- Curiosità & Mondo opens on Collezione every time; a link to a running
+    -- event still opens Eventi mondiali.
+    local runningEvents = runtime.WorldEvents.active
+    runtime.WorldEvents.active = function()
+        return runningEvents(1798286400) -- 26 December 2026, 13:00.
+    end
+    mainUi:navigate("worldEvents", nil, "winterVeil")
+    equal(mainUi.page, "worldEvents")
+    local collectionTab, worldEventsTab = mainUi.tabs.collection, mainUi.tabs.worldEvents
+    assert(shown(collectionTab) and shown(worldEventsTab))
+    assert(collectionTab.point[2] < worldEventsTab.point[2], "Collezione is the first tab")
+    overview.scripts.OnClick(overview)
+    local discoveries = assert(activeControl(runtime.L.navigationDiscoveries))
+    discoveries.scripts.OnClick(discoveries)
+    equal(mainUi.page, "collection")
+    runtime.WorldEvents.active = runningEvents
     overview.scripts.OnClick(overview)
 end
 window:SetSize(width, height)
