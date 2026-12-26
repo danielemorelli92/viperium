@@ -327,6 +327,14 @@ assert(adventures.goal.dungeonKey == "ragefireChasm" and adventures.goal.level =
 assert(adventures.experience:IsShown() and not adventures.empty:IsShown())
 list.rehearsal:finish(true)
 
+list:start("dungeonPlan")
+adventures = list.rehearsal.window.views.activities
+local plan = adventures.selected.plan
+assert(plan.steps == 5 and plan.groups[1].done == 2 and #plan.deliver == 1)
+assert(adventures.details.strip.title:GetText() == runtime.L.planBefore)
+assert(adventures.details.panels[1].title:GetText() == runtime.L.planPrequests)
+list.rehearsal:finish(true)
+
 -- Reputazioni stays behind its panel for the time of the rehearsal.
 list:start("reputationsLoading")
 local reputations = list.rehearsal.window.views.reputations

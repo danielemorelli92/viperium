@@ -57,7 +57,9 @@ local navigation = {
         label = "navigationDiscoveries",
         icon = "diamond",
         guild = true,
-        pages = { "worldEvents", "collection" },
+        pages = { "collection", "worldEvents" },
+        -- The rail always opens Collezione; Home links to a running event.
+        opensFirst = true,
     },
     {
         key = "events",
@@ -292,9 +294,10 @@ local function makePage(ui, name)
     return view.new(core, frame, heading)
 end
 
-local function tooltip(frame, text)
+-- `lines` is the list of Theme.showTooltip, or a function that returns it.
+local function tooltip(frame, text, lines)
     frame:SetScript("OnEnter", function(self)
-        Theme.showTooltip(self, text)
+        Theme.showTooltip(self, text, type(lines) == "function" and lines() or lines)
     end)
     frame:SetScript("OnLeave", function()
         Theme.hideTooltip()
@@ -434,7 +437,7 @@ function UI:attachMinimap()
             self:toggle()
         end
     end)
-    tooltip(control, L.minimap)
+    tooltip(control, "|TInterface\\AddOns\\Viperium\\Emblem.tga:16:16|t " .. L.minimap, L.minimapActions)
     -- The own Scaglie balance under the button (board PuntiEvento).
     self.minimapBalance = Theme.text(control, "badge", colors.goldBright)
     self.minimapBalance:SetPoint("TOP", control, "BOTTOM", 0, 5)
@@ -467,7 +470,10 @@ function UI:refreshGuidamiMinimap(professions)
             local refresh = onPage or enabled and (view.guidamiInputsPending or not view.farmDiagnostic)
             view:setGuidamiActive(enabled, refresh, not onPage and not enabled)
         end)
-        tooltip(guide, L.guidamiMinimap)
+        tooltip(guide, L.guidamiMinimap, function()
+            local view = self.rewardRecipeMaterials
+            return L.guidamiMinimapActions[view and view.farmingEnabled and "pause" or "resume"]
+        end)
         self.guidamiMinimap = guide
     end
     if self.guidamiMinimap then
@@ -917,7 +923,7 @@ local function selectBannerButton(control, selected)
 end
 
 function UI:openGroup(group)
-    local remembered = self.groupPages[group.key]
+    local remembered = not group.opensFirst and self.groupPages[group.key]
     if remembered and self.tabs[remembered].available then
         return self:navigate(remembered)
     end

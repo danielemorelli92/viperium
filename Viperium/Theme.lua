@@ -1479,6 +1479,7 @@ function Theme.tooltip()
     return Theme.ownTooltip or _G.GameTooltip
 end
 
+--- `lines` holds sentences and { name, value } rows, as a click and what it does.
 function Theme.showTooltip(owner, title, lines, anchor)
     local tip = Theme.tooltip()
     if not tip or not title then
@@ -1487,8 +1488,15 @@ function Theme.showTooltip(owner, title, lines, anchor)
     tip:SetOwner(owner, anchor or "ANCHOR_TOP")
     tip:SetText(title, colors.goldTitle[1], colors.goldTitle[2], colors.goldTitle[3])
     if type(tip.AddLine) == "function" then
+        local text, gold = colors.text, colors.gold
         for _, line in ipairs(lines or {}) do
-            tip:AddLine(line, colors.text[1], colors.text[2], colors.text[3], true)
+            if type(line) == "string" then
+                tip:AddLine(line, text[1], text[2], text[3], true)
+            elseif type(tip.AddDoubleLine) == "function" then
+                tip:AddDoubleLine(line[1], line[2], gold[1], gold[2], gold[3], text[1], text[2], text[3])
+            else
+                tip:AddLine(line[1] .. ": " .. line[2], text[1], text[2], text[3], true)
+            end
         end
     end
     tip:Show()

@@ -1204,6 +1204,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - Owner: a first page for world events with a very short description and the items one can get and use; the owner is thinking of moving world events and the collection away from progression.
 - **Curiosità & Mondo**, after Avventure, holds Eventi mondiali and Collezione. This supersedes "Eventi › Nel mondo" and "Progressione › Collezione" in the sections above. Eventi is left to what the guild organizes. The owner chose the name on 2026-12-25.
+- Owner, 2026-12-26: Collezione is the first tab and the one the section opens on. The rail opens it every time, also after a visit to Eventi mondiali; the link on Home still opens the event.
 - "Can get and use" is read as class, level and professions of the character being played. Fishing and Cooking do not hide a reward, because anyone can learn them; a recipe of a profession the character lacks is hidden, one above their rank is shown with the rank.
 - The level the client reads on an item wins over the guide's when higher.
 - A reward counts as owned by its quest flag, the item in bags or bank, or a learned toy. A learned companion or recipe without a quest of its own is not recognized.
@@ -1414,6 +1415,17 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - The side menu section Avventure is called "Dungeon & Raid": the old name did not say what is inside. Gruppi stays there, although it also serves quests and battlegrounds, because it is used mostly for dungeons.
 - Texts and the in-game "Novità" use the new name, so that they point to a section that exists. Internal keys and preview view names (`adventures`, `avventure-*`) stay. Earlier entries of this log and of the changelog keep the old name.
 - Checked in the offline preview only: **NOT RUN** on Forever.
+
+## Prequests first in Dungeon & Raid (owner request, 2026-12-26)
+
+- Owner: give the prequests more weight. The page must say what to do before looking for a group, and the dungeon quests not done yet need a redesign that makes them easier to understand and to complete.
+- **`DungeonPlan`** works it out without widgets. Its answer has the chains (prequests in order, with the quests they unlock), the quests to take, the ones to do inside, the ones to hand in and the ones that wait for a level or for another quest of the dungeon. `ActivityDetails` only draws it. It replaces "Da accettare" and "Catene da iniziare o proseguire", which showed one step and the name of the next.
+- **Whole chains.** The catalogue kept up to three steps beyond the dungeon. The others are in `DungeonData.steps`, apart from the dungeon quests, so that the group search and the scan of offers do not grow.
+- Chains that share a step are one card. Of alternative prerequisites the one finished or in the journal counts, else the shortest way. A step of another class, race or profession is never shown.
+- **Given inside** (`within`): a quest whose giver, object or item is only in the dungeon cannot be taken before, so it does not count among what is missing.
+- A chain longer than four steps shows three and opens with a click. **Mappa** is only on what can be done now and goes through `Navigation.openQuestPlace`, by the rule of "Where a quest leads".
+- Anthion's Parting Words now asks for The Challenge, and Blackmaw Counter-Offensive for the Timbermaw chain, as in QuestieDB 1.1.17: they were offered too early.
+- Rehearsal "Prequest di un dungeon". Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Deleting notices, and found recipes (owner request, 2026-12-26)
 
