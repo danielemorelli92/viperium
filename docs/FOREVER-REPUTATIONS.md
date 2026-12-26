@@ -58,7 +58,7 @@ Taken from RankedBoost although other sources name no seller or doubt it: **Jagg
 Prices (`ReputationPrices.lua`) are for one piece, before the discount of the standing, and shown with "circa" until a merchant shows the real one. Recipes use the vendor price of the Forever client, the rest RankedBoost. Those neither source gives were completed on 2026-12-26:
 
 - the middle levels of the Warsong and Defilers rewards, and the cloaks, weapons, tomes, shoulders and gloves of the Darkspear Raiders: five times the sell price on the Wowhead Forever page of the item. The rule matches the known prices of the same vendors (Battle Healer's Cloak 58: 1g 81s 16c, sold at 9g 5s 80c);
-- 19521, 20168, 20173, 272059, 272082 and 272100, whose page could not be read: the ratio between two levels of the closest reward of the same vendor. Tried on 20205, it was 1% off;
+- 19521 (the same as the other two rings of its level), 20168, 20173, 272059, 272082 and 272100, whose page could not be read: the ratio between two levels of the closest reward of the same vendor. Tried on 20205, it was 1% off;
 - Darkspear food and bandages: the same as those of the other two battlegrounds;
 - 229008 and 229009: four times the sell price, the ratio of every other recipe;
 - Darkspear Voodoo Seal: 7g 5s 75c for level 48 and about 1g 51s for level 33. RankedBoost asks more for the lower level, against every other reward;
