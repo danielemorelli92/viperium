@@ -89,11 +89,12 @@ end
 
 --- The guide of the build a character plays (`variant`, a model of
 --- Equipaggiamento): the one for its level when there is one, otherwise the
---- final one, or the first of the class.
+--- final one, or the first of the class. `also` is a second model the final
+--- guide serves: nobody plays Survival from afar alone at 60.
 function Guide.own(classID, variant, level)
     local builds, final = classes[classID].builds, nil
     for _, build in ipairs(builds) do
-        if build.model == variant and variant then
+        if variant and (build.model == variant or build.also == variant and level >= 60) then
             if build.below and level < build.below then
                 return build
             end
