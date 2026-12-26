@@ -884,8 +884,14 @@ function View:layoutDrawer()
     end
     self.drawerPending = problem == "upgradeLoading" or problem == "upgradeNoEquipment"
     self:showWorn(result)
+    if not result then
+        drawer.item:SetWidth(self.lootWidth - 58)
+    end
     local value, x = self.values[item.id], 14
-    local compare = wearable and addon.pageAvailable("upgrades")
+    -- Without a result a small drawer spends the line on the reason.
+    local compare = wearable
+        and addon.pageAvailable("upgrades")
+        and (result ~= nil or value ~= nil or self.drawerPending or not self.compact)
     drawer.compare:SetShown(compare and true or false)
     local gain, color
     if value then

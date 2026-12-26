@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Progressione › Professioni lists the professions still to learn, with what each gives and the nearest trainer on the map. The pair that suits the class comes first, then the partner of the one already known. A new character found an empty page there.
+- Progressione › Esperienza opens on the quests of the best zone when the log is empty: who gives them, where, and "Portami qui". Each zone proposes up to six quests instead of four.
+- Avventure › Consigliate always names a dungeon: with nothing to suggest it shows the next one, how many levels are missing and the quests to take before going.
+- Zones have the names the game shows ("The Barrens", "Undercity") everywhere, so that they can be found on the map.
+- Bottini shows a skull, never a letter, until the face of a boss is loaded.
+- Small windows: Collezione no longer cuts the level of a reward, Bottini shows why an item cannot be compared, and the zones of Esperienza leave room for their buttons.
+- The last reading of a guided profession was almost invisible under its panel.
+- Diagnostica › Prove has two new pages: a character without professions, and one still below every dungeon.
+
 - The exchange of differences is lighter. It speaks only when no other part of the addon has something to send, at most one message every 5 seconds, and never in a fight, a dungeon or a battleground.
 - When Muzio comes back after a long absence, the differences that waited arrive a little at a time, in about an hour also from a large guild instead of more than six, and none is lost: what does not fit in the list waits on the members until there is room.
 - A difference that waited more than 90 days is told again when somebody meets it again. Until now it was gone for good for that member.

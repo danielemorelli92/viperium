@@ -167,6 +167,15 @@ local function skillRank(skill)
         or L.rewardProfessionSkillUnknown
 end
 
+local function playerClass(platform)
+    if type(platform.api.UnitClass) ~= "function" then
+        return nil
+    end
+    return platform:read(function()
+        return (select(3, platform.api.UnitClass("player")))
+    end)
+end
+
 local function destinationName(platform, map)
     return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map])
 end
@@ -562,6 +571,9 @@ function View:layout(width)
         end
         local messageHeight = self.choiceMessage:IsShown() and self.choiceMessage:GetStringHeight() + 8 or 0
         local height = math.max(1, y - gap, messageHeight)
+        if self.learning.frame:IsShown() then
+            height = self.learning:arrange(y > 0 and y + 4 or 0, width)
+        end
         self:finishLayout(height)
         return
     end
@@ -694,6 +706,7 @@ function View.new(core, frame, heading)
         reagentRows = {},
     }, View)
     self.choiceMessage = wrapped(content, "GameFontHighlight", Theme.colors.muted, 4)
+    self.learning = addon.ProfessionLearning.new(content, core)
     self.choiceKeys = CreateFrame("Frame", nil, pane)
     self.choiceKeys:Hide()
     self.choiceKeys:SetScript("OnKeyDown", function(_, key)
@@ -3230,9 +3243,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             steps = {},
             action = action,
             routeRows = {},
-            complete = wrapped(frame, "GameFontHighlight", Theme.colors.gold, 4),
+            complete = wrapped(pathBox, "GameFontHighlight", Theme.colors.gold, 4),
             batchSummary = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70),
-            lastReading = wrapped(frame, "GameFontHighlightSmall", Theme.colors.muted, 4),
+            lastReading = wrapped(pathBox, "GameFontHighlightSmall", Theme.colors.muted, 4),
             priceNote = wrapped(materialsBox, "GameFontHighlightSmall", Theme.colors.muted, 4),
         }
         farm.routeToggle = Theme.button(frame, L.farmRouteExpand, 234, 28, function()
@@ -4111,6 +4124,7 @@ function View:refresh(force)
         self.materialPlan.frame:Hide()
         Theme.setText(self.choiceMessage, L.unavailable)
         self.choiceMessage:Show()
+        self.learning:show(nil, professionArt)
         self:presentSkills({})
         self:presentEvidence({})
         self.details:Hide()
@@ -4188,7 +4202,16 @@ function View:refresh(force)
     end
     self:presentSkills(skills)
     self.guide:SetShown(selected ~= nil and not self.materialPlan.shown)
-    self.choiceMessage:SetShown(#skills == 0)
+    local missing = not selected
+            and addon.ProfessionLearning.missing(
+                -- A character without professions has no saved reading yet.
+                professions or addon.ProfileReader.professions(core.platform, 0, nil, true),
+                playerClass(core.platform),
+                capital
+            )
+        or nil
+    local learning = self.learning:show(missing, professionArt)
+    self.choiceMessage:SetShown(#skills == 0 and not learning)
     if not selected then
         self.farmDiagnostic = nil
         self:closeFarmingMap()

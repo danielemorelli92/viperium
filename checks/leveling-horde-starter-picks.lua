@@ -115,7 +115,8 @@ local function run(race, current, who, id)
     ui:navigate("rewardExperience")
     assert(ui.page == "rewardExperience")
     local view = assert(ui.activeView)
-    assert(view:detailText() == addon.L.rewardZoneChoose)
+    -- With an empty log the page opens on the quests of the best zone.
+    assert(view:detailText() ~= addon.L.rewardZoneChoose and view:detailText() ~= "", view:detailText())
     local localZone
     for _, control in ipairs(view.zones) do
         if control.text and control.text:find(names[current], 1, true) then localZone = control; break end

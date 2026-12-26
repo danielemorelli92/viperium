@@ -331,6 +331,7 @@ CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
 ReputationView.lua
+ProfessionLearning.lua
 RewardRecipeMaterialsView.lua
 ProfessionStep.lua
 HomeAdvice.lua

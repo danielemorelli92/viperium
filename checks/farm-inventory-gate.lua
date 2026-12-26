@@ -1735,13 +1735,13 @@ print("PASS FARM-RC rank 30: consultation, 14-kit estimate, unknown stock, aucti
 -- action is driven by the verified source under test.
 local sourceScenarios = {
     { rank = 75, cap = 150, recipe = 2165, name = "Medium Armor Kit", difficulty = "optimal",
-        map = 1413, zone = "Savane", skin = 100, level = 20, npc = "Thunderhawk Hatchling",
+        map = 1413, zone = "The Barrens", skin = 100, level = 20, npc = "Thunderhawk Hatchling",
         leather = "Medium Leather", costs = {{2319, 4}, {2320, 1}}, crafts = 15 },
     { rank = 150, cap = 225, recipe = 7151, name = "Barbaric Shoulders", difficulty = "optimal",
-        map = 1441, zone = "Mille Picchi", skin = 135, level = 27, npc = "Pesterhide Hyena",
+        map = 1441, zone = "Thousand Needles", skin = 135, level = 27, npc = "Pesterhide Hyena",
         leather = "Heavy Leather", costs = {{4234, 8}, {4236, 1}, {2321, 2}}, crafts = 15 },
     { rank = 225, cap = 300, recipe = 19058, name = "Rugged Armor Kit", difficulty = "medium",
-        map = 1449, zone = "Cratere di Un’Goro", skin = 250, level = 50, npc = "Ravasaur Runner",
+        map = 1449, zone = "Un'Goro Crater", skin = 250, level = 50, npc = "Ravasaur Runner",
         leather = "Rugged Leather", costs = {{8170, 5}}, crafts = 20, estimate = "" },
 }
 api.C_Container.GetContainerNumSlots = function(id)
@@ -1772,7 +1772,7 @@ for _, test in ipairs(sourceScenarios) do
     assert(not farm.mapButtons[1]:IsShown() and not farm.action.label.text:find("Raccogli", 1, true))
 
     if test.map == 1413 then
-        assert(farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane", farm.action.label.text)
+        assert(farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · The Barrens", farm.action.label.text)
         assert(farm.batchSummary.text:find("60 × Medium Leather", 1, true))
         local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
         assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
@@ -1786,17 +1786,17 @@ for _, test in ipairs(sourceScenarios) do
         assert(mediumSkinning(74, 20):find("Cerca 10 × Medium Leather all’asta", 1, true))
         assert(mediumSkinning(75, 20, 75):find("Sblocca Skinning fino a 150 · Thuwd", 1, true))
         for _, rank in ipairs({75, 79}) do
-            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 80 · Ornery Plainstrider · Savane")
+            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 80 · Ornery Plainstrider · The Barrens")
             local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
             assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         end
         for _, rank in ipairs({80, 84}) do
-            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 85 · Zhevra Charger · Savane")
+            assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 85 · Zhevra Charger · The Barrens")
             local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
             assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         end
         assert(mediumSkinning(80, 19):find("Cerca 10 × Medium Leather all’asta", 1, true))
-        assert(mediumSkinning(85, 20) == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane")
+        assert(mediumSkinning(85, 20) == "Alza Skinning fino a 100 · Ornery Plainstrider · The Barrens")
     end
 
     profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = test.skin, maximum = 300}}}
@@ -1936,10 +1936,10 @@ tick()
 assert(farm.action.label.text:find("Cerca 10 × Heavy Leather", 1, true))
 skinAt(120, 150, 27)
 ui:refresh()
-assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · Savane")
+assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · The Barrens")
 skinAt(134, 150, 27)
 ui:refresh()
-assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · Savane")
+assert(farm.action.label.text == "Alza Skinning fino a 135 · Greater Thunderhawk · The Barrens")
 assert(farm.action.itemIcon.texture == 134366 and not farm.mapButtons[1]:IsShown())
 local skillupReport = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
 assert(skillupReport:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
@@ -1953,7 +1953,7 @@ assert(farm.action.label.text:find("Sblocca Skinning fino a 150 · Thuwd · Orgr
 assert(farm.action.label.text:find("controlla il livello richiesto", 1, true))
 skinAt(135, 150, 27)
 ui:refresh()
-assert(farm.action.label.text:find("Raccogli 10 × Heavy Leather · Mille Picchi", 1, true))
+assert(farm.action.label.text:find("Raccogli 10 × Heavy Leather · Thousand Needles", 1, true))
 assert(farm.mapButtons[1]:IsShown())
 skinAt(134, 150, 27)
 wardrobe[0][3].stackCount = 29
@@ -1996,7 +1996,7 @@ local ruggedReport = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, pro
 assert(ruggedReport:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
 skinAt(250, 300, 50)
 ui:refresh()
-assert(farm.action.label.text:find("Raccogli 10 × Rugged Leather · Cratere di Un’Goro", 1, true))
+assert(farm.action.label.text:find("Raccogli 10 × Rugged Leather · Un'Goro Crater", 1, true))
 assert(farm.mapButtons[1]:IsShown())
 skinAt(225, 225, 50)
 ui:refresh()

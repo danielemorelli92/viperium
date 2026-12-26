@@ -56,6 +56,24 @@ function loadfile(path, ...)
                     return map
                 end,
             }
+        addon.ProfileReader = addon.ProfileReader or { professions = function() end }
+        -- The professions to learn have their own tests: nothing is missing here.
+        addon.ProfessionLearning = addon.ProfessionLearning
+            or {
+                missing = function() end,
+                new = function()
+                    return {
+                        frame = {
+                            IsShown = function()
+                                return false
+                            end,
+                        },
+                        show = function()
+                            return false
+                        end,
+                    }
+                end,
+            }
         return chunk(name, addon)
     end
 end

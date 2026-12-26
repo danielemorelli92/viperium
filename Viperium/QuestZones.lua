@@ -1,6 +1,8 @@
 local _, addon = ...
 local Zones = {}
 addon.QuestZones = Zones
+-- Quests of the catalogue proposed for each zone.
+local pickupLimit = 6
 local byQuest = {}
 for _, quests in pairs(addon.ZoneQuestData) do
     for _, quest in ipairs(quests) do
@@ -139,9 +141,9 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
                         end
                     end
                 end
-                if slot <= 4 then
+                if slot <= pickupLimit then
                     table.insert(pickups, slot, fact)
-                    pickups[5] = nil
+                    pickups[pickupLimit + 1] = nil
                 end
             elseif quest.source then
                 row.available = row.available + 1
@@ -155,7 +157,7 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
             end
             if not quest.zoneFact and #row.examples < 4 then
                 row.examples[#row.examples + 1] =
-                    { name = quest.name, start = started, id = not quest.source and quest.id }
+                    { name = quest.name, start = started, id = quest.id, offered = quest.source ~= nil }
             end
         end
     end
@@ -226,8 +228,13 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
             for _, quest in ipairs(row.pickups) do
                 local name = loadTitle(quest.id)
                 if name then
-                    row.examples[#row.examples + 1] =
-                        { name = name, start = quest.start, catalogued = true, elite = quest.elite }
+                    row.examples[#row.examples + 1] = {
+                        id = quest.id,
+                        name = name,
+                        start = quest.start,
+                        catalogued = true,
+                        elite = quest.elite,
+                    }
                 end
             end
             if #suggested == 3 then

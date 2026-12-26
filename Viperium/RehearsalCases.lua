@@ -723,3 +723,33 @@ end)
 add("scenes", "worldEvents", function(stage)
     stage:openPage("worldEvents")
 end)
+
+-- A character that has just started: no profession, no dungeon to suggest.
+local function newcomer(stage)
+    local core, level = stage.core, 5
+    core.platform.api.UnitLevel = function()
+        return level
+    end
+    core.roster.members[me(stage)].level = level
+    core.profiles = {
+        localProfile = function()
+            return { professions = { values = {}, observedAt = clock(stage) } }
+        end,
+    }
+    local snapshot = { dungeons = {}, hasDungeons = true }
+    core.activities = {
+        snapshot = function()
+            return snapshot
+        end,
+    }
+end
+
+add("scenes", "firstProfession", function(stage)
+    newcomer(stage)
+    stage:openPage("rewardRecipeMaterials")
+end)
+
+add("scenes", "firstDungeon", function(stage)
+    newcomer(stage)
+    stage:openPage("activities")
+end)
