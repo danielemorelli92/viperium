@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
+- Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
+- The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
+- Every reputation reward says what it takes, at every level: gold, Merchant's Favor, or the quest that gives it. The price read at the merchant still replaces the published one.
+- Secrets of the Colossus - Ashi is no longer listed: it belongs to Ahn'Qiraj, which is not open.
+
 ## 3.16.0
 
 - New section Guida di classe in the side menu, after Progressione: a guide to play one's class better, for all nine classes. A switch chooses PvE or PvP and every build has a guide of its own: Per salire (levelling) and the builds of the class; for the Druid Gatto, Orso, Gatto e Orso, Equilibrio and Cura, against players Gatto, Portabandiera, Equilibrio and Cura. It opens on the build of the player and shows only the player's class.

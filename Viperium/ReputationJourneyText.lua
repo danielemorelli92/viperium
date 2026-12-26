@@ -42,7 +42,6 @@ L.reputationQuestStates = {
 }
 L.reputationQuestPoints = "Altri %s punti dalle missioni"
 L.reputationQuestNone = "Nessuna missione da fare una volta sola: contano quelle ripetibili."
-L.reputationQuestPartial = "In zona trovi anche altre missioni."
 L.reputationSourceGain = "+%s"
 L.reputationSourceLevel = "Dal livello %d"
 L.reputationSourceFrom = "Da %s"
@@ -115,7 +114,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni delle Savane",
-                "Le missioni di Ratchet e dintorni danno all'Orda circa 10.000 punti. Completa con i pirati Southsea sulla costa.",
+                "Quelle di Ratchet e dintorni danno all'Orda circa 5.200 punti, quelle delle altre città goblin altri 7.600. Completa con i pirati Southsea sulla costa.",
             },
             {
                 "Pirati della Merchant Coast",
@@ -140,6 +139,10 @@ L.reputationJourney = {
                 "Consegne di Zorbin Fandazzle",
                 "A Feralas: 10 Miniaturization Residue o 6 Water Elemental Core per volta.",
             },
+            {
+                "Free Knot!",
+                "Nel nord di Dire Maul libera Knot Thimblejack con una Gordok Shackle Key, che cade dai Gordok. Gli stessi punti vanno a tutte e cinque le città goblin.",
+            },
         },
         people = { "Ricompense", "Stoffe, sotto Neutral" },
         tips = {
@@ -156,7 +159,7 @@ L.reputationJourney = {
             {
                 "bag",
                 "Vale anche per le altre",
-                "I punti fatti qui danno spesso una parte a Booty Bay, Gadgetzan ed Everlook.",
+                "I punti fatti qui danno spesso una parte a Booty Bay, Gadgetzan, Everlook e Powderfuse.",
             },
         },
     },
@@ -168,7 +171,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni di Stranglethorn",
-                "Le missioni di Booty Bay danno all'Orda circa 14.000 punti e portano a Honored quasi da sole.",
+                "Quelle di Booty Bay danno all'Orda circa 5.900 punti. Con i 6.700 delle altre città goblin arrivi a Honored.",
             },
             {
                 "Venture Co. di Stranglethorn",
@@ -194,6 +197,10 @@ L.reputationJourney = {
                 "Consegne di Zorbin Fandazzle",
                 "A Feralas: 10 Miniaturization Residue o 6 Water Elemental Core per volta.",
             },
+            {
+                "Free Knot!",
+                "Nel nord di Dire Maul libera Knot Thimblejack con una Gordok Shackle Key, che cade dai Gordok. Gli stessi punti vanno a tutte e cinque le città goblin.",
+            },
         },
         people = { "Ricompense", "Stoffe, sotto Neutral", "Missioni di Drowned City, nella locanda" },
         tips = {
@@ -210,7 +217,7 @@ L.reputationJourney = {
             {
                 "group",
                 "Drowned City rende ovunque",
-                "Le due missioni di Krazek danno 100 punti qui e 50 in ognuna delle altre tre città.",
+                "Le due missioni di Krazek danno 175 punti qui e da 125 a 150 in ognuna delle altre città goblin.",
             },
         },
     },
@@ -222,7 +229,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni di Tanaris",
-                "Le missioni danno all'Orda circa 7.500 punti. Scarab Shells da sola ne vale 500.",
+                "Quelle di Tanaris danno all'Orda circa 3.500 punti, quelle delle altre città goblin altri 8.300.",
             },
             {
                 "Lost Rigger Cove",
@@ -251,6 +258,10 @@ L.reputationJourney = {
                 "Consegne di Zorbin Fandazzle",
                 "A Feralas: 10 Miniaturization Residue o 6 Water Elemental Core per volta.",
             },
+            {
+                "Free Knot!",
+                "Nel nord di Dire Maul libera Knot Thimblejack con una Gordok Shackle Key, che cade dai Gordok. Gli stessi punti vanno a tutte e cinque le città goblin.",
+            },
         },
         people = { "Ricompense", "Stoffe, sotto Neutral" },
         tips = {
@@ -275,7 +286,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni e consegne",
-                "Le missioni valgono circa 4.000 punti tra Winterspring, Feralas e Burning Steppes. Nessun nemico di Winterspring dà punti con Everlook.",
+                "Quelle di Winterspring, Feralas e Burning Steppes valgono circa 2.400 punti, quelle delle altre città goblin altri 8.100. Nessun nemico di Winterspring dà punti con Everlook.",
             },
             {
                 "Consegne e altre città",
@@ -291,11 +302,15 @@ L.reputationJourney = {
             },
             {
                 "The Gordok Ogre Suit",
-                "A Dire Maul, da Knot Thimblejack: 4 Bolt of Runecloth, 8 Rugged Leather, 2 Rune Thread e 1 Ogre Tannin. La prima volta vale 250 punti.",
+                "A Dire Maul, da Knot Thimblejack: 4 Bolt of Runecloth, 8 Rugged Leather, 2 Rune Thread e 1 Ogre Tannin. La prima volta vale 100 punti.",
             },
             {
                 "Consegne di Zorbin Fandazzle",
                 "A Feralas: 10 Miniaturization Residue o 6 Water Elemental Core per volta.",
+            },
+            {
+                "Free Knot!",
+                "Nel nord di Dire Maul libera Knot Thimblejack con una Gordok Shackle Key, che cade dai Gordok. Gli stessi punti vanno a tutte e cinque le città goblin.",
             },
         },
         people = { "Ricompense", "Stoffe, sotto Neutral" },
@@ -317,14 +332,31 @@ L.reputationJourney = {
         phases = {
             {
                 "Tutte le missioni del porto",
-                "Parti da A Taste of the Sea al 36 e dai pirati di Whizzbuzz al 38, poi segui la catena di Friz. In tutto sono circa 2.200 punti.",
+                "Parti da A Taste of the Sea al 36 e dai pirati di Whizzbuzz al 38, poi segui la catena di Friz. In tutto sono circa 2.400 punti.",
             },
             {
-                "In attesa di nuove fonti",
-                "Le missioni conosciute si fermano prima di Friendly o poco lì vicino, e nessuna guida ha trovato consegne o nemici che diano altri punti.",
+                "Missioni delle altre città",
+                "Quasi tutte le missioni di Ratchet, Booty Bay, Gadgetzan ed Everlook danno metà dei loro punti anche qui: per l'Orda circa 8.500, abbastanza per Honored.",
+            },
+            {
+                "Consegne ripetibili",
+                "Finite le missioni restano Dire Maul e Feralas: Free Knot! vale 150 punti ogni volta.",
             },
         },
-        sources = {},
+        sources = {
+            {
+                "The Gordok Ogre Suit",
+                "A Dire Maul, da Knot Thimblejack: 4 Bolt of Runecloth, 8 Rugged Leather, 2 Rune Thread e 1 Ogre Tannin.",
+            },
+            {
+                "Consegne di Zorbin Fandazzle",
+                "A Feralas: 10 Miniaturization Residue o 6 Water Elemental Core per volta.",
+            },
+            {
+                "Free Knot!",
+                "Nel nord di Dire Maul libera Knot Thimblejack con una Gordok Shackle Key, che cade dai Gordok. Gli stessi punti vanno a tutte e cinque le città goblin.",
+            },
+        },
         people = {
             "Ricompense e catena dei contrabbandieri",
             "A Taste of the Sea",
@@ -333,8 +365,8 @@ L.reputationJourney = {
         tips = {
             {
                 "warn",
-                "Le altre città non aiutano",
-                "I pirati di Ratchet, Booty Bay e Tanaris non danno punti con Powderfuse.",
+                "Le missioni sì, i pirati no",
+                "Uccidere i pirati di Ratchet, Booty Bay e Tanaris non dà punti con Powderfuse. Le missioni di quelle città invece sì.",
             },
             {
                 "gold",
@@ -345,6 +377,11 @@ L.reputationJourney = {
                 "map",
                 "La catena esce dalla zona",
                 "Dopo Eastwind Shore si va a Tanaris e poi si torna da Friz.",
+            },
+            {
+                "bag",
+                "State Secrets va a Rix Xizzix",
+                "Dopo More Valuable Than Gold, ad Alcaz Prison, scegli lui a Booty Bay: 150 punti in ogni città goblin. Se la consegni a Orgrimmar li perdi.",
             },
             { "note", "La canna non pesca", "La Primitive Fishing Pole è un'arma: non migliora la pesca." },
         },
@@ -802,7 +839,7 @@ L.reputationJourney = {
     },
     [609] = {
         phases = {
-            { "Le missioni di Silithus", "Valgono circa 5.500 punti: da sole portano oltre Friendly." },
+            { "Le missioni di Silithus", "Valgono circa 4.400 punti: da sole portano oltre Friendly." },
             {
                 "Silithyst e cultisti",
                 "Porta il Silithyst al campo dell'Orda. I cultisti Twilight valgono 1 punto l'uno, ma lasciano i pezzi per evocare i Templar.",
