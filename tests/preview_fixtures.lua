@@ -2086,7 +2086,6 @@ function Fixtures.views(ui, client)
         Fixtures.prices(core)
         restoreRead()
     end)
-    local savedSkill
     local function toLearn()
         local captures = core.activities:professionCaptures()
         savedCapture = captures[165]
@@ -2398,7 +2397,7 @@ function Fixtures.views(ui, client)
         reset()
     end, window)
     -- A pattern of a far merchant: the auction house is named too.
-    local itemInfo
+    local itemInfo, savedSkill
     local function toBuy(prices)
         return function()
             local api = core.platform.api
