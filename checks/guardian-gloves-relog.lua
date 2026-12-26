@@ -295,7 +295,7 @@ assert(view.routeNav.shown and view.route.index == view.route.current)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
 assert(view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
-assert(view.body.text:find("Istruttore", 1, true) and not view.reagentRows[1].shown)
+assert(factsText(view.stepFacts):find("Come: Istruttore", 1, true) and not view.reagentRows[1].shown)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Nightscape Pants", 1, true))
 local inspected = view.route.index
@@ -703,7 +703,7 @@ tradeAPI.GetChildProfessionInfo = owned
 tradeAPI.GetProfessionInfoByRecipeID = owned
 click(view.routeButtons[3])
 assert(view.recipeRow.itemID == 8193 and view.body.text:find("Apri la professione: così vedo se conosci già questa ricetta", 1, true))
-assert(view.body.text:find("Hahrana Ironhide · Feralas · Conciatura 205", 1, true))
+assert(factsText(view.stepFacts):find("Dove: Hahrana Ironhide · Feralas\nServe: Conciatura 205", 1, true))
 assert(view.materials.text:find("Thick Leather ×14", 1, true))
 assert(view.materials.text:find("Silken Thread ×4", 1, true))
 assert(view.recipeRow.itemIcon.texture == 133611 and requested[8193] == 1)
@@ -724,11 +724,11 @@ for _, expected in ipairs({
 }) do
     click(view.routeButtons[3])
     assert(view.recipeRow.itemID == expected[1] and view.recipeRow.label.text:find(expected[2], 1, true))
-    assert(view.body.text:find(expected[3], 1, true) and view.materials.text:find(expected[4], 1, true))
-    local _, sourceLines = view.body.text:gsub("Dove impararla", "")
+    assert(factsText(view.stepFacts):find(expected[3], 1, true) and view.materials.text:find(expected[4], 1, true))
+    local _, sourceLines = factsText(view.stepFacts):gsub("Dove impararla", "")
     assert(sourceLines == 1 and not view.nativeRecipe.shown and not view.reagentRows[1].shown)
 end
-assert(view.body.text:find("Conciatura 265", 1, true) and view.body.text:find("Schema #15756", 1, true))
+assert(factsText(view.stepFacts):find("Conciatura 265", 1, true) and factsText(view.stepFacts):find("Schema: #15756", 1, true))
 print("PASS future recipe products, learn sources, recipe observation and one delayed native icon request")
 
 local runicStage = view.route.index

@@ -316,6 +316,13 @@ function Sources.text(source)
     return L[formats[source.kind]]:format(table.concat(parts, ", "))
 end
 
+--- The same as a row of Facts: the texts read "Name: value", or are sentences.
+function Sources.fact(source)
+    local text = Sources.text(source)
+    local name, value = (text or ""):match("^([^:]+): (.+)$")
+    return name and { name, value } or text
+end
+
 -- The same for a narrow column: the kind and the place, without who.
 function Sources.brief(source)
     local L = addon.L

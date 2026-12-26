@@ -78,6 +78,7 @@ local context = fixtures.prepare(world, player, env, addon)
 
 -- The runtime addon table, loaded like the client does from the TOC.
 local runtime = {}
+context.runtime = runtime
 local mainUi
 client.tag = "shell"
 for _, file in ipairs(files) do

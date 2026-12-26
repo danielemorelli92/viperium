@@ -135,27 +135,42 @@ function View:batchPlan(result, skillID)
     return result.plan
 end
 
+-- Adds a group of Facts, with its title, when it holds something.
+local function addGroup(facts, title, rows)
+    if title and #rows > 0 then
+        facts[#facts + 1] = { title = title }
+    end
+    for _, row in ipairs(rows) do
+        facts[#facts + 1] = row
+    end
+end
+
 -- Where to gather what is missing for the batch, zone and creature, and what
--- to make instead of buying it.
-function View:addPlaceLines(lines, result, skillID)
-    local plan = self:batchPlan(result, skillID)
+-- to make instead of buying it. Adds its rows to `facts`.
+function View:addPlaceFacts(facts, result, skillID)
+    local plan, platform = self:batchPlan(result, skillID), self.core.platform
+    local made, places = {}, {}
     for _, row in ipairs(plan and plan.made or {}) do
-        lines[#lines + 1] = (row.make.swap and L.makeSwap or L.makeYourself):format(
-            row.quantity,
-            itemLabel(self.core.platform, row.item)
-        )
+        made[#made + 1] = {
+            itemLabel(platform, row.item),
+            (row.make.swap and L.makeSwap or L.makeYourself):format(row.quantity),
+            detail = row.make.swap and L.makeSwapWhy or L.makeYourselfWhy,
+        }
     end
     for _, row in ipairs(plan and plan.missing or {}) do
         local place = result.places[row[1]] or self:materialPlace(row[1])
         if place then
-            lines[#lines + 1] = place.text
+            places[#places + 1] = { itemLabel(platform, row[1]), place.how, detail = place.zones }
         end
     end
+    addGroup(facts, L.makeTitle, made)
+    addGroup(facts, L.gatherTitle, places)
 end
 
 -- What is left to buy for the batch (one craft without a count) and why this
--- recipe (ProfessionChoice.line). Adds its lines to `lines`.
-function View:addPriceLines(lines, result, choice)
+-- recipe (ProfessionChoice.facts). Adds its rows to `facts`; `untitled` inside
+-- a panel that already says "Materiali".
+function View:addPriceFacts(facts, result, choice, untitled)
     local prices = self.core.prices
     if not prices or not result or not result.reagents or #result.reagents == 0 then
         return
@@ -170,10 +185,8 @@ function View:addPriceLines(lines, result, choice)
     else
         cost = prices:cost(result.reagents, result.craftCount or 1)
     end
-    for _, line in ipairs(prices:costLines(cost) or {}) do
-        lines[#lines + 1] = line
-    end
-    lines[#lines + 1] = Choice.line(prices, choice)
+    addGroup(facts, not untitled and L.priceTitle, prices:costFacts(cost))
+    addGroup(facts, nil, Choice.facts(prices, choice))
 end
 
 function View:presentEvidence(progress, result, recipes)
@@ -416,9 +429,9 @@ function View:presentCombined(result, choice)
                 .. (combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap)
         end
         message = message .. "\n" .. L.rewardProfessionCombinedFire
-        local lines = { message }
-        self:addPriceLines(lines, result.craft, choice)
-        message = table.concat(lines, "\n")
+        local facts = {}
+        self:addPriceFacts(facts, result.craft, choice)
+        self.stepFacts:setFacts(facts)
     elseif state == "cap" then
         message = L.rewardProfessionCombinedCap
         if result.fishingHint then
@@ -525,38 +538,51 @@ function View:previewItemInfoUpdated(item)
     end
 end
 
-local function leatherLearningSource(platform, route)
-    local recipe, preview = route.recipe, route.preview
-    local parts = { L.rewardLeatherLearnWhere, L.rewardLeatherLearnType[recipe.source] }
-    local npc = preview and preview.npc or recipe.npc
-    if npc then
-        parts[#parts + 1] = Names.npc(npc)
-    end
-    local zone = preview and destinationName(platform, preview.map)
-    if zone then
-        parts[#parts + 1] = addon.Widgets.display(zone)
-    end
-    if preview and preview.minimum then
-        parts[#parts + 1] = L.rewardLeatherLearnSkill:format(preview.minimum)
+-- "Hahrana Ironhide · Feralas", nil when neither is known.
+local function learningPlace(platform, npc, map, area)
+    local parts = {}
+    parts[1] = npc and Names.npc(npc)
+    local zone = destinationName(platform, map) or area
+    parts[#parts + 1] = zone and addon.Widgets.display(zone)
+    return parts[1] and table.concat(parts, " · ") or nil
+end
+
+-- Where the recipe of a guided Leatherworking step is learned (list of Facts).
+local function leatherLearningFacts(platform, route)
+    local recipe, preview, labels = route.recipe, route.preview or {}, L.learningFacts
+    local facts = { { labels.how, L.rewardLeatherLearnType[recipe.source] } }
+    local place = learningPlace(platform, preview.npc or recipe.npc, preview.map)
+    facts[#facts + 1] = place and { labels.place, place }
+    if preview.minimum then
+        facts[#facts + 1] = { labels.needs, L.rewardLeatherLearnSkill:format(preview.minimum) }
     end
     if recipe.pattern then
-        parts[#parts + 1] = L.rewardLeatherLearnPattern:format(recipe.pattern)
+        local name = addon.NameCatalog.itemName(platform, recipe.pattern)
+        facts[#facts + 1] = { labels.pattern, name and addon.Widgets.display(name) or "#" .. recipe.pattern }
     end
-    return table.concat(parts, " · ")
+    return facts
+end
+
+-- The same in a few words, under the name of a later step.
+local function leatherLearningSource(platform, route)
+    local recipe, preview = route.recipe, route.preview or {}
+    local text = learningPlace(platform, preview.npc or recipe.npc, preview.map)
+        or L.rewardLeatherLearnType[recipe.source]
+    return preview.minimum and text .. " · " .. L.rewardLeatherLearnSkill:format(preview.minimum) or text
 end
 
 function View:presentLeatherPreview(skill, recipes, route)
     local recipe, preview = route.recipe, route.preview
     local platform = self.core.platform
     local learned = recipeLearned(platform, recipes, 165, recipe.id)
-    local lines = {}
+    local lines, facts = {}, {}
     if skill.maximum <= route.minimum then
         lines[#lines + 1] = L.rewardLeatherRouteCap:format(skill.maximum)
     end
     if learned ~= true then
         lines[#lines + 1] = learned == false and L.rewardLeatherRouteUnlearned
             or L.rewardLeatherRouteUnobserved
-        lines[#lines + 1] = leatherLearningSource(platform, route)
+        addGroup(facts, L.rewardLeatherLearnWhere, leatherLearningFacts(platform, route))
     end
     self:presentEvidence({ recipe = { id = recipe.id, name = recipe.name }, skill = skill })
     self.previewItem = preview and preview.item
@@ -568,6 +594,7 @@ function View:presentLeatherPreview(skill, recipes, route)
         self.recipeRow.itemIcon:Show()
     end
     Theme.setText(self.body, table.concat(lines, "\n"))
+    self.stepFacts:setFacts(facts)
     self.reagentTitle:Hide()
     self.step:SetShown(#lines > 0)
     self.details:Hide()
@@ -589,27 +616,23 @@ local function routeStepName(row)
     return row.disenchant and L.professionRouteDisenchantStep or addon.Widgets.display(Names.recipe(row.name))
 end
 
--- Where the recipe of a route step is learned: "Dove impararla · ...".
+-- Where the recipe of a route step is learned (list of Facts, with its title).
 local function routeLearning(platform, step, place, price)
-    local recipe = step.recipe
-    local parts = { L.professionRouteLearnType[recipe.source] }
+    local recipe, labels = step.recipe, L.learningFacts
+    local facts = {
+        { title = L.rewardLeatherLearnWhere },
+        { labels.how, L.professionRouteLearnType[recipe.source] },
+    }
+    local where = place
+        and learningPlace(platform, place.npc, place.map, L.professionRoutePlaces[place.place])
+    facts[#facts + 1] = where and { labels.place, where }
     if recipe.pattern then
         local pattern = addon.NameCatalog.itemName(platform, recipe.pattern)
-        parts[#parts + 1] = pattern and addon.Widgets.display(pattern)
+        facts[#facts + 1] = pattern and { labels.pattern, addon.Widgets.display(pattern) }
     end
-    parts[#parts + 1] = place and Names.npc(place.npc)
-    local zone = place and (destinationName(platform, place.map) or L.professionRoutePlaces[place.place])
-    if zone then
-        parts[#parts + 1] = addon.Widgets.display(zone)
-    end
-    if price then
-        parts[#parts + 1] = price
-    end
-    local line = L.rewardLeatherLearnWhere .. " · " .. table.concat(parts, " · ")
-    if place and place.note then
-        line = line .. "\n" .. L.professionRouteNotes[place.note]
-    end
-    return line
+    facts[#facts + 1] = price and { labels.cost, price }
+    facts[#facts + 1] = place and place.note and L.professionRouteNotes[place.note] or nil
+    return facts
 end
 
 -- A step of the leveling routes (ProfessionRoutes): what to craft, the
@@ -632,7 +655,7 @@ function View:presentRoute(skill, step, recipes, stock)
             step.target
         )
     )
-    local lines, evidence, result = {}, { skill = skill }, nil
+    local lines, facts, evidence, result = {}, {}, { skill = skill }, nil
     if step.disenchant then
         lines[#lines + 1] = L.professionRouteDisenchant:format(step.target)
     else
@@ -642,7 +665,7 @@ function View:presentRoute(skill, step, recipes, stock)
             local place = routes.learnAt(step, self.capital)
             lines[#lines + 1] = learned == false and L.rewardLeatherRouteUnlearned
                 or L.rewardLeatherRouteUnobserved
-            lines[#lines + 1] = routeLearning(platform, step, place, self:learningText(recipe))
+            addGroup(facts, nil, routeLearning(platform, step, place, self:learningText(recipe)))
             if place and place.map then
                 evidence.state, evidence.source = "trainer", place
                 evidence.map, evidence.trainer = place.map, place.npc
@@ -675,29 +698,27 @@ function View:presentRoute(skill, step, recipes, stock)
                 L.professionRouteCovered:format(addon.Widgets.display(Names.recipe(other.name)))
         end
     end
-    self:addPlaceLines(lines, result, skill.id)
+    self:addPlaceFacts(facts, result, skill.id)
     self:presentGather(skill, result)
-    self:addPriceLines(lines, step.remaining and result, choice)
+    self:addPriceFacts(facts, step.remaining and result, choice)
     local following = {}
     if choice and choice.steps and choice.steps[2] then
         for index = 2, #choice.steps do
             local row = choice.steps[index]
             -- The same recipe goes on, green from here.
             if #following < 3 and row.recipe.id ~= choice.steps[index - 1].recipe.id then
-                following[#following + 1] = L.professionRouteNext:format(
-                    row.from,
-                    addon.Widgets.display(Names.recipe(row.recipe.name))
-                )
+                following[#following + 1] = {
+                    L.professionRouteFrom:format(row.from),
+                    addon.Widgets.display(Names.recipe(row.recipe.name)),
+                }
             end
         end
     elseif not (choice and choice.steps) or choice.steps[1].to < skill.maximum then
         for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
-            following[#following + 1] = L.professionRouteNext:format(row.minimum, routeStepName(row))
+            following[#following + 1] = { L.professionRouteFrom:format(row.minimum), routeStepName(row) }
         end
     end
-    if #following > 0 then
-        lines[#lines + 1] = L.professionRouteThen .. "\n" .. table.concat(following, "\n")
-    end
+    addGroup(facts, L.professionRouteThen, following)
     self:presentEvidence(evidence, result, recipes)
     self.evidence.recipe, self.evidence.steps = step.recipe, choice and choice.steps
     for _, reagent in ipairs(result and result.reagents or {}) do
@@ -708,7 +729,8 @@ function View:presentRoute(skill, step, recipes, stock)
         step.disenchant and L.rewardProfessionNextStep or L.rewardCraftBatchDetails
     )
     Theme.setText(self.body, table.concat(lines, "\n"))
-    self.step:SetShown(#lines > 0)
+    self.stepFacts:setFacts(facts)
+    self.step:SetShown(#lines + #facts > 0)
     self.details:Hide()
     self.materials:Hide()
     self:layout()
@@ -877,5 +899,8 @@ function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
 end
 
 ui.gatherRequest = gatherRequest
+ui.addGroup = addGroup
+ui.leatherLearningFacts = leatherLearningFacts
 ui.leatherLearningSource = leatherLearningSource
+ui.learningPlace = learningPlace
 ui.routeLearning = routeLearning
