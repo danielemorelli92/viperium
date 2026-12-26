@@ -853,11 +853,11 @@ function sections.prices(platform, core)
         end
     end
     parts[#parts + 1] = ("wot=%s auctionData=%s(%d)"):format(type(wot), type(data), count)
-    local places = type(api.WorldOfToolsCharDB) == "table" and api.WorldOfToolsCharDB.wayList
+    local character = api.WorldOfToolsCharDB
     local shared = api.WorldOfToolsAPI
     parts[#parts + 1] = ("wotArrow=%s wayList=%s wotApi=%s tomtom=%s"):format(
         type(api.WorldOfToolsArrow),
-        type(places),
+        type(character) == "table" and type(character.wayList) or "nil",
         tostring(type(shared) == "table" and platform:plain(shared.version)),
         type(api.TomTom)
     )

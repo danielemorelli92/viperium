@@ -307,7 +307,7 @@ end
 function UI.new(core)
     local self =
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
-    self.pointer = addon.Pointer.new(self)
+    self.pointer = addon.Pointer and addon.Pointer.new(self)
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
     end

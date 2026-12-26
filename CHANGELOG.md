@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- With World of Tools, its arrow goes to the place chosen on any map button. Until now, whenever that arrow was already following a quest, the place was not passed on.
+- Without World of Tools or TomTom, or when their arrow does not take the place, Viperium shows its own: a small window with the direction, the name and the distance. It can be moved and closed, and goes away on arrival. Opzioni has "Freccia verso il posto scelto sulla mappa".
+- After **Mappa** in the Seguimi window the arrow goes on to the place of each next step by itself, until it is closed or another place is chosen.
+- The details of a class quest or a dungeon quest have a button that opens its Viperium guide, on the game's map and on the one of World of Tools.
+- A map pin placed by Viperium before a /reload no longer stops the next ones.
+
 ## 3.20.0
 
 - Every profession guide has the same look, the one Leatherworking had: **Il tuo percorso** on the left with the step to do now and the ones after it, **Materiali** on the right with what you have, the price, **Raccogli** or **Asta** and **Compra tutto ciò che manca**. The page and the Seguimi window name the same step.
