@@ -543,6 +543,30 @@ function Dashboard:openSettings()
     self.settings:open()
 end
 
+-- Comparing every recipe of a profession is most of the work of this page. The
+-- answer is kept for a while; what changes it (bags, quests, equipment, a new
+-- reading, the skill or the level) clears it at once. Only prices may wait.
+local stepKept = 30
+
+function Dashboard:professionStep(id, context)
+    local rank = context.skills and context.skills[id]
+    local at = self.core.platform:serverTime()
+    local kept = self.professionSteps[id]
+    if not kept or kept.rank ~= rank or kept.level ~= context.level or at >= kept.til then
+        local step = addon.ProfessionStep.read(self.core, id, context.level)
+        -- The level of what it crafts may still be on its way from the server.
+        local waiting = step and step.crafted and not step.requiredLevel
+        kept = {
+            til = at + (waiting and 5 or stepKept),
+            rank = rank,
+            level = context.level,
+            step = step,
+        }
+        self.professionSteps[id] = kept
+    end
+    return kept.step
+end
+
 -- The suggestions for this character, as action rows.
 function Dashboard:suggestions(layout, snapshot, loading, limit)
     local core = self.core
@@ -564,7 +588,7 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
         context = context,
         gains = self.gains,
         nextStep = function(id)
-            return addon.ProfessionStep.read(core, id, context.level)
+            return self:professionStep(id, context)
         end,
         focus = Settings.lead(layout),
         hidden = hidden,
@@ -976,6 +1000,19 @@ function Dashboard:refresh(force)
         and at < (self.nextRead or 0)
     then
         return
+    end
+    if
+        force
+        or gained
+        or self.goalsDirty
+        or loading
+        or self.missingKey ~= missingKey
+        or self.snapshot ~= snapshot
+        or self.goalOwner ~= core.character
+        or self.goalGuild ~= core.guild
+        or not self.professionSteps
+    then
+        self.professionSteps = {}
     end
     self.snapshot, self.loading, self.missingKey = snapshot, loading, missingKey
     self.width, self.paneHeight = width, self.pane:GetHeight()
