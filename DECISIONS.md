@@ -1259,6 +1259,17 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **What to fear from each class** (`Guide.threats`) is written once and shared by the eight later classes; each adds only its own answer. Names are the English ones of the client.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Differences between the data and the game (owner request, 2026-12-26)
+
+- Owner: a missing datum is never left to be found in the game. First a value from an online source, even if not surely of Forever; the game then corrects it. Data that does not match is reported, gathered with Muzio and extracted for the correction.
+- **Automatic only** (owner, the same day): "una sorta di controllo automatico, non manuale da parte degli utenti". A first version with a form on the pages was removed before any release. What the client hides (abilities of enemies) is therefore not checked.
+- **Only the administrator receives** what a single client sees; no other client keeps or relays it. The rest is compared from what the guild already shares.
+- **A text to paste**, because an addon cannot write files or open addresses. It holds IDs and no member's name, since it ends up outside the game.
+- **A price** differs when most of the members who saw it are outside 80–100% of the published one: reputation and rank discounts lower it. A real price up to a fifth lower is therefore not noticed.
+- **A share of fish** differs from 200 catches on, by at least 5 points and 3 standard errors.
+- **A quest giver** differs beyond 4 hundredths of the map; a quest that the table lacks is reported too.
+- Simulated tests only: **NOT RUN** on Forever. `GetQuestID`, `QUEST_DETAIL` and `QUEST_COMPLETE` are taken from the Classic API; if Forever lacks them, quests are not checked.
+
 ## Where to find every recipe (owner request, 2026-12-26)
 
 - Owner: every recipe gets a published source first, even an uncertain one, and what the guild sees in game corrects it. The correction uses the merchants `FieldData` already records; no new packet.

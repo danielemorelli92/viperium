@@ -306,6 +306,57 @@ local function looted(seen, level, skills)
         }
 end
 
+--- What the loots of the guild say against the documents about a material:
+--- { what = "levels" | "zone", name, npc, hits, published, seen }, with the
+--- levels as { low, high } and the zone as a map.
+function Places.differences(item, seen)
+    local result = {}
+    for _, documented in ipairs(creatures[item] or {}) do
+        local row = corrected(documented, seen)
+        local hits, npc = 0, nil
+        for _, place in ipairs(seen) do
+            if place.name == documented[1] then
+                hits, npc = hits + place.hits, npc or place.npc
+            end
+        end
+        local function add(what, published, found)
+            result[#result + 1] = {
+                what = what,
+                name = documented[1],
+                npc = npc,
+                hits = hits,
+                published = published,
+                seen = found,
+            }
+        end
+        if row[2] < documented[2] or row[3] > documented[3] then
+            add("levels", { documented[2], documented[3] }, {
+                math.min(row[2], documented[2]),
+                math.max(row[3], documented[3]),
+            })
+        end
+        if row[4] ~= documented[4] then
+            add("zone", documented[4], row[4])
+        end
+    end
+    local found = nodes[item]
+    local maps = found and nodeMaps(found.maps, seen)
+    if maps and maps ~= found.maps then
+        local hits = 0
+        for _, place in ipairs(seen) do
+            hits = hits + (not place.npc and place.map == maps[#maps] and place.hits or 0)
+        end
+        result[#result + 1] = {
+            what = "zone",
+            name = found.name,
+            hits = hits,
+            published = found.maps[1],
+            seen = maps[#maps],
+        }
+    end
+    return result
+end
+
 --- Adds every documented material to `ids`.
 function Places.items(ids)
     for _, rows in ipairs({ nodes, creatures }) do

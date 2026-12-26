@@ -157,3 +157,12 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 3. Pesca | Pescate entrambi nella stessa zona. | In **Impostazioni › Diagnostica** la riga «Dati raccolti in gioco» conta i pesci di tutti e due, una volta sola. |
 | 4. Materiali | Saccheggia e scuoia creature che danno un materiale delle professioni. | Il numero dei materiali nella stessa riga aumenta. |
 | 5. Rientro | Uno esce, l'altro apre un altro venditore e aspetta tre minuti, poi il primo rientra. | Dopo circa un minuto il primo ha anche i prezzi nuovi. |
+
+## Sessione 10 · Differenze tra i dati e il gioco (Muzio e un altro membro, 15 minuti)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira, mentre Muzio è online. | Dopo circa un minuto, in **Impostazioni › Diagnostica › Differenze** Muzio vede solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
+| 2. Offline | Muzio esce, il membro apre un'altra missione fuori posto e fa `/reload`. Muzio rientra. | La differenza arriva entro un minuto o due, una volta sola. |
+| 3. Prezzi | Il membro apre venditori e maestri. Aspettate tre minuti. | Compaiono solo i prezzi diversi dai dati, non quelli scontati dalla reputazione. |
+| 4. Esporta | Muzio preme **Esporta**, poi Ctrl+C, e incolla il testo nella chat del progetto. | Il testo è intero e non contiene nomi di membri. Poi **Togli le esportate** svuota l'elenco. |

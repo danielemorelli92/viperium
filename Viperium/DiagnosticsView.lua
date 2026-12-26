@@ -101,6 +101,7 @@ function View.new(core, frame, heading, redraw)
     self.modes = Theme.segmented(pane, {
         { "status", L.diagnosticsStatus },
         { "log", L.diagnosticsLog },
+        { "reports", L.reports },
         { "rehearsals", L.rehearsals },
     }, function(mode)
         self.mode = mode
@@ -175,6 +176,11 @@ function View.new(core, frame, heading, redraw)
     self.logEmpty = Theme.text(self.log, "body", colors.muted)
     self.logEmpty:SetPoint("TOP", 0, -70)
     self.logEmpty:SetText(L.technicalLogEmpty)
+
+    -- What the guild saw in the game against the published data.
+    self.reports = addon.ReportListView.new(core, pane, frame)
+    self.reports.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
+    self.reports.frame:SetPoint("BOTTOMRIGHT")
 
     -- Notices and pages to try on an invented guild.
     self.rehearsals = addon.RehearsalView.new(core, pane, frame)
@@ -441,7 +447,8 @@ function View:refreshLog()
     self.logEmpty:SetShown(#rows == 0)
     self.clear:SetEnabled(#entries > 0)
     self.copy:SetShown(addon.DebugLog ~= nil and type(addon.DebugLog.showReport) == "function")
-    self.modes.rename("log", counts.all > 0 and L.diagnosticsLogCount:format(counts.all) or L.diagnosticsLog)
+    local caption = self.narrow and L.diagnosticsLogShort or L.diagnosticsLog
+    self.modes.rename("log", counts.all > 0 and L.diagnosticsLogCount:format(caption, counts.all) or caption)
 end
 
 function View:refresh()
@@ -450,6 +457,15 @@ function View:refresh()
     Theme.setChip(self.owner, "sky", L.diagnosticsAdminOnly:format(addon.administratorName or ""))
     -- A narrow toolbar keeps its room for the rank preview, Copia log and Svuota.
     local narrow = (self.pane:GetWidth() or 0) < 640
+    if self.narrow ~= narrow then
+        -- Beside the four tabs there is no room for the buttons of the log:
+        -- they take a line of their own under its filters.
+        self.narrow = narrow
+        local line = 34 + Theme.sizes.gap + 34 + Theme.sizes.gap
+        self.clear:SetPoint("TOPRIGHT", 0, narrow and -line or -2)
+        self.log:SetPoint("TOPLEFT", 0, -line - (narrow and 30 + Theme.sizes.gap or 0))
+        self.modes.rename("log", narrow and L.diagnosticsLogShort or L.diagnosticsLog)
+    end
     self.owner:SetShown(type(addon.administratorName) == "string" and not narrow)
     -- The debug rank preview (coordinator only) sits at the right of the
     -- status toolbar.
@@ -485,8 +501,11 @@ function View:refresh()
         self.copy:Hide()
     end
     self.rehearsals.frame:SetShown(self.mode == "rehearsals")
+    self.reports.frame:SetShown(self.mode == "reports")
     if status then
         self:refreshStatus()
+    elseif self.mode == "reports" then
+        self.reports:refresh()
     elseif not log then
         self.rehearsals:refresh()
     end

@@ -16,6 +16,7 @@ local featureOrder = {
     "recipes",
     "gearOffers",
     "fieldData",
+    "dataReports",
     "profiles",
     "announcements",
     "discord",
@@ -56,6 +57,7 @@ function Core.new(platform, saved)
     self.reputationGains = addon.ReputationGains.new(self)
     self.gearOffers = addon.GearOffers.new(self)
     self.fieldData = addon.FieldData.new(self)
+    self.dataReports = addon.DataReports.new(self)
     self.private = addon.Private.new(platform, self.settings, self.fieldData)
     self.recipes = addon.RecipeExchange.new(self)
     self.calendar = addon.Calendar.new(self)
@@ -207,6 +209,7 @@ function Core:clearSession(lost)
     self.discord:reset()
     self.gearOffers:reset()
     self.fieldData:reset()
+    self.dataReports:reset()
     self.publicRelay:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
@@ -329,6 +332,7 @@ function Core:refresh(now)
         self.discord:start()
         self.gearOffers:start()
         self.fieldData:start(now)
+        self.dataReports:start(now)
         self.publicRelay:start()
         self.sync:observeRoster(roster.members, now)
         addon.NoticeSession.start(self, self.platform:serverTime())

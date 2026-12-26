@@ -83,6 +83,12 @@ local routes = {
             return not isWhisperPacket("Q", message)
         end,
     },
+    [addon.DataReports.prefix] = {
+        service = function(core, channel)
+            return channel == "WHISPER" and core.dataReports.registered and core.dataReports
+        end,
+        whisperOnly = true,
+    },
     [addon.CalendarWire.prefix] = {
         service = function(core)
             return core.calendar.transport

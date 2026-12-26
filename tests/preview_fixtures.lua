@@ -1452,7 +1452,11 @@ function Fixtures.views(ui, client)
     page("impostazioni-opzioni-compatta", "options", { "Grande", "Compatta" })
     page("impostazioni-opzioni-grande", "options", { "Compatta", "Grande" })
     page("impostazioni-diagnostica", "diagnostics")
-    page("impostazioni-diagnostica-log", "diagnostics", { "Log tecnico" })
+    page("impostazioni-diagnostica-log", "diagnostics", {
+        function()
+            ui.diagnostics.modes.buttons.log:Click()
+        end,
+    })
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
     -- Equipaggiamento: the first profile chosen by hand scores the catalogue.
@@ -2711,6 +2715,66 @@ function Fixtures.views(ui, client)
         ui.linkWindow.change:Click()
     end)
     view("link-menu-compresso", true)
+    return list
+end
+
+-- What the guild saw against the data: the list and the text of the
+-- administrator.
+local reportViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = reportViews(ui, client)
+    local core = ui.core
+    local function view(name, action)
+        list[#list + 1] = {
+            name = name,
+            page = "diagnostics",
+            open = function()
+                ui:navigate("diagnostics")
+                ui.diagnostics.modes.buttons.reports:Click()
+                action(ui.diagnostics.reports)
+                client.settle()
+            end,
+        }
+    end
+    view("differenze-vuoto", function(reports)
+        if reports.window then
+            reports.window.frame:Hide()
+        end
+        core.guild.reportInbox, reports.exported = nil, nil
+        core.dataReports:changed()
+        reports:refresh()
+    end)
+    view("differenze", function(reports)
+        local authors = {}
+        for guid in pairs(core.roster.members) do
+            authors[#authors + 1] = guid
+        end
+        table.sort(authors)
+        for index = 1, 2 do
+            core.dataReports:keep({
+                id = ("%016x"):format(index),
+                at = core.platform:serverTime() - index * 7000,
+                version = "3.16.0",
+                kind = "start",
+                subject = "quest:25",
+                map = 1440,
+                x = 610,
+                y = 520,
+                npc = 777,
+                text = "Mastok Wrilehiss",
+            }, authors[index])
+        end
+        core.fieldData:price("P", 2320, 25, { npc = 0, reaction = 4 })
+        core.fieldData:write("F", { 1411, 6303, 60 })
+        core.fieldData:write("F", { 1411, 6291, 240 })
+        reports:refresh()
+    end)
+    view("differenze-esporta", function(reports)
+        reports.copy:Click()
+    end)
+    view("differenze-esportate", function(reports)
+        reports.window.frame:Hide()
+    end)
     return list
 end
 
