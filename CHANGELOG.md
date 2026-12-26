@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Seguimi names the auction house beside the merchant or the creature of a recipe that is not bound: the price when somebody sells it, also when it costs more than the merchant's, or the advice to look before leaving. It says nothing for twelve hours after a look that found none.
+- A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
+- The auction prices of 27 more Cooking recipes count, now that their items are known.
+
 ## 3.18.2
 
 - The first opening after an update shows Home, with the "Novità" window over it, instead of the options page.
