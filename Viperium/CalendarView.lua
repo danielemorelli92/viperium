@@ -21,6 +21,7 @@ local warning = hex("#E6A090")
 local dimmed = hex("#9AA59C")
 local roleColors = { T = colors.info, H = colors.success, D = hex("#D0533F") }
 local statusChips = { C = "green", W = "gold", R = "gold", U = "gold", N = "red", I = "grey" }
+local roleIndexes = { TANK = 1, HEALER = 2, DAMAGER = 3 }
 
 local function display(text)
     return Widgets.display(text)
@@ -839,7 +840,10 @@ function View:openEvent(key)
     self.confirm:Hide()
     local record = self.service:get(key)
     local own = record and record.responses[self.core.character]
-    self.roleIndex = 3
+    -- Before an answer: the role the player declared or plays.
+    local profile = self.core.profiles and self.core.profiles:localProfile(self.core.character)
+    local combat = profile and type(profile.combat) == "table" and profile.combat or {}
+    self.roleIndex = roleIndexes[addon.Profile.playedRole(combat) or combat.role] or 3
     for i, role in ipairs(Event.roles) do
         if own and own.role == role then
             self.roleIndex = i

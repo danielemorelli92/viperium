@@ -1204,6 +1204,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - Owner: a first page for world events with a very short description and the items one can get and use; the owner is thinking of moving world events and the collection away from progression.
 - **Curiosità & Mondo**, after Avventure, holds Eventi mondiali and Collezione. This supersedes "Eventi › Nel mondo" and "Progressione › Collezione" in the sections above. Eventi is left to what the guild organizes. The owner chose the name on 2026-12-25.
+- Owner, 2026-12-26: Collezione is the first tab and the one the section opens on. The rail opens it every time, also after a visit to Eventi mondiali; the link on Home still opens the event.
 - "Can get and use" is read as class, level and professions of the character being played. Fishing and Cooking do not hide a reward, because anyone can learn them; a recipe of a profession the character lacks is hidden, one above their rank is shown with the rank.
 - The level the client reads on an item wins over the guide's when higher.
 - A reward counts as owned by its quest flag, the item in bags or bank, or a learned toy. A learned companion or recipe without a quest of its own is not recognized.
@@ -1389,6 +1390,16 @@ The owner saw Viperium jump from 0.2% to 30–70% of the CPU for an instant whil
 
 - The first opening after an update is Home, no longer Opzioni. The "Novità" window opens over Home, once, and only while "Mostra le novità dopo un aggiornamento" is on. The notes stay available from Opzioni, "Novità".
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Several roles for one character (owner request, 2026-12-26)
+
+Owner: he is both tank and healer, and wants to choose more than one role.
+
+- **Saved** as `combat.preferredRoles`, a mask with the bits of `SignalModel.roles`, next to `combat.preferred`, one valid role. The mask exists only with two or more roles.
+- **On the wire** the mask is a skill line with a reserved ID (4294967295). The decoder of every version since 3.0.0 refuses a profile with an unknown record, but skips an unknown skill line, so earlier versions still read the profile, with one role.
+- **Equipment** needs one role: the one of the active build when it was chosen, else the first chosen in the order Tank, Guaritore, Danni (`Profile.playedRole`).
+- **Gruppi**: choosing roles in the profile replaces the last ones offered there. **Calendario** keeps one role for each answer, since a member takes one seat.
+- **Members list** (owner): when only one profession is shown it is a main one. If only a secondary one is registered as artisan, the highest main one is shown. With too little room the tags of several roles become their initials.
 
 ## Reputazioni opens complete (owner request, 2026-12-26)
 
