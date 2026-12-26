@@ -380,7 +380,7 @@ function View:layoutBoss(entry)
         local text = boss.roles[role[1]] or L.dungeonGuidePlans[boss.plan][index + 1]
         self.blocks:step(text, nil, role[2], Theme.roleColors[role[3]], L.dungeonGuideRoleNames[role[1]])
     end
-    self.blocks:text(boss.classic and L.dungeonGuideClassic or L.dungeonGuideSource, true)
+    self.blocks:text(L.dungeonGuideSource, true)
 end
 
 function View:layoutPanel()

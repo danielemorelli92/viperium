@@ -17,7 +17,9 @@ addon.ReputationJourney = Journey
 --   quests   one-time quests: `gain` base reputation, `level` the level to
 --            take it, `from` the reaction to take it, `group` when it needs
 --            a party ("group", "dungeon", "pvp"), `other` a quest that
---            excludes it. Without an ID the client cannot say it is done.
+--            excludes it, `versions` the ID by level where each level range
+--            has its own copy and one is enough. Without an ID the client
+--            cannot say it is done.
 local journeys = {
     [2587] = {
         cover = "RepSupply",
@@ -39,6 +41,7 @@ local journeys = {
         },
         quests = {
             {
+                id = 98248,
                 name = "Shipping Label",
                 gain = 2000,
                 level = 10,
@@ -2133,7 +2136,9 @@ local journeys = {
                 group = "pvp",
             },
             {
+                id = 8368,
                 name = "Battle of Warsong Gulch",
+                versions = { [10] = 8368, [20] = 8426, [30] = 8427, [40] = 8428, [50] = 8429, [60] = 8430 },
                 gain = 150,
                 level = 10,
                 npc = "Horde Warbringer",
@@ -2171,7 +2176,9 @@ local journeys = {
         },
         quests = {
             {
+                id = 8171,
                 name = "The Battle for Arathi Basin!",
+                versions = { [20] = 8171, [30] = 8170, [40] = 8169, [50] = 8120 },
                 gain = 200,
                 level = 20,
                 npc = "Deathmaster Dwire",
@@ -2181,7 +2188,9 @@ local journeys = {
                 group = "pvp",
             },
             {
+                id = 8162,
                 name = "Cut Arathor Supply Lines",
+                versions = { [20] = 8162, [30] = 8161, [40] = 8160, [50] = 8123, [60] = 8299 },
                 gain = 200,
                 level = 20,
                 npc = "Deathstalker Mortis",
@@ -2191,9 +2200,10 @@ local journeys = {
                 group = "pvp",
             },
             {
+                id = 8121,
                 name = "Take Four Bases",
                 gain = 800,
-                level = 50,
+                level = 60,
                 npc = "Deathmaster Dwire",
                 map = 1417,
                 x = 73.2,
@@ -4445,8 +4455,28 @@ local journeys = {
                 map = 2482,
                 group = "group",
             },
-            { name = "The Darkness Below", gain = 200, level = 60, map = 2482, group = "group" },
-            { name = "The Wild King Must Die", gain = 200, level = 60, map = 2482, group = "group" },
+            {
+                id = 99600,
+                name = "The Darkness Below",
+                npc = "Jereman",
+                x = 89.7,
+                y = 32.6,
+                gain = 200,
+                level = 60,
+                map = 2482,
+                group = "group",
+            },
+            {
+                id = 99602,
+                name = "The Wild King Must Die",
+                npc = "Jereman",
+                x = 89.7,
+                y = 32.6,
+                gain = 200,
+                level = 60,
+                map = 2482,
+                group = "group",
+            },
         },
     },
     [2819] = {
@@ -5086,11 +5116,35 @@ function Journey.get(id)
     return journeys[id]
 end
 
+--- The ID the character takes at `level`: quests with versions have one for
+--- each range of levels.
+function Journey.questId(quest, level)
+    local id, best = quest.id, 0
+    for from, version in pairs(quest.versions or {}) do
+        if from <= level and from > best then
+            id, best = version, from
+        end
+    end
+    return id
+end
+
+local function done(quest, completed)
+    if completed(quest.id) or quest.other and completed(quest.other) then
+        return true
+    end
+    for _, version in pairs(quest.versions or {}) do
+        if completed(version) then
+            return true
+        end
+    end
+    return false
+end
+
 -- "done", "open", "locked" (level or reaction) or "unknown" for a quest the
 -- client cannot be asked about.
 function Journey.questState(quest, rank, context)
     local completed = context.completed
-    if quest.id and completed and (completed(quest.id) or quest.other and completed(quest.other)) then
+    if quest.id and completed and done(quest, completed) then
         return "done"
     elseif context.level < (quest.level or 1) or rank < (quest.from or 1) then
         return "locked"

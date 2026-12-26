@@ -86,11 +86,11 @@ return function(addon, test, equal)
             end,
         }
         local ahead, taken = Catalogue.ahead(platform, "ragefireChasm")
-        equal(#ahead, 4)
+        equal(#ahead, 6)
         equal(#taken, 0)
         done[5723], log[5761] = true, true
         ahead, taken = Catalogue.ahead(platform, "ragefireChasm")
-        equal(#ahead, 2)
+        equal(#ahead, 4)
         equal(taken[1].id, 5761)
     end)
 

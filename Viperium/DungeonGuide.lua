@@ -92,7 +92,6 @@ function Guide.add(key, data)
             steps = row.steps,
             mistakes = row.mistakes,
             draw = row.draw,
-            classic = row.classic,
             roles = { tank = row.tank, healer = row.healer, damage = row.damage },
         }
         boss.common = abilities(row, 3, boss.abilities)

@@ -281,7 +281,7 @@ Data.zones = {
     [1444] = {
         skill = 300, catches = 185,
         forever = { { 13758, 31 }, { 13760, 15 }, { 13759, 10 }, { 8365, 9 }, { 6358, 8 }, { 13422, 5 } },
-        waters = { waters.jademir }, pools = { 6359 },
+        waters = { waters.troutInland, waters.jademir }, pools = { 6359 }, others = { 4603, 13755 },
         rare = { "redgill", "yellowtail", "salmon", 6647, 13881, 13891, 21228 },
     },
     -- Dustwallow Marsh

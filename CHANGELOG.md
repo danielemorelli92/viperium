@@ -26,6 +26,18 @@
 - When Muzio comes back after a long absence, the differences that waited arrive a little at a time, in about an hour also from a large guild instead of more than six, and none is lost: what does not fit in the list waits on the members until there is room.
 - A difference that waited more than 90 days is told again when somebody meets it again. Until now it was gone for good for that member.
 - Impostazioni › Diagnostica › Differenze shows the first 100 differences and says how many there are, so that a long list does not slow the game. "Esporta" still copies all of them.
+- Avventure lists about 185 more dungeon quests with their preparation steps, now also for Hyjal Summit, Barrow Deeps, Onyxia's Lair and Shaper's Terrace, which had none.
+- Esperienza lists about 60 more outdoor quests, and no longer proposes 36 that were withdrawn from the game.
+- Quests lead to more precise places. A quest started by an item leads to where the item is found, and a character present in the cities of both factions is shown in the Horde's.
+- A quest of bought or crafted items says who makes them or where they drop, instead of sending to the journal.
+- The key of Barrow Deeps follows the quest log and the bags, step by step.
+- Reputazioni recognizes in the quest log The Darkness Below, The Wild King Must Die, Shipping Label, Take Four Bases and the battleground quests that have a copy for each range of levels.
+- Mason Connery is in Alcaz Prison, not in Stranglethorn Vale. The Mulgore and Tirisfal bags say who gives their quest.
+- The six defenders of the Sunken Temple have their abilities, and Theldren and they are no longer marked as Classic.
+- Materials with a place to farm: Elemental Fire, Essence of Earth and of Air, Living Essence, Ironweb Spider Silk, pearls, clam meat, Murloc Eye, grinding stones, blasting powders, Arcanite and Azerothium.
+- The 37 recipes that nobody can obtain yet say so.
+- Lunar Festival: right places for four elders and for Valadar Starsong. Love is in the Air: the quests of Dangerous Love follow the quest log, with a map button each.
+- Feralas lists the fish of its coast.
 
 ## 3.17.0
 

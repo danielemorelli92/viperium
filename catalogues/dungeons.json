@@ -8211,6 +8211,22 @@
       "faction": "Horde"
     },
     {
+      "id": 709,
+      "npc": "Theldurin the Lost",
+      "name": "Solution to Doom",
+      "map": 1418,
+      "minimum": 30,
+      "choice": [
+        4746,
+        270074,
+        270075
+      ],
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": true
+    },
+    {
       "id": 725,
       "npc": "Historian Karnik",
       "name": "Passing Word of a Threat",
@@ -8417,6 +8433,29 @@
       ]
     },
     {
+      "id": 1049,
+      "npc": "Sage Truthseeker",
+      "name": "Compendium of the Fallen",
+      "map": 1456,
+      "minimum": 28,
+      "faction": "Horde",
+      "races": [
+        2,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        7747,
+        17508,
+        7749
+      ],
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "objective": true
+    },
+    {
       "id": 1050,
       "dungeons": [
         "scarletLibrary"
@@ -8489,6 +8528,30 @@
         6831,
         11262
       ]
+    },
+    {
+      "id": 1098,
+      "npc": "High Executor Hadrec",
+      "name": "Deathstalkers in Shadowfang",
+      "map": 1421,
+      "minimum": 18,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        3324,
+        270023,
+        270024
+      ],
+      "dungeons": [
+        "shadowfangKeep"
+      ],
+      "objective": true
     },
     {
       "id": 1101,
@@ -8652,6 +8715,50 @@
       "objective": true
     },
     {
+      "id": 1159,
+      "npc": "Braug Dimspirit",
+      "name": "Test of Lore",
+      "map": 1442,
+      "minimum": 25,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "objective": false,
+      "all": [
+        6627
+      ]
+    },
+    {
+      "id": 1160,
+      "npc": "Parqual Fintallas",
+      "name": "Test of Lore",
+      "map": 1458,
+      "minimum": 25,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "objective": false,
+      "all": [
+        1159
+      ]
+    },
+    {
       "id": 1199,
       "npc": "Argent Guard Manados",
       "name": "Twilight Falls",
@@ -8740,6 +8847,32 @@
         "blackfathomDeeps"
       ],
       "objective": true
+    },
+    {
+      "id": 1394,
+      "npc": "Parqual Fintallas",
+      "name": "Final Passage",
+      "map": 1458,
+      "minimum": 25,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        6804,
+        6806
+      ],
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "objective": true,
+      "all": [
+        6628
+      ]
     },
     {
       "id": 1424,
@@ -9006,6 +9139,92 @@
       ]
     },
     {
+      "id": 1740,
+      "npc": "Doan Karhan",
+      "name": "The Orb of Soran'ruk",
+      "map": 1413,
+      "minimum": 20,
+      "class": 9,
+      "choice": [
+        6898,
+        15109
+      ],
+      "dungeons": [
+        "blackfathomDeeps",
+        "shadowfangKeep"
+      ],
+      "objective": true
+    },
+    {
+      "id": 1824,
+      "npc": "Ruga Ragetotem",
+      "name": "Trial at the Field of Giants",
+      "map": 1413,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 1,
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": false
+    },
+    {
+      "id": 1838,
+      "npc": "Thun'grim Firegaze",
+      "name": "Brutal Armor",
+      "map": 1413,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 1,
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": false,
+      "all": [
+        1824
+      ]
+    },
+    {
+      "id": 1848,
+      "npc": "Thun'grim Firegaze",
+      "name": "Brutal Hauberk",
+      "map": 1413,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 1,
+      "reward": [
+        7133
+      ],
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": true,
+      "all": [
+        1838
+      ]
+    },
+    {
       "id": 1951,
       "dungeons": [
         "scarletLibrary"
@@ -9019,6 +9238,48 @@
         1950
       ],
       "class": 8
+    },
+    {
+      "id": 1954,
+      "npc": "Tabetha",
+      "name": "The Infernal Orb",
+      "map": 1445,
+      "minimum": 35,
+      "class": 8,
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": false
+    },
+    {
+      "id": 1955,
+      "npc": "Tabetha",
+      "name": "The Exorcism",
+      "map": 1445,
+      "minimum": 35,
+      "class": 8,
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": false,
+      "all": [
+        1954
+      ]
+    },
+    {
+      "id": 1956,
+      "npc": "Tabetha",
+      "name": "Power in Uldaman",
+      "map": 1445,
+      "minimum": 35,
+      "class": 8,
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": true,
+      "any": [
+        1955
+      ]
     },
     {
       "id": 2040,
@@ -9201,6 +9462,17 @@
       "objective": false
     },
     {
+      "id": 2278,
+      "npc": "The Discs of Norgannon",
+      "name": "The Platinum Discs",
+      "map": 1418,
+      "minimum": 40,
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": true
+    },
+    {
       "id": 2283,
       "npc": "Dran Droffers",
       "name": "Necklace Recovery",
@@ -9308,6 +9580,72 @@
       "objective": true
     },
     {
+      "id": 2340,
+      "npc": "Jarkal Mossmeld",
+      "name": "Deliver the Gems",
+      "map": 1418,
+      "minimum": 37,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": false,
+      "all": [
+        2339
+      ]
+    },
+    {
+      "id": 2341,
+      "npc": "Dran Droffers",
+      "name": "Necklace Recovery, Take 3",
+      "map": 1454,
+      "minimum": 40,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "reward": [
+        7888
+      ],
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": true,
+      "all": [
+        2340
+      ]
+    },
+    {
+      "id": 2342,
+      "npc": "Patrick Garrett",
+      "name": "Reclaimed Treasures",
+      "map": 1458,
+      "minimum": 33,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "uldaman"
+      ],
+      "objective": true
+    },
+    {
       "id": 2418,
       "npc": "Rigglefuzz",
       "name": "Power Stones",
@@ -9373,6 +9711,74 @@
       "objective": true
     },
     {
+      "id": 2841,
+      "npc": "Nogg",
+      "name": "Rig Wars",
+      "map": 1454,
+      "minimum": 25,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        9623,
+        9624,
+        9625
+      ],
+      "dungeons": [
+        "gnomeregan"
+      ],
+      "objective": true
+    },
+    {
+      "id": 2842,
+      "npc": "Sovik",
+      "name": "Chief Engineer Scooty",
+      "map": 1454,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "gnomeregan"
+      ],
+      "objective": false
+    },
+    {
+      "id": 2843,
+      "npc": "Scooty",
+      "name": "Gnomer-gooooone!",
+      "map": 1434,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "reward": [
+        9173
+      ],
+      "dungeons": [
+        "gnomeregan"
+      ],
+      "objective": true,
+      "all": [
+        2842
+      ]
+    },
+    {
       "id": 2846,
       "npc": "Tabetha",
       "name": "Tiara of the Deep",
@@ -9389,6 +9795,17 @@
         "zulfarrak"
       ],
       "objective": true
+    },
+    {
+      "id": 2861,
+      "npc": "Deino",
+      "name": "Tabetha's Task",
+      "map": 1454,
+      "minimum": 40,
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": false
     },
     {
       "id": 2865,
@@ -9502,6 +9919,149 @@
         "gnomeregan"
       ],
       "objective": true
+    },
+    {
+      "id": 2933,
+      "npc": "Venom Bottle",
+      "name": "Venom Bottles",
+      "map": 1425,
+      "minimum": 40,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": false
+    },
+    {
+      "id": 2934,
+      "npc": "Apothecary Lydon",
+      "name": "Undamaged Venom Sac",
+      "map": 1424,
+      "minimum": 40,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": false,
+      "all": [
+        2933
+      ]
+    },
+    {
+      "id": 2935,
+      "npc": "Apothecary Lydon",
+      "name": "Consult Master Gadrin",
+      "map": 1424,
+      "minimum": 40,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": false,
+      "all": [
+        2934
+      ]
+    },
+    {
+      "id": 2936,
+      "npc": "Master Gadrin",
+      "name": "The Spider God",
+      "map": 1411,
+      "minimum": 40,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": true,
+      "all": [
+        2935
+      ]
+    },
+    {
+      "id": 2945,
+      "npc": "Grime-Encrusted Ring",
+      "name": "Grime-Encrusted Ring",
+      "map": 1426,
+      "minimum": 28,
+      "dungeons": [
+        "gnomeregan"
+      ],
+      "objective": false
+    },
+    {
+      "id": 2949,
+      "npc": "The Sparklematic 5200",
+      "name": "Return of the Ring",
+      "map": 1426,
+      "minimum": 28,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "gnomeregan"
+      ],
+      "objective": false,
+      "all": [
+        2945
+      ]
+    },
+    {
+      "id": 2950,
+      "npc": "Nogg",
+      "name": "Nogg's Ring Redo",
+      "map": 1454,
+      "minimum": 28,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "reward": [
+        9588
+      ],
+      "dungeons": [
+        "gnomeregan"
+      ],
+      "objective": true,
+      "all": [
+        2949
+      ]
     },
     {
       "id": 2951,
@@ -9638,6 +10198,85 @@
       "objective": true
     },
     {
+      "id": 3373,
+      "npc": "Shade of Eranikus",
+      "name": "The Essence of Eranikus",
+      "map": 1435,
+      "minimum": 48,
+      "reward": [
+        10455
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true
+    },
+    {
+      "id": 3380,
+      "npc": "Witch Doctor Uzer'i",
+      "name": "The Sunken Temple",
+      "map": 1444,
+      "minimum": 46,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 3444,
+      "npc": "Marvon Rivetseeker",
+      "name": "The Stone Circle",
+      "map": 1446,
+      "minimum": 46,
+      "any": [
+        3380,
+        3445
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 3446,
+      "npc": "Marvon Rivetseeker",
+      "name": "Into the Depths",
+      "map": 1446,
+      "minimum": 46,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        3444
+      ]
+    },
+    {
+      "id": 3447,
+      "npc": "Marvon Rivetseeker",
+      "name": "Secret of the Circle",
+      "map": 1446,
+      "minimum": 46,
+      "reward": [
+        10773
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        3444
+      ]
+    },
+    {
       "id": 3463,
       "npc": "Squire Maltrake",
       "name": "Set Them Ablaze!",
@@ -9677,6 +10316,34 @@
       "objective": false
     },
     {
+      "id": 3523,
+      "npc": "Belnistrasz",
+      "name": "Scourge of the Downs",
+      "map": 1413,
+      "minimum": 32,
+      "dungeons": [
+        "razorfenDowns"
+      ],
+      "objective": false
+    },
+    {
+      "id": 3525,
+      "npc": "Belnistrasz",
+      "name": "Extinguishing the Idol",
+      "map": 1413,
+      "minimum": 32,
+      "reward": [
+        10710
+      ],
+      "dungeons": [
+        "razorfenDowns"
+      ],
+      "objective": true,
+      "all": [
+        3523
+      ]
+    },
+    {
       "id": 3527,
       "npc": "Yeh'kinya",
       "name": "The Prophecy of Mosh'aru",
@@ -9689,6 +10356,26 @@
         "zulfarrak"
       ],
       "objective": true
+    },
+    {
+      "id": 3528,
+      "npc": "Yeh'kinya",
+      "name": "The God Hakkar",
+      "map": 1446,
+      "minimum": 40,
+      "choice": [
+        10749,
+        10750,
+        10751,
+        270117
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        4787
+      ]
     },
     {
       "id": 3636,
@@ -10084,6 +10771,17 @@
       "objective": true
     },
     {
+      "id": 4083,
+      "npc": "Spectral Chalice",
+      "name": "The Spectral Chalice",
+      "map": 1427,
+      "minimum": 40,
+      "dungeons": [
+        "blackrockDepths"
+      ],
+      "objective": true
+    },
+    {
       "id": 4121,
       "npc": "Grark Lorkrub",
       "name": "Precarious Predicament",
@@ -10126,6 +10824,17 @@
         "blackrockDepths"
       ],
       "objective": false
+    },
+    {
+      "id": 4123,
+      "npc": "Maxwort Uberglint",
+      "name": "The Heart of the Mountain",
+      "map": 1428,
+      "minimum": 50,
+      "dungeons": [
+        "blackrockDepths"
+      ],
+      "objective": true
     },
     {
       "id": 4132,
@@ -10191,6 +10900,86 @@
         11865,
         11963,
         12049
+      ],
+      "dungeons": [
+        "blackrockDepths"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4145,
+      "npc": "Larion",
+      "name": "Larion and Muigin",
+      "map": 1449,
+      "minimum": 47,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 4146,
+      "npc": "Liv Rizzlefix",
+      "name": "Zapper Fuel",
+      "map": 1413,
+      "minimum": 47,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        4147
+      ]
+    },
+    {
+      "id": 4147,
+      "npc": "Larion",
+      "name": "Marvon's Workshop",
+      "map": 1449,
+      "minimum": 47,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        4145
+      ]
+    },
+    {
+      "id": 4201,
+      "npc": "Mistress Nagmara",
+      "name": "The Love Potion",
+      "map": 1427,
+      "minimum": 50,
+      "choice": [
+        11962,
+        11866,
+        270120,
+        270121
       ],
       "dungeons": [
         "blackrockDepths"
@@ -10468,6 +11257,48 @@
       "objective": true
     },
     {
+      "id": 4729,
+      "npc": "Kibler",
+      "name": "Kibler's Exotic Pets",
+      "map": 1428,
+      "minimum": 55,
+      "reward": [
+        12264
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4734,
+      "npc": "Tinkee Steamboil",
+      "name": "Egg Freezing",
+      "map": 1428,
+      "minimum": 57,
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        4810
+      ]
+    },
+    {
+      "id": 4735,
+      "npc": "Tinkee Steamboil",
+      "name": "Egg Collection",
+      "map": 1428,
+      "minimum": 57,
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        4734
+      ]
+    },
+    {
       "id": 4742,
       "npc": "Scarshield Infiltrator",
       "name": "Seal of Ascension",
@@ -10475,6 +11306,46 @@
       "minimum": 57,
       "dungeons": [
         "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4743,
+      "npc": "Scarshield Infiltrator",
+      "name": "Seal of Ascension",
+      "map": 1427,
+      "minimum": 57,
+      "reward": [
+        12344
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        4742
+      ]
+    },
+    {
+      "id": 4768,
+      "npc": "Shadowmage Vivian Lagrave",
+      "name": "The Darkstone Tablet",
+      "map": 1418,
+      "minimum": 57,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        15860,
+        15861
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
       ],
       "objective": true
     },
@@ -10495,6 +11366,224 @@
         "scholomance"
       ],
       "objective": true
+    },
+    {
+      "id": 4787,
+      "npc": "Yeh'kinya",
+      "name": "The Ancient Egg",
+      "map": 1446,
+      "minimum": 40,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        3527
+      ]
+    },
+    {
+      "id": 4788,
+      "npc": "Prospector Ironboot",
+      "name": "The Final Tablets",
+      "map": 1446,
+      "minimum": 40,
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        5065
+      ]
+    },
+    {
+      "id": 4809,
+      "npc": "Felnok Steelspring",
+      "name": "Chillwind Horns",
+      "map": 1452,
+      "minimum": 50,
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        4808
+      ]
+    },
+    {
+      "id": 4810,
+      "npc": "Felnok Steelspring",
+      "name": "Return to Tinkee",
+      "map": 1452,
+      "minimum": 50,
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        4809
+      ]
+    },
+    {
+      "id": 4862,
+      "npc": "Kibler",
+      "name": "En-Ay-Es-Tee-Why",
+      "map": 1428,
+      "minimum": 55,
+      "reward": [
+        12529
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4866,
+      "npc": "Ragged John",
+      "name": "Mother's Milk",
+      "map": 1428,
+      "minimum": 55,
+      "reward": [
+        15873
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4867,
+      "npc": "Warosh",
+      "name": "Urok Doomhowl",
+      "map": 1427,
+      "minimum": 55,
+      "reward": [
+        15867
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4903,
+      "npc": "Warlord Goretooth",
+      "name": "Warlord's Command",
+      "map": 1418,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        13958,
+        13959,
+        13961,
+        13962,
+        13963
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4941,
+      "npc": "Warlord Goretooth",
+      "name": "Eitrigg's Wisdom",
+      "map": 1418,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        4903
+      ]
+    },
+    {
+      "id": 4974,
+      "npc": "Thrall",
+      "name": "For The Horde!",
+      "map": 1454,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        13965,
+        13966,
+        13968
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        4941
+      ]
+    },
+    {
+      "id": 4981,
+      "npc": "Lexlort",
+      "name": "Operative Bijou",
+      "map": 1418,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 4982,
+      "npc": "Bijou",
+      "name": "Bijou's Belongings",
+      "map": 1427,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        15858,
+        15859
+      ],
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        4981
+      ]
     },
     {
       "id": 5001,
@@ -10538,6 +11627,31 @@
       "objective": false
     },
     {
+      "id": 5047,
+      "npc": "Pip Quickwit",
+      "name": "Pip Quickwit, At Your Service!",
+      "map": 1427,
+      "minimum": 55,
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 5065,
+      "npc": "Prospector Ironboot",
+      "name": "The Lost Tablets of Mosh'aru",
+      "map": 1446,
+      "minimum": 40,
+      "dungeons": [
+        "lowerBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        3528
+      ]
+    },
+    {
       "id": 5081,
       "npc": "Marshal Maxwell",
       "name": "Maxwell's Mission",
@@ -10563,6 +11677,54 @@
       ],
       "dungeons": [
         "lowerBlackrockSpire"
+      ],
+      "objective": true
+    },
+    {
+      "id": 5125,
+      "npc": "Aurius",
+      "name": "Aurius' Reckoning",
+      "map": 1423,
+      "minimum": 55,
+      "choice": [
+        17044,
+        17045
+      ],
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true,
+      "all": [
+        5122
+      ]
+    },
+    {
+      "id": 5127,
+      "npc": "Lorax",
+      "name": "The Demon Forge",
+      "map": 1452,
+      "minimum": 55,
+      "reward": [
+        9224,
+        12696,
+        12849
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        5126
+      ]
+    },
+    {
+      "id": 5160,
+      "npc": "Awbee",
+      "name": "The Matron Protectorate",
+      "map": 1427,
+      "minimum": 57,
+      "dungeons": [
+        "upperBlackrockSpire"
       ],
       "objective": true
     },
@@ -10761,7 +11923,8 @@
         5462
       ],
       "dungeons": [
-        "scholomance"
+        "scholomance",
+        "stratholme"
       ],
       "objective": false
     },
@@ -10869,6 +12032,35 @@
       "objective": true
     },
     {
+      "id": 5526,
+      "npc": "Rabine Saturna",
+      "name": "Shards of the Felvine",
+      "map": 1450,
+      "minimum": 56,
+      "choice": [
+        18535,
+        18536
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true,
+      "all": [
+        5527
+      ]
+    },
+    {
+      "id": 5527,
+      "npc": "Rabine Saturna",
+      "name": "A Reliquary of Purity",
+      "map": 1450,
+      "minimum": 56,
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": false
+    },
+    {
       "id": 5529,
       "npc": "Betina Bigglezink",
       "name": "Plagued Hatchlings",
@@ -10894,6 +12086,25 @@
       "objective": false
     },
     {
+      "id": 5722,
+      "npc": "Rahauro",
+      "name": "Searching for the Lost Satchel",
+      "map": 1456,
+      "minimum": 9,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "ragefireChasm"
+      ],
+      "objective": true
+    },
+    {
       "id": 5723,
       "npc": "Rahauro",
       "name": "Testing an Enemy's Strength",
@@ -10911,6 +12122,33 @@
         "ragefireChasm"
       ],
       "objective": true
+    },
+    {
+      "id": 5724,
+      "npc": "Maur Grimtotem",
+      "name": "Returning the Lost Satchel",
+      "map": 1454,
+      "minimum": 9,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        15452,
+        15453,
+        270003
+      ],
+      "dungeons": [
+        "ragefireChasm"
+      ],
+      "objective": true,
+      "all": [
+        5722
+      ]
     },
     {
       "id": 5725,
@@ -11186,6 +12424,53 @@
       "objective": true
     },
     {
+      "id": 6521,
+      "npc": "Varimathras",
+      "name": "An Unholy Alliance",
+      "map": 1458,
+      "minimum": 28,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        17039,
+        17042,
+        17043,
+        270054
+      ],
+      "dungeons": [
+        "razorfenDowns"
+      ],
+      "objective": true,
+      "all": [
+        6522
+      ]
+    },
+    {
+      "id": 6522,
+      "npc": "Charlga Razorflank",
+      "name": "An Unholy Alliance",
+      "map": 1413,
+      "minimum": 28,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": true
+    },
+    {
       "id": 6561,
       "npc": "Argent Guard Thaelrid",
       "name": "Blackfathom Villainy",
@@ -11204,6 +12489,63 @@
         7002,
         270031,
         270032
+      ],
+      "dungeons": [
+        "blackfathomDeeps"
+      ],
+      "objective": true
+    },
+    {
+      "id": 6562,
+      "npc": "Tsunaman",
+      "name": "Trouble in the Deeps",
+      "map": 1442,
+      "minimum": 17,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "blackfathomDeeps"
+      ],
+      "objective": false
+    },
+    {
+      "id": 6563,
+      "npc": "Je'neu Sancrea",
+      "name": "The Essence of Aku'Mai",
+      "map": 1440,
+      "minimum": 17,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "blackfathomDeeps"
+      ],
+      "objective": true
+    },
+    {
+      "id": 6564,
+      "npc": "Blackfathom Tide Priestess",
+      "name": "Allegiance to the Old Gods",
+      "map": 1440,
+      "minimum": 17,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
       ],
       "dungeons": [
         "blackfathomDeeps"
@@ -11237,6 +12579,264 @@
       "objective": true
     },
     {
+      "id": 6566,
+      "npc": "Thrall",
+      "name": "What the Wind Carries",
+      "map": 1454,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        4974
+      ]
+    },
+    {
+      "id": 6567,
+      "npc": "Thrall",
+      "name": "The Champion of the Horde",
+      "map": 1454,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        6566
+      ]
+    },
+    {
+      "id": 6568,
+      "npc": "Rexxar",
+      "name": "The Testament of Rexxar",
+      "map": 1443,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        6567
+      ]
+    },
+    {
+      "id": 6569,
+      "npc": "Myranda the Hag",
+      "name": "Oculus Illusions",
+      "map": 1422,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        6568
+      ]
+    },
+    {
+      "id": 6582,
+      "npc": "Emberstrife",
+      "name": "The Test of Skulls, Scryer",
+      "map": 1445,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        6570
+      ]
+    },
+    {
+      "id": 6583,
+      "npc": "Emberstrife",
+      "name": "The Test of Skulls, Somnus",
+      "map": 1445,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        6570
+      ]
+    },
+    {
+      "id": 6584,
+      "npc": "Emberstrife",
+      "name": "The Test of Skulls, Chronalis",
+      "map": 1445,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        6570
+      ]
+    },
+    {
+      "id": 6585,
+      "npc": "Emberstrife",
+      "name": "The Test of Skulls, Axtroz",
+      "map": 1445,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "all": [
+        6582,
+        6583,
+        6584
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false
+    },
+    {
+      "id": 6601,
+      "npc": "Emberstrife",
+      "name": "Ascension...",
+      "map": 1445,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": false,
+      "all": [
+        6585
+      ]
+    },
+    {
+      "id": 6602,
+      "npc": "Rexxar",
+      "name": "Blood of the Black Dragon Champion",
+      "map": 1443,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "reward": [
+        16309
+      ],
+      "dungeons": [
+        "upperBlackrockSpire"
+      ],
+      "objective": true,
+      "all": [
+        6601
+      ]
+    },
+    {
+      "id": 6626,
+      "npc": "Myriam Moonsinger",
+      "name": "A Host of Evil",
+      "map": 1413,
+      "minimum": 28,
+      "dungeons": [
+        "razorfenDowns"
+      ],
+      "objective": true
+    },
+    {
+      "id": 6628,
+      "npc": "Parqual Fintallas",
+      "name": "Test of Lore",
+      "map": 1458,
+      "minimum": 25,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "objective": false,
+      "all": [
+        1160
+      ]
+    },
+    {
       "id": 6921,
       "npc": "Je'neu Sancrea",
       "name": "Amongst the Ruins",
@@ -11252,6 +12852,41 @@
       ],
       "dungeons": [
         "blackfathomDeeps"
+      ],
+      "objective": true
+    },
+    {
+      "id": 6922,
+      "npc": "Baron Aquanis",
+      "name": "Baron Aquanis",
+      "map": 1440,
+      "minimum": 21,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        16886,
+        16887,
+        270043
+      ],
+      "dungeons": [
+        "blackfathomDeeps"
+      ],
+      "objective": true
+    },
+    {
+      "id": 6981,
+      "npc": "Mutanus the Devourer",
+      "name": "The Glowing Shard",
+      "map": 1413,
+      "minimum": 15,
+      "dungeons": [
+        "wailingCaverns"
       ],
       "objective": true
     },
@@ -11409,6 +13044,57 @@
       "objective": true
     },
     {
+      "id": 7066,
+      "npc": "Zaetar's Spirit",
+      "name": "Seed of Life",
+      "map": 1443,
+      "minimum": 45,
+      "dungeons": [
+        "maraudon"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7067,
+      "npc": "Centaur Pariah",
+      "name": "The Pariah's Instructions",
+      "map": 1443,
+      "minimum": 39,
+      "reward": [
+        17774
+      ],
+      "dungeons": [
+        "maraudon"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7068,
+      "npc": "Uthel'nay",
+      "name": "Shadowshard Fragments",
+      "map": 1454,
+      "minimum": 39,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "excluded": [
+        7070
+      ],
+      "choice": [
+        17772,
+        17773
+      ],
+      "dungeons": [
+        "maraudon"
+      ],
+      "objective": true
+    },
+    {
       "id": 7201,
       "npc": "Shadowmage Vivian Lagrave",
       "name": "The Last Element",
@@ -11457,6 +13143,38 @@
       "map": 236,
       "minimum": 56,
       "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7463,
+      "npc": "Lorekeeper Lydros",
+      "name": "Arcane Refreshment",
+      "map": 1444,
+      "minimum": 60,
+      "class": 8,
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7481,
+      "npc": "Sage Korolusk",
+      "name": "Elven Legends",
+      "map": 1444,
+      "minimum": 54,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "direMaulNorth",
         "direMaulWest"
       ],
       "objective": true
@@ -11514,6 +13232,812 @@
         "direMaulEast"
       ],
       "objective": true
+    },
+    {
+      "id": 7490,
+      "npc": "Onyxia",
+      "name": "Victory for the Horde",
+      "map": 1445,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "onyxiasLair"
+      ],
+      "objective": true,
+      "all": [
+        6602
+      ]
+    },
+    {
+      "id": 7492,
+      "npc": "Warcaller Gorlach",
+      "name": "Camp Mojache",
+      "map": 1454,
+      "minimum": 54,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "direMaulEast"
+      ],
+      "objective": false
+    },
+    {
+      "id": 7498,
+      "npc": "Garona: A Study on Stealth and Treachery",
+      "name": "Garona: A Study on Stealth and Treachery",
+      "map": 1444,
+      "minimum": 54,
+      "class": 4,
+      "reward": [
+        18465
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7499,
+      "npc": "Codex of Defense",
+      "name": "Codex of Defense",
+      "map": 1444,
+      "minimum": 54,
+      "class": 1,
+      "reward": [
+        18466
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7500,
+      "npc": "The Arcanist's Cookbook",
+      "name": "The Arcanist's Cookbook",
+      "map": 1444,
+      "minimum": 54,
+      "class": 8,
+      "reward": [
+        18468
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7502,
+      "npc": "Harnessing Shadows",
+      "name": "Harnessing Shadows",
+      "map": 1444,
+      "minimum": 54,
+      "class": 9,
+      "reward": [
+        18467
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7503,
+      "npc": "The Greatest Race of Hunters",
+      "name": "The Greatest Race of Hunters",
+      "map": 1444,
+      "minimum": 54,
+      "class": 3,
+      "reward": [
+        18473
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7504,
+      "npc": "Holy Bologna: What the Light Won't Tell You",
+      "name": "Holy Bologna: What the Light Won't Tell You",
+      "map": 1444,
+      "minimum": 54,
+      "class": 5,
+      "reward": [
+        18469
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7505,
+      "npc": "Frost Shock and You",
+      "name": "Frost Shock and You",
+      "map": 1444,
+      "minimum": 54,
+      "class": 7,
+      "reward": [
+        18471
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7506,
+      "npc": "The Emerald Dream",
+      "name": "The Emerald Dream...",
+      "map": 1444,
+      "minimum": 54,
+      "class": 11,
+      "reward": [
+        18470
+      ],
+      "dungeons": [
+        "direMaulNorth"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7564,
+      "npc": "Mor'zul Bloodbringer",
+      "name": "Wildeyes",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": false,
+      "all": [
+        7563
+      ]
+    },
+    {
+      "id": 7623,
+      "npc": "Gorzeeki Wildeyes",
+      "name": "Lord Banehollow",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": false
+    },
+    {
+      "id": 7624,
+      "npc": "Lord Banehollow",
+      "name": "Ulathek the Traitor",
+      "map": 1448,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": false,
+      "all": [
+        7623
+      ]
+    },
+    {
+      "id": 7625,
+      "npc": "Lord Banehollow",
+      "name": "Xorothian Stardust",
+      "map": 1448,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": false,
+      "all": [
+        7624
+      ]
+    },
+    {
+      "id": 7626,
+      "npc": "Mor'zul Bloodbringer",
+      "name": "Bell of Dethmoora",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": false,
+      "all": [
+        7564
+      ]
+    },
+    {
+      "id": 7627,
+      "npc": "Mor'zul Bloodbringer",
+      "name": "Wheel of the Black March",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": false,
+      "all": [
+        7564
+      ]
+    },
+    {
+      "id": 7628,
+      "npc": "Mor'zul Bloodbringer",
+      "name": "Doomsday Candle",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": false,
+      "all": [
+        7564
+      ]
+    },
+    {
+      "id": 7629,
+      "npc": "Gorzeeki Wildeyes",
+      "name": "Imp Delivery",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true,
+      "all": [
+        7625
+      ]
+    },
+    {
+      "id": 7630,
+      "npc": "Gorzeeki Wildeyes",
+      "name": "Arcanite",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "all": [
+        7626,
+        7627,
+        7628
+      ],
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": false
+    },
+    {
+      "id": 7631,
+      "npc": "Mor'zul Bloodbringer",
+      "name": "Dreadsteed of Xoroth",
+      "map": 1428,
+      "minimum": 60,
+      "class": 9,
+      "all": [
+        7629,
+        7630
+      ],
+      "dungeons": [
+        "direMaulWest"
+      ],
+      "objective": true
+    },
+    {
+      "id": 7667,
+      "npc": "Sagorne Creststrider",
+      "name": "Material Assistance",
+      "map": 1454,
+      "minimum": 58,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": false
+    },
+    {
+      "id": 7703,
+      "npc": "Captain Kromcrush",
+      "name": "Unfinished Gordok Business",
+      "map": 1444,
+      "minimum": 56,
+      "choice": [
+        18366,
+        18367,
+        18368,
+        18369
+      ],
+      "dungeons": [
+        "direMaulNorth",
+        "direMaulWest"
+      ],
+      "objective": true
+    },
+    {
+      "id": 8151,
+      "npc": "Ormak Grimshot",
+      "name": "The Hunter's Charm",
+      "map": 1454,
+      "minimum": 50,
+      "class": 3,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8153,
+      "npc": "Ogtinc",
+      "name": "Courser Antlers",
+      "map": 1447,
+      "minimum": 50,
+      "class": 3,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        8151
+      ]
+    },
+    {
+      "id": 8231,
+      "npc": "Ogtinc",
+      "name": "Wavethrashing",
+      "map": 1447,
+      "minimum": 50,
+      "class": 3,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        8153
+      ]
+    },
+    {
+      "id": 8232,
+      "npc": "Ogtinc",
+      "name": "The Green Drake",
+      "map": 1447,
+      "minimum": 50,
+      "class": 3,
+      "choice": [
+        19991,
+        19992,
+        20083
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8231
+      ]
+    },
+    {
+      "id": 8234,
+      "npc": "Lord Jorach Ravenholdt",
+      "name": "Sealed Azure Bag",
+      "map": 1416,
+      "minimum": 50,
+      "class": 4,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8235,
+      "npc": "Archmage Xylem",
+      "name": "Encoded Fragments",
+      "map": 1447,
+      "minimum": 50,
+      "class": 4,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        8234
+      ]
+    },
+    {
+      "id": 8236,
+      "npc": "Archmage Xylem",
+      "name": "The Azure Key",
+      "map": 1447,
+      "minimum": 50,
+      "class": 4,
+      "choice": [
+        19982,
+        19984,
+        20255
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8235
+      ]
+    },
+    {
+      "id": 8251,
+      "npc": "Archmage Xylem",
+      "name": "Magic Dust",
+      "map": 1447,
+      "minimum": 50,
+      "class": 8,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8252,
+      "npc": "Archmage Xylem",
+      "name": "The Siren's Coral",
+      "map": 1447,
+      "minimum": 50,
+      "class": 8,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        8251
+      ]
+    },
+    {
+      "id": 8253,
+      "npc": "Archmage Xylem",
+      "name": "Destroy Morphaz",
+      "map": 1447,
+      "minimum": 50,
+      "class": 8,
+      "choice": [
+        20035,
+        20036,
+        20037
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8252
+      ]
+    },
+    {
+      "id": 8255,
+      "npc": "Ogtinc",
+      "name": "Of Coursers We Know",
+      "map": 1447,
+      "minimum": 50,
+      "class": 5,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8256,
+      "npc": "Ogtinc",
+      "name": "The Ichor of Undeath",
+      "map": 1447,
+      "minimum": 50,
+      "class": 5,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        8255
+      ]
+    },
+    {
+      "id": 8257,
+      "npc": "Ogtinc",
+      "name": "Blood of Morphaz",
+      "map": 1447,
+      "minimum": 50,
+      "class": 5,
+      "choice": [
+        19990,
+        20006,
+        20082
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8256
+      ]
+    },
+    {
+      "id": 8258,
+      "npc": "Sagorne Creststrider",
+      "name": "The Darkreaver Menace",
+      "map": 1454,
+      "minimum": 60,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "excluded": [
+        7668,
+        97169
+      ],
+      "choice": [
+        20134,
+        20133
+      ],
+      "dungeons": [
+        "scholomance"
+      ],
+      "objective": true,
+      "all": [
+        7667
+      ]
+    },
+    {
+      "id": 8410,
+      "npc": "Sagorne Creststrider",
+      "name": "Elemental Mastery",
+      "map": 1454,
+      "minimum": 50,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "excluded": [
+        8411
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8411,
+      "npc": "Bath'rah the Windwatcher",
+      "name": "Mastering the Elements",
+      "map": 1416,
+      "minimum": 50,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "excluded": [
+        8410
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8412,
+      "npc": "Bath'rah the Windwatcher",
+      "name": "Spirit Totem",
+      "map": 1416,
+      "minimum": 50,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "any": [
+        8410,
+        8411
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8413,
+      "npc": "Bath'rah the Windwatcher",
+      "name": "Da Voodoo",
+      "map": 1416,
+      "minimum": 50,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "choice": [
+        20369,
+        20503,
+        20556
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8412
+      ]
+    },
+    {
+      "id": 8417,
+      "npc": "Sorek",
+      "name": "A Troubled Spirit",
+      "map": 1454,
+      "minimum": 50,
+      "class": 1,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8419,
+      "npc": "Zevrost",
+      "name": "An Imp's Request",
+      "map": 1454,
+      "minimum": 50,
+      "class": 9,
+      "excluded": [
+        8420
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8420,
+      "npc": "Impsy",
+      "name": "Hot and Itchy",
+      "map": 1448,
+      "minimum": 50,
+      "class": 9,
+      "excluded": [
+        8419
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8421,
+      "npc": "Impsy",
+      "name": "The Wrong Stuff",
+      "map": 1448,
+      "minimum": 50,
+      "class": 9,
+      "any": [
+        8419,
+        8420
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8422,
+      "npc": "Impsy",
+      "name": "Trolls of a Feather",
+      "map": 1448,
+      "minimum": 50,
+      "class": 9,
+      "choice": [
+        20530,
+        20534,
+        20536
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8421
+      ]
+    },
+    {
+      "id": 8423,
+      "npc": "Fallen Hero of the Horde",
+      "name": "Warrior Kinship",
+      "map": 1435,
+      "minimum": 50,
+      "class": 1,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 8424,
+      "npc": "Fallen Hero of the Horde",
+      "name": "War on the Shadowsworn",
+      "map": 1435,
+      "minimum": 50,
+      "class": 1,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        8423
+      ]
+    },
+    {
+      "id": 8425,
+      "npc": "Fallen Hero of the Horde",
+      "name": "Voodoo Feathers",
+      "map": 1435,
+      "minimum": 50,
+      "class": 1,
+      "choice": [
+        20130,
+        20517,
+        20521
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        8424
+      ]
     },
     {
       "id": 8945,
@@ -12093,6 +14617,283 @@
       "objective": true
     },
     {
+      "id": 9051,
+      "npc": "Torwa Pathfinder",
+      "name": "Toxic Test",
+      "map": 1449,
+      "minimum": 50,
+      "class": 11,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false,
+      "all": [
+        9052
+      ]
+    },
+    {
+      "id": 9052,
+      "npc": "Torwa Pathfinder",
+      "name": "Bloodpetal Poison",
+      "map": 1449,
+      "minimum": 50,
+      "class": 11,
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": false
+    },
+    {
+      "id": 9053,
+      "npc": "Torwa Pathfinder",
+      "name": "A Better Ingredient",
+      "map": 1449,
+      "minimum": 50,
+      "class": 11,
+      "choice": [
+        22272,
+        22274,
+        22458
+      ],
+      "dungeons": [
+        "sunkenTemple"
+      ],
+      "objective": true,
+      "all": [
+        9051
+      ]
+    },
+    {
+      "id": 78261,
+      "npc": "Dead Drop",
+      "name": "The Horn of Xelthos",
+      "map": 1421,
+      "minimum": 20,
+      "class": 4,
+      "dungeons": [
+        "shadowfangKeep"
+      ],
+      "objective": false
+    },
+    {
+      "id": 78307,
+      "npc": "Dead Drop",
+      "name": "The Horn of Xelthos",
+      "map": 1421,
+      "minimum": 20,
+      "class": 4,
+      "reward": [
+        277210
+      ],
+      "dungeons": [
+        "shadowfangKeep"
+      ],
+      "objective": true,
+      "all": [
+        78261
+      ]
+    },
+    {
+      "id": 78676,
+      "npc": "Dead Drop",
+      "name": "The Eye of Bhossca",
+      "map": 1421,
+      "minimum": 25,
+      "class": 4,
+      "dungeons": [
+        "scarletGraveyard",
+        "scarletLibrary"
+      ],
+      "objective": false,
+      "all": [
+        78307
+      ]
+    },
+    {
+      "id": 78699,
+      "npc": "Dead Drop",
+      "name": "The Eye of Bhossca",
+      "map": 1421,
+      "minimum": 25,
+      "class": 4,
+      "reward": [
+        277246
+      ],
+      "dungeons": [
+        "scarletGraveyard",
+        "scarletLibrary"
+      ],
+      "objective": true,
+      "all": [
+        78676
+      ]
+    },
+    {
+      "id": 79361,
+      "npc": "Bath'rah the Windwatcher",
+      "name": "Storm, Earth, and Fire",
+      "map": 1416,
+      "minimum": 30,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": false,
+      "all": [
+        79364
+      ]
+    },
+    {
+      "id": 79364,
+      "npc": "Bath'rah the Windwatcher",
+      "name": "Eyes on the Sky",
+      "map": 1416,
+      "minimum": 30,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "excluded": [
+        98338
+      ],
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": false,
+      "all": [
+        79360
+      ]
+    },
+    {
+      "id": 79366,
+      "npc": "Rau Cliffrunner",
+      "name": "Heed My Call",
+      "map": 1441,
+      "minimum": 30,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "excluded": [
+        96135
+      ],
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": false,
+      "all": [
+        79361
+      ]
+    },
+    {
+      "id": 79442,
+      "npc": "Rau Cliffrunner",
+      "name": "The Tempest's Weapons",
+      "map": 1441,
+      "minimum": 30,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 7,
+      "any": [
+        79366,
+        96135
+      ],
+      "excluded": [
+        96016
+      ],
+      "choice": [
+        280604,
+        280607,
+        280605
+      ],
+      "dungeons": [
+        "razorfenKraul"
+      ],
+      "objective": true
+    },
+    {
+      "id": 80411,
+      "npc": "Fahrad",
+      "name": "The Talisman of Kazdor",
+      "map": 1416,
+      "minimum": 45,
+      "class": 4,
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": true,
+      "all": [
+        80526
+      ]
+    },
+    {
+      "id": 80526,
+      "npc": "Fahrad",
+      "name": "Fool Me Twice",
+      "map": 1416,
+      "minimum": 45,
+      "class": 4,
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": false
+    },
+    {
+      "id": 82062,
+      "npc": "Rugged Traveler",
+      "name": "Ever After",
+      "map": 1427,
+      "minimum": 48,
+      "reward": [
+        221316,
+        216619,
+        221315
+      ],
+      "dungeons": [
+        "blackrockDepths"
+      ],
+      "objective": true
+    },
+    {
+      "id": 82084,
+      "npc": "Owen Thadd",
+      "name": "A Lesson in Literacy",
+      "map": 1458,
+      "minimum": 42,
+      "class": 8,
+      "reward": [
+        221344
+      ],
+      "dungeons": [
+        "zulfarrak"
+      ],
+      "objective": true
+    },
+    {
       "id": 84179,
       "npc": "Anthion Harmon",
       "name": "Anthion's Parting Words",
@@ -12478,6 +15279,51 @@
       "objective": true
     },
     {
+      "id": 84318,
+      "npc": "Orthas",
+      "name": "Oi!",
+      "map": 1423,
+      "minimum": 54,
+      "class": 2,
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": false
+    },
+    {
+      "id": 84319,
+      "npc": "Orthas",
+      "name": "Oh No Ye Don't!",
+      "map": 1423,
+      "minimum": 54,
+      "class": 2,
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": false,
+      "all": [
+        84318
+      ]
+    },
+    {
+      "id": 84330,
+      "npc": "Orthas",
+      "name": "A Wee Bit O' Necromancy",
+      "map": 1423,
+      "minimum": 54,
+      "class": 2,
+      "reward": [
+        227935
+      ],
+      "dungeons": [
+        "stratholme"
+      ],
+      "objective": true,
+      "all": [
+        84319
+      ]
+    },
+    {
       "id": 86814,
       "npc": "Gorn One Eye",
       "name": "Blackmaw Counter-Offensive",
@@ -12533,6 +15379,20 @@
         260213,
         260214,
         260215
+      ],
+      "dungeons": [
+        "blackmawHold"
+      ],
+      "objective": true
+    },
+    {
+      "id": 92070,
+      "npc": "Legashi Satyr",
+      "name": "A Lost Memento",
+      "map": 1447,
+      "minimum": 47,
+      "reward": [
+        279893
       ],
       "dungeons": [
         "blackmawHold"
@@ -12969,6 +15829,17 @@
       "objective": true
     },
     {
+      "id": 93314,
+      "npc": "Jereman",
+      "name": "The Gods of the Summit",
+      "map": 2482,
+      "minimum": 60,
+      "dungeons": [
+        "hyjalSummit"
+      ],
+      "objective": true
+    },
+    {
       "id": 93341,
       "npc": "Mithera",
       "name": "Forlorn Gardens",
@@ -13288,6 +16159,50 @@
       "objective": true
     },
     {
+      "id": 94973,
+      "npc": "Krol'dok Moulding",
+      "name": "Krol'dok Moulding",
+      "map": 2548,
+      "minimum": 38,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "kroldokStronghold"
+      ],
+      "objective": false
+    },
+    {
+      "id": 94974,
+      "npc": "Kreza Darkthorn",
+      "name": "Key Ingredients",
+      "map": 2548,
+      "minimum": 38,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "reward": [
+        267089
+      ],
+      "dungeons": [
+        "kroldokStronghold"
+      ],
+      "objective": true,
+      "all": [
+        94973
+      ]
+    },
+    {
       "id": 94975,
       "npc": "Da'grosh",
       "name": "A Token of Vengeance",
@@ -13388,6 +16303,109 @@
       "objective": true
     },
     {
+      "id": 95111,
+      "npc": "Trevan Rol",
+      "name": "An Underrated Talent",
+      "map": 1421,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "blackfathomDeeps",
+        "deadmines",
+        "shadowfangKeep"
+      ],
+      "objective": false,
+      "all": [
+        95036
+      ]
+    },
+    {
+      "id": 95125,
+      "npc": "Ott",
+      "name": "Ott's Masterwork",
+      "map": 1424,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "blackfathomDeeps",
+        "deadmines",
+        "shadowfangKeep"
+      ],
+      "objective": false,
+      "all": [
+        95111
+      ]
+    },
+    {
+      "id": 95126,
+      "npc": "Ott",
+      "name": "The Moonsilver Blade",
+      "map": 1424,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "dungeons": [
+        "blackfathomDeeps",
+        "deadmines",
+        "shadowfangKeep"
+      ],
+      "objective": false,
+      "all": [
+        95125
+      ]
+    },
+    {
+      "id": 95140,
+      "npc": "Lumina Windsinger",
+      "name": "Old Fire-Eye",
+      "map": 1421,
+      "minimum": 20,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "reward": [
+        267369
+      ],
+      "dungeons": [
+        "blackfathomDeeps",
+        "deadmines",
+        "shadowfangKeep"
+      ],
+      "objective": true,
+      "all": [
+        95126
+      ]
+    },
+    {
       "id": 95194,
       "npc": "Master Mathias Shaw",
       "name": "Our Man in Theramore",
@@ -13446,6 +16464,31 @@
         "alcazPrison"
       ],
       "objective": false
+    },
+    {
+      "id": 95204,
+      "npc": "Crest of Lordaeron",
+      "name": "Crest of Lordaeron",
+      "map": 1420,
+      "minimum": 15,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "excluded": [
+        95189
+      ],
+      "reward": [
+        280567
+      ],
+      "dungeons": [
+        "ruinsOfLordaeron"
+      ],
+      "objective": true
     },
     {
       "id": 95216,
@@ -13578,6 +16621,55 @@
       "objective": true
     },
     {
+      "id": 95454,
+      "npc": "Commander Folkar",
+      "name": "The Honor of the Kor'kron",
+      "map": 1445,
+      "minimum": 48,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "alcazPrison"
+      ],
+      "objective": false,
+      "all": [
+        95309
+      ]
+    },
+    {
+      "id": 95483,
+      "npc": "Commander Folkar",
+      "name": "Thrall Needs to Know",
+      "map": 1445,
+      "minimum": 48,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279474,
+        279831,
+        279833
+      ],
+      "dungeons": [
+        "alcazPrison"
+      ],
+      "objective": true,
+      "all": [
+        96369
+      ]
+    },
+    {
       "id": 95646,
       "npc": "Rethiel the Greenwarden",
       "name": "Horrors in the Highland",
@@ -13628,6 +16720,25 @@
       "npc": "Zaruk",
       "name": "Dragonmaw Rumors",
       "map": 1417,
+      "minimum": 24,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "excavationWetlands"
+      ],
+      "objective": false
+    },
+    {
+      "id": 95664,
+      "npc": "Titan Relic",
+      "name": "Elder Knowledge",
+      "map": 1437,
       "minimum": 24,
       "faction": "Horde",
       "races": [
@@ -13854,6 +16965,80 @@
       ]
     },
     {
+      "id": 95926,
+      "npc": "Master Apothecary Faranell",
+      "name": "The Dark Crystal",
+      "map": 1458,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279908,
+        279910,
+        279912
+      ],
+      "dungeons": [
+        "shapersTerrace"
+      ],
+      "objective": true
+    },
+    {
+      "id": 95928,
+      "npc": "Mayena Earthseeker",
+      "name": "Crystalline Elements",
+      "map": 1412,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279904,
+        279906
+      ],
+      "dungeons": [
+        "shapersTerrace"
+      ],
+      "objective": true
+    },
+    {
+      "id": 96078,
+      "npc": "Kin'weelay",
+      "name": "A Tale Spun Around the Fire",
+      "map": 1434,
+      "minimum": 30,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279885,
+        279886,
+        279887
+      ],
+      "dungeons": [
+        "drownedCity"
+      ],
+      "objective": true,
+      "all": [
+        95775
+      ]
+    },
+    {
       "id": 96246,
       "npc": "Ekkal",
       "name": "Blackmaw Pouches",
@@ -13866,6 +17051,33 @@
         "blackmawHold"
       ],
       "objective": true
+    },
+    {
+      "id": 96332,
+      "npc": "Sergeant Ulka",
+      "name": "A Little Payback",
+      "map": 1445,
+      "minimum": 48,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279824,
+        279826,
+        279829
+      ],
+      "dungeons": [
+        "alcazPrison"
+      ],
+      "objective": true,
+      "all": [
+        95285
+      ]
     },
     {
       "id": 96334,
@@ -13894,6 +17106,56 @@
       "objective": true
     },
     {
+      "id": 96335,
+      "npc": "Mason Connery",
+      "name": "The Man in the Iron Chains",
+      "map": 1445,
+      "minimum": 48,
+      "dungeons": [
+        "alcazPrison"
+      ],
+      "objective": false
+    },
+    {
+      "id": 96337,
+      "npc": "Mason Connery",
+      "name": "More Valuable Than Gold",
+      "map": 1445,
+      "minimum": 48,
+      "reward": [
+        274041
+      ],
+      "dungeons": [
+        "alcazPrison"
+      ],
+      "objective": true,
+      "all": [
+        96335
+      ]
+    },
+    {
+      "id": 96369,
+      "npc": "Perfumed Note",
+      "name": "Bad News for Folkar",
+      "map": 1445,
+      "minimum": 48,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "dungeons": [
+        "alcazPrison"
+      ],
+      "objective": false,
+      "all": [
+        95454
+      ]
+    },
+    {
       "id": 96394,
       "npc": "Afadra Dunwall",
       "name": "The Restless Dead",
@@ -13910,6 +17172,21 @@
       "choice": [
         279897,
         280095
+      ],
+      "dungeons": [
+        "hallOfThanes"
+      ],
+      "objective": true
+    },
+    {
+      "id": 96395,
+      "npc": "Ghostly Attendant",
+      "name": "An Ancient Grudge",
+      "map": 1455,
+      "minimum": 10,
+      "choice": [
+        279899,
+        279900
       ],
       "dungeons": [
         "hallOfThanes"
@@ -14119,6 +17396,29 @@
       "objective": true
     },
     {
+      "id": 96987,
+      "npc": "Rexxie Copperclutch",
+      "name": "Opportunistic Education",
+      "map": 1416,
+      "minimum": 24,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279845,
+        279846
+      ],
+      "dungeons": [
+        "cityOfDalaran"
+      ],
+      "objective": true
+    },
+    {
       "id": 96988,
       "npc": "Doctor Martin Felben",
       "name": "Source of Power",
@@ -14138,6 +17438,29 @@
       ],
       "dungeons": [
         "cityOfDalaran"
+      ],
+      "objective": true
+    },
+    {
+      "id": 97049,
+      "npc": "Chemist Fuely",
+      "name": "Essence of Seeping Slimes",
+      "map": 1458,
+      "minimum": 55,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279932,
+        279902
+      ],
+      "dungeons": [
+        "shapersTerrace"
       ],
       "objective": true
     },
@@ -14237,6 +17560,41 @@
       "objective": true
     },
     {
+      "id": 97267,
+      "npc": "Unsullied Owl Statuette",
+      "name": "Unsullied Owl Statuette",
+      "map": 2482,
+      "minimum": 60,
+      "dungeons": [
+        "barrowDeeps"
+      ],
+      "objective": true
+    },
+    {
+      "id": 97288,
+      "npc": "Abominable Head",
+      "name": "Unending Torment",
+      "map": 1420,
+      "minimum": 15,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        279864,
+        279865,
+        279867
+      ],
+      "dungeons": [
+        "ruinsOfLordaeron"
+      ],
+      "objective": true
+    },
+    {
       "id": 97327,
       "npc": "Ekkal",
       "name": "Blackmaw Pouches",
@@ -14296,6 +17654,33 @@
       "objective": true
     },
     {
+      "id": 98823,
+      "npc": "Bashana Runetotem",
+      "name": "Earthen Echo",
+      "map": 1456,
+      "minimum": 24,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "choice": [
+        271766,
+        271767,
+        271719
+      ],
+      "dungeons": [
+        "excavationWetlands"
+      ],
+      "objective": true,
+      "all": [
+        95664
+      ]
+    },
+    {
       "id": 98824,
       "npc": "Prospector Whelgar",
       "name": "Prehistoric Prism",
@@ -14339,6 +17724,57 @@
         "ruinsOfLordaeron"
       ],
       "objective": false
+    },
+    {
+      "id": 99187,
+      "npc": "Knight of Mourning",
+      "name": "The Reliquary of Tyr",
+      "map": 1420,
+      "minimum": 50,
+      "faction": "Horde",
+      "races": [
+        2,
+        5,
+        6,
+        8,
+        34
+      ],
+      "class": 2,
+      "reward": [
+        286408
+      ],
+      "dungeons": [
+        "blackmawHold"
+      ],
+      "objective": true
+    },
+    {
+      "id": 99600,
+      "npc": "Jereman",
+      "name": "The Darkness Below",
+      "map": 2482,
+      "minimum": 60,
+      "dungeons": [
+        "hyjalSummit"
+      ],
+      "objective": true,
+      "all": [
+        93314
+      ]
+    },
+    {
+      "id": 99602,
+      "npc": "Jereman",
+      "name": "The Wild King Must Die",
+      "map": 2482,
+      "minimum": 60,
+      "dungeons": [
+        "hyjalSummit"
+      ],
+      "objective": true,
+      "all": [
+        99600
+      ]
     }
   ],
   "bossNames": {

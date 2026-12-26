@@ -126,8 +126,8 @@ includes("Thera Duskwhisper")
 includes("Nelanna Keeneye")
 assert(not view:detailText():find(L.accessState.locked, 1, true))
 assert(not view:detailText():find(L.accessState.ready, 1, true))
--- One read: the Brooch in the bags.
-assert(reads == before + 1)
+-- The Brooch, the two quests, the two items and the quest the Gemstone starts.
+assert(reads - before <= 8)
 verified = false
 view:refresh(true)
 assert(view:detailText() == L.unavailable)
@@ -225,6 +225,17 @@ completed[4742], active[4743] = true, true
 assert(states("ubrs") == "done done done current todo")
 ready[4743] = true
 assert(states("ubrs") == "done done done done current")
+-- The Gemstone starts the first Barrow Deeps quest; the Filigree is bought.
+assert(states("barrow") == "todo todo todo todo")
+carried[277154] = 1
+assert(states("barrow") == "done todo todo todo")
+carried[277154], active[96265] = nil, true
+assert(states("barrow") == "done current todo todo")
+completed[96265], carried[277153] = true, 1
+assert(states("barrow") == "done done done todo")
+completed[96266] = true
+assert(states("barrow") == "done done done done")
+completed[96265], completed[96266], active[96265] = nil, nil, nil
 -- Chains checked for the Horde are not shown to the Alliance.
 carried, faction = {}, "Alliance"
 assert(states("scholomance") == "" and states("dalaran") == "")

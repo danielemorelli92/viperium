@@ -407,7 +407,6 @@ add("blackrockDepths", {
         [16059] = {
             "Arriva nell'arena con quattro gladiatori scelti a caso. Prima chi cura e chi lancia magie.",
             "control",
-            classic = true,
             tank = "Le provocazioni non funzionano: ferma i nemici con stordimenti e rallentamenti.",
             damage = "Lascia Theldren per ultimo.",
             {
