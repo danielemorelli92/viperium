@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Tesoro has "Assegna o togli Scaglie", seen only by the addon administrator and the guild leader: Scaglie to any member with a reason, with no race or tournament needed. The member gets a notice with the reason, and the Registro keeps who decided. Members with 3.10 or later receive them without updating.
+- Dungeon & Raid › Consigliate says first whether it is time to look for a group. A line on top tells how many prequests and quests are missing. Below it: the prequests, step by step with what each chain unlocks, the quests to take, the ones to do inside, the ones to hand in and those that come later. **Mappa** on each step to do now leads to where it is taken, done or handed in.
+- The chains start from their first quest: 107 prequests outside the dungeons were missing, so some chains began halfway. A quest whose giver is inside the dungeon is no longer listed among those to take before going.
 - Curiosità & Mondo opens on Collezione, now its first tab; Eventi mondiali comes second. The event on Home still opens Eventi mondiali.
 - Impostazioni del personaggio: a character can have more than one role (Tank, Guaritore, Danni). All of them are shown in the profile and in Gilda › Membri, and each counts for the filters and for "Mi serve". Members with an earlier version keep reading one of them.
 - Equipment is valued for the chosen role that the active build plays. Dungeon loot also marks what is good for the other chosen role.
@@ -12,11 +14,17 @@
 - A Leatherworking recipe that costs less in the auction house says so in the window, instead of a price without a place.
 - The auction prices of 27 more Cooking recipes count, now that their items are known.
 - Reputazioni no longer opens out of shape. Its pictures and names load at login, and the page is made in the background while Home is open, a few milliseconds a frame. If it is opened sooner, or something on screen is still missing, a loading panel covers it until it is complete.
+- New icons in the menu, the title bar and the pages, painted in gold and emerald like the emblem. Gilda has the banner with the V, Guida di classe the book, Curiosità & Mondo the viper around the world instead of a plain lozenge, Tesoro the Scaglia in green.
+- Missions have their own sign, no longer the book of the class guides. Small or colored signs are redrawn in the same shapes.
 - The section Avventure of the side menu is now called Dungeon & Raid. Its pages (Consigliate, Guida, Bottini, Gruppi) are the same.
 - Notifiche has "Cancella lette": it deletes the notices already read and keeps the others. A deleted one does not come back after a reload or a login.
 - "Hai trovato una ricetta" no longer appears for a recipe the character can learn too, now or at a higher skill, unless somebody in the guild asked for it.
 - Gilda › Discord: you no longer type your Discord name. Select it in the list of who is online and press "Sono io". A name that another member already has is refused.
 - The choice counts for all your characters in the guild on the same PC, also those created later. The guild sees the character you are playing beside your name.
+- The dense blocks of text are rows now: a name on the left, its value on the right, a title for each subject. In Professioni this is what stood under "Materiali" and in the step and hints of every profession: what is left to spend, why the recipe is the cheapest, where it is learned, where to gather, what comes next. The same in the detail of the Registro, of a recipe in Artigianato and of the Discord answers in Calendario.
+- The list of the materials is no longer repeated in the first step of Conciatura, and quantities, reserves and price each have their line.
+- Item tooltips in Equipaggiamento keep each source apart, and Curiosità & Mondo lists the coordinates in columns.
+- The tooltips of the minimap buttons (Viperium, Guidami, group search) have a title and one row per action: the click in gold, what it does in white.
 
 ## 3.18.2
 

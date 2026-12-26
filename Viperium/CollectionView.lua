@@ -48,6 +48,7 @@ local function stepRow(parent)
     row.hint = Theme.text(row, "meta", colors.secondary)
     row.hint:SetPoint("TOPLEFT", 36, -30)
     row.hint:SetWordWrap(true)
+    row.hint:SetSpacing(3)
     return row
 end
 

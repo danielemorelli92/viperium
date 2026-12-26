@@ -83,6 +83,15 @@ function loadfile(path, ...)
                     }
                 end,
             }
+        if type(rawget(addon.Theme, "textWidth")) ~= "function" then
+            addon.Theme.textWidth = function(region)
+                local text = type(region) == "table" and region.text
+                return type(text) == "string" and #text * 7 or 0
+            end
+        end
+        if not addon.Facts then
+            assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "Facts"))))(name, addon)
+        end
         chunk(name, addon)
         -- The rest of the page is in files of its own.
         for _, part in ipairs({
@@ -97,6 +106,24 @@ function loadfile(path, ...)
             assert(loadfile51(file))(name, addon)
         end
     end
+end
+
+-- The rows of a block of facts as one text: "Name: value · detail" lines.
+function factsText(block)
+    local lines = {}
+    for _, entry in ipairs(block.list) do
+        if type(entry) == "string" then
+            lines[#lines + 1] = entry
+        elseif entry.title then
+            lines[#lines + 1] = entry.title .. (entry.hint and " · " .. entry.hint or "")
+        else
+            lines[#lines + 1] = entry[1]
+                .. ": "
+                .. entry[2]
+                .. (entry.detail and " · " .. entry.detail or "")
+        end
+    end
+    return table.concat(lines, "\n")
 end
 
 local forwarded = { [0] = fixture }

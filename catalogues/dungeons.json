@@ -8487,7 +8487,8 @@
       ],
       "reward": [
         7751
-      ]
+      ],
+      "within": "scarletGraveyard"
     },
     {
       "id": 1052,
@@ -8695,7 +8696,8 @@
       "dungeons": [
         "razorfenKraul"
       ],
-      "objective": true
+      "objective": true,
+      "within": "razorfenKraul"
     },
     {
       "id": 1144,
@@ -8712,7 +8714,8 @@
       "dungeons": [
         "razorfenKraul"
       ],
-      "objective": true
+      "objective": true,
+      "within": "razorfenKraul"
     },
     {
       "id": 1159,
@@ -8808,7 +8811,8 @@
       "dungeons": [
         "blackfathomDeeps"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackfathomDeeps"
     },
     {
       "id": 1221,
@@ -9370,7 +9374,8 @@
       "dungeons": [
         "uldaman"
       ],
-      "objective": true
+      "objective": true,
+      "within": "uldaman"
     },
     {
       "id": 2202,
@@ -9417,7 +9422,8 @@
       "dungeons": [
         "uldaman"
       ],
-      "objective": true
+      "objective": true,
+      "within": "uldaman"
     },
     {
       "id": 2240,
@@ -9441,7 +9447,8 @@
       "dungeons": [
         "uldaman"
       ],
-      "objective": true
+      "objective": true,
+      "within": "uldaman"
     },
     {
       "id": 2258,
@@ -9470,7 +9477,8 @@
       "dungeons": [
         "uldaman"
       ],
-      "objective": true
+      "objective": true,
+      "within": "uldaman"
     },
     {
       "id": 2283,
@@ -9533,7 +9541,8 @@
       "dungeons": [
         "uldaman"
       ],
-      "objective": false
+      "objective": false,
+      "within": "uldaman"
     },
     {
       "id": 2338,
@@ -9832,7 +9841,8 @@
       "dungeons": [
         "gnomeregan"
       ],
-      "objective": true
+      "objective": true,
+      "within": "gnomeregan"
     },
     {
       "id": 2922,
@@ -10014,7 +10024,8 @@
       "dungeons": [
         "gnomeregan"
       ],
-      "objective": false
+      "objective": false,
+      "within": "gnomeregan"
     },
     {
       "id": 2949,
@@ -10036,7 +10047,8 @@
       "objective": false,
       "all": [
         2945
-      ]
+      ],
+      "within": "gnomeregan"
     },
     {
       "id": 2950,
@@ -10076,7 +10088,8 @@
       "dungeons": [
         "gnomeregan"
       ],
-      "objective": true
+      "objective": true,
+      "within": "gnomeregan"
     },
     {
       "id": 2988,
@@ -10209,7 +10222,8 @@
       "dungeons": [
         "sunkenTemple"
       ],
-      "objective": true
+      "objective": true,
+      "within": "sunkenTemple"
     },
     {
       "id": 3380,
@@ -10324,7 +10338,8 @@
       "dungeons": [
         "razorfenDowns"
       ],
-      "objective": false
+      "objective": false,
+      "within": "razorfenDowns"
     },
     {
       "id": 3525,
@@ -10341,7 +10356,8 @@
       "objective": true,
       "all": [
         3523
-      ]
+      ],
+      "within": "razorfenDowns"
     },
     {
       "id": 3527,
@@ -10558,7 +10574,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4001,
@@ -10580,7 +10597,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4002,
@@ -10779,7 +10797,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4121,
@@ -10984,7 +11003,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4262,
@@ -11052,7 +11072,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4286,
@@ -11103,7 +11124,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4341,
@@ -11147,7 +11169,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 4361,
@@ -11169,7 +11192,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": false
+      "objective": false,
+      "within": "blackrockDepths"
     },
     {
       "id": 4362,
@@ -11206,7 +11230,8 @@
       "dungeons": [
         "gnomeregan"
       ],
-      "objective": true
+      "objective": true,
+      "within": "gnomeregan"
     },
     {
       "id": 4701,
@@ -11307,7 +11332,8 @@
       "dungeons": [
         "lowerBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "within": "lowerBlackrockSpire"
     },
     {
       "id": 4743,
@@ -11324,7 +11350,8 @@
       "objective": true,
       "all": [
         4742
-      ]
+      ],
+      "within": "upperBlackrockSpire"
     },
     {
       "id": 4768,
@@ -11463,7 +11490,8 @@
       "dungeons": [
         "lowerBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "within": "lowerBlackrockSpire"
     },
     {
       "id": 4903,
@@ -11583,7 +11611,8 @@
       "objective": true,
       "all": [
         4981
-      ]
+      ],
+      "within": "lowerBlackrockSpire"
     },
     {
       "id": 5001,
@@ -11602,7 +11631,8 @@
       "dungeons": [
         "lowerBlackrockSpire"
       ],
-      "objective": false
+      "objective": false,
+      "within": "lowerBlackrockSpire"
     },
     {
       "id": 5002,
@@ -11624,7 +11654,8 @@
       "dungeons": [
         "lowerBlackrockSpire"
       ],
-      "objective": false
+      "objective": false,
+      "within": "lowerBlackrockSpire"
     },
     {
       "id": 5047,
@@ -11635,7 +11666,8 @@
       "dungeons": [
         "upperBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "within": "upperBlackrockSpire"
     },
     {
       "id": 5065,
@@ -11696,7 +11728,8 @@
       "objective": true,
       "all": [
         5122
-      ]
+      ],
+      "within": "stratholme"
     },
     {
       "id": 5127,
@@ -11726,7 +11759,8 @@
       "dungeons": [
         "upperBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "within": "upperBlackrockSpire"
     },
     {
       "id": 5212,
@@ -11940,7 +11974,8 @@
       "dungeons": [
         "scholomance"
       ],
-      "objective": false
+      "objective": false,
+      "within": "stratholme"
     },
     {
       "id": 5465,
@@ -12148,7 +12183,8 @@
       "objective": true,
       "all": [
         5722
-      ]
+      ],
+      "within": "ragefireChasm"
     },
     {
       "id": 5725,
@@ -12468,7 +12504,8 @@
       "dungeons": [
         "razorfenKraul"
       ],
-      "objective": true
+      "objective": true,
+      "within": "razorfenKraul"
     },
     {
       "id": 6561,
@@ -12493,7 +12530,8 @@
       "dungeons": [
         "blackfathomDeeps"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackfathomDeeps"
     },
     {
       "id": 6562,
@@ -12877,7 +12915,8 @@
       "dungeons": [
         "blackfathomDeeps"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackfathomDeeps"
     },
     {
       "id": 6981,
@@ -12888,7 +12927,8 @@
       "dungeons": [
         "wailingCaverns"
       ],
-      "objective": true
+      "objective": true,
+      "within": "wailingCaverns"
     },
     {
       "id": 7028,
@@ -12987,7 +13027,8 @@
       "dungeons": [
         "maraudon"
       ],
-      "objective": true
+      "objective": true,
+      "within": "maraudon"
     },
     {
       "id": 7064,
@@ -13052,7 +13093,8 @@
       "dungeons": [
         "maraudon"
       ],
-      "objective": true
+      "objective": true,
+      "within": "maraudon"
     },
     {
       "id": 7067,
@@ -13253,7 +13295,8 @@
       "objective": true,
       "all": [
         6602
-      ]
+      ],
+      "within": "onyxiasLair"
     },
     {
       "id": 7492,
@@ -14876,7 +14919,8 @@
       "dungeons": [
         "blackrockDepths"
       ],
-      "objective": true
+      "objective": true,
+      "within": "blackrockDepths"
     },
     {
       "id": 82084,
@@ -15107,7 +15151,10 @@
         "lowerBlackrockSpire",
         "stratholme"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84188,
@@ -15137,7 +15184,10 @@
         "lowerBlackrockSpire",
         "stratholme"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84190,
@@ -15162,7 +15212,10 @@
         "stratholme",
         "upperBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84191,
@@ -15192,7 +15245,10 @@
         "scholomance",
         "stratholme"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84192,
@@ -15220,7 +15276,10 @@
         "stratholme",
         "upperBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84193,
@@ -15250,7 +15309,10 @@
         "scholomance",
         "stratholme"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84194,
@@ -15276,7 +15338,10 @@
         "stratholme",
         "upperBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 84318,
@@ -15332,7 +15397,10 @@
       "dungeons": [
         "blackmawHold"
       ],
-      "objective": false
+      "objective": false,
+      "any": [
+        87346
+      ]
     },
     {
       "id": 92065,
@@ -15837,7 +15905,8 @@
       "dungeons": [
         "hyjalSummit"
       ],
-      "objective": true
+      "objective": true,
+      "within": "hyjalSummit"
     },
     {
       "id": 93341,
@@ -16175,7 +16244,8 @@
       "dungeons": [
         "kroldokStronghold"
       ],
-      "objective": false
+      "objective": false,
+      "within": "kroldokStronghold"
     },
     {
       "id": 94974,
@@ -16488,7 +16558,8 @@
       "dungeons": [
         "ruinsOfLordaeron"
       ],
-      "objective": true
+      "objective": true,
+      "within": "ruinsOfLordaeron"
     },
     {
       "id": 95216,
@@ -16640,7 +16711,8 @@
       "objective": false,
       "all": [
         95309
-      ]
+      ],
+      "within": "alcazPrison"
     },
     {
       "id": 95483,
@@ -16751,7 +16823,8 @@
       "dungeons": [
         "excavationWetlands"
       ],
-      "objective": false
+      "objective": false,
+      "within": "excavationWetlands"
     },
     {
       "id": 95682,
@@ -17114,7 +17187,8 @@
       "dungeons": [
         "alcazPrison"
       ],
-      "objective": false
+      "objective": false,
+      "within": "alcazPrison"
     },
     {
       "id": 96337,
@@ -17131,7 +17205,8 @@
       "objective": true,
       "all": [
         96335
-      ]
+      ],
+      "within": "alcazPrison"
     },
     {
       "id": 96369,
@@ -17153,7 +17228,8 @@
       "objective": false,
       "all": [
         95454
-      ]
+      ],
+      "within": "alcazPrison"
     },
     {
       "id": 96394,
@@ -17191,7 +17267,8 @@
       "dungeons": [
         "hallOfThanes"
       ],
-      "objective": true
+      "objective": true,
+      "within": "hallOfThanes"
     },
     {
       "id": 96403,
@@ -17416,7 +17493,8 @@
       "dungeons": [
         "cityOfDalaran"
       ],
-      "objective": true
+      "objective": true,
+      "within": "cityOfDalaran"
     },
     {
       "id": 96988,
@@ -17568,7 +17646,8 @@
       "dungeons": [
         "barrowDeeps"
       ],
-      "objective": true
+      "objective": true,
+      "within": "barrowDeeps"
     },
     {
       "id": 97288,
@@ -17592,7 +17671,8 @@
       "dungeons": [
         "ruinsOfLordaeron"
       ],
-      "objective": true
+      "objective": true,
+      "within": "ruinsOfLordaeron"
     },
     {
       "id": 97327,
@@ -17629,7 +17709,10 @@
         "stratholme",
         "upperBlackrockSpire"
       ],
-      "objective": true
+      "objective": true,
+      "any": [
+        9015
+      ]
     },
     {
       "id": 98815,
@@ -17760,7 +17843,8 @@
       "objective": true,
       "all": [
         93314
-      ]
+      ],
+      "within": "hyjalSummit"
     },
     {
       "id": 99602,
@@ -17774,7 +17858,8 @@
       "objective": true,
       "all": [
         99600
-      ]
+      ],
+      "within": "hyjalSummit"
     }
   ],
   "bossNames": {

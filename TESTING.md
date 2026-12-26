@@ -795,7 +795,7 @@ Automated tests (`tests/adjustments.lua`, the rehearsals `raceEnrolled` and `sca
 
 ## Scaglie with no event (owner, 2026-12-26)
 
-Automated tests (`tests/adjustments.lua`, the rehearsal `scaglieDirect`, preview pages `tesoro-movimenti-mano`, `tesoro-assegna`, `tesoro-togli`) cover who may decide, forged and malformed records, taking too much, deletion, the log and recovery. **NOT RUN** on Forever:
+Automated tests (`tests/adjustments.lua`, the rehearsal `scaglieDirect`, preview pages `tesoro-movimenti-mano`, `tesoro-assegna`, `tesoro-togli`, `tesoro-registro-fuori`) cover who may decide, forged and malformed records, taking too much, deletion, the log and recovery. **NOT RUN** on Forever:
 
 1. On Muzio and on the guild leader open **Tesoro**: **Assegna o togli Scaglie** is under Movimenti. On a deputy and on a member it is not.
 2. With no race open, give 10 Scaglie to a member who is online. The page stays open and lists the decision; within a few seconds the member gets the notice with the reason, and the new balance.
@@ -905,3 +905,13 @@ Restart the game after the update: there is a new file. **NOT RUN** on Forever.
 3. After the first craft of "Crea 5 × …" the recipe stays the same until its last rank, also when another one becomes cheaper.
 4. With a recipe that needs Cured Thick Hide: when Thick Hide and Deeprock Salt together cost at least a tenth less than the finished one, Seguimi asks for them ("Serve per creare tu …"), then to convert them all. When they cost more, it asks for the finished ones, but still uses a hide already owned if curing it pays.
 5. Leave some Thick Hide in the bank: the first step is to take them.
+
+## Prequests in Dungeon & Raid (2026-12-26)
+
+1. Diagnostica › Prove › **Prequest di un dungeon**. Expect Maraudon with "Prima di cercare gruppo" on top, one chain with two steps done and the third to hand in.
+2. With your own character open Dungeon & Raid › Consigliate. Compare the prequests of one dungeon with your journal: a finished one must not be listed, one in the journal must say "In corso" or "Da consegnare".
+3. Press **Mappa** on a quest to take, on one in progress and on one to hand in. Expect the giver, the place of the objective and the character who takes it back.
+4. Take a quest listed under "Missioni da prendere". Within a few seconds it moves to "Da fare nel dungeon" and the count on top grows by one.
+5. With every quest taken the line on top turns green: "Sei pronto per cercare gruppo".
+
+Native coverage is **NOT RUN**.

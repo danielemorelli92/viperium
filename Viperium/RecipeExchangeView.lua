@@ -254,11 +254,7 @@ function View:buildSide(pane)
     self.detailMeta:SetPoint("TOPLEFT", 46, -48)
     self.detailMeta:SetPoint("TOPRIGHT", 0, -48)
     self.detailMeta:SetWordWrap(false)
-    self.detailBody = Theme.text(body, "meta", colors.text)
-    self.detailBody:SetPoint("TOPLEFT", 0, -74)
-    self.detailBody:SetPoint("TOPRIGHT", 0, -74)
-    self.detailBody:SetJustifyV("TOP")
-    self.detailBody:SetWordWrap(true)
+    self.detailFacts = addon.Facts.new(body)
     local function action(kind, caption, onClick)
         local control = Theme.actionButton(body, kind, caption, 200, onClick, 32)
         control:SetPoint("LEFT")
@@ -684,7 +680,7 @@ function View:refreshDetail(at)
         self.side.title:SetText("")
         Theme.setText(self.detailName, "")
         Theme.setText(self.detailMeta, "")
-        Theme.setText(self.detailBody, L[problem == "other" and "recipeNotRecipe" or "recipeUnknown"])
+        self.detailFacts:setFacts({ L[problem == "other" and "recipeNotRecipe" or "recipeUnknown"] })
         return
     end
     self.side.title:SetText(nameOf(recipe))
@@ -702,9 +698,9 @@ function View:refreshDetail(at)
         meta[#meta + 1] = L.recipeLevel:format(recipe.level)
     end
     Theme.setText(self.detailMeta, table.concat(meta, " · "))
-    local lines = {}
+    local sources, lines = {}, {}
     for _, source in ipairs(Sources.all(recipe, self.core)) do
-        lines[#lines + 1] = Sources.text(source)
+        sources[#sources + 1] = Sources.fact(source)
     end
     if recipe.restricted then
         lines[#lines + 1] = L.recipeRestricted
@@ -732,11 +728,11 @@ function View:refreshDetail(at)
         local status = Model.active(row, at) and states.open
             or row.state == "open" and "recipeExpired"
             or states[row.state]
-        lines[#lines + 1] = L.recipeListRow:format(
+        lines[#lines + 1] = {
             L[status],
             Widgets.display(member and member.target or L.none),
-            row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(self:date(row.expires))
-        )
+            detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(self:date(row.expires)),
+        }
         if Model.active(row, at) then
             if selection.owner == self.core.character then
                 self.cancel:Show()
@@ -760,7 +756,7 @@ function View:refreshDetail(at)
                     self.request:Show()
                 end
                 if #(entry.holders or {}) > 0 then
-                    lines[#lines + 1] = L.recipeInGuild
+                    lines[#lines + 1] = { title = L.recipeInGuild }
                 end
                 for index = 1, math.min(3, #(entry.holders or {})) do
                     local holder = entry.holders[index]
@@ -788,7 +784,18 @@ function View:refreshDetail(at)
     if inBags then
         self:appendCandidates(recipe, lines, at)
     end
-    Theme.setText(self.detailBody, table.concat(lines, "\n"))
+    -- Where it is found first, then what is known of the copies.
+    local facts = {}
+    for _, group in ipairs({ { L.recipeSourcesTitle, sources }, { L.recipeStatusTitle, lines } }) do
+        local first = group[2][1]
+        if first and not (type(first) == "table" and first.title) then
+            facts[#facts + 1] = { title = group[1] }
+        end
+        for _, fact in ipairs(group[2]) do
+            facts[#facts + 1] = fact
+        end
+    end
+    self.detailFacts:setFacts(facts)
 end
 
 function View:date(at)
@@ -804,15 +811,14 @@ function View:appendCandidates(recipe, lines, at)
         self.candidateOffset = 0
     end
     if #self.candidates > 0 then
-        lines[#lines + 1] = L.recipeCandidates
+        lines[#lines + 1] = { title = L.recipeCandidates }
         for index = self.candidateOffset + 1, math.min(self.candidateOffset + 3, #self.candidates) do
             local candidate = self.candidates[index]
-            lines[#lines + 1] = L.recipeCandidateRow:format(
+            lines[#lines + 1] = {
                 Widgets.display(candidate.name or L.none),
-                candidate.rank or L.none,
-                L["recipeTier" .. candidate.tier],
-                candidate.evidence and L[candidate.evidence] or ""
-            )
+                L.recipeCandidateRow:format(candidate.rank or L.none, L["recipeTier" .. candidate.tier]),
+                detail = candidate.evidence and L[candidate.evidence] or nil,
+            }
         end
     end
     self.candidatePage:SetShown(#self.candidates > 3)
@@ -863,8 +869,8 @@ function View:refresh()
     self.detailName:SetPoint("TOPRIGHT", 0, side and -2 or -30)
     self.detailMeta:SetPoint("TOPLEFT", 46, side and -20 or -48)
     self.detailMeta:SetPoint("TOPRIGHT", 0, side and -20 or -48)
-    self.detailBody:SetPoint("TOPLEFT", 0, side and -46 or -74)
-    self.detailBody:SetPoint("TOPRIGHT", 0, side and -46 or -74)
+    self.detailFacts:ClearAllPoints()
+    self.detailFacts:SetPoint("TOPLEFT", 0, side and -50 or -78)
     self.skills:SetShown(ready and listShown and self.mode == "missing")
     self.search:SetShown(ready and listShown)
     for _, control in ipairs(self.sideButtons) do
@@ -899,6 +905,9 @@ function View:refresh()
         end
         if detail then
             self:refreshDetail(at)
+            self.detailFacts:arrange(
+                (side and sideWidth or self.pane:GetWidth() or 600) - 2 * sizes.panelPadding
+            )
             stackButtons(self)
         end
     end

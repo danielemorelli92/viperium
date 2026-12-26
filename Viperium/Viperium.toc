@@ -6,6 +6,7 @@
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\SectionIcons.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\Disc.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\GuideTokens.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\GuideFloor.tga
@@ -253,6 +254,7 @@ ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua
 RewardEquipmentReader.lua
+DungeonPlan.lua
 Activities.lua
 RewardExperience.lua
 SignalCopies.lua
@@ -290,6 +292,7 @@ LoadingView.lua
 Widgets.lua
 Art.lua
 PageParts.lua
+Facts.lua
 GroupParts.lua
 NoticeCard.lua
 LinkWindow.lua

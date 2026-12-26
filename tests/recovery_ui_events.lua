@@ -1286,7 +1286,8 @@ local function activeHands(ctx)
             -- The source state is a tooltip line of the row, not a cell.
             local found = false
             for _, line in ipairs(widget.control.sourceDetails or {}) do
-                found = found or line:find(r.L.rewardSourceState.unknown, 1, true) ~= nil
+                local text = type(line) == "table" and line[2] or line
+                found = found or text:find(r.L.rewardSourceState.unknown, 1, true) ~= nil
             end
             assert(found)
         end
