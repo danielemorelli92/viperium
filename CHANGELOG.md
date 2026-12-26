@@ -2,16 +2,13 @@
 
 ## Unreleased
 
-<<<<<<< HEAD
 - The addon compares its data with the game by itself while the guild plays: prices of merchants and trainers, fish of a zone, levels and zones of creatures, places of sellers, herbs, veins and hides, and where quests are taken and handed in. Nobody has anything to do.
 - Impostazioni › Diagnostica › Differenze, for Muzio only: every difference with what the data says, what the game shows and how many saw it. "Esporta" gives a text to copy out of the game, "Togli le esportate" empties the list afterwards.
-=======
 - Avventure › Guida: every ability, creature and event has an icon. 102 of the 810 boss abilities had none.
 - The enemies of a dungeon keep their name on their card. Until now the name of their spell took its place.
 - An ability of a boss with allies says again whose it is, as in "Hurricane · Sendariel".
 - Hyjal Summit and Barrow Deeps have new maps, with bosses, stairs and doors on the right side and the names of the rooms.
 - Dreamscythe, Weaver, Morphaz, Hazzas, Lorgus Jett and Baron Aquanis follow sources for Forever instead of Classic. The last two have one ability more.
->>>>>>> dd71a6bafe2f74065fddb92ec11f64a265dae25e
 - Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle are complete, with 12 quests more. "In zona trovi anche altre missioni" is gone.
 - Powderfuse can be raised to Honored: the quests of the other goblin towns give it half their points, and three hand-ins can be repeated.
 - The five goblin towns list Free Knot! (150 points each time), and The Gordok Ogre Suit is proposed from level 56, when it can be taken.
