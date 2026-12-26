@@ -18,4 +18,24 @@ assert(table.concat(said, "/") == "Titolo/Clic|apri/Una frase.")
 tip.AddDoubleLine = nil
 addon.Theme.showTooltip({}, "Titolo", lines)
 assert(table.concat(said, "/") == "Titolo/Clic: apri/Una frase.")
-print("PASS tooltip rows: two columns, or one sentence where the client has none")
+
+-- The border of the client keeps its round corners: only its colors change,
+-- again at every showing.
+local center, border, shown = 0, 0, nil
+CreateFrame = function()
+    return {
+        SetOwner = function() end,
+        CreateTexture = function() error("a square fill over the round corners") end,
+        HookScript = function(_, script, handler) assert(script == "OnShow"); shown = handler end,
+        NineSlice = {
+            SetCenterColor = function() center = center + 1 end,
+            SetBorderColor = function() border = border + 1 end,
+            SetAlpha = function() error("the round border is hidden") end,
+        },
+    }
+end
+addon.Theme.ownTooltip = nil
+assert(addon.Theme.tooltip() == addon.Theme.ownTooltip and center == 1 and border == 1)
+shown()
+assert(center == 2 and border == 2)
+print("PASS tooltip rows: two columns, or one sentence where the client has none; round corners")
