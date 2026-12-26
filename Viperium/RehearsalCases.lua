@@ -116,7 +116,7 @@ local function calendarEvent(stage, index, start, fields)
     end
     local record = { origin = event, current = event, responses = {}, decisions = {} }
     record.responses[me(stage)] = { status = "C", role = "D", at = at - 3600, revision = 1 }
-    stage.core.calendar:data(true)[addon.CalendarEvent.key(owner, event.id)] = record
+    stage.core.calendar:data(true)[addon.CalendarEvent.key(event.owner, event.id)] = record
     return record
 end
 
@@ -562,6 +562,31 @@ end, 63)
 add("scenes", "emptyGuild", function(stage)
     stage:openPage("competitions")
 end)
+
+-- A raid that fills up: seats by role, a queue and who is not sure.
+add("scenes", "raidEvent", function(stage)
+    local at = clock(stage)
+    local record = calendarEvent(stage, 1, at + 7200, {
+        kind = "raid",
+        title = "Barrow Deeps",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        owner = me(stage),
+        actor = me(stage),
+    })
+    for index = 1, 14 do
+        record.responses[stage.guests[index]] = {
+            actor = stage.guests[index],
+            status = index % 7 == 0 and "U" or "C",
+            role = index <= 2 and "T" or index <= 5 and "H" or "D",
+            at = at - 3600 + index,
+            revision = 1,
+        }
+    end
+    stage:openPage("calendar", addon.CalendarEvent.key(me(stage), record.current.id))
+end, 16)
 
 add("scenes", "lateRace", function(stage)
     local record, key = race(stage, 1, {

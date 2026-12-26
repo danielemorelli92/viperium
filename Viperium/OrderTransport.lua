@@ -35,7 +35,7 @@ function Transport:snapshot(packet, channel, sender, now, serverTime)
         return
     end
     local previous = self.service:get(sender, id)
-    if previous and revision <= previous.revision then
+    if previous and not previous.copied and revision <= previous.revision then
         return
     end
     local key = table.concat({ sender, kind, id, revision }, "|")

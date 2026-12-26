@@ -167,7 +167,8 @@ test("a HELLO before the roster shows its sender online survives the grace perio
     world:step(1)
     assert(core.sync.peers[late.guid])
     world:setPresence(late, 1)
-    world:step(1)
+    -- Until the packets of its login are over.
+    world:step(60)
     world:setPresence(late, 3)
     world:step(1)
     equal(core.sync.peers[late.guid], nil)

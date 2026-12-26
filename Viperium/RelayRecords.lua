@@ -116,7 +116,7 @@ function Records.allowed(core, kind, owner)
     return not capability or addon.Permissions.can(core.roster, core.policy.record, owner, capability)
 end
 
--- The relay reads the ordinary stores; tentative copies have no path back here.
+-- The relay reads the ordinary stores.
 function Records.visit(core, kind, at, offer, recipeStart)
     local guild = core.guild
     local function consider(owner, id, revision, observedAt, expires, active, label)

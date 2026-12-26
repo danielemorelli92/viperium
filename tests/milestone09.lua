@@ -252,6 +252,8 @@ test(
         local direct = assert(b.announcements:list(at)[1])
         author.core, author.presence = nil, 3
         local c = world:connect(reader)
+        -- Without the automatic copies, as from an earlier version.
+        c.guildCopies.start = function() end
         b:rosterChanged()
         world:step(40)
         assert(c.sync.peers[b.character] and b.sync.peers[c.character])

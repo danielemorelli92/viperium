@@ -467,6 +467,7 @@ test("personal orders retry to the participant and remain isolated from officers
     world:step(7)
     assert(sawPrivate and lostOnce)
     equal(artisan.crafting:get(owner.character, order.id), nil)
+    artisan.crafting.pingAt = 0
     artisan.crafting:touch()
     world:step(20)
     equal(get(artisan, owner, order.id).notes, order.notes)

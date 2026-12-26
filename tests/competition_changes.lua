@@ -176,6 +176,8 @@ end)
 
 test("only the member or the organizer can record a departure and recovery repairs a missed one", function()
     local world, p, c = setup(3)
+    -- The questions of the login are over: nothing repairs a loss alone.
+    world:step(60)
     local a, b, o = c[1], c[2], c[3]
     local key = create(a)
     world:step(8)
@@ -360,6 +362,7 @@ end)
 
 test("the newest revision wins and only the organizer or a moderator may edit", function()
     local world, p, c = setup(4)
+    world:step(60)
     local a, b, o, m = c[1], c[2], c[3], c[4]
     local key = create(a)
     world:step(8)

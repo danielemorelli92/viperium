@@ -112,6 +112,14 @@ local routes = {
             return core.announcements.transport
         end,
     },
+    [addon.GuildCopies.prefix] = {
+        service = function(core)
+            return core.guildCopies.transport
+        end,
+        broadcast = function(message)
+            return message:sub(1, 2) == "D|"
+        end,
+    },
     [addon.Discord.prefix] = {
         service = function(core)
             return core.discord.transport
