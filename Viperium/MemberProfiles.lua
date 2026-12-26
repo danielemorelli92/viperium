@@ -512,7 +512,12 @@ function MemberProfiles:scoringProfile(guid, profile)
     local status = own and (self.buildStatus == "committed" and "changed" or self.buildStatus)
         or "unverified-remote"
     return {
-        combat = { skills = combat.skills, armor = combat.armor, preferred = combat.preferred },
+        combat = {
+            skills = combat.skills,
+            armor = combat.armor,
+            preferred = Profile.playedRole(combat),
+            preferredRoles = combat.preferredRoles,
+        },
         buildStatus = status,
     }
 end
@@ -596,20 +601,25 @@ function MemberProfiles:outgoingProfile(owner, offset)
     return profile, owners, link
 end
 
-function MemberProfiles:setPreferredRole(role)
+--- Declares the roles the character plays, as a mask; 0 leaves the choice to
+--- the active build. Gruppi offers them too, until others are chosen there.
+function MemberProfiles:setPreferredRoles(mask)
     local at = self.platform:serverTime()
     if
         not at
         or not self.core:ready()
         or not self.platform:matches(self.core.identity)
-        or (role and not Profile.combatRoles[role])
+        or not addon.isInteger(mask, 0, 7)
     then
         return false
     end
     local profile = Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, true)
     local data = type(profile.combat) == "table" and profile.combat or {}
-    data.preferred, data.observedAt = role or nil, at
+    local roles = Profile.rolesOf(mask)
+    data.preferred, data.observedAt = roles[1], at
+    data.preferredRoles = #roles > 1 and mask or nil
     profile.combat = data
+    self.core.groups:forgetRoles()
     self.core.upgrades:dirty(true)
     self.core.activities:invalidate()
     return true

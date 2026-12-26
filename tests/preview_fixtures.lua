@@ -570,6 +570,8 @@ function Fixtures.populate(context, core, tick)
         -- Gilda: the artisans also share a combat role for the role tags.
         local role = index == 1 and "HEALER" or "TANK"
         profile.combat = { observedAt = at, role = role, preferred = role }
+        -- One of them plays two roles, the other every one.
+        profile.combat.preferredRoles = index == 1 and 3 or 7
         try("registration " .. profession, function()
             return artisan.crafting:setRegistration(profession, true)
         end)
@@ -946,6 +948,12 @@ function Fixtures.views(ui, client)
     page("gilda-membri-mi-serve", "members", { "Cura" })
     page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
     page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })
+    page("gilda-membri-mio-profilo", "members", {
+        function()
+            ui.core.profiles:setPreferredRoles(3)
+            ui.members:openMember(ui.core.character)
+        end,
+    })
     page(
         "gilda-membri-profilo-equipaggiamento",
         "members",
