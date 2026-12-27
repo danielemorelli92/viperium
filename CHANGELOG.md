@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.21.0
 
 - The module "Viperium: dati dell'app" is now **ViperiumDB**, with its own emblem in the addon list. Besides what the app for PC writes, it holds the game data taken from outside: items, loot, recipes, quests, places, and the guides to dungeons, raids, events and classes. Viperium keeps the pages and the rules.
 - If ViperiumDB is missing, off or at another version, Viperium says so with what to do, and the saved data stay as they are.

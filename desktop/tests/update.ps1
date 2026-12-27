@@ -80,6 +80,20 @@ foreach ($turn in 1..30) {
             if ($kept.folder -ne $settings.folder -or $kept.started -ne $settings.started) { throw 'The settings changed' }
             if ((Get-ChildItem "$game\Interface\AddOns\Viperium" -Recurse -File).Count -lt $files) { throw 'The addon lost files' }
         }
+        else {
+            # The new app splits the addon in two at its first check, with the game closed.
+            foreach ($wait in 1..24) {
+                if (Test-Path "$game\Interface\AddOns\ViperiumDB\ViperiumDB.toc") { break }
+                Start-Sleep 5
+            }
+            Start-Sleep 5
+            foreach ($folder in Get-ChildItem "$game\Interface\AddOns") {
+                $line = Get-Content "$folder\*.toc" | Where-Object { $_ -like '## Version*' }
+                Write-Output "$($folder.Name): $(@(Get-ChildItem $folder -Recurse -File).Count) files, $line"
+            }
+            if (-not (Test-Path "$game\Interface\AddOns\ViperiumDB\ViperiumDB.toc")) { throw 'ViperiumDB did not arrive' }
+            if (Test-Path "$game\Interface\AddOns\Viperium_Dati") { throw 'The old data folder is still there' }
+        }
         exit 0
     }
 }

@@ -1956,6 +1956,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.21.0",
+            lines = {
+                "Una freccia ti porta al posto scelto sulla mappa e, con Seguimi, al passo dopo.",
+                "Dai dettagli delle missioni di classe e dei dungeon apri la loro guida.",
+                "I dati del gioco stanno ora in ViperiumDB, che l'app installa da sola a gioco chiuso.",
+            },
+        },
+        {
             version = "3.20.0",
             lines = {
                 "Professioni: tutte le guide hanno lo stesso aspetto, con il percorso e i materiali.",
