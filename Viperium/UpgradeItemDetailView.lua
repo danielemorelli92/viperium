@@ -105,6 +105,51 @@ local function routeText(route, facts, actionMatches)
     return heading, table.concat(parts, " · ")
 end
 
+-- The source of WorldGear or of the dungeon catalogue behind a route, nil for
+-- the others.
+local function worldSource(route)
+    local function known(data)
+        return type(data) == "table" and (data.letter or data.dungeon and data.kind == "dungeon")
+    end
+    if known(route.data) then
+        return route.data
+    end
+    for _, evidence in ipairs(route.evidence or {}) do
+        if known(evidence.data) then
+            return evidence.data
+        end
+    end
+end
+
+local function describe(callbacks, id, route)
+    local source = callbacks.describe and worldSource(route)
+    return source and callbacks.describe(id, source) or nil
+end
+
+-- What ItemSources says of a route, in place of its line of text.
+local function showHow(row, how)
+    row.how = how
+    row.body:SetShown(not how)
+    row.facts:setFacts(how and how.facts or {})
+    row.map:SetShown(how ~= nil and how.place ~= nil)
+    if how then
+        Theme.setText(row.map, how.mapCaption or L.howToMap)
+    end
+end
+
+local function howSignature(how)
+    local parts = {}
+    for _, fact in ipairs(how and how.facts or {}) do
+        parts[#parts + 1] = type(fact) == "table"
+                and table.concat(
+                    { fact.title or fact[1], fact[2] or "", fact.detail or "", fact.tone or "" },
+                    "="
+                )
+            or fact
+    end
+    return table.concat(parts, ";")
+end
+
 -- The routes of the source groups that match the result, in the order the
 -- panel lists them, with the keys seen.
 local function sourceRoutes(saved, result, link)
@@ -268,6 +313,16 @@ function Detail:row(index)
     end, true)
     Theme.styleButton(row.action, "secondary")
     Theme.buttonFont(row.action, "meta")
+    -- How to get a piece found outside the dungeons (ItemSources).
+    row.facts = addon.Facts.new(frame)
+    row.map = Theme.button(frame, L.howToMap, 100, 28, function()
+        if row.how and self.callbacks and self.callbacks.openPlace then
+            self.callbacks.openPlace(row.how)
+        end
+    end, true)
+    Theme.styleButton(row.map, "secondary")
+    Theme.buttonFont(row.map, "meta")
+    row.map:Hide()
     self.rows[index] = row
     return row
 end
@@ -353,6 +408,42 @@ function Detail:arrange(width)
         end
     end
     top = top + 8
+    -- How to get it comes before the stats: it is what the panel is opened for.
+    if self.howTitle:IsShown() then
+        top = top + place(self.howTitle, self.content, 0, top) + 8
+    end
+    for _, row in ipairs(self.rows) do
+        if row.frame:IsShown() then
+            row.frame:ClearAllPoints()
+            row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
+            row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
+            local y = 0
+            y = y + place(row.heading, row.frame, 16, y) + 3
+            if row.how then
+                row.facts:ClearAllPoints()
+                row.facts:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y - 2)
+                y = y + 2 + row.facts:arrange(math.max(40, width - 16)) + 8
+            else
+                y = y + place(row.body, row.frame, 16, y) + 6
+            end
+            if row.action:IsShown() then
+                row.action:ClearAllPoints()
+                row.action:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                row.action:SetWidth(
+                    math.min(width - 16, math.ceil(Theme.textWidth(row.action.label, 7)) + 28)
+                )
+                y = y + 34
+            end
+            if row.how and row.how.place then
+                row.map:ClearAllPoints()
+                row.map:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                row.map:SetWidth(math.min(width - 16, math.ceil(Theme.textWidth(row.map.label, 7)) + 28))
+                y = y + 34
+            end
+            row.frame:SetHeight(y)
+            top = top + y + 8
+        end
+    end
     if self.statsTitle:IsShown() then
         top = top + place(self.statsTitle, self.content, 0, top) + 4
         for _, row in ipairs(self.statRows) do
@@ -365,29 +456,6 @@ function Detail:arrange(width)
         end
         top = top + 10
     end
-    if self.howTitle:IsShown() then
-        top = top + place(self.howTitle, self.content, 0, top) + 8
-    end
-    for _, row in ipairs(self.rows) do
-        if row.frame:IsShown() then
-            row.frame:ClearAllPoints()
-            row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
-            row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
-            local y = 0
-            y = y + place(row.heading, row.frame, 16, y) + 3
-            y = y + place(row.body, row.frame, 16, y) + 6
-            if row.action:IsShown() then
-                row.action:ClearAllPoints()
-                row.action:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
-                row.action:SetWidth(
-                    math.min(width - 16, math.ceil(Theme.textWidth(row.action.label, 7)) + 28)
-                )
-                y = y + 34
-            end
-            row.frame:SetHeight(y)
-            top = top + y + 8
-        end
-    end
     self.content:SetHeight(math.max(1, top))
 end
 
@@ -396,7 +464,7 @@ function Detail:clear()
     self.entry, self.saved, self.result, self.callbacks, self.link, self.stale = nil, nil, nil, nil, nil, nil
     self.shownSignature = nil
     for _, row in ipairs(self.rows) do
-        row.route = nil
+        row.route, row.how = nil, nil
         row.action:SetEnabled(false)
         row.frame:Hide()
     end
@@ -540,6 +608,7 @@ function Detail:signature(entry, saved, callbacks)
             .. body
             .. ":"
             .. tostring(listed.actionMatches)
+            .. howSignature(describe(callbacks, item.id, listed.route))
     end
     for _, route in ipairs(entry.pilotSources or {}) do
         local data = type(route.data) == "table" and route.data or {}
@@ -552,6 +621,7 @@ function Detail:signature(entry, saved, callbacks)
             .. tostring(data.dungeon)
             .. ":"
             .. tostring(data.observedAt)
+            .. howSignature(describe(callbacks, item.id, route))
     end
     return table.concat(parts, "\031")
 end
@@ -702,6 +772,7 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         local heading, body = routeText(route, routeFacts and routeFacts[route], actionMatches)
         row.heading:SetText(heading)
         row.body:SetText(body)
+        showHow(row, describe(callbacks, item.id, route))
         local actionable = actionMatches and callbacks.onRoute ~= nil and callbacks.canRoute ~= nil
         row.action:SetShown(actionable)
         Theme.setText(row.action, routeCaptions[route.kind] or L.upgradeDetailOpenRoute)
@@ -741,6 +812,7 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
                     or L.upgradeDetailUnknown
             )
             row.body:SetText(nonempty(data.name) and Widgets.display(addon.GameNames.source(data)) or "")
+            showHow(row, describe(callbacks, item.id, route))
             row.action:Hide()
             row.bullet:SetColorTexture(unpack(colors.gold))
             row.frame:Show()
@@ -754,13 +826,24 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
             row.route = nil
             local at = route.kind == "bank" and type(route.data) == "table" and route.data.observedAt
             row.heading:SetText(L.upgradePilotSourceKinds[route.kind])
+            showHow(row, nil)
             row.body:SetText(at and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(at)) or "")
             row.action:Hide()
             row.bullet:SetColorTexture(unpack(colors.gold))
             row.frame:Show()
         end
     end
-    -- Without a route the section is left out: the row already names its source.
+    -- An activity row without a route: at least the dungeon or the quest.
+    if count == 0 and type(entry.source) == "table" and nonempty(entry.source.name) then
+        count = 1
+        local row = self:row(count)
+        showHow(row, nil)
+        row.heading:SetText(L.upgradePilotSourceKinds[entry.source.kind] or L.upgradeDetailUnknown)
+        row.body:SetText(Widgets.display(entry.source.name))
+        row.action:Hide()
+        row.bullet:SetColorTexture(unpack(colors.gold))
+        row.frame:Show()
+    end
     self.howTitle:SetShown(count > 0)
     self.pane:Show()
     self:refresh()

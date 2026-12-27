@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Progressione, Equipaggiamento, Per me: **Come ottenerlo** is now the first thing in the detail of a piece, above **Cosa cambia**, and says it for every source outside the dungeons too: who drops it with level and chance, the zone, the chest, the merchant and the price, the quest to start from, the reputation, the honor and the marks. **Mostra sulla mappa** leads to the place.
+- A random drop says the level of the enemies, the zones with most of them and the auction price when known, because no enemy drops it for certain.
+- Pieces to craft say whether the character can make them. With the profession and without the recipe, they say how many points are missing and where the recipe is found, with its place on the map; without the profession, who can make it in the guild. The materials show how many are owned.
+- Each row of the list says in a few words where the piece comes from.
+- Dungeon pieces show the boss and the chance in short rows.
+- No longer listed: pieces only the Alliance can buy, and the rank gear of Classic that no merchant of Forever sells. The bracers of the Gurubashi Arena were called random drops: they come from its chest.
+
 ## 3.21.0
 
 - The module "Viperium: dati dell'app" is now **ViperiumDB**, with its own emblem in the addon list. Besides what the app for PC writes, it holds the game data taken from outside: items, loot, recipes, quests, places, and the guides to dungeons, raids, events and classes. Viperium keeps the pages and the rules.
