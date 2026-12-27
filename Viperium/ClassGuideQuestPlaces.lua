@@ -79,9 +79,27 @@ end
 
 local function sentences(step)
     local all = { step[3] }
-    for _, part in ipairs(step.parts or {}) do
-        all[#all + 1] = part
+    for _, part in ipairs(Quests.parts(step)) do
+        all[#all + 1] = part[1]
     end
+    return all
+end
+
+-- What the page adds to the sentences: its names are links too, but they do
+-- not put a place on the map.
+local function notes(step)
+    local all = {}
+    local function read(row)
+        for _, answer in ipairs(Quests.answers) do
+            all[#all + 1] = row[answer]
+        end
+    end
+    read(step)
+    for _, part in ipairs(Quests.parts(step)) do
+        read(part)
+    end
+    all[#all + 1] = step.warn
+    all[#all + 1] = step.lost
     return all
 end
 
@@ -95,8 +113,9 @@ local function names(step)
         end
     end
     local all = sentences(step)
-    all[#all + 1] = step.warn
-    all[#all + 1] = step.lost
+    for _, note in ipairs(notes(step)) do
+        all[#all + 1] = note
+    end
     local text = table.concat(all, "\n")
     local lower = text:lower()
     for _, pin in ipairs(step.pins or {}) do

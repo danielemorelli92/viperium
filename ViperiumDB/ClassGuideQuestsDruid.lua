@@ -28,8 +28,17 @@ local function relics(quest, name, giver)
         name,
         "Prendi le tre reliquie nella Stormrage Barrow Den, a est del lago, senza farti vedere dagli spiriti.",
         parts = {
-            "Appena entri clicca la statua del gatto: la benedizione ti nasconde per 5 minuti.",
-            "Relic of the Claw: oltre il ponte, al centro della prima sala.",
+            {
+                "Appena entri clicca la statua del gatto: la benedizione ti nasconde per 5 minuti.",
+                where = "Solo la statua all'ingresso della tana.",
+                sign = "hai l'effetto Feline Blessing of the Silent Shadow.",
+            },
+            {
+                "Relic of the Claw: oltre il ponte, al centro della prima sala.",
+                first = "La benedizione ancora attiva. Vale per tutte e tre le reliquie.",
+                where = "Clicca la statua che la custodisce.",
+                sign = "la reliquia è nelle borse.",
+            },
             "Relic of the Fang: un piano sotto, in una stanzetta con una statua.",
             "Relic of the Silent Shadow: al centro della sala sotto il ponte.",
             "Esci e torna " .. giver .. ".",
@@ -96,6 +105,7 @@ addon.ClassGuideContent.addQuests(11, {
                             "Moonglade",
                             "Usa Teleport: Moonglade, che trovi tra le magie di Equilibrio o impari da Turak. "
                                 .. "Entra nell'edificio davanti a te e sali: Dendrite Starblaze è al piano di sopra.",
+                            where = "Teleport: Moonglade si lancia da qualsiasi punto, fuori dal combattimento.",
                             warn = "Il teletrasporto è di sola andata. Tieni pronta la pietra del ritorno.",
                         },
                         {
@@ -103,6 +113,9 @@ addon.ClassGuideContent.addQuests(11, {
                             "Great Bear Spirit",
                             "Vai a nord-ovest di Moonglade e parla con il Great Bear Spirit. Leggi tutto il dialogo fino "
                                 .. "all'ultima risposta, poi torna da Dendrite.",
+                            where = "Solo dal Great Bear Spirit.",
+                            sign = "il diario segna il passo completato. Se no, riapri il "
+                                .. "dialogo e arriva all'ultima risposta.",
                         },
                         {
                             5932,
@@ -117,9 +130,19 @@ addon.ClassGuideContent.addQuests(11, {
                             "Evoca e sconfiggi Lunaclaw, livello 12, tra Mulgore e le Barrens. Al ritorno impari la forma.",
                             parts = {
                                 "Raggiungi la Moonkin Stone, a ovest di Camp Taurajo, dietro la tenda a sud della strada.",
-                                "Metti Mark of the Wild e Thorns, poi usa la polvere lunare sulla pietra.",
+                                {
+                                    "Metti Mark of the Wild e Thorns, poi usa la polvere lunare sulla pietra.",
+                                    first = "La polvere lunare nelle borse.",
+                                    where = "Solo accanto alla Moonkin Stone.",
+                                    sign = "appare Lunaclaw e ti attacca.",
+                                },
                                 "Blocca Lunaclaw con Entangling Roots e colpiscilo da lontano con Moonfire e Wrath.",
-                                "Quando muore, parla con il suo spirito.",
+                                {
+                                    "Quando muore, parla con il suo spirito.",
+                                    first = "Lunaclaw morto.",
+                                    where = "Lo spirito appare sopra il suo corpo.",
+                                    sign = "il diario segna il passo completato. Senza questo dialogo la vittoria non vale.",
+                                },
                                 "Torna da Turak Runetotem a Thunder Bluff.",
                             },
                             spells = { 1126, 467, 339, 8921, 5177 },
@@ -181,6 +204,7 @@ addon.ClassGuideContent.addQuests(11, {
                     "Moonglade",
                     "Usa Teleport: Moonglade, che trovi tra le magie di Equilibrio o impari da Turak. "
                         .. "Entra nell'edificio davanti a te e sali: Dendrite Starblaze è al piano di sopra.",
+                    where = "Teleport: Moonglade si lancia da qualsiasi punto, fuori dal combattimento.",
                     warn = "Il teletrasporto è di sola andata. Tieni pronta la pietra del ritorno.",
                 },
             },
@@ -222,7 +246,11 @@ addon.ClassGuideContent.addQuests(11, {
                     "Prendi un campione d'acqua in cima a Dreadmist Peak, a nord-ovest del Crocevia.",
                     parts = {
                         "Sali in cima: i nemici lungo la strada sono di livello 10-12.",
-                        "Entra nella pozza verde e usa la boccetta vuota che hai nelle borse.",
+                        {
+                            "Entra nella pozza verde e usa la boccetta vuota che hai nelle borse.",
+                            where = "Solo con i piedi nella pozza verde in cima: accanto non basta.",
+                            sign = "la boccetta diventa Filled Dreadmist Peak Sampler.",
+                        },
                         "Porta il campione a Tonga Runetotem, al Crocevia.",
                     },
                     items = { { 15843, 1 } },
@@ -246,6 +274,10 @@ addon.ClassGuideContent.addQuests(11, {
                     "Curing the Sick",
                     "Usa l'unguento su 10 Sickly Gazelle, a nord della strada che attraversa il Crocevia. "
                         .. "Molte sono lungo la via per Ashenvale. Poi torna a Moonglade da Dendrite.",
+                    first = "Seleziona una gazzella malata: ha un effetto verde acceso.",
+                    where = "Vicino alla gazzella, in qualsiasi punto delle Barrens del nord.",
+                    sign = "il conto nel diario sale di uno, fino a 10.",
+                    lost = "se finisci l'unguento, abbandona la missione e riprendila da chi te l'ha data.",
                     items = { { 15826, 1 } },
                     warn = "Le cariche dell'unguento sono contate: non sprecarle. Le gazzelle sono di livello 3, non colpirle.",
                 },
@@ -296,7 +328,12 @@ addon.ClassGuideContent.addQuests(11, {
                     parts = {
                         "Tuffati e cerca un vaso sul fondo: cambia posto ogni volta. Respira nelle bolle che escono dal fondale.",
                         "Con lo Shrine Bauble nelle borse vai subito allo Shrine of Remulos, a ovest.",
-                        "Usalo stando dentro il santuario, poi parla con Tajarri lì accanto.",
+                        {
+                            "Usalo stando dentro il santuario, poi parla con Tajarri lì accanto.",
+                            first = "Lo Shrine Bauble preso da meno di 5 minuti.",
+                            where = "Solo dentro lo Shrine of Remulos, tra le sue colonne: se ne esci può sparire.",
+                            sign = "la terra trema e sopra Tajarri compare un punto interrogativo giallo.",
+                        },
                     },
                     items = { { 15877, 1 } },
                     pins = {
@@ -313,7 +350,13 @@ addon.ClassGuideContent.addQuests(11, {
                     parts = {
                         "Barrens: tuffati nello stagno della Sludge Fen, a nord, e apri la cassa sul fondo.",
                         "Silverpine: nuota al largo della costa ovest e apri la cassa sul fondo, vicino alle bolle d'aria.",
-                        "Torna allo Shrine of Remulos e usa una delle due metà accanto a Remulos.",
+                        {
+                            "Torna allo Shrine of Remulos e usa una delle due metà accanto a Remulos.",
+                            first = "Entrambe le metà nelle borse.",
+                            where = "Solo attaccato a Keeper Remulos: se il gioco dice che serve "
+                                .. "il santuario, avvicinati ancora.",
+                            sign = "le due metà diventano Pendant of the Sea Lion.",
+                        },
                         "Porta il pendente a Dendrite Starblaze, a Nighthaven.",
                     },
                     items = { { 15883, 1 }, { 15882, 1 }, { 15885, 1 } },
@@ -419,15 +462,47 @@ addon.ClassGuideContent.addQuests(11, {
                     "Prendila da Tyrisius, a Feralas. Supera la prova dei tre santuari, nell'ordine che vuoi, "
                         .. "e torna da lui. Hurricane si impara al 40: passa dall'istruttore prima di partire.",
                     parts = {
-                        "Feralas: tocca lo Shrine of the Warden. Fatti rimpicciolire da un Gordunni Warlock e togli "
-                            .. "la maledizione con Remove Curse.",
-                        "Feralas: fatti avvelenare da una Zukk'ash Wasp e usa Abolish Poison. Ricevi il Mark of the Warden.",
-                        "Feralas: torna al santuario e sconfiggi il Treant Avatar.",
-                        "Hinterlands: tocca lo Shrine of the Moon e restaci accanto. Lancia Tranquility, poi subito "
-                            .. "Hurricane, e sconfiggi il Moonkin Avatar.",
-                        "Azshara: tocca lo Shrine of the Beast, poi uccidi un Child of Apa'ro in forma di gatto o orso, "
-                            .. "solo con attacchi fisici, e prendi il Sacred Stag Heart.",
-                        "Azshara: usa il cuore al santuario e sconfiggi l'Hippogryph Avatar.",
+                        {
+                            "Feralas: tocca lo Shrine of the Warden. Fatti rimpicciolire da un Gordunni Warlock e togli "
+                                .. "la maledizione con Remove Curse.",
+                            first = "Tocca prima il santuario: l'effetto Duty of the Warden "
+                                .. "deve restare attivo mentre ti curi.",
+                            where = "La maledizione si toglie in qualsiasi punto, anche accanto ai "
+                                .. "mob: non serve tornare al santuario.",
+                            sign = "torni alla tua grandezza normale.",
+                        },
+                        {
+                            "Feralas: fatti avvelenare da una Zukk'ash Wasp e usa Abolish Poison. Ricevi il Mark of the Warden.",
+                            first = "L'effetto Duty of the Warden ancora attivo.",
+                            where = "Anche il veleno si toglie in qualsiasi punto.",
+                            sign = "ricevi l'effetto Mark of the Warden. Arriva solo dopo entrambe le cure.",
+                        },
+                        {
+                            "Feralas: torna al santuario e sconfiggi il Treant Avatar.",
+                            first = "L'effetto Mark of the Warden attivo.",
+                            where = "Solo accanto allo Shrine of the Warden.",
+                            sign = "appare il Treant Avatar.",
+                        },
+                        {
+                            "Hinterlands: tocca lo Shrine of the Moon e restaci accanto. Lancia Tranquility, poi subito "
+                                .. "Hurricane, e sconfiggi il Moonkin Avatar.",
+                            first = "Tocca il santuario prima di lanciare le due magie.",
+                            where = "Solo accanto allo Shrine of the Moon: lontano non vale.",
+                            sign = "appare il Moonkin Avatar.",
+                        },
+                        {
+                            "Azshara: tocca lo Shrine of the Beast, poi uccidi un Child of Apa'ro in forma di gatto o orso, "
+                                .. "solo con attacchi fisici, e prendi il Sacred Stag Heart.",
+                            first = "Tocca il santuario prima di cacciare.",
+                            where = "Vale qualsiasi Child of Apa'ro, dove lo trovi.",
+                            sign = "hai Sacred Stag Heart nelle borse. Se manca, uccidine un altro senza magie.",
+                        },
+                        {
+                            "Azshara: usa il cuore al santuario e sconfiggi l'Hippogryph Avatar.",
+                            first = "Sacred Stag Heart nelle borse.",
+                            where = "Solo accanto allo Shrine of the Beast.",
+                            sign = "appare l'Hippogryph Avatar.",
+                        },
                     },
                     spells = { 2782, 2893, 740, 16914 },
                     pins = {
@@ -486,7 +561,11 @@ addon.ClassGuideContent.addQuests(11, {
                     "Pungi un Devilsaur con il Devilsaur Barb e torna da Torwa. Vale uno qualsiasi e non devi ucciderlo.",
                     parts = {
                         "Addormentalo da lontano con Hibernate.",
-                        "Avvicinati e usa su di lui il Devilsaur Barb, che hai nelle borse.",
+                        {
+                            "Avvicinati e usa su di lui il Devilsaur Barb, che hai nelle borse.",
+                            where = "Su un Devilsaur qualsiasi di Un'Goro, da vicino.",
+                            sign = "il diario segna il Devilsaur punto: puoi scappare subito.",
+                        },
                         "Scappa subito in forma di viaggio.",
                     },
                     spells = { 2637, 783 },
@@ -505,8 +584,18 @@ addon.ClassGuideContent.addQuests(11, {
                     "Prendi la Putrid Vine da Atal'alarion, il guardiano del sotterraneo del Sunken Temple.",
                     parts = {
                         "Libera i sei balconi del corridoio ad anello e la sala in basso.",
-                        "Clicca le statue di serpente in quest'ordine: sud, nord, sud-ovest, sud-est, nord-ovest, nord-est.",
-                        "In basso appare Atal'alarion: uccidilo e prendi la Putrid Vine.",
+                        {
+                            "Clicca le statue di serpente in quest'ordine: sud, nord, sud-ovest, sud-est, nord-ovest, nord-est.",
+                            first = "I balconi liberi dai nemici.",
+                            where = "Solo le sei statue del corridoio ad anello.",
+                            sign = "ogni statua giusta si accende di verde.",
+                        },
+                        {
+                            "In basso appare Atal'alarion: uccidilo e prendi la Putrid Vine.",
+                            first = "Tutte e sei le statue accese.",
+                            where = "Nella pozza in basso, al centro.",
+                            sign = "Putrid Vine è nelle borse.",
+                        },
                         "Torna da Torwa, a Un'Goro.",
                     },
                     items = { { 22444, 1 } },
@@ -538,6 +627,8 @@ addon.ClassGuideContent.addQuests(11, {
                     7506,
                     "The Emerald Dream...",
                     "Porta il libro The Emerald Dream a Lorekeeper Javon, nella biblioteca di Dire Maul.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
                         "Trova il libro nelle tre ali di Dire Maul, oppure compralo all'asta.",
                         "Cliccalo nelle borse: è il libro che fa partire la missione.",

@@ -1498,6 +1498,14 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - The links are the client's own inside a font string, so they wrap with the text. If a client does not hear them, the list under the map opens the same places.
 - Simulated tests only: **NOT RUN** on Forever.
 
+### What to do first, where, and how to tell (owner request, 2026-12-27)
+
+- Owner, on the curse and poison of Wisdom of the Guardians: "basta che rimuovo le alterazioni di stato indicate e basta? In qualsiasi punto della mappa o vicino da qualche parte specifico?", then "fallo con tutte le missioni di classe di tutte le classi".
+- **Three rows, always in this order**: "Prima" (done, worn or active before), "Dove" (anywhere, or the exact spot), "Riuscito se" (what the player sees). They stand under the sentence they explain: under the step, or under one of its parts.
+- **Only where a doubt can arise**: using an item, an emote, an effect, an escort, a disguise, a ritual. A step that says to talk to someone, or to kill and collect, has none, and a row without an answer is left out.
+- The names in the rows are links; they do not add places to the map of the step.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Crafting and gathering professions followed together (owner request, 2026-12-26)
 
 - Owner: Blacksmithing had no Seguimi button and was not joined with Mining as Leatherworking is with Skinning; "stessa cosa per alchemy e herbalism, da convergere insieme quando hai entrambi".

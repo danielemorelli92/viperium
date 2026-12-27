@@ -61,6 +61,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Usa la Taming Rod su un Dire Mottled Boar, livello 6-7: "
                                 .. "ce ne sono tutto intorno a Razor Hill. Torna da Thotar con il cinghiale.",
+                            first = "Non devi avere un altro animale con te.",
+                            where = "Su qualsiasi Dire Mottled Boar. Resta fermo e vicino per i 10 secondi della doma: "
+                                .. "i colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 1411, 52, 50, "Cinghiali a sud di Razor Hill" } },
                             lost = lostRod,
@@ -70,6 +74,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Doma un Surf Crawler, un granchio di livello 7-8. Vive sulla costa est: "
                                 .. "molti sono di fronte a Sen'jin Village, pochi ma più vicini a nord-est di Razor Hill.",
+                            first = "Lascia andare l'animale del passo prima, se è ancora con te: se ne tiene uno solo.",
+                            where = "Su qualsiasi Surf Crawler. Resta fermo e vicino per i 10 secondi della doma: i "
+                                .. "colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 1411, 60, 25.3, "Granchi più vicini a Razor Hill" } },
                             warn = "Aspettalo sulla spiaggia: in acqua profonda arrivano altri nemici.",
@@ -80,6 +88,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Doma un Armored Scorpid, livello 7-8, a ovest di Razor Hill. "
                                 .. "Alla consegna impari a domare, richiamare e congedare un famiglio tuo.",
+                            first = "Lascia andare l'animale del passo prima, se è ancora con te: se ne tiene uno solo.",
+                            where = "Su qualsiasi Armored Scorpid. Resta fermo e vicino per i 10 secondi della doma: "
+                                .. "i colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 1411, 43.7, 45.5, "Scorpioni più vicini a Razor Hill" } },
                             lost = lostRod,
@@ -107,6 +119,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Usa la Taming Rod su un Adult Plainstrider, livello 6-7, nei prati intorno a "
                                 .. "Bloodhoof Village. Torna da Yaw con l'animale.",
+                            first = "Non devi avere un altro animale con te.",
+                            where = "Su qualsiasi Adult Plainstrider. Resta fermo e vicino per i 10 secondi della "
+                                .. "doma: i colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 1412, 47.8, 51.4, "Plainstrider a nord del villaggio" } },
                             warn = "Leggi bene il nome: deve essere Adult Plainstrider, non un altro Plainstrider.",
@@ -116,6 +132,10 @@ addon.ClassGuideContent.addQuests(3, {
                             6087,
                             "Taming the Beast",
                             "Doma un Prairie Stalker, un lupo di livello 7-8, nei prati a nord di Bloodhoof Village.",
+                            first = "Lascia andare l'animale del passo prima, se è ancora con te: se ne tiene uno solo.",
+                            where = "Su qualsiasi Prairie Stalker. Resta fermo e vicino per i 10 secondi della doma: "
+                                .. "i colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 1412, 49.5, 50.8, "Lupi più vicini al villaggio" } },
                             lost = lostRod,
@@ -125,6 +145,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Doma uno Swoop, un rapace di livello 7-9, a nord di Bloodhoof Village. "
                                 .. "Alla consegna impari a domare, richiamare e congedare un famiglio tuo.",
+                            first = "Lascia andare l'animale del passo prima, se è ancora con te: se ne tiene uno solo.",
+                            where = "Su qualsiasi Swoop. Resta fermo e vicino per i 10 secondi della doma: i "
+                                .. "colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 1412, 47.9, 53.2, "Swoop più vicini al villaggio" } },
                             warn = "Sono pochi e si spostano: accendi Track Beasts per vederli sulla minimappa.",
@@ -153,6 +177,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Usa la Taming Rod su un Windsong Crawler, un granchio di livello 8-9. "
                                 .. "Sta lungo fiumi e laghi di Zephras Isle. Torna da Quel'ana con l'animale.",
+                            first = "Non devi avere un altro animale con te.",
+                            where = "Su qualsiasi Windsong Crawler. Resta fermo e vicino per i 10 secondi della doma: "
+                                .. "i colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 2521, 51.7, 72.5, "Granchi più vicini a Valanaar" } },
                             lost = lostRod,
@@ -162,6 +190,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Doma un Ornery Galestrider, livello 8-9, nelle Gustberry Lowlands, "
                                 .. "appena fuori Valanaar verso ovest.",
+                            first = "Lascia andare l'animale del passo prima, se è ancora con te: se ne tiene uno solo.",
+                            where = "Su qualsiasi Ornery Galestrider. Resta fermo e vicino per i 10 secondi della "
+                                .. "doma: i colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             lost = lostRod,
                         },
@@ -170,6 +202,10 @@ addon.ClassGuideContent.addQuests(3, {
                             "Taming the Beast",
                             "Doma un Vuldren Alpha, livello 10, nella parte sud delle Gustberry Lowlands. "
                                 .. "Alla consegna impari a domare, richiamare e congedare un famiglio tuo.",
+                            first = "Lascia andare l'animale del passo prima, se è ancora con te: se ne tiene uno solo.",
+                            where = "Su qualsiasi Vuldren Alpha. Resta fermo e vicino per i 10 secondi della doma: i "
+                                .. "colpi non la fermano, muoverti o essere stordito sì.",
+                            sign = "la bestia diventa amica e ti segue. Portala con te dall'istruttore.",
                             spells = taming,
                             pins = { { 2521, 54.1, 75.1, "Vuldren Alpha più vicini a Valanaar" } },
                             warn = "È del tuo stesso livello e colpisce più degli altri due: comincia con la vita piena.",
@@ -298,6 +334,8 @@ addon.ClassGuideContent.addQuests(3, {
                     "The Greatest Race of Hunters",
                     "Trova il libro, aprilo per prendere la missione e portalo a Lorekeeper Mykos, "
                         .. "nella biblioteca di Dire Maul ovest.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     items = { { 18361, 1 } },
                     dungeon = "direMaulWest",
                     pins = {

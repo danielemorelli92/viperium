@@ -35,6 +35,10 @@ local orbCleansing = {
     "Cleansing of the Orb of Orahil",
     "Accettando la missione di Tabetha appare il Demon of the Orb, livello 40 élite. "
         .. "Uccidilo entro 3 minuti e parlale di nuovo.",
+    first = "Allontana gli animali attorno alla casa: anche loro ti attaccano.",
+    where = "Nel giardino accanto alla casa di Tabetha, sul lato aperto. Un amico può aiutarti.",
+    sign = "il diario segna il demone ucciso. Parla con Tabetha prima " .. "che scada il tempo, o non vale.",
+    lost = "se il tempo scade, abbandona la missione e riprendila da Tabetha: il demone torna.",
     after = { 2, 3 },
     group = "help",
     warn = "Prima di accettare recupera tutto il mana, evoca il Voidwalker e porta un amico: "
@@ -154,6 +158,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "The Binding",
                             "Usa i glifi nel cerchio dentro la tenda di Neeru Fireblade, dall'altra parte della "
                                 .. "Cleft of Shadow. Sconfiggi il Voidwalker, livello 10, e torna da Gan'rul.",
+                            first = "Vita e mana pieni: il demone attacca appena appare.",
+                            where = "Solo dentro il cerchio nella tenda di Neeru Fireblade: altrove l'oggetto non funziona.",
+                            sign = "il Voidwalker appare. Quando muore, il diario segna il passo completato.",
                             spells = duel,
                         },
                     },
@@ -181,6 +188,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "The Binding",
                             "Usa le rune nel cerchio al piano sotto Carendin. "
                                 .. "Sconfiggi il Voidwalker, livello 10, e torna da lui.",
+                            first = "Vita e mana pieni: il demone attacca appena appare.",
+                            where = "Solo dentro il cerchio sotto Carendin Halgar: altrove l'oggetto non funziona.",
+                            sign = "il Voidwalker appare. Quando muore, il diario segna il passo completato.",
                             spells = duel,
                         },
                     },
@@ -253,6 +263,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "The Binding",
                             "Usa il ciondolo nel cerchio della tenda di Neeru Fireblade, "
                                 .. "nella Cleft of Shadow. Sconfiggi la Succubus, livello 20, e torna da Gan'rul.",
+                            first = "Vita e mana pieni: il demone attacca appena appare.",
+                            where = "Solo dentro il cerchio nella tenda di Neeru Fireblade: altrove l'oggetto non funziona.",
+                            sign = "la Succubus appare. Quando muore, il diario segna il passo completato.",
                             spells = duel,
                         },
                     },
@@ -276,6 +289,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "The Binding",
                             "Usa i cuori nel cerchio sotto Carendin Halgar. "
                                 .. "Sconfiggi la Succubus, livello 20, e torna da lui.",
+                            first = "Vita e mana pieni: il demone attacca appena appare.",
+                            where = "Solo dentro il cerchio sotto Carendin Halgar: altrove l'oggetto non funziona.",
+                            sign = "la Succubus appare. Quando muore, il diario segna il passo completato.",
                             spells = duel,
                         },
                     },
@@ -306,6 +322,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "The Binding",
                             "Usa la sciarpa nel cerchio della tenda di Neeru Fireblade, "
                                 .. "nella Cleft of Shadow. Sconfiggi l'Incubus, livello 20, e torna da Gan'rul.",
+                            first = "Vita e mana pieni: il demone attacca appena appare.",
+                            where = "Solo dentro il cerchio nella tenda di Neeru Fireblade: altrove l'oggetto non funziona.",
+                            sign = "l'Incubus appare. Quando muore, il diario segna il passo completato.",
                             spells = duel,
                             pins = { { 1454, 49.4, 50, "Cerchio di evocazione" } },
                         },
@@ -329,6 +348,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "The Binding",
                             "Usa i cuori nel cerchio sotto Carendin Halgar. "
                                 .. "Sconfiggi l'Incubus, livello 20, e torna da lui.",
+                            first = "Vita e mana pieni: il demone attacca appena appare.",
+                            where = "Solo dentro il cerchio sotto Carendin Halgar: altrove l'oggetto non funziona.",
+                            sign = "l'Incubus appare. Quando muore, il diario segna il passo completato.",
                             spells = duel,
                             pins = { { 1458, 86.6, 27.1, "Cerchio di evocazione" } },
                         },
@@ -425,6 +447,12 @@ addon.ClassGuideContent.addQuests(9, {
                     "The Binding",
                     "Segui Strahad al cerchio della torre e aspetta che diventi verde. "
                         .. "Solo allora usa il tomo e sconfiggi il Felhunter, livello 30.",
+                    first = "Il rito di Strahad finito: prima compare un cerchio viola, poi uno verde più grande.",
+                    where = "Solo nel cerchio dentro la torre di Ratchet.",
+                    sign = "il Felhunter appare e ti attacca. Uccidilo, senza "
+                        .. "soggiogarlo, e parla di nuovo con Strahad.",
+                    lost = "se il Felhunter ti batte, abbandona la missione e "
+                        .. "riprendila da Strahad: ti ridà il tomo.",
                     warn = "Il Felhunter interrompe le magie: usa quelle istantanee e lascia che lo tenga il "
                         .. "Voidwalker.",
                 },
@@ -534,6 +562,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "Shard of a Felhound",
                             "Prendi il rubino da Acolyte Wytula, nella torre. In Desolace indebolisci un "
                                 .. "Mana Eater, usa la gemma quando sta per morire e torna da Menara.",
+                            first = "Il Mana Eater quasi morto: la gemma non fa danni, servono le tue magie nel tempo.",
+                            where = "Solo sui Mana Eater di Desolace: i demoni simili possono non valere.",
+                            sign = "il demone muore mentre usi la gemma e Imprisoned Felhound Spirit compare nelle borse.",
                             after = { 1 },
                             warn = "Metti i danni nel tempo e usa la gemma negli ultimi istanti: se il demone "
                                 .. "muore prima, cercane un altro.",
@@ -558,6 +589,9 @@ addon.ClassGuideContent.addQuests(9, {
                             "Shard of an Infernal",
                             "Prendi lo smeraldo da Acolyte Magaz, nella torre. In Desolace indebolisci "
                                 .. "un Lesser Infernal, usa la gemma quando sta per morire e torna da Menara.",
+                            first = "L'infernale quasi morto: la gemma non fa danni, servono le tue magie nel tempo.",
+                            where = "Solo sui Lesser Infernal di Desolace: quelli di Ashenvale non valgono.",
+                            sign = "il demone muore mentre usi la gemma e Imprisoned Infernal Spirit compare nelle borse.",
                             after = { 1 },
                             warn = "Metti i danni nel tempo e usa la gemma negli ultimi istanti: se il demone "
                                 .. "muore prima, cercane un altro.",
@@ -687,6 +721,9 @@ addon.ClassGuideContent.addQuests(9, {
                     "Kroshius' Infernal Core",
                     "A Shatter Scar Vale, nel nord di Felwood, usa il Fel Fire accanto ai resti di Kroshius. "
                         .. "Si risveglia, livello 55 élite: uccidilo e porta il nucleo a Niby.",
+                    first = "Fel Fire nelle borse e la missione nel diario.",
+                    where = "Solo accanto ai resti di Kroshius: sugli altri infernali non funziona.",
+                    sign = "Kroshius si alza e attacca. Quando muore, prendi il nucleo dal suo corpo.",
                     items = { { 18625, 1 } },
                     group = "help",
                     warn = "Libera prima gli Infernal attorno ai resti e porta un amico: "
@@ -714,6 +751,8 @@ addon.ClassGuideContent.addQuests(9, {
                     "Harnessing Shadows",
                     "Usa il libro per avere la missione. Portalo a Lorekeeper Mykos, nella biblioteca "
                         .. "dell'Athenaeum, dentro Dire Maul.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     items = { { 18360, 1 } },
                     dungeon = "direMaulNorth",
                     warn = "Per la biblioteca serve la Crescent Key, o qualcuno del gruppo che apra la porta.",
@@ -761,6 +800,10 @@ addon.ClassGuideContent.addQuests(9, {
                     "Suppression",
                     "Nella Tainted Scar trova un Doomguard Commander, livello 61 élite, e usa su di lui la "
                         .. "prigione di cristallo. Poi raccogli il demone catturato e torna da Daio.",
+                    first = "Vita piena e pietra della salute pronta: la cattura dura una decina di secondi o più.",
+                    where = "Su qualsiasi Doomguard Commander della Tainted Scar, dalla distanza massima.",
+                    sign = "il demone si riduce a un cristallo a terra, facile da non "
+                        .. "vedere: cliccalo per averlo nelle borse.",
                     items = { { 18605, 1 } },
                     pins = {
                         { 1419, 38, 69.2, "Doomguard Commander" },
@@ -890,15 +933,35 @@ addon.ClassGuideContent.addQuests(9, {
                     parts = {
                         "Compra da Gorzeeki J'eevee's Jar (150 ori), Black Lodestone (50) e Xorothian "
                             .. "Glyphs (50), o fatteli prestare.",
-                        "Uccidete Immol'thar, riposate, poi usa il vaso al centro della sua piattaforma: "
-                            .. "compaiono campana, ruota e candela.",
-                        "Arrivano ondate di imp e felguard. Il gruppo li uccide, tu tieni accesi i tre "
-                            .. "oggetti con la Black Lodestone.",
+                        {
+                            "Uccidete Immol'thar, riposate, poi usa il vaso al centro della sua piattaforma: "
+                                .. "compaiono campana, ruota e candela.",
+                            first = "Immol'thar morto.",
+                            where = "Solo al centro della sua piattaforma.",
+                            sign = "compaiono campana, ruota e candela.",
+                        },
+                        {
+                            "Arrivano ondate di imp e felguard. Il gruppo li uccide, tu tieni accesi i tre "
+                                .. "oggetti con la Black Lodestone.",
+                            first = "Almeno un frammento dell'anima per ogni riaccensione.",
+                            where = "Clicca l'oggetto che si è abbassato: è quello spento.",
+                            sign = "l'oggetto torna a galleggiare in alto.",
+                        },
                         "Facoltativo: blocca un felguard con Banish e prendine un altro con Subjugate Demon.",
-                        "Quando i nove simboli sono accesi e le ondate finiscono, riposate e usa i "
-                            .. "glifi. Non riusare il vaso.",
+                        {
+                            "Quando i nove simboli sono accesi e le ondate finiscono, riposate e usa i "
+                                .. "glifi. Non riusare il vaso.",
+                            first = "I nove simboli a terra accesi e nessun demone in vita.",
+                            where = "Solo nel cerchio, sulla stessa piattaforma.",
+                            sign = "arriva lo Xorothian Dreadsteed.",
+                        },
                         "Uccidete lo Xorothian Dreadsteed. Arriva anche Lord Hel'nurath: attenti alle cure.",
-                        "Parla con lo spirito del destriero per chiudere la missione.",
+                        {
+                            "Parla con lo spirito del destriero per chiudere la missione.",
+                            first = "Il destriero battuto.",
+                            where = "Lo spirito compare dove è morto.",
+                            sign = "impari a evocare il destriero.",
+                        },
                     },
                     lost = "Vaso, Black Lodestone e glifi si ricomprano da Gorzeeki.",
                     dungeon = "direMaulWest",

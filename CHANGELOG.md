@@ -4,6 +4,7 @@
 
 - Guida di classe › Missioni, all classes: the names of enemies, people, objects and towns in the steps are links. A click opens the map on the place, with the pin and the arrow.
 - The map of a class quest shows one step at a time, from the one to do now, with a number for each place and the list of their names under it. Names and numbers open the map; numbers no longer cover each other.
+- Class quests, all classes: where a step could leave a doubt, short rows under it say what must be done or active before (**Prima**), whether it works anywhere or only in one spot (**Dove**) and how to see that it worked (**Riuscito se**). 102 quests have them.
 
 ## 3.22.0
 

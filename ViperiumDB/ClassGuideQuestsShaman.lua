@@ -61,10 +61,22 @@ local tempestSteps = {
         "Heed My Call",
         "Interrompi il rituale dei quilboar alle pozze di vapore, a ovest di Freewind Post, e porta l'occhio a Rau.",
         parts = {
-            "Usa i Corrupted Totems nel cerchio blu, sul lato sud delle pozze.",
-            "Arrivano quattro ondate di elementali: allontanati e lasciale sparire.",
+            {
+                "Usa i Corrupted Totems nel cerchio blu, sul lato sud delle pozze.",
+                first = "Allontana gli elementali vicini.",
+                where = "Solo sul cerchio blu a terra: nel resto delle pozze non funziona.",
+                sign = "parte la prima ondata di elementali.",
+            },
+            {
+                "Arrivano quattro ondate di elementali: allontanati e lasciale sparire.",
+                where = "Basta uscire dal cerchio, restando in vista: le ondate spariscono in circa un minuto.",
+            },
             "Arrivano un quilboar d'élite e Ravaging Tempest, livello 40. In due: uno tiene il quilboar, l'altro la tempesta.",
-            "Uccidi Ravaging Tempest e prendi l'Eye of the Tempest.",
+            {
+                "Uccidi Ravaging Tempest e prendi l'Eye of the Tempest.",
+                where = "Vicino al cerchio: se la porti lontano può non lasciare nulla.",
+                sign = "l'Eye of the Tempest è nelle borse.",
+            },
         },
         items = { { 212792, 1 } },
         pins = {
@@ -134,6 +146,10 @@ addon.ClassGuideContent.addQuests(7, {
                             "Call of Earth",
                             "Prendi il sentiero nascosto a sud del campo fino a Spirit Rock. Lì bevi l'Earth Sapta, "
                                 .. "uccidi l'elementale ostile e parla con quello amico che appare.",
+                            first = "L'Earth Sapta bevuta: il suo effetto dura circa 20 minuti "
+                                .. "e senza non vedi gli elementali.",
+                            where = "Solo a Spirit Rock. Se l'hai bevuta prima di arrivare, raggiungilo finché dura.",
+                            sign = "l'elementale amico ti parla: è il dialogo che completa la missione.",
                             items = { { 6635, 1 } },
                             pins = {
                                 { 1411, 41, 73, "Inizio del sentiero nascosto" },
@@ -164,6 +180,10 @@ addon.ClassGuideContent.addQuests(7, {
                             "Call of Earth",
                             "Raggiungi Kodo Rock, a sud-est del campo. Lì bevi l'Earth Sapta, uccidi l'elementale ostile "
                                 .. "e parla con quello amico che appare.",
+                            first = "L'Earth Sapta bevuta: il suo effetto dura circa 20 minuti "
+                                .. "e senza non vedi gli elementali.",
+                            where = "Solo a Kodo Rock. Se l'hai bevuta prima di arrivare, raggiungilo finché dura.",
+                            sign = "l'elementale amico ti parla: è il dialogo che completa la missione.",
                             items = { { 6635, 1 } },
                             pins = { { 1412, 52, 80.4, "Kodo Rock" } },
                             lost = "Finita o persa l'Earth Sapta? Seer Ravenfeather te ne dà un'altra.",
@@ -190,6 +210,10 @@ addon.ClassGuideContent.addQuests(7, {
                             "Call of Earth",
                             "Vai a est, al Rise of Spirits. Lì bevi l'Earth Sapta, uccidi l'elementale ostile "
                                 .. "e parla con quello amico che appare.",
+                            first = "L'Earth Sapta bevuta: il suo effetto dura circa 20 minuti "
+                                .. "e senza non vedi gli elementali.",
+                            where = "Solo a Rise of Spirits. Se l'hai bevuta prima di arrivare, raggiungilo finché dura.",
+                            sign = "l'elementale amico ti parla: è il dialogo che completa la missione.",
                             items = { { 6635, 1 } },
                             pins = { { 2521, 49.7, 23.8, "Rise of Spirits" } },
                         },
@@ -256,9 +280,22 @@ addon.ClassGuideContent.addQuests(7, {
                             "Call of Fire",
                             "Affronta l'elementale di fuoco in cima al monte e accendi la torcia.",
                             parts = {
-                                "Bevi la Fire Sapta alla grande pietra vicino a Telf Joolam.",
-                                "Sali subito in cima e uccidi l'elementale ostile, livello 12. Gli altri non attaccano.",
-                                "Prendi la brace e usa il braciere dietro di lui.",
+                                {
+                                    "Bevi la Fire Sapta alla grande pietra vicino a Telf Joolam.",
+                                    where = "Solo alla grande pietra grigia vicino a Telf Joolam: in cima non si può bere.",
+                                    sign = "l'effetto della Fire Sapta è attivo e in cima vedi gli elementali.",
+                                },
+                                {
+                                    "Sali subito in cima e uccidi l'elementale ostile, livello 12. Gli altri non attaccano.",
+                                    first = "L'effetto della Fire Sapta ancora attivo.",
+                                    sign = "hai Glowing Ember nelle borse.",
+                                },
+                                {
+                                    "Prendi la brace e usa il braciere dietro di lui.",
+                                    first = "Glowing Ember nelle borse.",
+                                    where = "Solo il braciere in cima al monte.",
+                                    sign = "la fiamma si accende e ricevi Torch of the Eternal Flame.",
+                                },
                             },
                             items = { { 6636, 1 }, { 6655, 1 } },
                             pins = { { 1411, 38.7, 58.3, "Elementale di fuoco" } },
@@ -315,9 +352,23 @@ addon.ClassGuideContent.addQuests(7, {
                             "Call of Fire",
                             "Porta il fuoco del rituale fino a Valanaar prima che si spenga.",
                             parts = {
-                                "Aspetta che Olariaan inizi il rituale e, quando il fuoco si accende, usa la torcia per prenderlo.",
-                                "Corri a Valanaar e accendi il braciere accanto all'istruttrice.",
-                                "Parla subito con Sessaria e ritira il totem.",
+                                {
+                                    "Aspetta che Olariaan inizi il rituale e, quando il fuoco si accende, usa la torcia per prenderlo.",
+                                    where = "Resta accanto a Olariaan, al Brazier of Offering.",
+                                    sign = "la torcia è accesa: Torch of Eternal Flame è nelle borse.",
+                                },
+                                {
+                                    "Corri a Valanaar e accendi il braciere accanto all'istruttrice.",
+                                    first = "La torcia accesa nelle borse.",
+                                    where = "Solo il braciere vicino a Sessaria, a Valanaar. La pietra "
+                                        .. "del ritorno non spegne la fiamma.",
+                                    sign = "il braciere si accende.",
+                                },
+                                {
+                                    "Parla subito con Sessaria e ritira il totem.",
+                                    first = "Il braciere acceso e due posti liberi in borsa.",
+                                    sign = "ricevi il totem: solo allora il tempo si ferma.",
+                                },
                             },
                             items = { { 277329, 1 } },
                             pins = {
@@ -365,6 +416,9 @@ addon.ClassGuideContent.addQuests(7, {
                     1535,
                     "Call of Water",
                     "Scendi alla pozza sotto la capanna, riempi l'otre marrone e risali da Brine.",
+                    where = "Solo stando dentro la pozza: se il gioco dice che serve la "
+                        .. "pozza dei quilboar, avanza ancora.",
+                    sign = "l'otre diventa Filled Brown Waterskin.",
                     items = { { 7769, 1 } },
                     pins = { { 1413, 44.3, 76.8, "Pozza dei quilboar" } },
                     warn = "Attorno alla pozza ci sono quilboar di livello 23-24: libera la riva prima di riempire.",
@@ -374,6 +428,8 @@ addon.ClassGuideContent.addQuests(7, {
                     "Call of Water",
                     "Riempi l'otre rosso al pozzo al centro di Tarren Mill, in Hillsbrad, e torna da Brine. "
                         .. "Con lo zeppelin arrivi a Undercity, poi scendi per Silverpine.",
+                    where = "Solo attaccato al pozzo: fai clic destro sull'otre dalle borse.",
+                    sign = "l'otre diventa Filled Red Waterskin.",
                     items = { { 7771, 1 } },
                     pins = { { 1424, 62.2, 20.8, "Pozzo di Tarren Mill" } },
                     warn = "Prendi il percorso di volo di Tarren Mill mentre sei lì: Bath'rah, al 40 e al 50, è vicino.",
@@ -383,6 +439,9 @@ addon.ClassGuideContent.addQuests(7, {
                     "Call of Water",
                     "Riempi l'otre blu alla fontana delle Ruins of Stardust, sull'isoletta del lago a sud di Astranaar, "
                         .. "in Ashenvale. Poi torna da Brine.",
+                    where = "Solo attaccato alla fontana, al centro dell'isoletta: fai "
+                        .. "clic destro sull'otre dalle borse.",
+                    sign = "l'otre diventa Filled Blue Waterskin.",
                     items = { { 7770, 1 } },
                     pins = { { 1440, 33.6, 67.5, "Fontana delle Ruins of Stardust" } },
                     warn = "Gli elementali attorno al lago ti bloccano con le radici: attirane uno alla volta e arriva "
@@ -399,9 +458,23 @@ addon.ClassGuideContent.addQuests(7, {
                     "Call of Water",
                     "Purifica il santuario sulla costa di Silverpine, a ovest del Sepulcher.",
                     parts = {
-                        "Bevi la Water Sapta accanto alla pietra del santuario.",
-                        "Uccidi l'elementale corrotto, livello 22, e prendi i bracciali.",
-                        "Usa il braciere: ci metti i bracciali e le gocce d'acqua pura.",
+                        {
+                            "Bevi la Water Sapta accanto alla pietra del santuario.",
+                            first = "La missione nel diario e le gocce d'acqua pura nelle borse.",
+                            where = "Solo accanto alla pietra del santuario: altrove non si può bere.",
+                            sign = "compaiono gli elementali d'acqua.",
+                        },
+                        {
+                            "Uccidi l'elementale corrotto, livello 22, e prendi i bracciali.",
+                            first = "L'effetto della Water Sapta attivo.",
+                            sign = "i bracciali sono nelle borse.",
+                        },
+                        {
+                            "Usa il braciere: ci metti i bracciali e le gocce d'acqua pura.",
+                            first = "Bracciali e gocce nelle borse.",
+                            where = "Solo il braciere del santuario.",
+                            sign = "il braciere si accende ed entro una decina di secondi appare l'elementale buono.",
+                        },
                     },
                     lost = "Finita o persa la Water Sapta? Islen Waterseer te ne dà un'altra. "
                         .. "Se invece ti sfugge l'elementale buono, portane una a Tiev Mordune, lì accanto.",
@@ -417,6 +490,9 @@ addon.ClassGuideContent.addQuests(7, {
                     100,
                     "Call of Water",
                     "Aspetta qualche secondo: nella pozza accanto al braciere appare l'elementale buono. Parla con lui.",
+                    first = "Il braciere già usato, con bracciali e gocce.",
+                    where = "Resta accanto al braciere.",
+                    sign = "l'elementale buono ti parla e il diario segna il passo completato.",
                     warn = "Se un altro sciamano l'ha appena fatto, può volerci qualche minuto prima che riappaia.",
                 },
                 {
@@ -567,6 +643,8 @@ addon.ClassGuideContent.addQuests(7, {
                     "Frost Shock and You",
                     "Usa il libro per iniziare la missione e portalo a Lorekeeper Javon, nella biblioteca di Dire Maul. "
                         .. "Da Dire Maul nord scendi a sinistra della rampa e segui il muro fino alla porta.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     items = { { 18363, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulNorth",
@@ -616,9 +694,17 @@ addon.ClassGuideContent.addQuests(7, {
                     "Evoca Death Knight Darkreaver a Scholomance e riporta la sua testa a Sagorne.",
                     parts = {
                         "Uccidi Rattlegore e libera tutta la sua stanza, nei sotterranei.",
-                        "Usa il Divination Scryer al centro e mettetevi nell'angolo vicino all'ingresso.",
+                        {
+                            "Usa il Divination Scryer al centro e mettetevi nell'angolo vicino all'ingresso.",
+                            first = "Tutta la stanza libera, Rattlegore compreso.",
+                            where = "Solo al centro della stanza di Rattlegore, nei sotterranei.",
+                            sign = "appare la prima ondata di spiriti.",
+                        },
                         "Superate quattro ondate di spiriti, attirandone pochi alla volta. La terza è la peggiore.",
-                        "Darkreaver arriva subito dopo l'ultima: tieni Grounding Totem a terra e usa Purge sui compagni che controlla.",
+                        {
+                            "Darkreaver arriva subito dopo l'ultima: tieni Grounding Totem a terra e usa Purge sui compagni che controlla.",
+                            sign = "la testa di Darkreaver è nelle borse. Raccoglila prima di uscire.",
+                        },
                     },
                     items = { { 18746, 1 }, { 18880, 1 } },
                     group = "dungeon",

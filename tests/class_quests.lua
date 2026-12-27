@@ -26,8 +26,17 @@ return function(addon, test, equal)
         for _, line in ipairs({ step.warn or false, step.lost or false }) do
             assert(not line or #line > 0 and #line <= 220, where .. " warn or lost too long")
         end
-        for _, part in ipairs(step.parts or {}) do
-            text(part, 240, where .. " part")
+        local function answers(row)
+            for _, key in ipairs(Quests.answers) do
+                if row[key] then
+                    text(row[key], 170, where .. " " .. key)
+                end
+            end
+        end
+        answers(step)
+        for _, part in ipairs(Quests.parts(step)) do
+            text(part[1], 240, where .. " part")
+            answers(part)
         end
         checkGroup(step.group, where)
         for _, item in ipairs(step.items or {}) do
@@ -128,6 +137,30 @@ return function(addon, test, equal)
         end)
     end)
 
+    test("Every class answers the doubts of its quests", function()
+        for _, classID in ipairs(addon.ClassGuide.classes()) do
+            local found = { first = 0, where = 0, sign = 0 }
+            local function count(row)
+                for _, answer in ipairs(Quests.answers) do
+                    found[answer] = found[answer] + (row[answer] and 1 or 0)
+                end
+            end
+            for _, chain in ipairs(Quests.get(classID).chains) do
+                for _, path in ipairs(chain.paths or { chain }) do
+                    for _, step in ipairs(path.steps) do
+                        count(step)
+                        for _, part in ipairs(Quests.parts(step)) do
+                            count(part)
+                        end
+                    end
+                end
+            end
+            for _, answer in ipairs(Quests.answers) do
+                assert(found[answer] > 0, classID .. " " .. answer)
+            end
+        end
+    end)
+
     test("The names of a sentence lead to their place", function()
         local function read(step, sentence)
             local names = {}
@@ -142,8 +175,10 @@ return function(addon, test, equal)
             found[Quests.ids(step)[1]] = step
         end)
         local step = found[81924]
-        equal(read(step, step.parts[1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
-        equal(read(step, step.parts[2]), "Zukk'ash Wasp 1444")
+        equal(read(step, Quests.parts(step)[1][1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
+        equal(read(step, Quests.parts(step)[2][1]), "Zukk'ash Wasp 1444")
+        -- The answers under a sentence have links too.
+        equal(read(step, Quests.parts(step)[3].where), "Shrine of the Warden 1444")
         -- A short name, a town and a kind of enemy.
         equal(read(found[1824], found[1824][3]), "Camp Taurajo 1413, Ruga 1413")
         equal(read(found[4783], found[4783][3]), "satiri Hatefury 1443, Lesser Infernal 1443, Menara 1413")

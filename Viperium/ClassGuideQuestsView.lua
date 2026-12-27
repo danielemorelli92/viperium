@@ -636,8 +636,8 @@ local function newStep(self)
     end
 end
 
--- "Prendi da   Uzzek · The Barrens"
-local function fact(card, index, name, value, y, width)
+-- "Prendi da   Uzzek · The Barrens", from `left` on
+local function fact(card, index, name, value, y, width, left)
     local row = card.facts[index]
     if not row then
         row = {
@@ -648,10 +648,10 @@ local function fact(card, index, name, value, y, width)
         card.facts[index] = row
     end
     row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", 52, -y)
+    row.name:SetPoint("TOPLEFT", left, -y)
     row.value:ClearAllPoints()
-    row.value:SetPoint("TOPLEFT", 142, -y)
-    row.value:SetWidth(width - 90)
+    row.value:SetPoint("TOPLEFT", left + 90, -y)
+    row.value:SetWidth(width - left - 38)
     Theme.setText(row.name, name)
     Theme.setText(row.value, value)
     row.name:Show()
@@ -787,11 +787,18 @@ function View:questStep(row, index)
             lines = lines + 1
             y = sentence(card, lines, text, y, room, glyph, color)
         end
-        local function tell(name, value)
+        local function tell(name, value, left)
             if value then
                 facts = facts + 1
-                y = fact(card, facts, name, value, y, room)
+                y = fact(card, facts, name, value, y, room, left or 52)
             end
+        end
+        local function answer(notes, left)
+            local before = facts
+            for _, key in ipairs(Quests.answers) do
+                tell(L.classQuestAnswers[key], notes[key] and linked(card, step, notes[key]), left)
+            end
+            y = facts > before and y + 4 or y
         end
         tell(L.classQuestFrom, self:questGivers(step, card))
         tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest), card))
@@ -806,8 +813,10 @@ function View:questStep(row, index)
         )
         y = y + 4
         say(linked(card, step, step[3]))
-        for _, part in ipairs(step.parts or {}) do
-            say(linked(card, step, part), "arrow", colors.gold)
+        answer(step)
+        for _, part in ipairs(Quests.parts(step)) do
+            say(linked(card, step, part[1]), "arrow", colors.gold)
+            answer(part, 74)
         end
         y = self:questStepIcons(card, step, y, room)
         if step.warn then

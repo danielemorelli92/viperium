@@ -32,7 +32,12 @@ local _, addon = ...
 --            different trainers): any of them counts
 --   parts    { "sentence", ... }: what to do inside this one quest, in order,
 --            when it has several moments. Start with "Facoltativo:" the ones
---            that can be skipped
+--            that can be skipped. A part with one of the three answers below
+--            is { "sentence", first = , where = , sign = }
+--   first    what must be done, worn or active before
+--   where    whether it works anywhere or only in one spot
+--   sign     how the player sees that it worked, after "Riuscito se"
+--            Each is one short sentence, only where the player could wonder
 --   items    { { itemID, count } }: what the quest asks for
 --   spells   { spellID }: abilities to use here
 --   pins     { { map, x, y, "Name, what is there" } }: places the quest itself
@@ -53,6 +58,18 @@ addon.ClassGuideQuests = Quests
 
 local classes = addon.ClassGuideContent.quests
 Quests.groups = { alone = true, help = true, dungeon = true, solo = true }
+
+-- What the player asks at a step, in the order of the page.
+Quests.answers = { "first", "where", "sign" }
+
+--- The parts of a step as { "sentence", first, where, sign }.
+function Quests.parts(step)
+    local rows = {}
+    for index, part in ipairs(step.parts or {}) do
+        rows[index] = type(part) == "table" and part or { part }
+    end
+    return rows
+end
 
 function Quests.get(classID)
     return classes[classID]

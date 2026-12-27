@@ -42,6 +42,12 @@ addon.ClassGuideContent.addQuests(5, {
                     "Garments of Spirituality",
                     "Grunt Kor'ja è appena fuori dalla porta sud di Razor Hill, tra le rocce a est della strada. "
                         .. "Lancia su di lei Lesser Heal (Rank 2) e subito dopo Power Word: Fortitude, poi torna da Tai'jin.",
+                    first = "Metti sulla barra il Rank 2 dal libro degli incantesimi: il "
+                        .. "tasto vecchio può lanciare un altro grado.",
+                    where = "Solo su Grunt Kor'ja. Prima la cura, poi subito Power Word: "
+                        .. "Fortitude: al contrario non vale.",
+                    sign = "ti ringrazia e corre via. Se era già a vita piena e non succede "
+                        .. "nulla, abbandona e riprendi la missione.",
                     spells = { 2052, 1243 },
                     warn = "Serve proprio il Rank 2 di Lesser Heal, che impari dall'istruttore al livello 4: "
                         .. "gli altri gradi non contano.",
@@ -76,6 +82,12 @@ addon.ClassGuideContent.addQuests(5, {
                     "Garments of Darkness",
                     "Deathguard Kel è a nord del cimitero di Brill. "
                         .. "Lancia su di lui Lesser Heal (Rank 2) e subito dopo Power Word: Fortitude, poi torna da Beryl.",
+                    first = "Metti sulla barra il Rank 2 dal libro degli incantesimi: il "
+                        .. "tasto vecchio può lanciare un altro grado.",
+                    where = "Solo su Deathguard Kel. Prima la cura, poi subito Power "
+                        .. "Word: Fortitude: al contrario non vale.",
+                    sign = "ti ringrazia e si inchina. Se era già a vita piena e non succede "
+                        .. "nulla, abbandona e riprendi la missione.",
                     spells = { 2052, 1243 },
                     warn = "Serve proprio il Rank 2 di Lesser Heal, che impari dall'istruttore al livello 4: "
                         .. "gli altri gradi non contano.",
@@ -311,6 +323,8 @@ addon.ClassGuideContent.addQuests(5, {
                     "Holy Bologna: What the Light Won't Tell You",
                     "Usa il libro per iniziare la missione e portalo a Lorekeeper Javon, nell'Athenaeum: "
                         .. "è la biblioteca in fondo all'ala ovest di Dire Maul.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
                         "Dall'ala ovest: ci si arriva dopo Immol'thar.",
                         "Dall'ala nord: c'è una porta chiusa, che si apre con la Crescent Key.",

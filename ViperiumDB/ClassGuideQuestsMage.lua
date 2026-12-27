@@ -180,6 +180,8 @@ addon.ClassGuideContent.addQuests(8, {
                             "Ju-Ju Heaps",
                             "Nuota fino all'isola più grande delle Echo Isles, a est di Sen'jin. "
                                 .. "Distruggi 4 mucchi di teschi dentro le capanne dei troll e torna da Un'Thuwa.",
+                            where = "Solo i mucchi nelle capanne dell'isola: cliccali per distruggerli.",
+                            sign = "il mucchio sparisce e il conto nel diario sale, fino a 4.",
                             pins = {
                                 { 1411, 67, 87.8, "Mucchio di teschi" },
                                 { 1411, 67.1, 86.4, "Mucchio di teschi" },
@@ -244,8 +246,17 @@ addon.ClassGuideContent.addQuests(8, {
                     "Rendi visibili le creature nella bottega di Algernon, a Undercity, e chiudine 3 negli scrigni.",
                     parts = {
                         "Prendi la pergamena e la cassa da terra, dietro Anastasia.",
-                        "Vai da Algernon, nell'Apothecarium, e usa la pergamena: appare una creatura.",
-                        "Indeboliscila con le magie finché resta stordita, poi usa la cassa vicino a lei.",
+                        {
+                            "Vai da Algernon, nell'Apothecarium, e usa la pergamena: appare una creatura.",
+                            where = "Solo dentro la bottega di Algernon.",
+                            sign = "la creatura diventa visibile e si può colpire.",
+                        },
+                        {
+                            "Indeboliscila con le magie finché resta stordita, poi usa la cassa vicino a lei.",
+                            first = "La creatura visibile, stordita e ancora viva.",
+                            where = "Accanto alla creatura.",
+                            sign = "lei sparisce e a terra resta uno scrigno pieno.",
+                        },
                         "Raccogli lo scrigno pieno. Ripeti fino a 3, poi riporta tutto ad Anastasia.",
                     },
                     items = { { 7308, 1 }, { 7247, 1 }, { 7292, 3 } },
@@ -298,6 +309,8 @@ addon.ClassGuideContent.addQuests(8, {
                     "Waters of Xavian",
                     "Dal volo di Splintertree Post vai alla cascata più alta di Xavian, a est di Ashenvale. "
                         .. "Nuota sotto l'acqua che cade fino alla roccia e usa la fiasca di Deino.",
+                    where = "Solo la cascata a nord del lago: in quella più a sud non funziona.",
+                    sign = "la fiasca diventa Xavian Water Sample.",
                     items = { { 7268, 1 } },
                     pins = { { 1440, 76.3, 41.5, "La cascata di Xavian" } },
                     warn = "La fiasca funziona solo proprio sotto la cascata, a contatto con la roccia.",
@@ -362,7 +375,12 @@ addon.ClassGuideContent.addQuests(8, {
                     "Trova l'assistente di Tirth: è stato trasformato in un pollo, dall'altra parte della pista.",
                     parts = {
                         "Attraversa la pista verso est, fino alla torre.",
-                        "Seleziona il piccolo pollo Plucky Johnson e scrivi /beckon: torna uomo.",
+                        {
+                            "Seleziona il piccolo pollo Plucky Johnson e scrivi /beckon: torna uomo.",
+                            first = "Il pollo selezionato.",
+                            where = "Vicino a lui, ai piedi della torre. Un pollo comprato non vale.",
+                            sign = "torna uomo e puoi parlargli. Con /chicken si trasforma solo per un attimo.",
+                        },
                         "Parlagli per avere la frase, poi torna da Tirth.",
                     },
                     pins = { { 1441, 79.6, 75.6, "Il pollo Plucky Johnson" } },
@@ -386,8 +404,17 @@ addon.ClassGuideContent.addQuests(8, {
                     parts = {
                         "Uccidi i troll Witherbark finché hai 10 Witherbark Totem Stick.",
                         "Al Circle of Outer Binding libera la pietra dagli elementali, uno alla volta.",
-                        "Sali sulla pietra al centro, usa i bastoncini e aspetta il fulmine, circa 10 secondi.",
-                        "Raccogli il rovo dalla pietra e portalo a Tabetha con la giada.",
+                        {
+                            "Sali sulla pietra al centro, usa i bastoncini e aspetta il fulmine, circa 10 secondi.",
+                            first = "I 10 bastoncini nelle borse.",
+                            where = "Solo al Circle of Outer Binding, non a Inner Binding. Fai clic "
+                                .. "destro sui bastoncini, non sulla pietra.",
+                            sign = "dopo il fulmine il rovo compare sopra la pietra.",
+                        },
+                        {
+                            "Raccogli il rovo dalla pietra e portalo a Tabetha con la giada.",
+                            sign = "Bolt Charged Bramble è nelle borse: non ci entra da solo e, se aspetti, sparisce.",
+                        },
                     },
                     items = { { 7272, 1 }, { 1529, 1 }, { 7273, 10 } },
                     pins = {
@@ -452,6 +479,11 @@ addon.ClassGuideContent.addQuests(8, {
                     1955,
                     "The Exorcism",
                     "Tabetha libera il demone nel suo giardino: è un'élite di livello 40 e hai 3 minuti per ucciderlo. Colpisce solo da vicino, quindi tienilo lontano.",
+                    first = "Allontana gli animali attorno alla casa: anche loro ti attaccano.",
+                    where = "Nel giardino accanto alla casa di Tabetha, sul lato aperto. Un amico può aiutarti.",
+                    sign = "il diario segna il demone ucciso. Parla con Tabetha prima "
+                        .. "che scada il tempo, o non vale.",
+                    lost = "se il tempo scade, abbandona la missione e riprendila da Tabetha: il demone torna.",
                     parts = {
                         "Apri con Frostbolt dalla distanza massima.",
                         "Quando arriva, Frost Nova e qualche passo indietro, poi ancora Frostbolt.",
@@ -481,6 +513,10 @@ addon.ClassGuideContent.addQuests(8, {
                     "Mana Surges",
                     "Si apre un varco fuori dalla casa: uccidi 12 Mana Surge in 10 minuti. Non sono élite e non si aiutano: "
                         .. "allontanati e colpiscile una alla volta dalla distanza massima.",
+                    where = "Solo le Mana Surge che escono dal varco accanto alla casa di Tabetha.",
+                    sign = "il diario segna 12 su 12. Consegna subito: uccidere non basta, i "
+                        .. "10 minuti valgono fino alla consegna.",
+                    lost = "se il tempo scade, abbandona la missione e riprendila da Tabetha.",
                     spells = { 604 },
                     pins = { { 1445, 45.8, 56.9, "Il varco delle Mana Surge" } },
                     warn = "Lancia Dampen Magic su di te prima di iniziare: i loro colpi sono magici.",
@@ -623,6 +659,8 @@ addon.ClassGuideContent.addQuests(8, {
                     7500,
                     "The Arcanist's Cookbook",
                     "Trova il libro in Dire Maul o all'asta, usalo per avere la missione e portalo a Lorekeeper Kildrath, nella biblioteca di Dire Maul North.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
                         "Il libro lo lasciano alcuni boss delle tre ali; può essere anche nei Dusty Tome, i libretti rossi sparsi per il dungeon.",
                         "La biblioteca è in fondo a Dire Maul North, dietro due porte chiuse a chiave.",
@@ -709,8 +747,17 @@ addon.ClassGuideContent.addQuests(8, {
                     "Fragmented Magic",
                     "Lancia Polymorph sulle naga Spitelash sotto la torre e uccidi 50 dei piccoli cloni che appaiono. Poi torna da Xylem.",
                     parts = {
-                        "Trasforma una naga: dopo qualche secondo si divide in piccoli cloni.",
-                        "Avvicinati e uccidili tutti insieme con Arcane Explosion.",
+                        {
+                            "Trasforma una naga: dopo qualche secondo si divide in piccoli cloni.",
+                            first = "Usa la pecora: la variante tartaruga non crea cloni. In "
+                                .. "incursione la missione non avanza.",
+                            where = "Su qualsiasi naga Spitelash di Azshara. Puoi ritrasformare la stessa più volte.",
+                            sign = "attorno alla naga appaiono i cloni.",
+                        },
+                        {
+                            "Avvicinati e uccidili tutti insieme con Arcane Explosion.",
+                            sign = "il conto nel diario sale a ogni clone ucciso.",
+                        },
                         "Passa alla naga successiva, fino a 50.",
                     },
                     spells = { 118, 122, 1449 },

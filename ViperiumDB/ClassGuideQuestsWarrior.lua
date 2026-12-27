@@ -73,7 +73,10 @@ addon.ClassGuideContent.addQuests(1, {
                             parts = {
                                 "Scendi dalla collina verso nord-ovest e cerca il carro rotto nel campo dei Razormane.",
                                 "Attira le guardie una alla volta e lascia passare il cacciatore di ronda con la sua bestia.",
-                                "Apri la cassa di ferro accanto al carro, poi torna in cima alla collina.",
+                                {
+                                    "Apri la cassa di ferro accanto al carro, poi torna in cima alla collina.",
+                                    sign = "hai Forged Steel Bars nelle borse.",
+                                },
                             },
                             items = { { 6534, 1 } },
                             pins = { { 1413, 55, 26.6, "Cassa di ferro" } },
@@ -96,8 +99,18 @@ addon.ClassGuideContent.addQuests(1, {
                                 .. "per imparare la posizione e le due abilità.",
                             parts = {
                                 "Cerca a terra, accanto al sentiero del mausoleo, la pietra piatta con un teschio.",
-                                "Con la vita piena, clicca la pietra e poi la porta: Ulag esce.",
-                                "Uccidilo: è un combattimento corpo a corpo, senza aiutanti.",
+                                {
+                                    "Con la vita piena, clicca la pietra e poi la porta: Ulag esce.",
+                                    first = "Se gli occhi del teschio sono azzurri l'ha appena usata un "
+                                        .. "altro: aspetta che si spengano.",
+                                    where = "Solo la pietra a terra davanti al mausoleo: le lapidi non servono.",
+                                    sign = "la porta si illumina. A quel punto cliccala.",
+                                },
+                                {
+                                    "Uccidilo: è un combattimento corpo a corpo, senza aiutanti.",
+                                    where = "Fuori dal mausoleo: chi combatte dentro può restare chiuso.",
+                                    sign = "il diario segna Ulag ucciso.",
+                                },
                             },
                             warn = "Se Dillinger non ti offre la missione, controlla di non avere già nel diario Path of Defense: "
                                 .. "si può fare solo una delle due.",
@@ -112,6 +125,8 @@ addon.ClassGuideContent.addQuests(1, {
                             "Agamand Heirlooms",
                             "Prendi le quattro armi di famiglia nella cripta degli Agamand, "
                                 .. "all'estremità nord di Agamand Mills.",
+                            where = "Solo le quattro rastrelliere dentro la cripta.",
+                            sign = "hai nelle borse ascia, spada, mazza e pugnale.",
                             parts = {
                                 "Entra nella cripta e libera la sala in basso: qui c'è la prima rastrelliera.",
                                 "Sali le scale: altre due sono nelle due stanze ai lati.",
@@ -170,6 +185,8 @@ addon.ClassGuideContent.addQuests(1, {
                     "Trial at the Field of Giants",
                     "Raccogli 5 antenne dai silithid del Field of Giants, a sud di Camp Taurajo, "
                         .. "e riportale subito a Ruga.",
+                    where = "Vale qualsiasi silithid del Field of Giants.",
+                    sign = "il diario segna 5 antenne su 5 quando parli con Ruga.",
                     parts = {
                         "Vai a sud fino ai silithid, livello 20-22, e uccidine cinque di fila: quasi ognuno ha l'antenna.",
                         "Appena hai la quinta torna a Camp Taurajo senza fermarti.",
@@ -290,7 +307,11 @@ addon.ClassGuideContent.addQuests(1, {
                     parts = {
                         "Vola a Hammerfall e scendi a sud fino all'Angerfang Encampment, nelle Wetlands.",
                         "Uccidi gli orchi, livello 26-29, e raccogli gli stinchi normali.",
-                        "Fai clic destro su ogni stinco per provarlo: solo quelli che resistono contano.",
+                        {
+                            "Fai clic destro su ogni stinco per provarlo: solo quelli che resistono contano.",
+                            where = "Ovunque: lo stinco si prova dalle borse, anche lontano dagli orchi.",
+                            sign = "diventa Sturdy Dragonmaw Shinbone e il conto nel diario sale. Se si rompe non vale.",
+                        },
                     },
                     items = { { 7134, 8 } },
                     warn = "Prova gli stinchi mentre combatti, non alla fine: molti si rompono e possono servire 30 orchi o più. "
@@ -339,10 +360,19 @@ addon.ClassGuideContent.addQuests(1, {
                     "Batti gli sfidanti uno dopo l'altro, poi Big Will (livello 33), e torna da Klannoc. "
                         .. "Hai 10 minuti.",
                     parts = {
-                        "Accetta la missione e sali sulla grata al centro della folla: arrivano gli sfidanti, livello 26-30.",
+                        {
+                            "Accetta la missione e sali sulla grata al centro della folla: arrivano gli sfidanti, livello 26-30.",
+                            first = "La missione nel diario: i 10 minuti partono subito.",
+                            where = "Solo sulla grata al centro della folla, a Fray Island.",
+                            sign = "il primo sfidante ti attacca. Se non arriva nessuno, abbandona e riprendi la missione.",
+                        },
                         "Combatti qualche passo fuori dalla folla, così tra uno e l'altro hai il tempo di bendarti.",
                         "Se ne arrivano due insieme, usa Demoralizing Shout: gli sfidanti scappano per un po'.",
-                        "Big Will non attacca per primo: curati e aspetta che Retaliation sia pronta, poi colpiscilo.",
+                        {
+                            "Big Will non attacca per primo: curati e aspetta che Retaliation sia pronta, poi colpiscilo.",
+                            first = "Batti prima tutti gli altri sfidanti.",
+                            sign = "il diario segna Big Will ucciso. Torna da Klannoc prima che scada il tempo.",
+                        },
                         "Usa Retaliation nella Battle Stance e tieni Rend e Hamstring su di lui.",
                     },
                     spells = { 20230, 1160, 772, 1715 },
@@ -399,10 +429,21 @@ addon.ClassGuideContent.addQuests(1, {
                     parts = {
                         "Accetta la missione prima di raccogliere: le zanne compaiono solo dopo.",
                         "Liferoot: 8, meglio comprarle.",
-                        "Zanne: 30 dai troll Bloodscalp, livello 33-37, nel nord-ovest di Stranglethorn Vale.",
-                        "Talismani: 8 per ogni tipo dagli Exile di livello 38-39 nei tre cerchi di pietre di Arathi Highlands, "
-                            .. "o dalla casa d'aste.",
-                        "Con i 24 talismani clicca il calderone vicino a Bath'rah: ti dà l'Essence of the Exile. Poi consegna tutto.",
+                        {
+                            "Zanne: 30 dai troll Bloodscalp, livello 33-37, nel nord-ovest di Stranglethorn Vale.",
+                            where = "Solo dai troll Bloodscalp: gli altri troll non le lasciano.",
+                        },
+                        {
+                            "Talismani: 8 per ogni tipo dagli Exile di livello 38-39 nei tre cerchi di pietre di Arathi Highlands, "
+                                .. "o dalla casa d'aste.",
+                            where = "Solo nei tre cerchi esterni: in quello interno, Circle of Inner Binding, non cadono.",
+                        },
+                        {
+                            "Con i 24 talismani clicca il calderone vicino a Bath'rah: ti dà l'Essence of the Exile. Poi consegna tutto.",
+                            first = "Tutti i 24 talismani nelle borse, 8 per tipo.",
+                            where = "Solo il calderone vicino a Bath'rah.",
+                            sign = "ricevi l'Essence of the Exile.",
+                        },
                     },
                     items = { { 3357, 8 }, { 3901, 30 }, { 4479, 8 }, { 4480, 8 }, { 4481, 8 }, { 6851, 1 } },
                     pins = {
@@ -417,7 +458,11 @@ addon.ClassGuideContent.addQuests(1, {
                     "The Summoning",
                     "Bath'rah evoca Cyclonian, elite di livello 40, poco più a nord. Uccidetelo e riportate il cuore.",
                     parts = {
-                        "Raduna il gruppo prima di parlare con Bath'rah: accettando la missione parte il rituale.",
+                        {
+                            "Raduna il gruppo prima di parlare con Bath'rah: accettando la missione parte il rituale.",
+                            where = "Solo da Bath'rah, sulla riva del fiume.",
+                            sign = "Cyclonian appare poco più a nord dopo qualche istante.",
+                        },
                         "Chi fa da tank si mette con le spalle contro un ostacolo, lontano dal fiume.",
                         "Gli altri stanno larghi: stordisce per 4 secondi chi è vicino e il suo Whirlwind colpisce tutti attorno.",
                         "Raccogli il Whirlwind Heart dal suo corpo e portalo a Bath'rah.",
@@ -510,6 +555,8 @@ addon.ClassGuideContent.addQuests(1, {
                     7499,
                     "Codex of Defense",
                     "Trova il libro Codex of Defense, usalo per iniziare la missione e portalo a Lorekeeper Kildrath.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
                         "Il libro può cadere da quasi tutti i boss del Dire Maul (circa 1 volta su 100) o trovarsi nei tomi polverosi.",
                         "Fai clic destro sul libro per accettare la missione.",
@@ -544,10 +591,22 @@ addon.ClassGuideContent.addQuests(1, {
                     "Legacy of Valor",
                     "Sfida e batti il Revered Champion all'Altar of Reverence: la missione compare quando si arrende.",
                     parts = {
-                        "Uccidi gli orchi dentro e attorno a Blackrock Stronghold finché ricevi l'effetto Rhythm of War.",
+                        {
+                            "Uccidi gli orchi dentro e attorno a Blackrock Stronghold finché ricevi l'effetto Rhythm of War.",
+                            where = "Solo gli orchi di Blackrock Stronghold e lì attorno.",
+                            sign = "tra gli effetti attivi compare Rhythm of War. Di solito bastano 10-20 orchi.",
+                        },
                         "Sali all'Altar of Reverence, poco a nord della fortezza, e recupera tutta la vita.",
-                        "Davanti all'altare scrivi /salute: appare il Revered Champion, che dopo poche frasi attacca.",
-                        "Battilo, accetta Legacy of Valor e consegnala subito all'altare.",
+                        {
+                            "Davanti all'altare scrivi /salute: appare il Revered Champion, che dopo poche frasi attacca.",
+                            first = "L'effetto Rhythm of War ancora attivo.",
+                            where = "Solo davanti all'altare: altrove il saluto non fa nulla.",
+                            sign = "il Revered Champion compare davanti a te.",
+                        },
+                        {
+                            "Battilo, accetta Legacy of Valor e consegnala subito all'altare.",
+                            sign = "il campione si arrende e puoi accettare la missione.",
+                        },
                     },
                     pins = {
                         { 1428, 41, 33, "Orchi di Blackrock Stronghold" },
@@ -602,9 +661,20 @@ addon.ClassGuideContent.addQuests(1, {
                     "Scalda la lama con il soffio di Onyxia, piantala nel suo corpo e riportala a Lydros.",
                     parts = {
                         "Prima di uscire controlla di avere la lama non temprata (Unfired Ancient Blade).",
-                        "Verso la fine del combattimento, con Onyxia a terra, pianta la lama dove arriva il suo soffio.",
+                        {
+                            "Verso la fine del combattimento, con Onyxia a terra, pianta la lama dove arriva il suo soffio.",
+                            first = "La lama non temprata nelle borse e la missione nel diario.",
+                            where = "Solo nella tana di Onyxia, durante il combattimento: a "
+                                .. "terra, dove il suo soffio la colpisce.",
+                            sign = "al posto della lama compare quella rovente, Heated Ancient Blade.",
+                        },
                         "Quando la lama è rovente, raccoglila e finite Onyxia.",
-                        "Usa subito la lama rovente sul suo corpo, poi torna da Lydros.",
+                        {
+                            "Usa subito la lama rovente sul suo corpo, poi torna da Lydros.",
+                            first = "Onyxia deve essere morta e la lama ancora rovente.",
+                            where = "Solo accanto al corpo di Onyxia.",
+                            sign = "ricevi la lama temprata, Treated Ancient Blade: è quella che vuole Lydros.",
+                        },
                     },
                     items = { { 18492, 1 } },
                     group = "dungeon",

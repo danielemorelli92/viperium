@@ -966,3 +966,4 @@ Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `miss
 2. The map of the step has numbers 1 to 4 in Feralas, none over another, and the list under it names them. Point at a row: its number lights. Click a row and a number: the map opens there.
 3. A quest with several steps: **Precedente** and **Successivo** change the step of the map.
 4. Compare a few places with where the enemies really are.
+5. Same step: under the shrine of Feralas, **Prima**, **Dove** and **Riuscito se** say that the effect of the shrine must be active, that the curse goes anywhere, and what to see. Follow them and note any row that is not so in game. Then look at a quest of another class with an item to use.
