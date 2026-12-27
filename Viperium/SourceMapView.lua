@@ -112,7 +112,7 @@ function View:draw()
     if not across or not self.points then
         return
     end
-    addon.FarmZoneMap.paint(self.platform, self.map, self.canvas, self.tiles, across, down)
+    addon.MapArt.paint(self.platform, self.map, self.canvas, self.tiles, across, down, "ARTWORK")
     -- One out of several when they are too many to tell apart.
     local points, shown = self.points, 0
     local every = math.max(1, #points / View.maximumDots)

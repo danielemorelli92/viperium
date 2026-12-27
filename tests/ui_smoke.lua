@@ -39,6 +39,7 @@ local function makeWidget()
         "SetHighlightTexture",
         "SetHitRectInsets",
         "SetTexCoord",
+        "SetDrawLayer",
         "SetVertexColor",
         "GenerateMenu",
         "SetNonSpaceWrap",

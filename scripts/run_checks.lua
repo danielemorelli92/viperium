@@ -46,6 +46,10 @@ local function withDatabase(chunk)
                 rawset(addon, key, value)
             end
         end
+        -- The zone pictures of Art and FarmZoneMap.
+        if not rawget(addon, "MapArt") then
+            assert(loadfile51("Viperium/MapArt.lua"))(name, addon)
+        end
         chunk(name, addon)
     end
 end

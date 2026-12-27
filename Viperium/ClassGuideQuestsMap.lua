@@ -122,7 +122,7 @@ function Map:set(platform, zone, name, states, room)
     self.platform, self.zone = platform, zone.map
     self.canvas:SetSize(width, height)
     self.pane:SetSize(width + 2, height + 2)
-    self.hasArt = addon.FarmZoneMap.paint(platform, zone.map, self.canvas, self.tiles, width, height)
+    self.hasArt = addon.MapArt.paint(platform, zone.map, self.canvas, self.tiles, width, height, "ARTWORK")
     for index, place in ipairs(zone.marks) do
         local mark = self:mark(index)
         local step, work, now, done, numbers, seen = nil, true, false, true, {}, {}

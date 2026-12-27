@@ -334,7 +334,7 @@ The reads remain in private character SavedVariables on the local installation. 
 
 ### Activity detail artwork
 
-Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimensions and `C_Map.GetMapArtLayerTextures(uiMapID, layerIndex)` with ordered texture file IDs. Viperium uses the first layer for the small activity map preview, with a sixteen-tile limit and an icon fallback for unavailable art. The Drowned City uses the manifest-declared Viperium illustration. The source and missing-map fallback are covered by the shared simulated UI. Map appearance and tile ordering still need verification in game. [Generated map API](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua).
+Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimensions and `C_Map.GetMapArtLayerTextures(uiMapID, layerIndex)` with ordered texture file IDs. Viperium uses the first layer for every zone picture (`MapArt`), with a limit of 24 tiles and an icon fallback for unavailable art. These textures hold the ground alone: the places are separate textures, which `C_MapExplorationInfo.GetExploredMapTextures(uiMapID)` gives only once discovered. `MapOverlayData` lists them all by `C_Map.GetMapArtID(uiMapID)`. The Drowned City uses the manifest-declared Viperium illustration. The source and missing-map fallback are covered by the shared simulated UI. Map appearance and tile ordering still need verification in game. [Generated map API](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua).
 
 ## Creature portraits
 

@@ -299,13 +299,14 @@ function Map:layout()
 end
 
 function Map:presentArt()
-    addon.FarmZoneMap.paint(
+    addon.MapArt.paint(
         self.core.platform,
         self.map,
         self.canvas,
         self.tiles,
         self.mapWidth,
-        self.mapHeight
+        self.mapHeight,
+        "ARTWORK"
     )
 end
 

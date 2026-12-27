@@ -1563,6 +1563,16 @@ A guide may differ only in these points. Anything else is a defect.
 - Rare enemies often had only a point in the game's coordinates, inside the squares of more than one zone: the nearest creature with a known zone decides. It agrees with the zone of the item database for all the 219 pairs that have one.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Zone maps with every place (owner request, 2026-12-27)
+
+- Owner: nearly all the maps of the addon look empty, as if never explored; they must be fully detailed.
+- **Defect found**: the client keeps the picture of a zone in two parts. `C_Map.GetMapArtLayerTextures` gives only the ground; the places are separate pictures that the client's own map adds once discovered. Viperium drew the ground alone, so even discovered places were missing.
+- `MapOverlayData.lua` (ViperiumDB) lists those pictures for the 45 zones of Forever that have them, by map art. They are file IDs of textures already in the client: no image is added to the packages. Cities, continents and dungeon floors have none and were already complete.
+- `MapArt` is now the only drawer of zone pictures, in place of three copies of the same code. An art that is not in the list, after a change of the client, shows the places the character has discovered.
+- A picture already drawn at the same size is not drawn again.
+- The game's own world map is untouched: there the undiscovered places stay hidden, as the game wants.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Seguimi in a dungeon, trial (owner request, 2026-12-27)
 
 - Owner: a guide that says what to do from where you are, and sums up the strategy before each boss. Sunken Temple first; other dungeons only if it proves useful there. On 2026-12-27 the owner asked to have it in a trial version that the app installs, not in a package to install by hand.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every zone map drawn by Viperium shows all its places, also those the character has not discovered yet: class quests, where a piece drops, **Dove farmare**, the profession guides, the Home tiles and the banners. Until now they showed the bare ground of the zone.
 - Progressione, Equipaggiamento, Per me: **Come ottenerlo** is now the first thing in the detail of a piece, above **Cosa cambia**, and says it for every source outside the dungeons too: who drops it with level and chance, the zone, the chest, the merchant and the price, the quest to start from, the reputation, the honor and the marks. **Mostra sulla mappa** leads to the place.
 - Under it, a small map of the zone with every known place of the enemies or the chest that hold the piece, also for the recipes dropped by an enemy. With several zones, a button for each. A click opens the map larger, in a window that can stay open, with the player on it.
 - A random drop says the level of the enemies, the zones with most of them, where they stand on the map, and the auction price when known, because no enemy drops it for certain.

@@ -76,6 +76,8 @@ Probe.guardedFunctions = {
     "C_Map.GetAreaInfo",
     "C_Map.GetMapArtLayers",
     "C_Map.GetMapArtLayerTextures",
+    "C_Map.GetMapArtID",
+    "C_MapExplorationInfo.GetExploredMapTextures",
     "C_SuperTrack.GetSuperTrackedQuestID",
     "C_QuestLog.GetNumQuestLogEntries",
     "C_QuestLog.GetLogIndexForQuestID",
