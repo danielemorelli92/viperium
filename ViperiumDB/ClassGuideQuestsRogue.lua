@@ -745,9 +745,9 @@ addon.ClassGuideContent.addQuests(4, {
             level = 54,
             group = "dungeon",
             icon = { item = 18356 },
-            about = "Un libro di Dire Maul che si scambia con un trinket. Il libro si trova per caso: "
+            about = "Un libro di Dire Maul che si scambia con un monile. Il libro si trova per caso: "
                 .. "tienilo se esce, o compralo all'asta.",
-            rewards = { { item = 18465, "Trinket con colpo, e potenza d'attacco contro gli umanoidi." } },
+            rewards = { { item = 18465, "Monile con colpo, e potenza d'attacco contro gli umanoidi." } },
             steps = {
                 {
                     7498,

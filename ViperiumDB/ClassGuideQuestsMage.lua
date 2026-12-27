@@ -534,7 +534,7 @@ addon.ClassGuideContent.addQuests(8, {
             level = 50,
             group = "dungeon",
             icon = { item = 20035 },
-            about = "La catena più importante prima del 60: un pugnale, una collana e un ciondolo tutti insieme. "
+            about = "La catena più importante prima del 60: un pugnale, una collana e un monile tutti insieme. "
                 .. "Due passi da solo in Azshara, poi Sunken Temple con il gruppo.",
             rewards = {
                 {
@@ -544,7 +544,7 @@ addon.ClassGuideContent.addQuests(8, {
                 { item = 20037, "Collana: 16 di danno magico e 6 di Intellect." },
                 {
                     item = 20036,
-                    "Ciondolo per chi gioca Fuoco: danni di fuoco e più forza al prossimo Fire Blast.",
+                    "Monile per chi gioca Fuoco: danni di fuoco e più forza al prossimo Fire Blast.",
                 },
             },
             tips = {
@@ -606,7 +606,7 @@ addon.ClassGuideContent.addQuests(8, {
             about = "Un libro raro di Dire Maul, da riportare nella sua biblioteca. Il premio serve soprattutto a chi "
                 .. "gioca Arcano: per gli altri vendere il libro può convenire di più.",
             rewards = {
-                { item = 18468, "Ciondolo: 21 di danno arcano e 4 mana ogni 5 secondi." },
+                { item = 18468, "Monile: 21 di danno arcano e 4 mana ogni 5 secondi." },
             },
             bring = {
                 {

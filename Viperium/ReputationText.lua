@@ -100,7 +100,7 @@ L.reputationGuide = {
         },
     },
     [577] = {
-        summary = "Equipaggiamento dal livello 50 e ninnoli utili a Honored.",
+        summary = "Equipaggiamento dal livello 50 e monili utili a Honored.",
         steps = {
             "Making Amends: consegna 40 Runecloth e 4 Coal, solo finché sei sotto Neutral.",
             "Fai le missioni di Everlook tra Winterspring, Feralas e Burning Steppes.",
@@ -126,7 +126,7 @@ L.reputationGuide = {
         },
     },
     [510] = {
-        summary = "Ninnolo, cinture, stivali e spalle da Arathi Basin.",
+        summary = "Monile, cinture, stivali e spalle da Arathi Basin.",
         steps = {
             "Cut Arathor Supply Lines: riporta una cassa di rifornimenti. Torna a ogni nuova fascia di livello.",
             "Gioca Arathi Basin: ogni 160 risorse valgono 10 punti, circa 120 a vittoria.",
@@ -134,7 +134,7 @@ L.reputationGuide = {
         },
     },
     [2798] = {
-        summary = "Ninnoli, anelli, mantello e armi dalle Darkspear Islands.",
+        summary = "Monili, anelli, mantello e armi dalle Darkspear Islands.",
         steps = {
             "Conflict at Darkspear Islands: consegna i primi 3 Mark of Honor. Una vittoria ne dà 3, una sconfitta 1.",
             "Continua a consegnare 3 Mark of Honor per volta.",
@@ -156,7 +156,7 @@ L.reputationGuide = {
         },
     },
     [576] = {
-        summary = "Ricette per quasi tutte le professioni e un ninnolo a Exalted.",
+        summary = "Ricette per quasi tutte le professioni e un monile a Exalted.",
         steps = {
             "Timbermaw Ally: parla con Grazle nel sud di Felwood. Non attaccare mai i Timbermaw.",
             "Fai le missioni dei Timbermaw tra Felwood, Azshara e Winterspring.",
@@ -177,14 +177,14 @@ L.reputationGuide = {
     [529] = {
         summary = "Ricette a Honored e Revered, mantelli di resistenza per le incursioni.",
         steps = {
-            "Argent Dawn Commission: prendi il ninnolo al Bulwark e tienilo addosso contro i non morti.",
+            "Argent Dawn Commission: prendi il monile al Bulwark e tienilo addosso contro i non morti.",
             "Elimina i non morti delle Plaguelands: 5 punti l'uno, fino a Friendly.",
             "Fai Scholomance e Stratholme: fino a Honored contano anche i nemici comuni, circa 450 punti a giro.",
             "Consegna le Scourgestone messe da parte e continua con i boss dei due dungeon.",
         },
     },
     [2747] = {
-        summary = "Borsa da 18 posti a Honored, armi a Revered, ninnolo a Exalted.",
+        summary = "Borsa da 18 posti a Honored, armi a Revered, monile a Exalted.",
         steps = {
             "Balance Through Strength: elimina 9 Deadwood Den Guardian per Brerufa.",
             "Fai le missioni degli anziani e torna da loro a ogni traguardo.",

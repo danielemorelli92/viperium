@@ -1,6 +1,6 @@
 # Viperium — instructions for coding agents
 
-Read SPECIFICATION.md, ARCHITECTURE.md, ROADMAP.md, REFERENCES.md, TESTING.md, DECISIONS.md and RELEASE.md before changing code. The owner's confirmed decisions override proposals. Do not silently expand or shrink v1.0. Work one milestone at a time. Communicate with the owner in Italian; code, identifiers, commit messages and technical documentation in English; all addon-owned UI text in Italian via localization keys.
+Read SPECIFICATION.md, ARCHITECTURE.md, ROADMAP.md, REFERENCES.md, TESTING.md, DECISIONS.md and RELEASE.md before changing code. The owner's confirmed decisions override proposals. Do not silently expand or shrink v1.0. Work one milestone at a time. Communicate with the owner in Italian; code, identifiers, commit messages and technical documentation in English; all addon-owned UI text in Italian via localization keys. A trinket is always "monile" (plural "monili"), the official translation: never "ninnolo", "ciondolo" or "accessorio".
 
 ## Working rules
 - Start with an inventory of the repository, toolchain and exact Forever client build/API evidence. Never assume Classic or Retail APIs work in Forever. Maintain an API capability matrix (signature, source, build, verified in game or not, fallback).

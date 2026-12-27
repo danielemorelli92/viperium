@@ -608,12 +608,12 @@ addon.ClassGuideContent.addQuests(9, {
             level = 50,
             group = "dungeon",
             icon = { item = 20536 },
-            about = "Tre oggetti rari in una volta sola: bastone, veste e ninnolo. "
+            about = "Tre oggetti rari in una volta sola: bastone, veste e monile. "
                 .. "È la missione migliore dello Stregone prima del 60: non saltarla.",
             rewards = {
                 { item = 20536, "Bastone: molto danno da ombra. Ti accompagna fino al 60." },
                 { item = 20530, "Veste con danno da ombra e fuoco." },
-                { item = 20534, "Ninnolo: evoca un Voidwalker senza frammenti, ogni 15 minuti." },
+                { item = 20534, "Monile: evoca un Voidwalker senza frammenti, ogni 15 minuti." },
             },
             bring = {
                 { item = 14256, count = 1, "All'asta, oppure dai satiri di Felwood." },
@@ -700,10 +700,10 @@ addon.ClassGuideContent.addQuests(9, {
             level = 54,
             group = "dungeon",
             icon = { item = 18467 },
-            about = "Un ninnolo con danno e cure per chi trova il libro dello Stregone, che cade di rado in Dire Maul. "
+            about = "Un monile con danno e cure per chi trova il libro dello Stregone, che cade di rado in Dire Maul. "
                 .. "Si può anche comprare: guarda all'asta.",
             rewards = {
-                { item = 18467, "Ninnolo: danno magico e cure, di più contro i demoni." },
+                { item = 18467, "Monile: danno magico e cure, di più contro i demoni." },
             },
             bring = {
                 { item = 18360, count = 1, "Libro raro di Dire Maul: si può vendere e comprare." },

@@ -322,8 +322,8 @@ L.reputationJourney = {
             },
             {
                 "note",
-                "Un ninnolo solo",
-                "I tre ninnoli di Honored non si possono portare insieme: scegline uno.",
+                "Un monile solo",
+                "I tre monili di Honored non si possono portare insieme: scegline uno.",
             },
             { "warn", "Attento a chi colpisci", "Umi Rumplesnicker costa 25 punti, Azzleby 125." },
         },
@@ -719,7 +719,7 @@ L.reputationJourney = {
         phases = {
             {
                 "Commission e Plaguelands",
-                "Prendi il ninnolo al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
+                "Prendi il monile al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
             },
             {
                 "Scholomance e Stratholme",
@@ -762,7 +762,7 @@ L.reputationJourney = {
         tips = {
             {
                 "warn",
-                "Senza ninnolo niente pietre",
+                "Senza monile niente pietre",
                 "Tieni la Commission, oppure il Seal o la Rune of the Dawn, che hanno anche statistiche.",
             },
             {
@@ -797,8 +797,8 @@ L.reputationJourney = {
                 "Circa 40 consegne. Prima di dare tutto, tieni 15 perline per il Barkskin Satchel.",
             },
             {
-                "Armi e ninnolo",
-                "Da qui sono solo perline. Le armi di Revered ne costano 20, il ninnolo di Exalted 25.",
+                "Armi e monile",
+                "Da qui sono solo perline. Le armi di Revered ne costano 20, il monile di Exalted 25.",
             },
         },
         sources = {

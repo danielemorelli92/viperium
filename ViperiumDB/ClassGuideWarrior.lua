@@ -564,7 +564,7 @@ local fury = {
     rules = {
         { spells.whirl, "Whirlwind per primo", "Con i talenti torna pronto ogni 8 secondi." },
         { spells.heroic, "Rabbia: né piena né vuota", "Sopra 40 usa Heroic Strike, sotto aspetta." },
-        { spells.wish, "I potenziamenti insieme", "Death Wish con le pozioni e i ninnoli." },
+        { spells.wish, "I potenziamenti insieme", "Death Wish con le pozioni e i monili." },
     },
     spells = {
         { spells.whirl, "Ogni 8 secondi", "Colpisce fino a 4 nemici.", from = 36 },
@@ -926,7 +926,7 @@ local versusFury = {
     { 1, "Vince chi colpisce più forte: disarmalo quando usa Recklessness." },
     { 2, "Il tuo Pummel vale più del danno: fermagli la prima cura. Con la bolla allontanati." },
     { 3, "Berserker Rage toglie i suoi rallentamenti. Poi Intercept e restagli addosso." },
-    { 4, "Piercing Howl e Whirlwind quando sparisce. Tieni il ninnolo per Kidney Shot." },
+    { 4, "Piercing Howl e Whirlwind quando sparisce. Tieni il monile per Kidney Shot." },
     { 5, "Berserker Rage prima del suo urlo, poi Pummel sulle cure." },
     { 7, "Pummel sulle cure. Berserker Rage ti libera da Frost Shock." },
     { 8, "Berserker Rage dopo Frost Nova. Tieni Intercept per dopo Blink." },

@@ -295,8 +295,8 @@ local versus = {
     { 1, "Mai faccia a faccia. Stordiscilo, poi Evasion quando reagisce." },
     { 2, "Lo scontro più lungo. Con la bolla vattene, poi ricomincia da nascosto." },
     { 3, "Restagli addosso: da vicino non può sparare. Sprint se ti rallenta." },
-    { 4, "Vince chi apre per primo. Tieni il ninnolo per Kidney Shot." },
-    { 5, "Kick sulla prima cura. La paura arriva subito: tieni il ninnolo." },
+    { 4, "Vince chi apre per primo. Tieni il monile per Kidney Shot." },
+    { 5, "Kick sulla prima cura. La paura arriva subito: tieni il monile." },
     { 7, "Kick su Healing Wave. Allontanati da Earthbind Totem con Sprint." },
     { 8, "Non aprire stordendolo: Blink lo libera. Prima Sap, poi Ambush." },
     { 9, "Kick sulla paura. Tutto nei primi secondi, il demone lascialo stare." },
@@ -862,7 +862,7 @@ local versusCombat = {
     { 5, "Kick lo zittisce per 2 secondi. Blind dopo il suo urlo." },
     { 7, "Kick sulle cure, e togli i totem che rallentano." },
     { 8, "Kidney Shot solo dopo Blink. Vanish ti libera da Frost Nova." },
-    { 9, "Kick sulla paura, ninnolo se arriva lo stesso. Tutto nei primi secondi." },
+    { 9, "Kick sulla paura, monile se arriva lo stesso. Tutto nei primi secondi." },
     { 11, "Kick, Gouge e Blind contro le cure. Stordiscilo quando torna umano." },
 }
 local pvpCombat = {

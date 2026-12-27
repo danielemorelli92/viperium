@@ -406,7 +406,7 @@ addon.ClassGuideContent.addQuests(11, {
             rewards = {
                 {
                     item = 219326,
-                    "Ninnolo: a volte pianta un seme nel nemico. Se muore entro 30 secondi cresce un albero che cura.",
+                    "Monile: a volte pianta un seme nel nemico. Se muore entro 30 secondi cresce un albero che cura.",
                 },
             },
             tips = {
@@ -524,10 +524,10 @@ addon.ClassGuideContent.addQuests(11, {
             level = 54,
             group = "dungeon",
             icon = { item = 18470 },
-            about = "Un libro per soli druidi che cade di rado a Dire Maul, scambiabile per un ninnolo. "
+            about = "Un libro per soli druidi che cade di rado a Dire Maul, scambiabile per un monile. "
                 .. "Non è legato: chi non lo trova può comprarlo all'asta.",
             rewards = {
-                { item = 18470, "Ninnolo per chi cura: cure in più e 15 resistenza alla Natura." },
+                { item = 18470, "Monile per chi cura: cure in più e 15 resistenza alla Natura." },
             },
             tips = {
                 "Per la biblioteca serve la Crescent Key, che si prende da Pusillin a Dire Maul East. "
