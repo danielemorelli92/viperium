@@ -824,7 +824,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **No return to an older version** (owner). A faulty version is suspended instead: see RELEASE.md.
 - **No Windows certificate** (owner). Packages are still signed with a free key that the app verifies.
 - **No external server** stays true: the app reads the public Discord widget, posts through a webhook and reads reactions with a bot token kept on the officer's PC.
-- **Data in the game.** The app writes the separate addon `Viperium_Dati`; the addon writes `ViperiumExport` at logout. Nothing else passes, by game rule. Rejected: memory or screen reading, key presses, traffic interception, sound or pixel channels.
+- **Data in the game.** The app writes a file of a separate addon (`Viperium_Dati`, then `ViperiumDB/App.lua`: see "ViperiumDB"); the addon writes `ViperiumExport` at logout. Nothing else passes, by game rule. Rejected: memory or screen reading, key presses, traffic interception, sound or pixel channels.
 - **Sharing in guild.** Prefix `VIPERIUMDS1`: `P` who is on Discord (kept for the session, 6 hours at most), `L` the Discord name a member declares, `A` the answers, accepted only from who may publish announcements. A name declared by two members identifies nobody. Discord answers never enrol: enrolment is authored by each member's client.
 - **First trial** (owner, 2026-12-24): the app knows the Discord server from a repository secret and that list starts on; a new version of the app waits for the user's consent in the window, while addon updates stay automatic.
 - **Looking for new versions** (owner report, 2026-12-24): every 15 minutes, at the opening of the window and with "Controlla ora", for addon and app together. GitHub allows 60 requests an hour to an address. `desktop/tests/update.ps1` tries the update of published releases on a Windows machine of GitHub: 0.1.0 and 0.2.0 both reached 0.2.1.
@@ -1523,3 +1523,16 @@ A guide may differ only in these points. Anything else is a defect.
 | Icon and picture in the heading | Each profession | It tells at a glance which guide is open. |
 
 - Simulated tests only: **NOT RUN** on Forever.
+
+## ViperiumDB (owner request, 2026-12-27)
+
+- Owner: give the module of the app's data an emblem, call it simply ViperiumDB, and move into it all the external data of the game that were inside Viperium.
+- **What it was.** `Viperium_Dati` held no game data, only what the app writes: who is on Discord, the answers to events and suspended versions. That is now `App.lua` inside ViperiumDB.
+- **What goes in.** Facts taken from outside: catalogues, places, loot, recipes, prices, and the guides. A new file of this kind goes there. A module with both facts and code is split: `<Module>Data.lua` in ViperiumDB, the code in Viperium.
+- **What stays.** Rules and interface: weights of the scores, texts of the interface, event dates computed by code, pictures.
+- **How they meet.** Addons share only globals. ViperiumDB leaves its table in `ViperiumData`; `Database.lua` moves the fields into the private table of Viperium and clears the global. Nothing is copied.
+- **Same version only.** With ViperiumDB missing or different, Viperium opens only a notice: a page on wrong data would be worse than none. Saved data are not read or written.
+- **Two packages.** The app up to 0.2.9 refuses any folder but `Viperium`, so one package alone would stop updates for everybody. See RELEASE.md.
+- **Rejected.** Load on demand: Home, tooltips and Seguimi need the data from the first minute, and a load in play is a visible stop.
+- **Emblem.** Three gold and emerald discs, the usual sign of a database, with the V of Viperium, drawn by `scripts/generate_interface_icons.py`.
+- Simulated tests only: **NOT RUN** on Forever, and the new app not run on a member's PC.

@@ -36,6 +36,7 @@ The debug package can request a bounded collation of observed counters using `Li
 
 | Area | Responsibility |
 |---|---|
+| `ViperiumDB` (separate addon) and `Database` | Hold the game data taken from outside and the file of the PC app; `Database` moves them into the private table of Viperium and refuses another version. No code of the interface goes there. |
 | `Main` and `Core` | Bind client events and coordinate authorized sessions and feature scheduling. |
 | `GuildTransport` | Own the prefix routes, direct-message restrictions and release envelope at the guild transport boundary. Resolve native senders before dispatch. |
 | `GuildPolicy` and `Permissions` | Track effective policy and pending edits. Apply the roster and revision rules independently of the UI. |

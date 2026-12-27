@@ -1,5 +1,7 @@
 # Viperium — reference research checklist
 
+The data files named here without a folder are in `ViperiumDB/`.
+
 These are candidate sources, not verified API contracts. Earlier conversation identified possible Forever branches; availability, exact names, licensing and current build must be rechecked by Codex. Prefer actual client-generated API docs and UI source to generic guides. Record URL, commit/build, accessed date, API signature, event semantics, test results and fallback. Do not vendor the reference addons.
 
 ## API sources

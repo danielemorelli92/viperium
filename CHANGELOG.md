@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The module "Viperium: dati dell'app" is now **ViperiumDB**, with its own emblem in the addon list. Besides what the app for PC writes, it holds the game data taken from outside: items, loot, recipes, quests, places, and the guides to dungeons, raids, events and classes. Viperium keeps the pages and the rules.
+- If ViperiumDB is missing, off or at another version, Viperium says so with what to do, and the saved data stay as they are.
+- App for PC 0.2.10: installs the two addons together. On a PC that has Viperium already it adds ViperiumDB by itself, with the game closed. Versions of the app before this one keep working and keep the data inside Viperium.
+
 ## 3.20.0
 
 - Every profession guide has the same look, the one Leatherworking had: **Il tuo percorso** on the left with the step to do now and the ones after it, **Materiali** on the right with what you have, the price, **Raccogli** or **Asta** and **Compra tutto ciò che manca**. The page and the Seguimi window name the same step.

@@ -12,7 +12,9 @@ What it never does: read the game's memory or screen, touch its process or traff
 | Path | Use |
 |---|---|
 | `_forever_/Interface/AddOns/Viperium` | Replaced by signed packages only |
-| `_forever_/Interface/AddOns/Viperium_Dati` | Written by the app, read by the addon at login and at `/reload` |
+| `_forever_/Interface/AddOns/ViperiumDB` | Replaced with `Viperium` by the same signed package, always at the same version |
+| `_forever_/Interface/AddOns/ViperiumDB/App.lua` | Written by the app, read by the addon at login and at `/reload`; kept when the package is replaced |
+| `_forever_/Interface/AddOns/Viperium_Dati` | The same file for installs without `ViperiumDB`; removed once it is there |
 | `_forever_/WTF/Account/*/SavedVariables/Viperium.lua` | Read for the calendar (`ViperiumExport`), never written; deleted only if the user asks while uninstalling, with the game closed |
 | `%LOCALAPPDATA%/io.github.danielemorelli92.viperium` | Settings, what was published |
 | Windows Credential Manager, `Viperium` | Discord webhook and bot token, from versions before 0.2.7 or when the features for officers are back |
