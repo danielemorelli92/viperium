@@ -2025,6 +2025,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.23.0",
+            lines = {
+                "Missioni di classe: i passi dicono cosa serve prima, dove farli e come capire se è riuscito.",
+                "Nei passi i nomi si possono cliccare, e la mappa è più chiara.",
+                "I trinket ora si chiamano monili in tutto l'addon.",
+            },
+        },
+        {
             version = "3.22.0",
             lines = {
                 "Ogni pezzo di equipaggiamento dice come ottenerlo, con la mappa di dove si trova.",

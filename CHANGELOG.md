@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.23.0
 
 - Trinkets are called **monili** in every text, the official translation: class guides, class quests and reputations said "ninnolo", "ciondolo", "accessorio" or "trinket".
 - Guida di classe › Missioni, all classes: the names of enemies, people, objects and towns in the steps are links. A click opens the map on the place, with the pin and the arrow.
