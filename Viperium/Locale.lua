@@ -2025,6 +2025,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.22.0",
+            lines = {
+                "Ogni pezzo di equipaggiamento dice come ottenerlo, con la mappa di dove si trova.",
+                "Le mappe mostrano tutti i dettagli, anche delle zone che non hai esplorato.",
+                "Sunken Temple: la guida ti accompagna passo passo dentro il dungeon.",
+            },
+        },
+        {
             version = "3.21.0",
             lines = {
                 "Una freccia ti porta al posto scelto sulla mappa e, con Seguimi, al passo dopo.",
