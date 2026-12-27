@@ -2207,6 +2207,8 @@ function UI:refreshFloating()
     -- The access may be confirmed only after entering the dungeon.
     if self.dungeonWalk and self.dungeonWalk.pending and self.core:ready() then
         self.dungeonWalk:look()
+    elseif self.dungeonWalk then
+        self.dungeonWalk:pass()
     end
     self:refreshRace()
 end

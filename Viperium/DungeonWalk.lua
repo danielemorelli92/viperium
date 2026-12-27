@@ -104,7 +104,7 @@ function Walk.pull(run, id, name, now)
     local _, boss = Walk.encounter(run.key, id, name)
     local died = boss and run.done[boss[1]]
     if died and now - died >= Walk.again then
-        run.done, run.trail, run.skipped, run.base = {}, {}, {}, nil
+        run.done, run.trail, run.skipped, run.base, run.seen = {}, {}, {}, nil, nil
         return true
     end
     return false
@@ -118,12 +118,15 @@ local function open(run, id)
     end
 end
 
---- The room the group is really in. A balcony has no name, or the one of the
---- hall below it: until its step is over it belongs to the ring it is reached
---- from. The second value is whether the hall below was named.
+--- The room the group is really in. A balcony has the name of the hall below
+--- it: until its step is over it belongs to the ring it is reached from. So does
+--- a place without a name, but only for `passage` seconds: the stairs back to
+--- the entrance hall and the hall itself have none either. The second value is
+--- whether the hall below was named.
 function Walk.place(run, room)
     for _, landing in ipairs(Walk.data(run.key).landings or {}) do
-        local near = room == landing.below or room == ""
+        local passing = room == "" and run.at - (run.seen or 0) <= landing.passage
+        local near = room == landing.below or passing
         local over = landing.always and room == landing.below
         if (over or near and run.base == landing.ring) and open(run, landing.step) then
             return landing.ring, room ~= ""
@@ -138,6 +141,9 @@ function Walk.note(run, room, step)
     local last, place = run.trail[#run.trail], Walk.place(run, room)
     if place ~= "" then
         run.base = place
+    end
+    if room ~= "" then
+        run.seen = run.at
     end
     if room == "" or last and last[1] == room then
         return

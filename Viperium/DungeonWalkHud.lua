@@ -520,6 +520,17 @@ function Hud:arrive(key, room)
     end
 end
 
+--- Every half second: a place that stays without a name is no passage.
+function Hud:pass()
+    if not self.run or self.trial or self.room ~= "" then
+        return
+    end
+    self.run.at = self:now()
+    if self.plan and self.plan.room ~= Walk.place(self.run, "") then
+        self:arrive(self.key, "")
+    end
+end
+
 function Hud:leave()
     if self.run then
         Walk.leave(self.run)
@@ -538,6 +549,12 @@ function Hud:look()
     if not Walk.data(key) then
         if self.key and not self.trial then
             self:leave()
+        elseif not self.key and not self.pending then
+            -- Outside after a reload: the next way in is through the portal.
+            local saved = self:record().dungeonWalk
+            if type(saved) == "table" then
+                Walk.leave(saved)
+            end
         end
         return
     end

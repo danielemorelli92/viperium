@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Seguimi in Sunken Temple: back in the entrance hall from the ring of the statues, or after a `/reload` there, the window shows the four corridors again. The hall has no name, and it was taken for a passage of the ring.
+
 ## 3.23.1
 
 - Seguimi in Sunken Temple, after the first run in the game: on the balconies it no longer takes the hall below for the place you are in. By the statues it shows their order, with the abilities of Atal'alarion under it, and by the defenders it stays on their ring until all six are dead.

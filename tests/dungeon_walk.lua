@@ -66,7 +66,12 @@ return function(addon, test, equal)
                 end
             end
             for _, landing in ipairs(data.landings or {}) do
-                assert(known[landing.ring] and known[landing.below] and steps[landing.step])
+                assert(
+                    known[landing.ring]
+                        and known[landing.below]
+                        and steps[landing.step]
+                        and landing.passage > 0
+                )
             end
             for _, level in pairs(data.levels) do
                 assert(Diagram.known("ground", level.ground))
@@ -201,6 +206,27 @@ return function(addon, test, equal)
         equal(plan.strategy, false)
         plan = select(2, at(run(), "The Pit of Refuse"))
         equal(plan.room, "Hall of Serpents", "the ring was not named before")
+    end)
+
+    -- Seen in the game on 2026-12-27.
+    test("The entrance hall is not taken for the ring left before", function()
+        local state = run({}, 1000)
+        Walk.note(state, "Hall of Serpents")
+        state.at = 1010
+        equal(select(2, at(state, "")).room, "Hall of Serpents", "a passage to a balcony")
+        Walk.note(state, "")
+        state.at = 1016
+        local id, plan = at(state, "")
+        equal(id, "basement")
+        equal(plan.room, "")
+        equal(plan.door, 3)
+        Walk.note(state, "")
+        equal(select(2, at(state, "")).door, 3)
+        Walk.note(state, "Hall of the Cursed")
+        state.at = 1100
+        equal(select(2, at(state, "")).room, "Hall of the Cursed", "the stairs of a defender")
+        state.at = 1200
+        equal(select(2, at(state, "")).door, 3)
     end)
 
     test("A run survives a reload and starts again in a new copy", function()
