@@ -35,9 +35,11 @@ local _, addon = ...
 --            that can be skipped
 --   items    { { itemID, count } }: what the quest asks for
 --   spells   { spellID }: abilities to use here
---   pins     { { map, x, y, "what is there" } }: places the quest itself does
---            not know (a chest, a cave entrance). Who gives and takes the
---            quest and where it is done come from QuestPlaceData
+--   pins     { { map, x, y, "Name, what is there" } }: places the quest itself
+--            does not know (a chest, a cave entrance). Who gives and takes the
+--            quest and where it is done come from QuestPlaceData, and the
+--            enemies, objects and towns named in the sentences from
+--            ClassQuestPlaceData; a pin with the same name comes first
 --   warn     one sentence on what goes wrong here
 --   lost     one sentence on how to get back an item of the quest
 --   level    when it is higher than the chain's
