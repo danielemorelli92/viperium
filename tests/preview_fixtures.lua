@@ -2794,6 +2794,7 @@ function Fixtures.views(ui, client)
                     core.groups:withdraw(key)
                     core.guild.signals[key], key = nil, nil
                 end
+                ui.pointer:clear()
                 ui.groupHud:tick()
                 ui:show()
                 client.settle()
@@ -2824,6 +2825,18 @@ function Fixtures.views(ui, client)
         ui.groupHud:tick()
         ui.groupHud:toggle(true)
     end
+    floating("freccia-destinazione", function()
+        return ui.pointer.card
+    end, function()
+        local api = core.platform.api
+        api.UnitPosition = function()
+            return 100, 50, 0, 1
+        end
+        api.GetPlayerFacing = function()
+            return 0
+        end
+        ui.pointer:show({ label = "Karolek", world = { north = 334, west = 60, continent = 1 } })
+    end)
     floating("gruppo-riquadro", function()
         return ui.groupHud.card
     end, function()

@@ -207,6 +207,7 @@ local function run(id)
             search = stage.ui.groupHud and stage.ui.groupHud.card,
             suspended = stage.suspended,
             withoutData = stage.withoutData,
+            pointer = stage.ui.pointer.card,
             window = stage.window,
         }) do
             seen[name] = seen[name] or frame:IsShown()
@@ -243,6 +244,7 @@ local function run(id)
 end
 
 local wanted = {
+    pointer = { "pointer" },
     dungeonNeeded = { "alert" },
     dungeon = { "alert" },
     battleground = { "alert" },

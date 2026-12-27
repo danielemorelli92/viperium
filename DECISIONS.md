@@ -1536,3 +1536,15 @@ A guide may differ only in these points. Anything else is a defect.
 - **Rejected.** Load on demand: Home, tooltips and Seguimi need the data from the first minute, and a load in play is a visible stop.
 - **Emblem.** Three gold and emerald discs, the usual sign of a database, with the V of Viperium, drawn by `scripts/generate_interface_icons.py`.
 - Simulated tests only: **NOT RUN** on Forever, and the new app not run on a member's PC.
+
+## World of Tools 1.3.9: arrow and quest details (owner request, 2026-12-27)
+
+- Owner: review the updates of World of Tools, update the links and integrate better. Viperium never depends on it: **each integration has an equivalent of ours, used when World of Tools is missing**.
+- Checked 1.3.6 against 1.3.9 (2026-12-26). The layout of the prices, their server keys and the hand-over of a map place are unchanged. No code is copied.
+- **Defect found**: World of Tools keeps the client's pin on the target of its arrow, for tracked quests too. `WorldMap.placePin` took that pin for the player's and kept it, so the place never reached the arrow. The pin noted in `WorldOfToolsCharDB.arrowWorldPin` now gives way, unless it is `claimed` (put there by the player).
+- **One arrow** (`Pointer.lua`), in this order: TomTom's public functions (World of Tools answers to them when its option is on); World of Tools' arrow, which follows the client's pin, checked one second later in its list of places; our own window. An unknown layout ends in our window.
+- This supersedes "no arrow of our own" in the older coexistence notes and, for the TomTom interface only, the ban on writing to its list: places are temporary, named, and only those Viperium added are removed.
+- **Seguimi** moves the arrow with its steps only after the player asked for it from its window.
+- **Quest details**: `WorldOfToolsAPI` version 1 offers the open quest and a corner of its page. The client's details have the same button through `QuestMapFrame_ShowQuestDetails`. World of Tools hides that corner while its CodexIT button is on.
+- Left out: Professions +, GPS +, Stat +, Journey + and Gear + have no public functions, and Viperium has its own professions, gathering and equipment pages.
+- Simulated tests only: **NOT RUN** on Forever.

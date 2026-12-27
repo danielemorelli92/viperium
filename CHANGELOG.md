@@ -5,6 +5,11 @@
 - The module "Viperium: dati dell'app" is now **ViperiumDB**, with its own emblem in the addon list. Besides what the app for PC writes, it holds the game data taken from outside: items, loot, recipes, quests, places, and the guides to dungeons, raids, events and classes. Viperium keeps the pages and the rules.
 - If ViperiumDB is missing, off or at another version, Viperium says so with what to do, and the saved data stay as they are.
 - App for PC 0.2.10: installs the two addons together. On a PC that has Viperium already it adds ViperiumDB by itself, with the game closed. Versions of the app before this one keep working and keep the data inside Viperium.
+- With World of Tools, its arrow goes to the place chosen on any map button. Until now, whenever that arrow was already following a quest, the place was not passed on.
+- Without World of Tools or TomTom, or when their arrow does not take the place, Viperium shows its own: a small window with the direction, the name and the distance. It can be moved and closed, and goes away on arrival. Opzioni has "Freccia verso il posto scelto sulla mappa".
+- After **Mappa** in the Seguimi window the arrow goes on to the place of each next step by itself, until it is closed or another place is chosen.
+- The details of a class quest or a dungeon quest have a button that opens its Viperium guide, on the game's map and on the one of World of Tools.
+- A map pin placed by Viperium before a /reload no longer stops the next ones.
 
 ## 3.20.0
 

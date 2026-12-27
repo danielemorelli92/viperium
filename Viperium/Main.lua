@@ -97,6 +97,7 @@ local function initialize(loadedName)
         core.liveCheckNetwork:start(_G.ViperiumTestReport)
     end
     ui = addon.UI.new(core)
+    addon.WorldMap.pointer = ui.pointer
     core.onReleaseBlocked = suspend
     core.onReleaseRestored = function()
         ui.releaseRestored()
@@ -307,6 +308,7 @@ local handlers = {
         zoneContextChanged()
         if core.build.project == addon.project then
             ui:attachMinimap()
+            ui.questGuide = ui.questGuide or addon.QuestGuideButton.attach(ui)
         end
     end,
     PLAYER_LOGOUT = function()
