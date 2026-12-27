@@ -3338,6 +3338,7 @@ addon.L = {
     classQuestFrom = "Prendi da",
     classQuestTo = "Consegna a",
     classQuestWho = "Come",
+    classQuestAnswers = { first = "Prima", where = "Dove", sign = "Riuscito se" },
     classQuestInside = "Con un gruppo, dentro %s",
     classQuestOr = " oppure ",
     classQuestCount = "%d × %s",

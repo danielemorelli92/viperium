@@ -47,15 +47,18 @@ Bloodhoof Village|1412 45.9 64.2 t
 Bolt Charged Bramble|1417 52 50.8
 Booty Bay|1434 27 77.3 t
 Brackenwall Village|1445 36.3 31.4 t
+Brazier of Offering|2521 51.2 85.9
 Breton Samuels|1420 21.9 45.2
 Brill|1420 61.7 52 t
 Brine|1413 43.4 77.4
 Bristleback Shaman|1412 60.1 76.8
+Brother's Half-Key|1421 44.8 67.8 d
 Bunthen Plainswind|1450 44.3 45.9
 Burning Blade Cultist|1411 52.7 25.4
 Burning Blade Stash|1411 51.6 9.8
 Burning Blade Summoner|1443 80.5 77.8
 Burning Exile|1417 25.8 30.6
+Cache of Zanzil's Altered Mixture|1413 54.8 5.6
 Cain Firesong|1420 62 52.5
 Camp Mojache|1444 74.8 45.2 t
 Camp Narache|1412 43.9 76.7 t
@@ -76,9 +79,11 @@ Cresting Exile|1417 66.6 29.9
 Crocevia|1413 52 29.9 t
 Cyclonian|1416 80.3 62.1
 Daio the Decrepit|1419 34.1 50.1
+Dalaran Status Report|1421 63.7 65.2
 Dalin Forgewright|1421 47.6 85.7
 Danitha Morr|1420 22.1 44.7
 Dark Cleric Beryl|1420 61.6 52.2
+Darkreaver's Fallen Charger|1422 69.7 73.2 d
 Death Knight Darkreaver|1422 69.7 73.2 d
 Deathguard Baldren|1421 45.8 41.9
 Deathguard Billmuth|1420 21.9 44.5
@@ -106,12 +111,17 @@ Felguard Sentry|1419 57.7 50.6
 Felhound|1419 59.7 51.1
 Felstalker|1411 44.3 54.2
 Fenwick Thatros|1421 59.6 33.9
+Filled Blue Waterskin|1440 33.5 67.5
+Filled Brown Waterskin|1413 44.3 76.8
+Filled Dreadmist Peak Sampler|1413 48.4 18.9
+Filled Red Waterskin|1424 62.2 20.8
 Fine Gold Thread|1434 28.7 76.9
 Fire Sapta|1411 38.5 59
 Fire Tar|1413 56.8 25.4|1432 35.1 23.9
 Fire Totem|1441 32.2 22.4
 Foreman Silixiz|1413 54.8 6
 Forest Ooze|1447 69.2 27.2
+Forged Steel Bars|1413 55 26.6
 Freewind Post|1441 46.1 51.5 t
 Gamon|1454 54 68
 Gan'rul Bloodeye|1454 48.2 45.3
@@ -121,6 +131,7 @@ Gazrog|1413 51.9 30.3
 Gefell|1421 44.8 67.8 d
 Gemela|1421 44.8 67.8 d
 Gennia Runetotem|1412 47.5 63
+Glowing Ember|2521 51 85.1|1411 38.7 58.3|1432 32 64.4
 Goblin Woodcarver|1436 42.5 71.7 d
 Godrick Farsan|1458 84.8 14.8
 Gordunni Warlock|1444 59.2 69.7
@@ -139,6 +150,7 @@ Grunt Logmar|1413 44.6 59.3
 Hammerfall|1417 73.8 32.5 t
 Hana Lighthoof|1412 33.4 22.1
 Hazzas|1435 69.9 53.5 d
+Heated Ancient Blade|1445 52.6 76.8 d
 Helboar|1419 50.2 38.4
 Highborne Apparition|1447 17.3 70.7
 Hilda the Breaker|1420 22 47.2
@@ -152,6 +164,8 @@ Hula'mahi|1413 51.4 30.2
 Hunter Rise|1456 57.3 89.8 t
 Hydrospawn|1444 59.2 45.1 d
 Immol'thar|1444 59.2 45.1 d
+Imprisoned Felhound Spirit|1443 52.9 68.1
+Imprisoned Infernal Spirit|1443 51.5 75.6
 Impsy|1448 41.4 45
 Infernal Orb|1443 80.5 77.8
 Injured Deathguard|1420 31.9 64
@@ -167,6 +181,7 @@ Jorah Annison|1458 75.9 37.9
 Jorin Croge|1420 22.7 44.7
 Josef Gregorian|1458 70.8 30.7
 Kaal Soulreaper|1458 86.2 15.9
+Keeper Remulos|1450 36.2 41.8
 Ken'jai|1411 42.4 68.8
 Ken'zigla|1442 73.2 95.1
 Kil'hala|1413 52.2 31.7
@@ -234,6 +249,7 @@ Ornery Galestrider|2521 57.8 70.4
 Ott|1424 60.4 26.2
 Owen Thadd|1458 73.4 33
 Padlocked Reliquary|1420 82.6 33.8 d
+Pendant of the Sea Lion|1450 36 41.4
 Personal Letterbox|1420 82.6 33.8 d
 Polly|1413 64.8 45.5
 Prairie Stalker|1412 47.1 48.4|1456 26.1 41.1
@@ -300,6 +316,8 @@ Shrine of the Moon|1425 66.4 53.2
 Shrine of the Warden|1444 58.6 52.2
 Sickly Gazelle|1413 54.3 21.8
 Signet of Akir|2521 36.8 33.1
+Silixiz's Tower Key|1413 54.8 6
+Sister's Half-Key|1421 44.8 67.8 d
 Skybreaker Bulwark|2521 56.6 50.4
 Skypriest Faladiel|2521 64.4 63.7
 Slack-Jawed Ghoul|1423 28.6 70.4
@@ -308,9 +326,11 @@ Spellbound War Chest|1446 38.7 20.1 d
 Spirit Rise|1456 25.3 15.3 t
 Spitelash Siren|1447 40.5 52.1
 Splintertree Post|1440 74 60.6 t
+Stolen Funds|1417 29.5 65
 Stonard|1435 45.2 56.7 t
 Stone Coffer|1420 82.6 33.8 d
 Strahad Farsan|1413 62.6 35.5
+Sturdy Dragonmaw Shinbone|1437 47.1 46.1
 Supply Locker|1420 81.2 32.1
 Surf Crawler|1411 67.3 75.5
 Swart|1411 54.4 42.6
@@ -392,6 +412,7 @@ Windsong Crawler|2521 50.7 60.4
 Witch Doctor Zum'rah|1446 38.7 20.1 d
 Witherbark Totem Stick|1417 68 78.6
 Wrenix the Wretched|1413 63.1 36.3
+Xavian Water Sample|1440 76.3 41.5
 Xizk Goodstitch|1434 28.7 76.9
 Xorothian Dreadsteed|1444 59.2 45.1 d
 Xorothian Glyphs|1428 12.4 31.6

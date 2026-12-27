@@ -83,8 +83,19 @@ addon.ClassGuideContent.addQuests(4, {
                             "La borsa è chiusa e la chiave l'ha Gamon, il tauren nella locanda di Orgrimmar.",
                             parts = {
                                 "Nella locanda della Valley of Strength entra in Stealth e mettiti dietro Gamon.",
-                                "Usa Pick Pocket per prendere Tazan's Key.",
-                                "Apri la borsa di Tazan con la chiave: dentro c'è Tazan's Logbook.",
+                                {
+                                    "Usa Pick Pocket per prendere Tazan's Key.",
+                                    first = "Resta in Stealth e usa l'abilità dalla barra: il clic destro lo attacca.",
+                                    where = "Solo da Gamon.",
+                                    sign = "la chiave va nel portachiavi accanto alle borse. Se trovi solo monete "
+                                        .. "l'ha già derubato un altro: aspetta che ricompaia.",
+                                },
+                                {
+                                    "Apri la borsa di Tazan con la chiave: dentro c'è Tazan's Logbook.",
+                                    first = "La chiave già presa.",
+                                    where = "Ovunque: la borsa si apre dove vuoi.",
+                                    sign = "Tazan's Logbook è nelle borse.",
+                                },
                                 "Porta il registro a Therzok e ricevi il pugnale.",
                             },
                             items = { { 7295, 1 } },
@@ -111,8 +122,19 @@ addon.ClassGuideContent.addQuests(4, {
                             "La borsa è chiusa e la chiave l'ha Gamon, il tauren nella locanda di Orgrimmar.",
                             parts = {
                                 "Nella locanda della Valley of Strength entra in Stealth e mettiti dietro Gamon.",
-                                "Usa Pick Pocket per prendere Tazan's Key.",
-                                "Apri la borsa di Tazan con la chiave: dentro c'è Tazan's Logbook.",
+                                {
+                                    "Usa Pick Pocket per prendere Tazan's Key.",
+                                    first = "Resta in Stealth e usa l'abilità dalla barra: il clic destro lo attacca.",
+                                    where = "Solo da Gamon.",
+                                    sign = "la chiave va nel portachiavi accanto alle borse. Se trovi solo monete "
+                                        .. "l'ha già derubato un altro: aspetta che ricompaia.",
+                                },
+                                {
+                                    "Apri la borsa di Tazan con la chiave: dentro c'è Tazan's Logbook.",
+                                    first = "La chiave già presa.",
+                                    where = "Ovunque: la borsa si apre dove vuoi.",
+                                    sign = "Tazan's Logbook è nelle borse.",
+                                },
                                 "Porta il registro a Therzok e ricevi il pugnale.",
                             },
                             items = { { 7295, 1 } },
@@ -198,10 +220,25 @@ addon.ClassGuideContent.addQuests(4, {
                     "Plundering the Plunderers",
                     "Ruba il tesoro dei pirati dalla nave a sud di Ratchet e portalo a Wrenix.",
                     parts = {
-                        "Usa la macchina accanto a Wrenix e prendi i Thieves' Tools e l'E.C.A.C.",
+                        {
+                            "Usa la macchina accanto a Wrenix e prendi i Thieves' Tools e l'E.C.A.C.",
+                            where = "Solo la macchina accanto a Wrenix.",
+                            sign = "hai entrambi gli oggetti nelle borse.",
+                        },
                         "Sali in Stealth sulla nave e apri le casse di prova finché lo scasso arriva a 80.",
-                        "Scendi in fondo alla stiva e apri lo scrigno: esce Polly, un pappagallo di livello 50.",
-                        "Usa subito l'E.C.A.C. su Polly: torna di livello 18 e si può uccidere.",
+                        {
+                            "Scendi in fondo alla stiva e apri lo scrigno: esce Polly, un pappagallo di livello 50.",
+                            first = "L'E.C.A.C. già pronto sulla barra.",
+                            where = "Solo lo scrigno in fondo alla stiva. Aprilo una volta sola: ogni "
+                                .. "apertura fa uscire un altro pappagallo.",
+                            sign = "appare Polly.",
+                        },
+                        {
+                            "Usa subito l'E.C.A.C. su Polly: torna di livello 18 e si può uccidere.",
+                            first = "Polly selezionata.",
+                            where = "Vicino a lei, senza muri in mezzo.",
+                            sign = "Polly si rimpicciolisce e il suo livello scende a 18.",
+                        },
                         "Prendi il tesoro dal pappagallo e torna da Wrenix.",
                     },
                     items = { { 7968, 1 } },
@@ -240,7 +277,12 @@ addon.ClassGuideContent.addQuests(4, {
                     parts = {
                         "Passa da Estelle Gendry, a Undercity, e fatti dare gli attrezzi.",
                         "Entra ad Ambermill in Stealth e raggiungi la cassaforte.",
-                        "Aprila con Pick Lock, prendi il rapporto e torna da Mennet Carkad.",
+                        {
+                            "Aprila con Pick Lock, prendi il rapporto e torna da Mennet Carkad.",
+                            first = "Gli attrezzi di Estelle nelle borse.",
+                            where = "La cassaforte è al piano di sopra, nell'angolo della stanza sul retro.",
+                            sign = "Dalaran Status Report è nelle borse.",
+                        },
                     },
                     items = { { 7309, 1 } },
                     spells = { spells.stealth, spells.lock },
@@ -293,8 +335,18 @@ addon.ClassGuideContent.addQuests(4, {
                     "Vai alla torre della Venture Co., nel nord delle Barrens, e fatti riconoscere da Taskmaster Fizzule.",
                     parts = {
                         "Fermati appena vedi la torre, lontano da Fizzule.",
-                        "Usa la Flare Gun due volte e aspetta che il nome di Fizzule diventi verde.",
-                        "Avvicinati, selezionalo e scrivi /salute.",
+                        {
+                            "Usa la Flare Gun due volte e aspetta che il nome di Fizzule diventi verde.",
+                            first = "Seleziona Fizzule prima di sparare.",
+                            where = "Da dove vedi Fizzule, restando lontano: sta fuori dalla torre, sotto il grande albero.",
+                            sign = "il suo nome passa da rosso a verde.",
+                        },
+                        {
+                            "Avvicinati, selezionalo e scrivi /salute.",
+                            first = "Il nome di Fizzule verde.",
+                            where = "Vicino, davanti a lui. Se non succede nulla, fai un passo avanti e saluta di nuovo.",
+                            sign = "sopra la sua testa compare un punto interrogativo giallo.",
+                        },
                     },
                     items = { { 8051, 1 } },
                     warn = "Fizzule è un élite di livello 30: se salti i due razzi o l'ordine è sbagliato ti attacca.",
@@ -304,12 +356,25 @@ addon.ClassGuideContent.addQuests(4, {
                     "Mission: Possible But Not Probable",
                     "Ruba la chiave, ripulisci la torre, uccidi Gallywix e svuota la sua cassetta.",
                     parts = {
-                        "Con Pick Pocket prendi la chiave a Foreman Silixiz, alla torre.",
-                        "Piano terra: due Drone di livello 25. Uccidili con Ambush.",
+                        {
+                            "Con Pick Pocket prendi la chiave a Foreman Silixiz, alla torre.",
+                            first = "In Stealth, alle sue spalle.",
+                            where = "Solo da Silixiz, fuori dalla torre.",
+                            sign = "hai Silixiz's Tower Key.",
+                        },
+                        {
+                            "Piano terra: due Drone di livello 25. Uccidili con Ambush.",
+                            where = "Solo i nemici dentro la torre: quelli di ronda fuori non contano.",
+                            sign = "il conto nel diario sale. Vale anche per i due piani sopra.",
+                        },
                         "Secondo piano: due Patroller. Basta Rupture su ognuno.",
                         "Terzo piano: due Lookout. Basta un Eviscerate.",
                         "In cima: Gallywix, élite di livello 23. Apri con Ambush, poi Evasion. Al 22 Vanish e un altro Ambush.",
-                        "Prendi la testa di Gallywix, poi apri la cassetta accanto a lui e torna da Shenthul.",
+                        {
+                            "Prendi la testa di Gallywix, poi apri la cassetta accanto a lui e torna da Shenthul.",
+                            first = "Scasso almeno a 75 e la testa di Gallywix già presa.",
+                            sign = "hai nelle borse la testa e la Cache of Zanzil's Altered Mixture.",
+                        },
                     },
                     items = { { 8072, 1 }, { 8074, 1 }, { 8073, 1 } },
                     spells = {
@@ -340,8 +405,15 @@ addon.ClassGuideContent.addQuests(4, {
                     "Hinott's Assistance",
                     "Aspetta accanto a Hinott che finisca la cura. Impari i veleni e ricevi l'olio.",
                     parts = {
-                        "Resta vicino a lui finché la missione risulta completata, poi consegnala.",
-                        "Usa Hinott's Oil per togliere il veleno preso nella torre.",
+                        {
+                            "Resta vicino a lui finché la missione risulta completata, poi consegnala.",
+                            where = "Solo accanto a Hinott, a Tarren Mill.",
+                        },
+                        {
+                            "Usa Hinott's Oil per togliere il veleno preso nella torre.",
+                            where = "Ovunque.",
+                            sign = "l'effetto Touch of Zanzil sparisce.",
+                        },
                     },
                 },
             },
@@ -368,16 +440,38 @@ addon.ClassGuideContent.addQuests(4, {
                     "The Horn of Xelthos",
                     "Al 20 passa da una capitale: per posta arriva la lettera di C. Prendi la missione dalla cassetta "
                         .. "nella casa a destra dell'ingresso di Pyrewood Village, poi ruba il corno.",
+                    first = "Esci dal gruppo: questa missione vale solo da soli.",
                     parts = {
                         "Per la porta del cortile, prima del 22: ruba un Venture Co. Work Order ai goblin di Windshear Crag "
                             .. "e portalo a Veenix, che ti dà una Breaching Charge.",
                         "Dal 22, senza carica: libera Deathstalker Adamant dalla cella. Apre lui la porta, tu esci dal "
                             .. "combattimento con Vanish.",
-                        "Nella cucina usa Pick Pocket su Gemela: ha metà della chiave.",
-                        "Nella rocca, in cima alle scale, usa Pick Pocket su Gefell: ha l'altra metà.",
-                        "Unisci le due metà in un angolo tranquillo: ti toglie dallo Stealth.",
-                        "Torna nel cortile, entra nelle stalle e apri l'Ornamented Chest.",
-                        "Porta il corno alla cassetta di Pyrewood Village.",
+                        {
+                            "Nella cucina usa Pick Pocket su Gemela: ha metà della chiave.",
+                            where = "Solo da Gemela.",
+                            sign = "hai Sister's Half-Key.",
+                        },
+                        {
+                            "Nella rocca, in cima alle scale, usa Pick Pocket su Gefell: ha l'altra metà.",
+                            where = "Solo da Gefell.",
+                            sign = "hai Brother's Half-Key.",
+                        },
+                        {
+                            "Unisci le due metà in un angolo tranquillo: ti toglie dallo Stealth.",
+                            first = "Entrambe le metà nelle borse.",
+                            where = "Ovunque, non c'è un punto preciso.",
+                            sign = "le due metà diventano Twin Key.",
+                        },
+                        {
+                            "Torna nel cortile, entra nelle stalle e apri l'Ornamented Chest.",
+                            first = "Twin Key nelle borse.",
+                            where = "Il forziere è in fondo alle stalle, dietro il fieno.",
+                            sign = "il corno è nelle borse.",
+                        },
+                        {
+                            "Porta il corno alla cassetta di Pyrewood Village.",
+                            where = "Solo la cassetta da cui hai preso la missione.",
+                        },
                     },
                     items = { { 210183, 1 } },
                     spells = { spells.stealth, spells.pocket, spells.distract, spells.vanish },
@@ -392,6 +486,8 @@ addon.ClassGuideContent.addQuests(4, {
                     78307,
                     "The Horn of Xelthos",
                     "Passa da una capitale e leggi la nuova lettera, poi torna alla cassetta: dentro c'è l'anello.",
+                    where = "Basta entrare in una capitale: la lettera arriva da sola.",
+                    sign = "vicino alla minimappa compare l'icona della posta e la lettera è firmata C.",
                 },
             },
         },
@@ -473,6 +569,9 @@ addon.ClassGuideContent.addQuests(4, {
                     96781,
                     "What's the Big Idea?",
                     "Ruba il rapporto dalle tasche di Barton, a Strahnbrad, e portalo a Myrokos.",
+                    first = "In Stealth, alle sue spalle.",
+                    where = "Solo da Barton.",
+                    sign = "il rapporto è nelle borse.",
                     items = { { 275482, 1 } },
                     spells = { spells.stealth, spells.pocket },
                     level = 30,
@@ -501,6 +600,8 @@ addon.ClassGuideContent.addQuests(4, {
                     96783,
                     "A Way In",
                     "Apri il forziere del Syndicate a Northfold Manor, in Arathi Highlands, e prendi l'uniforme.",
+                    where = "Solo quel forziere.",
+                    sign = "hai Syndicate Uniform nelle borse.",
                     items = { { 275706, 1 } },
                     spells = { spells.stealth, spells.sap },
                     level = 30,
@@ -511,6 +612,9 @@ addon.ClassGuideContent.addQuests(4, {
                     96784,
                     "Master of Disguise",
                     "Indossa l'uniforme e parla con Anastasia Miller a Stromgarde Keep.",
+                    first = "L'uniforme indossata. Non entrare in Stealth: la perdi.",
+                    where = "Vale a Stromgarde Keep e solo con i Syndicate: gli altri nemici attaccano lo stesso.",
+                    sign = "i Syndicate hanno il nome verde e non ti attaccano.",
                     level = 30,
                     after = { 4 },
                     items = { { 275706, 1 } },
@@ -520,6 +624,9 @@ addon.ClassGuideContent.addQuests(4, {
                     96785,
                     "Ain't No Telling",
                     "Prendi i fondi rubati dal nascondiglio in una casa di Stromgarde Keep e mostrali ad Anastasia.",
+                    first = "Tieni l'uniforme e non entrare in Stealth finché non hai riparlato con Anastasia.",
+                    where = "Solo il nascondiglio al piano di sopra della casa vicino alla fortezza.",
+                    sign = "hai Stolen Funds nelle borse e Anastasia accetta di parlare.",
                     level = 30,
                     after = { 5 },
                     items = { { 275709, 1 } },
@@ -562,15 +669,33 @@ addon.ClassGuideContent.addQuests(4, {
                     "The Eye of Bhossca",
                     "Al 30 passa da una capitale: la lettera Return Customer arriva per posta. Prendi la missione dalla "
                         .. "cassetta di Pyrewood Village e ruba l'occhio in Scarlet Monastery.",
+                    first = "Esci dal gruppo, o i forzieri possono non comparire. Serve lo scasso ad almeno 75.",
                     parts = {
                         "Nelle stalle dietro il monastero apri il Supply Locker e prendi lo Scarlet Initiate's Uniform.",
-                        "Graveyard: usa Distract e poi Pick Pocket su uno Scarlet Scryer per la Scryer's Key.",
+                        {
+                            "Graveyard: usa Distract e poi Pick Pocket su uno Scarlet Scryer per la Scryer's Key.",
+                            where = "Solo dagli Scarlet Scryer del Graveyard.",
+                            sign = "hai Scryer's Key.",
+                        },
                         "Library: nel corridoio prima di Arcanist Doan apri la Personal Letterbox e leggi il messaggio.",
-                        "Graveyard, cortile: scrivi /sit sulla panca a sud tra le due statue, poi su quella a nord. "
-                            .. "La chat conferma ogni scatto.",
-                        "Nella cripta a nord, a sinistra della panca, apri lo Stone Coffer: c'è la Reliquary Key.",
-                        "Library, dietro la sala di Houndmaster Loksey: nella Gallery of Treasures, prima stanza a "
-                            .. "sinistra, apri il Padlocked Reliquary.",
+                        {
+                            "Graveyard, cortile: scrivi /sit sulla panca a sud tra le due statue, poi su quella a nord. "
+                                .. "La chat conferma ogni scatto.",
+                            first = "Rispetta l'ordine: prima sud, poi nord.",
+                            where = "Solo seduto su quelle due panche. Va bene anche in Stealth.",
+                            sign = "in chat leggi di uno scatto alla prima panca e di una pietra che si muove alla seconda.",
+                        },
+                        {
+                            "Nella cripta a nord, a sinistra della panca, apri lo Stone Coffer: c'è la Reliquary Key.",
+                            first = "Le due panche già fatte. Se esci e resetti il dungeon, rifalle.",
+                            sign = "hai Reliquary Key.",
+                        },
+                        {
+                            "Library, dietro la sala di Houndmaster Loksey: nella Gallery of Treasures, prima stanza a "
+                                .. "sinistra, apri il Padlocked Reliquary.",
+                            first = "Reliquary Key nelle borse.",
+                            sign = "l'occhio è nelle borse.",
+                        },
                         "Porta l'occhio alla cassetta di Pyrewood Village.",
                     },
                     items = { { 210955, 1 }, { 210963, 1 }, { 210967, 1 }, { 210968, 1 }, { 210953, 1 } },
@@ -593,6 +718,8 @@ addon.ClassGuideContent.addQuests(4, {
                     78699,
                     "The Eye of Bhossca",
                     "Passa da una capitale e leggi la lettera Payment, poi torna alla cassetta: dentro c'è la spada.",
+                    where = "Basta entrare in una capitale: la lettera arriva da sola.",
+                    sign = "vicino alla minimappa compare l'icona della posta e la lettera è firmata C.",
                 },
             },
         },
@@ -619,16 +746,44 @@ addon.ClassGuideContent.addQuests(4, {
                     80411,
                     "The Talisman of Kazdor",
                     "Ruba il talismano in cima alla piramide di Zul'Farrak e portalo a Fahrad.",
+                    first = "Entra a Zul'Farrak da solo, senza gruppo: solo così "
+                        .. "compaiono gli oggetti della missione.",
                     parts = {
                         "Prendi due Vile Concoction dai vasi nelle tende dei troll. "
                             .. "Lanciarle non toglie lo Stealth.",
-                        "Lancia la prima nel calderone di Antu'sul e prendi Offering of Bone dalla sua borsa.",
-                        "Lancia la seconda nel calderone di Witch Doctor Zum'rah e prendi Ward of the Dead.",
-                        "Indossa Ward of the Dead: una tomba lì vicino si illumina. Dentro c'è Offering of Flesh.",
-                        "Unisci le due offerte.",
-                        "Prendi Hollow Emblem dal piccolo forziere nelle tende sul lato destro della piramide "
-                            .. "e uniscilo alle offerte.",
-                        "Sali sulla piramide e apri lo Spellbound War Chest.",
+                        {
+                            "Lancia la prima nel calderone di Antu'sul e prendi Offering of Bone dalla sua borsa.",
+                            where = "Solo nel calderone vicino ad Antu'sul.",
+                            sign = "hai Offering of Bone.",
+                        },
+                        {
+                            "Lancia la seconda nel calderone di Witch Doctor Zum'rah e prendi Ward of the Dead.",
+                            where = "Solo nel calderone vicino a Zum'rah.",
+                            sign = "hai Ward of the Dead.",
+                        },
+                        {
+                            "Indossa Ward of the Dead: una tomba lì vicino si illumina. Dentro c'è Offering of Flesh.",
+                            first = "Ward of the Dead indossato, non solo nelle borse.",
+                            where = "Tra le tombe vicino a Zum'rah.",
+                            sign = "una tomba si illumina e si può aprire.",
+                        },
+                        {
+                            "Unisci le due offerte.",
+                            first = "Le due offerte nelle borse.",
+                            where = "Ovunque.",
+                            sign = "diventano Blood Magic Essence.",
+                        },
+                        {
+                            "Prendi Hollow Emblem dal piccolo forziere nelle tende sul lato destro della piramide "
+                                .. "e uniscilo alle offerte.",
+                            sign = "hai Emblem of Blood Magic.",
+                        },
+                        {
+                            "Sali sulla piramide e apri lo Spellbound War Chest.",
+                            first = "Emblem of Blood Magic nelle borse.",
+                            where = "Solo il forziere in cima alla piramide.",
+                            sign = "il talismano è nelle borse.",
+                        },
                     },
                     items = { { 217716, 2 }, { 217721, 1 }, { 217720, 1 }, { 217717, 1 }, { 217609, 1 } },
                     spells = { spells.stealth, spells.distract, spells.sprint, spells.vanish },
@@ -682,7 +837,13 @@ addon.ClassGuideContent.addQuests(4, {
                     "Sealed Azure Bag",
                     "Ruba la borsa agli sciamani furbolg nel nord di Azshara e portala all'arcimago Xylem.",
                     parts = {
-                        "Usa Pick Pocket sui Timbermaw Shaman finché esce la borsa.",
+                        {
+                            "Usa Pick Pocket sui Timbermaw Shaman finché esce la borsa.",
+                            first = "Se Pick Pocket non parte, nella finestra Reputazione segna i "
+                                .. "Timbermaw come «In guerra». Poi togli il segno.",
+                            where = "Solo sugli sciamani: gli altri furbolg non hanno la borsa.",
+                            sign = "hai Sealed Azure Bag. Possono servire anche 15 tentativi.",
+                        },
                         "Vai da Sanath Lim-yo, ai piedi della montagna di Xylem: la sua breve missione ti teletrasporta in cima.",
                     },
                     items = { { 19775, 1 } },
@@ -754,6 +915,8 @@ addon.ClassGuideContent.addQuests(4, {
                     "Garona: A Study on Stealth and Treachery",
                     "Procurati il libro, usalo per avere la missione e portalo a Lorekeeper Kildrath, "
                         .. "nella biblioteca di Dire Maul.",
+                    where = "Il libro si apre ovunque, anche fuori da Dire Maul. Si consegna solo nella biblioteca.",
+                    sign = "la missione entra nel diario dopo il clic sul libro.",
                     parts = {
                         "Il libro esce dai boss e dai libri polverosi di Dire Maul. Si può anche comprare all'asta.",
                         "Entra in Dire Maul con il gruppo e raggiungi la biblioteca, l'Athenaeum.",
