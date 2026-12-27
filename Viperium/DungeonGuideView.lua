@@ -28,11 +28,11 @@ local function newGlyph(parent, size)
     return token
 end
 
-function View.new(core, frame, heading, openGroup, openLoot)
+function View.new(core, frame, heading, openGroup, openLoot, follow)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, rows = {} }, View)
+    local self = setmetatable({ core = core, pane = pane, rows = {}, follow = follow }, View)
     self.page = CreateFrame("Frame", nil, pane)
     self.page:SetAllPoints()
     self.strip = Strip.new(core, self.page, L.activityOpenLoot, {
@@ -80,6 +80,14 @@ function View:buildPanel()
     self.bossMeta:SetPoint("TOPLEFT", 104, -52)
     self.bossMeta:SetPoint("RIGHT", -12, 0)
     self.bossMeta:SetWordWrap(false)
+    self.walk = Theme.actionButton(head, "primary", L.dungeonWalk.open, 100, function()
+        self.follow(self.key)
+    end, 32)
+    self.walk:SetPoint("RIGHT", -14, 0)
+    self.walk:HookScript("OnEnter", function(control)
+        Theme.showTooltip(control, L.dungeonWalk.openTip)
+    end)
+    self.walk:HookScript("OnLeave", Theme.hideTooltip)
     local body = CreateFrame("Frame", nil, self.panel)
     body:SetPoint("TOPLEFT", 0, -headHeight - 1)
     body:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -397,6 +405,9 @@ function View:layoutPanel()
         meta = meta .. " · " .. planName(entry)
     end
     Theme.setText(self.bossMeta, meta)
+    self.walk:SetShown(
+        self.follow ~= nil and entry.kind == "overview" and addon.DungeonWalk.data(self.key) ~= nil
+    )
     self.blocks:begin(self.bodyWidth)
     if entry.kind == "overview" then
         self:layoutOverview()

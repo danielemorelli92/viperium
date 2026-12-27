@@ -295,6 +295,7 @@ function Rehearsal:hide()
         self.withoutData:Hide()
     end
     ui.pointer:clear()
+    ui.dungeonWalk:leave()
     if ui.groupHud then
         ui.groupHud:hide()
         ui.groupHud.character = nil
@@ -408,6 +409,7 @@ function Rehearsal:visible()
     end
     for _, frame in pairs({
         ui.pointer and ui.pointer.card,
+        ui.dungeonWalk.card,
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,

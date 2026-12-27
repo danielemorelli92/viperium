@@ -1,0 +1,255 @@
+local _, addon = ...
+-- The way through the Temple of Atal'Hakkar, one step at a time, for the
+-- window that follows the group (Viperium/DungeonWalk.lua).
+--
+-- The client gives no position inside an instance: only the name of the room.
+-- `rooms` are those names in English, as the client's building data has them;
+-- the kills come from the encounters. Everything else is ticked by hand.
+--
+-- The words are captions of a few words: the drawings do the explaining.
+--
+-- Step: { id, title, level, bosses, rooms, near, way, path, ... }
+--   bosses   { creature ID, encounter IDs...; name } in the order to fight them
+--   list     the bosses are ticked by hand, by clicking them on the map
+--   rooms    being there puts the step in front, before its turn too
+--   near     rooms where its strategy shows too, without being in front there
+--   hall     shows it in the passages without a name too
+--   way      the caption for each room; [1] for everywhere else. In `rooms`
+--            and `near` a room without a caption shows the strategy
+--   path     the way on the map of the level from each room: x, y, x, y...
+--   signs    more shapes on that map for a room
+--   optional never in front unless the group goes there; `aside` offers it
+--            while the steps in `during` are in front
+--   proves   steps that must be over when a boss of this one dies
+--   door     the way to take from the entrance hall, with its caption. The
+--            hall has no name: a place without one is taken for it, unless
+--            the last named room is in `beyond`
+--   from     other rooms where the hall is drawn: the door the group will
+--            come out of
+-- entrance: that hall as seen when coming in: its doors from the left, each
+-- with its `path` from the middle, and the portal.
+-- Level: { ground, height, shapes, tokens } as in DungeonGuideDiagram, and
+-- rooms = { name = { x, y, width, height } }. A token `with` another boss fades
+-- when that one dies.
+
+local ring, serpents = "Hall of the Cursed", "Hall of Serpents"
+local refuse, sacrifice = "The Pit of Refuse", "The Pit of Sacrifice"
+local chosen, fallen, dreamer = "Lair of the Chosen", "Sanctum of the Fallen God", "Chamber of the Dreamer"
+
+-- The floor above the hall: its passages have no name either.
+local beyond = { sacrifice, chosen, fallen, dreamer }
+local upstairs = { 1, "Corridoio 3: sali" }
+
+addon.DungeonWalkData = {
+    sunkenTemple = {
+        entrance = {
+            ground = "temple",
+            height = 250,
+            shapes = {
+                { "wall", 0.34, 0.27, 44, 90, "path" },
+                { "wall", 0.66, 0.27, 44, 90, "path" },
+                { "wall", 0.14, 0.55, 110, 44, "path" },
+                { "wall", 0.86, 0.55, 110, 44, "path" },
+                { "wall", 0.5, 0.63, 290, 130, "path" },
+            },
+            doors = {
+                { "stairs", 0.1, 0.52, number = 3, text = "Draghi", path = { 0.4, 0.55, 0.2, 0.55 } },
+                { "stairs", 0.34, 0.16, number = 2, text = "Difensori", path = { 0.36, 0.5, 0.34, 0.36 } },
+                { "stairs", 0.66, 0.16, number = 1, text = "Atal'alarion", path = { 0.64, 0.5, 0.66, 0.36 } },
+                { "stairs", 0.9, 0.52, text = "Ritorno", path = { 0.6, 0.55, 0.8, 0.55 } },
+            },
+            portal = { "door", 0.5, 0.76, text = "Entrata", path = { 0.5, 0.6 } },
+        },
+        known = { ring, serpents, refuse, sacrifice, chosen, fallen, dreamer },
+        steps = {
+            {
+                id = "basement",
+                title = "Il sotterraneo di Atal'alarion",
+                level = "basement",
+                optional = true,
+                during = { "defenders" },
+                aside = "Atal'alarion: corridoio 1",
+                bosses = { { 8580, 2814, 2952, 3582 } },
+                rooms = { refuse, serpents },
+                way = {
+                    "Corridoio 1: scendi",
+                    [serpents] = "Clicca le statue da 1 a 6, poi scendi",
+                },
+            },
+            {
+                id = "defenders",
+                title = "I sei difensori",
+                level = "ring",
+                bosses = {
+                    { 5714, name = "Loro" },
+                    { 5713, name = "Gasher" },
+                    { 5717, name = "Mijan" },
+                    { 5712, name = "Zolo" },
+                    { 5716, name = "Zul'Lor" },
+                    { 5715, name = "Hukku" },
+                },
+                list = true,
+                rooms = { ring },
+                door = { 2, "Corridoio 2: sali in cima" },
+                beyond = { ring },
+                way = {
+                    "Sali all'anello alto",
+                    [ring] = "In senso orario. Clicca chi è morto",
+                    [serpents] = "Torna su, poi corridoio 2",
+                    [refuse] = "Esci a nord, poi corridoio 2",
+                    [sacrifice] = "Esci a nord, poi corridoio 2",
+                },
+                from = { [serpents] = 3, [refuse] = 4, [sacrifice] = 1 },
+                signs = {
+                    [ring] = {
+                        { "arrow", 0.6, 0.15, 52, 52, "safe" },
+                        { "arrow", 0.4, 0.82, 52, 52, "safe", true },
+                    },
+                },
+            },
+            {
+                id = "jammalan",
+                title = "Jammal'an e Ogom",
+                level = "pit",
+                bosses = { { 5710, 488, 3589 } },
+                proves = { "defenders" },
+                rooms = { chosen },
+                door = { 1, "Sali dal corridoio 3, o salta giù" },
+                beyond = beyond,
+                way = {
+                    "Sala con il buco, poi est",
+                    [ring] = "Salta giù dal balcone",
+                    [sacrifice] = "Vai a est",
+                    [fallen] = "Vai a est",
+                },
+                path = {
+                    [ring] = { 0.62, 0.38, 0.76, 0.33 },
+                    [sacrifice] = { 0.5, 0.42, 0.62, 0.38, 0.76, 0.33 },
+                    [fallen] = { 0.22, 0.33, 0.38, 0.4, 0.62, 0.4, 0.76, 0.33 },
+                },
+                signs = { [ring] = { { "fall", 0.58, 0.36, 50, 50, "safe" } } },
+            },
+            {
+                id = "drakes",
+                title = "Dreamscythe e Weaver",
+                level = "pit",
+                bosses = { { 5721, 486, 3588 }, { 5720, 487, 3587 } },
+                proves = { "defenders", "jammalan" },
+                near = { sacrifice },
+                door = upstairs,
+                beyond = beyond,
+                way = { "Torna alla sala con il buco" },
+                path = { [chosen] = { 0.77, 0.33, 0.65, 0.33 } },
+            },
+            {
+                id = "avatar",
+                title = "Avatar of Hakkar",
+                level = "pit",
+                optional = true,
+                during = { "drakes", "guards" },
+                aside = "Avatar of Hakkar: a ovest",
+                bosses = { { 8443, 492, 2956, 3583 } },
+                rooms = { fallen },
+                way = { "Vai a ovest" },
+            },
+            {
+                id = "guards",
+                title = "Morphaz e Hazzas",
+                level = "pit",
+                bosses = { { 5719, 490, 3586 }, { 5722, 491, 3585 } },
+                proves = { "defenders", "jammalan" },
+                hall = true,
+                door = upstairs,
+                beyond = beyond,
+                way = { "Corridoio a sud" },
+                path = {
+                    [sacrifice] = { 0.5, 0.42, 0.5, 0.58 },
+                    [chosen] = { 0.77, 0.33, 0.62, 0.4, 0.5, 0.46, 0.5, 0.58 },
+                    [fallen] = { 0.22, 0.33, 0.38, 0.4, 0.5, 0.46, 0.5, 0.58 },
+                },
+            },
+            {
+                id = "eranikus",
+                title = "Shade of Eranikus",
+                level = "pit",
+                bosses = { { 5709, 493, 2959, 3584 } },
+                proves = { "defenders", "jammalan" },
+                rooms = { dreamer },
+                door = upstairs,
+                beyond = beyond,
+                way = { "In fondo al corridoio, a sinistra" },
+                path = { { 0.5, 0.46, 0.5, 0.86, 0.68, 0.86 } },
+            },
+        },
+        levels = {
+            basement = {
+                ground = "water",
+                height = 230,
+                shapes = {
+                    { "corridor", 0.5, 0.5, 216, 216, "stone" },
+                    { "pit", 0.5, 0.5, 96, 96, "water" },
+                },
+                tokens = {
+                    { 8580, 0.5, 0.5 },
+                    { "snake", 0.5, 0.87, number = 1, text = "" },
+                    { "snake", 0.5, 0.13, number = 2, text = "" },
+                    { "snake", 0.35, 0.7, number = 3, text = "" },
+                    { "snake", 0.65, 0.7, number = 4, text = "" },
+                    { "snake", 0.35, 0.3, number = 5, text = "" },
+                    { "snake", 0.65, 0.3, number = 6, text = "" },
+                },
+                rooms = {
+                    [serpents] = { 0.5, 0.5, 262, 226 },
+                    [refuse] = { 0.5, 0.5, 116, 116 },
+                },
+            },
+            ring = {
+                ground = "temple",
+                height = 270,
+                shapes = {
+                    { "corridor", 0.5, 0.48, 190, 190, "stone" },
+                    { "kite", 0.5, 0.48, 44, 44, "gold" },
+                },
+                tokens = {
+                    { 5714, 0.5, 0.1, text = "Loro" },
+                    { 5713, 0.585, 0.35, text = "Gasher" },
+                    { 5717, 0.72, 0.62, text = "Mijan" },
+                    { 5712, 0.5, 0.8, text = "Zolo" },
+                    { 5716, 0.415, 0.57, text = "Zul'Lor" },
+                    { 5715, 0.28, 0.32, text = "Hukku" },
+                },
+                rooms = { [ring] = { 0.5, 0.48, 214, 214 } },
+            },
+            pit = {
+                ground = "temple",
+                height = 330,
+                shapes = {
+                    { "wall", 0.5, 0.29, 390, 34, "path" },
+                    { "wall", 0.5, 0.67, 40, 170, "path" },
+                    { "wall", 0.62, 0.86, 120, 34, "path" },
+                    { "area", 0.5, 0.29, 176, 176, "stone" },
+                    { "area", 0.862, 0.29, 140, 104, "stone" },
+                    { "area", 0.14, 0.29, 104, 104, "stone" },
+                    { "area", 0.76, 0.84, 96, 92, "stone" },
+                    { "pit", 0.5, 0.29, 56, 56, "dark" },
+                },
+                tokens = {
+                    { 5721, 0.41, 0.27 },
+                    { 5720, 0.59, 0.27 },
+                    { 5710, 0.82, 0.27 },
+                    { 5711, 0.92, 0.27, with = 5710 },
+                    { 8443, 0.14, 0.27 },
+                    { 5719, 0.445, 0.68 },
+                    { 5722, 0.555, 0.68 },
+                    { 5709, 0.76, 0.83 },
+                },
+                rooms = {
+                    [sacrifice] = { 0.5, 0.29, 186, 186 },
+                    [chosen] = { 0.862, 0.29, 150, 114 },
+                    [fallen] = { 0.14, 0.29, 114, 114 },
+                    [dreamer] = { 0.76, 0.84, 106, 102 },
+                },
+            },
+        },
+    },
+}

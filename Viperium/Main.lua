@@ -259,11 +259,20 @@ local function craftingContextChanged()
     end
 end
 
+-- The dungeon guide's window, once the interface is there.
+local function dungeonWalk(method, ...)
+    local walk = ui and ui.dungeonWalk
+    if walk then
+        walk[method](walk, ...)
+    end
+end
+
 local function zoneContextChanged()
     if addon.FarmLeatherworkingSlice then
         core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(platform)
     end
     craftingContextChanged()
+    dungeonWalk("look")
 end
 
 local function tradeSkillsChanged()
@@ -433,6 +442,7 @@ local handlers = {
     LOOT_OPENED = function(_, _, fromItem)
         core.fieldData:loot(platform:plain(fromItem))
         addon.DataWatch.window(core.dataReports, platform:plain(fromItem))
+        dungeonWalk("looted")
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
@@ -461,6 +471,15 @@ local handlers = {
     QUEST_COMPLETE = function()
         core.dataReports:quest("finish")
         addon.DataWatch.finishing(core.dataReports)
+    end,
+    ENCOUNTER_START = function(_, encounter, title)
+        dungeonWalk("pulled", platform:plain(encounter), platform:plain(title))
+    end,
+    ENCOUNTER_END = function(_, encounter, title, _, _, success)
+        dungeonWalk("ended", platform:plain(encounter), platform:plain(title), platform:plain(success) == 1)
+    end,
+    BOSS_KILL = function(_, encounter, title)
+        dungeonWalk("ended", platform:plain(encounter), platform:plain(title), true)
     end,
     ENCOUNTER_LOOT_RECEIVED = function(_, encounter, item)
         addon.DataWatch.encounter(core.dataReports, encounter, item)

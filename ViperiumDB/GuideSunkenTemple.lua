@@ -31,10 +31,10 @@ add("sunkenTemple", {
     parts = {
         {
             "1 · Il sotterraneo (facoltativo)",
-            "Dall'ingresso vai avanti e a sinistra e prendi la scala che scende. Non usare le due scale a chiocciola.",
+            "Dall'ingresso prendi il corridoio di fronte a destra e scendi le scale. Non usare le due scale a chiocciola ai lati.",
             "Fai il giro del corridoio ad anello e libera i sei balconi, ognuno con una statua di serpente.",
             "Clicca le statue nell'ordine dei numeri: sud, nord, sud-ovest, sud-est, nord-ovest, nord-est. Se sbagli prendi una maledizione e si ricomincia.",
-            "Atal'alarion appare al centro. Libera il fondo prima dell'ultima statua, o avrà compagnia.",
+            "Atal'alarion appare al centro. Libera il fondo prima dell'ultima statua, o avrà compagnia. Per tornare, la porta a nord del fondo sale all'ingresso.",
             draw = {
                 ground = "water",
                 height = 250,
@@ -55,7 +55,7 @@ add("sunkenTemple", {
         },
         {
             "2 · L'anello alto: i sei difensori",
-            "Torna all'ingresso e sali le scale. Scegli un verso e tienilo: il disegno mostra l'ordine del giro, non i punti cardinali.",
+            "Torna all'ingresso, prendi il corridoio di fronte a sinistra e sali le scale fino in cima. Gira in senso orario: il disegno mostra l'ordine del giro, non i punti cardinali.",
             "I blocchi di pietra con le maschere indicano le scale verso ogni difensore: Gasher e Zul'Lor sono sul lato interno, gli altri quattro su quello esterno.",
             "Per ognuno: libera il pianerottolo, uccidi il difensore, risali e continua. Non scendere oltre.",
             "Morto il sesto, Jammal'an grida che lo scudo è caduto. Se ne manca uno, la porta resta chiusa.",
@@ -78,7 +78,7 @@ add("sunkenTemple", {
         },
         {
             "3 · La fossa dei draghi",
-            "Dal balcone di un difensore salta giù tutti insieme, il tank per primo: i draghi attaccano subito. In alternativa scendi dalle scale a ovest dell'ingresso.",
+            "Dal balcone di un difensore salta giù tutti insieme, il tank per primo: i draghi attaccano subito. In alternativa, dall'ingresso prendi il corridoio a sinistra: la scala a chiocciola sale alla fossa.",
             "Non cadere nel buco al centro: porta al sotterraneo e la caduta può uccidere.",
             "A est uccidi Jammal'an e Ogom. Solo allora scendono Dreamscythe e Weaver, al centro.",
             "A ovest c'è la sala di Avatar of Hakkar, facoltativo.",

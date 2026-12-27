@@ -10,6 +10,10 @@
 - Each row of the list says in a few words where the piece comes from.
 - Dungeon pieces show the boss and the chance in short rows.
 - No longer listed: pieces only the Alliance can buy, and the rank gear of Classic that no merchant of Forever sells. The bracers of the Gurubashi Arena were called random drops: they come from its chest.
+- **Trial, Sunken Temple only.** Inside Sunken Temple a window follows the group one step at a time: the way drawn on the map from the room you are in and, at a boss, where everyone stands with the abilities to answer. Drawings and captions of a few words: the full text is in the guide.
+- That window moves on by itself when a boss dies. The six defenders are not encounters for the game: they are ticked with a click on the map, or by opening their body.
+- In the entrance hall of Sunken Temple it draws the four ways out, numbered in the order to take them, with a ring on the next one: at the start, between one part and the next, and coming back in after a death.
+- **Seguimi** on the overview of the Sunken Temple guide opens it outside too, and Diagnostica › Prove has a rehearsal.
 
 ## 3.21.0
 
