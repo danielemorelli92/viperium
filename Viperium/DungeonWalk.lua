@@ -42,8 +42,10 @@ function Walk.run(record, key, now)
         record.dungeonWalk = run
     end
     run.at = now
-    if type(run.trail) ~= "table" then
-        run.trail = {}
+    for _, field in ipairs({ "trail", "skipped" }) do
+        if type(run[field]) ~= "table" then
+            run[field] = {}
+        end
     end
     return run
 end
@@ -102,17 +104,40 @@ function Walk.pull(run, id, name, now)
     local _, boss = Walk.encounter(run.key, id, name)
     local died = boss and run.done[boss[1]]
     if died and now - died >= Walk.again then
-        run.done, run.trail = {}, {}
+        run.done, run.trail, run.skipped, run.base = {}, {}, {}, nil
         return true
     end
     return false
 end
 
---- Notes the rooms the client names, so that the data can be corrected.
+local function open(run, id)
+    for _, step in ipairs(Walk.data(run.key).steps) do
+        if step.id == id then
+            return not Walk.finished(run, step) and not run.skipped[id]
+        end
+    end
+end
+
+--- The room the group is really in. A balcony has no name, or the one of the
+--- hall below it: until its step is over it belongs to the ring it is reached
+--- from. The second value is whether the hall below was named.
+function Walk.place(run, room)
+    for _, landing in ipairs(Walk.data(run.key).landings or {}) do
+        local near = room == landing.below or room == ""
+        local over = landing.always and room == landing.below
+        if (over or near and run.base == landing.ring) and open(run, landing.step) then
+            return landing.ring, room ~= ""
+        end
+    end
+    return room, false
+end
+
+--- Notes the rooms: the last one with a name, and as the client names them,
+--- so that the data can be corrected.
 function Walk.note(run, room, step)
-    local last = run.trail[#run.trail]
-    if room ~= "" then
-        run.fresh = nil
+    local last, place = run.trail[#run.trail], Walk.place(run, room)
+    if place ~= "" then
+        run.base = place
     end
     if room == "" or last and last[1] == room then
         return
@@ -123,21 +148,25 @@ function Walk.note(run, room, step)
     end
 end
 
---- The group has come in, at the start or again after a death: until a room
---- has a name it is in the entrance hall.
-function Walk.enter(run)
-    run.fresh = true
+--- The group has gone out, after a death too: it comes back in through the
+--- entrance hall. A reload does not pass from here.
+function Walk.leave(run)
+    run.base = nil
+end
+
+--- Passes over a step that is not needed.
+function Walk.skip(run, step, now)
+    run.skipped[step.id] = now
 end
 
 local function atEntrance(run, step, room)
-    local last = run.trail[#run.trail]
-    return room == ""
-        and step.door ~= nil
-        and (run.fresh == true or not last or not contains(step.beyond, last[1]))
+    return room == "" and step.door ~= nil and (not run.base or not contains(step.beyond, run.base))
 end
 
 --- What to show in a room ("" where the client names none):
 ---   step      the step in front; nil when the dungeon is finished
+---   room      the room on the map (Walk.place)
+---   below     whether its boss may be just below: his abilities show too
 ---   boss      its next boss
 ---   way       where to go, nil on arrival
 ---   door      the door to take, when the entrance hall is the map to show
@@ -146,23 +175,29 @@ end
 ---   asides    the detours open now
 ---   done, total  the steps, detours left out
 function Walk.plan(run, room)
-    local plan, here = { done = 0, total = 0, asides = {}, strategy = false }, nil
+    local place, below = Walk.place(run, room)
+    local plan, here = { done = 0, total = 0, asides = {}, strategy = false, room = place }, nil
+    local first
+    room = place
     for _, step in ipairs(Walk.data(run.key).steps) do
         local finished = Walk.finished(run, step)
         if not step.optional then
             plan.total = plan.total + 1
             plan.done = plan.done + (finished and 1 or 0)
         end
-        if not finished then
+        if not finished and not run.skipped[step.id] then
             if contains(step.rooms, room) then
                 here = here or step
             end
-            if not step.optional then
+            if step.first then
+                first = step
+            elseif not step.optional then
                 plan.step = plan.step or step
             end
         end
     end
-    plan.step = here or plan.step
+    -- A detour that comes first is proposed until the rest has begun.
+    plan.step = here or next(run.done) == nil and first or plan.step
     local step = plan.step
     if not step then
         return plan
@@ -185,8 +220,9 @@ function Walk.plan(run, room)
     if plan.strategy then
         plan.way = nil
     end
+    plan.below = below and not step.list
     for _, other in ipairs(Walk.data(run.key).steps) do
-        if contains(other.during, step.id) and not Walk.finished(run, other) then
+        if contains(other.during, step.id) and open(run, other.id) then
             plan.asides[#plan.asides + 1] = other
         end
     end

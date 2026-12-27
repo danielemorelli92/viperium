@@ -159,6 +159,9 @@ local function build(self)
     card.done = button(card, texts.done, texts.doneTip, function()
         self:finish()
     end)
+    card.skip = button(card, texts.skip, texts.skipTip, function()
+        self:skip()
+    end)
     card:RegisterEvent("DISPLAY_SIZE_CHANGED")
     card:RegisterEvent("UI_SCALE_CHANGED")
     card:SetScript("OnEvent", function()
@@ -185,7 +188,7 @@ local function abilityRow(card, index)
         row.name:SetPoint("RIGHT", row.chip, "LEFT", -6, 0)
         row.name:SetWordWrap(false)
         row:SetScript("OnEnter", function(control)
-            Theme.showTooltip(control, control.title, control.advice)
+            Theme.showTooltip(control, control.title, { control.advice })
         end)
         row:SetScript("OnLeave", Theme.hideTooltip)
         card.abilities[index] = row
@@ -275,13 +278,13 @@ function Hud:drawMap(plan, y)
     end
     local level = data.levels[step.level]
     local shapes, tokens, tied = copy(level.shapes), {}, {}
-    local here = level.rooms[self.room]
+    local here = level.rooms[plan.room]
     if here then
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
     local paths, signs = step.path or {}, step.signs or {}
-    dots(shapes, paths[self.room] or paths[1] or {}, level.height)
-    for _, sign in ipairs(signs[self.room] or {}) do
+    dots(shapes, paths[plan.room] or paths[1] or {}, level.height)
+    for _, sign in ipairs(signs[plan.room] or {}) do
         shapes[#shapes + 1] = sign
     end
     local wanted = {}
@@ -322,16 +325,18 @@ local function write(region, text, y, left)
     return math.max(14, math.ceil(region:GetStringHeight() or 0))
 end
 
-function Hud:strategy(boss, y)
+function Hud:strategy(boss, y, drawn)
     local card, guide = self.card, Guide.boss(self.key, boss[1])
     if not guide then
         return y
     end
-    local phase = guide.phases and guide.phases[1]
-    local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
-    -- Taller than on the page: the labels do not shrink with the drawing.
-    drawing = setmetatable({ height = math.max(230, drawing.height or 0) }, { __index = drawing })
-    y = y + self:draw(drawing, y, self:group(boss[1]))
+    if drawn then
+        local phase = guide.phases and guide.phases[1]
+        local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
+        -- Taller than on the page: the labels do not shrink with the drawing.
+        drawing = setmetatable({ height = math.max(230, drawing.height or 0) }, { __index = drawing })
+        y = y + self:draw(drawing, y, self:group(boss[1]))
+    end
     for index = 1, math.min(ABILITIES, #guide.abilities) do
         local ability, row = guide.abilities[index], abilityRow(card, index)
         local name, icon = Guide.spell(self.core.platform, ability)
@@ -364,6 +369,7 @@ local function hideAll(card)
         card.back,
         card.guide,
         card.done,
+        card.skip,
     }) do
         region:Hide()
     end
@@ -419,11 +425,13 @@ function Hud:refresh()
     local kind = not step and texts.over
         or fight and texts.fight
         or step.list and plan.arrived and texts.kill
-        or plan.way and texts.go
+        or plan.way and (step.optional and texts.optional or texts.go)
         or texts.here
     write(card.kind, kind, y)
     card.kind:SetWidth(130)
-    card.kind:SetTextColor(unpack(fight and colors.danger or colors.goldTitle))
+    card.kind:SetTextColor(
+        unpack(fight and colors.danger or kind == texts.optional and colors.sky or colors.goldTitle)
+    )
     Theme.setText(card.room, self.room)
     card.room:ClearAllPoints()
     card.room:SetPoint("TOPRIGHT", -PAD, -y)
@@ -452,6 +460,8 @@ function Hud:refresh()
         end
     end
     if strategy then
+        y = self:strategy(boss, y, true)
+    elseif step and plan.below then
         y = self:strategy(boss, y)
     end
     if not fight and #plan.asides > 0 then
@@ -464,12 +474,15 @@ function Hud:refresh()
     end
     if not fight then
         local shown = {}
-        if next(self.run.done) then
+        if next(self.run.done) or next(self.run.skipped) then
             shown[1] = card.back
             Theme.setText(card.back.label, step and texts.back or texts.again)
         end
         if step then
             shown[#shown + 1] = card.guide
+            if step.optional then
+                shown[#shown + 1] = card.skip
+            end
             shown[#shown + 1] = card.done
         end
         y = placeButtons(y, shown) + PAD
@@ -500,9 +513,6 @@ function Hud:arrive(key, room)
     end
     self.room = room or ""
     self.run = Walk.run(self:record(), key, self:now())
-    if entered then
-        Walk.enter(self.run)
-    end
     local plan = Walk.plan(self.run, self.room)
     Walk.note(self.run, self.room, plan.step and plan.step.id)
     if not self.dismissed then
@@ -511,6 +521,9 @@ function Hud:arrive(key, room)
 end
 
 function Hud:leave()
+    if self.run then
+        Walk.leave(self.run)
+    end
     self.key, self.run, self.fight, self.room = nil, nil, nil, ""
     if self.card then
         self.card:Hide()
@@ -622,24 +635,34 @@ function Hud:finish()
     end
 end
 
+function Hud:skip()
+    if self.plan.step then
+        Walk.skip(self.run, self.plan.step, self:now())
+        self:update()
+    end
+end
+
 --- Reopens the last step that is over; at the end it starts from the top.
 function Hud:back()
     if not self.plan.step then
-        self.run.done = {}
+        self.run.done, self.run.skipped = {}, {}
     else
         local last, at
         for _, step in ipairs(Walk.data(self.key).steps) do
-            if Walk.finished(self.run, step) then
-                local latest = 0
+            local latest = self.run.skipped[step.id]
+            if latest or Walk.finished(self.run, step) then
+                latest = latest or 0
                 for _, boss in ipairs(step.bosses) do
-                    latest = math.max(latest, self.run.done[boss[1]])
+                    latest = math.max(latest, self.run.done[boss[1]] or 0)
                 end
                 if not at or latest >= at then
                     last, at = step, latest
                 end
             end
         end
-        for _, boss in ipairs((last or self.plan.step).bosses) do
+        last = last or self.plan.step
+        self.run.skipped[last.id] = nil
+        for _, boss in ipairs(last.bosses) do
             self.run.done[boss[1]] = nil
         end
     end

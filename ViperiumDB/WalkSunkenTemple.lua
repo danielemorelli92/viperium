@@ -20,12 +20,15 @@ local _, addon = ...
 --   signs    more shapes on that map for a room
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
+--   first    optional, but proposed until a boss is dead
 --   proves   steps that must be over when a boss of this one dies
 --   door     the way to take from the entrance hall, with its caption. The
 --            hall has no name: a place without one is taken for it, unless
 --            the last named room is in `beyond`
 --   from     other rooms where the hall is drawn: the door the group will
 --            come out of
+-- landings: balconies reached from the rooms of `ring`, over the hall `below`,
+-- as long as `step` is open; `always` from wherever the group comes (Walk.place).
 -- entrance: that hall as seen when coming in: its doors from the left, each
 -- with its `path` from the middle, and the portal.
 -- Level: { ground, height, shapes, tokens } as in DungeonGuideDiagram, and
@@ -60,6 +63,10 @@ addon.DungeonWalkData = {
             },
             portal = { "door", 0.5, 0.76, text = "Entrata", path = { 0.5, 0.6 } },
         },
+        landings = {
+            { ring = serpents, below = refuse, step = "basement", always = true },
+            { ring = ring, below = sacrifice, step = "defenders" },
+        },
         known = { ring, serpents, refuse, sacrifice, chosen, fallen, dreamer },
         steps = {
             {
@@ -67,6 +74,8 @@ addon.DungeonWalkData = {
                 title = "Il sotterraneo di Atal'alarion",
                 level = "basement",
                 optional = true,
+                first = true,
+                door = { 3, "Corridoio 1: scendi" },
                 during = { "defenders" },
                 aside = "Atal'alarion: corridoio 1",
                 bosses = { { 8580, 2814, 2952, 3582 } },
@@ -91,7 +100,6 @@ addon.DungeonWalkData = {
                 list = true,
                 rooms = { ring },
                 door = { 2, "Corridoio 2: sali in cima" },
-                beyond = { ring },
                 way = {
                     "Sali all'anello alto",
                     [ring] = "In senso orario. Clicca chi è morto",
@@ -114,12 +122,12 @@ addon.DungeonWalkData = {
                 bosses = { { 5710, 488, 3589 } },
                 proves = { "defenders" },
                 rooms = { chosen },
-                door = { 1, "Sali dal corridoio 3, o salta giù" },
-                beyond = beyond,
+                door = upstairs,
+                beyond = { ring, sacrifice, chosen, fallen, dreamer },
                 way = {
-                    "Sala con il buco, poi est",
+                    "Giù nella sala con il buco, poi a est",
                     [ring] = "Salta giù dal balcone",
-                    [sacrifice] = "Vai a est",
+                    [sacrifice] = "Giù nella sala, poi a est",
                     [fallen] = "Vai a est",
                 },
                 path = {
@@ -192,7 +200,7 @@ addon.DungeonWalkData = {
                 tokens = {
                     { 8580, 0.5, 0.5 },
                     { "snake", 0.5, 0.87, number = 1, text = "" },
-                    { "snake", 0.5, 0.13, number = 2, text = "" },
+                    { "snake", 0.5, 0.13, number = 2, text = "Nord" },
                     { "snake", 0.35, 0.7, number = 3, text = "" },
                     { "snake", 0.65, 0.7, number = 4, text = "" },
                     { "snake", 0.35, 0.3, number = 5, text = "" },
