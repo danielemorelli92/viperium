@@ -207,7 +207,7 @@ addon.ClassGuideContent.addQuests(5, {
             about = "La catena più lunga del sacerdote: due raccolte ad Azshara, poi un drago del Sunken Temple. "
                 .. "Alla fine ricevi tutti e tre gli oggetti, sia per curare sia per fare danni.",
             rewards = {
-                { item = 19990, "Ciondolo: più cure e, quando lo usi, una cura immediata." },
+                { item = 19990, "Monile: più cure e, quando lo usi, una cura immediata." },
                 { item = 20082, "Bacchetta con danni d'Ombra: per l'Ombra e per salire di livello." },
                 { item = 20006, "Anello con danni Sacri: per chi attacca con Smite e Holy Fire." },
             },
@@ -289,10 +289,10 @@ addon.ClassGuideContent.addQuests(5, {
             level = 54,
             group = "dungeon",
             icon = { item = 18469 },
-            about = "Un libro raro di Dire Maul in cambio di un ciondolo per chi cura. "
+            about = "Un libro raro di Dire Maul in cambio di un monile per chi cura. "
                 .. "Falla se trovi il libro o se all'asta costa poco: non vale giri fatti apposta.",
             rewards = {
-                { item = 18469, "Ciondolo per le cure, con Spirito in più nei luoghi sotterranei." },
+                { item = 18469, "Monile per le cure, con Spirito in più nei luoghi sotterranei." },
             },
             bring = {
                 { item = 18362, count = 1, "Dai boss e dai Dusty Tome di Dire Maul, oppure all'asta." },

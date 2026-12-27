@@ -443,7 +443,7 @@ addon.ClassGuideContent.addQuests(1, {
             about = "Due missioni nelle Blasted Lands, poi sei boss troll nel Sunken Temple. "
                 .. "Su Forever ricevi tutti e tre i premi, senza scegliere. Conviene verso il 52.",
             rewards = {
-                { item = 20130, "Accessorio: cura per 5 secondi, poi dà 20 di Forza per un minuto." },
+                { item = 20130, "Monile: cura per 5 secondi, poi dà 20 di Forza per un minuto." },
                 { item = 20521, "Elmo per fare danni." },
                 { item = 20517, "Spalle che aiutano a colpire: utili anche al tank." },
             },
@@ -499,7 +499,7 @@ addon.ClassGuideContent.addQuests(1, {
             rewards = {
                 {
                     item = 18466,
-                    "Accessorio: 30 al valore di blocco dello scudo e 15 di Resistenza alla natura.",
+                    "Monile: 30 al valore di blocco dello scudo e 15 di Resistenza alla natura.",
                 },
             },
             tips = {

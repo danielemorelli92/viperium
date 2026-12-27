@@ -242,11 +242,11 @@ local versus = {
     { 1, "Rallentalo prima che carichi. Tieni una trappola per la sua carica." },
     { 2, "Allontanati finché dura la bolla. Viper Sting: senza mana è finito." },
     { 3, "Vince chi spara per primo. Spaventa o uccidi il suo compagno." },
-    { 4, "Track Hidden sempre, e Flare dove lo aspetti. Ninnolo sul secondo stordimento." },
+    { 4, "Track Hidden sempre, e Flare dove lo aspetti. Monile sul secondo stordimento." },
     { 5, "Viper Sting e resta lontano: la sua paura arriva solo a 8 metri." },
     { 7, "Colpisci i totem con gli spari automatici. Viper Sting." },
     { 8, "Free Action Potion contro il gelo. Feign Death annulla il lancio in arrivo." },
-    { 9, "Il più difficile: prima il suo demone, ninnolo sulla paura." },
+    { 9, "Il più difficile: prima il suo demone, monile sulla paura." },
     { 11, "Scare Beast quando è in forma animale. Hunter’s Mark gli toglie il nascondiglio." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento o la paura che ti farebbe perdere." }
@@ -805,7 +805,7 @@ local versusBeast = {
     { 1, "Frost Trap ai tuoi piedi prima che carichi. Intimidation dopo il suo Intercept." },
     { 2, "Richiama il compagno durante la bolla. Bestial Wrath solo dopo, mai prima." },
     { 3, "Manda compagno e falchi nella sua zona cieca. Il suo gelo può fermarli." },
-    { 4, "Track Hidden e Flare. Ninnolo su Kidney Shot, non su Cheap Shot." },
+    { 4, "Track Hidden e Flare. Monile su Kidney Shot, non su Cheap Shot." },
     { 5, "Viper Sting e compagno addosso, anche sullo scudo. Resta oltre 8 metri." },
     { 7, "Resta oltre i 20 metri. Un falco si prende Grounding Totem." },
     { 8, "Apri con Bestial Wrath: il gelo non ferma il compagno. Intimidation su Polymorph." },

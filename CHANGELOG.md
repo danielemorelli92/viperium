@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Trinkets are called **monili** in every text, the official translation: class guides, class quests and reputations said "ninnolo", "ciondolo", "accessorio" or "trinket".
+
 ## 3.22.0
 
 - Every zone map drawn by Viperium shows all its places, also those the character has not discovered yet: class quests, where a piece drops, **Dove farmare**, the profession guides, the Home tiles and the banners. Until now they showed the bare ground of the zone.

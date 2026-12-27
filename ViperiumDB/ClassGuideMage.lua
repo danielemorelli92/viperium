@@ -240,7 +240,7 @@ local versus = {
     { 2, "Con Blessing of Freedom non lo rallenti: Polymorph e distanza." },
     { 3, "Ice Barrier, poi avvicinati: sotto gli 8 metri non spara." },
     { 4, "Arcane Explosion lo scopre. Blink sul primo stordimento, Ice Block se serve." },
-    { 5, "Counterspell sulla prima cura. Blink non ferma la paura: tieni il ninnolo." },
+    { 5, "Counterspell sulla prima cura. Blink non ferma la paura: tieni il monile." },
     { 7, "Grounding Totem si mangia Polymorph: prima un Fire Blast." },
     { 8, "Frost Ward o Fire Ward. Vince chi usa meglio Counterspell." },
     { 9, "Counterspell sulla paura. Resta lontano dal suo cane." },
