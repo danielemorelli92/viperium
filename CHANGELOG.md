@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Seguimi in Sunken Temple, after the first run in the game: on the balconies it no longer takes the hall below for the place you are in. By the statues it shows their order, with the abilities of Atal'alarion under it, and by the defenders it stays on their ring until all six are dead.
+- It starts from Atal'alarion, corridor 1, marked as optional: **Salta** goes on to the defenders.
+- Pointing at an ability in that window no longer gives an error.
+
 ## 3.23.0
 
 - Trinkets are called **monili** in every text, the official translation: class guides, class quests and reputations said "ninnolo", "ciondolo", "accessorio" or "trinket".

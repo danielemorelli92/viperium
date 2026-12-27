@@ -1598,4 +1598,6 @@ A guide may differ only in these points. Anything else is a defect.
 - **Detours** (Atal'alarion, Avatar of Hakkar) are offered in one line and come in front only when the group goes there.
 - **The entrance hall has no name**, so a place without one is taken for it: unless the last named room is on the floor of the step in front. Coming in, also after a death, always starts from it. Owner: which of the four corridors, and in what order, is what is missing most.
 - Owner, on the first pictures: less text, more images. Captions stay under 40 characters (a test checks it), the way is a dotted line, the summary became the drawing of the positions, and the defenders are clicked on the map.
+- **Balconies have the name of the hall they face** (seen in the game by the owner, 2026-12-27: "The Pit of Refuse" beside a statue). `landings` ties them to their ring while its step is open. Going out of the instance, not a reload, forgets the last room.
+- The optional first detour is proposed first, with "Salta", so that the order is the one numbered on the map.
 - **The target cannot open the strategy**: creature names and GUIDs are secret in instances.

@@ -1555,11 +1555,15 @@ function Theme.tooltip()
     return Theme.ownTooltip or _G.GameTooltip
 end
 
---- `lines` holds sentences and { name, value } rows, as a click and what it does.
+--- `lines` holds sentences and { name, value } rows, as a click and what it
+--- does; a sentence alone will do.
 function Theme.showTooltip(owner, title, lines, anchor)
     local tip = Theme.tooltip()
     if not tip or not title then
         return
+    end
+    if type(lines) == "string" then
+        lines = { lines }
     end
     tip:SetOwner(owner, anchor or "ANCHOR_TOP")
     tip:SetText(title, colors.goldTitle[1], colors.goldTitle[2], colors.goldTitle[3])

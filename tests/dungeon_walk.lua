@@ -25,6 +25,7 @@ return function(addon, test, equal)
             end
             for _, step in ipairs(data.steps) do
                 assert(data.levels[step.level], step.id)
+                assert(not step.first or step.optional and step.door, step.id)
                 assert(not step.optional or step.aside and step.during, step.id)
                 for _, boss in ipairs(step.bosses) do
                     assert(Guide.boss(name, boss[1]), step.id .. " " .. boss[1])
@@ -64,6 +65,9 @@ return function(addon, test, equal)
                     end
                 end
             end
+            for _, landing in ipairs(data.landings or {}) do
+                assert(known[landing.ring] and known[landing.below] and steps[landing.step])
+            end
             for _, level in pairs(data.levels) do
                 assert(Diagram.known("ground", level.ground))
                 for room in pairs(level.rooms) do
@@ -83,8 +87,13 @@ return function(addon, test, equal)
     test("A walk goes from step to step as the bosses die", function()
         local state = run()
         local id, plan = at(state, "")
+        equal(id, "basement", "the detour that comes first")
+        equal(plan.door, 3)
+        equal(plan.total, 5)
+        Walk.skip(state, plan.step, 1000)
+        id, plan = at(state, "")
         equal(id, "defenders")
-        equal(plan.asides[1].id, "basement")
+        equal(#plan.asides, 0)
         equal(plan.strategy, false)
         Walk.kill(state, plan.step, 5714, 1000)
         equal(at(state, "Hall of the Cursed"), "defenders")
@@ -119,7 +128,7 @@ return function(addon, test, equal)
         equal(id, "avatar")
         equal(plan.arrived, true)
         equal(plan.way, nil)
-        equal(at(state, "Stanza mai vista"), "defenders")
+        equal(at(state, "Stanza mai vista"), "basement")
         id, plan = at(state, "Lair of the Chosen")
         equal(id, "jammalan")
         equal(plan.strategy, true)
@@ -129,10 +138,10 @@ return function(addon, test, equal)
 
     test("In the entrance hall it says which door to take", function()
         local state = run()
+        kill(state, 3582)
         local _, plan = at(state, "")
         equal(plan.door, 2)
         equal(plan.from, nil)
-        kill(state, 3582)
         plan = select(2, at(state, "The Pit of Refuse"))
         equal(plan.door, 2, "back from the bottom")
         equal(plan.from, 4)
@@ -142,6 +151,8 @@ return function(addon, test, equal)
         for _, creature in ipairs({ 5714, 5713, 5717, 5712, 5716, 5715 }) do
             Walk.kill(state, Walk.of(key, creature), creature, 1000)
         end
+        equal(select(2, at(state, "")).door, nil, "still up there, to jump down")
+        Walk.leave(state)
         equal(select(2, at(state, "")).door, 1)
         Walk.note(state, "The Pit of Sacrifice")
         equal(select(2, at(state, "")).door, nil, "a passage of the floor above")
@@ -151,12 +162,45 @@ return function(addon, test, equal)
         plan = select(2, at(state, ""))
         equal(plan.step.id, "guards")
         equal(plan.strategy, true)
-        Walk.enter(state)
+        Walk.leave(state)
         plan = select(2, at(state, ""))
         equal(plan.door, 1, "back in after a death")
         equal(plan.strategy, false)
         Walk.note(state, "The Pit of Sacrifice")
         equal(select(2, at(state, "")).door, nil)
+    end)
+
+    -- Seen in the game on 2026-12-27: the balconies face the hall below and have
+    -- its name.
+    test("A balcony belongs to the ring it is reached from", function()
+        local state = run()
+        Walk.note(state, "Hall of the Cursed")
+        Walk.kill(state, Walk.of(key, 5714), 5714, 1000)
+        for _, room in ipairs({ "The Pit of Sacrifice", "", "The Pit of Sacrifice" }) do
+            local id, plan = at(state, room)
+            equal(id, "defenders")
+            equal(plan.room, "Hall of the Cursed")
+            equal(plan.arrived, true)
+            equal(plan.door, nil)
+            Walk.note(state, room)
+        end
+        equal(state.trail[2][1], "The Pit of Sacrifice", "the trail keeps the client's names")
+        for _, creature in ipairs({ 5713, 5717, 5712, 5716, 5715 }) do
+            Walk.kill(state, Walk.of(key, creature), creature, 1000)
+        end
+        local id, plan = at(state, "The Pit of Sacrifice")
+        equal(id, "jammalan")
+        equal(plan.room, "The Pit of Sacrifice")
+
+        state = run()
+        Walk.note(state, "Hall of Serpents")
+        id, plan = at(state, "The Pit of Refuse")
+        equal(id, "basement")
+        equal(plan.room, "Hall of Serpents", "the balconies of the statues")
+        equal(plan.below, true)
+        equal(plan.strategy, false)
+        plan = select(2, at(run(), "The Pit of Refuse"))
+        equal(plan.room, "Hall of Serpents", "the ring was not named before")
     end)
 
     test("A run survives a reload and starts again in a new copy", function()

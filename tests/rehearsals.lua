@@ -375,6 +375,14 @@ assert(list.rehearsal:status() == runtime.L.rehearsalRaceOff)
 core.settings.raceHud = nil
 list.rehearsal:finish(true)
 
+-- Pointing at an ability of the dungeon window shows its advice.
+ui.dungeonWalk:arrive("sunkenTemple", "Lair of the Chosen")
+local ability = ui.dungeonWalk.card.abilities[1]
+assert(ability:IsShown() and type(ability.advice) == "string")
+ability:GetScript("OnEnter")(ability)
+ability:GetScript("OnLeave")(ability)
+ui.dungeonWalk:leave()
+
 -- Without a guild there is nothing to stand on.
 local roster = core.roster
 core.roster = nil
