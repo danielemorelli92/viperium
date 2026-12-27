@@ -51,6 +51,7 @@ DungeonGuideLow.lua
 DungeonGuideMid.lua
 DungeonGuideHigh.lua
 GuideSunkenTemple.lua
+WalkSunkenTemple.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

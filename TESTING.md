@@ -935,3 +935,13 @@ Automated: `tests/pointer.lua`, the rehearsal `pointer` and the preview `freccia
 3. Disable World of Tools, `/reload`, press the same **Mappa**. Expected: Viperium's arrow with name and distance. Turn around: it keeps pointing there, and it is green when you face it. It closes on arrival.
 4. Place a pin of your own on the map and press **Mappa**: your pin stays, and Viperium's arrow points to the place.
 5. Open a class quest and a dungeon quest in the journal, with and without World of Tools: the book button opens the guide. An ordinary quest has none.
+
+## Seguimi in Sunken Temple, trial (NOT RUN in game)
+
+1. Enter Sunken Temple: the window opens on "I sei difensori".
+2. Climb to the upper ring: "Hall of the Cursed" appears in green and the ring is green on the map. If no name appears anywhere in the dungeon, the client gives none: note it.
+3. Kill a defender and open its body: it gets its tick. Tick another by hand.
+4. Go down to the pit, then into Jammal'an's room: his strategy shows before the pull; in the fight only the abilities stay.
+5. Kill him: the window moves on to Dreamscythe by itself. Same for the other bosses.
+6. `/reload` halfway: the run is where it was.
+7. Diagnostica > Raccogli diagnostica: the line `PROBE walk` lists the rooms met.

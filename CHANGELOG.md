@@ -1,5 +1,11 @@
 # Changelog
 
+## Trial: Seguimi in Sunken Temple (not merged)
+
+- Inside Sunken Temple a window follows the group one step at a time: where to go from the room you are in, the map with that room in green and, near a boss, its strategy. During the fight only the abilities stay.
+- It moves on by itself when a boss dies. The six defenders are not encounters for the game: they are ticked by hand, or by opening their body.
+- **Seguimi** on the overview of the dungeon guide opens it outside too, and Diagnostica › Prove has a rehearsal.
+
 ## 3.21.0
 
 - The module "Viperium: dati dell'app" is now **ViperiumDB**, with its own emblem in the addon list. Besides what the app for PC writes, it holds the game data taken from outside: items, loot, recipes, quests, places, and the guides to dungeons, raids, events and classes. Viperium keeps the pages and the rules.

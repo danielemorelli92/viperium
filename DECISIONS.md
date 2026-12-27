@@ -1548,3 +1548,12 @@ A guide may differ only in these points. Anything else is a defect.
 - **Quest details**: `WorldOfToolsAPI` version 1 offers the open quest and a corner of its page. The client's details have the same button through `QuestMapFrame_ShowQuestDetails`. World of Tools hides that corner while its CodexIT button is on.
 - Left out: Professions +, GPS +, Stat +, Journey + and Gear + have no public functions, and Viperium has its own professions, gathering and equipment pages.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Seguimi in a dungeon, trial (owner request, 2026-12-27)
+
+- Owner: a guide that says what to do from where you are, and sums up the strategy before each boss. Sunken Temple first, on its own branch; other dungeons only if it proves useful there.
+- **Rooms, not coordinates.** `UnitPosition`, `C_Map.GetPlayerMapPosition` and `GetPlayerFacing` give nothing in instances. The name of the room does not need the camera or the player's tracked quest.
+- **Estimated position: studied, left out of the trial.** Other addons track flight masters one after the other and solve the camera from where the client draws each marker. The distance they used before closed with build 71309 (5 December). It hides the tracked quest's marker, pauses in combat, and needs the camera at certain angles; a patch can close it.
+- **The room never ticks a boss.** Only an encounter, a body or the player does. Jammal'an's death proves the six defenders dead, because his door opens after them.
+- **Detours** (Atal'alarion, Avatar of Hakkar) are offered in one line and come in front only when the group goes there.
+- **The target cannot open the strategy**: creature names and GUIDs are secret in instances.

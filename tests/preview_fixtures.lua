@@ -2767,6 +2767,63 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- The window that follows the group in a dungeon, at the main moments.
+local walkViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = walkViews(ui, client)
+    local walk = ui.dungeonWalk
+    local function moment(name, room, steps, action)
+        list[#list + 1] = {
+            name = "dungeon-seguimi-" .. name,
+            page = "dungeonGuide",
+            root = function()
+                return walk.card
+            end,
+            open = function()
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                walk:arrive("sunkenTemple", "")
+                for _ = 1, steps do
+                    walk:finish()
+                end
+                walk:arrive("sunkenTemple", room)
+                if action then
+                    action()
+                end
+                client.settle()
+            end,
+            after = function()
+                walk:record().dungeonWalk = nil
+                walk:saved().collapsed = nil
+                walk:leave()
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    moment("ingresso", "", 0)
+    moment("anello", "Hall of the Cursed", 0, function()
+        walk:tick({ 5714 })
+        walk:tick({ 5713 })
+    end)
+    moment("sotterraneo", "Hall of Serpents", 0)
+    moment("fossa", "The Pit of Sacrifice", 1)
+    moment("jammalan", "Lair of the Chosen", 1)
+    moment("scontro", "Lair of the Chosen", 1, function()
+        walk:pulled(3589)
+    end)
+    moment("draghi", "The Pit of Sacrifice", 2)
+    moment("corridoio", "", 3)
+    moment("eranikus", "Chamber of the Dreamer", 4)
+    moment("finito", "Chamber of the Dreamer", 5)
+    moment("ridotta", "The Pit of Sacrifice", 1, function()
+        walk:saved().collapsed = true
+        walk:refresh()
+    end)
+    return list
+end
+
 -- The group search over the game: the player looks for companions for a
 -- dungeon and two members want to join; then the proposal card of a search
 -- that matters to the player and the one for a member who wants to join.

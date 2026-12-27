@@ -208,6 +208,7 @@ local function run(id)
             suspended = stage.suspended,
             withoutData = stage.withoutData,
             pointer = stage.ui.pointer.card,
+            walk = stage.ui.dungeonWalk.card,
             window = stage.window,
         }) do
             seen[name] = seen[name] or frame:IsShown()
@@ -245,6 +246,7 @@ end
 
 local wanted = {
     pointer = { "pointer" },
+    dungeonWalk = { "walk" },
     dungeonNeeded = { "alert" },
     dungeon = { "alert" },
     battleground = { "alert" },

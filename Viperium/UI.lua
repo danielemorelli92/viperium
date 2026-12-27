@@ -205,6 +205,9 @@ local function makePage(ui, name)
             end
         end, function(key, group)
             ui:navigate("dungeonLoot", nil, { key = key, group = group })
+        end, function(key)
+            ui.frame:Hide()
+            ui.dungeonWalk:open(key)
         end)
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading, function()
@@ -308,6 +311,7 @@ function UI.new(core)
     local self =
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
+    self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
     end
@@ -2200,6 +2204,10 @@ function UI:refreshFloating()
             self.groupAlert:tick()
         end
     end
+    -- The access may be confirmed only after entering the dungeon.
+    if self.dungeonWalk and self.dungeonWalk.pending and self.core:ready() then
+        self.dungeonWalk:look()
+    end
     self:refreshRace()
 end
 
@@ -2926,6 +2934,7 @@ function UI:suspendRelease(required)
         self.gatheringMap and self.gatheringMap.frame,
         self.linkWindow and self.linkWindow.frame,
         self.pointer and self.pointer.card,
+        self.dungeonWalk and self.dungeonWalk.card,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
         self.raceHud and self.raceHud.card,

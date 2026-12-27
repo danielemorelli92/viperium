@@ -208,6 +208,7 @@ DungeonLoot.lua
 DungeonLootModel.lua
 WorldGear.lua
 DungeonGuide.lua
+DungeonWalk.lua
 ClassGuide.lua
 ClassGuideQuests.lua
 RewardEvidence.lua
@@ -351,6 +352,7 @@ Pointer.lua
 GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua
+DungeonWalkHud.lua
 Rehearsal.lua
 RehearsalCases.lua
 RehearsalWindow.lua

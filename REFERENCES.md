@@ -398,3 +398,11 @@ Read on 2026-12-26 for facts and behavior only; no code was copied.
 ## Smelting
 
 The bars of `ProfessionPairs.lua` (Mining needed, ore, yield), read on 2026-12-26: [Forever mining techniques](https://warcraft.wiki.gg/wiki/Forever_mining_techniques) and [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/professions/mining-leveling/). The recipes read in the game replace them. Bars that need a special forge are left out.
+
+## Seguimi in a dungeon (read on 2026-12-27)
+
+- Room names of Sunken Temple, encounter IDs and the place of each boss: compared with [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.0, file 10582947 (GPL-3; SHA-256 `8d8a954b7c051afbc3265217f04eef568a1517559b4f5bfd75024b6aacca779a`). Only names, IDs and relative places; no code, text or drawing was copied.
+- `GetSubZoneText` in instances is read by that addon and by [Dungeon Map](https://www.curseforge.com/wow/addons/dungeon-map) 0.6.8. **Not verified in game by us.** The wiki lists no restriction: [GetSubZoneText](https://warcraft.wiki.gg/wiki/API_GetSubZoneText).
+- `ENCOUNTER_START` and `ENCOUNTER_END` in a dungeon, and the readable source of a loot window: [ryna_agent](https://github.com/MaddisonM79/ryna_agent/blob/HEAD/docs/forever-client-api.md), read in game by its author. `BOSS_KILL` did not fire there.
+- No position in instances: [C_Map.GetPlayerMapPosition](https://warcraft.wiki.gg/wiki/API_C_Map.GetPlayerMapPosition); in game by the author of [shortest-path-forever#1479](https://github.com/cjber/shortest-path-forever/issues/1479).
+- Estimated position: the header notes of OneForAll 6.21.0 and Forever Dungeon Routes 1.8.0 (both GPL-3) describe the method and its limits.
