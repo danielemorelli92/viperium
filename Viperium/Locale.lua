@@ -2025,6 +2025,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.23.1",
+            lines = {
+                "Sunken Temple: la guida mostra in che ordine cliccare le statue sui balconi.",
+                "La guida resta sui sei difensori finché non li hai segnati tutti.",
+                "Si parte da Atal'alarion, facoltativo: con Salta passi ai difensori.",
+            },
+        },
+        {
             version = "3.23.0",
             lines = {
                 "Missioni di classe: i passi dicono cosa serve prima, dove farli e come capire se è riuscito.",
