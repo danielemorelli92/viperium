@@ -3,6 +3,8 @@ name: Viperium app update
 # Run it by hand after a release: a published app moves to the newest one.
 # With `alone` it builds this source as an old version, turns on the option to
 # update without a click and waits for the newest published one.
+# With `over` it builds this source and installs it over that version, to try an
+# app that is not published yet.
 # With `store` it tries a package of the Store built by another run instead.
 on:
   workflow_dispatch:
@@ -15,6 +17,10 @@ on:
         default: ""
       alone:
         description: Try the update without a click, from this source
+        type: boolean
+        default: false
+      over:
+        description: Install this source over that version, before publishing it
         type: boolean
         default: false
 
@@ -30,7 +36,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - if: inputs.store == '' && inputs.alone
+      - if: inputs.store == '' && inputs.alone && !inputs.over
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -44,7 +50,19 @@ jobs:
         env:
           RELEASE: ${{ inputs.release }}
           VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
-      - if: inputs.store == '' && !inputs.alone
+      - if: inputs.store == '' && inputs.over
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Push-Location desktop/app
+          npx --yes '@tauri-apps/cli@2.13.1' build --ci -- --locked
+          Pop-Location
+          $setup = Get-ChildItem desktop/target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode over -Next $setup.FullName
+        env:
+          RELEASE: ${{ inputs.release }}
+          VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      - if: inputs.store == '' && !inputs.alone && !inputs.over
         shell: pwsh
         run: ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode button
         env:

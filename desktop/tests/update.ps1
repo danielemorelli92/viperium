@@ -1,8 +1,10 @@
 # Installs a published release of the app and waits for it to move to a newer
 # one, as on a member's PC. `silent` turns on the option that needs no click and
 # closes the window. `Setup` starts from another installer instead of the
-# published one. Only for a throwaway Windows machine.
-param([Parameter(Mandatory)][string]$Release, [ValidateSet('silent', 'button')][string]$Mode, [string]$Setup)
+# published one. `over` tries a version before it is published: the installer
+# `Next` runs as the updater of the app would run it, without the download.
+# Only for a throwaway Windows machine.
+param([Parameter(Mandatory)][string]$Release, [ValidateSet('silent', 'button', 'over')][string]$Mode, [string]$Setup, [string]$Next)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
@@ -49,6 +51,16 @@ foreach ($turn in 1..30) {
             Write-Output "button pressed after $($turn * 5) s"
         }
     }
+    if ($Mode -eq 'over' -and $turn -eq 6) {
+        # What the app leaves for its next start, then the arguments of its updater.
+        $expected = (Get-Item $Next).VersionInfo.ProductVersion.Trim()
+        Set-Content "$store\app-aggiornata" $expected -NoNewline
+        $files = (Get-ChildItem "$game\Interface\AddOns\Viperium" -Recurse -File).Count
+        $settings = Get-Content "$store\impostazioni.json" -Raw | ConvertFrom-Json
+        Start-Process $Next '/S', '/UPDATE', '/R', '/ARGS'
+        Get-App | Stop-Process
+        Write-Output "installer of $expected started, addon of $files files"
+    }
     $now = Get-AppVersion
     if ($Mode -eq 'silent' -and $turn -lt 5 -and $now -ne $before) { throw 'The app updated while its window was open' }
     Write-Output "$($turn * 5) s: version $now, processes $(@(Get-App).Count)"
@@ -56,7 +68,18 @@ foreach ($turn in 1..30) {
         Start-Sleep 8
         $shown = [bool](Get-Window)
         Write-Output "updated to $now, window open: $shown, titles: $((Get-App).MainWindowTitle -join '|')"
-        if ($shown -ne ($Mode -eq 'button')) { throw 'The window is not as expected after the update' }
+        if ($shown -ne ($Mode -ne 'silent')) { throw 'The window is not as expected after the update' }
+        if ($Mode -eq 'over') {
+            if ($now -ne $expected) { throw "Installed $now instead of $expected" }
+            # Time for the first check of the new app.
+            Start-Sleep 45
+            if (-not (Get-App)) { throw 'The new app stopped' }
+            Find-Control 'Viperium' | ForEach-Object { Write-Output "shown: $($_.Current.Name)" }
+            Get-ChildItem "$game\Interface\AddOns" | ForEach-Object { Write-Output "$($_.Name): $(@(Get-ChildItem $_ -Recurse -File).Count) files" }
+            $kept = Get-Content "$store\impostazioni.json" -Raw | ConvertFrom-Json
+            if ($kept.folder -ne $settings.folder -or $kept.started -ne $settings.started) { throw 'The settings changed' }
+            if ((Get-ChildItem "$game\Interface\AddOns\Viperium" -Recurse -File).Count -lt $files) { throw 'The addon lost files' }
+        }
         exit 0
     }
 }
