@@ -43,6 +43,7 @@ local function makeWidget()
         "SetVertexColor",
         "GenerateMenu",
         "SetNonSpaceWrap",
+        "SetHyperlinksEnabled",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -3502,6 +3503,40 @@ do
     assert(first:GetHeight() > closed)
     first.scripts.OnClick(first)
     equal(first:GetHeight(), closed)
+    -- A name in a sentence, a number of the map and its row open the same place.
+    page:openQuest(81924)
+    local step, opened = page.blocks.pools.questStep[1], nil
+    local openMap = runtime.WorldMap.open
+    runtime.WorldMap.open = function(_, map, x, y, name)
+        opened = { map, x, y, name }
+    end
+    local target
+    for index, link in ipairs(step.links) do
+        target = link.name == "Gordunni Warlock" and index or target
+    end
+    assert(
+        step.lines[2].text:GetText():find("|Haddon:Viperium:" .. target .. "|hGordunni Warlock|h", 1, true)
+    )
+    step.words.scripts.OnHyperlinkEnter(step.words, "addon:Viperium:" .. target)
+    step.words.scripts.OnHyperlinkClick(step.words, "addon:Viperium:" .. target)
+    equal(table.concat(opened, " "), "1444 61.3 56 Gordunni Warlock")
+    local map = page.questMapPane
+    equal(map.rows[3].name:GetText(), "Gordunni Warlock, livello 43-44")
+    equal(map.marks[3].number:GetText(), "3")
+    for _, control in ipairs({ map.marks[3], map.rows[3] }) do
+        opened = nil
+        control.scripts.OnEnter(control)
+        control.scripts.OnLeave(control)
+        control.scripts.OnClick(control)
+        equal(opened[2], 61.3)
+    end
+    runtime.WorldMap.open = openMap
+    -- The map turns to the other steps.
+    page:openQuest(30)
+    local head = page.blocks.pools.questMapSteps[1]
+    equal(head.title:GetText(), L.classQuestMapStep:format(3, 4))
+    head.before.scripts.OnClick(head.before)
+    equal(head.title:GetText(), L.classQuestMapStep:format(2, 4))
     page.modes.buttons.pve.scripts.OnClick(page.modes.buttons.pve)
     equal(page.title:GetText(), L.classGuideSections.overview[1])
     assert(not page.questCount:IsShown())

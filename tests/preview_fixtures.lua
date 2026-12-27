@@ -4302,6 +4302,8 @@ function Fixtures.views(ui, client)
         { [27] = true, [28] = true, [30] = "active" },
         380
     )
+    missions("missioni-classe-luoghi", 11, 6, 45, 81924, { [81924] = "active" }, 480)
+    missions("missioni-classe-nomi", 11, 6, 45, 81924, { [81924] = "active" }, 830)
     missions("missioni-classe-strade", 9, 5, 20, 1472, {})
     missions(
         "missioni-classe-dungeon",

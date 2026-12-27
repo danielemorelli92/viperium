@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Guida di classe › Missioni, all classes: the names of enemies, people, objects and towns in the steps are links. A click opens the map on the place, with the pin and the arrow.
+- The map of a class quest shows one step at a time, from the one to do now, with a number for each place and the list of their names under it. Names and numbers open the map; numbers no longer cover each other.
+
 ## 3.22.0
 
 - Every zone map drawn by Viperium shows all its places, also those the character has not discovered yet: class quests, where a piece drops, **Dove farmare**, the profession guides, the Home tiles and the banners. Until now they showed the bare ground of the zone.

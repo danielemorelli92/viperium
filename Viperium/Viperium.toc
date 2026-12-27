@@ -212,6 +212,7 @@ DungeonGuide.lua
 DungeonWalk.lua
 ClassGuide.lua
 ClassGuideQuests.lua
+ClassGuideQuestPlaces.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
