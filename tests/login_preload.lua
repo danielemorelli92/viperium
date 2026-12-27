@@ -1221,7 +1221,7 @@ do
         end
     end
     local hides, draws, changes, lost, pageMoves, scrollMoves = 0, 0, 0, 0, 0, 0
-    local page, scroll, signature
+    local page, scroll, signature, drawnAt
     -- Follows the panel from the first time it shows (the pick, or the
     -- automatic choice of the first item once the pass has published).
     local function follow()
@@ -1237,7 +1237,8 @@ do
         end
         local open = detail.open
         detail.open = function(...)
-            draws = draws + 1
+            -- Two changes in one frame are one for who looks.
+            draws, drawnAt = draws + (drawnAt == session.clock() and 0 or 1), session.clock()
             return open(...)
         end
         detail.scroll:SetVerticalScroll(math.min(detail.scroll:GetVerticalScrollRange() or 0, 20))

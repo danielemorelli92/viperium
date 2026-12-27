@@ -1859,6 +1859,7 @@ local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, W
 assert(loadfile("tests/upgrade_profiles.lua"))(addon, World, equal, test)
 assert(loadfile("tests/item_effects.lua"))(addon, World, equal, test)
 assert(loadfile("tests/world_gear.lua"))(addon, World, equal, test)
+assert(loadfile("tests/item_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/presence.lua"))(addon, World, equal, test)

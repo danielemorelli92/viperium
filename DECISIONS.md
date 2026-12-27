@@ -1548,3 +1548,14 @@ A guide may differ only in these points. Anything else is a defect.
 - **Quest details**: `WorldOfToolsAPI` version 1 offers the open quest and a corner of its page. The client's details have the same button through `QuestMapFrame_ShowQuestDetails`. World of Tools hides that corner while its CodexIT button is on.
 - Left out: Professions +, GPS +, Stat +, Journey + and Gear + have no public functions, and Viperium has its own professions, gathering and equipment pages.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## How to get a piece of equipment (owner request, 2026-12-27)
+
+- Owner: the pieces "Nel mondo" could not be opened to see how to get them, nor was it written anywhere. For those to craft: can I make it, and if not, what do I do to get the recipe, when I have the profession.
+- **Defect found**: the section existed, below the stats and out of sight, with only the kind of source and a name. It now comes before **Cosa cambia**: it is what the panel is opened for.
+- `ItemSources` turns a source into rows of `Facts` and one place for the map; `ItemSourceData.lua` holds the facts, read only for the item that is opened. A description is kept for three seconds, because the page asks again at every refresh.
+- **Random drops** name no creature. The databases list hundreds with an unknown chance, and sending somebody to one of them would be false: the level of the enemies, the three zones with most of them and the auction house instead.
+- **Recipes** reuse `RecipeSources` and the learned recipes the addon already saves. Without the profession the recipe is not explained, as the owner asked; who can make it in the guild is.
+- **Quests** lead to the first of the chain still to do.
+- **Rank gear**: only what a Horde merchant of Forever sells. The epic pieces are the rare ones improved with a seal, so they show both prices.
+- Simulated tests only: **NOT RUN** on Forever.

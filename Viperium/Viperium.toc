@@ -207,6 +207,7 @@ RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
 WorldGear.lua
+ItemSources.lua
 DungeonGuide.lua
 ClassGuide.lua
 ClassGuideQuests.lua
