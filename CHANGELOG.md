@@ -2,8 +2,9 @@
 
 ## Trial: Seguimi in Sunken Temple (not merged)
 
-- Inside Sunken Temple a window follows the group one step at a time: where to go from the room you are in, the map with that room in green and, near a boss, its strategy. During the fight only the abilities stay.
-- It moves on by itself when a boss dies. The six defenders are not encounters for the game: they are ticked by hand, or by opening their body.
+- Inside Sunken Temple a window follows the group one step at a time: the way drawn on the map from the room you are in and, at a boss, where everyone stands with the abilities to answer. Drawings and captions of a few words: the full text is in the guide.
+- It moves on by itself when a boss dies. The six defenders are not encounters for the game: they are ticked with a click on the map, or by opening their body.
+- In the entrance hall it draws the four ways out, numbered in the order to take them, with a ring on the next one: at the start, between one part and the next, and coming back in after a death.
 - **Seguimi** on the overview of the dungeon guide opens it outside too, and Diagnostica › Prove has a rehearsal.
 
 ## 3.21.0

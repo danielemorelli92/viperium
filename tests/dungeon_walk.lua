@@ -35,8 +35,28 @@ return function(addon, test, equal)
                         assert(known[room], room)
                     end
                 end
-                for room in pairs(step.way) do
-                    assert(room == 1 or known[room], tostring(room))
+                for _, caption in pairs(step.way) do
+                    assert(#caption <= 40, caption)
+                end
+                for _, list in ipairs({ step.way, step.path or {}, step.signs or {}, step.from or {} }) do
+                    for room in pairs(list) do
+                        assert(room == 1 or known[room], tostring(room))
+                    end
+                end
+                for _, path in pairs(step.path or {}) do
+                    assert(#path >= 4 and #path % 2 == 0, step.id)
+                end
+                for _, signs in pairs(step.signs or {}) do
+                    for _, sign in ipairs(signs) do
+                        assert(Diagram.known("shape", sign[1]) or Diagram.known("glyph", sign[1]), sign[1])
+                    end
+                end
+                for _, door in pairs(step.from or {}) do
+                    assert(data.entrance.doors[door], step.id)
+                end
+                assert(not step.door or data.entrance.doors[step.door[1]] and #step.door[2] > 0, step.id)
+                for _, room in ipairs(step.beyond or {}) do
+                    assert(known[room], room)
                 end
                 for _, list in ipairs({ step.proves or {}, step.during or {} }) do
                     for _, id in ipairs(list) do
@@ -71,7 +91,8 @@ return function(addon, test, equal)
         kill(state, 3589)
         id, plan = at(state, "Lair of the Chosen")
         equal(id, "drakes")
-        assert(plan.way:find("ovest"))
+        assert(plan.way and plan.step.path["Lair of the Chosen"], "the way back to the hall")
+        equal(plan.strategy, false)
         assert(state.done[5715], "Jammal'an dead means the six defenders are dead")
         equal(plan.done, 2)
         kill(state, 3588)
@@ -79,6 +100,7 @@ return function(addon, test, equal)
         equal(id, "drakes")
         equal(plan.boss[1], 5720)
         kill(state, 487)
+        Walk.note(state, "The Pit of Sacrifice")
         id, plan = at(state, "")
         equal(id, "guards")
         equal(plan.strategy, true)
@@ -103,6 +125,38 @@ return function(addon, test, equal)
         equal(plan.strategy, true)
         kill(state, 492)
         equal(at(state, "Sanctum of the Fallen God"), "defenders")
+    end)
+
+    test("In the entrance hall it says which door to take", function()
+        local state = run()
+        local _, plan = at(state, "")
+        equal(plan.door, 2)
+        equal(plan.from, nil)
+        kill(state, 3582)
+        plan = select(2, at(state, "The Pit of Refuse"))
+        equal(plan.door, 2, "back from the bottom")
+        equal(plan.from, 4)
+        Walk.note(state, "Hall of the Cursed")
+        equal(select(2, at(state, "Hall of the Cursed")).door, nil)
+        equal(select(2, at(state, "")).door, nil, "the stairs of a defender")
+        for _, creature in ipairs({ 5714, 5713, 5717, 5712, 5716, 5715 }) do
+            Walk.kill(state, Walk.of(key, creature), creature, 1000)
+        end
+        equal(select(2, at(state, "")).door, 1)
+        Walk.note(state, "The Pit of Sacrifice")
+        equal(select(2, at(state, "")).door, nil, "a passage of the floor above")
+        kill(state, 3589)
+        kill(state, 3588)
+        kill(state, 3587)
+        plan = select(2, at(state, ""))
+        equal(plan.step.id, "guards")
+        equal(plan.strategy, true)
+        Walk.enter(state)
+        plan = select(2, at(state, ""))
+        equal(plan.door, 1, "back in after a death")
+        equal(plan.strategy, false)
+        Walk.note(state, "The Pit of Sacrifice")
+        equal(select(2, at(state, "")).door, nil)
     end)
 
     test("A run survives a reload and starts again in a new copy", function()

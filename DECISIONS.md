@@ -1556,4 +1556,6 @@ A guide may differ only in these points. Anything else is a defect.
 - **Estimated position: studied, left out of the trial.** Other addons track flight masters one after the other and solve the camera from where the client draws each marker. The distance they used before closed with build 71309 (5 December). It hides the tracked quest's marker, pauses in combat, and needs the camera at certain angles; a patch can close it.
 - **The room never ticks a boss.** Only an encounter, a body or the player does. Jammal'an's death proves the six defenders dead, because his door opens after them.
 - **Detours** (Atal'alarion, Avatar of Hakkar) are offered in one line and come in front only when the group goes there.
+- **The entrance hall has no name**, so a place without one is taken for it: unless the last named room is on the floor of the step in front. Coming in, also after a death, always starts from it. Owner: which of the four corridors, and in what order, is what is missing most.
+- Owner, on the first pictures: less text, more images. Captions stay under 40 characters (a test checks it), the way is a dotted line, the summary became the drawing of the positions, and the defenders are clicked on the map.
 - **The target cannot open the strategy**: creature names and GUIDs are secret in instances.

@@ -111,6 +111,9 @@ end
 --- Notes the rooms the client names, so that the data can be corrected.
 function Walk.note(run, room, step)
     local last = run.trail[#run.trail]
+    if room ~= "" then
+        run.fresh = nil
+    end
     if room == "" or last and last[1] == room then
         return
     end
@@ -120,15 +123,30 @@ function Walk.note(run, room, step)
     end
 end
 
+--- The group has come in, at the start or again after a death: until a room
+--- has a name it is in the entrance hall.
+function Walk.enter(run)
+    run.fresh = true
+end
+
+local function atEntrance(run, step, room)
+    local last = run.trail[#run.trail]
+    return room == ""
+        and step.door ~= nil
+        and (run.fresh == true or not last or not contains(step.beyond, last[1]))
+end
+
 --- What to show in a room ("" where the client names none):
 ---   step      the step in front; nil when the dungeon is finished
 ---   boss      its next boss
 ---   way       where to go, nil on arrival
----   strategy  whether the boss is close enough for its strategy
+---   door      the door to take, when the entrance hall is the map to show
+---   from      the door the group comes out of; nil from the portal
+---   strategy  whether to show the strategy of the boss instead of the map
 ---   asides    the detours open now
 ---   done, total  the steps, detours left out
 function Walk.plan(run, room)
-    local plan, here = { done = 0, total = 0, asides = {} }, nil
+    local plan, here = { done = 0, total = 0, asides = {}, strategy = false }, nil
     for _, step in ipairs(Walk.data(run.key).steps) do
         local finished = Walk.finished(run, step)
         if not step.optional then
@@ -157,9 +175,16 @@ function Walk.plan(run, room)
     end
     plan.arrived = here ~= nil
     plan.way = step.way[room] or not here and step.way[1] or nil
-    plan.strategy = here ~= nil and not step.list
-        or contains(step.near, room)
-        or step.hall == true and room == ""
+    if step.from and step.from[room] and not here then
+        plan.door, plan.from = step.door[1], step.from[room]
+    elseif atEntrance(run, step, room) then
+        plan.door, plan.way = step.door[1], step.door[2]
+    elseif not step.way[room] and not step.list then
+        plan.strategy = here ~= nil or contains(step.near, room) or step.hall == true and room == ""
+    end
+    if plan.strategy then
+        plan.way = nil
+    end
     for _, other in ipairs(Walk.data(run.key).steps) do
         if contains(other.during, step.id) and not Walk.finished(run, other) then
             plan.asides[#plan.asides + 1] = other

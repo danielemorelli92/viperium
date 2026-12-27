@@ -2,15 +2,18 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, texts = Theme.colors, L.dungeonWalk
 local Walk, Guide, Diagram = addon.DungeonWalk, addon.DungeonGuide, addon.DungeonGuideDiagram
--- The window that follows the group in a dungeon: the step, where to go, the
--- map with the room the player is in and, near a boss, its strategy. During a
--- fight only the abilities stay. It presents DungeonWalk and never acts.
+-- The window that follows the group in a dungeon. It speaks with drawings and
+-- captions of a few words: the way on the map from the room the player is in
+-- and, at a boss, where everyone stands with the abilities to answer. The full
+-- words are in the guide. It presents DungeonWalk and never acts.
 local Hud = {}
 Hud.__index = Hud
 addon.DungeonWalkHud = Hud
 
 local WIDTH, HEADER, PAD, FACE, ROW = 320, 26, 10, 38, 26
 local ABILITIES = 4
+-- The width of a drawing in its own units (DungeonGuideDiagram).
+local UNITS = 530
 
 function Hud.new(ui)
     return setmetatable({ ui = ui, core = ui.core, room = "" }, Hud)
@@ -142,17 +145,11 @@ local function build(self)
     card.way = Theme.text(card, "body", colors.text)
     card.way:SetWordWrap(true)
     card.map = Diagram.new(card)
-    card.summary = Theme.text(card, "body", colors.text)
-    card.summary:SetWordWrap(true)
-    card.role = Theme.text(card, "meta", colors.text)
-    card.role:SetWordWrap(true)
     card.aside = Theme.text(card, "meta", colors.secondary)
     card.aside:SetWordWrap(true)
-    card.asideTag = Theme.text(card, "label", colors.sky)
-    Theme.setText(card.asideTag, texts.aside)
     card.divider = Theme.rectangle(card, colors.divider, "ARTWORK")
     card.divider:SetHeight(1)
-    card.abilities, card.ticks = {}, {}
+    card.abilities = {}
     card.back = button(card, texts.back, texts.backTip, function()
         self:back()
     end)
@@ -196,35 +193,6 @@ local function abilityRow(card, index)
     return row
 end
 
--- A boss that only the player can tick.
-local function tickRow(self, index)
-    local card = self.card
-    local row = card.ticks[index]
-    if not row then
-        row = Theme.surface(card, function(control)
-            self:tick(control.boss)
-        end)
-        row:SetHeight(24)
-        row.edge:Hide()
-        row.lip:Hide()
-        row.edges = Theme.outline(row, colors.divider)
-        row.mark = Theme.icon(row, "check", 14, colors.successText)
-        row.mark:SetPoint("LEFT", 6, 0)
-        row.ring = Theme.icon(row, "ring", 14, colors.gold)
-        row.ring:SetPoint("LEFT", 6, 0)
-        row.name = Theme.text(row, "meta", colors.text)
-        row.name:SetPoint("LEFT", 26, 0)
-        row.name:SetPoint("RIGHT", -4, 0)
-        row.name:SetWordWrap(false)
-        row:HookScript("OnEnter", function(control)
-            Theme.showTooltip(control, control.dead and texts.untick or texts.tick)
-        end)
-        row:HookScript("OnLeave", Theme.hideTooltip)
-        card.ticks[index] = row
-    end
-    return row
-end
-
 -- What it shows --------------------------------------------------------------
 
 function Hud:now()
@@ -239,21 +207,85 @@ function Hud:group(creature)
     end
 end
 
--- The map of a level: the room in green, the boss of the step with a gold
--- ring, the dead ones faded.
-function Hud:drawMap(plan, y)
-    local step, map = plan.step, self.card.map
-    local level = Walk.data(self.key).levels[step.level]
-    local shapes, tokens, tied = {}, {}, {}
-    local here = level.rooms[self.room]
-    for _, shape in ipairs(level.shapes) do
-        shapes[#shapes + 1] = shape
+-- A dotted line through points x, y, x, y... of a drawing.
+local function dots(shapes, path, height)
+    local gap, left = 24, 0
+    for index = 1, #path - 3, 2 do
+        local x, y = path[index], path[index + 1]
+        local dx, dy = path[index + 2] - x, path[index + 3] - y
+        local length = math.sqrt((dx * UNITS) ^ 2 + (dy * height) ^ 2)
+        while left <= length do
+            local part = length > 0 and left / length or 0
+            shapes[#shapes + 1] = { "wall", x + dx * part, y + dy * part, 11, 11, colors.successText, 1 }
+            left = left + gap
+        end
+        left = left - length
     end
+end
+
+local function copy(list)
+    local result = {}
+    for index, entry in ipairs(list) do
+        result[index] = entry
+    end
+    return result
+end
+
+-- The entrance hall as seen coming in: from the portal or from the door the
+-- group comes out of, in green, to the door to take, in gold.
+local function hall(data, door, from)
+    local start, goal = data.doors[from] or data.portal, data.doors[door]
+    local shapes, tokens, path = copy(data.shapes), copy(data.doors), {}
+    tokens[#tokens + 1] = data.portal
+    for index = #start.path - 1, 1, -2 do
+        path[#path + 1], path[#path + 2] = start.path[index], start.path[index + 1]
+    end
+    for _, value in ipairs(goal.path) do
+        path[#path + 1] = value
+    end
+    dots(shapes, path, data.height)
+    shapes[#shapes + 1] = { "ring", start[2], start[3], 82, 82, "safe" }
+    shapes[#shapes + 1] = { "ring", goal[2], goal[3], 82, 82, "gold" }
+    return { ground = data.ground, height = data.height, shapes = shapes, tokens = tokens }
+end
+
+-- Puts a drawing in the window; `choose` answers a click on a boss.
+function Hud:draw(drawing, y, group, choose)
+    local map = self.card.map
+    local height = map:set(self.core.platform, drawing, WIDTH - 2 * PAD, group, function(id)
+        return self:group(id)
+    end, choose)
+    for _, pool in pairs(map.pools) do
+        for _, token in ipairs(pool) do
+            token:SetAlpha(1)
+        end
+    end
+    map.pane:ClearAllPoints()
+    map.pane:SetPoint("TOPLEFT", PAD, -y)
+    map.pane:Show()
+    return height + 8
+end
+
+-- The map of a level: the room in green, the way from it, the boss of the step
+-- with a gold ring, the dead ones faded. In the entrance hall, its doors.
+function Hud:drawMap(plan, y)
+    local step, data = plan.step, Walk.data(self.key)
+    if plan.door then
+        return self:draw(hall(data.entrance, plan.door, plan.from), y)
+    end
+    local level = data.levels[step.level]
+    local shapes, tokens, tied = copy(level.shapes), {}, {}
+    local here = level.rooms[self.room]
     if here then
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
+    local paths, signs = step.path or {}, step.signs or {}
+    dots(shapes, paths[self.room] or paths[1] or {}, level.height)
+    for _, sign in ipairs(signs[self.room] or {}) do
+        shapes[#shapes + 1] = sign
+    end
     local wanted = {}
-    for _, boss in ipairs(step.bosses) do
+    for _, boss in ipairs(not step.list and step.bosses or {}) do
         wanted[boss[1]] = not self.run.done[boss[1]]
     end
     for _, token in ipairs(level.tokens) do
@@ -263,40 +295,21 @@ function Hud:drawMap(plan, y)
         tokens[#tokens + 1] = token
         tied[token[1]] = token.with
     end
-    local height = map:set(
-        self.core.platform,
+    local height = self:draw(
         { ground = level.ground, height = level.height, shapes = shapes, tokens = tokens },
-        WIDTH - 2 * PAD,
+        y,
         nil,
-        function(id)
-            return self:group(id)
-        end
+        step.list and function(group)
+            self:tick({ group.id })
+        end or nil
     )
-    for _, pool in pairs(map.pools) do
+    for _, pool in pairs(self.card.map.pools) do
         for _, token in ipairs(pool) do
             local id = token.group and (tied[token.group.id] or token.group.id)
             token:SetAlpha(id and self.run.done[id] and 0.3 or 1)
         end
     end
-    map.pane:ClearAllPoints()
-    map.pane:SetPoint("TOPLEFT", PAD, -y)
-    map.pane:Show()
-    return height + 8
-end
-
-function Hud:roleText(boss)
-    local api = self.core.platform.api
-    local role = self.core.platform:read(api.UnitGroupRolesAssigned, "player")
-    for index, row in ipairs({
-        { "tank", "TANK" },
-        { "healer", "HEALER" },
-        { "damage", "DAMAGER" },
-    }) do
-        if role == row[2] then
-            local text = boss.roles[row[1]] or L.dungeonGuidePlans[boss.plan][index + 1]
-            return L.dungeonGuideRoleNames[row[1]] .. ": " .. text, Theme.roleColors[role]
-        end
-    end
+    return height
 end
 
 -- A wrapped text below what is there already; returns the space it takes.
@@ -309,14 +322,16 @@ local function write(region, text, y, left)
     return math.max(14, math.ceil(region:GetStringHeight() or 0))
 end
 
-function Hud:strategy(boss, y, fighting)
+function Hud:strategy(boss, y)
     local card, guide = self.card, Guide.boss(self.key, boss[1])
     if not guide then
         return y
     end
-    if not fighting then
-        y = y + write(card.summary, guide.summary, y) + 8
-    end
+    local phase = guide.phases and guide.phases[1]
+    local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
+    -- Taller than on the page: the labels do not shrink with the drawing.
+    drawing = setmetatable({ height = math.max(230, drawing.height or 0) }, { __index = drawing })
+    y = y + self:draw(drawing, y, self:group(boss[1]))
     for index = 1, math.min(ABILITIES, #guide.abilities) do
         local ability, row = guide.abilities[index], abilityRow(card, index)
         local name, icon = Guide.spell(self.core.platform, ability)
@@ -336,31 +351,7 @@ function Hud:strategy(boss, y, fighting)
         row:Show()
         y = y + ROW
     end
-    y = y + 4
-    local role, color = self:roleText(guide)
-    if role then
-        card.role:SetTextColor(unpack(color))
-        y = y + write(card.role, role, y) + 8
-    end
-    return y
-end
-
-function Hud:list(step, y)
-    local width = (WIDTH - 2 * PAD - 12) / 3
-    for index, boss in ipairs(step.bosses) do
-        local row, dead = tickRow(self, index), self.run.done[boss[1]] ~= nil
-        local column = (index - 1) % 3
-        row.boss, row.dead = boss, dead
-        row.mark:SetShown(dead)
-        row.ring:SetShown(not dead)
-        Theme.setText(row.name, boss.name)
-        row.name:SetTextColor(unpack(dead and colors.muted or colors.text))
-        row:SetWidth(width)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", PAD + column * (width + 6), -(y + math.floor((index - 1) / 3) * 30))
-        row:Show()
-    end
-    return y + math.ceil(#step.bosses / 3) * 30 + 4
+    return y + 4
 end
 
 local function hideAll(card)
@@ -368,10 +359,7 @@ local function hideAll(card)
         card.face,
         card.way,
         card.map.pane,
-        card.summary,
-        card.role,
         card.aside,
-        card.asideTag,
         card.divider,
         card.back,
         card.guide,
@@ -379,10 +367,8 @@ local function hideAll(card)
     }) do
         region:Hide()
     end
-    for _, list in ipairs({ card.abilities, card.ticks }) do
-        for _, row in ipairs(list) do
-            row:Hide()
-        end
+    for _, row in ipairs(card.abilities) do
+        row:Hide()
     end
 end
 
@@ -456,18 +442,17 @@ function Hud:refresh()
     write(card.title, title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
     y = y + (face and FACE + 8 or 20)
     if not step then
-        y = y + write(card.way, texts.overText, y) + 10
+        y = y + 6
     elseif not fight then
         if plan.way then
             y = y + write(card.way, plan.way, y) + 8
         end
-        if step.list then
-            y = self:list(step, y)
+        if not strategy then
+            y = y + self:drawMap(plan, y)
         end
-        y = y + self:drawMap(plan, y)
     end
     if strategy then
-        y = self:strategy(boss, y, fight ~= nil)
+        y = self:strategy(boss, y)
     end
     if not fight and #plan.asides > 0 then
         card.divider:ClearAllPoints()
@@ -475,9 +460,7 @@ function Hud:refresh()
         card.divider:SetPoint("TOPRIGHT", -PAD, -y)
         card.divider:Show()
         y = y + 8
-        write(card.asideTag, texts.aside, y)
-        y = y + 16
-        y = y + write(card.aside, plan.asides[1].aside, y) + 8
+        y = y + write(card.aside, texts.aside:format(plan.asides[1].aside), y) + 8
     end
     if not fight then
         local shown = {}
@@ -517,6 +500,9 @@ function Hud:arrive(key, room)
     end
     self.room = room or ""
     self.run = Walk.run(self:record(), key, self:now())
+    if entered then
+        Walk.enter(self.run)
+    end
     local plan = Walk.plan(self.run, self.room)
     Walk.note(self.run, self.room, plan.step and plan.step.id)
     if not self.dismissed then

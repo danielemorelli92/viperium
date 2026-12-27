@@ -938,10 +938,10 @@ Automated: `tests/pointer.lua`, the rehearsal `pointer` and the preview `freccia
 
 ## Seguimi in Sunken Temple, trial (NOT RUN in game)
 
-1. Enter Sunken Temple: the window opens on "I sei difensori".
+1. Enter Sunken Temple: the window opens on "I sei difensori" with the entrance hall. Check that the four ways out are where it draws them and lead where it says.
 2. Climb to the upper ring: "Hall of the Cursed" appears in green and the ring is green on the map. If no name appears anywhere in the dungeon, the client gives none: note it.
-3. Kill a defender and open its body: it gets its tick. Tick another by hand.
-4. Go down to the pit, then into Jammal'an's room: his strategy shows before the pull; in the fight only the abilities stay.
+3. Kill a defender and open its body: it gets its tick. Click another on the map: it fades.
+4. Go down to the pit, then into Jammal'an's room: the drawing of the positions and his abilities show before the pull and stay in the fight.
 5. Kill him: the window moves on to Dreamscythe by itself. Same for the other bosses.
 6. `/reload` halfway: the run is where it was.
 7. Diagnostica > Raccogli diagnostica: the line `PROBE walk` lists the rooms met.

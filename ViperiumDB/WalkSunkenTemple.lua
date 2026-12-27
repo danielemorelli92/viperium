@@ -6,16 +6,28 @@ local _, addon = ...
 -- `rooms` are those names in English, as the client's building data has them;
 -- the kills come from the encounters. Everything else is ticked by hand.
 --
--- Step: { id, title, level, bosses, rooms, near, way, optional, aside, proves }
+-- The words are captions of a few words: the drawings do the explaining.
+--
+-- Step: { id, title, level, bosses, rooms, near, way, path, ... }
 --   bosses   { creature ID, encounter IDs...; name } in the order to fight them
+--   list     the bosses are ticked by hand, by clicking them on the map
 --   rooms    being there puts the step in front, before its turn too
---   near     rooms where the strategy already shows, together with the way
+--   near     rooms where its strategy shows too, without being in front there
 --   hall     shows it in the passages without a name too
---   way      where to go from each room; [1] from everywhere else,
---            except from `rooms`, where the group has arrived
+--   way      the caption for each room; [1] for everywhere else. In `rooms`
+--            and `near` a room without a caption shows the strategy
+--   path     the way on the map of the level from each room: x, y, x, y...
+--   signs    more shapes on that map for a room
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
 --   proves   steps that must be over when a boss of this one dies
+--   door     the way to take from the entrance hall, with its caption. The
+--            hall has no name: a place without one is taken for it, unless
+--            the last named room is in `beyond`
+--   from     other rooms where the hall is drawn: the door the group will
+--            come out of
+-- entrance: that hall as seen when coming in: its doors from the left, each
+-- with its `path` from the middle, and the portal.
 -- Level: { ground, height, shapes, tokens } as in DungeonGuideDiagram, and
 -- rooms = { name = { x, y, width, height } }. A token `with` another boss fades
 -- when that one dies.
@@ -24,8 +36,30 @@ local ring, serpents = "Hall of the Cursed", "Hall of Serpents"
 local refuse, sacrifice = "The Pit of Refuse", "The Pit of Sacrifice"
 local chosen, fallen, dreamer = "Lair of the Chosen", "Sanctum of the Fallen God", "Chamber of the Dreamer"
 
+-- The floor above the hall: its passages have no name either.
+local beyond = { sacrifice, chosen, fallen, dreamer }
+local upstairs = { 1, "Corridoio 3: sali" }
+
 addon.DungeonWalkData = {
     sunkenTemple = {
+        entrance = {
+            ground = "temple",
+            height = 250,
+            shapes = {
+                { "wall", 0.34, 0.27, 44, 90, "path" },
+                { "wall", 0.66, 0.27, 44, 90, "path" },
+                { "wall", 0.14, 0.55, 110, 44, "path" },
+                { "wall", 0.86, 0.55, 110, 44, "path" },
+                { "wall", 0.5, 0.63, 290, 130, "path" },
+            },
+            doors = {
+                { "stairs", 0.1, 0.52, number = 3, text = "Draghi", path = { 0.4, 0.55, 0.2, 0.55 } },
+                { "stairs", 0.34, 0.16, number = 2, text = "Difensori", path = { 0.36, 0.5, 0.34, 0.36 } },
+                { "stairs", 0.66, 0.16, number = 1, text = "Atal'alarion", path = { 0.64, 0.5, 0.66, 0.36 } },
+                { "stairs", 0.9, 0.52, text = "Ritorno", path = { 0.6, 0.55, 0.8, 0.55 } },
+            },
+            portal = { "door", 0.5, 0.76, text = "Entrata", path = { 0.5, 0.6 } },
+        },
         known = { ring, serpents, refuse, sacrifice, chosen, fallen, dreamer },
         steps = {
             {
@@ -34,12 +68,12 @@ addon.DungeonWalkData = {
                 level = "basement",
                 optional = true,
                 during = { "defenders" },
-                aside = "Atal'alarion: dall'ingresso prendi la scala che scende.",
+                aside = "Atal'alarion: corridoio 1",
                 bosses = { { 8580, 2814, 2952, 3582 } },
                 rooms = { refuse, serpents },
                 way = {
-                    "Dall'ingresso vai avanti e a sinistra, poi scendi le scale.",
-                    [serpents] = "Libera i sei balconi e clicca le statue in ordine: sud, nord, sud-ovest, sud-est, nord-ovest, nord-est. Poi scendi nel fondo.",
+                    "Corridoio 1: scendi",
+                    [serpents] = "Clicca le statue da 1 a 6, poi scendi",
                 },
             },
             {
@@ -56,12 +90,21 @@ addon.DungeonWalkData = {
                 },
                 list = true,
                 rooms = { ring },
+                door = { 2, "Corridoio 2: sali in cima" },
+                beyond = { ring },
                 way = {
-                    "Dall'ingresso sali le scale fino all'anello alto.",
-                    [ring] = "Gira sempre nello stesso verso. A ogni maschera di pietra scendi la scala, uccidi il difensore e risali.",
-                    [serpents] = "Torna all'ingresso, poi sali le scale fino all'anello alto.",
-                    [refuse] = "Torna all'ingresso, poi sali le scale fino all'anello alto.",
-                    [sacrifice] = "Risali verso l'ingresso: prima servono i sei difensori sull'anello alto.",
+                    "Sali all'anello alto",
+                    [ring] = "In senso orario. Clicca chi è morto",
+                    [serpents] = "Torna su, poi corridoio 2",
+                    [refuse] = "Esci a nord, poi corridoio 2",
+                    [sacrifice] = "Esci a nord, poi corridoio 2",
+                },
+                from = { [serpents] = 3, [refuse] = 4, [sacrifice] = 1 },
+                signs = {
+                    [ring] = {
+                        { "arrow", 0.6, 0.15, 52, 52, "safe" },
+                        { "arrow", 0.4, 0.82, 52, 52, "safe", true },
+                    },
                 },
             },
             {
@@ -71,13 +114,20 @@ addon.DungeonWalkData = {
                 bosses = { { 5710, 488, 3589 } },
                 proves = { "defenders" },
                 rooms = { chosen },
-                near = { sacrifice },
+                door = { 1, "Sali dal corridoio 3, o salta giù" },
+                beyond = beyond,
                 way = {
-                    "Scendi nella sala con il buco al centro, poi vai a est.",
-                    [ring] = "Salta giù dal balcone di un difensore, tutti insieme e il tank per primo.",
-                    [sacrifice] = "Vai a est, lontano dal buco al centro.",
-                    [fallen] = "Torna nella sala con il buco e attraversala verso est.",
+                    "Sala con il buco, poi est",
+                    [ring] = "Salta giù dal balcone",
+                    [sacrifice] = "Vai a est",
+                    [fallen] = "Vai a est",
                 },
+                path = {
+                    [ring] = { 0.62, 0.38, 0.76, 0.33 },
+                    [sacrifice] = { 0.5, 0.42, 0.62, 0.38, 0.76, 0.33 },
+                    [fallen] = { 0.22, 0.33, 0.38, 0.4, 0.62, 0.4, 0.76, 0.33 },
+                },
+                signs = { [ring] = { { "fall", 0.58, 0.36, 50, 50, "safe" } } },
             },
             {
                 id = "drakes",
@@ -85,12 +135,11 @@ addon.DungeonWalkData = {
                 level = "pit",
                 bosses = { { 5721, 486, 3588 }, { 5720, 487, 3587 } },
                 proves = { "defenders", "jammalan" },
-                near = { sacrifice, chosen },
-                way = {
-                    "Torna nella sala con il buco al centro: ora volano lì.",
-                    [chosen] = "Torna a ovest, nella sala con il buco: ora volano lì.",
-                    [sacrifice] = "Tirali uno alla volta contro una parete, lontano dal buco.",
-                },
+                near = { sacrifice },
+                door = upstairs,
+                beyond = beyond,
+                way = { "Torna alla sala con il buco" },
+                path = { [chosen] = { 0.77, 0.33, 0.65, 0.33 } },
             },
             {
                 id = "avatar",
@@ -98,10 +147,10 @@ addon.DungeonWalkData = {
                 level = "pit",
                 optional = true,
                 during = { "drakes", "guards" },
-                aside = "Avatar of Hakkar: la sala a ovest. Serve l'Egg of Hakkar.",
+                aside = "Avatar of Hakkar: a ovest",
                 bosses = { { 8443, 492, 2956, 3583 } },
                 rooms = { fallen },
-                way = { "Dalla sala con il buco vai a ovest." },
+                way = { "Vai a ovest" },
             },
             {
                 id = "guards",
@@ -109,12 +158,14 @@ addon.DungeonWalkData = {
                 level = "pit",
                 bosses = { { 5719, 490, 3586 }, { 5722, 491, 3585 } },
                 proves = { "defenders", "jammalan" },
-                near = { sacrifice },
                 hall = true,
-                way = {
-                    "Dalla sala con il buco prendi il corridoio a sud.",
-                    [chosen] = "Torna nella sala con il buco e prendi il corridoio a sud.",
-                    [fallen] = "Torna nella sala con il buco e prendi il corridoio a sud.",
+                door = upstairs,
+                beyond = beyond,
+                way = { "Corridoio a sud" },
+                path = {
+                    [sacrifice] = { 0.5, 0.42, 0.5, 0.58 },
+                    [chosen] = { 0.77, 0.33, 0.62, 0.4, 0.5, 0.46, 0.5, 0.58 },
+                    [fallen] = { 0.22, 0.33, 0.38, 0.4, 0.5, 0.46, 0.5, 0.58 },
                 },
             },
             {
@@ -124,10 +175,10 @@ addon.DungeonWalkData = {
                 bosses = { { 5709, 493, 2959, 3584 } },
                 proves = { "defenders", "jammalan" },
                 rooms = { dreamer },
-                hall = true,
-                way = {
-                    "In fondo al corridoio a sud gira a sinistra. Prima uccidi ogni draconico rimasto.",
-                },
+                door = upstairs,
+                beyond = beyond,
+                way = { "In fondo al corridoio, a sinistra" },
+                path = { { 0.5, 0.46, 0.5, 0.86, 0.68, 0.86 } },
             },
         },
         levels = {
