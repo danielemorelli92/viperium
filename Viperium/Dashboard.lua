@@ -204,17 +204,14 @@ end
 local function setArt(tile, value, platform)
     local Art = addon.Art
     local size = 40
-    for _, texture in ipairs(tile.mapTiles) do
-        texture:Hide()
-    end
     if value.files and Art.setFirst(tile.picture, value.files) then
+        addon.MapArt.clear(tile.mapTiles)
         tile.picture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         tile.picture:Show()
         return true
     end
     tile.picture:Hide()
-    return value.map ~= nil and Art.drawMap(tile.canvas, platform, value.map, size, size, tile.mapTiles)
-        or false
+    return Art.drawMap(tile.canvas, platform, value.map, size, size, tile.mapTiles)
 end
 
 local function setTile(tile, kind, value, edge, platform)

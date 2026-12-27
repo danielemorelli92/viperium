@@ -1,0 +1,186 @@
+local _, addon = ...
+-- The picture of a zone, complete. The client keeps it in two parts: a ground
+-- without places, and a picture for each place that its own map adds once
+-- the character has discovered it. Here the places are always drawn.
+local MapArt = {}
+addon.MapArt = MapArt
+
+local maximumTiles, largest = 24, 8192
+
+-- The size of the file behind the last tile of a row or a column: the client
+-- pads what is left to a power of two.
+local function padded(pixels)
+    local size = 16
+    while size < pixels do
+        size = size * 2
+    end
+    return size
+end
+
+local function addPlace(pieces, art, width, height, x, y, files, first)
+    local columns = math.ceil(width / art.tileWidth)
+    for index = 1, columns * math.ceil(height / art.tileHeight) do
+        local left = ((index - 1) % columns) * art.tileWidth
+        local top = math.floor((index - 1) / columns) * art.tileHeight
+        local across, down = math.min(art.tileWidth, width - left), math.min(art.tileHeight, height - top)
+        pieces[#pieces + 1] = {
+            file = files[first + index - 1],
+            x = x + left,
+            y = y + top,
+            width = across,
+            height = down,
+            u = across / (across == art.tileWidth and across or padded(across)),
+            v = down / (down == art.tileHeight and down or padded(down)),
+        }
+    end
+end
+
+-- The places the client itself gives, for an art we have no list of: only the
+-- discovered ones.
+local function addExplored(platform, mapID, art)
+    local api = platform.api.C_MapExplorationInfo
+    local places = platform:read(api and api.GetExploredMapTextures, mapID)
+    for _, place in ipairs(type(places) == "table" and places or {}) do
+        local width, height = platform:plain(place.textureWidth), platform:plain(place.textureHeight)
+        local x, y, files = platform:plain(place.offsetX), platform:plain(place.offsetY), place.fileDataIDs
+        if
+            not platform:plain(place.isShownByMouseOver)
+            and addon.isInteger(width, 1, art.width)
+            and addon.isInteger(height, 1, art.height)
+            and addon.isInteger(x, 0, art.width)
+            and addon.isInteger(y, 0, art.height)
+            and type(files) == "table"
+            and #files == math.ceil(width / art.tileWidth) * math.ceil(height / art.tileHeight)
+        then
+            addPlace(art.pieces, art, width, height, x, y, files, 1)
+        end
+    end
+end
+
+--- The parts of the picture of a zone, in its own pixels: { width, height,
+--- ground = how many of the pieces are the ground, pieces = { { file, x, y, width,
+--- height, u, v } } }. Nil when the client gives no picture.
+function MapArt.read(platform, mapID)
+    local api = platform and platform.api and platform.api.C_Map
+    if not (mapID and api) then
+        return nil
+    end
+    -- Forever 71542 MapCanvasDetailLayer uses the same row-major tile indexing.
+    local layers = platform:read(api.GetMapArtLayers, mapID)
+    local layer = type(layers) == "table" and platform:plain(layers[1])
+    if type(layer) ~= "table" then
+        return nil
+    end
+    local art = { pieces = {} }
+    for key, from in pairs({
+        width = "layerWidth",
+        height = "layerHeight",
+        tileWidth = "tileWidth",
+        tileHeight = "tileHeight",
+    }) do
+        local value = platform:plain(layer[from])
+        if not addon.isInteger(value, 1, largest) then
+            return nil
+        end
+        art[key] = value
+    end
+    local columns, rows = math.ceil(art.width / art.tileWidth), math.ceil(art.height / art.tileHeight)
+    if columns * rows > maximumTiles then
+        return nil
+    end
+    local textures = platform:read(api.GetMapArtLayerTextures, mapID, 1)
+    if type(textures) ~= "table" then
+        return nil
+    end
+    for index = 1, columns * rows do
+        if not addon.isInteger(platform:plain(textures[index]), 1, 4294967295) then
+            return nil
+        end
+        local x, y =
+            ((index - 1) % columns) * art.tileWidth, math.floor((index - 1) / columns) * art.tileHeight
+        local across, down = math.min(art.tileWidth, art.width - x), math.min(art.tileHeight, art.height - y)
+        art.pieces[index] = {
+            file = textures[index],
+            x = x,
+            y = y,
+            width = across,
+            height = down,
+            u = across / art.tileWidth,
+            v = down / art.tileHeight,
+        }
+    end
+    art.ground = columns * rows
+    local id = platform:read(api.GetMapArtID, mapID)
+    local places = id and addon.MapOverlayData[id]
+    if places then
+        art.complete = true
+        for _, place in ipairs(places) do
+            addPlace(art.pieces, art, place[1], place[2], place[3], place[4], place, 5)
+        end
+    else
+        addExplored(platform, mapID, art)
+    end
+    return art
+end
+
+--- Draws MapArt.read on a canvas. `tiles` keeps the textures from one zone to the
+--- next; a pixel of the picture becomes `scaleX` by `scaleY`, and it starts at
+--- `left` and `top`.
+function MapArt.draw(canvas, tiles, art, scaleX, scaleY, left, top, layer, alpha)
+    for index, piece in ipairs(art.pieces) do
+        local tile = tiles[index]
+        if not tile then
+            tile = canvas:CreateTexture(nil, layer)
+            tiles[index] = tile
+        end
+        -- The places stand above the ground, whatever the texture was before.
+        tile:SetDrawLayer(layer, index > art.ground and 1 or 0)
+        tile:SetTexture(piece.file)
+        tile:SetTexCoord(0, piece.u, 0, piece.v)
+        tile:ClearAllPoints()
+        tile:SetPoint("TOPLEFT", canvas, "TOPLEFT", left + piece.x * scaleX, -top - piece.y * scaleY)
+        tile:SetSize(piece.width * scaleX, piece.height * scaleY)
+        tile:SetAlpha(alpha or 1)
+        tile:Show()
+    end
+    for index = #art.pieces + 1, #tiles do
+        tiles[index]:Hide()
+    end
+end
+
+--- Hides the picture.
+function MapArt.clear(tiles)
+    tiles.drawn = nil
+    for _, tile in ipairs(tiles) do
+        tile:Hide()
+    end
+end
+
+--- Draws a zone over the whole canvas, or, with `cover`, centered and large enough
+--- to cover it: the canvas is then a child of a frame that clips. False
+--- without a picture. The same picture at the same size is not drawn again.
+function MapArt.paint(platform, mapID, canvas, tiles, across, down, layer, alpha, cover)
+    if not (across and down and across > 0 and down > 0) then
+        MapArt.clear(tiles)
+        return false
+    end
+    local drawn = tiles.drawn
+    if drawn and drawn.map == mapID and drawn.across == across and drawn.down == down then
+        return true
+    end
+    local art = MapArt.read(platform, mapID)
+    if not art then
+        MapArt.clear(tiles)
+        return false
+    end
+    local scaleX, scaleY, left, top = across / art.width, down / art.height, 0, 0
+    if cover then
+        scaleX = math.max(scaleX, scaleY)
+        scaleY = scaleX
+        left, top = (across - scaleX * art.width) / 2, (down - scaleY * art.height) / 2
+    end
+    MapArt.draw(canvas, tiles, art, scaleX, scaleY, left, top, layer, alpha)
+    -- Without the whole list of the places, the next visit can show more.
+    tiles.drawn = art.complete and { map = mapID, across = across, down = down } or nil
+    return true
+end

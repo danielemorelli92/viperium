@@ -402,3 +402,13 @@ Read on 2026-12-26 for facts and behavior only; no code was copied.
 ## Smelting
 
 The bars of `ProfessionPairs.lua` (Mining needed, ore, yield), read on 2026-12-26: [Forever mining techniques](https://warcraft.wiki.gg/wiki/Forever_mining_techniques) and [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/professions/mining-leveling/). The recipes read in the game replace them. Bars that need a special forge are left out.
+
+## Pictures of the zone maps (2026-12-27)
+
+`ViperiumDB/MapOverlayData.lua` is written by `scripts/generate_map_overlays.py`. Sizes, positions and texture file IDs are facts of the client's tables (`WorldMapOverlay`, `WorldMapOverlayTile`); no code or image is copied. Packages read (SHA-256):
+
+- [Veilmap](https://www.curseforge.com/wow/addons/veilmap/files/9203489) 1.1.0, GPL-3.0-or-later, generated from build 1.60.1.69913: `cb309f53ad8a89f51e281d53f0d95812d768c0c1ec7d2c970c2932df13748518`
+- [Leatrix Maps](https://www.curseforge.com/wow/addons/leatrix-maps/files/9275553) 1.60.25-forever, all rights reserved: `347b2fbe72ab0bf3ff9a9b8b88c8579295960428f73d60d2b2ba148b48d1cfae`
+- [Mapsterpiece](https://www.curseforge.com/wow/addons/mapsterpiece/files/10639448) 0.31.4 of 2026-12-27, GPL-3.0, as a cross-check: `9ea0dbeb98bbfdbd775e13a1e5ec78f6ee198829f67f083181b13258491fa9f4`
+
+Veilmap and Leatrix Maps give the same rows for all their 44 common maps; Mapsterpiece agrees on 43 and does not list Zephras Isle. Alterac Valley comes from Veilmap alone.

@@ -258,55 +258,10 @@ function Art.instanceZone(key)
     return instance and instance.zone or nil
 end
 
--- Tiles of the first art layer of a map, scaled to cover the canvas. The
--- canvas is a child of a frame that clips, so the overflow is cut.
+-- The map of a zone, scaled to cover the canvas. The canvas is a child of a
+-- frame that clips, so the overflow is cut.
 function Art.drawMap(canvas, platform, map, width, height, tiles, alpha)
-    for _, texture in ipairs(tiles) do
-        texture:Hide()
-    end
-    local api = platform and platform.api and platform.api.C_Map
-    if not (map and api and width and height and width > 0 and height > 0) then
-        return false
-    end
-    local layers = platform:read(api.GetMapArtLayers, map)
-    local layer = type(layers) == "table" and layers[1]
-    if
-        type(layer) ~= "table"
-        or not addon.isInteger(layer.tileWidth, 1, 8192)
-        or not addon.isInteger(layer.tileHeight, 1, 8192)
-        or not addon.isInteger(layer.layerWidth, 1, 32768)
-        or not addon.isInteger(layer.layerHeight, 1, 32768)
-    then
-        return false
-    end
-    local columns = math.ceil(layer.layerWidth / layer.tileWidth)
-    local rows = math.ceil(layer.layerHeight / layer.tileHeight)
-    if columns * rows > 24 then
-        return false
-    end
-    local files = platform:read(api.GetMapArtLayerTextures, map, 1)
-    if type(files) ~= "table" or #files < columns * rows then
-        return false
-    end
-    local scale = math.max(width / layer.layerWidth, height / layer.layerHeight)
-    local left = (width - scale * layer.layerWidth) / 2
-    local top = (height - scale * layer.layerHeight) / 2
-    for index = 1, columns * rows do
-        local texture = tiles[index] or canvas:CreateTexture(nil, "BACKGROUND")
-        tiles[index] = texture
-        local x = ((index - 1) % columns) * layer.tileWidth
-        local y = math.floor((index - 1) / columns) * layer.tileHeight
-        local tileWidth = math.min(layer.tileWidth, layer.layerWidth - x)
-        local tileHeight = math.min(layer.tileHeight, layer.layerHeight - y)
-        texture:SetTexture(files[index])
-        texture:SetTexCoord(0, tileWidth / layer.tileWidth, 0, tileHeight / layer.tileHeight)
-        texture:ClearAllPoints()
-        texture:SetPoint("TOPLEFT", left + x * scale, -top - y * scale)
-        texture:SetSize(tileWidth * scale, tileHeight * scale)
-        texture:SetAlpha(alpha or 1)
-        texture:Show()
-    end
-    return true
+    return addon.MapArt.paint(platform, map, canvas, tiles, width, height, "BACKGROUND", alpha, true)
 end
 
 --- A banner picture: the instance art or the zone map behind a shade that
@@ -359,9 +314,7 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
         if file then
             Art.coverFile(picture, file, width, height)
             picture:Show()
-            for _, texture in ipairs(tiles) do
-                texture:Hide()
-            end
+            addon.MapArt.clear(tiles)
             drawn = true
         else
             picture:Hide()
