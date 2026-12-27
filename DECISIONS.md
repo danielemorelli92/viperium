@@ -1490,6 +1490,14 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - **Sunken Temple gives all three rewards** (Icy Veins, Conquest Capped, comments on Wowhead); ForeverDB still lists a choice. The dungeon catalogue follows the first.
 - Simulated tests only: **NOT RUN** on Forever.
 
+### Names and map (owner request, 2026-12-27)
+
+- Owner, trying Wisdom of the Guardians in game: the page led to the shrine but not to the enemy that shrinks the druid; "metti i nomi dei mob e dei luoghi cliccabili che ti mandano alla posizione stimata"; the map "è da rendere più chiara", for every class.
+- **Every name with a known place is a link** in the sentences of a step, and in "Prendi da" and "Consegna a". It opens the map on the most crowded spot, in the zone of the step when the enemy lives in several. What is inside a dungeon leads to its entrance. Zones and capitals are not links: they have no single spot.
+- **The map shows one step**, the one to do now, with buttons for the others. A number is a place, not a step, and the list under the map says what each one is. Marks too close move apart; the list and the links keep the true place.
+- The links are the client's own inside a font string, so they wrap with the text. If a client does not hear them, the list under the map opens the same places.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Crafting and gathering professions followed together (owner request, 2026-12-26)
 
 - Owner: Blacksmithing had no Seguimi button and was not joined with Mining as Leatherworking is with Skinning; "stessa cosa per alchemy e herbalism, da convergere insieme quando hai entrambi".

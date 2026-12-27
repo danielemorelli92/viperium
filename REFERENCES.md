@@ -358,6 +358,8 @@ Read on 2026-12-26 for the nine `ClassGuideQuests<Class>` files. Only facts were
 - Warlock: games.gg (Voidwalker of the Trolls), rankedboost.com and overgear.com (Dreadsteed), Warcraft Wiki (Dreadsteed, Bloodrobe, Incubus), warcrafttavern.com (Doomguard, from Classic).
 - Druid: warcrafttavern.com, foreverspec.com (Great Cat Spirit), wow-forever.gg (Skyborne forms), wofwforever.com, foreverupgrades.com, dailyrespawn.com, Warcraft Wiki.
 - Corrected places in `catalogues/quest_place_supplement.json`: 1712, 1714, 1954, 1960, 1961, 8249, 8251, 8256, 9362, 79360, 79361, 79364, 79366, 84318, 94434, 94440, 97184.
+- Places of the enemies, objects and people named in the texts (2026-12-27): `ClassQuestPlaceData.lua`, generated from the same QuestieDB 1.1.17 export; towns and kinds of enemies through `catalogues/class_quest_places.json`. Those of Wisdom of the Guardians agree within four points with the [Wowhead page](https://www.wowhead.com/forever/quest=81924/wisdom-of-the-guardians).
+- Links in a font string of a plain frame: `ScrollingMessageFrame` of the client's interface code, read for behaviour only.
 
 ## Builds against players (2026-12-26)
 

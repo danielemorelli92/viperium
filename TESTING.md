@@ -957,3 +957,12 @@ Automated: `tests/item_sources.lua` (every shipped item has rows for every sourc
 5. Kill him: the window moves on to Dreamscythe by itself. Same for the other bosses.
 6. `/reload` halfway: the run is where it was.
 7. Diagnostica > Raccogli diagnostica: the line `PROBE walk` lists the rooms met.
+
+## Names and map of the class quests (owner, 2026-12-27)
+
+Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `missioni-classe-luoghi` and `missioni-classe-nomi`. On Forever: **NOT RUN**.
+
+1. Guida di classe › Missioni, as a Druid "La saggezza dei guardiani": in the step the names are light blue. Point at Gordunni Warlock: name and zone appear. Click: the map opens on Feralas, near 61, 56.
+2. The map of the step has numbers 1 to 4 in Feralas, none over another, and the list under it names them. Point at a row: its number lights. Click a row and a number: the map opens there.
+3. A quest with several steps: **Precedente** and **Successivo** change the step of the map.
+4. Compare a few places with where the enemies really are.

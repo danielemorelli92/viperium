@@ -100,6 +100,73 @@ return function(addon, test, equal)
         end
     end)
 
+    local function eachStep(run)
+        for _, classID in ipairs(addon.ClassGuide.classes()) do
+            for _, chain in ipairs(Quests.get(classID).chains) do
+                for _, path in ipairs(chain.paths or { chain }) do
+                    for _, step in ipairs(path.steps) do
+                        run(step, chain.id .. " " .. Quests.ids(step)[1])
+                    end
+                end
+            end
+        end
+    end
+
+    test("The places of a class quest step are on the map once, with a name", function()
+        eachStep(function(step, where)
+            local seen, places = {}, Quests.places(step)
+            assert(#places <= 14, where .. " has too many places")
+            for _, place in ipairs(places) do
+                local key = table.concat({ place.map, place.x, place.y }, " ")
+                assert(not seen[key], where .. " twice " .. key)
+                seen[key] = true
+                assert(place.x >= 0 and place.x <= 100 and place.y >= 0 and place.y <= 100, where)
+            end
+            for _, pin in ipairs(step.pins or {}) do
+                assert(seen[table.concat({ pin[1], pin[2], pin[3] }, " ")], where .. " lost " .. pin[4])
+            end
+        end)
+    end)
+
+    test("The names of a sentence lead to their place", function()
+        local function read(step, sentence)
+            local names = {}
+            for index, row in ipairs(Quests.named(step, sentence)) do
+                equal(sentence:sub(row.first, row.last), row.name)
+                names[index] = row.name .. " " .. row.place.map
+            end
+            return table.concat(names, ", ")
+        end
+        local found = {}
+        eachStep(function(step)
+            found[Quests.ids(step)[1]] = step
+        end)
+        local step = found[81924]
+        equal(read(step, step.parts[1]), "Shrine of the Warden 1444, Gordunni Warlock 1444")
+        equal(read(step, step.parts[2]), "Zukk'ash Wasp 1444")
+        -- A short name, a town and a kind of enemy.
+        equal(read(found[1824], found[1824][3]), "Camp Taurajo 1413, Ruga 1413")
+        equal(read(found[4783], found[4783][3]), "satiri Hatefury 1443, Lesser Infernal 1443, Menara 1413")
+        -- A longer word is not the name.
+        equal(read(step, "Tyrisiusa, Tyrisius"), "Tyrisius 1444")
+    end)
+
+    test("Marks too close on the map of a class quest move apart", function()
+        local spots = addon.ClassGuideQuestsMap.spread({
+            { x = 50, y = 50 },
+            { x = 50, y = 50 },
+            { x = 51, y = 51 },
+            { x = 90, y = 10 },
+        }, 640, 426)
+        for index = 1, #spots do
+            for other = index + 1, #spots do
+                local x, y = spots[index].x - spots[other].x, spots[index].y - spots[other].y
+                assert(math.sqrt(x * x + y * y) > 26, index .. " on " .. other)
+            end
+        end
+        equal(spots[4].x, 576)
+    end)
+
     test("Each race sees its own way to a class quest", function()
         local found = 0
         for _, race in ipairs(races) do

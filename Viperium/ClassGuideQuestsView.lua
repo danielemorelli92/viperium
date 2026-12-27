@@ -113,13 +113,13 @@ function View:showQuests()
     self.modes:select("quests")
     self:readQuests()
     self.quest = self:currentQuest() and self.quest or self:firstQuest()
-    self.questZone = nil
+    self.questZone, self.questMapStep = nil, nil
     self.scroll:SetVerticalScroll(0)
     self:rearrange()
 end
 
 function View:chooseQuest(id, way)
-    self.quest, self.questZone, self.questOpen = id, nil, {}
+    self.quest, self.questZone, self.questMapStep, self.questOpen = id, nil, nil, {}
     local row = self:currentQuest()
     if row and way and way ~= row.way then
         row.way, row.picked = way, way
@@ -322,12 +322,17 @@ function View:questName(step, id)
 end
 
 -- "Uzzek · The Barrens", for a place of QuestPlaces.
-function View:questWhere(place)
+-- With the card of a step, the name is a link to the place.
+function View:questWhere(place, card)
     if not place then
         return nil
     end
     local parts = {}
-    parts[1] = place.npc and display(addon.GameNames.npc(place.npc)) or nil
+    local name = place.npc and display(addon.GameNames.npc(place.npc))
+    if name and card and place.map and place.x then
+        name = self.questLink(card, place, name)
+    end
+    parts[1] = name or nil
     parts[#parts + 1] = self:questZoneName(place.map)
     return #parts > 0 and table.concat(parts, " · ") or nil
 end
@@ -338,12 +343,13 @@ function View:questZoneName(map)
 end
 
 -- Who gives a step: every person of the quests that lead to the same place.
-function View:questGivers(step)
+function View:questGivers(step, card)
     local names, seen = {}, {}
     for _, id in ipairs(Quests.ids(step)) do
-        local where = self:questWhere(addon.QuestPlaces.start(id))
+        local place = addon.QuestPlaces.start(id)
+        local where = self:questWhere(place)
         if where and not seen[where] and #names < 3 then
-            seen[where], names[#names + 1] = true, where
+            seen[where], names[#names + 1] = true, self:questWhere(place, card)
         end
     end
     return #names > 0 and table.concat(names, L.classQuestOr) or nil
@@ -441,47 +447,88 @@ local function newZones(self)
     end
 end
 
--- The map with the places of every step, a zone at a time: at first the one
--- of the step to do now.
+-- The name of a place of Quests.places, as the map and its list say it.
+function View:questPlaceName(step, place)
+    if place.dungeon and step.dungeon then
+        return L.classQuestEntrance:format(
+            display(addon.DungeonCatalogue.name(self.core.platform, step.dungeon))
+        )
+    end
+    if not place.name then
+        return place.kind == "work" and L.classQuestWork or L.classQuestTake
+    end
+    return display(addon.GameNames.npc(place.name))
+end
+
+local function newMapSteps(self)
+    return function(parent)
+        local pane = CreateFrame("Frame", nil, parent)
+        pane.title = Theme.text(pane, "meta", colors.goldTitle)
+        pane.title:SetPoint("TOPLEFT", 0, -5)
+        pane.name = Theme.text(pane, "body", colors.text)
+        pane.name:SetPoint("TOPLEFT", 0, -22)
+        pane.name:SetWordWrap(false)
+        local function turn(caption, by)
+            return Theme.actionButton(pane, "secondary", caption, 92, function()
+                self.questMapStep, self.questZone = pane.step + by, nil
+                self:layoutPanel()
+            end, 24)
+        end
+        pane.after = turn(L.classQuestMapAfter, 1)
+        pane.after:SetPoint("TOPRIGHT", 0, -6)
+        pane.before = turn(L.classQuestMapBefore, -1)
+        pane.before:SetPoint("RIGHT", pane.after, "LEFT", -6, 0)
+        return pane
+    end
+end
+
+-- The map of one step, a zone at a time: at first the step to do now, in the
+-- zone where it goes on. The numbers are the places, named under the map.
 function View:questMap(row)
-    local blocks, path = self.blocks, row.paths[row.way]
-    path.zones = path.zones or Map.zones(row.steps)
-    local zones, current = path.zones, row.reading.current
+    local blocks, count = self.blocks, #row.steps
+    local index = math.max(1, math.min(count, self.questMapStep or row.reading.current or 1))
+    local step, state = row.steps[index], row.reading.states[index]
+    local head = blocks:block("questMapSteps", newMapSteps(self))
+    head.step = index
+    head:SetSize(blocks.width, 42)
+    Theme.setText(head.title, count > 1 and L.classQuestMapStep:format(index, count) or L.classQuestMap)
+    Theme.setText(head.name, self:questName(step, state.quest))
+    head.name:SetWidth(blocks.width - (count > 1 and 204 or 0))
+    head.before:SetShown(count > 1)
+    head.after:SetShown(count > 1)
+    head.before:SetEnabled(index > 1)
+    head.after:SetEnabled(index < count)
+    blocks.y = blocks.y + 46
+    local zones = Map.zones(Quests.places(step))
     if #zones == 0 then
         return
     end
-    local chosen, now
+    local chosen
     for _, zone in ipairs(zones) do
         chosen = chosen or zone.map == self.questZone and zone
-        now = now or current and zone.steps[current] and zone
     end
-    if not chosen and current then
-        -- Where the step itself is, rather than who gives it.
-        local state = row.reading.states[current]
-        local place = addon.QuestPlaces[whereNow[state.state] or "start"](state.quest)
-        for _, zone in ipairs(zones) do
-            chosen = chosen or place and zone.map == place.map and zone
-        end
+    local place = addon.QuestPlaces[whereNow[state.state] or "start"](state.quest)
+    for _, zone in ipairs(zones) do
+        chosen = chosen or place and zone.map == place.map and zone
     end
-    chosen = chosen or now or zones[1]
-    blocks:title(L.classQuestMap)
+    chosen = chosen or zones[1]
     if #zones > 1 then
         local pane = blocks:block("questZones", newZones(self))
-        for index, zone in ipairs(zones) do
-            local chip = pane.chips[index]
+        for number, zone in ipairs(zones) do
+            local chip = pane.chips[number]
             if not chip then
                 chip = Theme.filterChip(pane, "", 80, pane.pick, 24)
-                pane.chips[index] = chip
+                pane.chips[number] = chip
             end
             chip.zone = zone.map
-            local name = self:questZoneName(zone.map) or L.classQuestZone:format(index)
+            local name = self:questZoneName(zone.map) or L.classQuestZone:format(number)
             Theme.setText(chip.label, name)
             chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 7)) + 22)
             Theme.selectFilterChip(chip, zone == chosen)
             chip:Show()
         end
-        for index = #zones + 1, #pane.chips do
-            pane.chips[index]:Hide()
+        for number = #zones + 1, #pane.chips do
+            pane.chips[number]:Hide()
         end
         local height = addon.PageParts.flowChips(pane.chips, 0, 0, blocks.width) + 4
         pane:SetSize(blocks.width, height)
@@ -491,9 +538,64 @@ function View:questMap(row)
         return Map.new(parent).pane
     end)
     self.questMapPane = pane.map
-    local name = self:questZoneName(chosen.map) or L.classQuestMap
-    blocks.y = blocks.y + pane.map:set(self.core.platform, chosen, name, row.reading.states, blocks.width) + 6
+    local height = pane.map:set(self.core.platform, chosen, function(spot)
+        return self:questPlaceName(step, spot)
+    end, blocks.width)
+    blocks.y = blocks.y + height + 6
     blocks:text(L.classQuestMapLegend, true)
+end
+
+-- A name that opens the map: a link of the client inside the sentence, so that
+-- it wraps with the words around it.
+local linkColor = ("|cff%02x%02x%02x"):format(
+    math.floor(Map.linkColor[1] * 255 + 0.5),
+    math.floor(Map.linkColor[2] * 255 + 0.5),
+    math.floor(Map.linkColor[3] * 255 + 0.5)
+)
+
+function View.questLink(card, place, name)
+    card.links[#card.links + 1] = { place = place, name = name }
+    return ("%s|Haddon:Viperium:%d|h%s|h|r"):format(linkColor, #card.links, name)
+end
+
+-- A sentence of the step with its names as links.
+local function linked(card, step, text)
+    local pieces, at = {}, 1
+    for _, name in ipairs(Quests.named(step, text)) do
+        pieces[#pieces + 1] = text:sub(at, name.first - 1)
+        pieces[#pieces + 1] = View.questLink(card, name.place, name.name)
+        at = name.last + 1
+    end
+    pieces[#pieces + 1] = text:sub(at)
+    return table.concat(pieces)
+end
+
+-- The words of a step stand on a frame of their own, which hears the links and
+-- leaves every other click to the card.
+local function newWords(self, card)
+    local words = CreateFrame("Frame", nil, card)
+    words:SetAllPoints()
+    if words.SetHyperlinksEnabled then
+        words:SetHyperlinksEnabled(true)
+        local function target(data)
+            return card.links[tonumber(tostring(data):match("(%d+)$"))]
+        end
+        words:SetScript("OnHyperlinkClick", function(_, data)
+            local row = target(data)
+            if row then
+                Map.open(self.core.platform, row.place, row.name)
+            end
+        end)
+        words:SetScript("OnHyperlinkEnter", function(_, data)
+            local row = target(data)
+            if row then
+                local zone = self:questZoneName(row.place.map)
+                Theme.showTooltip(words, row.name, { zone, L.classQuestMarkOpen }, "ANCHOR_CURSOR")
+            end
+        end)
+        words:SetScript("OnHyperlinkLeave", Theme.hideTooltip)
+    end
+    return words
 end
 
 local function newStep(self)
@@ -521,7 +623,8 @@ local function newStep(self)
             openMap(self, card.quest)
         end, 24)
         card.go:SetPoint("TOPRIGHT", -10, -9)
-        card.facts, card.lines, card.icons = {}, {}, {}
+        card.words = newWords(self, card)
+        card.facts, card.lines, card.icons, card.links = {}, {}, {}, {}
         card.face = addon.BossPortrait.new(card, 52)
         card:SetScript("OnClick", function(control)
             if control.closes then
@@ -537,7 +640,10 @@ end
 local function fact(card, index, name, value, y, width)
     local row = card.facts[index]
     if not row then
-        row = { name = Theme.text(card, "meta", colors.muted), value = Theme.text(card, "meta", colors.text) }
+        row = {
+            name = Theme.text(card, "meta", colors.muted),
+            value = Theme.text(card.words, "meta", colors.text),
+        }
         row.value:SetWordWrap(true)
         card.facts[index] = row
     end
@@ -557,7 +663,8 @@ end
 local function sentence(card, index, text, y, width, glyph, color)
     local row = card.lines[index]
     if not row then
-        row = { glyph = card:CreateTexture(nil, "ARTWORK"), text = Theme.text(card, "body", colors.text) }
+        row =
+            { glyph = card:CreateTexture(nil, "ARTWORK"), text = Theme.text(card.words, "body", colors.text) }
         row.glyph:SetSize(16, 16)
         row.text:SetWordWrap(true)
         card.lines[index] = row
@@ -675,6 +782,7 @@ function View:questStep(row, index)
     end
     local y, facts, lines = 40, 0, 0
     if full then
+        card.links = {}
         local function say(text, glyph, color)
             lines = lines + 1
             y = sentence(card, lines, text, y, room, glyph, color)
@@ -685,8 +793,8 @@ function View:questStep(row, index)
                 y = fact(card, facts, name, value, y, room)
             end
         end
-        tell(L.classQuestFrom, self:questGivers(step))
-        tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest)))
+        tell(L.classQuestFrom, self:questGivers(step, card))
+        tell(L.classQuestTo, self:questWhere(addon.QuestPlaces.finish(reading.quest), card))
         local group = step.group or nil
         tell(
             L.classQuestWho,
@@ -697,16 +805,16 @@ function View:questStep(row, index)
                 or group and L.classQuestGroups[group]
         )
         y = y + 4
-        say(step[3])
+        say(linked(card, step, step[3]))
         for _, part in ipairs(step.parts or {}) do
-            say(part, "arrow", colors.gold)
+            say(linked(card, step, part), "arrow", colors.gold)
         end
         y = self:questStepIcons(card, step, y, room)
         if step.warn then
-            say(step.warn, "watch", Theme.chipStyles.red[3])
+            say(linked(card, step, step.warn), "watch", Theme.chipStyles.red[3])
         end
         if step.lost then
-            say(L.classQuestLost:format(step.lost), "arrow", colors.info)
+            say(L.classQuestLost:format(linked(card, step, step.lost)), "arrow", colors.info)
         end
         if face then
             y = math.max(y, 106)

@@ -12,6 +12,7 @@ python3 scripts/generate_quest_catalogue.py --check
 python3 scripts/generate_zone_quest_catalogue.py --check
 python3 scripts/generate_training_catalogue.py --check
 python3 scripts/generate_quest_places.py --check
+python3 scripts/generate_class_quest_places.py --check
 "$tools/bin/luacheck" Viperium ViperiumDB tests
 for file in Viperium/*.lua ViperiumDB/*.lua tests/*.lua; do
   "$tools/bin/luac" -p "$file"
