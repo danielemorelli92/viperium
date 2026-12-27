@@ -29,11 +29,21 @@ The desktop app reads the GitHub releases of this public repository, so members 
 
 Setup, once, by the owner on Windows: `powershell -ExecutionPolicy Bypass -File scripts\Nuove-Chiavi.ps1`. It creates the signing key on that PC and guides through the secret `TAURI_SIGNING_PRIVATE_KEY` and the variable `VIPERIUM_UPDATE_PUBKEY`. The secret `VIPERIUM_DISCORD_SERVER` holds the ID of the Discord server, so members never write it. Keep a copy of the key: installed apps accept no other. This key costs nothing and is not a Windows certificate, which the owner declined (2026-12-24): Windows says "Editore sconosciuto" at the first start.
 
-To publish, run **Viperium package** on the wanted branch with mode `production`, `publish` = `trial` or `stable`, and `notes` with two short lines in Italian separated by ` / `. The run is the owner's approval. With `publish` = `check` it builds, signs and verifies the same files without publishing or keeping them. It creates one release `vX.Y.Z` with the addon package and its signature, `Viperium-Installer.exe` and `latest.json`. Raise `version` in `desktop/Cargo.toml` when the app itself changes, or installed apps keep the old one. The app finds its new version alone and installs it when the user accepts in the window. The production package contains the guild digest and anybody can download it.
+To publish, run **Viperium package** on the wanted branch with mode `production`, `publish` = `trial` or `stable`, and `notes` with two short lines in Italian separated by ` / `. The run is the owner's approval. With `publish` = `check` it builds, signs and verifies the same files without publishing or keeping them. It creates one release `vX.Y.Z` with the two addon packages and their signatures (see [Two packages](#two-packages)), `Viperium-Installer.exe` and `latest.json`. Raise `version` in `desktop/Cargo.toml` when the app itself changes, or installed apps keep the old one. The app finds its new version alone and installs it when the user accepts in the window. The production package contains the guild digest and anybody can download it.
 
+- **Version of the addon.** Raise it in `Viperium/Viperium.toc`, `Viperium/Base.lua`, `ViperiumDB/ViperiumDB.toc` and `ViperiumDB/Contents.lua`. The packager refuses different versions.
 - **After a release** run **Viperium app update** with the previous version: a Windows machine of GitHub installs it, presses the update button and checks that the new app opens.
 - **Trial versions** are GitHub prereleases. Only who turned on "Ricevi anche le versioni di prova" gets them, except before the first stable version, when everybody does. To make one stable, edit the release and clear "Set as a pre-release".
 - **Suspending a version**: edit the title of its release to `SOSPESA: motivo`. The apps stop installing it and, within fifteen minutes, tell the addon, which shows only a notice at the next login or `/reload` until a newer version arrives. Members without the app are not reached: for them raise the minimum version with the next release. There is no return to an older version (owner, 2026-12-24).
+
+### Two packages
+
+| Package | Folders | For |
+|---|---|---|
+| `Viperium-X.Y.Z.zip` | `Viperium`, with the game data inside | App up to 0.2.9, which refuses any other folder; `Install-Viperium.ps1`; an update while the game is open without `ViperiumDB` |
+| `Viperium-X.Y.Z-split.zip` | `Viperium` and `ViperiumDB` | App from 0.2.10 |
+
+The game finds a new addon folder only when it starts. The app therefore installs `ViperiumDB` for the first time with the game closed, and moves an install of the same version by itself. The first package can go once every app is 0.2.10 or later.
 
 ### Microsoft Store
 

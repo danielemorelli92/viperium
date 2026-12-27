@@ -21,7 +21,7 @@ import cbor2
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "Viperium" / "GatheringSpots.lua"
+OUTPUT = ROOT / "ViperiumDB" / "GatheringSpots.lua"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 GRID = 512
 HERBALISM, MINING, FISHING = 182, 186, 356

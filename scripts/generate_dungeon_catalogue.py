@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "catalogues" / "dungeons.json"
 # Prerequisites outside every dungeon, read from the pinned QuestieDB archive.
 STEPS = ROOT / "catalogues" / "dungeon_quest_steps.json"
-OUTPUT = ROOT / "Viperium" / "DungeonData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "DungeonData.lua"
 
 
 # The guild plays Horde only, so the shipped Lua catalogues omit quests that

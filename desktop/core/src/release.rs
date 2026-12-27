@@ -1,14 +1,17 @@
 //! New versions of the addon: which one to take, whether it is really ours and
 //! how to put it in place.
 
-use crate::{io, Result};
+use crate::{feed, io, Result};
 use base64::Engine;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const FOLDER: &str = "Viperium";
+/// The addon with the data of the game. Until 3.20 they were inside Viperium.
+pub const DATA: &str = "ViperiumDB";
 const LARGEST_FILE: u64 = 16 * 1024 * 1024;
 const LARGEST_ARCHIVE: u64 = 256 * 1024 * 1024;
 
@@ -38,6 +41,10 @@ pub struct Offer {
     pub version: Version,
     pub archive: String,
     pub signature: String,
+    /// The same version as two folders, Viperium and ViperiumDB, with its
+    /// signature. `archive` has everything in Viperium, because the app up to
+    /// 0.2.9 refuses any other folder.
+    pub split: Option<(String, String)>,
     /// Published for the testers only.
     pub trial: bool,
     /// Why the version is suspended. The owner writes `SOSPESA: reason` as the
@@ -89,6 +96,8 @@ pub fn read_offers(body: &str) -> Result<Vec<Offer>> {
                 version,
                 archive: url(name)?,
                 signature: url(&format!("{name}.sig"))?,
+                split: url(&format!("Viperium-{version}-split.zip"))
+                    .zip(url(&format!("Viperium-{version}-split.zip.sig"))),
                 trial: release.prerelease,
                 suspended: release.name.as_deref().and_then(suspension),
                 notes: notes(release.body.as_deref().unwrap_or_default()),
@@ -130,7 +139,16 @@ fn notes(body: &str) -> Vec<String> {
 
 /// The version of the addon in place, or `None` when it is missing.
 pub fn installed(addons: &Path) -> Option<Version> {
-    let toc = fs::read_to_string(addons.join(FOLDER).join("Viperium.toc")).ok()?;
+    folder_version(addons, FOLDER)
+}
+
+/// The version of ViperiumDB in place, or `None` when it is missing.
+pub fn data_installed(addons: &Path) -> Option<Version> {
+    folder_version(addons, DATA)
+}
+
+fn folder_version(addons: &Path, name: &str) -> Option<Version> {
+    let toc = fs::read_to_string(addons.join(name).join(format!("{name}.toc"))).ok()?;
     toc_version(&toc)
 }
 
@@ -153,65 +171,104 @@ pub fn verify(archive: &[u8], signature: &str, key: &str) -> Result<()> {
     key.verify(archive, &signature, false).map_err(|_| refused())
 }
 
-fn development(target: &Path) -> bool {
+/// A folder that belongs to who develops the addon is never touched.
+pub fn development(addons: &Path) -> bool {
+    [FOLDER, DATA].iter().any(|name| development_folder(&addons.join(name)))
+}
+
+fn development_folder(target: &Path) -> bool {
     let linked = fs::symlink_metadata(target).is_ok_and(|m| m.file_type().is_symlink());
     linked || target.join(".git").exists()
 }
 
 /// Takes the addon out of the game.
 pub fn uninstall(addons: &Path) -> Result<()> {
-    let target = addons.join(FOLDER);
-    if development(&target) {
+    if development(addons) {
         return Err("La cartella di Viperium è una copia di sviluppo: non la tolgo".into());
     }
-    // Moved away first: a file in use stops the removal before it starts.
-    let old = addons.join("Viperium.vecchio");
-    if target.exists() {
+    for name in [FOLDER, DATA] {
+        // Moved away first: a file in use stops the removal before it starts.
+        let (target, old) = (addons.join(name), old(addons, name));
+        if target.exists() {
+            clear(&old)?;
+            fs::rename(&target, &old).map_err(|e| io("La cartella dell'addon è in uso", e))?;
+        }
         clear(&old)?;
-        fs::rename(&target, &old).map_err(|e| io("La cartella dell'addon è in uso", e))?;
     }
-    clear(&old)
+    Ok(())
 }
 
-/// Replaces the addon with a verified package. The old folder comes back if
-/// anything fails. The caller makes sure that the game is closed.
+// Names without a TOC of their own, so the game ignores leftovers.
+fn fresh(addons: &Path, name: &str) -> PathBuf {
+    addons.join(format!("{name}.nuovo"))
+}
+
+fn old(addons: &Path, name: &str) -> PathBuf {
+    addons.join(format!("{name}.vecchio"))
+}
+
+/// Replaces the addon with a verified package, of one folder or two. The old
+/// folders come back if anything fails.
 pub fn install(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
-    let target = addons.join(FOLDER);
-    if development(&target) {
+    if development(addons) {
         return Err("La cartella di Viperium è una copia di sviluppo: non la aggiorno".into());
     }
     fs::create_dir_all(addons).map_err(|e| io("Cartella degli addon", e))?;
-    // Names without a TOC of their own, so the game ignores leftovers.
-    let (fresh, old) = (addons.join("Viperium.nuovo"), addons.join("Viperium.vecchio"));
-    clear(&fresh)?;
-    if old.exists() {
-        if target.exists() {
-            clear(&old)?;
+    for name in [FOLDER, DATA] {
+        clear(&fresh(addons, name))?;
+        let (target, old) = (addons.join(name), old(addons, name));
+        if old.exists() {
+            if target.exists() {
+                clear(&old)?;
+            } else {
+                // A previous update stopped halfway.
+                fs::rename(&old, &target).map_err(|e| io("Ripristino dell'addon", e))?;
+            }
+        }
+    }
+    let result = extract(archive, expected, addons).and_then(|()| {
+        if fresh(addons, DATA).exists() {
+            feed::carry(addons, &fresh(addons, DATA))?;
+            // The data first: alone they do nothing.
+            swap(addons, DATA)?;
+            if let Err(e) = swap(addons, FOLDER) {
+                let _ = undo(addons, DATA);
+                return Err(e);
+            }
+            let _ = feed::remove_old(addons);
         } else {
-            // A previous update stopped halfway.
-            fs::rename(&old, &target).map_err(|e| io("Ripristino dell'addon", e))?;
+            swap(addons, FOLDER)?;
+        }
+        Ok(())
+    });
+    for name in [FOLDER, DATA] {
+        let _ = clear(&fresh(addons, name));
+        if addons.join(name).exists() {
+            let _ = clear(&old(addons, name));
         }
     }
-    let result = extract(archive, expected, &fresh);
-    if result.is_err() {
-        let _ = clear(&fresh);
-        return result;
+    result
+}
+
+/// Puts the new folder in place and keeps the old one aside.
+fn swap(addons: &Path, name: &str) -> Result<()> {
+    let target = addons.join(name);
+    if target.exists() {
+        fs::rename(&target, old(addons, name)).map_err(|e| io("La cartella dell'addon è in uso", e))?;
     }
-    let had = target.exists();
-    if had {
-        fs::rename(&target, &old).map_err(|e| {
-            let _ = clear(&fresh);
-            io("La cartella dell'addon è in uso", e)
-        })?;
+    fs::rename(fresh(addons, name), &target).map_err(|e| {
+        let _ = undo(addons, name);
+        io("Installazione dell'addon", e)
+    })
+}
+
+/// The folder as it was before `swap`: the old one, or none.
+fn undo(addons: &Path, name: &str) -> Result<()> {
+    let (target, old) = (addons.join(name), old(addons, name));
+    clear(&target)?;
+    if old.exists() {
+        fs::rename(&old, &target).map_err(|e| io("Ripristino dell'addon", e))?;
     }
-    if let Err(e) = fs::rename(&fresh, &target) {
-        if had {
-            let _ = fs::rename(&old, &target);
-        }
-        let _ = clear(&fresh);
-        return Err(io("Installazione dell'addon", e));
-    }
-    let _ = clear(&old);
     Ok(())
 }
 
@@ -222,16 +279,20 @@ fn clear(folder: &Path) -> Result<()> {
     }
 }
 
-fn extract(archive: &[u8], expected: Version, folder: &Path) -> Result<()> {
+/// Unpacks into the `fresh` folders.
+fn extract(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
     let damaged = |e: zip::result::ZipError| format!("Pacchetto dell'addon danneggiato: {e}");
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).map_err(damaged)?;
-    fs::create_dir_all(folder).map_err(|e| io("Cartella dell'addon", e))?;
     let mut total = 0;
-    let mut version = None;
+    let mut versions = BTreeMap::from([(FOLDER, None)]);
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(damaged)?;
         let path = entry.name().to_string();
-        let name = path.strip_prefix("Viperium/").unwrap_or_default();
+        let (folder, name) = match path.split_once('/') {
+            Some((FOLDER, name)) => (FOLDER, name),
+            Some((DATA, name)) => (DATA, name),
+            _ => (FOLDER, ""),
+        };
         let known = [".lua", ".tga", ".toc", ".xml"].iter().any(|end| name.ends_with(end));
         let plain = name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.'));
         if !known || !plain || name.starts_with('.') || !entry.is_file() {
@@ -247,12 +308,15 @@ fn extract(archive: &[u8], expected: Version, folder: &Path) -> Result<()> {
         if content.len() as u64 > LARGEST_FILE || total > LARGEST_ARCHIVE {
             return Err("Pacchetto dell'addon troppo grande".into());
         }
-        if name == "Viperium.toc" {
-            version = toc_version(&String::from_utf8_lossy(&content));
+        let version = versions.entry(folder).or_default();
+        if name.strip_suffix(".toc") == Some(folder) {
+            *version = toc_version(&String::from_utf8_lossy(&content));
         }
-        fs::write(folder.join(name), content).map_err(|e| io("Scrittura dell'addon", e))?;
+        let place = fresh(addons, folder);
+        fs::create_dir_all(&place).map_err(|e| io("Cartella dell'addon", e))?;
+        fs::write(place.join(name), content).map_err(|e| io("Scrittura dell'addon", e))?;
     }
-    if version != Some(expected) {
+    if versions.values().any(|version| *version != Some(expected)) {
         return Err("Il pacchetto non contiene la versione annunciata".into());
     }
     Ok(())
@@ -275,6 +339,17 @@ pub(crate) mod tests {
     pub(crate) fn addon(version: &str) -> Vec<u8> {
         let toc = format!("## Interface: 16001\r\n## Version: {version}\r\n");
         package(&[("Viperium/Viperium.toc", &toc), ("Viperium/Base.lua", version)])
+    }
+
+    /// The same addon with its data in ViperiumDB.
+    pub(crate) fn split_addon(version: &str, data: &str) -> Vec<u8> {
+        let toc = |version| format!("## Version: {version}\n");
+        package(&[
+            ("Viperium/Viperium.toc", &toc(version)),
+            ("Viperium/Base.lua", version),
+            ("ViperiumDB/ViperiumDB.toc", &toc(data)),
+            ("ViperiumDB/App.lua", "-- vuoto"),
+        ])
     }
 
     #[test]
@@ -319,8 +394,26 @@ pub(crate) mod tests {
         assert_eq!(best(&offers[..1], false).unwrap().version, Version(3, 10, 0));
         assert_eq!(offers[1].suspended.as_deref(), Some("il calendario non si apre"));
         assert_eq!(offers[0].notes, ["Una", "Due"]);
+        assert!(offers.iter().all(|offer| offer.split.is_none()));
         assert!(offers[0].app.as_ref().unwrap().ends_with("/latest.json"));
         assert!(read_offers("{}").is_err());
+    }
+
+    #[test]
+    fn an_offer_has_two_folders_only_with_their_signature() {
+        let row = |names: &[&str]| {
+            let assets: Vec<_> = names
+                .iter()
+                .map(|name| format!(r#"{{"name":"{name}","browser_download_url":"https://github.com/o/{name}"}}"#))
+                .collect();
+            format!(r#"[{{"assets":[{}]}}]"#, assets.join(","))
+        };
+        // GitHub may list the package of two folders before the other one.
+        let names = ["Viperium-3.21.0-split.zip", "Viperium-3.21.0-split.zip.sig", "Viperium-3.21.0.zip", "Viperium-3.21.0.zip.sig"];
+        let offer = &read_offers(&row(&names)).unwrap()[0];
+        assert!(offer.archive.ends_with("/Viperium-3.21.0.zip"));
+        assert!(offer.split.as_ref().unwrap().0.ends_with("-split.zip"));
+        assert_eq!(read_offers(&row(&[names[0], names[2], names[3]])).unwrap()[0].split, None);
     }
 
     fn encode(text: String) -> String {
@@ -379,6 +472,32 @@ pub(crate) mod tests {
         let names: Vec<_> = fs::read_dir(path).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert_eq!(names, ["Viperium"]);
         uninstall(path).unwrap();
+        uninstall(path).unwrap();
+        assert_eq!(fs::read_dir(path).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn installs_two_folders_together_or_none() {
+        let addons = tempfile::tempdir().unwrap();
+        let path = addons.path();
+        install(&addon("3.20.0"), Version(3, 20, 0), path).unwrap();
+        assert!(install(&split_addon("3.21.0", "3.20.0"), Version(3, 21, 0), path).is_err());
+        assert_eq!((installed(path), data_installed(path)), (Some(Version(3, 20, 0)), None));
+        // What the app wrote moves into ViperiumDB and stays through the updates.
+        fs::create_dir(path.join("Viperium_Dati")).unwrap();
+        fs::write(path.join("Viperium_Dati/Dati.lua"), "ViperiumDesktop = {}").unwrap();
+        for version in [Version(3, 21, 0), Version(3, 22, 0)] {
+            install(&split_addon(&version.to_string(), &version.to_string()), version, path).unwrap();
+            assert_eq!((installed(path), data_installed(path)), (Some(version), Some(version)));
+            assert_eq!(fs::read_to_string(path.join("ViperiumDB/App.lua")).unwrap(), "ViperiumDesktop = {}");
+        }
+        let mut names: Vec<_> = fs::read_dir(path).unwrap().map(|e| e.unwrap().file_name()).collect();
+        names.sort();
+        assert_eq!(names, ["Viperium", "ViperiumDB"]);
+        // An update that stopped between the two folders.
+        fs::rename(path.join("ViperiumDB"), path.join("ViperiumDB.vecchio")).unwrap();
+        assert!(install(b"broken", Version(3, 23, 0), path).is_err());
+        assert_eq!(data_installed(path), Some(Version(3, 22, 0)));
         uninstall(path).unwrap();
         assert_eq!(fs::read_dir(path).unwrap().count(), 0);
     }

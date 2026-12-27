@@ -47,9 +47,16 @@ try {
     Assert (Test-Path -LiteralPath (Join-Path $destination 'Emblem.tga')) 'Installed files did not include the addon icon.'
     Assert (Test-Path -LiteralPath (Join-Path $destination 'Bindings.xml')) 'Installed files did not include the key bindings.'
     Assert (Test-Path -LiteralPath (Join-Path $destination 'MinimapIcon.tga')) 'Installed files did not include the minimap artwork.'
+    $database = Join-Path $addons 'ViperiumDB'
+    $expectedData = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '../ViperiumDB') -File).Count
+    Assert (@(Get-ChildItem -LiteralPath $database -File).Count -eq $expectedData) 'ViperiumDB is not complete.'
+    [System.IO.File]::WriteAllText((Join-Path $database 'App.lua'), 'Written by the app')
+    [System.IO.File]::WriteAllText((Join-Path $database 'old.txt'), 'Previous installation')
     [System.IO.File]::WriteAllText((Join-Path $destination 'old.txt'), 'Previous installation')
     $null = & $installer -AddOnsPath $addons
     Assert (-not (Test-Path -LiteralPath (Join-Path $destination 'old.txt'))) 'Reinstall left stale files.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $database 'old.txt'))) 'Reinstall left stale data files.'
+    Assert ([System.IO.File]::ReadAllText((Join-Path $database 'App.lua')) -eq 'Written by the app') 'Reinstall lost what the app wrote.'
     $leftovers = @(Get-ChildItem -LiteralPath $interface -Force -Directory |
         Where-Object { $_.Name -like 'Viperium-backup-*' -or $_.Name -like '.Viperium-*' })
     Assert ($leftovers.Count -eq 0) 'Reinstall retained a previous installation or a working directory.'

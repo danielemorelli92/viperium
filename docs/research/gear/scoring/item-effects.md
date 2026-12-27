@@ -74,7 +74,7 @@ A line is read once, when the item is read, and the value is cached with the ite
 
 ## Item set bonuses
 
-`Viperium/ItemSetBonuses.lua` lists 209 sets (those with at least two equippable pieces in the export) and what each number of pieces is worth. A one-off script reads each bonus text with the rules above; 401 of 660 bonuses need nothing else. The other texts were estimated one by one with the same assumptions (`ItemEffectEstimates`, `ItemEffectSpells`), plus:
+`ViperiumDB/ItemSetBonuses.lua` lists 209 sets (those with at least two equippable pieces in the export) and what each number of pieces is worth. A one-off script reads each bonus text with the rules above; 401 of 660 bonuses need nothing else. The other texts were estimated one by one with the same assumptions (`ItemEffectEstimates`, `ItemEffectSpells`), plus:
 
 | Bonus | Assumption |
 |---|---|

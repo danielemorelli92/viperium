@@ -5,6 +5,7 @@
 bit = require("bit")
 
 local addon, files = {}, {}
+assert(loadfile("tests/database.lua"))()()
 for line in io.lines("Viperium/Viperium.toc") do
     if line:match("%.lua$") then
         files[#files + 1] = line
@@ -36,6 +37,7 @@ end
 env.ViperiumDB = nil
 local context = fixtures.prepare(world, player, env, addon)
 local runtime, ui = {}, nil
+assert(loadfile("tests/database.lua"))()(env)
 for _, file in ipairs(files) do
     setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
     if file == "Base.lua" then
@@ -204,6 +206,7 @@ local function run(id)
             overtaking = stage.ui.raceHud and stage.ui.raceHud.overtaking,
             search = stage.ui.groupHud and stage.ui.groupHud.card,
             suspended = stage.suspended,
+            withoutData = stage.withoutData,
             pointer = stage.ui.pointer.card,
             window = stage.window,
         }) do
@@ -252,6 +255,7 @@ local wanted = {
     race = { "race", "overtaking", "toast" },
     raceLate = { "race" },
     suspended = { "suspended" },
+    withoutData = { "withoutData" },
 }
 run("fullGuild")
 local before = saved()

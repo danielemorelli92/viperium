@@ -32,6 +32,7 @@ end
 local addon = {}
 local files = {}
 do
+    assert(loadfile("tests/database.lua"))()()
     local toc = assert(io.open("Viperium/Viperium.toc", "r"))
     for line in toc:lines() do
         if line:match("%.lua$") then
@@ -81,14 +82,15 @@ local runtime = {}
 context.runtime = runtime
 local mainUi
 client.tag = "shell"
+-- The views show the guides of every class: with a class of its own the client
+-- would build only that one.
+local unitClass = env.UnitClass
+env.UnitClass = nil
+assert(loadfile("tests/database.lua"))()(env)
+env.UnitClass = unitClass
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
-    -- The views show the guides of every class: with a class of its own the
-    -- client would build only that one.
-    local unitClass = env.UnitClass
-    env.UnitClass = not file:match("^ClassGuide") and unitClass or nil
     setfenv(chunk, env)("Viperium", runtime)
-    env.UnitClass = unitClass
     if file == "Base.lua" then
         runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
         runtime.administratorName = player.name

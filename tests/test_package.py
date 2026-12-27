@@ -11,12 +11,17 @@ PACKAGE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACKAGE)
 
 
+def copy_sources(runtime):
+    shutil.copytree(PACKAGE.ROOT, runtime)
+    shutil.copytree(PACKAGE.ROOT.parent / PACKAGE.DATA, runtime.parent / PACKAGE.DATA)
+
+
 class PackagingTests(unittest.TestCase):
     def test_archive_uses_manifest_only_and_is_reproducible(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             runtime = root / "Viperium"
-            shutil.copytree(PACKAGE.ROOT, runtime)
+            copy_sources(runtime)
             (runtime / "Local.lua").write_text("Private fixture\n", encoding="utf-8")
             (runtime / "Draft.tga").write_bytes(b"Unlisted asset")
             zip_a = PACKAGE.package(runtime, root / "a")
@@ -25,7 +30,9 @@ class PackagingTests(unittest.TestCase):
             with zipfile.ZipFile(zip_a) as archive:
                 self.assertIsNone(archive.testzip())
                 _, entries = PACKAGE.manifest(runtime)
-                self.assertEqual([f"Viperium/{name}" for name in entries], archive.namelist())
+                data = PACKAGE.data_manifest(root / PACKAGE.DATA, PACKAGE.manifest(runtime)[0])
+                facts = [name for name in data if name.endswith(".lua") and name != "App.lua"]
+                self.assertEqual([f"Viperium/{name}" for name in entries + facts], archive.namelist())
                 self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
                 self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
                 self.assertEqual(archive.read("Viperium/MinimapIcon.tga"), (runtime / "MinimapIcon.tga").read_bytes())
@@ -33,6 +40,40 @@ class PackagingTests(unittest.TestCase):
                     self.assertEqual(archive.read(f"Viperium/{texture}"), (runtime / texture).read_bytes())
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
                 self.assertNotIn("Viperium/Draft.tga", archive.namelist())
+
+    def test_the_two_layouts_load_the_same_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            single = PACKAGE.package(PACKAGE.ROOT, Path(directory), version="3.77.1")
+            split = single.with_name("Viperium-3.77.1-split.zip")
+
+            def loaded(archive, folder):
+                toc = archive.read(f"{folder}/{folder}.toc").decode("utf-8")
+                return [line for line in toc.splitlines() if line.endswith(".lua")]
+
+            with zipfile.ZipFile(single) as one, zipfile.ZipFile(split) as two:
+                # The desktop app up to 0.2.9 refuses any other folder.
+                self.assertEqual({name.split("/")[0] for name in one.namelist()}, {"Viperium"})
+                self.assertEqual({name.split("/")[0] for name in two.namelist()}, {"Viperium", "ViperiumDB"})
+                facts = [name for name in loaded(two, "ViperiumDB") if name != "App.lua"]
+                program = loaded(two, "Viperium")
+                self.assertEqual(program[:2], ["Base.lua", "Database.lua"])
+                self.assertEqual(loaded(one, "Viperium"), ["Base.lua", *facts, *program[1:]])
+                for name in facts:
+                    self.assertEqual(one.read(f"Viperium/{name}"), two.read(f"ViperiumDB/{name}"))
+                version = b'addon.databaseVersion = "3.77.1"'
+                self.assertIn(version, two.read("ViperiumDB/Contents.lua"))
+                self.assertIn(b"## Version: 3.77.1\n", two.read("ViperiumDB/ViperiumDB.toc"))
+                self.assertIn("ViperiumDB/Database.tga", two.namelist())
+
+    def test_the_data_need_the_version_of_the_addon(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = Path(directory) / "Viperium"
+            copy_sources(runtime)
+            contents = runtime.parent / PACKAGE.DATA / "Contents.lua"
+            text = contents.read_text(encoding="utf-8")
+            contents.write_text(text.replace("databaseVersion = \"", "databaseVersion = \"9"), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                PACKAGE.package(runtime, Path(directory) / "dist")
 
     def test_configured_archive_embeds_only_a_valid_digest(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -117,7 +158,7 @@ class PackagingTests(unittest.TestCase):
         ):
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
                 runtime = Path(directory) / "Viperium"
-                shutil.copytree(PACKAGE.ROOT, runtime)
+                copy_sources(runtime)
                 with (runtime / PACKAGE.TOC).open("a", encoding="utf-8") as stream:
                     stream.write(f"{entry}\n")
                 with self.assertRaises(ValueError):
@@ -127,7 +168,7 @@ class PackagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             runtime = root / "Viperium"
-            shutil.copytree(PACKAGE.ROOT, runtime)
+            copy_sources(runtime)
             outside = root / "External.lua"
             outside.write_text("return {}\n", encoding="utf-8")
             (runtime / "Alias.lua").symlink_to(outside)

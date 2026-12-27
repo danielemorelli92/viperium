@@ -20,11 +20,13 @@ $arguments = @('--mode', 'production', '--output', $output)
 if ($env:VIPERIUM_VERSION) { $arguments += '--version', $env:VIPERIUM_VERSION }
 if ($env:VIPERIUM_MINIMUM_VERSION) { $arguments += '--minimum-version', $env:VIPERIUM_MINIMUM_VERSION }
 python scripts/package.py @arguments
-$package = Get-ChildItem $output -Filter 'Viperium-*.zip' | Select-Object -First 1
+$split = Get-ChildItem $output -Filter 'Viperium-*-split.zip' | Select-Object -First 1
+$package = Get-Item ($split.FullName -replace '-split\.zip$', '.zip')
 $version = $package.BaseName -replace '^Viperium-', ''
 $tag = "v$version"
 
 npx --yes $env:TAURI_CLI signer sign $package.FullName | Out-Null
+npx --yes $env:TAURI_CLI signer sign $split.FullName | Out-Null
 
 Push-Location desktop/app
 $settings = Join-Path $output 'updater.json'
@@ -39,7 +41,7 @@ Copy-Item $setup.FullName $installer
 Copy-Item "$($setup.FullName).sig" "$installer.sig"
 
 # A public key that does not match the secret would stop every installed app.
-cargo run --quiet --locked --manifest-path desktop/Cargo.toml -p viperium-desktop-core --example verify -- $package.FullName $installer
+cargo run --quiet --locked --manifest-path desktop/Cargo.toml -p viperium-desktop-core --example verify -- $package.FullName $split.FullName $installer
 
 $notes = ($env:VIPERIUM_NOTES -split '\s+/\s+' | ForEach-Object { "- $_" }) -join "`n"
 $app = (Get-Content desktop/app/tauri.conf.json -Raw | ConvertFrom-Json).version
@@ -64,4 +66,4 @@ if ($env:VIPERIUM_CHANNEL -eq 'check') {
 }
 $options = @('--title', "Viperium $version", '--notes-file', $text, '--target', $env:GITHUB_SHA)
 if ($env:VIPERIUM_CHANNEL -eq 'trial') { $options += '--prerelease' }
-gh release create $tag $package.FullName "$($package.FullName).sig" $installer (Join-Path $output 'latest.json') --repo $env:GITHUB_REPOSITORY @options
+gh release create $tag $package.FullName "$($package.FullName).sig" $split.FullName "$($split.FullName).sig" $installer (Join-Path $output 'latest.json') --repo $env:GITHUB_REPOSITORY @options

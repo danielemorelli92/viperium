@@ -8,7 +8,10 @@ local _, addon = ...
 local Guide = {}
 addon.ClassGuide = Guide
 
-local classes, order = {}, {}
+-- The guides themselves are in ViperiumDB, one file per class.
+local Content = addon.ClassGuideContent
+local classes, order = Content.classes, Content.order
+Guide.wanted, Guide.scenes, Guide.insignia = Content.wanted, Content.scenes, Content.insignia
 -- The ability of each class to fear in a fight between players, with a name
 -- for a client that does not answer.
 Guide.threats = {
@@ -22,26 +25,7 @@ Guide.threats = {
     [9] = { 5782, "Fear" },
     [11] = { 8983, "Bash" },
 }
--- The trinket against loss of control: one item for each faction.
-Guide.insignia = { Horde = 274444, Alliance = 274445 }
 local firstTalentLevel = 10
-
---- Registers the guide of a class: { cover, names, spells, builds } (format in
---- ClassGuideDruid.lua).
-function Guide.add(classID, data)
-    data.classID = classID
-    if not classes[classID] then
-        order[#order + 1] = classID
-    end
-    classes[classID] = data
-end
-
---- Whether to build the guide of a class: in the game only the character's own
---- is ever shown, and the others would only take memory.
-function Guide.wanted(classID)
-    local own = _G.UnitClass and select(3, _G.UnitClass("player"))
-    return own == nil or own == classID
-end
 
 --- The drawing of a situation, with its own abilities: `icons` lists { spell,
 --- caption } for the spell tokens in order; those beyond the list are left out.
@@ -70,13 +54,6 @@ function Guide.scene(part, build)
         part.scene = { ground = base.ground, height = base.height, shapes = base.shapes, tokens = tokens }
     end
     return part.scene
-end
-
---- Adds builds to a registered class, from a second file.
-function Guide.extend(classID, builds)
-    for _, build in ipairs(builds) do
-        table.insert(classes[classID].builds, build)
-    end
 end
 
 function Guide.classes()

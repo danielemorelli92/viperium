@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write Viperium/ClassTalents.lua: the talent trees of the class guides.
+"""Write ViperiumDB/ClassTalents.lua: the talent trees of the class guides.
 
 Bare client facts only (spell ID, place in the tree, ranks, requirement) and
 the English name, shown until the client answers with its own. Sources, read
@@ -70,7 +70,7 @@ def main() -> None:
     for name, class_id in CLASSES.items():
         out += [f"    [{class_id}] = {{", *trees(name, options.client, options.sim, names), "    },"]
     out.append("}")
-    (ROOT / "Viperium/ClassTalents.lua").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (ROOT / "ViperiumDB/ClassTalents.lua").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

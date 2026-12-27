@@ -1,5 +1,6 @@
 bit = require("bit")
 local addon = {}
+assert(loadfile("tests/database.lua"))()()
 local toc = assert(io.open("Viperium/Viperium.toc", "r"))
 local files = {}
 for line in toc:lines() do

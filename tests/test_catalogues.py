@@ -40,7 +40,7 @@ class HordeCatalogueTests(unittest.TestCase):
 
     def test_shipped_lua_has_no_alliance_quest(self):
         for name in ("DungeonData.lua", "QuestData.lua"):
-            text = (PROJECT / "Viperium" / name).read_text(encoding="utf-8")
+            text = (PROJECT / "ViperiumDB" / name).read_text(encoding="utf-8")
             self.assertNotIn('faction = "Alliance"', text)
         reviewed = json.loads((PROJECT / "catalogues" / "dungeons.json").read_text(encoding="utf-8"))
         self.assertTrue(any(quest.get("faction") == "Alliance" for quest in reviewed["quests"]))

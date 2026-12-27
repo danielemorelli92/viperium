@@ -291,6 +291,9 @@ function Rehearsal:hide()
     if self.suspended then
         self.suspended:Hide()
     end
+    if self.withoutData then
+        self.withoutData:Hide()
+    end
     ui.pointer:clear()
     if ui.groupHud then
         ui.groupHud:hide()
@@ -411,6 +414,7 @@ function Rehearsal:visible()
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
         self.suspended,
+        self.withoutData,
     }) do
         if frame:IsShown() then
             return true

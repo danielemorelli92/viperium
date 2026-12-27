@@ -139,6 +139,52 @@ function Expand-ViperiumRuntime($Candidate, [string]$Work) {
     return $source
 }
 
+# Installs the ViperiumDB of a checkout. The packages for this script have the
+# same data inside Viperium, so they do not need it.
+function Install-Database([string]$Source, [string]$AddOns) {
+    $marker = '## X-Viperium-Project: ViperiumDB'
+    $destination = Join-Path $AddOns 'ViperiumDB'
+    $manifest = @(Get-Content -LiteralPath (Join-Path $Source 'ViperiumDB.toc') -Encoding UTF8)
+    $files = @('ViperiumDB.toc') + @($manifest | ForEach-Object {
+        if ($_ -cmatch '^## IconTexture: Interface\\AddOns\\ViperiumDB\\([A-Za-z][A-Za-z0-9_]*\.tga)$') { $Matches[1] }
+        elseif ($_ -cmatch '^[A-Za-z][A-Za-z0-9_]*\.lua$') { $_ }
+    })
+    $written = $null
+    if (Test-Path -LiteralPath $destination) {
+        Assert-RegularItem (Get-Item -LiteralPath $destination)
+        $toc = Join-Path $destination 'ViperiumDB.toc'
+        if (-not (Test-Path -LiteralPath $toc) -or @(Get-Content -LiteralPath $toc -Encoding UTF8) -cnotcontains $marker) {
+            throw "Refusing to replace a directory without the ViperiumDB project marker: $destination"
+        }
+        # The desktop app writes this file.
+        $app = Join-Path $destination 'App.lua'
+        if (Test-Path -LiteralPath $app) { $written = [IO.File]::ReadAllBytes($app) }
+    }
+    $interface = Split-Path -Parent $AddOns
+    $operation = [Guid]::NewGuid().ToString('N')
+    $stage = Join-Path $interface ".Viperium-stage-$operation"
+    $previous = Join-Path $interface ".Viperium-replace-$operation"
+    try {
+        [IO.Directory]::CreateDirectory($stage) | Out-Null
+        foreach ($file in $files) {
+            $item = Get-Item -LiteralPath (Join-Path $Source $file)
+            Assert-RegularItem $item
+            [IO.File]::Copy($item.FullName, (Join-Path $stage $file))
+        }
+        if ($written) { [IO.File]::WriteAllBytes((Join-Path $stage 'App.lua'), $written) }
+        if (Test-Path -LiteralPath $destination) { [IO.Directory]::Move($destination, $previous) }
+        try {
+            [IO.Directory]::Move($stage, $destination)
+        } catch {
+            if (Test-Path -LiteralPath $previous) { [IO.Directory]::Move($previous, $destination) }
+            throw
+        }
+        if (Test-Path -LiteralPath $previous) { [IO.Directory]::Delete($previous, $true) }
+    } finally {
+        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    }
+}
+
 $source = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../Viperium'))
 $sourceLabel = $source
 $work = $null
@@ -245,6 +291,10 @@ try {
     }
     if (-not $PSCmdlet.ShouldProcess($destination, "Install Viperium from $sourceLabel")) {
         return
+    }
+
+    if (-not $work) {
+        Install-Database (Join-Path (Split-Path -Parent $source) 'ViperiumDB') $addonDirectory.FullName
     }
 
     $interface = $addonDirectory.Parent.FullName

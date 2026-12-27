@@ -32,8 +32,31 @@ end
 -- GatheringAdvisor for zones: here it knows no places and answers with the
 -- documented ones, as it does in the addon when nothing better is known.
 local loadfile51 = loadfile
+-- The facts are in ViperiumDB: a file of Viperium finds those the fixture did
+-- not write itself.
+local database
+local function withDatabase(chunk)
+    return function(name, addon)
+        if not database then
+            loadfile51("tests/database.lua")()()
+            database, ViperiumData = ViperiumData, nil
+        end
+        for key, value in pairs(database) do
+            if rawget(addon, key) == nil then
+                rawset(addon, key, value)
+            end
+        end
+        chunk(name, addon)
+    end
+end
 function loadfile(path, ...)
     local chunk, message = loadfile51(path, ...)
+    if not chunk then
+        chunk = loadfile51((path:gsub("^Viperium/", "ViperiumDB/")))
+    end
+    if chunk and path:find("Viperium/", 1, true) == 1 then
+        chunk = withDatabase(chunk)
+    end
     -- The long readings pause between frames: nothing pauses in a fixture.
     if chunk and (path:find("RecipeReader.lua", 1, true) or path:find("Main.lua", 1, true)) then
         return function(name, addon)

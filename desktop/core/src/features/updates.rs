@@ -60,7 +60,16 @@ impl Feature for Updates {
         let installed = release::installed(&addons);
         let best = release::best(&offers, context.settings.trials);
         *context.app = best.and_then(|offer| offer.app.clone());
-        let Some(offer) = best.filter(|offer| Some(offer.version) > installed) else {
+        // The game reads a new folder only when it starts, so ViperiumDB arrives
+        // for the first time while it is closed. Until then everything stays in
+        // the folder of Viperium.
+        let data = release::data_installed(&addons);
+        let split = |offer: &Offer| offer.split.clone().filter(|_| data.is_some() || !context.playing);
+        let newer = best.is_some_and(|offer| Some(offer.version) > installed);
+        let incomplete = best.is_some_and(|offer| {
+            Some(offer.version) == installed && data != installed && split(offer).is_some()
+        }) && !release::development(&addons);
+        let Some(offer) = best.filter(|_| newer || incomplete) else {
             // Suspended versions matter only while nothing newer replaces them.
             context.feed.suspended = suspended(&offers);
             return match installed {
@@ -72,12 +81,18 @@ impl Feature for Updates {
                 None => Err("Non c'è ancora una versione da installare".into()),
             };
         };
-        let archive = download(context, &offer.archive)?;
-        let signature = String::from_utf8(download(context, &offer.signature)?).unwrap_or_default();
+        let (archive, signature) =
+            split(offer).unwrap_or_else(|| (offer.archive.clone(), offer.signature.clone()));
+        let archive = download(context, &archive)?;
+        let signature = String::from_utf8(download(context, &signature)?).unwrap_or_default();
         release::verify(&archive, &signature, context.key)?;
         release::install(&archive, offer.version, &addons)?;
         context.feed.suspended = suspended(&offers);
         let version = offer.version.to_string();
+        if !newer {
+            // The same version, now in two folders: nothing new to tell.
+            return Ok(Outcome { text: format!("Viperium {version} è aggiornato"), again: CHECK });
+        }
         let update = Update {
             at: context.now,
             version: version.clone(),

@@ -1,0 +1,76 @@
+## Interface: 16001
+## Title: ViperiumDB
+## Notes: I dati del gioco usati da Viperium
+## Version: 3.20.0
+## Group: Viperium
+## IconTexture: Interface\AddOns\ViperiumDB\Database.tga
+## X-Viperium-Project: ViperiumDB
+
+Contents.lua
+App.lua
+TrainingData.lua
+ItemEffectRates.lua
+ItemSetBonuses.lua
+RecipeItems.lua
+DungeonData.lua
+QuestData.lua
+ZoneQuestData.lua
+EncounterData.lua
+SpecialQuestData.lua
+QuestPlaceData.lua
+TrainerRecipes.lua
+RecipeSourceData.lua
+WorldGearData.lua
+ClassTalents.lua
+GatheringSpots.lua
+FishingData.lua
+ClassSpecsData.lua
+CompetitionLootData.lua
+FarmLeatherworkingSliceData.lua
+GatheringPlacesData.lua
+GatheringSourceData.lua
+ItemEffectSpellsData.lua
+ItemEffectValuesData.lua
+ProfessionAdviceData.lua
+ProfessionCostsData.lua
+ProfessionPairsData.lua
+ProfessionRoutesData.lua
+QuestZonesData.lua
+RecipeOffersData.lua
+ReputationGuideData.lua
+ReputationJourneyData.lua
+ReputationPricesData.lua
+RewardAccessData.lua
+RewardDalaranData.lua
+RewardExperienceData.lua
+RewardKeysData.lua
+RewardRecipeMaterialsData.lua
+GuideContents.lua
+WorldEventGuides.lua
+DungeonGuideLow.lua
+DungeonGuideMid.lua
+DungeonGuideHigh.lua
+GuideSunkenTemple.lua
+GuideOnyxiasLair.lua
+GuideBarrowDeeps.lua
+GuideHyjalSummit.lua
+ClassGuideScenes.lua
+ClassGuideWarrior.lua
+ClassGuidePaladin.lua
+ClassGuideHunter.lua
+ClassGuideRogue.lua
+ClassGuidePriest.lua
+ClassGuideShaman.lua
+ClassGuideMage.lua
+ClassGuideWarlock.lua
+ClassGuideDruid.lua
+ClassGuideDruidPvp.lua
+ClassGuideQuestsWarrior.lua
+ClassGuideQuestsPaladin.lua
+ClassGuideQuestsHunter.lua
+ClassGuideQuestsRogue.lua
+ClassGuideQuestsPriest.lua
+ClassGuideQuestsShaman.lua
+ClassGuideQuestsMage.lua
+ClassGuideQuestsWarlock.lua
+ClassGuideQuestsDruid.lua

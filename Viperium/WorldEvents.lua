@@ -22,6 +22,11 @@ function Events.add(key, guide)
     guides[key] = guide
 end
 
+for key, guide in pairs(addon.WorldEventContent.entries) do
+    Events.add(key, guide)
+end
+addon.WorldEventContent = nil
+
 function Events.guide(key)
     return guides[key]
 end

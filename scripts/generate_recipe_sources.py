@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack where every recipe of Viperium/RecipeItems.lua comes from.
+"""Pack where every recipe of ViperiumDB/RecipeItems.lua comes from.
 
 The inputs are not in the repository. Clone them and pass their folders (see
 REFERENCES.md, "Where recipes come from"):
@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "Viperium" / "RecipeSourceData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "RecipeSourceData.lua"
 SUPPLEMENT = ROOT / "catalogues" / "recipe_source_supplement.json"
 ALLIANCE, HORDE = 1, 2
 ALLIANCE_REPUTATIONS = {2586, 2740}
@@ -350,7 +350,7 @@ def main():
     for name in ("craftseeker", "oneforall", "questiedb"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     options = parser.parse_args()
-    catalogue = table((ROOT / "Viperium" / "RecipeItems.lua").read_text(encoding="utf-8"), "addon.RecipeItems = ")
+    catalogue = table((ROOT / "ViperiumDB" / "RecipeItems.lua").read_text(encoding="utf-8"), "addon.RecipeItems = ")
     items = {item for row in catalogue.values() for item in row.values()}
     supplement = json.loads(SUPPLEMENT.read_text(encoding="utf-8"))
     sources = Sources(options.craftseeker, options.oneforall, options.questiedb)

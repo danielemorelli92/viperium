@@ -326,6 +326,7 @@ env.print = function(line)
 end
 
 local runtime = {}
+assert(loadfile("tests/database.lua"))()(env)
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
     setfenv(chunk, env)("Viperium", runtime)

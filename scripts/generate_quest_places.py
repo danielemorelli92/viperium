@@ -15,7 +15,7 @@ from generate_zone_quest_catalogue import ROOT, WITHDRAWN, decode, numeric_map
 # Reviewed places that the pinned reference export misses. "work": [] says that
 # a quest has no single place: its items are bought, crafted or earned.
 SUPPLEMENT = ROOT / "catalogues" / "quest_place_supplement.json"
-OUTPUT = ROOT / "Viperium" / "QuestPlaceData.lua"
+OUTPUT = ROOT / "ViperiumDB" / "QuestPlaceData.lua"
 HORDE = 0x2000000B2
 ALLIANCE_CITIES = {1453, 1455, 1457}
 BATTLEGROUNDS = {2597, 3277, 3358, 16606}
@@ -225,7 +225,7 @@ def work(reference, quest, *preferred):
 def extract(path):
     reference, rows = Reference(path), {}
     # The reputation guides also show quests that the reference gives to the Alliance.
-    guides = (ROOT / "Viperium" / "ReputationJourney.lua").read_text(encoding="utf-8")
+    guides = (ROOT / "ViperiumDB" / "ReputationJourneyData.lua").read_text(encoding="utf-8")
     shown = {int(quest) for quest in re.findall(r"\bid = (\d+)", guides)}
     for kind, quest in sorted(key for key in reference.records if key[0] == "Quest"):
         races = reference.scalar(kind, quest, 6)

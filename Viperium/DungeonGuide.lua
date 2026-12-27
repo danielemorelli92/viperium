@@ -109,6 +109,12 @@ function Guide.add(key, data)
     entries[key] = entry
 end
 
+-- The texts are in ViperiumDB; what is read here is not kept twice.
+for key, data in pairs(addon.DungeonGuideContent.entries) do
+    Guide.add(key, data)
+end
+addon.DungeonGuideContent = nil
+
 function Guide.get(key)
     return entries[key]
 end
