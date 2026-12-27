@@ -41,6 +41,15 @@ local function digit(byte)
         or 63
 end
 
+--- The number written by a few characters of the packed places.
+function Advisor.digits(text)
+    local value = 0
+    for index = 1, #text do
+        value = value * 64 + digit(text:byte(index))
+    end
+    return value
+end
+
 --- Calls visit(x, y) for every packed place, as shares of the map.
 function Advisor.unpack(text, visit)
     for index = 1, #text, 3 do

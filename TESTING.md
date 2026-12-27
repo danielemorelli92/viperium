@@ -945,3 +945,5 @@ Automated: `tests/item_sources.lua` (every shipped item has rows for every sourc
 3. **Da fabbricare**, with the profession and without the recipe: it says what is missing and where the recipe is. Learn or read the recipe: it turns to "Sì, conosci già la ricetta". Without the profession: who can make it in the guild.
 4. **Missioni**: with an earlier quest of the chain still to do, **Parti da** names it and the map leads there.
 5. A dungeon piece: boss and chance in rows.
+6. A random drop or a named enemy: under the rows, the picture of the zone with the points. Change zone with the buttons, if any. Compare a few points with where the enemies really are.
+7. Click the small map: the window opens over the main one, can be moved, closes with Esc. In that zone the blue point follows the character. **Mostra sulla mappa** closes it and opens the game's map (or that of World of Tools) on the crowded spot of the zone shown.

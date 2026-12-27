@@ -89,6 +89,17 @@ OLD_RANKS = re.compile(
 # Most creatures that drop a random piece are from three levels below the item
 # to one above: for the seven pieces without a list of creatures.
 BELOW, ABOVE = 3, 1
+SPARSE = 5
+# Places are packed in characters of this alphabet, as in GatheringSpots.lua:
+# three for one on a grid of 512 by 512; two on a grid of 50 by 50, as fine as
+# ForeverDB is, for the enemies of random drops.
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+GRID, GROUND = 512, 50
+
+
+def cells(points, grid):
+    """The numbers of the squares that hold the points (percent of the map)."""
+    return sorted({int(x * grid / 100) * grid + int(y * grid / 100) for x, y in points if 0 <= x < 100 and 0 <= y < 100})
 
 
 class HowTo:
@@ -110,6 +121,16 @@ class HowTo:
                 if row and rows is not None:
                     rows[row[2] if row[1] else int(row[2])] = row[3]
         self.creatures, self.things, self.quests, self.lines = {}, {}, {}, []
+        # Known places by "d<creature>" or "o<object>", those already worked
+        # out, and the creatures that drop random pieces.
+        self.spots, self.located, self.crowd = {}, {}, set()
+        self.zones = {}
+        for key in self.tables["umaa"]:
+            row = self.values("umaa", key)
+            if row[2] > 0:
+                # Continent, then the edges in the game's coordinates.
+                self.zones.setdefault(row[0], (row[1], row[7], row[8], row[10], row[11]))
+        self.near, self.areas = {}, set()
 
     def has(self, name, key):
         return key in self.tables[name]
@@ -129,17 +150,90 @@ class HowTo:
         row = self.values(name, key)
         return dict(zip(row[::2], row[1::2]))
 
+    def zone_at(self, continent, x, y):
+        """The zone of a point in the game's coordinates. Where the squares of
+        several overlap, that of the nearest creature with a zone."""
+        inside = [
+            area
+            for area, (land, west, south, east, north) in self.zones.items()
+            if land == continent and west <= x <= east and south <= y <= north
+        ]
+        if len(inside) < 2:
+            return inside[0] if inside else None
+        if not self.near:
+            self.near = collections.defaultdict(set)
+            for key in self.tables["spm"]:
+                for area, points in (self.get("spm", key) or {}).items() if str(key)[0] == "c" else ():
+                    if area in self.zones:
+                        _, west, south, east, north = self.zones[area]
+                        self.near[area].update(
+                            (east - top / 1000 * (east - west), north - left / 1000 * (north - south))
+                            for left, top in self.lua.groups(points, 2)
+                        )
+        return min(
+            inside,
+            key=lambda area: min(((a - x) ** 2 + (b - y) ** 2 for a, b in self.near[area]), default=float("inf")),
+        )
+
+    def places(self, key):
+        """{ map: [(x, y), ...] } in percent: the points on the maps, else those
+        in the game's coordinates."""
+        if key in self.located:
+            return self.located[key]
+        found = {
+            area: [(x / 10, y / 10) for x, y in self.lua.groups(points, 2)]
+            for area, points in (self.get("spm", key) or {}).items()
+        }
+        if not found:
+            for row in self.values("spw", key):
+                continent, *points = self.lua.listed(row)
+                for x, y in zip(points[::2], points[1::2]):
+                    area = self.zone_at(continent, x, y)
+                    if area:
+                        _, west, south, east, north = self.zones[area]
+                        spot = ((north - y) / (north - south) * 100, (east - x) / (east - west) * 100)
+                        found.setdefault(area, []).append(spot)
+        self.located[key] = found
+        return found
+
     def spot(self, key):
         """Map and percent coordinates: the point in the middle of the map
         where most of them stand."""
-        maps = self.get("spm", key) or {}
+        maps = self.places(key)
         best = max(maps, key=lambda area: (len(maps[area]), -area), default=None)
         if best is None:
             return ""
-        points = self.lua.groups(maps[best], 2)
+        points = maps[best]
         x, y = (sum(point[axis] for point in points) / len(points) for axis in (0, 1))
         near = min(points, key=lambda point: (point[0] - x) ** 2 + (point[1] - y) ** 2)
-        return f"{best};{near[0] / 10:g};{near[1] / 10:g}"
+        return f"{best};{round(near[0], 1):g};{round(near[1], 1):g}"
+
+    def mark(self, letter, number):
+        """Keeps every known place of a creature or an object."""
+        maps = self.places(("c" if letter == "d" else "o") + str(number))
+        rows = []
+        for area in sorted(maps, key=lambda area: (-len(maps[area]), area)):
+            packed = "".join(
+                ALPHABET[cell >> 12] + ALPHABET[cell >> 6 & 63] + ALPHABET[cell & 63] for cell in cells(maps[area], GRID)
+            )
+            if packed:
+                rows.append(f"{area}:{packed}")
+        if rows:
+            self.spots[f"{letter}{number}"] = ",".join(rows)
+
+    def ground(self):
+        """Where the creatures that drop random pieces stand, by zone and by
+        their lowest level."""
+        found = collections.defaultdict(set)
+        for npc in self.crowd:
+            for area, points in self.places(f"c{npc}").items():
+                if area in self.areas:
+                    found[area, self.get("npc", npc)[3]].update(cells(points, GROUND))
+        rows = collections.defaultdict(list)
+        for (area, level), squares in sorted(found.items()):
+            packed = "".join(ALPHABET[cell >> 6] + ALPHABET[cell & 63] for cell in sorted(squares))
+            rows[area].append(f"{level}:{packed}")
+        return [f"{area};{','.join(rows[area])}" for area in sorted(rows)]
 
     def creature(self, npc):
         row = self.get("npc", npc)
@@ -207,6 +301,8 @@ class HowTo:
         for pattern in self.lua.listed(row.get("i")):
             for kind, source in re.findall(r"\b([vdq])(\d+)", self.patterns.get(str(pattern), "")):
                 (self.quest if kind == "q" else self.creature)(int(source))
+                if kind == "d":
+                    self.mark("d", int(source))
         for item in row.get("re") or {}:
             self.things[f"m{item}"] = f"{self.get('item', item)[1]};"
         return f"c{spell}:{row['l']}:{patterns}:{'t' if row.get('t') else ''}:{reagents}"
@@ -217,20 +313,31 @@ class HowTo:
         letters = {code[0] for code in codes}
         if "w" in letters and "w" in codes:
             level = item["scalingOptions"]["0"].get("ilvl") or 0
-            maps, levels = collections.Counter(), []
+            enemies = {}
             for npc in self.pairs("drop", number):
                 row = self.get("npc", npc)
-                if row and row.get(3):
-                    levels.append((row[3], row.get(4) or row[3]))
-                for area, points in (self.get("spm", f"c{npc}") or {}).items():
-                    maps[area] += len(points) // 2
-            areas = ".".join(str(area) for area, _ in sorted(maps.items(), key=lambda row: (-row[1], row[0]))[:3])
+                # Whoever is a friend of somebody is no enemy to hunt.
+                if row and row.get(3) and not self.has("nfac", npc):
+                    enemies[npc] = (row[3], row.get(4) or row[3])
             low, high = max(1, level - BELOW), max(1, level + ABOVE)
-            if len(levels) > 8:
+            if len(enemies) > 8:
                 # Without the odd creature far from the others.
-                edge = len(levels) // 10
-                low = sorted(levels)[edge][0]
-                high = max(low, sorted(top for _, top in levels)[len(levels) - 1 - edge])
+                edge = len(enemies) // 10
+                low = sorted(enemies.values())[edge][0]
+                high = max(low, sorted(top for _, top in enemies.values())[len(enemies) - 1 - edge])
+            maps = collections.Counter()
+            for npc, (lowest, _) in enemies.items():
+                if low <= lowest <= high:
+                    self.crowd.add(npc)
+                    for area, points in self.places(f"c{npc}").items():
+                        # A few stand on a map of a whole continent.
+                        if area in self.zones:
+                            maps[area] += len(points)
+            most = sorted(maps.items(), key=lambda row: (-row[1], row[0]))[:3]
+            # Not a zone with a handful of them beside a full one.
+            most = [area for area, count in most if count * SPARSE >= most[0][1]]
+            self.areas.update(most)
+            areas = ".".join(map(str, most))
             facts.append(f"w{low}-{high}:{areas}")
         named = {int(code[1:].split("@")[0]) for code in codes if code[0] == "d"}
         if named or "w" not in codes:
@@ -240,11 +347,14 @@ class HowTo:
                 for npc in sorted(chosen, key=lambda npc: (-drops.get(npc, 0), npc)):
                     if self.creature(npc):
                         facts.append(f"d{npc}:{drops.get(npc, 0)}")
+                        self.mark("d", npc)
                 for letter, table in (("o", "odrop"), ("i", "idrop")):
                     chances = self.pairs(table, number)
                     for source in sorted(chances, key=lambda key: (-chances[key], key))[:2]:
                         if self.thing(letter, source):
                             facts.append(f"{letter}{source}:{chances[source]}")
+                            if letter == "o":
+                                self.mark("o", source)
             box = next((name for name in item["boxes"] if name), None)
             if box and not any(fact[0] == "o" for fact in facts):
                 facts.append(f"n{box}:0")
@@ -315,10 +425,14 @@ class HowTo:
             *sorted(self.lines, key=lambda line: int(line.split(";")[0])),
             "]],",
         ]
-        for title, store in (("creatures", self.creatures), ("things", self.things), ("quests", self.quests)):
+        stores = (
+            ("creatures", self.creatures), ("things", self.things), ("quests", self.quests), ("spots", self.spots),
+        )
+        for title, store in stores:
             lines.append(f"    {title} = [[")
             lines.extend(f"{key};{store[key]}" for key in sorted(store, key=lambda key: (str(type(key)), key)))
             lines.append("]],")
+        lines += ["    ground = [[", *self.ground(), "]],"]
         lines += ["    dungeons = [[", *self.dungeon_drops(dungeon_items), "]],", "}"]
         SOURCES.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

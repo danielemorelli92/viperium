@@ -12,6 +12,9 @@ local _, addon = ...
 --   p<npc>:<rank>:<honor>:<marks>:<battleground>:<seal rank>:<seal honor>
 -- creatures: ID;name;low;high;rank;map;x;y   things: key;name;map;x;y
 -- dungeons: ID;<npc>:<chance>,… of the items of the dungeon catalogue
+-- spots: d<npc> or o<object>;<map>:<places packed as in GatheringSpots>,…
+-- ground: map;<level>:<squares>,… where the enemies of random drops stand, by
+--   their lowest level: two characters a square, on a grid of 50 by 50
 -- quests: ID;level;those before (after "|" one of them is enough);name
 local Sources = {}
 addon.ItemSources = Sources
@@ -122,6 +125,84 @@ function Sources.nextQuest(platform, id)
     return id, count
 end
 
+-- Adds the places of a line to `found`, a list of { map, points } in order.
+local function collect(found, map, points)
+    if #points == 0 then
+        return
+    end
+    for _, place in ipairs(found) do
+        if place.map == map then
+            for _, point in ipairs(points) do
+                place.points[#place.points + 1] = point
+            end
+            return
+        end
+    end
+    found[#found + 1] = { map = map, points = points }
+end
+
+local GROUND = 50
+
+local function ground(map, low, high)
+    local points, seen = {}, {}
+    for level, text in (line("ground", map) or ""):gmatch("(%d+):([^,]+)") do
+        level = tonumber(level)
+        if level >= low and level <= high then
+            for index = 1, #text, 2 do
+                local square = text:sub(index, index + 1)
+                if not seen[square] then
+                    seen[square] = true
+                    local value = addon.GatheringAdvisor.digits(square)
+                    local y = value % GROUND
+                    points[#points + 1] = { ((value - y) / GROUND + 0.5) / GROUND, (y + 0.5) / GROUND }
+                end
+            end
+        end
+    end
+    return points
+end
+
+--- Every known place of the enemies or chests of a description, by zone:
+--- { { map, points = { { x, y } as shares of the map } } }, the first zone the
+--- best one. Worked out once for each description.
+function Sources.places(result)
+    if not result.places then
+        local found, wanted = {}, result.spots or {}
+        for _, key in ipairs(wanted) do
+            for map, text in (line("spots", key) or ""):gmatch("(%d+):([^,]+)") do
+                local points = {}
+                addon.GatheringAdvisor.unpack(text, function(x, y)
+                    points[#points + 1] = { x, y }
+                end)
+                collect(found, tonumber(map), points)
+            end
+        end
+        for map in (result.ground and result.ground.maps or ""):gmatch("%d+") do
+            collect(found, tonumber(map), ground(map, result.ground.low, result.ground.high))
+        end
+        result.places = found
+    end
+    return result.places
+end
+
+-- The point with most of the others around it: where to go first.
+local NEAR = 0.06
+local function crowded(points)
+    local best, most
+    for _, point in ipairs(points) do
+        local count = 0
+        for _, other in ipairs(points) do
+            if math.abs(other[1] - point[1]) < NEAR and math.abs(other[2] - point[2]) < NEAR then
+                count = count + 1
+            end
+        end
+        if not most or count > most then
+            best, most = point, count
+        end
+    end
+    return best
+end
+
 local function zoneName(core, map)
     return map and addon.NameCatalog.zoneName(core.platform, map) or nil
 end
@@ -186,10 +267,10 @@ local function drops(entry, source)
         local letter, id = fact.letter, tonumber(fact[1])
         local row
         if letter == "d" and (source.letter ~= "d" or id == source.number) then
-            row = { from = Sources.creature(id), hostile = true }
+            row = { from = Sources.creature(id), hostile = true, key = "d" .. id }
         elseif letter == "o" or letter == "i" then
-            row =
-                { from = thing(letter .. id), item = letter == "i", note = addon.L.howToNotes[letter .. id] }
+            local key = letter .. id
+            row = { from = thing(key), item = letter == "i", note = addon.L.howToNotes[key], key = key }
         elseif letter == "n" then
             row = { from = { name = fact[1] } }
         end
@@ -216,6 +297,17 @@ local function fact(entry, letter)
     end
 end
 
+-- Whose places the map shows. `rare` while all of them are single creatures
+-- that may appear in any of their places.
+local function mark(result, key, creature)
+    if key and line("spots", key) then
+        result.spots = result.spots or {}
+        local rare = creature.rank == 2 or creature.rank == 4
+        result.rare = rare and (result.rare or #result.spots == 0) or false
+        table.insert(result.spots, key)
+    end
+end
+
 local describe, brief = {}, {}
 
 function describe.world(core, id, source, entry, result)
@@ -230,10 +322,12 @@ function describe.world(core, id, source, entry, result)
         add(facts, "from", levels(tonumber(low), tonumber(high)))
         add(facts, "where", table.concat(zones, ", "))
         auction(core, facts, id, entry)
+        result.ground = { low = tonumber(low), high = tonumber(high), maps = random[2] }
         facts[#facts + 1] = entry.bind == BOUND and L.howToRandomBound or L.howToRandom
         return
     end
     for _, row in ipairs(drops(entry, source)) do
+        mark(result, row.key, row.from)
         local name, place = dropName(row), row.from.place
         add(facts, row.hostile and "from" or "inside", name, row.hostile and creatureDetail(row.from))
         add(facts, "chance", row.chance)
@@ -477,6 +571,10 @@ local function patternSources(core, craft, result)
         end
         for _, source in ipairs(addon.RecipeSources.all({ item = pattern, spell = craft.spell }, core)) do
             facts[#facts + 1] = addon.RecipeSources.fact(source)
+            local enemy = source.kind == "drop" and source.npc and Sources.creature(source.npc)
+            if enemy then
+                mark(result, "d" .. source.npc, enemy)
+            end
             if not result.place then
                 local npc = source.npc and Sources.creature(source.npc)
                 local start = source.quest and addon.QuestPlaces.start(source.quest)
@@ -571,7 +669,8 @@ end
 local kept = {}
 
 --- How to get item `id` from a source of WorldGear: { facts (list of Facts),
---- place = { map, x, y, label } or nil, quest, mapCaption }, nil when nothing
+--- place = { map, x, y, label } or nil, quest, mapCaption, and what places()
+--- needs), nil when nothing
 --- is known. The same table comes back for a few seconds.
 function Sources.describe(core, id, source)
     local run = type(source) == "table"
@@ -609,9 +708,18 @@ function Sources.brief(core, id, source)
     return run and run(core, id, source, Sources.read(id)) or nil
 end
 
---- Opens the map on the place of a description.
-function Sources.open(core, result)
+--- Opens the map on the place of a description, or where most of its enemies
+--- stand in the zone `map`.
+function Sources.open(core, result, map)
     local place = result and result.place
+    if map and not (place and place.map == map) then
+        for _, zone in ipairs(Sources.places(result)) do
+            if zone.map == map then
+                local point = crowded(zone.points)
+                return addon.WorldMap.open(core.platform, map, point[1] * 100, point[2] * 100)
+            end
+        end
+    end
     if not place then
         return false
     end
