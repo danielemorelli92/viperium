@@ -1558,4 +1558,7 @@ A guide may differ only in these points. Anything else is a defect.
 - **Recipes** reuse `RecipeSources` and the learned recipes the addon already saves. Without the profession the recipe is not explained, as the owner asked; who can make it in the guild is.
 - **Quests** lead to the first of the chain still to do.
 - **Rank gear**: only what a Horde merchant of Forever sells. The epic pieces are the rare ones improved with a seal, so they show both prices.
+- Owner, same day: also a map, or marks on the map, of where the enemies that drop the piece are. `SourceMapView` draws them on the client's picture of the zone, in the panel and larger in a window. It draws nothing on the game's maps, as "Dove farmare": the client's map gives way to the one of World of Tools when that is installed. The button still leads to the game's map with the pin.
+- For random drops the points are the enemies of the item's levels that the database lists as dropping it, on a grid of 50 by 50. The zones are now counted on those alone: before, friendly creatures and other levels counted too, and some items named a zone with no enemy of their level.
+- Rare enemies often had only a point in the game's coordinates, inside the squares of more than one zone: the nearest creature with a known zone decides. It agrees with the zone of the item database for all the 219 pairs that have one.
 - Simulated tests only: **NOT RUN** on Forever.

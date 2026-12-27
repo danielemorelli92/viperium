@@ -284,6 +284,7 @@ CraftingFormView.lua
 CraftingDetailView.lua
 ComparisonPresentation.lua
 UpgradeComparisonView.lua
+SourceMapView.lua
 UpgradeItemDetailView.lua
 UpgradeView.lua
 RecipeExchangeView.lua

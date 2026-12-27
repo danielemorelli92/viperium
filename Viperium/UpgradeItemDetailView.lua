@@ -127,11 +127,13 @@ local function describe(callbacks, id, route)
 end
 
 -- What ItemSources says of a route, in place of its line of text.
-local function showHow(row, how)
+local function showHow(row, how, callbacks)
     row.how = how
+    local places = how and callbacks and callbacks.places and callbacks.places(how)
+    row.places:set(places, how and how.rare)
     row.body:SetShown(not how)
     row.facts:setFacts(how and how.facts or {})
-    row.map:SetShown(how ~= nil and how.place ~= nil)
+    row.map:SetShown(how ~= nil and (how.place ~= nil or row.places.map ~= nil))
     if how then
         Theme.setText(row.map, how.mapCaption or L.howToMap)
     end
@@ -315,16 +317,35 @@ function Detail:row(index)
     Theme.buttonFont(row.action, "meta")
     -- How to get a piece found outside the dungeons (ItemSources).
     row.facts = addon.Facts.new(frame)
-    row.map = Theme.button(frame, L.howToMap, 100, 28, function()
+    local function openPlace()
         if row.how and self.callbacks and self.callbacks.openPlace then
-            self.callbacks.openPlace(row.how)
+            self.callbacks.openPlace(row.how, row.places.map)
         end
-    end, true)
+    end
+    row.map = Theme.button(frame, L.howToMap, 100, 28, openPlace, true)
+    row.places = addon.SourceMapView.new(frame, self.platform, function()
+        self:enlarge(row)
+    end)
     Theme.styleButton(row.map, "secondary")
     Theme.buttonFont(row.map, "meta")
     row.map:Hide()
     self.rows[index] = row
     return row
+end
+
+-- The map of a source in a window of its own.
+function Detail:enlarge(row)
+    local callbacks = self.callbacks
+    if not row.how or not callbacks or not row.places.map then
+        return
+    end
+    self.window = self.window
+        or addon.SourceMapView.window(self.platform, function(how, map)
+            self.window.openPlace(how, map)
+        end)
+    -- The panel may be closed by then.
+    self.window.openPlace = callbacks.openPlace
+    self.window.open(self.name:GetText() or "", row.how, row.places.places, row.places.map)
 end
 
 -- A role: its icon, name, a bar and the percentage.
@@ -434,7 +455,12 @@ function Detail:arrange(width)
                 )
                 y = y + 34
             end
-            if row.how and row.how.place then
+            if row.how and row.places.map then
+                row.places.frame:ClearAllPoints()
+                row.places.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                y = y + row.places:arrange(math.max(40, width - 16)) + 8
+            end
+            if row.how and row.map:IsShown() then
                 row.map:ClearAllPoints()
                 row.map:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
                 row.map:SetWidth(math.min(width - 16, math.ceil(Theme.textWidth(row.map.label, 7)) + 28))
@@ -772,7 +798,7 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         local heading, body = routeText(route, routeFacts and routeFacts[route], actionMatches)
         row.heading:SetText(heading)
         row.body:SetText(body)
-        showHow(row, describe(callbacks, item.id, route))
+        showHow(row, describe(callbacks, item.id, route), callbacks)
         local actionable = actionMatches and callbacks.onRoute ~= nil and callbacks.canRoute ~= nil
         row.action:SetShown(actionable)
         Theme.setText(row.action, routeCaptions[route.kind] or L.upgradeDetailOpenRoute)
@@ -812,7 +838,7 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
                     or L.upgradeDetailUnknown
             )
             row.body:SetText(nonempty(data.name) and Widgets.display(addon.GameNames.source(data)) or "")
-            showHow(row, describe(callbacks, item.id, route))
+            showHow(row, describe(callbacks, item.id, route), callbacks)
             row.action:Hide()
             row.bullet:SetColorTexture(unpack(colors.gold))
             row.frame:Show()

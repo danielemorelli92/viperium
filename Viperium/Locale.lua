@@ -1191,6 +1191,10 @@ addon.L = {
     },
     howToMap = "Mostra sulla mappa",
     howToMapRecipe = "Mostra dove prendere la ricetta",
+    howToMapPoints = "%s: i punti sono dove si trovano.",
+    howToMapPoint = "%s: il punto è dove si trova.",
+    howToMapRare = "%s: può comparire in uno di questi punti.",
+    howToMapTip = "Clicca per ingrandire la mappa.",
     howToBrief = {
         yes = "Puoi farlo",
         recipe = "Ti manca la ricetta",

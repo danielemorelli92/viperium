@@ -1212,8 +1212,9 @@ function View:openPersonalDetail(entry, strict)
         describe = function(id, source)
             return addon.ItemSources.describe(self.core, id, source)
         end,
-        openPlace = function(how)
-            addon.ItemSources.open(self.core, how)
+        places = addon.ItemSources.places,
+        openPlace = function(how, map)
+            addon.ItemSources.open(self.core, how, map)
         end,
         onBack = function()
             if self.covered then

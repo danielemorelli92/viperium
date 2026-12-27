@@ -204,3 +204,74 @@ test("item sources: a dungeon piece names its boss and the chance", function()
     equal(how.facts[2][1], L.howTo.chance)
     assert(how.facts[2][2]:find("%%$"))
 end)
+
+local function described(core, id, code)
+    return Sources.describe(core, id, Gear.source(core, id, code))
+end
+
+test("item sources: the map has every known place of the enemies", function()
+    local core = connected(1)
+    local how = described(core, 899, "d217@10")
+    local places = Sources.places(how)
+    equal(#places, 1)
+    equal(places[1].map, 1431)
+    assert(#places[1].points > 5, #places[1].points)
+    equal(Sources.places(how), places, "worked out once")
+    -- Where the enemy named by the text stands is one of them.
+    local near
+    for _, point in ipairs(places[1].points) do
+        near = near
+            or math.abs(point[1] * 100 - how.place.x) < 0.5
+                and math.abs(point[2] * 100 - how.place.y) < 0.5
+    end
+    assert(near)
+    -- A chest and a merchant.
+    equal(#Sources.places(described(core, 12253, "v11874@8")), 0)
+end)
+
+test("item sources: a random drop shows where the enemies of its level stand", function()
+    local checked = 0
+    for _, slot in ipairs(slots) do
+        for _, row in ipairs(Gear.list(slot)) do
+            if ("," .. row.sources):find(",w", 1, true) then
+                local entry = Sources.read(row.id)
+                local random = entry.facts[1]
+                if random and random.letter == "w" and random[2] ~= "" then
+                    local _, zones = random[2]:gsub("%d+", "")
+                    local how = { ground = { maps = random[2] } }
+                    how.ground.low, how.ground.high = random[1]:match("(%d+)%-(%d+)")
+                    how.ground.low, how.ground.high = tonumber(how.ground.low), tonumber(how.ground.high)
+                    local places = Sources.places(how)
+                    equal(#places, zones, tostring(row.id))
+                    for _, place in ipairs(places) do
+                        for _, point in ipairs(place.points) do
+                            assert(point[1] > 0 and point[1] < 1 and point[2] > 0 and point[2] < 1)
+                        end
+                    end
+                    checked = checked + 1
+                end
+            end
+        end
+    end
+    assert(checked > 1400, checked)
+end)
+
+test("item sources: the map button leads into the zone chosen on the small map", function()
+    local core = connected(1)
+    local how = described(core, 809, "w")
+    local places = Sources.places(how)
+    equal(#places, 3)
+    local open, asked = addon.WorldMap.open, nil
+    addon.WorldMap.open = function(_, map, x, y)
+        asked = { map, x, y }
+        return true
+    end
+    local ok, problem = pcall(function()
+        assert(not Sources.open(core, how), "no single place")
+        assert(Sources.open(core, how, places[2].map))
+        equal(asked[1], places[2].map)
+        assert(asked[2] > 1 and asked[2] < 100 and asked[3] > 1 and asked[3] < 100)
+    end)
+    addon.WorldMap.open = open
+    assert(ok, problem)
+end)

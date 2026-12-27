@@ -984,8 +984,11 @@ function Fixtures.views(ui, client)
     -- a row of the list: item, source, the character's professions.
     for name, example in pairs({
         mondo = { 943, "w" },
+        zone = { 809, "w", below = true },
+        mappa = { 899, "d217@10", window = true },
         forziere = { 18709, "w@33" },
         nemico = { 899, "d217@10" },
+        raro = { 4449, "d574@10" },
         fabbricare = { 12633, "c164", { id = 164, rank = 275 } },
         missione = { 9534, "q2768@978" },
         jcj = { 272504, "p" },
@@ -1017,11 +1020,28 @@ function Fixtures.views(ui, client)
                     describe = function(_, data)
                         return addon.ItemSources.describe(core, id, data)
                     end,
+                    places = addon.ItemSources.places,
                 }
                 detail:open(entry, { sourceGroups = {} }, callbacks)
                 addon.WorldGear.profession, core.recipes.learning = profession, learning
+                if example.below then
+                    client.settle()
+                    detail.scroll:SetVerticalScroll(170)
+                elseif example.window then
+                    local canvas = detail.rows[1].places.canvas
+                    canvas:GetScript("OnClick")(canvas)
+                end
             end,
         }, upgradesReady)
+        if example.window then
+            local view = list[#list]
+            view.root = function()
+                return ui.upgrades.itemDetail.window.frame
+            end
+            view.after = function()
+                ui.upgrades.itemDetail.window.frame:Hide()
+            end
+        end
     end
     page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
