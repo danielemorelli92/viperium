@@ -332,6 +332,14 @@ add("notices", "raceNew", function(stage)
     stage.core.competitions:acceptSnapshot(record.event, record.event.owner, clock(stage), "GUILD")
 end)
 
+add("notices", "pointer", function(stage)
+    stage.message = texts.pointer
+    stage.ui.pointer:rehearse(texts.place)
+    stage:after(20, function()
+        stage.ui.pointer:clear()
+    end)
+end)
+
 local function raceWindow(stage)
     if stage.core.settings.raceHud == false then
         stage.message = L.rehearsalRaceOff

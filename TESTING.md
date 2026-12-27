@@ -925,3 +925,13 @@ Automated: `tests/profession_pairs.lua`, the sweep of `tests/preview.lua` and th
 3. With Mining too low for the bar: the step raises Mining, or sends to its trainer at the cap.
 4. The same with Alchemy and Herbalism.
 5. Beside a missing material press **Asta**: Seguimi says to buy it, with the cost, and names where to gather it as the alternative. Press **Raccogli**: the zone comes back first, the auction cost under it.
+
+## Arrow and World of Tools 1.3.9 (2026-12-27)
+
+Automated: `tests/pointer.lua`, the rehearsal `pointer` and the preview `freccia-destinazione`. On Forever: **NOT RUN**.
+
+1. With World of Tools active and a quest tracked, press **Mappa** beside a trainer. Expected: its map opens on the place, its arrow points there, no Viperium arrow appears.
+2. Press **Mappa** in the Seguimi window, then finish the step: the arrow goes to the next place.
+3. Disable World of Tools, `/reload`, press the same **Mappa**. Expected: Viperium's arrow with name and distance. Turn around: it keeps pointing there, and it is green when you face it. It closes on arrival.
+4. Place a pin of your own on the map and press **Mappa**: your pin stays, and Viperium's arrow points to the place.
+5. Open a class quest and a dungeon quest in the journal, with and without World of Tools: the book button opens the guide. An ordinary quest has none.

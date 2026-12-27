@@ -1,0 +1,351 @@
+local _, addon = ...
+local L, Theme = addon.L, addon.Theme
+
+-- The arrow to a place chosen in Viperium, from any map button or from the
+-- steps of Seguimi. One arrow at a time is on screen:
+-- * TomTom, or World of Tools when it answers in its place, gets the place
+--   through TomTom's public functions, with its name;
+-- * World of Tools' own arrow follows the pin WorldMap placed on the client's
+--   map: a second later its list of places tells whether it took it;
+-- * otherwise this small window points there, with the distance.
+-- Nothing here is needed by the map buttons: without coordinates, or with the
+-- option off, they work as before.
+local Pointer = {}
+Pointer.__index = Pointer
+addon.Pointer = Pointer
+
+local WIDTH, HEIGHT, ARROW = 226, 48, 34
+Pointer.arrival = 12 -- yards
+Pointer.wait = 1 -- seconds World of Tools gets to take the pin
+Pointer.period = 0.05
+-- Within this angle the player is going the right way.
+local AHEAD = math.rad(20)
+local colors = Theme.colors
+
+function Pointer.new(ui)
+    return setmetatable({ ui = ui, core = ui.core }, Pointer)
+end
+
+function Pointer:enabled()
+    local settings = self.core.settings
+    return not settings or settings.pointer ~= false
+end
+
+-- { x, y } like the race window, and nothing else.
+function Pointer:saved()
+    local private = self.core.private
+    local record = private and type(private.record) == "function" and private:record()
+    if not record then
+        return nil
+    end
+    if type(record.pointer) ~= "table" then
+        record.pointer = {}
+    end
+    return record.pointer
+end
+
+-- Other arrows --------------------------------------------------------------
+
+-- Gives the place to TomTom's interface. A place somebody else saved there
+-- with the same name is used but never removed.
+local function giveTomTom(self, place)
+    local platform = self.core.platform
+    local tomtom = platform.api.TomTom
+    if type(tomtom) ~= "table" or type(tomtom.AddWaypoint) ~= "function" then
+        return false
+    end
+    local x, y = place.x / 100, place.y / 100
+    local known = platform:read(tomtom.WaypointExists, tomtom, place.map, x, y, place.label)
+    local waypoint = platform:read(tomtom.AddWaypoint, tomtom, place.map, x, y, {
+        title = place.label,
+        from = "Viperium",
+        persistent = false,
+        crazy = true,
+    })
+    if type(waypoint) ~= "table" then
+        return false
+    end
+    if known then
+        platform:read(tomtom.SetCrazyArrow, tomtom, waypoint, Pointer.arrival, place.label)
+    end
+    local previous = self.waypoint
+    self.waypoint = not known and waypoint or nil
+    -- After the new one, so removing it does not move the arrow elsewhere.
+    if previous and previous ~= waypoint then
+        platform:read(tomtom.RemoveWaypoint, tomtom, previous)
+    end
+    return true
+end
+
+--- Whether World of Tools' arrow has taken the place from the client's pin
+--- (its list of places, seen in 1.3.9; another layout means it has not).
+local function takenByWorldOfTools(platform, place)
+    local saved = platform.api.WorldOfToolsCharDB
+    local list = type(saved) == "table" and saved.wayList
+    for _, row in ipairs(type(list) == "table" and list or {}) do
+        if
+            type(row) == "table"
+            and row.m == place.map
+            and type(row.x) == "number"
+            and type(row.y) == "number"
+            and math.abs(row.x - place.x / 100) < 0.001
+            and math.abs(row.y - place.y / 100) < 0.001
+        then
+            return true
+        end
+    end
+    return false
+end
+
+-- Where ---------------------------------------------------------------------
+
+-- The place in yards on its continent: north, west and the continent.
+local function worldPoint(platform, map, x, y)
+    local api = platform.api
+    local maps, vector = api.C_Map, api.CreateVector2D
+    if
+        type(maps) ~= "table"
+        or type(maps.GetWorldPosFromMapPos) ~= "function"
+        or type(vector) ~= "function"
+    then
+        return nil
+    end
+    return platform:read(function()
+        local continent, position = maps.GetWorldPosFromMapPos(map, vector(x / 100, y / 100))
+        local north, west = position:GetXY()
+        return {
+            north = platform:plain(north),
+            west = platform:plain(west),
+            continent = platform:plain(continent),
+        }
+    end)
+end
+
+-- Where the player stands and looks; nil in the instances, where the client
+-- does not say.
+local function playerPoint(platform)
+    local api = platform.api
+    if type(api.UnitPosition) ~= "function" or type(api.GetPlayerFacing) ~= "function" then
+        return nil
+    end
+    return platform:read(function()
+        local north, west, _, continent = api.UnitPosition("player")
+        return {
+            north = platform:plain(north),
+            west = platform:plain(west),
+            continent = platform:plain(continent),
+            facing = platform:plain(api.GetPlayerFacing()),
+        }
+    end)
+end
+
+--- The angle the arrow turns by (0 = ahead, positive to the left) and the
+--- distance in yards; nil without both positions on one continent.
+function Pointer.direction(target, player)
+    if not target or not player or target.continent ~= player.continent then
+        return nil
+    end
+    for _, point in ipairs({ target, player }) do
+        if type(point.north) ~= "number" or type(point.west) ~= "number" then
+            return nil
+        end
+    end
+    local north, west = target.north - player.north, target.west - player.west
+    local distance = math.sqrt(north * north + west * west)
+    if type(player.facing) ~= "number" then
+        return nil, distance
+    end
+    local turn = (math.atan2(west, north) - player.facing) % (2 * math.pi)
+    return turn > math.pi and turn - 2 * math.pi or turn, distance
+end
+
+-- The window ----------------------------------------------------------------
+
+local function fraction(value)
+    return type(value) == "number" and value >= -0.5 and value <= 0.5 and value or nil
+end
+
+function Pointer:place()
+    local card = self.card
+    if card.dragging then
+        return
+    end
+    local saved = self:saved()
+    -- By default high in the middle, clear of the character.
+    local x, y = fraction(saved and saved.x) or 0, fraction(saved and saved.y) or 0.32
+    card:ClearAllPoints()
+    card:SetPoint("CENTER", UIParent, "CENTER", x * UIParent:GetWidth(), y * UIParent:GetHeight())
+end
+
+local function build(self)
+    local card = CreateFrame("Button", nil, UIParent)
+    card:SetFrameStrata("MEDIUM")
+    card:SetClampedToScreen(true)
+    card:SetMovable(true)
+    card:SetSize(WIDTH, HEIGHT)
+    card:RegisterForDrag("LeftButton")
+    Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.88 }, "BACKGROUND"):SetAllPoints()
+    Theme.outline(card, colors.frame)
+    card.arrow = card:CreateTexture(nil, "ARTWORK")
+    card.arrow:SetTexture("Interface\\AddOns\\Viperium\\Pointer.tga")
+    card.arrow:SetSize(ARROW, ARROW)
+    card.arrow:SetPoint("LEFT", 8, 0)
+    card.close = Theme.iconButton(card, "close", L.pointerClose, 18, function()
+        self:clear()
+    end)
+    card.close:SetPoint("TOPRIGHT", -3, -3)
+    card.name = Theme.text(card, "body", colors.goldBright)
+    card.name:SetPoint("TOPLEFT", ARROW + 18, -8)
+    card.name:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
+    card.name:SetJustifyH("LEFT")
+    card.name:SetWordWrap(false)
+    card.distance = Theme.text(card, "meta", colors.text)
+    card.distance:SetPoint("TOPLEFT", ARROW + 18, -27)
+    card.distance:SetPoint("RIGHT", -8, 0)
+    card.distance:SetJustifyH("LEFT")
+    card.distance:SetWordWrap(false)
+    card:SetScript("OnEnter", function(control)
+        Theme.showTooltip(control, L.pointerTitle, L.pointerActions)
+    end)
+    card:SetScript("OnLeave", Theme.hideTooltip)
+    card:SetScript("OnClick", function()
+        local place = self.target
+        if place and place.map then
+            addon.WorldMap.show(self.core.platform, place.map, place.x, place.y, place.label)
+        end
+    end)
+    card:SetScript("OnDragStart", function()
+        Theme.hideTooltip()
+        card.dragging = true
+        card:StartMoving()
+    end)
+    local function stop()
+        if not card.dragging then
+            return
+        end
+        card:StopMovingOrSizing()
+        card.dragging = false
+        local saved = self:saved()
+        local x, y = card:GetCenter()
+        local cx, cy = UIParent:GetCenter()
+        if saved and x and cx then
+            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / UIParent:GetWidth()))
+            saved.y = math.max(-0.5, math.min(0.5, (y - cy) / UIParent:GetHeight()))
+        end
+        self:place()
+    end
+    card:SetScript("OnDragStop", stop)
+    card:SetScript("OnHide", stop)
+    card.since = 0
+    card:SetScript("OnUpdate", function(_, elapsed)
+        card.since = card.since + elapsed
+        if card.since >= Pointer.period then
+            card.since = 0
+            self:turn()
+        end
+    end)
+    card:Hide()
+    self.card = card
+    return card
+end
+
+--- Turns the arrow and writes the distance; closes it on arrival.
+function Pointer:turn()
+    local card, place = self.card, self.target
+    if not card or not place then
+        return
+    end
+    local platform = self.core.platform
+    local turn, distance = Pointer.direction(place.world, playerPoint(platform))
+    if distance and distance <= Pointer.arrival then
+        addon.WorldMap.dropPin(platform)
+        self:clear(true)
+        return
+    end
+    card.arrow:SetShown(turn ~= nil)
+    if turn then
+        card.arrow:SetRotation(turn)
+        local ahead = math.abs(turn) <= AHEAD
+        if card.ahead ~= ahead then
+            card.ahead = ahead
+            card.arrow:SetVertexColor(unpack(ahead and colors.success or colors.goldTitle))
+        end
+    end
+    -- On another continent, or where the client hides the position: the zone.
+    Theme.setText(card.distance, distance and L.pointerDistance:format(distance) or place.zone or "")
+end
+
+function Pointer:show(place)
+    local card = self.card or build(self)
+    self.target = place
+    place.world = place.world or worldPoint(self.core.platform, place.map, place.x, place.y)
+    card.ahead = nil
+    Theme.setText(card.name, place.label)
+    self:place()
+    card:Show()
+    self:turn()
+end
+
+--- Shows the window with a place 120 yards to the north (Diagnostica › Prove).
+function Pointer:rehearse(label)
+    local player = playerPoint(self.core.platform)
+    local north = player and player.north and player.north + 120
+    self:show({
+        label = label,
+        world = north and { north = north, west = player.west, continent = player.continent } or {},
+    })
+end
+
+--- Leads to a place (coordinates 0-100). `owner` marks who may move the
+--- arrow on by itself: the steps of Seguimi do, until another place is chosen.
+function Pointer:follow(map, x, y, label, owner)
+    local platform = self.core.platform
+    self.request = (self.request or 0) + 1
+    self.target, self.owner = nil, nil
+    if self.card then
+        self.card:Hide()
+    end
+    if not self:enabled() then
+        return nil
+    end
+    self.owner = owner
+    local zone = addon.NameCatalog.zoneName(platform, map)
+    local place = { map = map, x = x, y = y, label = label or zone or L.title, zone = zone }
+    if giveTomTom(self, place) then
+        return "tomtom"
+    end
+    local timer = platform.api.C_Timer
+    if
+        type(platform.api.WorldOfToolsArrow) ~= "table"
+        or type(timer) ~= "table"
+        or type(timer.After) ~= "function"
+    then
+        self:show(place)
+        return "own"
+    end
+    local request = self.request
+    timer.After(Pointer.wait, function()
+        if self.request == request and not takenByWorldOfTools(platform, place) then
+            self:show(place)
+        end
+    end)
+    return "worldOfTools"
+end
+
+--- Ends the guidance Viperium gives: its window and its own TomTom place.
+--- `keep` leaves the owner in charge of the next place.
+function Pointer:clear(keep)
+    self.request = (self.request or 0) + 1
+    self.target = nil
+    if not keep then
+        self.owner = nil
+    end
+    if self.card then
+        self.card:Hide()
+    end
+    local tomtom = self.core.platform.api.TomTom
+    if self.waypoint and type(tomtom) == "table" then
+        self.core.platform:read(tomtom.RemoveWaypoint, tomtom, self.waypoint)
+    end
+    self.waypoint = nil
+end

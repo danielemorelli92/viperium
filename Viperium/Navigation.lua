@@ -33,8 +33,8 @@ end
 -- Places a user waypoint at verified coordinates (percent or fractions),
 -- under WorldMap's ownership rule. Returns "placed", "kept" (the player's
 -- own waypoint stays) or nil.
-function Navigation.placeWaypoint(core, map, x, y)
-    return addon.WorldMap.placePin(core.platform, map, percent(x), percent(y))
+function Navigation.placeWaypoint(core, map, x, y, label)
+    return addon.WorldMap.lead(core.platform, map, percent(x), percent(y), label)
 end
 
 -- Adds a quest of the journal to the objective tracker. A quest already
@@ -191,10 +191,11 @@ end
 
 --- Opens the map on questPlace. A quest in progress without a place opens its
 --- journal page and says how to go on. What every map button of a quest calls.
-function Navigation.openQuestPlace(platform, id, start, finish, label)
+function Navigation.openQuestPlace(platform, id, start, finish, label, owner)
     local place, stage = Navigation.questPlace(platform, id, start, finish)
     if place and place.map then
-        return addon.WorldMap.open(platform, place.map, place.x, place.y, not stage and label or place.npc)
+        local name = not stage and label or place.npc
+        return addon.WorldMap.open(platform, place.map, place.x, place.y, name, owner)
     end
     if not stage then
         return false
