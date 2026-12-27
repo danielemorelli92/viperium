@@ -936,6 +936,18 @@ Automated: `tests/pointer.lua`, the rehearsal `pointer` and the preview `freccia
 4. Place a pin of your own on the map and press **Mappa**: your pin stays, and Viperium's arrow points to the place.
 5. Open a class quest and a dungeon quest in the journal, with and without World of Tools: the book button opens the guide. An ordinary quest has none.
 
+## How to get a piece of equipment (owner, 2026-12-27)
+
+Automated: `tests/item_sources.lua` (every shipped item has rows for every source) and the previews `progressione-equipaggiamento-ottenere-*`. On Forever: **NOT RUN**.
+
+1. Progressione, Equipaggiamento, Per me, group **Nel mondo**: each row says who drops it. Select a random drop: **Come ottenerlo** is above **Cosa cambia**, with the level of the enemies, the zones and the auction price if the auction house was read.
+2. Select a piece with a chest, a named creature or a merchant and press **Mostra sulla mappa**: the map opens on the place.
+3. **Da fabbricare**, with the profession and without the recipe: it says what is missing and where the recipe is. Learn or read the recipe: it turns to "Sì, conosci già la ricetta". Without the profession: who can make it in the guild.
+4. **Missioni**: with an earlier quest of the chain still to do, **Parti da** names it and the map leads there.
+5. A dungeon piece: boss and chance in rows.
+6. A random drop or a named enemy: under the rows, the picture of the zone with the points. Change zone with the buttons, if any. Compare a few points with where the enemies really are.
+7. Click the small map: the window opens over the main one, can be moved, closes with Esc. In that zone the blue point follows the character. **Mostra sulla mappa** closes it and opens the game's map (or that of World of Tools) on the crowded spot of the zone shown.
+
 ## Seguimi in Sunken Temple, trial (NOT RUN in game)
 
 1. Enter Sunken Temple: the window opens on "I sei difensori" with the entrance hall. Check that the four ways out are where it draws them and lead where it says.

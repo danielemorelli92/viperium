@@ -980,6 +980,69 @@ function Fixtures.views(ui, client)
     page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
     page("progressione-equipaggiamento-ordinata", "upgrades", { "MIGLIOR OPZIONE" }, upgradesReady)
     page("progressione-equipaggiamento-dettaglio", "upgrades", { "Collana di Gilneas" }, upgradesReady)
+    -- "Come ottenerlo" for each kind of source of ItemSources, on the panel of
+    -- a row of the list: item, source, the character's professions.
+    for name, example in pairs({
+        mondo = { 943, "w" },
+        zone = { 809, "w", below = true },
+        mappa = { 899, "d217@10", window = true },
+        forziere = { 18709, "w@33" },
+        nemico = { 899, "d217@10" },
+        raro = { 4449, "d574@10" },
+        fabbricare = { 12633, "c164", { id = 164, rank = 275 } },
+        missione = { 9534, "q2768@978" },
+        jcj = { 272504, "p" },
+        venditore = { 12253, "v11874@8" },
+        reputazione = { 21326, "r576:8" },
+    }) do
+        page("progressione-equipaggiamento-ottenere-" .. name, "upgrades", {
+            "Collana di Gilneas",
+            function()
+                local core, detail, addon = ui.core, ui.upgrades.itemDetail, Fixtures.context.addon
+                local id, code, own = unpack(example)
+                local profession, learning = addon.WorldGear.profession, core.recipes.learning
+                if own then
+                    addon.WorldGear.profession = function()
+                        return own
+                    end
+                    core.recipes.learning = function()
+                        return false
+                    end
+                end
+                local source = addon.WorldGear.source(core, id, code)
+                local entry = setmetatable({
+                    pilotSources = { { key = source.key, kind = source.kind, data = source } },
+                }, { __index = detail.entry })
+                local callbacks = {
+                    isCurrent = function()
+                        return true
+                    end,
+                    describe = function(_, data)
+                        return addon.ItemSources.describe(core, id, data)
+                    end,
+                    places = addon.ItemSources.places,
+                }
+                detail:open(entry, { sourceGroups = {} }, callbacks)
+                addon.WorldGear.profession, core.recipes.learning = profession, learning
+                if example.below then
+                    client.settle()
+                    detail.scroll:SetVerticalScroll(170)
+                elseif example.window then
+                    local canvas = detail.rows[1].places.canvas
+                    canvas:GetScript("OnClick")(canvas)
+                end
+            end,
+        }, upgradesReady)
+        if example.window then
+            local view = list[#list]
+            view.root = function()
+                return ui.upgrades.itemDetail.window.frame
+            end
+            view.after = function()
+                ui.upgrades.itemDetail.window.frame:Hide()
+            end
+        end
+    end
     page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
         "Collana di Gilneas",

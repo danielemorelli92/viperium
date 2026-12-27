@@ -107,15 +107,16 @@ function World.value(row, weights, ranged)
     return sum
 end
 
-local function professionKnown(core, id)
+-- The character's profession { id, rank, … }, nil without it.
+function World.profession(core, id)
     local profile = core.profiles and core.profiles:localProfile(core.character)
     local professions = profile and profile.professions
     for _, row in ipairs(professions and professions.values or {}) do
         if row.id == id then
-            return not (professions.removed and professions.removed[id])
+            return not (professions.removed and professions.removed[id]) and row or nil
         end
     end
-    return false
+    return nil
 end
 
 local function zoneName(platform, zone)
@@ -136,16 +137,24 @@ local function source(core, id, code)
     local letter, first, second = code:match("^(%l)(%d*):?(%d*)")
     local zone = tonumber(code:match("@(%d+)"))
     local number = tonumber(first)
-    local result = { key = "world:" .. code .. ":" .. id, kind = kinds[letter], state = "unknown" }
+    -- `letter`, `number`, `zone` and `rank` are for ItemSources.
+    local result = {
+        key = "world:" .. code .. ":" .. id,
+        kind = kinds[letter],
+        state = "unknown",
+        letter = letter,
+        number = number,
+        zone = zoneName(platform, zone),
+    }
     if letter == "q" then
         local log = platform.api.C_QuestLog
         if log and platform:read(log.IsQuestFlaggedCompleted, number) == true then
             return nil
         end
         result.questID, result.name = number, data.quests[number]
-        result.detail = zoneName(platform, zone)
+        result.detail = result.zone
     elseif letter == "c" or letter == "b" then
-        if letter == "b" and not professionKnown(core, number) then
+        if letter == "b" and not World.profession(core, number) then
             return nil
         end
         result.name = L.worldGearProfessions[number]
@@ -156,22 +165,26 @@ local function source(core, id, code)
         local name = type(native) == "table" and platform:plain(native.name)
         local rank = type(native) == "table" and platform:plain(native.reaction)
         local needed = tonumber(second)
+        result.rank = needed
         result.name = addon.Profile.validText(name, 160) and name or L.upgradePilotSourceKinds.reputation
+        result.standing = addon.isInteger(rank, 1, 8) and rank or nil
         result.detail = standing(needed)
         if addon.isInteger(rank, 1, 8) and needed then
             result.state = rank >= needed and "ready" or "locked"
         end
     elseif letter == "v" or letter == "d" then
         result.name = data.creatures[number]
-        result.detail = zoneName(platform, zone)
+        result.detail = result.zone
     elseif letter == "w" then
-        result.name = zoneName(platform, zone) or L.worldGearAnywhere
-        result.detail = L.worldGearRandom
+        result.name = result.zone or L.worldGearAnywhere
+        result.detail = not zone and L.worldGearRandom or nil
     else
         result.name = L.worldGearPvp
     end
     return result
 end
+
+World.source = source
 
 --- The items of a slot worth comparing for the character: the best of each
 --- kind of source by the weights of the build, above what is worn. `step`

@@ -1549,9 +1549,23 @@ A guide may differ only in these points. Anything else is a defect.
 - Left out: Professions +, GPS +, Stat +, Journey + and Gear + have no public functions, and Viperium has its own professions, gathering and equipment pages.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## How to get a piece of equipment (owner request, 2026-12-27)
+
+- Owner: the pieces "Nel mondo" could not be opened to see how to get them, nor was it written anywhere. For those to craft: can I make it, and if not, what do I do to get the recipe, when I have the profession.
+- **Defect found**: the section existed, below the stats and out of sight, with only the kind of source and a name. It now comes before **Cosa cambia**: it is what the panel is opened for.
+- `ItemSources` turns a source into rows of `Facts` and one place for the map; `ItemSourceData.lua` holds the facts, read only for the item that is opened. A description is kept for three seconds, because the page asks again at every refresh.
+- **Random drops** name no creature. The databases list hundreds with an unknown chance, and sending somebody to one of them would be false: the level of the enemies, the three zones with most of them and the auction house instead.
+- **Recipes** reuse `RecipeSources` and the learned recipes the addon already saves. Without the profession the recipe is not explained, as the owner asked; who can make it in the guild is.
+- **Quests** lead to the first of the chain still to do.
+- **Rank gear**: only what a Horde merchant of Forever sells. The epic pieces are the rare ones improved with a seal, so they show both prices.
+- Owner, same day: also a map, or marks on the map, of where the enemies that drop the piece are. `SourceMapView` draws them on the client's picture of the zone, in the panel and larger in a window. It draws nothing on the game's maps, as "Dove farmare": the client's map gives way to the one of World of Tools when that is installed. The button still leads to the game's map with the pin.
+- For random drops the points are the enemies of the item's levels that the database lists as dropping it, on a grid of 50 by 50. The zones are now counted on those alone: before, friendly creatures and other levels counted too, and some items named a zone with no enemy of their level.
+- Rare enemies often had only a point in the game's coordinates, inside the squares of more than one zone: the nearest creature with a known zone decides. It agrees with the zone of the item database for all the 219 pairs that have one.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Seguimi in a dungeon, trial (owner request, 2026-12-27)
 
-- Owner: a guide that says what to do from where you are, and sums up the strategy before each boss. Sunken Temple first, on its own branch; other dungeons only if it proves useful there.
+- Owner: a guide that says what to do from where you are, and sums up the strategy before each boss. Sunken Temple first; other dungeons only if it proves useful there. On 2026-12-27 the owner asked to have it in a trial version that the app installs, not in a package to install by hand.
 - **Rooms, not coordinates.** `UnitPosition`, `C_Map.GetPlayerMapPosition` and `GetPlayerFacing` give nothing in instances. The name of the room does not need the camera or the player's tracked quest.
 - **Estimated position: studied, left out of the trial.** Other addons track flight masters one after the other and solve the camera from where the client draws each marker. The distance they used before closed with build 71309 (5 December). It hides the tracked quest's marker, pauses in combat, and needs the camera at certain angles; a patch can close it.
 - **The room never ticks a boss.** Only an encounter, a body or the player does. Jammal'an's death proves the six defenders dead, because his door opens after them.

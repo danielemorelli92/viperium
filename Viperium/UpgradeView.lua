@@ -1209,6 +1209,13 @@ function View:openPersonalDetail(entry, strict)
         rolePercents = function(_, r)
             return self:rolePercents(r)
         end,
+        describe = function(id, source)
+            return addon.ItemSources.describe(self.core, id, source)
+        end,
+        places = addon.ItemSources.places,
+        openPlace = function(how, map)
+            addon.ItemSources.open(self.core, how, map)
+        end,
         onBack = function()
             if self.covered then
                 self.covered = nil
@@ -1699,6 +1706,21 @@ end
 
 local function snapshotText(value)
     return type(value) == "string" and value:sub(1, 120) or ""
+end
+
+-- Where the piece comes from, in a few words: the boss, or what ItemSources
+-- says of the first source outside the dungeons.
+local function sourceBrief(core, entry)
+    local result = entry.comparisonResult or entry.comparison
+    local id = result and result.item and result.item.id
+    for _, route in ipairs(id and entry.pilotSources or {}) do
+        local data = type(route.data) == "table" and route.data or {}
+        local text = data.dungeon and data.name and Widgets.display(addon.GameNames.source(data))
+            or addon.ItemSources.brief(core, id, data)
+        if text and text ~= "" then
+            return text
+        end
+    end
 end
 
 local function personalText(entry, service, selection)
@@ -3301,6 +3323,9 @@ function View:refreshList()
             if personal then
                 title, detail, replaces, slot, gain, sourceDetails =
                     personalText(entry, self.core.upgrades, self.manualSelection)
+                if not bySource and detail then
+                    detail = table.concat({ detail, sourceBrief(self.core, entry) }, " · ")
+                end
                 -- An estimate says so in its meta line ("stima parziale").
                 if updating then
                     title, replaces, gain = updatingPersonalTitle(entry), "", ""
@@ -3311,6 +3336,9 @@ function View:refreshList()
             row.control.sourceDetails = sourceDetails
             if bySource and slot and slot ~= "" then
                 local labels = { slot }
+                if personal then
+                    labels[2] = sourceBrief(self.core, entry)
+                end
                 if result then
                     buildLabel(labels, result)
                 end

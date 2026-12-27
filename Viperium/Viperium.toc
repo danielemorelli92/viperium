@@ -207,6 +207,7 @@ RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
 WorldGear.lua
+ItemSources.lua
 DungeonGuide.lua
 DungeonWalk.lua
 ClassGuide.lua
@@ -284,6 +285,7 @@ CraftingFormView.lua
 CraftingDetailView.lua
 ComparisonPresentation.lua
 UpgradeComparisonView.lua
+SourceMapView.lua
 UpgradeItemDetailView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
