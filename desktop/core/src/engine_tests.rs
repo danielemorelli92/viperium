@@ -1,5 +1,5 @@
 use super::*;
-use crate::release::tests::{addon, signed};
+use crate::release::tests::{addon, signed, split_addon};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -169,6 +169,41 @@ fn updates_while_playing_and_tells_how_to_load_the_new_version() {
         bench.world.borrow().notices,
         ["Viperium 3.6.0 installato|Novità\nPer usarla subito scrivi /reload in gioco."]
     );
+}
+
+#[test]
+fn the_data_of_the_game_get_their_folder_when_the_game_is_closed() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.21.0", "SOSPESA: prova"), ("3.20.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    assert!(bench.data().contains("prova"));
+    bench.publish(&[("3.21.0", "SOSPESA: prova"), ("3.20.0", "")]);
+    let archive = split_addon("3.20.0", "3.20.0");
+    let (signature, key) = signed(&archive);
+    let asset = |name: &str| format!(r#"{{"name":"{name}","browser_download_url":"https://github.com/x/{name}"}},"#);
+    let name = "Viperium-3.20.0-split.zip";
+    let mut releases = String::from_utf8(bench.world.borrow().replies["/releases?"].1.clone()).unwrap();
+    let place = releases.rfind(r#""assets":["#).unwrap() + r#""assets":["#.len();
+    releases.insert_str(place, &(asset(name) + &asset(&format!("{name}.sig"))));
+    bench.reply("/releases?", 200, &releases);
+    bench.world.borrow_mut().replies.insert(format!("x/{name}"), (200, archive));
+    bench.world.borrow_mut().replies.insert(format!("{name}.sig"), (200, signature.into_bytes()));
+    bench.engine.key = key;
+
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.later(3600);
+    assert!(!bench.file("Interface/AddOns/ViperiumDB").exists(), "the running game would not read it");
+    bench.world.borrow_mut().programs.clear();
+    bench.later(3600);
+    assert_eq!(release::data_installed(&bench.file("Interface/AddOns")), Some(release::Version(3, 20, 0)));
+    let written = fs::read_to_string(bench.file("Interface/AddOns/ViperiumDB/App.lua")).unwrap();
+    assert!(written.contains("prova"), "what the app wrote moves too");
+    assert!(!bench.file("Interface/AddOns/Viperium_Dati").exists());
+    assert!(bench.world.borrow().notices.is_empty(), "the version is the same: nothing to tell");
+    assert!(!bench.engine.view().features["updates"].failed);
+    bench.requests();
+    bench.later(3600);
+    assert!(!bench.requests().iter().any(|line| line.contains(".zip")), "done once");
 }
 
 #[test]

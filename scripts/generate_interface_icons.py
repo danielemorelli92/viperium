@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Draw the icons of the interface from the vector shapes in this file.
 
-Writes two textures of the addon:
+Writes the textures of the icons:
 
     SectionIcons.tga    512x256, cells of 64: gold and emerald, drawn as they are
     InterfaceIcons.tga  256x256, cells of 32: white, tinted by Theme.setIcon
+    Database.tga        64x64, in ViperiumDB: its picture in the AddOn list
 
 The cell of an icon is its place in PAINTED and TINTED, the same as in
 Viperium/Theme.lua. Rendered with the preinstalled Playwright Chromium through
@@ -276,6 +277,18 @@ SIGNS = {
     "quest": [path("g", "M22 4H42L37 40H27Z"), gem("g", 32, 53, 9, 9)],
 }
 
+# The mark of ViperiumDB: the round frame of the emblem with a stack of data
+# inside. Few large shapes, because the AddOn list shows it at 20 pixels.
+DATABASE = [
+    circle("d", 32, 32, 31),
+    ring("g", 32, 32, 31, 28.5),
+    path("g", "M13 40V45Q13 54 32 54Q51 54 51 45V40Q48 47.5 32 47.5Q16 47.5 13 40Z"),
+    path("e", "M13 28V34Q13 43 32 43Q51 43 51 34V28Q48 35.5 32 35.5Q16 35.5 13 28Z"),
+    path("g", "M13 18.5V22Q13 31 32 31Q51 31 51 22V18.5Q51 10 32 10Q13 10 13 18.5Z"),
+    # The V of the emblem on the top disc.
+    path("e", "M22 14.5H27.5L32 21.5L36.5 14.5H42L34 26.5H30Z"),
+]
+
 PAINTED = [
     "overview", "members", "announcements", "activities", "crafting", "upgrades", "recipeExchange", "calendar",
     "groups", "competitions", "tournaments", "notifications", "publicCopies", "diagnostics", "administration",
@@ -349,6 +362,12 @@ def page(names, painted, cell, rows):
             f"<defs>{DEFINITIONS}</defs>{''.join(body)}</svg></body>")
 
 
+def emblem(shapes):
+    return (f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="64" '
+            f'height="64" viewBox="-1 -1 66 66" style="display:block"><defs>{DEFINITIONS}</defs>'
+            f"{drawing(shapes, True)}</svg></body>")
+
+
 SCREENSHOT = """
 const { chromium } = require('playwright');
 (async () => {
@@ -382,16 +401,20 @@ def main():
             (work / f"{name}.html").write_text(page(icons, painted, cell, rows), encoding="utf-8")
             jobs.append({"html": str(work / f"{name}.html"), "png": str(work / f"{name}.png"),
                          "width": 8 * cell, "height": rows * cell})
+        (work / "database.html").write_text(emblem(DATABASE), encoding="utf-8")
+        jobs.append({"html": str(work / "database.html"), "png": str(work / "database.png"), "width": 64, "height": 64})
         script = work / "shot.js"
         script.write_text(SCREENSHOT, encoding="utf-8")
         subprocess.run(["node", str(script), json.dumps(jobs)], check=True, env=os.environ)
         # Premultiplied while it shrinks, so no dark fringe appears.
         painted = Image.open(work / "painted.png").convert("RGBa").resize((512, 256), Image.LANCZOS).convert("RGBA")
+        database = Image.open(work / "database.png").convert("RGBa").resize((64, 64), Image.LANCZOS).convert("RGBA")
         light = Image.open(work / "tinted.png").convert("L").resize((256, 256), Image.LANCZOS)
     white = Image.new("L", light.size, 255)
     tinted = Image.merge("RGBA", (white, white, white, light))
     write_tga(RUNTIME / "SectionIcons.tga", painted)
     write_tga(RUNTIME / "InterfaceIcons.tga", tinted)
+    write_tga(ROOT / "ViperiumDB" / "Database.tga", database)
     if options.sheet:
         sheet = Image.new("RGBA", (1024, 1024 + 512), (17, 25, 22, 255))
         sheet.alpha_composite(painted.resize((1024, 512), Image.LANCZOS))

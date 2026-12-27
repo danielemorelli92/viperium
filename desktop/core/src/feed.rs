@@ -1,16 +1,21 @@
-//! The data addon `Viperium_Dati`: the only folder where the app leaves
-//! something for the game to read, at login or on `/reload`.
+//! What the app leaves for the game to read, at login or on `/reload`: the file
+//! `App.lua` of ViperiumDB. Until ViperiumDB is installed, it is an addon of its
+//! own, `Viperium_Dati`: a folder that the running game does not know yet would
+//! not be read before the next start.
 
 use crate::events::Answer;
 use crate::lua::quote;
 use crate::presence::Presence;
+use crate::release;
 use crate::{io, Result};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-pub const FOLDER: &str = "Viperium_Dati";
+const OLD: &str = "Viperium_Dati";
+const FILE: &str = "App.lua";
+const NOTHING: &str = "-- Scritto dall'app Viperium per PC: ora non c'è nulla.\n";
 const TOC: &str = "## Interface: 16001\n## Title: Viperium: dati dell'app\n## Notes: File scritto dall'app Viperium per PC\n## X-Viperium-Data: 1\n\nDati.lua\n";
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -85,7 +90,11 @@ impl Feed {
     }
 
     pub fn save(&self, addons: &Path) -> Result<()> {
-        let folder = addons.join(FOLDER);
+        if release::data_installed(addons).is_some() {
+            replace(&addons.join(release::DATA).join(FILE), self.render().as_bytes())?;
+            return remove_old(addons);
+        }
+        let folder = addons.join(OLD);
         fs::create_dir_all(&folder).map_err(|e| io("Cartella dei dati", e))?;
         if fs::read(folder.join("Viperium_Dati.toc")).ok().as_deref() != Some(TOC.as_bytes()) {
             replace(&folder.join("Viperium_Dati.toc"), TOC.as_bytes())?;
@@ -94,9 +103,30 @@ impl Feed {
     }
 }
 
-/// Removes the data addon, for who turns every Discord feature off.
+/// Leaves nothing to read, for who turns every Discord feature off.
 pub fn remove(addons: &Path) -> Result<()> {
-    let folder = addons.join(FOLDER);
+    if release::data_installed(addons).is_some() {
+        let file = addons.join(release::DATA).join(FILE);
+        if fs::read(&file).is_ok_and(|text| text.windows(15).any(|part| part == b"ViperiumDesktop")) {
+            replace(&file, NOTHING.as_bytes())?;
+        }
+    }
+    remove_old(addons)
+}
+
+/// Copies what the app wrote into a new ViperiumDB, before it takes its place.
+pub fn carry(addons: &Path, fresh: &Path) -> Result<()> {
+    let current = addons.join(release::DATA).join(FILE);
+    let known = [current, addons.join(OLD).join("Dati.lua")];
+    match known.iter().find_map(|file| fs::read(file).ok()) {
+        Some(text) => fs::write(fresh.join(FILE), text).map_err(|e| io("Dati dell'app", e)),
+        None => Ok(()),
+    }
+}
+
+/// Removes the addon that held these data before ViperiumDB.
+pub fn remove_old(addons: &Path) -> Result<()> {
+    let folder = addons.join(OLD);
     for name in ["Dati.lua", "Viperium_Dati.toc"] {
         match fs::remove_file(folder.join(name)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io("Dati dell'app", e)),
@@ -145,7 +175,7 @@ mod tests {
         let addons = tempfile::tempdir().unwrap();
         let feed = sample();
         feed.save(addons.path()).unwrap();
-        let folder = addons.path().join(FOLDER);
+        let folder = addons.path().join(OLD);
         let source = fs::read(folder.join("Dati.lua")).unwrap();
         let value = lua::global(&source, "ViperiumDesktop").unwrap().unwrap();
         let discord = value.get("discord").unwrap();
@@ -158,6 +188,22 @@ mod tests {
         remove(addons.path()).unwrap();
         remove(addons.path()).unwrap();
         assert!(!folder.exists());
+    }
+
+    #[test]
+    fn writes_into_viperiumdb_once_it_is_there() {
+        let addons = tempfile::tempdir().unwrap();
+        let path = addons.path();
+        sample().save(path).unwrap();
+        fs::create_dir(path.join("ViperiumDB")).unwrap();
+        fs::write(path.join("ViperiumDB/ViperiumDB.toc"), "## Version: 3.21.0\n").unwrap();
+        sample().save(path).unwrap();
+        assert!(!path.join(OLD).exists());
+        let file = path.join("ViperiumDB/App.lua");
+        assert_eq!(fs::read_to_string(&file).unwrap(), sample().render());
+        remove(path).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), NOTHING);
+        assert!(path.join("ViperiumDB/ViperiumDB.toc").exists());
     }
 
     /// The addon tests read this same file, so both sides agree on the format.
