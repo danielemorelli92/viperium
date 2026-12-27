@@ -991,6 +991,21 @@ function sections.strings(platform)
     return { "PROBE strings | " .. table.concat(parts, " ") }
 end
 
+-- The rooms the client named in the last dungeon followed, with the step shown.
+function sections.walk(_, core)
+    local record = core and core.private and core.private.record and core.private:record()
+    local run, parts = record and record.dungeonWalk, {}
+    for _, row in ipairs(type(run) == "table" and run.trail or {}) do
+        parts[#parts + 1] = ('"%s":%s'):format(clean(row[1]), row[2])
+    end
+    return {
+        ("PROBE walk | %s %s"):format(
+            type(run) == "table" and tostring(run.key) or "none",
+            table.concat(parts, " ")
+        ),
+    }
+end
+
 local function statKeys(platform, link)
     local items = platform.api.C_Item
     local source = items and platform:read(items.GetItemStats, link)
@@ -1100,6 +1115,7 @@ Probe.order = {
     "maps",
     "prices",
     "strings",
+    "walk",
     "shields",
     "items",
     "api",

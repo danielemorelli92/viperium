@@ -1562,3 +1562,14 @@ A guide may differ only in these points. Anything else is a defect.
 - For random drops the points are the enemies of the item's levels that the database lists as dropping it, on a grid of 50 by 50. The zones are now counted on those alone: before, friendly creatures and other levels counted too, and some items named a zone with no enemy of their level.
 - Rare enemies often had only a point in the game's coordinates, inside the squares of more than one zone: the nearest creature with a known zone decides. It agrees with the zone of the item database for all the 219 pairs that have one.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Seguimi in a dungeon, trial (owner request, 2026-12-27)
+
+- Owner: a guide that says what to do from where you are, and sums up the strategy before each boss. Sunken Temple first; other dungeons only if it proves useful there. On 2026-12-27 the owner asked to have it in a trial version that the app installs, not in a package to install by hand.
+- **Rooms, not coordinates.** `UnitPosition`, `C_Map.GetPlayerMapPosition` and `GetPlayerFacing` give nothing in instances. The name of the room does not need the camera or the player's tracked quest.
+- **Estimated position: studied, left out of the trial.** Other addons track flight masters one after the other and solve the camera from where the client draws each marker. The distance they used before closed with build 71309 (5 December). It hides the tracked quest's marker, pauses in combat, and needs the camera at certain angles; a patch can close it.
+- **The room never ticks a boss.** Only an encounter, a body or the player does. Jammal'an's death proves the six defenders dead, because his door opens after them.
+- **Detours** (Atal'alarion, Avatar of Hakkar) are offered in one line and come in front only when the group goes there.
+- **The entrance hall has no name**, so a place without one is taken for it: unless the last named room is on the floor of the step in front. Coming in, also after a death, always starts from it. Owner: which of the four corridors, and in what order, is what is missing most.
+- Owner, on the first pictures: less text, more images. Captions stay under 40 characters (a test checks it), the way is a dotted line, the summary became the drawing of the positions, and the defenders are clicked on the map.
+- **The target cannot open the strategy**: creature names and GUIDs are secret in instances.

@@ -947,3 +947,13 @@ Automated: `tests/item_sources.lua` (every shipped item has rows for every sourc
 5. A dungeon piece: boss and chance in rows.
 6. A random drop or a named enemy: under the rows, the picture of the zone with the points. Change zone with the buttons, if any. Compare a few points with where the enemies really are.
 7. Click the small map: the window opens over the main one, can be moved, closes with Esc. In that zone the blue point follows the character. **Mostra sulla mappa** closes it and opens the game's map (or that of World of Tools) on the crowded spot of the zone shown.
+
+## Seguimi in Sunken Temple, trial (NOT RUN in game)
+
+1. Enter Sunken Temple: the window opens on "I sei difensori" with the entrance hall. Check that the four ways out are where it draws them and lead where it says.
+2. Climb to the upper ring: "Hall of the Cursed" appears in green and the ring is green on the map. If no name appears anywhere in the dungeon, the client gives none: note it.
+3. Kill a defender and open its body: it gets its tick. Click another on the map: it fades.
+4. Go down to the pit, then into Jammal'an's room: the drawing of the positions and his abilities show before the pull and stay in the fight.
+5. Kill him: the window moves on to Dreamscythe by itself. Same for the other bosses.
+6. `/reload` halfway: the run is where it was.
+7. Diagnostica > Raccogli diagnostica: the line `PROBE walk` lists the rooms met.
