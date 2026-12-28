@@ -64,6 +64,10 @@ GuideBlackrockDepths.lua
 WalkBlackrockDepths.lua
 GuideScholomance.lua
 WalkScholomance.lua
+GuideUldaman.lua
+WalkUldaman.lua
+GuideKroldokStronghold.lua
+WalkKroldokStronghold.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

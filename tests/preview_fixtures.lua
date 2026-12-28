@@ -1639,6 +1639,16 @@ function Fixtures.views(ui, client)
     for index, name in ipairs({ "entrata", "ossario", "aule", "sopra", "sotto" }) do
         page("avventure-guida-scholomance-" .. name, "dungeonGuide", { guide("scholomance"), drawing(index) })
     end
+    for index, name in ipairs({ "entrata", "caverne", "volta", "archaedas" }) do
+        page("avventure-guida-uldaman-" .. name, "dungeonGuide", { guide("uldaman"), drawing(index) })
+    end
+    for index, name in ipairs({ "cava", "villaggio", "cima" }) do
+        page(
+            "avventure-guida-kroldok-" .. name,
+            "dungeonGuide",
+            { guide("kroldokStronghold"), drawing(index) }
+        )
+    end
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
@@ -3451,6 +3461,58 @@ function Fixtures.views(ui, client)
         walk:pulled(2801)
     end)
     school("finito", "Headmaster's Study", "gandling", { 2811, 2801 })
+    local function trip(dungeon, prefix)
+        return function(name, room, route, dead, action)
+            key = dungeon
+            moment(prefix .. "-" .. name, "", 0, function()
+                walk:choose(route)
+                for _, id in ipairs(dead) do
+                    walk:ended(id, nil, true)
+                end
+                walk:arrive(dungeon, room)
+                if action then
+                    action()
+                end
+            end)
+        end
+    end
+    local titans = trip("uldaman", "uldaman")
+    titans("scelta", "Hall of the Keepers", nil, {}, diary({ [1956] = "on" }))
+    titans("paladino", "Hall of the Keepers", "all", {}, diary({ [2284] = "on" }))
+    titans("nani", "Hall of the Keepers", "all", {}, diary({ [2339] = "on", [2202] = "on" }))
+    titans("revelosh", "Dig Two", "all", { 548 })
+    titans("bastone", "Map Chamber", "all", { 548, 547 })
+    titans("esci", "Map Chamber", "all", { 548, 547, 549 })
+    titans("sentinel", "", "all", { 548, 547, 549 }, diary({ [1956] = "on" }))
+    titans("sentinel-arrivo", "Echomok Cavern", "back", {})
+    titans("annora", "", "annora", {})
+    titans("keeper", "Echomok Cavern", "back", { 1887 })
+    titans("verso-galgann", "Temple Hall", "back", { 1887, 551 })
+    titans("galgann", "", "back", { 1887, 551 }, diary({ [2339] = "on", [2418] = "on" }))
+    titans("grimlok", "The Stone Vault", "back", { 552 }, diary({ [2339] = "on" }))
+    titans("altare", "Hall of the Crafters", "back", { 552, 553 })
+    titans("scendi", "Hall of the Crafters", "back", { 552, 553 }, function()
+        walk:finish()
+    end)
+    titans("archaedas", "Khaz'goroth's Seat", "back", { 552, 553 })
+    titans("scontro", "Khaz'goroth's Seat", "back", { 552, 553 }, function()
+        walk:pulled(554)
+    end)
+    titans("finito", "Khaz'goroth's Seat", "back", { 552, 553, 554 })
+    local ogres = trip("kroldokStronghold", "kroldok")
+    ogres("scelta", "Krol'dok Stronghold", nil, {})
+    ogres("grox", "Krol'dok Stronghold", "all", {})
+    ogres("zarmok", "Krol'dok Stronghold", "all", { 3450 }, diary({ [94975] = "on" }))
+    ogres("ashka", "Krol'dok Stronghold", "all", { 3452 })
+    ogres("nargurk", "Krol'dok Stronghold", "all", { 3453 }, diary({ [94972] = "on" }))
+    ogres("toof", "Krol'dok Stronghold", "all", { 3449 })
+    ogres("cancello", "Krol'dok Stronghold", "key", { 3452 })
+    ogres("mugg", "Krol'dok Stronghold", "key", { 3452 }, function()
+        walk:finish()
+    end)
+    ogres("scontro", "Krol'dok Stronghold", "all", { 3449 }, function()
+        walk:pulled(3451)
+    end)
     return list
 end
 

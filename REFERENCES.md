@@ -445,6 +445,19 @@ Scholomance (read on 2026-12-28, `GuideScholomance` and `WalkScholomance`; nothi
 - [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/scholomance-guide): Jandice, Marduk, Vectus and Ras are optional, the key comes from Rattlegore. That the students are neutral: [lfcarry](https://lfcarry.com/guides/wow-forever-scholomance) and Icy Veins, Classic.
 - Warcraft Tavern alone speaks of a torch on the south wall that opens Jandice's room; the other sources only of the stairs. The guide says the stairs.
 
+Uldaman (read on 2026-12-28, `GuideUldaman` and `WalkUldaman`; nothing tried in the game):
+
+- Layout, room names, encounter IDs, relative places of bosses, altar, back entrance, Annora, Remains of a Paladin, urn and cache: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2 (file 10659727, SHA-256 above), read as data. Facts only: no code, text or drawing was copied. The caves between the rooms have no name there. High certainty for the turns, none for the names of the rooms in the game.
+- Order and quest objects: [WoW-Pro](https://www.wow-pro.com/35-45-james-uldaman-instance-guide/) (topaz in an urn of the dwarves' room, ruby in the Shadowforge Cache of Galgann with four elite Ambushers, altar with four Stone Keepers), which corrects two lines of `DungeonQuestGuides`. The entrance hall and the paladin: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Necklace_Recovery,_Take_2). The staff: [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/uldaman-guide).
+- Annora: [Destructoid](https://www.destructoid.com/how-to-find-annora-in-wow-forever-and-uldaman-quests-guide/) gives the way from the back (north, east, south at the crossing) and that she appears once the scorpids are dead; level 35 and Enchanting 200 from [lfcarry](https://lfcarry.com/guides/wow-forever-uldaman-guide). High certainty.
+- Three players for the altar of Archaedas: lfcarry; the [wiki](https://warcraft.wiki.gg/wiki/Hall_of_the_Crafters) asks three for the doors of the temple. Medium certainty. That killing the Stone Keepers opens the way is general knowledge of Classic.
+
+Krol'dok Stronghold (read on 2026-12-28, `GuideKroldokStronghold` and `WalkKroldokStronghold`; nothing tried in the game):
+
+- Way through: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/kroldok-stronghold/) gives the turns and the gate that opens with Zarmok. It agrees with the points in Forever Dungeon Routes 1.8.2, [WoW-Pro](https://www.wow-pro.com/kroldok-stronghold-guide-wow-forever/) and [InstanceGPS](https://www.instancegps.app/r/kroldok_stronghold). High certainty. No room has a name, and Bossman Toof has no encounter.
+- The two doors of the Compound Key, behind Zarmok and the Krol'dok Gate on the path to the left of Tunk: [Destructoid](https://www.destructoid.com/how-to-get-the-compound-key-in-wow-forever-and-kroldok-stronghold-quests-order/?rp=4&rw=w&src=recirc) and [wow-boost](https://wow-boost.com/guides/wow-forever-kroldok-compound-key), both from Wowhead: medium certainty. The place of the gate on the map is our reading. Whether one key is enough for the group is not known.
+- Kroog in the house to the left of Mugg's and the Centurions that start Toof: [Icy Veins](https://www.icy-veins.com/wow-forever/kroldok-stronghold-guide).
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
