@@ -16,7 +16,7 @@ addon.ClassGuideContent.addQuests(5, {
     chains = {
         {
             id = "robesTroll",
-            name = "La veste da sacerdote",
+            name = "La veste da {sacerdote|Priest}",
             level = 5,
             group = "alone",
             races = { troll },
@@ -24,7 +24,7 @@ addon.ClassGuideContent.addQuests(5, {
             about = "La prima veste della classe, in cambio di una cura e di una benedizione. "
                 .. "Si fa in pochi minuti: conviene sempre.",
             rewards = {
-                { item = 16606, "Veste di stoffa con Spirito, utile nei primi livelli." },
+                { item = 16606, "Veste di stoffa con {Spirito|Spirit}, utile nei primi livelli." },
             },
             tips = {
                 "Se la cura non viene contata, lancia Lesser Heal (Rank 2) dal libro degli incantesimi: "
@@ -56,7 +56,7 @@ addon.ClassGuideContent.addQuests(5, {
         },
         {
             id = "robesUndead",
-            name = "La veste da sacerdote",
+            name = "La veste da {sacerdote|Priest}",
             level = 5,
             group = "alone",
             races = { undead },
@@ -64,7 +64,7 @@ addon.ClassGuideContent.addQuests(5, {
             about = "La prima veste della classe, in cambio di una cura e di una benedizione. "
                 .. "Si fa in pochi minuti: conviene sempre.",
             rewards = {
-                { item = 16607, "Veste di stoffa con Spirito, utile nei primi livelli." },
+                { item = 16607, "Veste di stoffa con {Spirito|Spirit}, utile nei primi livelli." },
             },
             tips = {
                 "Se la cura non viene contata, lancia Lesser Heal (Rank 2) dal libro degli incantesimi: "
@@ -191,7 +191,7 @@ addon.ClassGuideContent.addQuests(5, {
             rewards = {
                 {
                     spell = 1277324,
-                    "Trasforma parte della tua vita in mana in 15 secondi, di più se hai molto Spirito.",
+                    "Trasforma parte della tua vita in mana in 15 secondi, di più se hai molto {Spirito|Spirit}.",
                 },
             },
             tips = {
@@ -216,10 +216,10 @@ addon.ClassGuideContent.addQuests(5, {
             level = 50,
             group = "dungeon",
             icon = { item = 19990 },
-            about = "La catena più lunga del sacerdote: due raccolte ad Azshara, poi un drago del Sunken Temple. "
+            about = "La catena più lunga del {sacerdote|Priest}: due raccolte ad Azshara, poi un drago del Sunken Temple. "
                 .. "Alla fine ricevi tutti e tre gli oggetti, sia per curare sia per fare danni.",
             rewards = {
-                { item = 19990, "Monile: più cure e, quando lo usi, una cura immediata." },
+                { item = 19990, "{Monile|Trinket}: più cure e, quando lo usi, una cura immediata." },
                 { item = 20082, "Bacchetta con danni d'Ombra: per l'Ombra e per salire di livello." },
                 { item = 20006, "Anello con danni Sacri: per chi attacca con Smite e Holy Fire." },
             },
@@ -243,7 +243,7 @@ addon.ClassGuideContent.addQuests(5, {
                         .. "verso est fino alle Ruins of Eldarath e sali a nord-est: Ogtinc è sulla scogliera.",
                     pins = {
                         { 1456, 24.6, 22.6, "Malakai Cross, Spirit Rise" },
-                        { 1447, 22, 49.6, "Volo dell'Orda, Valormok" },
+                        { 1447, 22, 49.6, "Volo dell'{Orda|Horde}, Valormok" },
                     },
                 },
                 {
@@ -285,8 +285,8 @@ addon.ClassGuideContent.addQuests(5, {
                     },
                     items = { { 20025, 1 } },
                     pins = {
-                        { 1435, 46.1, 54.8, "Volo dell'Orda, Stonard" },
-                        { 1440, 73.2, 61.6, "Volo dell'Orda, Splintertree Post" },
+                        { 1435, 46.1, 54.8, "Volo dell'{Orda|Horde}, Stonard" },
+                        { 1440, 73.2, 61.6, "Volo dell'{Orda|Horde}, Splintertree Post" },
                     },
                     group = "dungeon",
                     dungeon = "sunkenTemple",
@@ -301,10 +301,13 @@ addon.ClassGuideContent.addQuests(5, {
             level = 54,
             group = "dungeon",
             icon = { item = 18469 },
-            about = "Un libro raro di Dire Maul in cambio di un monile per chi cura. "
+            about = "Un libro raro di Dire Maul in cambio di un {monile|Trinket} per chi cura. "
                 .. "Falla se trovi il libro o se all'asta costa poco: non vale giri fatti apposta.",
             rewards = {
-                { item = 18469, "Monile per le cure, con Spirito in più nei luoghi sotterranei." },
+                {
+                    item = 18469,
+                    "{Monile|Trinket} per le cure, con {Spirito|Spirit} in più nei luoghi sotterranei.",
+                },
             },
             bring = {
                 { item = 18362, count = 1, "Dai boss e dai Dusty Tome di Dire Maul, oppure all'asta." },
@@ -315,7 +318,7 @@ addon.ClassGuideContent.addQuests(5, {
                 },
             },
             tips = {
-                "Senza la chiave aprono la porta anche un ladro con 300 in Lockpicking o un ingegnere con le cariche.",
+                "Senza la chiave aprono la porta anche un {ladro|Rogue} con 300 in Lockpicking o un ingegnere con le cariche.",
             },
             steps = {
                 {

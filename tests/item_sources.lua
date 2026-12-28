@@ -135,16 +135,16 @@ test("item sources: a crafted piece says what is missing and where the recipe is
     end
     local ok, problem = pcall(function()
         local facts, how, brief = read(core, 12633)
-        equal(facts[L.howTo.make], "No, non hai Forgiatura")
+        equal(facts[L.howTo.make], "No, non hai Blacksmithing")
         equal(facts[L.howToGetRecipe], nil)
         equal(how.place, nil)
-        equal(brief, "Forgiatura 290 · Da un artigiano")
+        equal(brief, "Blacksmithing 290 · Da un artigiano")
 
         mine, learned = { id = 164, rank = 275 }, false
         facts, how, brief = read(core, 12633)
-        equal(facts[L.howTo.make], "Non ancora: ti mancano la ricetta e 15 punti di Forgiatura")
+        equal(facts[L.howTo.make], "Non ancora: ti mancano la ricetta e 15 punti di Blacksmithing")
         equal(facts[L.howToGetRecipe], true)
-        equal(brief, "Forgiatura 290 · Ti manca la ricetta")
+        equal(brief, "Blacksmithing 290 · Ti manca la ricetta")
         local sources = addon.RecipeSources.all({ item = 12711, spell = 16724 }, core)
         assert(#sources > 0)
         equal(how.mapCaption, L.howToMapRecipe)
@@ -153,7 +153,7 @@ test("item sources: a crafted piece says what is missing and where the recipe is
         equal(read(core, 12633)[L.howTo.make], L.howToMake.recipe)
 
         learned = nil
-        assert(read(core, 12633)[L.howTo.make]:find("Apri Forgiatura", 1, true))
+        assert(read(core, 12633)[L.howTo.make]:find("Apri Blacksmithing", 1, true))
 
         learned = true
         facts, how, brief = read(core, 12633)
@@ -161,7 +161,7 @@ test("item sources: a crafted piece says what is missing and where the recipe is
         equal(facts[L.howToGetRecipe], nil)
         equal(facts[L.howToMaterials], true)
         equal(how.place, nil)
-        equal(brief, "Forgiatura 290 · Puoi farlo")
+        equal(brief, "Blacksmithing 290 · Puoi farlo")
     end)
     Gear.profession = profession
     assert(ok, problem)

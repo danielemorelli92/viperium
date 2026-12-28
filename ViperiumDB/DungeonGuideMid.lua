@@ -158,7 +158,7 @@ add("cityOfDalaran", {
 
 add("gnomeregan", {
     route = {
-        "L'Orda arriva con il teletrasporto, vicino all'ascensore.",
+        "L'{Orda|Horde} arriva con il teletrasporto, vicino all'ascensore.",
         "Hall of Gears: Viscous Fallout, fra i nemici irradiati.",
         "Nella grotta parla con Emi Shortfuse per l'evento di Grubbis.",
         "Launch Bay: Electrocutioner 6000. Engineering Labs: Crowd Pummeler.",
@@ -166,7 +166,7 @@ add("gnomeregan", {
     },
     tips = {
         "Nel corridoio finale basta un passo di troppo per attirare tutta la sala: tieni a freno i famigli.",
-        "La porta sul retro si apre con la Workshop Key o con un ladro.",
+        "La porta sul retro si apre con la Workshop Key o con un {ladro|Rogue}.",
     },
     mobs = {
         {
@@ -470,7 +470,7 @@ add("razorfenDowns", {
             { 12947, "Withered Touch", "dispel", "Malattia sul tank." },
         },
         [7357] = {
-            "Libera gli scheletri: l'ultimo gruppo lo attira. Ha poca armatura.",
+            "Libera gli scheletri: l'ultimo gruppo lo attira. Ha poca {armatura|Armor}.",
             "interrupt",
             { 12466, "Fireball", "interrupt", "Interrompi le palle di fuoco." },
             { 12470, "Fire Nova", "range", "Esplode su chi è vicino." },

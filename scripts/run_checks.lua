@@ -61,6 +61,15 @@ function loadfile(path, ...)
     if chunk and path:find("Viperium/", 1, true) == 1 then
         chunk = withDatabase(chunk)
     end
+    -- The fixtures expect the Italian names, as with QuestIT active.
+    if chunk and path:find("Viperium/Locale.lua", 1, true) then
+        return function(name, addon)
+            chunk(name, addon)
+            QuestIT = assert(loadfile51("tests/questit.lua"))()()
+            assert(loadfile51("Viperium/Terms.lua"))(name, addon)
+            QuestIT = nil
+        end
+    end
     -- The long readings pause between frames: nothing pauses in a fixture.
     if chunk and (path:find("RecipeReader.lua", 1, true) or path:find("Main.lua", 1, true)) then
         return function(name, addon)

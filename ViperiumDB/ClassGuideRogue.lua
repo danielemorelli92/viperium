@@ -94,12 +94,12 @@ local soloRotation = {
     steps = {
         { "ambush", "Da nascosto e alle spalle. Senza pugnale, Sinister Strike.", phase = "Apertura" },
         { "sinister", "Sinister Strike: ogni colpo dà un punto combo.", phase = "Punti combo" },
-        { "sinister", "Ancora. Aspetta l’energia, non affannarti." },
+        { "sinister", "Ancora. Aspetta l’{energia|Energy}, non affannarti." },
         { "sinister", "Quattro punti." },
         { "slice", "Slice and Dice: colpisci il 30% più veloce.", phase = "Accelera" },
         { "sinister", "Di nuovo punti combo.", phase = "Ripeti" },
         { "sinister", "Slice and Dice passa anche al nemico dopo." },
-        { "gouge", "Gouge lo ferma: l’energia torna, lui no.", phase = "Respira" },
+        { "gouge", "Gouge lo ferma: l’{energia|Energy} torna, lui no.", phase = "Respira" },
         { "sinister", "Colpiscilo quando si riprende." },
         { "evis", "Eviscerate per finirlo.", phase = "Finisci" },
     },
@@ -124,18 +124,18 @@ local combatRotation = {
     steps = {
         {
             "first",
-            "Punti combo, subito. Con l’energia piena il primo colpo costa meno.",
+            "Punti combo, subito. Con l’{energia|Energy} piena il primo colpo costa meno.",
             phase = "Apertura",
         },
         { "sinister", "Due punti: continua." },
-        { "shank", "Shank costa 5 e ridà 40 energia. Non può mancare." },
+        { "shank", "Shank costa 5 e ridà 40 {energia|Energy}. Non può mancare." },
         { "sinister", "Quattro punti: è ora." },
         { "slice", "Slice and Dice, e non farla mai cadere.", phase = "Accelera" },
         { "flurry", "Blade Flurry: più veloce, e colpisci anche chi è vicino." },
-        { "rush", "Adrenaline Rush: energia doppia per 15 secondi." },
+        { "rush", "Adrenaline Rush: {energia|Energy} doppia per 15 secondi." },
         {
             "sinister",
-            "Con l’energia doppia, Sinister Strike uno dopo l’altro.",
+            "Con l’{energia|Energy} doppia, Sinister Strike uno dopo l’altro.",
             phase = "Danno nel tempo",
         },
         { "shank", "Shank appena torna pronto." },
@@ -144,7 +144,7 @@ local combatRotation = {
         { "sinister", "Cinque: ora." },
         { "rupture", "Rupture: il nemico sanguina mentre riparti." },
         { "sinister", "Di nuovo punti combo.", phase = "Il ciclo" },
-        { "shank", "Shank quando l’energia è bassa: la riempie." },
+        { "shank", "Shank quando l’{energia|Energy} è bassa: la riempie." },
         { "sinister", "Tieni pochi punti per Shank: ne dà uno anche lui." },
         { "sinister", "Slice and Dice e Rupture reggono ancora?" },
         { "sinister", "Cinque punti." },
@@ -173,9 +173,9 @@ local assassinationRotation = {
         { "shank", "Shank attiva Venom: veleni più forti per 6 secondi." },
         { "mutilate", "Mutilate, due punti combo in un colpo." },
         { "slice", "Slice and Dice: più colpi, più veleno.", phase = "Accelera" },
-        { "cold", "Cold Blood: il prossimo colpo è critico…", phase = "Danno nel tempo" },
-        { "mutilate", "…Mutilate. I critici danno un punto in più.", crit = true },
-        { "shank", "Shank quando è pronto: riempie l’energia." },
+        { "cold", "Cold Blood: il prossimo colpo è {critico|crit}…", phase = "Danno nel tempo" },
+        { "mutilate", "…Mutilate. I {critici|crit} danno un punto in più.", crit = true },
+        { "shank", "Shank quando è pronto: riempie l’{energia|Energy}." },
         { "mutilate", "Punti combo con tutte e due le armi." },
         { "rupture", "Rupture a 5 punti." },
         { "mutilate", "Si ricomincia.", phase = "Il ciclo", crit = true },
@@ -184,7 +184,7 @@ local assassinationRotation = {
         { "evis", "Tutto attivo? Eviscerate." },
         { "mutilate", "Slice and Dice sta per finire: servono punti.", phase = "Rinnova", crit = true },
         { "slice", "Slice and Dice, prima che cada: qui bastano 3 punti." },
-        { "shank", "Shank: energia, e un punto per ripartire." },
+        { "shank", "Shank: {energia|Energy}, e un punto per ripartire." },
     },
 }
 local subtletyRotation = {
@@ -254,15 +254,15 @@ local pvpControl = {
     steps = {
         { "cheap", "Cheap Shot: 4 secondi stordito e 3 punti combo.", phase = "Apri" },
         { "hemo", "Un solo Hemorrhage." },
-        { "gouge", "Gouge prima che lo stordimento finisca.", phase = "Aspetta l’energia" },
+        { "gouge", "Gouge prima che lo stordimento finisca.", phase = "Aspetta l’{energia|Energy}" },
         { "kidney", "5 punti: Kidney Shot, 6 secondi fermo.", phase = "Danno", pool = 70 },
         { "ghostly", "Ghostly Strike: danno, e per 7 secondi schivi di più." },
-        { "shank", "Shank: ridà energia." },
+        { "shank", "Shank: ridà {energia|Energy}." },
         { "vanish", "Ancora vivo? Vanish, e sei di nuovo nascosto.", phase = "Il colpo finale" },
         { "premed", "Premeditation: due punti." },
         { "ambush", "Ambush alle spalle.", crit = true },
         { "cold", "Cold Blood…" },
-        { "evis", "…ed Eviscerate, sicuramente critico." },
+        { "evis", "…ed Eviscerate, sicuramente {critico|crit}." },
     },
 }
 local pvpBurst = {
@@ -284,11 +284,11 @@ local pvpBurst = {
         blind = { spells.blind, cost = 30, cooldown = 300 },
     },
     steps = {
-        { "premed", "Da nascosto, con l’energia piena: due punti.", phase = "Apri" },
+        { "premed", "Da nascosto, con l’{energia|Energy} piena: due punti.", phase = "Apri" },
         { "cheap", "Cheap Shot: 4 secondi per agire." },
         { "mutilate", "Un Mutilate e sei a 5 punti." },
         { "kidney", "Kidney Shot: altri 6 secondi.", phase = "Fermo ancora" },
-        { "shank", "Shank: energia e veleni più forti." },
+        { "shank", "Shank: {energia|Energy} e veleni più forti." },
         { "cold", "Cold Blood…", phase = "Tutto insieme" },
         { "mutilate", "…e Mutilate, mentre è stordito.", crit = true },
         { "evis", "I punti che hai diventano danno." },
@@ -300,15 +300,15 @@ local versus = {
     { 1, "Mai faccia a faccia. Stordiscilo, poi Evasion quando reagisce." },
     { 2, "Lo scontro più lungo. Con la bolla vattene, poi ricomincia da nascosto." },
     { 3, "Restagli addosso: da vicino non può sparare. Sprint se ti rallenta." },
-    { 4, "Vince chi apre per primo. Tieni il monile per Kidney Shot." },
-    { 5, "Kick sulla prima cura. La paura arriva subito: tieni il monile." },
+    { 4, "Vince chi apre per primo. Tieni il {monile|Trinket} per Kidney Shot." },
+    { 5, "Kick sulla prima cura. La paura arriva subito: tieni il {monile|Trinket}." },
     { 7, "Kick su Healing Wave. Allontanati da Earthbind Totem con Sprint." },
     { 8, "Non aprire stordendolo: Blink lo libera. Prima Sap, poi Ambush." },
     { 9, "Kick sulla paura. Tutto nei primi secondi, il demone lascialo stare." },
-    { 11, "Kick sulle radici. Da Orso ha troppa armatura: Expose Armor prima." },
+    { 11, "Kick sulle radici. Da {Orso|Bear} ha troppa {armatura|Armor}: Expose Armor prima." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere, non per il primo." }
-local tea = { 7676, "100 energia subito: un colpo in più." }
+local tea = { 7676, "100 {energia|Energy} subito: un colpo in più." }
 local healing = { 13446, "Quando non hai un guaritore." }
 local slow = { 3776, "Su tutte e due le armi: nessuno ti scappa." }
 
@@ -391,7 +391,7 @@ local leveling = {
     },
     statNotes = {
         weaponDps = "Un’arma migliore vale più di tutto il resto.",
-        agility = "Critico, schivata e danno.",
+        agility = "{Critico|Crit}, {schivata|Dodge} e danno.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -412,7 +412,7 @@ local leveling = {
             flow = {
                 { spells.sap, "Uno dorme, prima" },
                 { spells.flurry, "Colpisci entrambi" },
-                { spells.evasion, "50% di schivata" },
+                { spells.evasion, "50% di {schivata|Dodge}" },
                 { spells.vanish, "Via" },
             },
         },
@@ -420,18 +420,18 @@ local leveling = {
     kit = {
         { 6947, "Quello del tuo livello, su tutte e due le armi." },
         { 14530, "Dopo Gouge o Blind puoi curarti in pace." },
-        { 7676, "100 energia subito." },
+        { 7676, "100 {energia|Energy} subito." },
     },
     mistakes = {
         { spells.evis, "Eviscerate con un punto solo.", "Aspetta almeno 4 punti, se il nemico regge." },
-        { spells.sinister, "Colpire chi è sotto Gouge.", "Si riprende: aspetta l’energia." },
+        { spells.sinister, "Colpire chi è sotto Gouge.", "Si riprende: aspetta l’{energia|Energy}." },
         { spells.evasion, "Evasion quando sei quasi morto.", "Usala appena arriva il secondo nemico." },
     },
 }
 local combat = {
     id = "rogueCombat",
     mode = "pve",
-    name = "Combattimento",
+    name = "{Combattimento|Combat}",
     icon = spells.flurry,
     model = "rogueCombat",
     about = "Danno costante e semplice da mantenere. Il migliore quando i nemici sono due.",
@@ -443,12 +443,12 @@ local combat = {
     },
     rules = {
         { spells.slice, "Slice and Dice mai spenta", "Vale più di qualsiasi altro finale." },
-        { spells.shank, "Shank appena è pronto", "Costa 5 energia e ne ridà fino a 40." },
-        { spells.sinister, "Mai con l’energia piena", "Quella che torna in più va persa." },
+        { spells.shank, "Shank appena è pronto", "Costa 5 {energia|Energy} e ne ridà fino a 40." },
+        { spells.sinister, "Mai con l’{energia|Energy} piena", "Quella che torna in più va persa." },
     },
     spells = {
         { spells.sinister, "Punti combo", "Un punto a colpo." },
-        { spells.shank, "Energia", "Non può mancare.", from = 24 },
+        { spells.shank, "{Energia|Energy}", "Non può mancare.", from = 24 },
         { spells.slice, "Primo finale", "30 secondi con 5 punti e i talenti.", from = 10 },
         { spells.rupture, "Secondo finale", "Solo se il nemico vivrà a lungo.", from = 20 },
         { spells.flurry, "Due nemici", "I colpi arrivano anche a chi è vicino.", from = 30 },
@@ -458,11 +458,11 @@ local combat = {
         { "Pugnali", text = "005303002-3203030202012321351-005" },
     },
     why = {
-        { 1329284, "Shank torna prima e ridà più energia." },
+        { 1329284, "Shank torna prima e ridà più {energia|Energy}." },
         { 13960, "Un vantaggio diverso per ogni tipo di arma." },
         { 14165, "Dura quasi la metà in più." },
         { 30919, "Il boss schiva e para di meno." },
-        { 13750, "Energia doppia per 15 secondi." },
+        { 13750, "{Energia|Energy} doppia per 15 secondi." },
     },
     statNotes = {
         hit = "Due armi mancano spesso: è la statistica che rende di più.",
@@ -471,7 +471,7 @@ local combat = {
     rotations = { { "Contro un boss", combatRotation } },
     priority = {
         { spells.slice, "Se è finita o sta finendo.", from = 10 },
-        { spells.shank, "Appena è pronto, con poca energia.", from = 24 },
+        { spells.shank, "Appena è pronto, con poca {energia|Energy}.", from = 24 },
         { spells.rupture, "A 5 punti, se non è attiva.", from = 20 },
         { spells.evis, "A 5 punti, con le altre due attive." },
         { spells.sinister, "In tutti gli altri casi." },
@@ -495,8 +495,8 @@ local combat = {
     },
     kit = {
         { 8928, "Mano principale." },
-        { 20844, "Mano secondaria." },
-        { 13452, "Agilità e critico." },
+        { 20844, "{Mano secondaria|Off Hand}." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
         tea,
     },
     mistakes = {
@@ -508,7 +508,7 @@ local combat = {
 local assassination = {
     id = "rogueAssassination",
     mode = "pve",
-    name = "Assassinio",
+    name = "{Assassinio|Assassination}",
     icon = spells.mutilate,
     model = "rogueAssassination",
     about = "Due pugnali e molti veleni. Pochi colpi, ma ognuno conta.",
@@ -524,22 +524,22 @@ local assassination = {
         { spells.slice, "Slice and Dice mai spenta", "Più colpi, quindi più veleno." },
     },
     spells = {
-        { spells.mutilate, "Punti combo", "Due punti, tre se è critico.", from = 40 },
-        { spells.shank, "Energia e Venom", "6 secondi di veleni più forti.", from = 24 },
+        { spells.mutilate, "Punti combo", "Due punti, tre se è {critico|crit}.", from = 40 },
+        { spells.shank, "{Energia|Energy} e Venom", "6 secondi di veleni più forti.", from = 24 },
         { spells.slice, "Primo finale", "30 secondi con 5 punti.", from = 10 },
         { spells.rupture, "Secondo finale", "22 secondi con i talenti.", from = 20 },
-        { spells.cold, "Momento migliore", "Critico sicuro, ogni 3 minuti.", from = 25 },
+        { spells.cold, "Momento migliore", "{Critico|Crit} sicuro, ogni 3 minuti.", from = 25 },
     },
     layouts = { { "Al 60", text = "00530311231251031-32030302020103-001" } },
     why = {
         { 399956, "Colpisce con tutte e due le armi insieme." },
-        { 14186, "Ogni critico dà un punto in più." },
+        { 14186, "Ogni {critico|Crit} dà un punto in più." },
         { 1329328, "Shank rende più forti i veleni." },
-        { 14179, "I finali a 5 punti ridanno energia." },
-        { 1224716, "Mutilate è critico più spesso." },
+        { 14179, "I finali a 5 punti ridanno {energia|Energy}." },
+        { 1224716, "Mutilate è {critico|crit} più spesso." },
     },
     statNotes = {
-        crit = "Con Seal Fate i critici sono anche punti combo.",
+        crit = "Con Seal Fate i {critici|crit} sono anche punti combo.",
         hit = "Due armi mancano spesso.",
     },
     rotations = { { "Contro un boss", assassinationRotation } },
@@ -563,8 +563,8 @@ local assassination = {
     },
     kit = {
         { 8928, "Mano principale." },
-        { 20844, "Mano secondaria: è quello che attiva Mutilate." },
-        { 13452, "Agilità e critico." },
+        { 20844, "{Mano secondaria|Off Hand}: è quello che attiva Mutilate." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
         tea,
     },
     mistakes = {
@@ -576,7 +576,7 @@ local assassination = {
 local subtlety = {
     id = "rogueSubtlety",
     mode = "pve",
-    name = "Scaltrezza",
+    name = "{Scaltrezza|Subtlety}",
     icon = spells.hemo,
     model = "rogueSubtlety",
     about = "Accumuli danno con Death Mark e lo liberi tutto insieme. La più varia delle tre.",
@@ -588,12 +588,12 @@ local subtlety = {
     },
     rules = {
         { spells.mark, "Prima il segno, poi il danno", "Conta solo ciò che fai nei 6 secondi dopo." },
-        { spells.shank, "Shank dà due punti", "E il finale dopo costa 10 energia in meno." },
+        { spells.shank, "Shank dà due punti", "E il finale dopo costa 10 {energia|Energy} in meno." },
         { spells.slice, "Slice and Dice mai spenta", "Rinnovala con 2 o 3 punti, fra un segno e l’altro." },
     },
     spells = {
         { spells.hemo, "Punti combo", "E Rupture fa il 40% di danno in più.", from = 30 },
-        { spells.shank, "Due punti", "Ogni 10 secondi, e ridà energia.", from = 24 },
+        { spells.shank, "Due punti", "Ogni 10 secondi, e ridà {energia|Energy}.", from = 24 },
         { spells.mark, "Finale principale", "Raccoglie il danno di 6 secondi e lo ripete.", from = 40 },
         { spells.rupture, "Finale", "Nel segno il suo danno conta il doppio.", from = 20 },
         { spells.ghostly, "Punto extra", "Per 7 secondi puoi usare Garrote senza nasconderti.", from = 25 },
@@ -607,7 +607,7 @@ local subtlety = {
         { 13976, "Un punto in più ogni volta che apri." },
     },
     statNotes = {
-        agility = "Critico e danno insieme.",
+        agility = "{Critico|Crit} e danno insieme.",
         hit = "Un finale mancato rovina il segno.",
     },
     rotations = { { "Contro un boss", subtletyRotation } },
@@ -633,8 +633,8 @@ local subtlety = {
     },
     kit = {
         { 8928, "Mano principale." },
-        { 20844, "Mano secondaria." },
-        { 13452, "Agilità e critico." },
+        { 20844, "{Mano secondaria|Off Hand}." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
         tea,
     },
     mistakes = {
@@ -647,13 +647,13 @@ local pvpSubtlety = {
     id = "pvpRogueSubtlety",
     mode = "pvp",
     suits = "rogueSubtlety",
-    name = "Scaltrezza",
+    name = "{Scaltrezza|Subtlety}",
     icon = spells.cheap,
     about = "Il migliore nei duelli e nei campi di battaglia: scegli tu chi, quando e dove.",
     flow = {
         { spells.sap, "L’altro dorme" },
         { spells.cheap, "4 secondi" },
-        { spells.gouge, "Aspetta energia" },
+        { spells.gouge, "Aspetta {energia|Energy}" },
         { spells.kidney, "6 secondi" },
         { spells.evis, "Finisci" },
     },
@@ -666,7 +666,7 @@ local pvpSubtlety = {
         { spells.sap, "Prima", "Un nemico fuori gioco mentre uccidi l’altro.", from = 10 },
         { spells.kick, "Interruzione", "Blocca quel tipo di magia per 5 secondi.", from = 12 },
         { spells.blind, "Uscita", "10 secondi. Non è uno stordimento: funziona sempre.", from = 34 },
-        { spells.evasion, "Difesa", "50% di schivata per 15 secondi.", from = 8 },
+        { spells.evasion, "Difesa", "50% di {schivata|Dodge} per 15 secondi.", from = 8 },
         { spells.prep, "Tutto di nuovo", "Dopo aver usato Vanish, Sprint ed Evasion.", from = 30 },
     },
     layouts = {
@@ -683,15 +683,15 @@ local pvpSubtlety = {
         { 14183, "Due punti combo prima ancora di aprire." },
         { 14185, "Vanish, Sprint ed Evasion una seconda volta." },
         { 13743, "Controllo: Sprint toglie radici e gelo." },
-        { 13741, "Controllo: il tempo per ricaricare l’energia." },
+        { 13741, "Controllo: il tempo per ricaricare l’{energia|Energy}." },
         { 1316709, "Death Mark: più danno su chi resiste a lungo." },
     },
     stats = {
-        { "stamina", "Hai poca armatura: serve vita per finire il lavoro." },
+        { "stamina", "Hai poca {armatura|Armor}: serve vita per finire il lavoro." },
         { "weaponDps", "La mano principale decide Ambush ed Eviscerate." },
-        { "agility", "Critico, schivata e danno." },
+        { "agility", "{Critico|Crit}, {schivata|Dodge} e danno." },
         { "hit", "Un Kidney Shot mancato è uno scontro perso." },
-        { "crit", "Ambush con i talenti è quasi sempre critico." },
+        { "crit", "Ambush con i talenti è quasi sempre {critico|crit}." },
         { "attackPower", "Eviscerate e i sanguinamenti crescono con questa." },
     },
     caps = { kind = "melee", hit = 5 },
@@ -734,14 +734,18 @@ local pvpSubtlety = {
             "Aspetta che stia per finire, o metti Gouge in mezzo.",
         },
         { spells.deadly, "Veleno che fa danno e poi Gouge.", "Il danno lo libera: usa Crippling Poison." },
-        { spells.cheap, "Aprire su un Mago con lo stordimento.", "Blink lo libera: comincia con Ambush." },
+        {
+            spells.cheap,
+            "Aprire su un {Mago|Mage} con lo stordimento.",
+            "Blink lo libera: comincia con Ambush.",
+        },
     },
 }
 local pvpAssassination = {
     id = "pvpRogueAssassination",
     mode = "pvp",
     suits = "rogueAssassination",
-    name = "Assassinio",
+    name = "{Assassinio|Assassination}",
     icon = spells.mutilate,
     about = "Un bersaglio, un’apertura, un morto. Meno uscite, ma il danno più alto in pochi secondi.",
     flow = {
@@ -752,14 +756,14 @@ local pvpAssassination = {
         { { spells.cold, spells.mutilate }, "Tutto" },
     },
     rules = {
-        { spells.stealth, "Energia piena", "Aspetta che sia al massimo: ti serve tutta." },
+        { spells.stealth, "{Energia|Energy} piena", "Aspetta che sia al massimo: ti serve tutta." },
         { spells.cold, "Cold Blood nello stordimento", "Dopo Kidney Shot, sul secondo Mutilate." },
         { spells.crippling, "Crippling Poison", "Serve anche a Mutilate: fa di più su chi è avvelenato." },
     },
     spells = {
         { spells.mutilate, "Danno", "Due armi insieme, alle spalle o davanti.", from = 40 },
         { spells.kidney, "Stordimento", "Chi è stordito prende da te il 10% di danno in più.", from = 30 },
-        { spells.blind, "Uscita", "Per aspettare che torni l’energia.", from = 34 },
+        { spells.blind, "Uscita", "Per aspettare che torni l’{energia|Energy}.", from = 34 },
         { spells.sprint, "Fuga", "Con i talenti toglie i rallentamenti.", from = 10 },
         { spells.vanish, "Fuga", "Toglie anche il gelo e le radici.", from = 22 },
     },
@@ -776,7 +780,7 @@ local pvpAssassination = {
     why = {
         { 399956, "La ragione per scegliere questa build." },
         { 14174, "10% di danno in più durante lo stordimento." },
-        { 14186, "I critici danno un punto combo in più." },
+        { 14186, "I {critici|crit} danno un punto combo in più." },
         { 14183, "Arrivi a 5 punti con un solo Mutilate." },
         { 13743, "Se ti rallentano spesso: Sprint ti libera." },
     },
@@ -784,8 +788,8 @@ local pvpAssassination = {
         { "weaponDps", "Mutilate colpisce con tutte e due le armi." },
         { "hit", "Un’apertura mancata è finita prima di iniziare." },
         { "stamina", "Hai meno uscite: serve più vita." },
-        { "agility", "Critico e danno." },
-        { "crit", "Con Seal Fate i critici sono anche punti combo." },
+        { "agility", "{Critico|Crit} e danno." },
+        { "crit", "Con Seal Fate i {critici|crit} sono anche punti combo." },
     },
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpBurst } },
@@ -793,7 +797,7 @@ local pvpAssassination = {
         { spells.kick, "Su ogni cura e paura.", from = 12 },
         { spells.kidney, "A 5 punti, quando Cheap Shot sta finendo.", from = 30 },
         { spells.evis, "A 5 punti, con il nemico stordito." },
-        { spells.shank, "Con poca energia.", from = 24 },
+        { spells.shank, "Con poca {energia|Energy}.", from = 24 },
         { spells.mutilate, "Per i punti combo.", from = 40 },
     },
     play = {
@@ -801,7 +805,7 @@ local pvpAssassination = {
             "Da dove si comincia",
             draw = "stealth",
             icons = { { spells.cheap, "Cheap Shot" } },
-            "Alle spalle, con l’energia piena e Premeditation già usata.",
+            "Alle spalle, con l’{energia|Energy} piena e Premeditation già usata.",
         },
         {
             "Se arriva un secondo nemico",
@@ -843,11 +847,11 @@ local pvpBrawl = {
         sprint = { spells.sprint, instant = true, cooldown = 180 },
     },
     steps = {
-        { "cheap", "Con l’energia piena: Cheap Shot, 4 secondi stordito.", phase = "Apri" },
+        { "cheap", "Con l’{energia|Energy} piena: Cheap Shot, 4 secondi stordito.", phase = "Apri" },
         { "sinister", "Sinister Strike con la mano più forte." },
         { "sinister", "Ancora: servono almeno 4 punti." },
         { "kidney", "Kidney Shot: altri secondi fermo.", phase = "Tutta forza" },
-        { "rush", "Solo ora Adrenaline Rush: l’energia torna il doppio…" },
+        { "rush", "Solo ora Adrenaline Rush: l’{energia|Energy} torna il doppio…" },
         { "flurry", "…e Blade Flurry: colpisci anche chi gli sta accanto." },
         { "sinister", "Sinister Strike, uno dopo l’altro." },
         { "sinister", "Non smettere finché è fermo." },
@@ -855,7 +859,7 @@ local pvpBrawl = {
         { "sinister", "Senz’arma non può farti molto." },
         { "sinister", "Quattro punti." },
         { "cold", "Cold Blood…", phase = "Finisci" },
-        { "evis", "…ed Eviscerate, sicuramente critico." },
+        { "evis", "…ed Eviscerate, sicuramente {critico|crit}." },
         { "sprint", "Ne arriva un altro? Sprint toglie anche i rallentamenti.", phase = "Vai via" },
     },
 }
@@ -867,16 +871,16 @@ local versusCombat = {
     { 5, "Kick lo zittisce per 2 secondi. Blind dopo il suo urlo." },
     { 7, "Kick sulle cure, e togli i totem che rallentano." },
     { 8, "Kidney Shot solo dopo Blink. Vanish ti libera da Frost Nova." },
-    { 9, "Kick sulla paura, monile se arriva lo stesso. Tutto nei primi secondi." },
+    { 9, "Kick sulla paura, {monile|Trinket} se arriva lo stesso. Tutto nei primi secondi." },
     { 11, "Kick, Gouge e Blind contro le cure. Stordiscilo quando torna umano." },
 }
 local pvpCombat = {
     id = "pvpRogueCombat",
     mode = "pvp",
     suits = "rogueCombat",
-    name = "Combattimento",
+    name = "{Combattimento|Combat}",
     icon = spells.riposte,
-    about = "Il Ladro che regge lo scontro in mischia: disarma, zittisce e colpisce in due. Soffre chi lo tiene lontano.",
+    about = "Il {Ladro|Rogue} che regge lo scontro in mischia: disarma, zittisce e colpisce in due. Soffre chi lo tiene lontano.",
     flow = {
         { spells.cheap, "Apri" },
         { spells.kidney, "Ancora fermo" },
@@ -885,19 +889,23 @@ local pvpCombat = {
         { spells.evis, "Finisci" },
     },
     rules = {
-        { spells.rush, "Adrenaline Rush su chi è fermo", "Se può scappare, l’energia va sprecata." },
+        {
+            spells.rush,
+            "Adrenaline Rush su chi è fermo",
+            "Se può scappare, l’{energia|Energy} va sprecata.",
+        },
         {
             spells.riposte,
-            "Riposte dopo ogni parata",
-            "Guerrieri, Paladini e Ladri senz’arma non sono un pericolo.",
+            "Riposte dopo ogni {parata|Parry}",
+            "{Guerrieri|Warrior}, {Paladini|Paladin} e {Ladri|Rogue} senz’arma non sono un pericolo.",
         },
         { spells.kick, "Kick su ogni cura", "Con il talento zittisce anche per 2 secondi." },
     },
     spells = {
-        { spells.riposte, "Disarmo", "Dopo una parata: 6 secondi senz’arma.", from = 20 },
+        { spells.riposte, "Disarmo", "Dopo {una parata|un Parry}: 6 secondi senz’arma.", from = 20 },
         { spells.flurry, "Due nemici", "15 secondi: più veloce, e colpisci anche il vicino.", from = 30 },
-        { spells.rush, "Tutta forza", "L’energia torna il doppio per 15 secondi.", from = 40 },
-        { spells.evasion, "Difesa", "50% di schivata per 15 secondi.", from = 8 },
+        { spells.rush, "Tutta forza", "L’{energia|Energy} torna il doppio per 15 secondi.", from = 40 },
+        { spells.evasion, "Difesa", "50% di {schivata|Dodge} per 15 secondi.", from = 8 },
         { spells.sprint, "Fuga o inseguimento", "Con il talento toglie i rallentamenti.", from = 10 },
     },
     layouts = {
@@ -915,9 +923,9 @@ local pvpCombat = {
         { "weaponDps", "Sinister Strike e Riposte partono dalla mano principale." },
         { "hit", "Con Precision ne basta il 2% sugli oggetti." },
         { "stamina", "Combatti allo scoperto: serve vita." },
-        { "agility", "Potenza, critico e schivata." },
-        { "crit", "Lethality rende i critici più forti." },
-        { "attackPower", "Vale quanto la forza." },
+        { "agility", "{Potenza|Attack Power}, {critico|Crit} e {schivata|Dodge}." },
+        { "crit", "Lethality rende i {critici|crit} più forti." },
+        { "attackPower", "Vale quanto {la forza|la Strength}." },
     },
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpBrawl } },
@@ -953,11 +961,11 @@ local pvpCombat = {
         },
     },
     versus = versusCombat,
-    kit = { trinket, slow, tea, healing, { 5634, "Contro Maghi e Druidi." } },
+    kit = { trinket, slow, tea, healing, { 5634, "Contro {Maghi|Mage} e {Druidi|Druid}." } },
     mistakes = {
         { spells.rush, "Adrenaline Rush su chi può scappare.", "Prima lo stordimento, poi tutto il resto." },
         { spells.flurry, "Blade Flurry vicino a chi dorme.", "Il colpo lo sveglia: allontanati da lui." },
-        { spells.sinister, "Inseguire un Mago in campo aperto.", "Vattene e ricomincia da nascosto." },
+        { spells.sinister, "Inseguire un {Mago|Mage} in campo aperto.", "Vattene e ricomincia da nascosto." },
     },
 }
 

@@ -24,7 +24,7 @@ local bearRotation = {
     steps = {
         {
             "form",
-            "Orso: esci da rallentamenti e radici, e con Furor hai subito 10 di rabbia.",
+            "{Orso|Bear}: esci da rallentamenti e radici, e con Furor hai subito 10 di {rabbia|Rage}.",
             phase = "Cambia forma",
         },
         { "bark", "Barkskin: 20% di danni fisici in meno per 15 secondi." },
@@ -36,11 +36,11 @@ local bearRotation = {
         { "bash", "Bash: con Brutal Impact resta stordito 5 secondi." },
         {
             "frenzied",
-            "Se la vita scende, Frenzied Regeneration: la rabbia diventa cura.",
+            "Se la vita scende, Frenzied Regeneration: la {rabbia|Rage} diventa cura.",
             phase = "Riprenditi",
             pool = 30,
         },
-        { "maul", "Con la rabbia che avanza, Maul su chi ti sta addosso." },
+        { "maul", "Con la {rabbia|Rage} che avanza, Maul su chi ti sta addosso." },
         { "travel", "È ancora stordito o lontano? Travel Form e vai via.", phase = "Riparti" },
     },
 }
@@ -64,7 +64,7 @@ local catRotation = {
     steps = {
         { "pounce", "Da nascosto, alle spalle: Pounce stordisce per 3 secondi.", phase = "Sorpresa" },
         { "rake", "Rake mentre è fermo." },
-        { "shifting", "Shifting Power: altra energia finché è stordito." },
+        { "shifting", "Shifting Power: altra {energia|Energy} finché è stordito." },
         {
             "shred",
             "Shred da dietro. Se si gira, Claw.",
@@ -72,12 +72,12 @@ local catRotation = {
             phase = "Punti combo",
         },
         { "shred", "Ancora uno: cinque punti combo." },
-        { "rip", "Rip se vivrà ancora 12 secondi. Passa armatura e scudi.", phase = "Rip" },
+        { "rip", "Rip se vivrà ancora 12 secondi. Passa {armatura|Armor} e scudi.", phase = "Rip" },
         { "rake", "Rake di nuovo, quando finisce.", after = "rake", crit = true, phase = "Chiudi" },
         { "shifting", "Shifting Power subito prima del colpo finale." },
         { "shred", "Quattro o cinque punti bastano.", crit = true },
         { "bite", "Rip è attivo e lui ha poca vita: Ferocious Bite." },
-        { "form", "Se sono in due su di te, non insistere: passa a Orso.", phase = "Se va male" },
+        { "form", "Se sono in due su di te, non insistere: passa a {Orso|Bear}.", phase = "Se va male" },
     },
 }
 
@@ -97,14 +97,14 @@ local carryRotation = {
     steps = {
         { "regrowth", "Fuori dalla base nemica: Regrowth su di te.", phase = "Prima di entrare" },
         { "rejuvenation", "E Rejuvenation: ti curano mentre corri." },
-        { "cat", "Gatto: è il più veloce al chiuso.", phase = "Prendi e scappa" },
+        { "cat", "{Gatto|Cat}: è il più veloce al chiuso.", phase = "Prendi e scappa" },
         { "dash", "Bandiera presa e stanza alle spalle: ora Dash." },
         {
             "travel",
             "All’aperto, Travel Form. Ogni cambio toglie radici e rallentamenti.",
             phase = "Attraversa",
         },
-        { "form", "Ti raggiungono: Orso.", phase = "Se ti prendono" },
+        { "form", "Ti raggiungono: {Orso|Bear}.", phase = "Se ti prendono" },
         { "bark", "Barkskin subito, prima che la vita scenda." },
         { "swiftmend", "Un attimo libero: Swiftmend su di te, poi di nuovo in corsa." },
         { "travel", "Verso i tuoi compagni, mai da solo.", phase = "Consegna" },
@@ -162,7 +162,7 @@ local healRotation = {
         { "swiftmend", "Scende in fretta: Swiftmend, istantaneo.", phase = "Emergenza" },
         { "swiftness", "Non basta? Nature’s Swiftness…" },
         { "touch", "…e Healing Touch arriva subito." },
-        { "form", "Attaccano te: Orso, prima di essere stordito.", phase = "Se attaccano te" },
+        { "form", "Attaccano te: {Orso|Bear}, prima di essere stordito.", phase = "Se attaccano te" },
         { "bark", "Barkskin insieme al cambio di forma." },
         { "bash", "Bash su chi ti picchia." },
         { "travel", "Travel Form: allontanati e curati dietro un ostacolo.", phase = "Allontanati" },
@@ -173,20 +173,20 @@ local healRotation = {
 -- How to answer each class: { class, what to do }.
 local meleeVersus = {
     { 1, "Barkskin quando ti colpisce. Bloccalo con le radici: non può toglierle." },
-    { 2, "Da Orso. Tieni Feral Charge e Bash per Holy Light, e riapri dopo lo scudo." },
+    { 2, "Da {Orso|Bear}. Tieni Feral Charge e Bash per Holy Light, e riapri dopo lo scudo." },
     { 3, "Stagli addosso e cambia forma se ti rallenta. Hibernate sull’animale." },
-    { 4, "Subito Faerie Fire: non può più nascondersi. Combatti da Orso." },
+    { 4, "Subito Faerie Fire: non può più nascondersi. Combatti da {Orso|Bear}." },
     { 5, "Feral Charge su Mind Blast, Bash sulla cura dopo." },
-    { 7, "Hibernate se diventa lupo. Non scambiare colpi da Gatto." },
+    { 7, "Hibernate se diventa lupo. Non scambiare colpi da {Gatto|Cat}." },
     { 8, "Aprigli da nascosto. Cambiando forma esci da Polymorph e dal gelo." },
     { 9, "Feral Charge e Bash per interrompere Fear. Scontro breve: a lungo vince." },
-    { 11, "Faerie Fire perché non si nasconda. Mai inseguire un Orso da davanti." },
+    { 11, "Faerie Fire perché non si nasconda. Mai inseguire un {Orso|Bear} da davanti." },
 }
 local casterVersus = {
     { 1, "Dimezza le tue cure: Swiftmend presto e stai lontano. Le radici lo fermano." },
-    { 2, "Passa a Orso prima che ti stordisca. Aspetta la fine dello scudo." },
+    { 2, "Passa a {Orso|Bear} prima che ti stordisca. Aspetta la fine dello scudo." },
     { 3, "Da lontano vince: usa un ostacolo e cambia forma se ti rallenta." },
-    { 4, "Cure nel tempo su di te prima che arrivi. Faerie Fire e poi Orso." },
+    { 4, "Cure nel tempo su di te prima che arrivi. Faerie Fire e poi {Orso|Bear}." },
     { 5, "Toglie le tue cure nel tempo: rimetti solo quella che serve." },
     { 7, "Earth Shock ferma i tuoi incantesimi: usa quelli istantanei." },
     { 8, "Non lanciare Starfire davanti a lui: Counterspell. Cambia forma se ti trasforma." },
@@ -204,7 +204,7 @@ local cat = {
     id = "pvpCat",
     mode = "pvp",
     suits = "feralCat",
-    name = "Gatto",
+    name = "{Gatto|Cat}",
     icon = spells.cat,
     about = "Scegli tu quando comincia lo scontro. Colpisci chi è solo o distratto, e vai via se arrivano in due.",
     flow = {
@@ -216,7 +216,11 @@ local cat = {
     },
     rules = {
         { spells.prowl, "Attacca per primo", "Guaritori e incantatori soli sono i bersagli migliori." },
-        { spells.direBear, "Orso prima dei colpi", "Cambia quando li vedi arrivare, non a vita finita." },
+        {
+            spells.direBear,
+            "{Orso|Bear} prima dei colpi",
+            "Cambia quando li vedi arrivare, non a vita finita.",
+        },
         {
             spells.travel,
             "Cambiare forma libera",
@@ -231,9 +235,19 @@ local cat = {
             "Molto danno, nessuno stordimento. Contro chi veste stoffa.",
             from = 32,
         },
-        { spells.fire, "Contro chi si nasconde", "Ladri e Druidi non possono più sparire.", from = 18 },
-        { spells.charge, "Interruzione", "Solo da Orso: blocca e interrompe per 4 secondi.", from = 20 },
-        { spells.bash, "Stordimento", "Da Orso: 5 secondi con Brutal Impact.", from = 14 },
+        {
+            spells.fire,
+            "Contro chi si nasconde",
+            "{Ladri|Rogue} e {Druidi|Druid} non possono più sparire.",
+            from = 18,
+        },
+        {
+            spells.charge,
+            "Interruzione",
+            "Solo da {Orso|Bear}: blocca e interrompe per 4 secondi.",
+            from = 20,
+        },
+        { spells.bash, "Stordimento", "Da {Orso|Bear}: 5 secondi con Brutal Impact.", from = 14 },
     },
     layouts = {
         { "Campi di battaglia", text = "-05202332123012125011-05523" },
@@ -248,9 +262,9 @@ local cat = {
     },
     stats = {
         { "hit", "Un Pounce mancato rovina tutta l’apertura." },
-        { "stamina", "I critici dei giocatori fanno danno pieno: la vita ti dà tempo per reagire." },
+        { "stamina", "I {critici|crit} dei giocatori fanno danno pieno: la vita ti dà tempo per reagire." },
         { "weaponDps", "Vale per ogni colpo, in ogni forma." },
-        { "agility", "Danni, critico, schivata e armatura." },
+        { "agility", "Danni, {critico|Crit}, {schivata|Dodge} e {armatura|Armor}." },
         { "strength", "Solo danni." },
         { "intellect", "Più mana per cambiare forma." },
     },
@@ -278,14 +292,14 @@ local cat = {
         },
     },
     versus = meleeVersus,
-    kit = { trinket, { 7676, "Energia subito, anche in forma." }, healing, freedom, bandage },
+    kit = { trinket, { 7676, "{Energia|Energy} subito, anche in forma." }, healing, freedom, bandage },
     mistakes = {
         {
             spells.charge,
-            "Feral Charge da Gatto quando sei nascosto.",
+            "Feral Charge da {Gatto|Cat} quando sei nascosto.",
             "Interrompe Prowl e non blocca: arriva a piedi.",
         },
-        { spells.cat, "Restare Gatto contro due nemici.", "Orso e Barkskin, poi scappa." },
+        { spells.cat, "Restare {Gatto|Cat} contro due nemici.", "{Orso|Bear} e Barkskin, poi scappa." },
         {
             spells.travel,
             "Cambiare forma a ogni rallentamento.",
@@ -302,7 +316,7 @@ local carrier = {
     suits = "feralBear",
     name = "Portabandiera",
     icon = spells.direBear,
-    about = "Orso difficile da uccidere e veloce a scappare. Per la bandiera e per difendere una base.",
+    about = "{Orso|Bear} difficile da uccidere e veloce a scappare. Per la bandiera e per difendere una base.",
     flow = {
         { { spells.rejuvenation, spells.regrowth }, "Prima di entrare" },
         { spells.dash, "Presa la bandiera" },
@@ -316,7 +330,12 @@ local carrier = {
     },
     spells = {
         { spells.bark, "Difesa", "20% di danni fisici in meno, in ogni forma.", from = 44 },
-        { spells.frenzied, "Cura", "Da Orso: la rabbia diventa vita per 10 secondi.", from = 36 },
+        {
+            spells.frenzied,
+            "Cura",
+            "Da {Orso|Bear}: la {rabbia|Rage} diventa vita per 10 secondi.",
+            from = 36,
+        },
         { spells.charge, "Interruzione", "Blocca e interrompe per 4 secondi.", from = 20 },
         { spells.bash, "Stordimento", "5 secondi, ogni 30, con Brutal Impact.", from = 14 },
         { spells.swiftness, "Emergenza", "Healing Touch istantaneo, fuori dalla forma.", from = 30 },
@@ -326,17 +345,17 @@ local carrier = {
         { "Con un guaritore", text = "-5523230212310210051-05503" },
     },
     why = {
-        { 16929, "Molta armatura in più." },
-        { 417051, "10% di schivata in più, e ogni schivata dà rabbia." },
+        { 16929, "Molta {armatura|Armor} in più." },
+        { 417051, "10% di {schivata|Dodge} in più, e ogni {schivata|Dodge} dà {rabbia|Rage}." },
         { 16940, "Bash ogni 30 secondi." },
-        { 17003, "20% di Tempra in più da Orso." },
+        { 17003, "20% di {Tempra|Stamina} in più da {Orso|Bear}." },
         { 17116, "Da solo: una cura enorme e istantanea." },
-        { 17002, "Più veloce da Gatto, anche al chiuso." },
+        { 17002, "Più veloce da {Gatto|Cat}, anche al chiuso." },
     },
     stats = {
-        { "stamina", "Prima di tutto: ogni punto dà 15 di vita, e da Orso ne hai il 20% in più." },
+        { "stamina", "Prima di tutto: ogni punto dà 15 di vita, e da {Orso|Bear} ne hai il 20% in più." },
         { "armor", "Contro chi picchia. Gli incantesimi la ignorano." },
-        { "agility", "Schivata, armatura e critico." },
+        { "agility", "{Schivata|Dodge}, {armatura|Armor} e {critico|Crit}." },
         { "hit", "Bash e Feral Charge non devono mancare." },
         { "intellect", "Più mana per cambiare forma e curarti." },
     },
@@ -348,11 +367,15 @@ local carrier = {
         { spells.bark, "Al primo stordimento, non all’ultimo.", from = 44 },
         { spells.charge, "Su chi lancia da lontano.", from = 20 },
         { spells.bash, "Su chi ti sta addosso, poi allontanati.", from = 14 },
-        { spells.frenzied, "Sotto metà vita, con molta rabbia.", from = 36 },
+        { spells.frenzied, "Sotto metà vita, con molta {rabbia|Rage}.", from = 36 },
     },
     play = {
         { "La corsa", draw = "flag", "Con la bandiera non puoi usare Prowl." },
-        { "Contro chi lancia", draw = "pillar", "Un ostacolo ferma gli incantesimi: l’armatura no." },
+        {
+            "Contro chi lancia",
+            draw = "pillar",
+            "Un ostacolo ferma gli incantesimi: l’{armatura|Armor} no.",
+        },
         {
             "Se sei in difesa",
             flow = {
@@ -363,7 +386,7 @@ local carrier = {
         },
     },
     versus = meleeVersus,
-    kit = { freedom, trinket, healing, { 13455, "2000 di armatura per 2 minuti." }, bandage },
+    kit = { freedom, trinket, healing, { 13455, "2000 di {armatura|Armor} per 2 minuti." }, bandage },
     mistakes = {
         { spells.dash, "Dash dentro la stanza della bandiera.", "Usalo appena fuori: lì ti serve." },
         { spells.bash, "Bash su chi accompagna.", "In difesa tienilo per chi ha la bandiera." },
@@ -377,7 +400,7 @@ local balance = {
     mode = "pvp",
     stands = "ranged",
     suits = "druidBalance",
-    name = "Equilibrio",
+    name = "{Equilibrio|Balance}",
     icon = spells.moonkin,
     about = "Blocchi chi si avvicina e colpisci da lontano. Forte in gruppo e in difesa di una base.",
     flow = {
@@ -393,7 +416,7 @@ local balance = {
     },
     spells = {
         { spells.roots, "Controllo", "Con Overgrowth blocca fino a 3 nemici.", from = 8 },
-        { spells.moonkin, "Forma", "Molta armatura, e Polymorph non ha effetto.", from = 40 },
+        { spells.moonkin, "Forma", "Molta {armatura|Armor}, e Polymorph non ha effetto.", from = 40 },
         { spells.starfire, "Colpo forte", "15% di probabilità di stordire per 3 secondi.", from = 20 },
         { spells.grasp, "Difesa", "Blocca il primo che ti colpisce. In ogni forma.", from = 10 },
         { spells.hurricane, "Porte e bandiere", "Su un passaggio stretto. Costa molto mana.", from = 40 },
@@ -403,7 +426,7 @@ local balance = {
         { "Da solo", text = "35322231102213--505300300311" },
     },
     why = {
-        { 24858, "Da gruppo: 10% di danni in più e molta armatura." },
+        { 24858, "Da gruppo: 10% di danni in più e molta {armatura|Armor}." },
         { 16918, "Le radici reggono molti più danni." },
         { 16850, "Starfire può stordire per 3 secondi." },
         { 17063, "I colpi ricevuti rallentano meno i tuoi lanci." },
@@ -412,8 +435,8 @@ local balance = {
     stats = {
         { "spellPower", "Ogni incantesimo fa più danni, e cura di più." },
         { "stamina", "Resistere al primo assalto conta quanto fare danni." },
-        { "intellect", "Mana e un po’ di critico." },
-        { "crit", "Con Vengeance i critici fanno molto male." },
+        { "intellect", "Mana e un po’ di {critico|Crit}." },
+        { "crit", "Con Vengeance i {critici|crit} fanno molto male." },
         { "hit", "Bastano 4 punti, e Nature’s Reach li dà già." },
     },
     caps = { kind = "spell", hit = 4 },
@@ -431,13 +454,19 @@ local balance = {
         {
             "Contro chi lancia",
             draw = "pillar",
-            "Maghi e Cacciatori vincono da lontano: costringili a venire da te.",
+            "{Maghi|Mage} e {Cacciatori|Hunter} vincono da lontano: costringili a venire da te.",
         },
     },
     versus = casterVersus,
-    kit = { trinket, { 13454, "Potenza magica." }, { 13444, "Nelle difese lunghe." }, healing, bandage },
+    kit = {
+        trinket,
+        { 13454, "{Potenza magica|Spell Power}." },
+        { 13444, "Nelle difese lunghe." },
+        healing,
+        bandage,
+    },
     mistakes = {
-        { spells.starfire, "Starfire davanti a un Mago.", "Fagli sprecare Counterspell su Wrath." },
+        { spells.starfire, "Starfire davanti a un {Mago|Mage}.", "Fagli sprecare Counterspell su Wrath." },
         { spells.moonkin, "Restare in Moonkin Form quando sei ferito.", "Esci, cura, rientra." },
         { spells.hurricane, "Hurricane in campo aperto.", "Solo su porte, passaggi e bandiere." },
     },
@@ -458,13 +487,13 @@ local healer = {
     },
     rules = {
         { spells.rejuvenation, "Cura in anticipo", "Senza una cura nel tempo attiva, Swiftmend non parte." },
-        { spells.direBear, "Orso se ti attaccano", "Prima dello stordimento, non dopo." },
+        { spells.direBear, "{Orso|Bear} se ti attaccano", "Prima dello stordimento, non dopo." },
         { spells.swiftness, "Tienila per ultima", "Torna dopo 3 minuti: solo se qualcuno sta per morire." },
     },
     spells = {
         { spells.swiftmend, "Cura istantanea", "Solo su una tua Rejuvenation o Regrowth.", from = 25 },
         { spells.swiftness, "Emergenza", "Rende istantaneo Healing Touch, o le radici.", from = 30 },
-        { spells.charge, "Interruzione", "Da Orso. L’unica che hai.", from = 20 },
+        { spells.charge, "Interruzione", "Da {Orso|Bear}. L’unica che hai.", from = 20 },
         { spells.curse, "Aiuto", "Togli maledizioni e veleni. La magia no.", from = 24 },
         { spells.wild, "Tutto il gruppo", "Quando nessuno ti attacca.", from = 40 },
     },
@@ -483,7 +512,7 @@ local healer = {
         { "healing", "Ogni cura rende di più." },
         { "intellect", "Cambiare forma e curare costano molto mana." },
         { "spirit", "Mana che torna, e Bloom più forte." },
-        { "crit", "Anche le cure nel tempo possono essere critiche." },
+        { "crit", "Anche le cure nel tempo possono essere {critiche|crit}." },
     },
     caps = {},
     rotations = { { "Cura e difesa", healRotation }, { "Con la bandiera", carryRotation } },
@@ -492,7 +521,7 @@ local healer = {
         { spells.rejuvenation, "Su chi sta per prendere danni, soprattutto con la bandiera." },
         { spells.regrowth, "Su chi è già ferito, se puoi stare fermo." },
         { spells.wild, "Su un gruppo ferito, se nessuno ti attacca.", from = 40 },
-        { spells.poison, "Su chi è avvelenato: Ladri e Cacciatori.", from = 26 },
+        { spells.poison, "Su chi è avvelenato: {Ladri|Rogue} e {Cacciatori|Hunter}.", from = 26 },
     },
     play = {
         { "Dove stare", draw = "backline", "Dietro i tuoi, con un ostacolo vicino." },
@@ -508,7 +537,7 @@ local healer = {
             "Wild Growth con un nemico addosso.",
             "Costa molto e si interrompe: prima allontanati.",
         },
-        { spells.direBear, "Restare Orso troppo a lungo.", "Mentre sei Orso nessuno cura." },
+        { spells.direBear, "Restare {Orso|Bear} troppo a lungo.", "Mentre sei {Orso|Bear} nessuno cura." },
     },
 }
 

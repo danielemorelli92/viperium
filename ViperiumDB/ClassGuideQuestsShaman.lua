@@ -116,7 +116,7 @@ addon.ClassGuideContent.addQuests(7, {
     chains = {
         {
             id = "earth",
-            name = "Totem della terra",
+            name = "{Totem della terra|Earth Totem}",
             level = 4,
             group = "alone",
             icon = { spell = 8071 },
@@ -229,7 +229,7 @@ addon.ClassGuideContent.addQuests(7, {
         },
         {
             id = "fire",
-            name = "Totem del fuoco",
+            name = "{Totem del fuoco|Fire Totem}",
             level = 10,
             group = "alone",
             icon = { spell = 3599 },
@@ -318,7 +318,7 @@ addon.ClassGuideContent.addQuests(7, {
                         {
                             98517,
                             "Call of Fire",
-                            "Sei già lontano da Zephras? L'istruttore dell'Orda ti rimanda sull'isola: la nave volante parte da "
+                            "Sei già lontano da Zephras? L'istruttore dell'{Orda|Horde} ti rimanda sull'isola: la nave volante parte da "
                                 .. "Skywatcher Plateau, a nord-ovest di Thunder Bluff.",
                             warn = "Se sei ancora sull'isola saltala: prendi la prossima da Aarnor o da Sessaria.",
                         },
@@ -343,7 +343,7 @@ addon.ClassGuideContent.addQuests(7, {
                             "Sali sulla collina vicino all'Anchor Pylon, negli Shen'dar Highlands, e bussa al ceppo. "
                                 .. "Esce Kuramaa: uccidilo e riporta la sua maschera.",
                             items = { { 277269, 1 } },
-                            pins = { { 2521, 42.4, 68.8, "Ceppo di Kuramaa" } },
+                            pins = { { 2521, 42.4, 68.8, "{Ceppo di Kuramaa|Kuramaa's Stump}" } },
                             spells = { 8050, 8024 },
                             warn = "Solo il fuoco gli fa davvero male: prima impara Flame Shock e Flametongue Weapon dall'istruttore.",
                         },
@@ -376,7 +376,7 @@ addon.ClassGuideContent.addQuests(7, {
                                 { 2521, 58.4, 78.8, "Braciere di Valanaar" },
                             },
                             warn = "Hai pochi minuti e il tempo corre fino alla consegna: libera prima due posti in borsa. "
-                                .. "Se hai la pietra del ritorno a Valanaar, usala.",
+                                .. "Se hai {la pietra del ritorno|la Hearthstone} a Valanaar, usala.",
                         },
                     },
                 },
@@ -384,7 +384,7 @@ addon.ClassGuideContent.addQuests(7, {
         },
         {
             id = "water",
-            name = "Totem dell'acqua",
+            name = "{Totem dell'acqua|Water Totem}",
             level = 20,
             group = "alone",
             icon = { spell = 5394 },
@@ -397,7 +397,7 @@ addon.ClassGuideContent.addQuests(7, {
             tips = {
                 "Se ad Ashenvale muori spesso, aspetta il 22 o 23: gli elementali del lago arrivano a quel livello.",
                 "Impara Ghost Wolf dall'istruttore prima di partire: accorcia molto i viaggi.",
-                "Prima di partire per Tarren Mill lascia la pietra del ritorno nelle Barrens: ci torni più volte.",
+                "Prima di partire per Tarren Mill lascia {la pietra del ritorno|la Hearthstone} nelle Barrens: ci torni più volte.",
             },
             steps = {
                 {
@@ -493,7 +493,7 @@ addon.ClassGuideContent.addQuests(7, {
                     first = "Il braciere già usato, con bracciali e gocce.",
                     where = "Resta accanto al braciere.",
                     sign = "l'elementale buono ti parla e il diario segna il passo completato.",
-                    warn = "Se un altro sciamano l'ha appena fatto, può volerci qualche minuto prima che riappaia.",
+                    warn = "Se un altro {sciamano|Shaman} l'ha appena fatto, può volerci qualche minuto prima che riappaia.",
                 },
                 {
                     96,
@@ -505,7 +505,7 @@ addon.ClassGuideContent.addQuests(7, {
         },
         {
             id = "air",
-            name = "Totem dell'aria",
+            name = "{Totem dell'aria|Air Totem}",
             level = 30,
             group = "alone",
             icon = { item = 5178 },
@@ -534,25 +534,28 @@ addon.ClassGuideContent.addQuests(7, {
             rewards = {
                 {
                     item = 280604,
-                    "Enhancement: mazza a due mani, forza e 10% di danno in più a Stormstrike.",
+                    "Enhancement: mazza a due mani, {forza|Strength} e 10% di danno in più a Stormstrike.",
                     choice = true,
                 },
                 {
                     item = 280607,
-                    "Elemental: danno magico e 1% di critico in più a Lightning Bolt.",
+                    "Elemental: danno magico e 1% di {critico|Crit} in più a Lightning Bolt.",
                     choice = true,
                 },
                 {
                     item = 280605,
-                    "Restoration: cure più forti e 2% di critico in più a Healing Wave.",
+                    "Restoration: cure più forti e 2% di {critico|Crit} in più a Healing Wave.",
                     choice = true,
                 },
-                { item = 280696, "Scudo con tempra, intelletto e mana: lo ricevi insieme all'arma." },
+                {
+                    item = 280696,
+                    "Scudo con {tempra|Stamina}, {intelletto|Intellect} e mana: lo ricevi insieme all'arma.",
+                },
                 { item = 213086, "Insegna Maelstrom Weapon: i colpi in mischia accelerano Lightning Bolt." },
             },
             tips = {
                 "Prima della consegna impara a usare l'arma che scegli: mazze a due mani o armi da pugno.",
-                "Fatti accompagnare da un altro sciamano della gilda: la missione serve a tutti e due.",
+                "Fatti accompagnare da un altro {sciamano|Shaman} della gilda: la missione serve a tutti e due.",
             },
             paths = {
                 { races = { 2, 6, 8 }, steps = after(airStep) },
@@ -565,12 +568,12 @@ addon.ClassGuideContent.addQuests(7, {
             level = 50,
             group = "dungeon",
             icon = { item = 20503 },
-            about = "Dà tre oggetti da livello 52, tutti insieme: il migliore è il monile, utile a chi cura fino al 60. "
+            about = "Dà tre oggetti da livello 52, tutti insieme: il migliore è il {monile|Trinket}, utile a chi cura fino al 60. "
                 .. "Prepara i primi due passi prima di cercare un gruppo per Sunken Temple.",
             rewards = {
-                { item = 20503, "Monile: un Mana Spring Totem in più per il gruppo." },
-                { item = 20556, "Bastone: danno magico e cure, più critico e colpo." },
-                { item = 20369, "Guanti di maglia: critico e un po' di tutto." },
+                { item = 20503, "{Monile|Trinket}: un Mana Spring Totem in più per il gruppo." },
+                { item = 20556, "Bastone: danno magico e cure, più {critico|Crit} e {colpo|Hit}." },
+                { item = 20369, "Guanti di maglia: {critico|Crit} e un po' di tutto." },
             },
             bring = {
                 { item = 7069, count = 1, "Casa d'aste, o elementali d'aria di Arathi." },
@@ -579,7 +582,7 @@ addon.ClassGuideContent.addQuests(7, {
                 { item = 7070, count = 1, "Casa d'aste, o elementali d'acqua di Arathi." },
             },
             tips = {
-                "Il totem del monile occupa il posto del totem d'acqua: non lanciarne un altro finché è attivo.",
+                "Il totem del {monile|Trinket} occupa il posto del totem d'acqua: non lanciarne un altro finché è attivo.",
             },
             steps = {
                 {
@@ -628,10 +631,13 @@ addon.ClassGuideContent.addQuests(7, {
             level = 54,
             group = "dungeon",
             icon = { item = 18471 },
-            about = "Un libro che si trova a Dire Maul, da riportare alla biblioteca. Dà un monile con danno magico e cure. "
+            about = "Un libro che si trova a Dire Maul, da riportare alla biblioteca. Dà un {monile|Trinket} con danno magico e cure. "
                 .. "Non serve cercarlo apposta: tienilo se lo trovi, o compralo alla casa d'aste.",
             rewards = {
-                { item = 18471, "Monile: 18 danni magici e cure, più resistenza alla natura." },
+                {
+                    item = 18471,
+                    "{Monile|Trinket}: 18 danni magici e cure, più {resistenza alla natura|Nature Resistance}.",
+                },
             },
             bring = {
                 { item = 18363, count = 1, "Boss e libri impolverati di Dire Maul, o casa d'aste." },
@@ -648,7 +654,7 @@ addon.ClassGuideContent.addQuests(7, {
                     items = { { 18363, 1 } },
                     group = "dungeon",
                     dungeon = "direMaulNorth",
-                    warn = "La porta si apre con la Crescent Key o con un ladro. Dentro la biblioteca non ci sono nemici.",
+                    warn = "La porta si apre con la Crescent Key o con un {ladro|Rogue}. Dentro la biblioteca non ci sono nemici.",
                 },
             },
         },
@@ -658,17 +664,17 @@ addon.ClassGuideContent.addQuests(7, {
             level = 58,
             group = "dungeon",
             icon = { item = 20134 },
-            about = "Un boss in più a Scholomance, evocato solo dagli sciamani e dai paladini, per un pezzo epico. "
+            about = "Un boss in più a Scholomance, evocato solo dagli {sciamani|Shaman} e dai {paladini|Paladin}, per un pezzo epico. "
                 .. "Falla al 60 con un gruppo preparato: lo scontro è lungo e difficile.",
             rewards = {
                 {
                     item = 20134,
-                    "Enhancement: forza, tempra e 1,5% di critico.",
+                    "Enhancement: {forza|Strength}, {tempra|Stamina} e 1,5% di {critico|Crit}.",
                     choice = true,
                 },
                 {
                     item = 20133,
-                    "Colpo, critico e danno magico: vanno bene anche per Elemental.",
+                    "{Colpo|Hit}, {critico|Crit} e danno magico: vanno bene anche per Elemental.",
                     choice = true,
                 },
             },
@@ -677,8 +683,8 @@ addon.ClassGuideContent.addQuests(7, {
                 { item = 18335, count = 1, "Raro, dai nemici di livello alto. Casa d'aste." },
             },
             tips = {
-                "Porta un sacerdote per bloccare gli spiriti più forti, pozioni di mana, cibo e bevande.",
-                "Con un altro sciamano o un paladino nel gruppo una sola evocazione può valere per tutti e due.",
+                "Porta un {sacerdote|Priest} per bloccare gli spiriti più forti, pozioni di mana, cibo e bevande.",
+                "Con un altro {sciamano|Shaman} o un {paladino|Paladin} nel gruppo una sola evocazione può valere per tutti e due.",
             },
             steps = {
                 {

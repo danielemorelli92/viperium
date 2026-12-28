@@ -145,7 +145,7 @@ local tankRotation = {
     },
     steps = {
         { "fury", "Righteous Fury attiva e Seal of Fury prima di partire.", phase = "Attira" },
-        { "shield", "Holy Shield: blocchi di più e ogni blocco fa danno." },
+        { "shield", "Holy Shield: blocchi di più e ogni {blocco|Block} fa danno." },
         { "judge", "Judgement da 10 metri: con Seal of Fury obbliga il nemico a guardarti." },
         { "strike", "Holy Strike: fa minaccia e riduce i danni che prendi.", phase = "Minaccia" },
         { "cons", "Consecration sotto i piedi." },
@@ -205,7 +205,7 @@ local holyRotation = {
         },
         { "flash", "Flash of Light è la cura di sempre: veloce e costa poco." },
         { "flash", "Ancora Flash of Light, finché Holy Shock non è pronta." },
-        { "heal", "Dopo un critico Holy Light è più veloce per 15 secondi: usala se serve tutta." },
+        { "heal", "Dopo un {critico|Crit} Holy Light è più veloce per 15 secondi: usala se serve tutta." },
         { "vigil", "Il gruppo sta per prendere danni: Light’s Vigil su uno.", phase = "Danni a tutti" },
         { "burst", "Holy Shock su di lui: non ha ricarica e cura anche il suo gruppo." },
         { "favor", "Emergenza: Divine Favor, la prossima cura è critica.", phase = "Emergenza" },
@@ -233,7 +233,7 @@ local pvpRet = {
         { "judge", "Ora Judgement: su chi è stordito Command fa il doppio.", phase = "Tutto insieme" },
         { "swift", "E subito Swift Judgement: un secondo colpo uguale." },
         { "strike", "Holy Strike mentre è ancora fermo." },
-        { "repent", "Ha usato il monile? Repentance. Poi non colpirlo.", phase = "Se si libera" },
+        { "repent", "Ha usato il {monile|Trinket}? Repentance. Poi non colpirlo.", phase = "Se si libera" },
         { "bulwark", "Ti attaccano in due: Templar’s Bulwark e continua.", phase = "Resisti" },
         { "judge", "Judgement è tornato.", phase = "Finisci" },
         { "wrath", "Sotto il 20% di vita, Hammer of Wrath da 30 metri." },
@@ -257,14 +257,14 @@ local pvpHoly = {
         { "freedom", "Blessing of Freedom su chi attacca o porta la bandiera.", phase = "Prima" },
         { "flash", "Danni normali: Flash of Light.", phase = "Cura" },
         { "shock", "Scende in fretta: Holy Shock, istantaneo." },
-        { "heal", "Se è critico, Holy Light parte più veloce." },
+        { "heal", "Se è {critico|crit}, Holy Light parte più veloce." },
         { "favor", "Sta morendo: Divine Favor…", phase = "Emergenza" },
         { "flash", "…e la cura è sicuramente critica." },
         { "stun", "Uno ti raggiunge: stordiscilo prima che ti interrompa.", phase = "Se attaccano te" },
         { "voice", "Voice of Truth: 6 secondi senza interruzioni." },
         { "heal", "Holy Light completa, in pace." },
         { "bulwark", "Sono in due: Templar’s Bulwark al 70% di vita.", phase = "Resisti" },
-        { "protect", "Un compagno preso da un Ladro o Guerriero: Blessing of Protection." },
+        { "protect", "Un compagno preso da un {Ladro|Rogue} o {Guerriero|Warrior}: Blessing of Protection." },
     },
 }
 
@@ -272,12 +272,12 @@ local versusRet = {
     { 1, "Stordiscilo per primo. Blessing of Protection su chi sta colpendo." },
     { 2, "Vince chi aspetta: tieni Divine Shield per dopo il suo." },
     { 3, "Blessing of Freedom subito, poi addosso. Da lontano non hai risposte." },
-    { 4, "Consecration scopre chi si nasconde. Tieni il monile per Kidney Shot." },
+    { 4, "Consecration scopre chi si nasconde. Tieni il {monile|Trinket} per Kidney Shot." },
     { 5, "Aprigli con lo stordimento: niente cure e niente urlo." },
     { 7, "Purge toglie Freedom e Bulwark: usa Divine Shield." },
     { 8, "Freedom contro il gelo. Stordiscilo dopo Blink." },
     { 9, "Stordiscilo mentre lancia Fear. Cleanse sui suoi danni nel tempo." },
-    { 11, "Freedom contro le radici. Se diventa Orso, cambia bersaglio." },
+    { 11, "Freedom contro le radici. Se diventa {Orso|Bear}, cambia bersaglio." },
 }
 local versusHoly = {
     { 1, "Shield Bash ti blocca per 6 secondi: stordiscilo prima. Protection sui compagni." },
@@ -288,7 +288,7 @@ local versusHoly = {
     { 7, "Earth Shock ferma i lanci e Purge toglie Bulwark: usa Divine Shield." },
     { 8, "Counterspell ti blocca per 10 secondi: esci dalla sua vista." },
     { 9, "Il suo cane blocca i lanci e toglie gli scudi. Cleanse sui compagni." },
-    { 11, "Feral Charge interrompe. Consecration scopre il Gatto nascosto." },
+    { 11, "Feral Charge interrompe. Consecration scopre il {Gatto|Cat} nascosto." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento o la paura che ti farebbe perdere." }
 local healing = { 13446, "Quando non puoi fermarti a curarti." }
@@ -363,7 +363,7 @@ local leveling = {
         { 20375, "Al livello 20 il sigillo che accompagna tutta la salita." },
         { 26022, "15% più veloce, anche a cavallo." },
         { 1311074, "Judgement ti ridà mana." },
-        { 20049, "Dopo un critico fai più danni per 30 secondi." },
+        { 20049, "Dopo un {critico|Crit} fai più danni per 30 secondi." },
         { 1310735, "Al livello 40: libera i colpi accumulati." },
     },
     statNotes = {
@@ -410,7 +410,7 @@ local leveling = {
 local retribution = {
     id = "retribution",
     mode = "pve",
-    name = "Castigo",
+    name = "{Castigo|Retribution}",
     icon = spells.command,
     model = "retribution",
     about = "Danni in mischia con un’arma a due mani. Porti aure, benedizioni e aiuti che nessun altro ha.",
@@ -438,10 +438,10 @@ local retribution = {
     },
     why = {
         { 1310735, "I colpi dei sigilli si accumulano e partono insieme." },
-        { 20049, "Fino al 15% di danni in più dopo i critici." },
-        { 1311084, "L’Intelletto diventa danno, e Hammer of Wrath è istantaneo." },
+        { 20049, "Fino al 15% di danni in più dopo i {critici|crit}." },
+        { 1311084, "L’{Intelletto|Intellect} diventa danno, e Hammer of Wrath è istantaneo." },
         { 20111, "6% di danni in più con le armi a due mani." },
-        { 20189, "3% di precisione senza cercarla sugli oggetti." },
+        { 20189, "3% di {precisione|Hit} senza cercarla sugli oggetti." },
     },
     statNotes = {
         weaponDps = "Viene prima di tutto, insieme alla lentezza dell’arma.",
@@ -463,7 +463,7 @@ local retribution = {
             "Come aiuti il gruppo",
             draw = "circle",
             icons = { { spells.retAura, "30 metri" }, { spells.kings } },
-            "L’aura arriva solo a chi è vicino. Una benedizione diversa per ogni Paladino.",
+            "L’aura arriva solo a chi è vicino. Una benedizione diversa per ogni {Paladino|Paladin}.",
         },
         {
             "Se un compagno è in pericolo",
@@ -476,8 +476,8 @@ local retribution = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
-        { 9206, "25 di Forza." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
+        { 9206, "25 di {Forza|Strength}." },
         { 12404, "Per lame. Per mazze Dense Weightstone." },
         { 13444, "Più mana, più Consecration." },
     },
@@ -490,7 +490,7 @@ local retribution = {
 local protection = {
     id = "paladinProtection",
     mode = "pve",
-    name = "Protezione",
+    name = "{Protezione|Protection}",
     icon = spells.shield,
     model = "paladinProtection",
     about = "Il migliore sui gruppi di nemici: tutti quelli che ti colpiscono si fanno male.",
@@ -507,7 +507,7 @@ local protection = {
         { spells.judge, "Judgement richiama", "Con Seal of Fury è il tuo Taunt: usalo con attenzione." },
     },
     spells = {
-        { spells.shield, "Difesa e minaccia", "30% di blocco in più.", from = 30 },
+        { spells.shield, "Difesa e minaccia", "30% di {blocco|Block} in più.", from = 30 },
         {
             spells.fury,
             "Sigillo",
@@ -523,12 +523,12 @@ local protection = {
         { 20925, "Il cuore della build." },
         { 20468, "12% di danni in meno con Righteous Fury." },
         { 1311034, "Holy Strike fa più minaccia e riduce i danni." },
-        { 20177, "Dopo un blocco puoi avere colpi in più." },
+        { 20177, "Dopo un {blocco|Block} puoi avere colpi in più." },
     },
     statNotes = {
         stamina = "Più vita, più tempo per curarti.",
-        defense = "Meno critici dai boss.",
-        blockValue = "Meno danni a ogni blocco.",
+        defense = "Meno {critici|crit} dai boss.",
+        blockValue = "Meno danni a ogni {blocco|Block}.",
     },
     rotations = { { "Contro un boss", tankRotation }, { "Tre nemici o più", packRotation } },
     priority = {
@@ -557,8 +557,8 @@ local protection = {
         },
     },
     kit = {
-        { 13455, "2000 di armatura per 2 minuti." },
-        { 13444, "Il mana è la tua rabbia." },
+        { 13455, "2000 di {armatura|Armor} per 2 minuti." },
+        { 13444, "Il mana è la tua {rabbia|Rage}." },
         { 13446, "Per le emergenze." },
         { 13454, "Più danni sacri, quindi più minaccia." },
     },
@@ -576,14 +576,14 @@ local protection = {
 local holy = {
     id = "paladinHoly",
     mode = "pve",
-    name = "Sacro",
+    name = "{Sacro|Holy}",
     icon = spells.flash,
     model = "paladinHoly",
     about = "Il miglior guaritore per il tank: cure veloci, precise e che costano poco.",
     flow = {
         { spells.oath, "Sul tank, prima" },
         { spells.flash, "Quasi sempre" },
-        { spells.heal, "Dopo un critico" },
+        { spells.heal, "Dopo un {critico|Crit}" },
         { { spells.favor, spells.shock }, "Emergenza" },
     },
     rules = {
@@ -593,27 +593,31 @@ local holy = {
     },
     spells = {
         { spells.flash, "Cura principale", "Un secondo e mezzo.", from = 20 },
-        { spells.heal, "Cura forte", "Dopo un critico di Flash of Light o Holy Shock è più veloce." },
+        {
+            spells.heal,
+            "Cura forte",
+            "Dopo un {critico|Crit} di Flash of Light o Holy Shock è più veloce.",
+        },
         { spells.shock, "Cura istantanea", "Forte, anche in movimento. Usala spesso.", from = 30 },
         { spells.vigil, "Tutto il gruppo", "Poi Holy Shock sullo stesso compagno.", from = 40 },
         { spells.favor, "Emergenza", "La prossima cura è critica. Ogni 2 minuti.", from = 20 },
     },
     layouts = { { "Al 60", text = "55320015022101251-503020005001" } },
     why = {
-        { 20210, "Le cure critiche ridanno il 70% del loro mana." },
-        { 426065, "Dopo un critico Holy Light è un secondo più veloce, per 15 secondi." },
+        { 20210, "Le cure {critiche|crit} ridanno il 70% del loro mana." },
+        { 426065, "Dopo un {critico|Crit} Holy Light è un secondo più veloce, per 15 secondi." },
         { 1328548, "Le cure sul tank valgono di più." },
-        { 5923, "I critici curano molto di più." },
-        { 20257, "10% di Intelletto in più." },
+        { 5923, "I {critici|crit} curano molto di più." },
+        { 20257, "10% di {Intelletto|Intellect} in più." },
     },
     statNotes = {
-        crit = "Ogni critico ridà mana e prepara Holy Light.",
-        intellect = "Più mana e più critico.",
+        crit = "Ogni {critico|Crit} ridà mana e prepara Holy Light.",
+        intellect = "Più mana e più {critico|Crit}.",
     },
     rotations = { { "Un esempio", holyRotation } },
     priority = {
         { spells.favor, "Se qualcuno sta morendo, prima della cura.", from = 20 },
-        { spells.heal, "Sul tank dopo un critico, se la vita manca davvero." },
+        { spells.heal, "Sul tank dopo un {critico|Crit}, se la vita manca davvero." },
         { spells.vigil, "Prima di un danno a tutto il gruppo.", from = 40 },
         { spells.shock, "Appena è pronta, se qualcuno ha perso vita.", from = 30 },
         { spells.flash, "In tutti gli altri casi.", from = 20 },
@@ -655,7 +659,7 @@ local pvpRetribution = {
     mode = "pvp",
     stands = "melee",
     suits = "retribution",
-    name = "Castigo",
+    name = "{Castigo|Retribution}",
     icon = spells.stun,
     about = "Uno stordimento e tutto il danno in pochi secondi. E proteggi i compagni come nessun altro.",
     flow = {
@@ -692,8 +696,8 @@ local pvpRetribution = {
         { "stamina", "Devi arrivare vivo al prossimo martello." },
         { "weaponDps", "Colpi, sigilli e Holy Strike partono da qui." },
         { "hit", "Con Precision ne basta il 2% sugli oggetti." },
-        { "strength", "Colpi più forti. Vale quanto la potenza magica." },
-        { "crit", "I critici contro i giocatori fanno danno pieno." },
+        { "strength", "Colpi più forti. Vale quanto {la potenza magica|lo Spell Power}." },
+        { "crit", "I {critici|crit} contro i giocatori fanno danno pieno." },
         { "intellect", "Mana, e danno con Champion of the Light." },
     },
     caps = { kind = "melee", hit = 5 },
@@ -734,14 +738,18 @@ local pvpRetribution = {
         { spells.judge, "Judgement prima dello stordimento.", "Aspetta il martello: fa il doppio." },
         { spells.repent, "Colpire chi è in Repentance.", "Si libera subito: colpisci un altro." },
         { spells.bubble, "Divine Shield troppo tardi.", "A metà vita: così hai tempo di curarti." },
-        { spells.protect, "Protection sul tuo Guerriero.", "Non può più attaccare: dalla a chi lancia." },
+        {
+            spells.protect,
+            "Protection sul tuo {Guerriero|Warrior}.",
+            "Non può più attaccare: dalla a chi lancia.",
+        },
     },
 }
 local pvpHolyBuild = {
     id = "pvpPaladinHoly",
     mode = "pvp",
     suits = "paladinHoly",
-    name = "Sacro",
+    name = "{Sacro|Holy}",
     icon = spells.shock,
     about = "Il guaritore più difficile da abbattere in mischia. Libera e protegge tutta la squadra.",
     flow = {
@@ -776,8 +784,8 @@ local pvpHolyBuild = {
     stats = {
         { "stamina", "Sei il primo bersaglio." },
         { "healing", "Ogni cura rende di più." },
-        { "intellect", "Più mana e più critico." },
-        { "crit", "I critici ridanno mana e accelerano Holy Light." },
+        { "intellect", "Più mana e più {critico|Crit}." },
+        { "crit", "I {critici|crit} ridanno mana e accelerano Holy Light." },
         { "mana", "Per gli scontri lunghi in difesa." },
     },
     caps = {},
@@ -785,7 +793,7 @@ local pvpHolyBuild = {
     priority = {
         { spells.freedom, "Su chi porta la bandiera o è bloccato.", from = 18 },
         { spells.shock, "Se qualcuno scende in fretta.", from = 30 },
-        { spells.heal, "Solo dopo un critico, o con il nemico stordito." },
+        { spells.heal, "Solo dopo un {critico|Crit}, o con il nemico stordito." },
         { spells.flash, "Sempre, quando sei tranquillo.", from = 20 },
         { spells.cleanse, "Su paure, radici e Polymorph.", from = 42 },
     },
@@ -806,8 +814,12 @@ local pvpHolyBuild = {
     versus = versusHoly,
     kit = { trinket, mana, healing, { 5634, "Se ti rallentano di continuo." }, bandage },
     mistakes = {
-        { spells.heal, "Holy Light con un Ladro accanto.", "Stordiscilo, poi lancia." },
-        { spells.bulwark, "Bulwark contro Sacerdoti e Sciamani.", "La tolgono subito: usa Divine Shield." },
+        { spells.heal, "Holy Light con un {Ladro|Rogue} accanto.", "Stordiscilo, poi lancia." },
+        {
+            spells.bulwark,
+            "Bulwark contro {Sacerdoti|Priest} e {Sciamani|Shaman}.",
+            "La tolgono subito: usa Divine Shield.",
+        },
         { spells.shock, "Holy Shock su chi è quasi pieno.", "Tienila per chi scende in fretta." },
     },
 }
@@ -867,19 +879,19 @@ local versusProtection = {
     { 1, "Holy Shield e resta fermo: più ti colpisce, meno fa." },
     { 2, "Nessuno dei due muore in fretta: resta sulla bandiera e chiama aiuto." },
     { 3, "Blessing of Freedom e un ostacolo. Non inseguirlo: è quello che vuole." },
-    { 4, "Consecration scopre chi si nasconde. Tieni il monile per Kidney Shot." },
+    { 4, "Consecration scopre chi si nasconde. Tieni il {monile|Trinket} per Kidney Shot." },
     { 5, "Dispel Magic toglie Righteous Fury: rimettila subito." },
     { 7, "Purge toglie benedizioni e Righteous Fury. Tieni lo stordimento per la sua cura." },
     { 8, "Freedom contro il gelo. Tieni lo stordimento per Polymorph." },
     { 9, "Il suo cane toglie le tue protezioni. Stordiscilo mentre lancia Fear." },
-    { 11, "Freedom contro le radici. In forma animale colpisce piano la tua armatura." },
+    { 11, "Freedom contro le radici. In forma animale colpisce piano la tua {armatura|Armor}." },
 }
 local pvpProtectionBuild = {
     id = "pvpPaladinProtection",
     mode = "pvp",
     stands = "tank",
     suits = "paladinProtection",
-    name = "Protezione",
+    name = "{Protezione|Protection}",
     icon = spells.bulwark,
     about = "Difficile da spostare: porti la bandiera, tieni una base o proteggi il guaritore. Fai poco danno.",
     flow = {
@@ -945,7 +957,7 @@ local pvpProtectionBuild = {
             "Proteggere il guaritore",
             flow = {
                 { spells.stun, "Chi lo raggiunge" },
-                { spells.protect, "Contro Guerrieri e Ladri" },
+                { spells.protect, "Contro {Guerrieri|Warrior} e {Ladri|Rogue}" },
                 { spells.cleanse, "Toglie paure e radici" },
             },
         },

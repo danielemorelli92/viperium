@@ -124,7 +124,7 @@ addon.DungeonWalkData.stratholme = {
         {
             id = "undead",
             name = "I non morti",
-            about = "Dall'ingresso di servizio a Baron Rivendare. Serve la Key to the City o un ladro.",
+            about = "Dall'ingresso di servizio a Baron Rivendare. Serve la Key to the City o un {ladro|Rogue}.",
             item = 12382,
             itemText = "Hai la chiave",
             steps = undead,
@@ -359,7 +359,7 @@ addon.DungeonWalkData.stratholme = {
                 },
                 [festival] = { 0.784, 0.16, 0.784, 0.28, 0.87, 0.28 },
             },
-            tip = "Se il cancello è chiuso serve la Key to the City o un ladro.",
+            tip = "Se il cancello è chiuso serve la Key to the City o un {ladro|Rogue}.",
         },
         {
             id = "aurius",

@@ -75,7 +75,7 @@ add("onyxiasLair", {
     },
     tips = {
         "Da 2 a 4 tank, 8 o più curatori, molti attacchi a distanza: per un quarto dello scontro Onyxia vola.",
-        "Mettete un Tremor Totem in ogni gruppo con uno sciamano e decidete l'ordine dei Fear Ward sul tank.",
+        "Mettete un Tremor Totem in ogni gruppo con uno {sciamano|Shaman} e decidete l'ordine dei Fear Ward sul tank.",
         "Non contate sulle provocazioni per riprenderla: il tank deve guadagnarsi la minaccia.",
     },
     mobs = {

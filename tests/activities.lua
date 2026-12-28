@@ -1599,7 +1599,7 @@ test("loot is valued for both builds of a dual specialization", function()
         end,
     }
     local builds = Loot.builds(service, member)
-    equal(Loot.caption(builds), "Gatto e Cura")
+    equal(Loot.caption(builds), "Cat e Cura")
     equal(builds.other, nil)
     equal(builds.selection, nil)
     local steps = 0
@@ -1613,7 +1613,7 @@ test("loot is valued for both builds of a dual specialization", function()
     for _, row in ipairs(rows) do
         seen[#seen + 1] = row.id .. " " .. Loot.note(row, true)
     end
-    equal(table.concat(seen, ", "), "3 Cura e Gatto, 2 Cura, 1 Gatto, 5 Cura")
+    equal(table.concat(seen, ", "), "3 Cura e Cat, 2 Cura, 1 Cat, 5 Cura")
     equal(rows[1].percent, 6)
     equal(rows[1].builds[2].percent, 2)
     equal(Loot.note(rows[3], false), nil)
@@ -1623,7 +1623,7 @@ test("loot is valued for both builds of a dual specialization", function()
     builds = Loot.builds(service, member)
     equal(builds.second, nil)
     equal(builds.other.label, addon.L.upgradeRoleDruid.TANK)
-    equal(Loot.caption(builds), "Gatto")
+    equal(Loot.caption(builds), "Cat")
     -- Two damage trees of one class are told apart by name.
     member.classID, second.combat.name, profiles.buildSnapshot.combat.name = 1, "Fury", "Arms"
     scale = "physical"
@@ -1651,7 +1651,7 @@ test("a character with two builds compares with both loadouts and drops the seco
     world:step(1)
     local member = core.roster.members[core.character]
     local builds = addon.DungeonLoot.builds(core.upgrades, member)
-    equal(addon.DungeonLoot.caption(builds), "Gatto e Cura")
+    equal(addon.DungeonLoot.caption(builds), "Cat e Cura")
     equal(builds.active.context.scale, "feralCat")
     equal(builds.second.loadout.context.scale, "HEALER")
     equal(builds.second.loadout.context.buildIdentity.group, 2)
@@ -1659,7 +1659,7 @@ test("a character with two builds compares with both loadouts and drops the seco
     -- Quest rewards, Per me and the guild offers take the better build.
     local service = core.upgrades
     local both = service:loadoutBoth(member)
-    equal(both.activeLabel, "Gatto")
+    equal(both.activeLabel, "Cat")
     local original, gains = service.measure, { cat = -1, heal = 4 }
     service.measure = function(_, _, loadout)
         local delta = loadout == both and gains.cat or gains.heal
@@ -1672,9 +1672,9 @@ test("a character with two builds compares with both loadouts and drops the seco
     gains.cat = 1
     result = service:measureBoth(1, both)
     equal(result.delta, 1)
-    equal(note(result), "Gatto e Cura")
+    equal(note(result), "Cat e Cura")
     gains.heal = -2
-    equal(note((service:measureBoth(1, both))), "Gatto")
+    equal(note((service:measureBoth(1, both))), "Cat")
     gains.cat = -3
     result = service:measureBoth(1, both)
     equal(result.delta, -3)

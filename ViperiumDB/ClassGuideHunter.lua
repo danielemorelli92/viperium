@@ -242,11 +242,11 @@ local versus = {
     { 1, "Rallentalo prima che carichi. Tieni una trappola per la sua carica." },
     { 2, "Allontanati finché dura la bolla. Viper Sting: senza mana è finito." },
     { 3, "Vince chi spara per primo. Spaventa o uccidi il suo compagno." },
-    { 4, "Track Hidden sempre, e Flare dove lo aspetti. Monile sul secondo stordimento." },
+    { 4, "Track Hidden sempre, e Flare dove lo aspetti. {Monile|Trinket} sul secondo stordimento." },
     { 5, "Viper Sting e resta lontano: la sua paura arriva solo a 8 metri." },
     { 7, "Colpisci i totem con gli spari automatici. Viper Sting." },
     { 8, "Free Action Potion contro il gelo. Feign Death annulla il lancio in arrivo." },
-    { 9, "Il più difficile: prima il suo demone, monile sulla paura." },
+    { 9, "Il più difficile: prima il suo demone, {monile|Trinket} sulla paura." },
     { 11, "Scare Beast quando è in forma animale. Hunter’s Mark gli toglie il nascondiglio." },
 }
 local trinket = { Guide.insignia, "Per lo stordimento o la paura che ti farebbe perdere." }
@@ -352,7 +352,7 @@ local leveling = {
     kit = {
         { 13444, "Quella del tuo livello, nei dungeon." },
         { 14530, "Dopo lo scontro, senza spendere mana." },
-        { 9187, "Quello del tuo livello: agilità per un’ora." },
+        { 9187, "Quello del tuo livello: {agilità|Agility} per un’ora." },
     },
     mistakes = {
         { spells.aimed, "Sparare prima che il compagno arrivi.", "Aspetta due suoi colpi." },
@@ -367,7 +367,7 @@ local leveling = {
 local beast = {
     id = "hunterBeast",
     mode = "pve",
-    name = "Bestie",
+    name = "{Bestie|Beast Mastery}",
     icon = spells.wrath,
     model = "hunterBeast",
     about = "Compagno e falchi fanno buona parte del danno: puoi muoverti senza perdere molto.",
@@ -392,13 +392,13 @@ local beast = {
     layouts = { { "Al 60", text = "5320001505101251-00530502014" } },
     why = {
         { 19574, "Il compagno diventa inarrestabile." },
-        { 19621, "Dopo un critico attacca molto più veloce." },
+        { 19621, "Dopo un {critico|Crit} attacca molto più veloce." },
         { 19616, "Vale anche per i falchi." },
         { 19590, "Il compagno usa più spesso le sue abilità." },
         { 1299346, "Aumenta il danno di tutto il gruppo." },
     },
     statNotes = {
-        agility = "Critico e potenza insieme.",
+        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
         hit = "I primi punti valgono più di tutto.",
     },
     rotations = { { "Contro un boss", beastRotation } },
@@ -426,7 +426,7 @@ local beast = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
         mana,
         { 12662, "Altro mana, in cambio di vita." },
     },
@@ -443,7 +443,7 @@ local beast = {
 local marksman = {
     id = "hunterMarksman",
     mode = "pve",
-    name = "Precisione",
+    name = "{Precisione|Marksmanship}",
     icon = spells.aimed,
     model = "hunterMarksman",
     about = "Il danno viene tutto dal tuo arco. Più tiri stando fermo, più fai male.",
@@ -478,13 +478,13 @@ local marksman = {
     layouts = { { "Al 60", text = "502-0053552501520051-5" } },
     why = {
         { 1310687, "Il colpo più forte per aprire." },
-        { 1223984, "L’Intelletto diventa potenza d’attacco." },
-        { 19485, "I critici fanno il 30% di danno in più." },
+        { 1223984, "L’{Intelletto|Intellect} diventa {potenza d’attacco|Attack Power}." },
+        { 19485, "I {critici|crit} fanno il 30% di danno in più." },
         { 415405, "Rapid Fire torna 2 minuti prima." },
         { 1223987, "Con Serpent Sting attivo il mana torna sempre." },
     },
     statNotes = {
-        agility = "Critico e potenza insieme.",
+        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
         intellect = "Con Careful Aim è anche danno.",
     },
     rotations = { { "Contro un boss", marksmanRotation } },
@@ -508,7 +508,7 @@ local marksman = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
         mana,
         { 12662, "Altro mana, in cambio di vita." },
     },
@@ -529,7 +529,7 @@ local melee = {
     icon = spells.mongoose,
     model = "hunterMelee",
     also = "hunterSurvival",
-    about = "Il Cacciatore che combatte da vicino, con due armi e trappole ai piedi del nemico.",
+    about = "Il {Cacciatore|Hunter} che combatte da vicino, con due armi e trappole ai piedi del nemico.",
     flow = {
         { spells.serpent, "Avvicinandoti" },
         { spells.raptor, "Appena è pronto" },
@@ -564,15 +564,15 @@ local melee = {
     },
     layouts = { { "Al 60", text = "53200005001-005005-5002302300500221" } },
     why = {
-        { 1310627, "Critici più forti e seconda arma migliore." },
+        { 1310627, "{Critici|Crit} più forti e seconda arma migliore." },
         { 1317257, "Danno, e la corsa per uscire a tirare." },
         { 1310496, "Trappole pronte il 40% prima." },
-        { 1310532, "Accende Mongoose Bite senza dover schivare." },
-        { 19290, "3% di precisione gratis." },
+        { 1310532, "Accende Mongoose Bite senza {dover schivare|un Dodge}." },
+        { 19290, "3% di {precisione|Hit} gratis." },
     },
     statNotes = {
         weaponDps = "Due armi: la più lenta nella mano principale.",
-        agility = "Critico e potenza insieme.",
+        agility = "{Critico|Crit} e {potenza|Attack Power} insieme.",
     },
     rotations = { { "Contro un boss", meleeRotation } },
     priority = {
@@ -596,7 +596,7 @@ local melee = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
         { 12404, "Su tutte e due le armi. Per mazze Dense Weightstone." },
         mana,
     },
@@ -615,7 +615,7 @@ local pvpMarksman = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterMarksman",
-    name = "Precisione",
+    name = "{Precisione|Marksmanship}",
     icon = spells.sniper,
     about = "Fra i migliori nei campi di battaglia: colpisci da 45 metri, dove nessuno ti raggiunge.",
     flow = {
@@ -627,7 +627,11 @@ local pvpMarksman = {
     rules = {
         { spells.sniper, "Scegli il posto prima", "In alto o dietro ai tuoi: ti servono 4 secondi fermo." },
         { spells.scatter, "Tieni Scatter Shot", "È la tua uscita quando qualcuno ti raggiunge." },
-        { spells.hidden, "Track Hidden sempre", "Un Ladro è l’unico che ti arriva addosso senza avviso." },
+        {
+            spells.hidden,
+            "Track Hidden sempre",
+            "Un {Ladro|Rogue} è l’unico che ti arriva addosso senza avviso.",
+        },
     },
     spells = {
         { spells.sniper, "Apertura", "I 3 colpi dopo arrivano 10 metri più lontano.", from = 40 },
@@ -654,9 +658,9 @@ local pvpMarksman = {
         { 1293241, "Da solo: i falchi inseguono al posto tuo." },
     },
     stats = {
-        { "agility", "Critico e potenza insieme." },
+        { "agility", "{Critico|Crit} e {potenza|Attack Power} insieme." },
         { "hit", "Un Concussive Shot mancato è un nemico addosso." },
-        { "crit", "Mortal Shots rende i critici molto più forti." },
+        { "crit", "Mortal Shots rende i {critici|crit} molto più forti." },
         { "stamina", "Sei un bersaglio facile: serve vita." },
         { "intellect", "Mana, e danno con Careful Aim." },
     },
@@ -704,7 +708,7 @@ local pvpSurvival = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterSurvival",
-    name = "Sopravvivenza",
+    name = "{Sopravvivenza|Survival}",
     icon = spells.freeze,
     about = "Trappole e controllo: ottimo nei duelli e per difendere una bandiera da solo.",
     flow = {
@@ -739,7 +743,7 @@ local pvpSurvival = {
     why = {
         { 19184, "Chi fa scattare una trappola resta bloccato 3 secondi." },
         { 1310496, "Una trappola ogni 18 secondi." },
-        { 19168, "15% di agilità in più." },
+        { 19168, "15% di {agilità|Agility} in più." },
         { 19503, "Nei duelli: ferma chi ti raggiunge." },
         { 19577, "Con la squadra: il compagno stordisce." },
     },
@@ -764,7 +768,7 @@ local pvpSurvival = {
             "Difendere una bandiera",
             draw = "guard",
             icons = { { spells.frost, "Trappola" } },
-            "Trappola sulla bandiera e tu lontano. Flare se aspetti un Ladro.",
+            "Trappola sulla bandiera e tu lontano. Flare se aspetti un {Ladro|Rogue}.",
         },
         {
             "Uno fuori gioco",
@@ -782,7 +786,7 @@ local pvpSurvival = {
             "Il danno rompe la trappola: scegli un altro.",
         },
         { spells.frost, "Trappola messa quando è già addosso.", "Mettila prima e fatti seguire." },
-        { spells.deterrence, "Deterrence contro un Mago.", "Ferma solo i colpi: usa Feign Death." },
+        { spells.deterrence, "Deterrence contro un {Mago|Mage}.", "Ferma solo i colpi: usa Feign Death." },
     },
 }
 local pvpPack = {
@@ -820,7 +824,7 @@ local versusBeast = {
     { 1, "Frost Trap ai tuoi piedi prima che carichi. Intimidation dopo il suo Intercept." },
     { 2, "Richiama il compagno durante la bolla. Bestial Wrath solo dopo, mai prima." },
     { 3, "Manda compagno e falchi nella sua zona cieca. Il suo gelo può fermarli." },
-    { 4, "Track Hidden e Flare. Monile su Kidney Shot, non su Cheap Shot." },
+    { 4, "Track Hidden e Flare. {Monile|Trinket} su Kidney Shot, non su Cheap Shot." },
     { 5, "Viper Sting e compagno addosso, anche sullo scudo. Resta oltre 8 metri." },
     { 7, "Resta oltre i 20 metri. Un falco si prende Grounding Totem." },
     { 8, "Apri con Bestial Wrath: il gelo non ferma il compagno. Intimidation su Polymorph." },
@@ -832,7 +836,7 @@ local pvpBeast = {
     mode = "pvp",
     stands = "ranged",
     suits = "hunterBeast",
-    name = "Bestie",
+    name = "{Bestie|Beast Mastery}",
     icon = spells.wrath,
     about = "Il compagno e i falchi fanno il lavoro mentre tu resti lontano. Forte da solo, meno in mezzo a tanti.",
     flow = {
@@ -870,7 +874,7 @@ local pvpBeast = {
         { 19184, "Per difendere: le trappole bloccano sul posto." },
     },
     stats = {
-        { "agility", "Critico e potenza: il critico passa al compagno." },
+        { "agility", "{Critico|Crit} e {potenza|Attack Power}: il {critico|Crit} passa al compagno." },
         { "hit", "Se manchi tu, manca anche il compagno." },
         { "stamina", "Vita per te e un po’ per il compagno." },
         { "crit", "Vale due volte: per te e per lui." },
@@ -914,7 +918,7 @@ local pvpBeast = {
     mistakes = {
         {
             spells.wrath,
-            "Bestial Wrath contro un Paladino con la bolla pronta.",
+            "Bestial Wrath contro un {Paladino|Paladin} con la bolla pronta.",
             "Aspetta che l’abbia usata.",
         },
         { spells.mend, "Il compagno in mezzo a dieci nemici.", "Mandalo su uno ai margini, o richiamalo." },

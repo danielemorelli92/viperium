@@ -333,7 +333,7 @@ local leveling = {
     },
     why = {
         { 17810, "Corruption diventa istantanea." },
-        { 427712, "I critici dei danni nel tempo valgono doppio." },
+        { 427712, "I {critici|crit} dei danni nel tempo valgono doppio." },
         { 18265, "Dal livello 30: danno e vita insieme." },
         { 17783, "I colpi non fermano Drain Life." },
         { 1316697, "Dal livello 40: i danni nel tempo corrono il doppio." },
@@ -388,7 +388,7 @@ local affliction = {
     id = "warlockAffliction",
     mode = "pve",
     stands = "ranged",
-    name = "Afflizione",
+    name = "{Afflizione|Affliction}",
     icon = spells.wrack,
     model = "warlockAffliction",
     about = "Metti i danni nel tempo e poi li fai correre con Wrack. Ottimo quando ti devi muovere.",
@@ -417,7 +417,7 @@ local affliction = {
     layouts = { { "Al 60", text = "25500020135201351-0050203001-05" } },
     why = {
         { 1316697, "Il cuore della build." },
-        { 427712, "I critici dei danni nel tempo valgono doppio." },
+        { 427712, "I {critici|crit} dei danni nel tempo valgono doppio." },
         { 18271, "10% di danni d’Ombra in più." },
         { 18788, "Sacrifica l’Imp: 15% di danni d’Ombra in più." },
         { 18094, "Shadow Bolt istantanei." },
@@ -467,7 +467,7 @@ local affliction = {
 local demonology = {
     id = "warlockDemonology",
     mode = "pve",
-    name = "Demonologia",
+    name = "{Demonologia|Demonology}",
     icon = spells.sacrifice,
     model = "warlockDemonology",
     about = "Tu e il demone fate danno insieme. E ne sacrifichi uno per averne i poteri.",
@@ -498,8 +498,8 @@ local demonology = {
         { spells.link, "Difesa", "Parte dei danni va al demone.", from = 30 },
     },
     layouts = {
-        { "Ombra", text = "011-0005003231220301351-0550005003" },
-        { "Fuoco", text = "011-0305003201220301351-0050055003" },
+        { "{Ombra|Shadow}", text = "011-0005003231220301351-0550005003" },
+        { "{Fuoco|Fire}", text = "011-0305003201220301351-0050055003" },
     },
     why = {
         { 425464, "Tieni il sacrificio e il demone insieme." },
@@ -518,7 +518,7 @@ local demonology = {
         { spells.doom, "Se il nemico vivrà più di un minuto.", from = 60 },
         { spells.searing, "Se il marchio è finito.", from = 18 },
         { spells.soulFire, "Sotto il 35% di vita.", from = 48 },
-        { spells.bolt, "In tutti gli altri casi. Con la build Fuoco, Searing Pain." },
+        { spells.bolt, "In tutti gli altri casi. Con la {build Fuoco|build Fire}, Searing Pain." },
     },
     play = {
         {
@@ -534,11 +534,11 @@ local demonology = {
                 { spells.sacrifice, "Sacrificalo" },
                 { spells.succubus, "Poi il Succubus" },
             },
-            "Con la build Fuoco è il contrario: sacrifica il Succubus e tieni l’Imp.",
+            "Con la {build Fuoco|build Fire} è il contrario: sacrifica il Succubus e tieni l’Imp.",
         },
     },
     kit = {
-        { 9264, "Più danno d’Ombra. Con la build Fuoco usa Elixir of Fire Power." },
+        { 9264, "Più danno d’Ombra. Con la {build Fuoco|build Fire} usa Elixir of Fire Power." },
         { 13454, "Più danno, si somma all’altro." },
         { 20750, "Sull’arma: più danno magico." },
         mana,
@@ -556,10 +556,10 @@ local demonology = {
 local destruction = {
     id = "warlockDestruction",
     mode = "pve",
-    name = "Distruzione",
+    name = "{Distruzione|Destruction}",
     icon = spells.incinerate,
     model = "warlockDestruction",
-    about = "Fuoco e critici doppi. Tutto parte da Immolate.",
+    about = "Fuoco e {critici|crit} doppi. Tutto parte da Immolate.",
     flow = {
         { spells.immolate, "Sempre attiva" },
         { spells.conflagrate, "Appena è pronto" },
@@ -581,9 +581,9 @@ local destruction = {
     layouts = { { "Al 60", text = "2550002013--0050355103101351" } },
     why = {
         { 412758, "Il tuo colpo principale." },
-        { 17959, "I critici fanno danno doppio." },
+        { 17959, "I {critici|crit} fanno danno doppio." },
         { 426316, "Conflagrate rafforza l’Ombra." },
-        { 412751, "Conflagrate è critico spesso." },
+        { 412751, "Conflagrate è {critico|crit} spesso." },
         { 1225228, "Danno su due nemici insieme." },
     },
     statNotes = {
@@ -633,7 +633,7 @@ local pvpDemonologyBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "warlockDemonology",
-    name = "Demonologia",
+    name = "{Demonologia|Demonology}",
     icon = spells.link,
     about = "Il più forte nei duelli: quasi impossibile da uccidere, e il demone interrompe per te.",
     flow = {
@@ -666,7 +666,7 @@ local pvpDemonologyBuild = {
         { 1225217, "Resistere: il demone che ferma i guaritori." },
         { 425464, "Il sacrificio e il demone insieme." },
         { 18697, "Resistere: 15% di vita in più." },
-        { 17959, "Danno: i critici di Shadow Bolt valgono doppio." },
+        { 17959, "Danno: i {critici|crit} di Shadow Bolt valgono doppio." },
     },
     stats = {
         { "stamina", "Vita, e quindi anche mana con Life Tap." },
@@ -702,7 +702,12 @@ local pvpDemonologyBuild = {
         },
     },
     versus = versus,
-    kit = { trinket, healing, free, { 13459, "Contro altri Stregoni e i Sacerdoti d’Ombra." } },
+    kit = {
+        trinket,
+        healing,
+        free,
+        { 13459, "Contro altri {Stregoni|Warlock} e {i Sacerdoti d’Ombra|gli Shadow Priest}." },
+    },
     mistakes = {
         {
             spells.fear,
@@ -722,7 +727,7 @@ local pvpAfflictionBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "warlockAffliction",
-    name = "Afflizione",
+    name = "{Afflizione|Affliction}",
     icon = spells.agony,
     about = "Nei grandi scontri consumi tutta la squadra nemica. Nessun guaritore riesce a starti dietro.",
     flow = {
@@ -765,7 +770,7 @@ local pvpAfflictionBuild = {
         { "stamina", "Più vivi, più i danni nel tempo lavorano." },
         { "spellPower", "Vale su ogni nemico che hai colpito." },
         { "hit", "Suppression copre quasi tutto." },
-        { "crit", "Con Pandemic i critici valgono doppio." },
+        { "crit", "Con Pandemic i {critici|crit} valgono doppio." },
         { "intellect", "Per ultimo: hai Life Tap." },
     },
     caps = { kind = "spell", hit = 4 },
@@ -795,7 +800,12 @@ local pvpAfflictionBuild = {
         },
     },
     versus = versus,
-    kit = { trinket, healing, free, { 13459, "Contro altri Stregoni e i Sacerdoti d’Ombra." } },
+    kit = {
+        trinket,
+        healing,
+        free,
+        { 13459, "Contro altri {Stregoni|Warlock} e {i Sacerdoti d’Ombra|gli Shadow Priest}." },
+    },
     mistakes = {
         { spells.wrack, "Wrack con un nemico addosso.", "Prima allontanalo con Death Coil." },
         { spells.corruption, "Colpire un nemico solo.", "La tua forza è averli tutti." },
@@ -837,7 +847,7 @@ local pvpDestructionBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "warlockDestruction",
-    name = "Distruzione",
+    name = "{Distruzione|Destruction}",
     icon = spells.conflagrate,
     about = "Tre colpi in tre secondi. Scegli il bersaglio con la squadra: nelle lotte lunghe finisci il mana.",
     flow = {
@@ -873,7 +883,7 @@ local pvpDestructionBuild = {
     },
     why = {
         { 426316, "Conflagrate non spegne più Immolate." },
-        { 17959, "I critici fanno il doppio." },
+        { 17959, "I {critici|crit} fanno il doppio." },
         { 18119, "Con Soul Link: Conflagrate rallenta, utile contro chi porta la bandiera." },
         { 19028, "Con Soul Link: parte dei danni va al demone." },
         { 1225220, "Danno: prendi il 10% di danni in meno." },
@@ -883,7 +893,7 @@ local pvpDestructionBuild = {
         { "stamina", "Vita, e quindi anche mana con Life Tap." },
         { "spellPower", "Ogni colpo, soprattutto quelli lenti." },
         { "hit", "Nessun talento la dà: Fear deve arrivare." },
-        { "crit", "Con Ruin i critici fanno il doppio." },
+        { "crit", "Con Ruin i {critici|crit} fanno il doppio." },
         { "intellect", "Meno Life Tap durante lo scontro." },
     },
     caps = { kind = "spell", hit = 4 },

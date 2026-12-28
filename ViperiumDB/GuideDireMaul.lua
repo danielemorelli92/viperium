@@ -320,7 +320,9 @@ add("direMaulWest", {
             draw = maps.prison,
         },
     },
-    tips = { "Lord Hel'nurath compare solo durante la missione della cavalcatura degli stregoni." },
+    tips = {
+        "Lord Hel'nurath compare solo durante la missione della cavalcatura {degli stregoni|dei Warlock}.",
+    },
     mobs = {
         {
             "Guardiani dei piloni",
@@ -400,7 +402,7 @@ add("direMaulWest", {
             },
         },
         [14506] = {
-            "Solo per la missione dello stregone: resisti alle ondate del rito, poi arriva.",
+            "Solo per la missione {dello stregone|del Warlock}: resisti alle ondate del rito, poi arriva.",
             "adds",
         },
         [11486] = {
@@ -438,7 +440,7 @@ add("direMaulNorth", {
         },
         {
             "3 · Il giro del tributo",
-            "Portate Frost Oil, Thorium Widget, 4 Bolt of Runecloth, 8 Rugged Leather, 2 Rune Thread e un ladro, o una carica, per la porta interna.",
+            "Portate Frost Oil, Thorium Widget, 4 Bolt of Runecloth, 8 Rugged Leather, 2 Rune Thread e un {ladro|Rogue}, o una carica, per la porta interna.",
             "Passate Mol'dar e Kreeg senza farvi vedere. Quando Fengus è lontano, prendete la chiave dal baule.",
             "Quando Slip'kik si allontana, riparate la Broken Trap: al ritorno resta congelato.",
             "Prendete l'Ogre Tannin di sopra e portate tutto a Knot, senza liberarlo prima: vi dà la Gordok Ogre Suit.",

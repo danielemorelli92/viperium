@@ -707,6 +707,8 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
 4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
 5. Disable QuestIT and `/reload`: English names, no Lua errors.
+6. Still without QuestIT, open Classe › Guida PvE › Statistiche, Equipaggiamento, Professioni and Reputazioni: statistics, builds, slots, professions and factions are in English ("Stamina", "Bear", "Trinket"), sentences in Italian, no braces.
+7. Enable QuestIT and `/reload`: the same names are in Italian ("Tempra", "Orso", "Monile"). Choose English in QuestIT and `/reload`: English again.
 
 ## Reputation quests completed (2026-12-26)
 

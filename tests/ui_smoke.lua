@@ -1441,14 +1441,14 @@ do
     equal(comparison.current.rows[2].detail:GetText(), runtime.L.equipmentSlots.SecondaryHandSlot)
     local twoHanded = runtime.L.upgradeTwoHanded
     equal(comparison.candidate.rows[1].detail:GetText():sub(1, #twoHanded), twoHanded)
-    assert(comparison.body:GetText():find("Schivata: +1.00%", 1, true))
+    assert(comparison.body:GetText():find("Dodge: +1.00%", 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
     result.caps = { hit = { current = 7.5, after = 8.5, cap = 8 } }
     comparison:render(result)
     assert(
         comparison.body
             :GetText()
-            :find(runtime.L.upgradeCapLine:format("Probabilità di colpire", 7.5, 8.5, 8), 1, true)
+            :find(runtime.L.upgradeCapLine:format(runtime.L.upgradeCapStats.hit, 7.5, 8.5, 8), 1, true)
     )
     result.caps, result.capUnknown = {}, true
     comparison:render(result)

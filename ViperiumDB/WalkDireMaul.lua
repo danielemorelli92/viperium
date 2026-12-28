@@ -458,7 +458,7 @@ addon.DungeonWalkData.direMaulNorth = {
             way = { "Su per la rampa, oltre la porta interna" },
             path = { { 0.18, 0.61, 0.18, 0.4, 0.61, 0.4, 0.61, 0.74, 0.79, 0.74, 0.79, 0.57 } },
             signs = { { { "ring", 0.79, 0.49, 82, 82, "gold" } } },
-            tip = "La porta vuole un ladro o una carica. Uno solo mette la Suit e gli parla: se ne va.",
+            tip = "La porta vuole un {ladro|Rogue} o una carica. Uno solo mette la Suit e gli parla: se ne va.",
         },
         {
             id = "kromcrush",

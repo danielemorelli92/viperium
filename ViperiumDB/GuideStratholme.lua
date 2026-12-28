@@ -257,14 +257,14 @@ add("stratholme", {
             "adds",
             { 17235, "Raise Undead Scarab", "kill", "Colpiscili insieme al boss." },
             { 4962, "Encasing Webs", "tank", "Il tank resta fermo: attenti alla minaccia." },
-            { 6016, "Pierce Armor", "tank", "Riduce l'armatura." },
+            { 6016, "Pierce Armor", "tank", "Riduce l'{armatura|Armor}." },
         },
         [10436] = {
             "Possiede un giocatore: colpitelo fino al 50% per liberarlo.",
             "control",
             { 17244, "Possess", "control", "Fermatevi al 50% della vita del compagno." },
             { 18327, "Silence", "watch", "Zittisce il gruppo." },
-            { 16867, "Banshee Curse", "dispel", "Riduce la precisione." },
+            { 16867, "Banshee Curse", "dispel", "Riduce {la precisione|l’Hit}." },
             steps = {
                 "Libera i nemici attorno alla ziggurat.",
                 "Quando sparisce è dentro un compagno: colpitelo piano fino al 50%.",

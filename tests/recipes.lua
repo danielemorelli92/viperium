@@ -663,7 +663,7 @@ test("recipe sources cover merchants, reputations, quests, random and raid drops
     end
     equal(brief(15734), "Venditore, Feralas")
     equal(brief(14489), "Nemici di livello 52-61")
-    equal(brief(2697), "Asta (solo Alleanza)")
+    equal(brief(2697), "Asta (solo Alliance)")
     equal(brief(251332), L.recipeSourceTrainer)
     equal(brief(1), nil)
     equal(Sources.dropsIn({ item = 7453 }, "Uldaman"), true)

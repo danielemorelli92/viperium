@@ -264,7 +264,7 @@ local pvpRestoration = {
         wolf = { spells.wolf, cast = 0 },
     },
     steps = {
-        { "call", "Tremor Totem se hanno Stregoni o Sacerdoti.", phase = "Prima" },
+        { "call", "Tremor Totem se hanno {Stregoni|Warlock} o {Sacerdoti|Priest}.", phase = "Prima" },
         { "riptide", "Riptide su chi viene colpito.", phase = "Cura" },
         { "lesser", "Lesser Healing Wave: corta, difficile da interrompere." },
         { "chainHeal", "Se sono vicini fra loro, Chain Heal." },
@@ -369,12 +369,12 @@ local leveling = {
         { 17364, "Dal livello 25, il tuo colpo principale." },
         { 16262, "Lupo istantaneo: ti sposti molto più in fretta." },
         { 1223030, "Gli shock costano quasi la metà." },
-        { 16256, "Dopo un critico colpisci il 30% più veloce." },
+        { 16256, "Dopo un {critico|Crit} colpisci il 30% più veloce." },
         { 1223031, "Stormstrike ti fa tornare mana." },
     },
     statNotes = {
         weaponDps = "Un’arma migliore vale più di tutto il resto.",
-        agility = "Critico, e quindi più velocità con Flurry.",
+        agility = "{Critico|Crit}, e quindi più velocità con Flurry.",
     },
     rotations = { { "Un nemico", soloRotation } },
     priority = {
@@ -406,7 +406,11 @@ local leveling = {
         { 14530, "Risparmia mana dopo lo scontro." },
     },
     mistakes = {
-        { spells.rockbiter, "Arma senza incantamento.", "Dura un’ora: controllala prima di partire." },
+        {
+            spells.rockbiter,
+            "Arma senza {incantamento|enchant}.",
+            "Dura un’ora: controllala prima di partire.",
+        },
         {
             spells.bolt,
             "Continuare a lanciare Lightning Bolt.",
@@ -419,7 +423,7 @@ local elemental = {
     id = "shamanElemental",
     mode = "pve",
     stands = "ranged",
-    name = "Elementale",
+    name = "{Elementale|Elemental}",
     icon = spells.bolt,
     model = "shamanElemental",
     about = "Fulmini da lontano e totem che aiutano tutto il gruppo. Semplice, ma attento al mana.",
@@ -450,7 +454,7 @@ local elemental = {
     why = {
         { 16120, "I fulmini costano metà mana." },
         { 408438, "A volte parte un secondo fulmine gratis." },
-        { 16089, "I critici fanno danno doppio." },
+        { 16089, "I {critici|crit} fanno danno doppio." },
         { 16166, "Fulmini più veloci per 15 secondi." },
         { 16578, "Mezzo secondo in meno su ogni lancio." },
         { 1223033, "Metà del mana torna anche mentre lanci." },
@@ -494,7 +498,7 @@ local elemental = {
 local enhancement = {
     id = "shamanEnhancement",
     mode = "pve",
-    name = "Potenziamento",
+    name = "{Potenziamento|Enhancement}",
     icon = spells.storm,
     model = "shamanEnhancement",
     about = "Mischia e fulmini insieme. Con i tuoi totem tutta la mischia colpisce di più.",
@@ -523,14 +527,14 @@ local enhancement = {
     layouts = { { "Al 60", text = "053303102-055030110051212151-01" } },
     why = {
         { 408498, "I colpi preparano fulmini istantanei e più forti." },
-        { 16256, "Dopo un critico colpisci il 30% più veloce." },
-        { 415140, "L’Intelletto diventa potenza d’attacco." },
+        { 16256, "Dopo un {critico|Crit} colpisci il 30% più veloce." },
+        { 415140, "L’{Intelletto|Intellect} diventa {potenza d’attacco|Attack Power}." },
         { 16086, "Fire Nova più forte e più spesso." },
         { 425336, "25 secondi al massimo." },
     },
     statNotes = {
         weaponDps = "L’arma a due mani più lenta che trovi.",
-        strength = "Ogni punto dà il doppio in potenza.",
+        strength = "Ogni punto dà il doppio in {potenza|Attack Power}.",
     },
     rotations = { { "Contro un boss", enhancementRotation } },
     priority = {
@@ -550,8 +554,8 @@ local enhancement = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
-        { 9206, "25 di Forza." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
+        { 9206, "25 di {Forza|Strength}." },
         { 12643, "Per mazze. Per lame usa Dense Sharpening Stone." },
         mana,
     },
@@ -560,7 +564,7 @@ local enhancement = {
         {
             spells.windTotem,
             "Totem per te e non per il gruppo.",
-            "Chiedi chi ne ha bisogno: due Sciamani, totem diversi.",
+            "Chiedi chi ne ha bisogno: due {Sciamani|Shaman}, totem diversi.",
         },
         { spells.earthShock, "Earth Shock con Flame Shock spento.", "Prima Flame Shock." },
     },
@@ -569,7 +573,7 @@ local restoration = {
     id = "shamanRestoration",
     mode = "pve",
     stands = "healer",
-    name = "Rigenerazione",
+    name = "{Rigenerazione|Restoration}",
     icon = spells.chainHeal,
     model = "shamanRestoration",
     about = "Rende di più quando il gruppo è vicino e tutti prendono danni. E i totem aiutano sempre.",
@@ -601,11 +605,11 @@ local restoration = {
         { 16178, "Cure più forti e mezzo secondo più veloci." },
         { 16190, "Mana per tutto il gruppo." },
         { 29206, "Healing Wave cura il 25% in più." },
-        { 16176, "Le cure critiche danno armatura al tank." },
+        { 16176, "Le cure {critiche|crit} danno {armatura|Armor} al tank." },
     },
     statNotes = {
         healing = "Ogni cura rende di più.",
-        intellect = "Più mana e più critico.",
+        intellect = "Più mana e più {critico|Crit}.",
     },
     rotations = { { "Un esempio", restorationRotation } },
     priority = {
@@ -650,7 +654,7 @@ local pvpElementalBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "shamanElemental",
-    name = "Elementale",
+    name = "{Elementale|Elemental}",
     icon = spells.chain,
     about = "15 secondi di fulmini che cancellano un nemico. Fra uno e l’altro, totem e shock per resistere.",
     flow = {
@@ -697,7 +701,7 @@ local pvpElementalBuild = {
         { "stamina", "Chi resta fermo a lanciare prende colpi." },
         { "spellPower", "Fulmini e cure più forti." },
         { "hit", "Uno shock mancato è una cura che passa." },
-        { "crit", "Con Elemental Fury i critici valgono doppio." },
+        { "crit", "Con Elemental Fury i {critici|crit} valgono doppio." },
         { "intellect", "Più mana per gli scontri lunghi." },
     },
     caps = { kind = "spell", hit = 4 },
@@ -737,7 +741,7 @@ local pvpEnhancementBuild = {
     id = "pvpShamanEnhancement",
     mode = "pvp",
     suits = "shamanEnhancement",
-    name = "Potenziamento",
+    name = "{Potenziamento|Enhancement}",
     icon = spells.windfury,
     about = "Un’arma lenta a due mani e un po’ di fortuna: un solo giro può decidere lo scontro.",
     flow = {
@@ -754,7 +758,7 @@ local pvpEnhancementBuild = {
             "Quando scatta sono due colpi in più insieme.",
         },
         { spells.purge, "Purge prima di colpire", "Così il danno va sulla vita." },
-        { spells.lesser, "Curati presto", "Al 75%, non al 30%: puoi farlo, il Guerriero no." },
+        { spells.lesser, "Curati presto", "Al 75%, non al 30%: puoi farlo, il {Guerriero|Warrior} no." },
     },
     spells = {
         { spells.rage, "Momento migliore", "30% più veloce per 25 secondi.", from = 40 },
@@ -783,11 +787,11 @@ local pvpEnhancementBuild = {
     stats = {
         { "weaponDps", "Lenta e a due mani: tutto parte da qui." },
         { "stamina", "Devi arrivare vivo in mischia." },
-        { "strength", "Ogni punto dà il doppio in potenza." },
+        { "strength", "Ogni punto dà il doppio in {potenza|Attack Power}." },
         { "crit", "Attiva Flurry." },
-        { "intellect", "Dà anche potenza d’attacco e magica." },
+        { "intellect", "Dà anche {potenza d’attacco e magica|Attack Power e Spell Power}." },
         { "hit", "Un Stormstrike mancato è un giro perso." },
-        { "agility", "Critico e un po’ di schivata." },
+        { "agility", "{Critico|Crit} e un po’ di {schivata|Dodge}." },
     },
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpEnhancement } },
@@ -818,7 +822,11 @@ local pvpEnhancementBuild = {
     versus = versus,
     kit = { trinket, free, healing, mana, { 15993, "3 secondi di stordimento intorno." } },
     mistakes = {
-        { spells.wolf, "Ghost Wolf davanti a un Mago.", "Da lupo ti trasforma lo stesso: esci prima." },
+        {
+            spells.wolf,
+            "Ghost Wolf davanti a un {Mago|Mage}.",
+            "Da lupo ti trasforma lo stesso: esci prima.",
+        },
         { spells.earthShock, "Earth Shock per il danno.", "Tienilo per la cura." },
         {
             spells.rage,
@@ -831,7 +839,7 @@ local pvpRestorationBuild = {
     id = "pvpShamanRestoration",
     mode = "pvp",
     suits = "shamanRestoration",
-    name = "Rigenerazione",
+    name = "{Rigenerazione|Restoration}",
     icon = spells.riptide,
     about = "Il guaritore con più strumenti: cure, totem, Purge e un’interruzione ogni 6 secondi.",
     flow = {
@@ -876,9 +884,9 @@ local pvpRestorationBuild = {
     stats = {
         { "stamina", "Sei il primo bersaglio di tutti." },
         { "healing", "Ogni cura rende di più." },
-        { "intellect", "Più mana e più critico." },
+        { "intellect", "Più mana e più {critico|Crit}." },
         { "mana", "Per gli scontri lunghi in difesa." },
-        { "crit", "Le cure critiche salvano nei momenti peggiori." },
+        { "crit", "Le cure {critiche|crit} salvano nei momenti peggiori." },
     },
     caps = {},
     rotations = { { "Cura e difesa", pvpRestoration } },
@@ -907,7 +915,11 @@ local pvpRestorationBuild = {
     versus = versusHealer,
     kit = { trinket, mana, healing, free },
     mistakes = {
-        { spells.wave, "Healing Wave con un Ladro accanto.", "Kick blocca tutte le cure: usa Riptide." },
+        {
+            spells.wave,
+            "Healing Wave con un {Ladro|Rogue} accanto.",
+            "Kick blocca tutte le cure: usa Riptide.",
+        },
         { spells.tide, "Mana Tide in mezzo ai nemici.", "Ha 5 di vita: un colpo e sparisce." },
         {
             spells.swiftness,

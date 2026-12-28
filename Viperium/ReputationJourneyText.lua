@@ -111,7 +111,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni di The Barrens",
-                "Quelle di Ratchet e dintorni danno all'Orda circa 5.200 punti, quelle delle altre città goblin altri 7.600. Completa con i pirati Southsea sulla costa.",
+                "Quelle di Ratchet e dintorni danno all'{Orda|Horde} circa 5.200 punti, quelle delle altre città goblin altri 7.600. Completa con i pirati Southsea sulla costa.",
             },
             {
                 "Pirati della Merchant Coast",
@@ -168,7 +168,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni di Stranglethorn",
-                "Quelle di Booty Bay danno all'Orda circa 5.900 punti. Con i 6.700 delle altre città goblin arrivi a Honored.",
+                "Quelle di Booty Bay danno all'{Orda|Horde} circa 5.900 punti. Con i 6.700 delle altre città goblin arrivi a Honored.",
             },
             {
                 "Venture Co. di Stranglethorn",
@@ -226,7 +226,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni di Tanaris",
-                "Quelle di Tanaris danno all'Orda circa 3.500 punti, quelle delle altre città goblin altri 8.300.",
+                "Quelle di Tanaris danno all'{Orda|Horde} circa 3.500 punti, quelle delle altre città goblin altri 8.300.",
             },
             {
                 "Lost Rigger Cove",
@@ -319,8 +319,8 @@ L.reputationJourney = {
             },
             {
                 "note",
-                "Un monile solo",
-                "I tre monili di Honored non si possono portare insieme: scegline uno.",
+                "Un {monile|Trinket} solo",
+                "I tre {monili|Trinket} di Honored non si possono portare insieme: scegline uno.",
             },
             { "warn", "Attento a chi colpisci", "Umi Rumplesnicker costa 25 punti, Azzleby 125." },
         },
@@ -333,7 +333,7 @@ L.reputationJourney = {
             },
             {
                 "Missioni delle altre città",
-                "Quasi tutte le missioni di Ratchet, Booty Bay, Gadgetzan ed Everlook danno metà dei loro punti anche qui: per l'Orda circa 8.500, abbastanza per Honored.",
+                "Quasi tutte le missioni di Ratchet, Booty Bay, Gadgetzan ed Everlook danno metà dei loro punti anche qui: per l'{Orda|Horde} circa 8.500, abbastanza per Honored.",
             },
             {
                 "Consegne ripetibili",
@@ -580,7 +580,7 @@ L.reputationJourney = {
             {
                 "note",
                 "Altre missioni di classe",
-                "Paladini e Skyborne hanno missioni in più, che qui non sono elencate.",
+                "{Paladini|Paladin} e Skyborne hanno missioni in più, che qui non sono elencate.",
             },
         },
     },
@@ -716,7 +716,7 @@ L.reputationJourney = {
         phases = {
             {
                 "Commission e Plaguelands",
-                "Prendi il monile al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
+                "Prendi il {monile|Trinket} al Bulwark e tienilo addosso. I non morti all'aperto contano solo fino a Friendly.",
             },
             {
                 "Scholomance e Stratholme",
@@ -759,7 +759,7 @@ L.reputationJourney = {
         tips = {
             {
                 "warn",
-                "Senza monile niente pietre",
+                "Senza {monile|Trinket} niente pietre",
                 "Tieni la Commission, oppure il Seal o la Rune of the Dawn, che hanno anche statistiche.",
             },
             {
@@ -770,7 +770,7 @@ L.reputationJourney = {
             {
                 "note",
                 "Da piccolo a Tirisfal",
-                "Al livello 10 The Argent Emissary apre sei missioni per l'Orda, 850 punti in tutto.",
+                "Al livello 10 The Argent Emissary apre sei missioni per l'{Orda|Horde}, 850 punti in tutto.",
             },
             {
                 "gold",
@@ -794,8 +794,8 @@ L.reputationJourney = {
                 "Circa 40 consegne. Prima di dare tutto, tieni 15 perline per il Barkskin Satchel.",
             },
             {
-                "Armi e monile",
-                "Da qui sono solo perline. Le armi di Revered ne costano 20, il monile di Exalted 25.",
+                "Armi e {monile|Trinket}",
+                "Da qui sono solo perline. Le armi di Revered ne costano 20, il {monile|Trinket} di Exalted 25.",
             },
         },
         sources = {
@@ -839,7 +839,7 @@ L.reputationJourney = {
             { "Le missioni di Silithus", "Valgono circa 4.400 punti: da sole portano oltre Friendly." },
             {
                 "Silithyst e cultisti",
-                "Porta il Silithyst al campo dell'Orda. I cultisti Twilight valgono 1 punto l'uno, ma lasciano i pezzi per evocare i Templar.",
+                "Porta il Silithyst al campo dell'{Orda|Horde}. I cultisti Twilight valgono 1 punto l'uno, ma lasciano i pezzi per evocare i Templar.",
             },
             {
                 "Abyssal Council",
@@ -849,7 +849,7 @@ L.reputationJourney = {
         sources = {
             {
                 "Scouring the Desert",
-                "Raccogli il Silithyst nel deserto e portalo al campo dell'Orda. Attento: chi lo trasporta è un bersaglio per l'Alleanza.",
+                "Raccogli il Silithyst nel deserto e portalo al campo dell'{Orda|Horde}. Attento: chi lo trasporta è un bersaglio per l'{Alleanza|Alliance}.",
             },
             {
                 "Abyssal Crest",
@@ -861,10 +861,10 @@ L.reputationJourney = {
         },
         people = {
             "Consegne dell'Abyssal Council",
-            "Ricette di Sartoria",
-            "Ricette di Forgiatura",
-            "Ricette di Conciatura",
-            "Ricette di Incantamento",
+            "Ricette di {Sartoria|Tailoring}",
+            "Ricette di {Forgiatura|Blacksmithing}",
+            "Ricette di {Conciatura|Leatherworking}",
+            "Ricette di {Incantamento|Enchanting}",
         },
         tips = {
             {
@@ -877,13 +877,13 @@ L.reputationJourney = {
                 "Due reputazioni insieme",
                 "Ve'han's Fall e The Gods of the Summit danno gli stessi punti anche ai Guardians of Hyjal.",
             },
-            { "note", "I druidi partono avanti", "I druidi Tauren iniziano a 2.000 punti." },
+            { "note", "I {druidi|Druid} partono avanti", "I {druidi|Druid} Tauren iniziano a 2.000 punti." },
         },
     },
     [2765] = {
         phases = {
             {
-                "Il Monte Hyjal",
+                "Il {Monte Hyjal|Mount Hyjal}",
                 "La catena di The Staff of the Mountain e le missioni della cima valgono 1.250 punti. I nemici di Hyjal Summit fanno il resto.",
             },
             {
@@ -1133,7 +1133,7 @@ L.reputationJourney = {
             {
                 "note",
                 "Raptor Riding non serve",
-                "Dal 17 dicembre 2026 tutta l'Orda può usare il Whistle of the Venomhide Ravasaur, dal livello 60.",
+                "Dal 17 dicembre 2026 tutta l'{Orda|Horde} può usare il Whistle of the Venomhide Ravasaur, dal livello 60.",
             },
         },
     },

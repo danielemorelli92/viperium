@@ -537,7 +537,7 @@ add("barrowDeeps", {
                         1292387,
                         "Shadow Strike",
                         "tank",
-                        "Dopo Forceful Kick toglie quasi tutta l'armatura al tank: l'altro provoca subito.",
+                        "Dopo Forceful Kick toglie quasi tutta l'{armatura|Armor} al tank: l'altro provoca subito.",
                     },
                     {
                         1292467,
@@ -628,7 +628,7 @@ add("barrowDeeps", {
                 },
             },
             mistakes = {
-                "Provocare tardi dopo Shadow Strike: senza armatura il tank muore al colpo dopo.",
+                "Provocare tardi dopo Shadow Strike: senza {armatura|Armor} il tank muore al colpo dopo.",
                 "Correre senza guardare a terra nelle pause: una trappola ne blocca tre.",
             },
         },
