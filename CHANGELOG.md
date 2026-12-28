@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Portami qui** on the page of every dungeon and raid (it replaces Mappa): opens the map and leads to the entrance with the arrow, one stop after the other where the way is not direct (Blackrock Mountain, Dire Maul, Scarlet Monastery, the tunnel of Blackmaw Hold, Scooty's transporter for Gnomeregan). The tooltip names the nearest flight master of the Horde and what is needed. Stratholme has a second button for the service entrance. Not tried in the game yet.
+- **Outside the door** a small card says what it takes to get in, only after Portami qui and only where something is needed: the key, whether you have it, how to do without and how to get it. **Non mostrare più** hides it for that dungeon; Opzioni › **Mostra di nuovo** brings all of them back.
+- **Portami all’ingresso** of the dungeon quests and **Ingresso** in the pages of the keys use the same way.
+
 ## 3.25.2
 
 - **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".

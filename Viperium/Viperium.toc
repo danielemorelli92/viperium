@@ -376,6 +376,8 @@ ClassGuideQuestsMap.lua
 ClassGuideQuestsView.lua
 WorldEventView.lua
 Pointer.lua
+DungeonEntrance.lua
+DungeonEntranceCard.lua
 GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua
