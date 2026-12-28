@@ -698,4 +698,5 @@ return function(addon, test, equal)
         equal(plan.done, plan.total)
         Walk.choose(state, "all")
         equal(front(), "antusul")
-    end)end
+    end)
+end
