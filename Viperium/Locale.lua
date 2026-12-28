@@ -2249,6 +2249,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.1",
+            lines = {
+                "Equipaggiamento: tra difesa e cura la build automatica segue i talenti attivi, non il ruolo dichiarato.",
+                "I pezzi da ottenere si confrontano con il meglio che hai addosso, nelle borse e in banca, per ogni build.",
+                "La barra sotto ogni pezzo: verde e piena se non c'è di meglio, rossa e quasi vuota se sei molto indietro.",
+            },
+        },
+        {
             version = "3.24.0",
             lines = {
                 "Nuovo aspetto: menu di simboli a sinistra e più spazio alle pagine. Il tasto in fondo al menu mostra i nomi.",

@@ -191,8 +191,8 @@ function Board:cell(index)
     cell.name:SetPoint("TOPLEFT", 1, -(cellIcon + 17))
     cell.name:SetPoint("TOPRIGHT", -1, -(cellIcon + 17))
     cell.name:SetJustifyH("CENTER")
-    cell.bar = Theme.progress(cell, 4, colors.gold)
-    cell.bar:SetPoint("BOTTOMLEFT", 6, 8)
+    cell.bar = Theme.progress(cell, 6, colors.gold)
+    cell.bar:SetPoint("BOTTOMLEFT", 6, 6)
     self.cells[index] = cell
     return cell
 end
@@ -362,7 +362,7 @@ function Board:renderStrip()
         cell.icon:SetAlpha((worn or row.slot == "bags") and 1 or 0.55)
         Theme.setText(cell.name, slotName(self.core, row.slot))
         cell.name:SetTextColor(unpack(selected and colors.text or colors.secondary))
-        cell.level = row.level
+        cell.quality = row.quality
         cell:Show()
     end
     for index = #self.model.slots + 1, #self.cells do
@@ -595,6 +595,20 @@ function Board:arrangeHead(width)
     end
 end
 
+-- Red when much better pieces are within reach, gold halfway, green when
+-- there is nothing better.
+local function qualityColor(quality)
+    local from, to, part = colors.danger, colors.gold, quality * 2
+    if quality > 0.5 then
+        from, to, part = colors.gold, colors.success, quality * 2 - 1
+    end
+    local mixed = {}
+    for index = 1, 3 do
+        mixed[index] = from[index] + (to[index] - from[index]) * part
+    end
+    return mixed
+end
+
 function Board:arrangeStrip(width)
     local count = #self.model.slots
     -- A narrow window takes two rows rather than unreadable names.
@@ -606,13 +620,14 @@ function Board:arrangeStrip(width)
         cell:SetSize(wide, cellHeight)
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", column * wide, -line_ * cellHeight)
-        local level = cell.level
+        local quality = cell.quality
         cell.bar:SetWidth(wide - 12)
+        -- A sliver of red stays where nothing good is worn.
         Theme.setProgress(
             cell.bar,
-            level == "little" and 0.45 or level and 1 or 0,
+            quality and math.max(quality, 0.08) or 0,
             wide - 12,
-            level == "fine" and colors.success or colors.gold
+            quality and qualityColor(quality)
         )
     end
     local height = math.ceil(count / columns) * cellHeight

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.24.1
+
+First fixes from the game.
+
+- **Equipaggiamento**: between tank and healer the build is the one of the talents in play. A Druid with healing talents who had declared tank, or tank and healer, was measured as a Bear.
+- The bar under each piece says how good it is against the best you can get for that place: full and green when there is nothing better, almost empty and red when you are far behind.
 - What you own counts, not only what you wear: a piece still to get is compared with the best set you can put together for that build from what is on you, in the bags and in the bank (as of your last visit). With a tank set and a healing set, each role is compared with its own. It applies to Equipaggiamento, dungeon loot, quest and reputation rewards, guild offers and your own Obiettivi.
 - When the piece to replace is not worn, the page says where it is: "Al posto di …, che hai in banca".
 - With two specializations, the pieces of the other set lying in the bags are no longer listed as improvements.

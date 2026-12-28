@@ -2828,6 +2828,8 @@ function View:savedSnapshot()
                     effort = L.equipmentEffort[row.effort] and row.effort or nil,
                     place = snapshotText(row.place),
                     percent = type(row.percent) == "number" and row.percent or nil,
+                    share = type(row.share) == "number" and row.share >= 0 and row.share <= 1 and row.share
+                        or nil,
                     dungeon = addon.DungeonData.instances[row.dungeon] and row.dungeon or nil,
                 },
             }
@@ -2886,6 +2888,7 @@ function View:saveSnapshot(pages)
                         effort = choice and choice.effort,
                         place = choice and snapshotText(choice.place),
                         percent = choice and type(choice.percent) == "number" and choice.percent or nil,
+                        share = choice and choice.share,
                         dungeon = choice and choice.dungeon,
                     }
                 end

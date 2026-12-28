@@ -585,6 +585,15 @@ function Upgrade.manualProfiles(member)
     return rows
 end
 
+local function declaresHealing(combat)
+    for _, role in ipairs(addon.Profile.rolesOf(addon.Profile.declaredRoles(combat))) do
+        if role == "HEALER" then
+            return true
+        end
+    end
+    return false
+end
+
 -- Pure active-build resolution: verified native mapping (explicit model),
 -- committed evidence, then generic fallback. An explicit local simulation
 -- replaces only the comparison context, never the active profile.
@@ -599,6 +608,14 @@ function Upgrade.resolveBuild(member, profile, mode)
         combat = setmetatable({ role = declared }, { __index = combat })
     end
     local talents = committed and profile.talents and profile.talents.values or {}
+    -- Between tank and healer the talents in play come before both: a member
+    -- who does the two keeps one declaration while the talents change, and the
+    -- client may still name the role of the other build.
+    local played = Specs.playedRole(member.classID, talents, combat.role, declaresHealing(combat))
+    if played ~= combat.role then
+        combat = setmetatable({ role = played }, { __index = combat })
+        declared = declared and played
+    end
     local simulation = roleWeights[mode] and mode or nil
     local models = registry[member.classID]
     local variant, ranks, source

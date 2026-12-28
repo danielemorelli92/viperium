@@ -367,6 +367,37 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     equal(Upgrade.context(member, profile).scale, "HEALER")
 end)
 
+test("between tank and healer the talents decide before the declared role and the client's", function()
+    local druid = { classID = 11, level = 60 }
+    local function scale(member, spell, role, preferred, mask, status)
+        local context = Upgrade.context(member, {
+            buildStatus = status or "committed",
+            combat = { role = role, preferred = preferred, preferredRoles = mask },
+            talents = { values = { { spellID = spell, rank = 5 } } },
+        })
+        return context.scale, context.variant
+    end
+    local restoration, feral, balance = 17104, 16934, 16814
+    -- Declared tank, or tank and healer with a client still on the other build.
+    for _, case in ipairs({ { "HEALER", "TANK" }, { "TANK", "TANK", 3 }, { "TANK" }, { nil, "TANK", 3 } }) do
+        local kind, variant = scale(druid, restoration, case[1], case[2], case[3])
+        equal(kind, "HEALER")
+        equal(variant, "druidRestoration")
+    end
+    -- A Balance Druid does not tank: it heals when it says so.
+    equal(scale(druid, balance, "TANK", "TANK", 3), "HEALER")
+    equal(scale(druid, balance, "TANK", "TANK"), "caster")
+    -- Feral and Fury leave the choice to the declaration.
+    equal(scale(druid, feral, "DAMAGER", "TANK"), "feralBear")
+    equal(scale(druid, feral, "DAMAGER"), "feralCat")
+    -- Damage is a choice of its own.
+    equal(scale(druid, restoration, "HEALER", "DAMAGER"), "physical")
+    local warrior = { classID = 1, level = 60 }
+    equal(scale(warrior, 12163, "DAMAGER", "TANK"), "TANK")
+    -- Talents that are not confirmed decide nothing.
+    equal(scale(druid, restoration, "TANK", "TANK", nil, "pending"), "feralBear")
+end)
+
 test("generic ratings use the client conversion, else the level-60 table at every level", function()
     local member = { classID = 1, level = 30 }
     local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
