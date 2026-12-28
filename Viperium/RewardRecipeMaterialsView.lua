@@ -223,6 +223,25 @@ local function styled(control, kind, compact)
     return Theme.styleButton(control, kind, true)
 end
 
+--- "Apri Cucina" in the card of a step (`presentOpener`). Without a recipe to
+--- craft the window is only read, and closes again by itself.
+function View:openerButton(parent)
+    local button
+    button = Theme.button(parent, "", 170, 28, function()
+        local state = button.state
+        if not self.pane:IsVisible() or not state then
+            return
+        elseif state.recipe and self.openProfession then
+            self.openProfession(state)
+        else
+            self.core.recipes:openProfession(state.skill)
+        end
+    end)
+    Board.button(button, "secondary")
+    button:Hide()
+    return button
+end
+
 function View:updateScroll()
     local scroll = self.scroll
     local overflow = math.max(0, self.contentHeight - scroll:GetHeight())
@@ -793,6 +812,7 @@ function View.new(core, frame, heading)
     end)
     Board.button(self.trainerMap, "primary")
     self.trainerMap:Hide()
+    self.readProfession = self:openerButton(guide)
     self.threadChoice = Theme.button(guide, L.rewardThreadChooseAuction, 200, 26, function()
         local hint = self.threadHint
         local activities = self.core.activities
@@ -832,6 +852,7 @@ function View.new(core, frame, heading)
         self.gather,
         self.openMap,
         self.trainerMap,
+        self.readProfession,
         self.nativeRecipe,
         self.threadChoice,
         self.openMaterialPlan,

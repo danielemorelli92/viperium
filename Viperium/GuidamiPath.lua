@@ -209,6 +209,21 @@ function View:patternInMail(recipe)
     return mail ~= nil and bags == 0 and mail(pattern, bags) > 0
 end
 
+--- The facts of the page for a step that has none of its own: a recipe nobody
+--- has read yet (where it is learned, what it takes), what to disenchant.
+function View:pageFacts()
+    local result = {}
+    for _, fact in ipairs(self.stepFacts.list or {}) do
+        if type(fact) ~= "table" then
+            result[#result + 1] = fact
+        elseif not fact.title and fact[1] ~= L.professionGuide.nextRank then
+            -- The title already names the level of the next rank.
+            result[#result + 1] = { fact[1], fact.detail and fact[2] .. " · " .. fact.detail or fact[2] }
+        end
+    end
+    return result
+end
+
 local function lessonFacts(self, recipe, npc, zone)
     local prices, labels, facts = self.core.prices, L.guidamiFacts, {}
     local cost = self:learningPrice(recipe)
@@ -391,7 +406,11 @@ local function stepState(self, selected, profile, faction, level, evidence)
         local npc, map = place.npc or source.npc, place.map
         to(source.source == "auction" and "purchase" or "trainer", step.learn:format(name), map, npc, place)
         state.kind = L.guidamiKinds.learn
-        state.facts = lessonFacts(self, source, npc, state.place)
+        -- A merchant that moves has a zone and no spot.
+        local roams = not state.place and L.professionRoutePlaces[place.place] or nil
+        state.facts = lessonFacts(self, source, npc, state.place or roams)
+        -- Whether it is learned already is not known until the window is read.
+        state.openProfession = self.unread
         state.item = source.pattern or recipe.item
         state.next = { title = step.craft:format(name), item = recipe.item }
         -- What to get for it is known already: its cards follow.
@@ -544,7 +563,7 @@ local function stepState(self, selected, profile, faction, level, evidence)
             local trainer = progress.state == "trainer" and progress.target and progress.trainer
             to(
                 "trainer",
-                trainer and L.guidamiRank:format(progress.target) or text,
+                progress.target and L.guidamiRank:format(progress.target) or text,
                 progress.map,
                 progress.trainer,
                 progress.source
@@ -552,8 +571,10 @@ local function stepState(self, selected, profile, faction, level, evidence)
             state.kind, state.facts = L.guidamiKinds.rank, {}
             if trainer then
                 state.facts[1] = { labels.trainer, Names.npc(trainer) }
-                state.facts[2] = state.place and { labels.zone, state.place }
+            elseif progress.source then
+                state.facts = self:rankSource(progress.source)
             end
+            state.facts[#state.facts + 1] = state.place and { labels.zone, state.place }
             local private = self.core.private
             local cost = private
                 and prices
@@ -579,6 +600,7 @@ local function stepState(self, selected, profile, faction, level, evidence)
         else
             to("next", text, progress.map, progress.trainer, progress.source)
             state.openProfession = skill.rank < skill.maximum
+            state.facts = evidence == self.evidence and self:pageFacts() or nil
         end
     end
     local api = platform.api
@@ -681,6 +703,7 @@ function View:presentGuidami(selected, profile, faction, level)
         }
     end
     self:presentStep(state, selected.cooking or selected)
+    self:presentOpener(self.readProfession, state)
     self.guidamiState, self.guidamiInputsPending = state, nil
     self.farmDiagnostic = state
             and {

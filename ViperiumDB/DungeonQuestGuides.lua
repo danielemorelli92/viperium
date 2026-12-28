@@ -58,7 +58,7 @@ addon.DungeonQuestGuides = {
     -- City of Dalaran
     [96984] = "Sconfiggi *Shade of the Archmage*~Arcane Mote",
     [96986] = "Sconfiggi *Atrexis the Grave Knight*",
-    [96987] = "Prendi The Founding of Dalaran~È un libro da cliccare: Dalaran Tome|!Si prende e si consegna vicino all'ingresso delle fogne.",
+    [96987] = "Prendi The Founding of Dalaran~È un libro da cliccare, in fondo all'Atrium of Fortune: Dalaran Tome|!Si prende e si consegna da Rexxie Copperclutch, vicino all'ingresso delle fogne.",
     [96988] = "Raccogli 6 Cracked Sentry Core~Dalle sentinelle e dai loro resti a terra",
     -- Dire Maul East
     [5526] = "Sconfiggi *Alzzin the Wildshaper*|Prendi un frammento della Felvine~Compare dopo la sua morte|Chiudilo nella Reliquary of Purity~Diventa Sealed Reliquary of Purity",
@@ -82,7 +82,7 @@ addon.DungeonQuestGuides = {
     [7461] = "Spegni i 5 piloni~Sconfiggi i guardiani intorno a ognuno|Sconfiggi *Immol'thar*~La barriera cade con l'ultimo pilone|Sconfiggi *Prince Tortheldrin*~Nell'Athenaeum",
     [7631] = "Leggi Mor'zul's Instructions|Sconfiggi *Immol'thar*~Il rituale si fa nella sua prigione|Evoca e sconfiggi lo Xorothian Dreadsteed|=Parla con il Dreadsteed Spirit~Compare alla fine del rituale|!Serve un gruppo: arrivano ondate di demoni.",
     -- The Drowned City
-    [95775] = "Ricalca le quattro tavole di I'lalai~Tablet of I'lalai: sono oggetti da cliccare|!Tieni pelle e carboncino nelle borse.",
+    [95775] = "Ricalca la prima tavola~Sul grande teschio di troll, lungo le scale dopo Zul'Alai|Ricalca la seconda tavola~Dietro *Var'Taka*|Ricalca la terza tavola~Nella bocca del serpente di pietra, davanti alla nave dei pirati|Ricalca la quarta tavola~Dietro *Min'loth the Serpent*|!Tieni pelle e carboncino nelle borse.",
     [95776] = "Sconfiggi *Var'Taka*",
     [95789] = "Raccogli 10 Voodoo-Infused Artifact~Dai pirati Saltseer",
     [95791] = "Uccidi 3 Saltseer Coroner|Sconfiggi *Captain Dreadrise*",
@@ -150,9 +150,9 @@ addon.DungeonQuestGuides = {
     -- Razorfen Downs
     [3341] = "Sconfiggi *Amnennar the Coldbringer* e prendi il teschio~Skull of the Coldbringer",
     [3525] = "Scorta Belnistrasz fino all'idolo|Difendilo durante il rituale~Arrivano ondate per alcuni minuti|=Tocca il Belnistrasz's Brazier~Compare quando il rituale finisce",
-    [6521] = "Uccidi Ambassador Malcin e prendi la testa~Ambassador Malcin's Head",
+    [6521] = "Uccidi Ambassador Malcin e prendi la testa~Ambassador Malcin's Head. Sta fra le tende, fuori, prima dell'ingresso",
     [6626] = "Uccidi 8 Razorfen Battleguard|Uccidi 8 Razorfen Thornweaver|Uccidi 8 Death's Head Cultist",
-    [97196] = "Prendi The Coldbringer's Eye~È un oggetto da cliccare dentro il dungeon",
+    [97196] = "Sconfiggi *Amnennar the Coldbringer*|Prendi The Coldbringer's Eye~Dal globo blu dietro di lui",
     -- Razorfen Kraul
     [1102] = "Sconfiggi *Charlga Razorflank* e prendi il cuore~Razorflank's Heart",
     [1109] = "Raccogli 1 Kraul Guano~Dai pipistrelli, nella parte finale",
@@ -162,12 +162,12 @@ addon.DungeonQuestGuides = {
     [6522] = "+Sconfiggi *Charlga Razorflank* e prendi lo Small Scroll~Cliccalo per iniziare|Tieni la pergamena fino alla consegna",
     [79442] = "Tieni l'Eye of the Tempest fino alla consegna",
     -- Ruins of Lordaeron
-    [92401] = "Cerca Edward Heartweaver~È dentro il dungeon",
+    [92401] = "Cerca Edward Heartweaver~Nel cimitero di Rath'mael, a ovest",
     [92421] = "Raccogli 25 Intact Limbs~Dai non morti del dungeon",
     [92422] = "Sconfiggi *Rath'mael*",
     [95204] = "+Trova il Crest of Lordaeron~È dentro il dungeon: cliccalo per iniziare|Tieni lo stemma fino alla consegna",
     [95216] = "Sconfiggi *Witherfang*~Highly Toxic Strain",
-    [97288] = "+Trova la Abominable Head~È dentro il dungeon: cliccala per iniziare|Tieni la testa fino alla consegna",
+    [97288] = "+Prendi la Abominable Head~La lascia The Baron: cliccala per iniziare|Tieni la testa fino alla consegna",
     -- Scarlet Monastery
     [1113] = "Raccogli 20 Heart of Zeal~Dai nemici Scarlet, in tutte le ali",
     [1048] = "Sconfiggi *Houndmaster Loksey*~Library|Sconfiggi *Herod*~Armory|Sconfiggi *Scarlet Commander Mograine*~Cathedral|Sconfiggi *High Inquisitor Whitemane*~Cathedral",

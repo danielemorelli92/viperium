@@ -325,6 +325,9 @@ local function buildPage(ui, name)
                 ui.crafting:openShellTab("registration")
             end
         end
+        professions.openProfession = function(state)
+            return ui:openGuidamiProfession(state)
+        end
         professions.openGathering = function(request)
             return ui:openGathering(request)
         end

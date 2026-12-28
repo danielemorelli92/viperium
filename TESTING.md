@@ -1044,3 +1044,10 @@ Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the prev
 9. **Pubblica il gruppo**, the step never tried by anyone: the group appears in the game's finder with the chosen style. If the message says that the game did not take it, **Apri Cerca gruppo** opens the game's window. Report which of the two happened. Then **Togli l'annuncio**.
 10. Fill the fifth place: the search in the guild ends, the window says **Pronti a partire** and offers to remove the listing.
 11. Party member who is not leading, raid, combat, inside a dungeon: a short sentence says why the action cannot be done, never an error in red.
+
+## Seguimi in Ragefire, the Stockade and the Scarlet Monastery, trial (NOT RUN)
+
+1. Enter each wing of the Scarlet Monastery through its portal: Seguimi opens at once with the name of that wing. If it stays closed in the first hall, it opens in the first named room (Chamber of Atonement, Huntsman's Cloister, Training Grounds, Chapel Gardens). Note which of the two.
+2. In the Library, after Doan: the step of the Scarlet Key passes by itself when the key is in the bags.
+3. In the Cathedral, Mograine and Whitemane close together, only at the end of the fight.
+4. In Ragefire and the Stockade the steps pass with the death of each boss, in any order.

@@ -495,6 +495,10 @@ function Fixtures.worldApi(api, level)
     api.UnitLevel = function()
         return level
     end
+    api.C_TradeSkillUI = api.C_TradeSkillUI or {}
+    api.C_TradeSkillUI.OpenTradeSkill = function()
+        return true
+    end
     api.C_Map = api.C_Map or {}
     api.C_Map.GetBestMapForUnit = function()
         return 1443
@@ -1579,6 +1583,16 @@ function Fixtures.views(ui, client)
     page("avventure-guida", "dungeonGuide", { guide("maraudon") })
     page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })
     page("avventure-guida-hyjal", "dungeonGuide", { guide("hyjalSummit") })
+    for _, small in ipairs({
+        "ragefireChasm",
+        "stockade",
+        "scarletGraveyard",
+        "scarletLibrary",
+        "scarletArmory",
+        "scarletCathedral",
+    }) do
+        page("avventure-guida-" .. small, "dungeonGuide", { guide(small) })
+    end
     page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
     page("avventure-guida-ruoli", "dungeonGuide", {
         guide("maraudon", "Princess Theradras"),
@@ -2800,7 +2814,7 @@ function Fixtures.views(ui, client)
         reread()
     end
     local function withdrawn()
-        core.platform.api.C_TradeSkillUI = nil
+        core.platform.api.C_TradeSkillUI.GetRecipeInfo = nil
         Fixtures.prices(core)
         reread()
     end
@@ -3393,6 +3407,27 @@ function Fixtures.views(ui, client)
     moment("alcaz-ritorno", below, 4)
     moment("alcaz-questioner", "", 4)
     moment("alcaz-finito", "", 5)
+    for _, case in ipairs({
+        { "ragefire", "ragefireChasm", { "Cleft of Shadow", "", "", "" } },
+        { "stockade", "stockade", { "", "", "", "", "", "" } },
+        {
+            "cimitero",
+            "scarletGraveyard",
+            { "", "Forlorn Cloister" },
+        },
+        { "biblioteca", "scarletLibrary", { "Huntsman's Cloister", "Huntsman's Cloister", "Athenaeum" } },
+        { "armeria", "scarletArmory", { "Training Grounds", "" } },
+        { "cattedrale", "scarletCathedral", { "Chapel Gardens" } },
+    }) do
+        key = case[2]
+        for index, room in ipairs(case[3]) do
+            moment(case[1] .. "-" .. index, room, index - 1)
+        end
+    end
+    moment("cattedrale-segreta", "Crusader's Chapel", 0, function()
+        Fixtures.context.addon.DungeonWalk.go(walk.run, walk.plan.asides[1])
+        walk:update()
+    end)
     key = "blackrockDepths"
     local function depths(name, room, route, steps, action)
         moment("roccianera-" .. name, "", 0, function()
@@ -3565,6 +3600,76 @@ function Fixtures.views(ui, client)
     moment("lbrs-arena", "", 6)
     moment("lbrs-wyrmthalak", "Chamber of Battle", 6)
     moment("lbrs-finito", "Chamber of Battle", 7)
+    key = "wailingCaverns"
+    moment("wc-1", "", 0)
+    moment("wc-2", "Screaming Gully", 0)
+    moment("wc-3", "Pit of Fangs", 1)
+    moment("wc-4", "Screaming Gully", 2)
+    moment("wc-5", "Winding Chasm", 2)
+    moment("wc-6", "Winding Chasm", 3)
+    moment("wc-7", "Crag of the Everliving", 4)
+    moment("wc-8", "Crag of the Everliving", 5)
+    moment("wc-9", "Crag of the Everliving", 6)
+    moment("wc-10", "Screaming Gully", 6)
+    moment("wc-11", "Dreamer's Rock", 7)
+    key = "deadmines"
+    moment("dm-1", "", 0)
+    moment("dm-2", "", 1)
+    moment("dm-3", "Mast Room", 1)
+    moment("dm-4", "Goblin Foundry", 2)
+    moment("dm-5", "", 3)
+    moment("dm-6", "Ironclad Cove", 4)
+    moment("dm-7", "Ironclad Cove", 5)
+    moment("dm-8", "Ironclad Cove", 6)
+    key = "shadowfangKeep"
+    moment("sfk-1", "", 0)
+    moment("sfk-2", "", 1)
+    moment("sfk-3", "", 2)
+    moment("sfk-4", "", 3)
+    moment("sfk-5", "", 4)
+    moment("sfk-6", "", 5)
+    moment("sfk-7", "", 6)
+    moment("sfk-8", "", 7)
+    moment("sfk-9", "", 8)
+    key = "razorfenKraul"
+    moment("rfk-1", "", 0)
+    moment("rfk-2", "", 1)
+    moment("rfk-3", "", 2)
+    moment("rfk-4", "", 3)
+    moment("rfk-5", "", 4)
+    moment("rfk-6", "", 5)
+    moment("rfk-7", "", 6)
+    moment("rfk-8", "", 7)
+    key = "hallOfThanes"
+    moment("thanes-entrata", "", 0)
+    moment("thanes-magmatus", "Anvilmar's Rest", 1)
+    moment("thanes-plunder", "Dark Iron Ingress", 2)
+    moment("thanes-durgen", "The Hall of Thanes", 3)
+    moment("thanes-finito", "Reliquary of Kings", 4)
+    key = "ruinsOfLordaeron"
+    moment("lordaeron-entrata", "", 0)
+    moment("lordaeron-baron", "King's Alley", 1)
+    moment("lordaeron-viktor", "Lordamere Overlook", 2, diary({ [92401] = "on" }))
+    moment("lordaeron-abandoned", "Lordamere Overlook", 3)
+    moment("lordaeron-bjork", "Market Street", 4)
+    moment("lordaeron-rathmael", "Market Street", 5, diary({ [92401] = "on", [92422] = "on" }))
+    moment("lordaeron-finito", "Lordaeron Graveyard", 6)
+    key = "excavationWetlands"
+    moment("excavation-entrata", "", 0)
+    moment("excavation-shadetooth", "Lost Marsh", 1)
+    moment("excavation-guardian", "Stalker's Thicket", 2)
+    moment("excavation-scavo", "Lost Dig Site", 2, diary({ [95682] = "on" }))
+    key = "cityOfDalaran"
+    moment("dalaran-entrata", "Sewer", 0)
+    moment("dalaran-uscita", "The Underbelly", 1)
+    moment("dalaran-anomaly", "Dalaran", 1)
+    moment("dalaran-devourer", "Dalaran", 2)
+    moment("dalaran-ancient", "The Violet Hold", 3)
+    moment("dalaran-enigma", "Dalaran", 4)
+    moment("dalaran-sentinel", "Path of Renewal", 5)
+    moment("dalaran-libro", "Dalaran", 6, diary({ [96987] = "on" }))
+    moment("dalaran-shade", "The Violet Citadel", 6)
+
     key = "stratholme"
     local function city(name, room, route, steps, action)
         moment("stratholme-" .. name, "", 0, function()
@@ -3817,6 +3922,35 @@ function Fixtures.views(ui, client)
         walk:pulled(1084)
     end)
     moment("onyxia-finita", "", 2)
+    key = "drownedCity"
+    moment("sommersa-entrata", "", 0)
+    moment("sommersa-vartaka", "Sunken Hollow", 1)
+    moment("sommersa-perla", "Deep Archives", 2)
+    moment("sommersa-acqua", "Ataal'Byzal", 2)
+    moment("sommersa-dreadrise", "Deep Archives", 3, diary({ [95791] = "on", [95775] = "on" }))
+    moment("sommersa-marrow", "Altar of the Serpent", 5)
+    moment("sommersa-minloth", "Eternal Amphitheater", 6)
+    key = "gnomeregan"
+    moment("gnomeregan-entrata", "", 0)
+    moment("gnomeregan-salto", "", 1)
+    moment("gnomeregan-electrocutioner", "The Hall of Gears", 2, diary({ [4602] = "on" }))
+    moment("gnomeregan-pummeler", "Launch Bay", 3)
+    moment("gnomeregan-ascensore", "Engineering Labs", 4)
+    moment("gnomeregan-tunnel", "", 4, diary({ [2841] = "on" }))
+    key = "blackfathomDeeps"
+    moment("blackfathom-entrata", "", 0)
+    moment("blackfathom-sarevess", "The Pool of Ask'ar", 1)
+    moment("blackfathom-gelihast", "The Pool of Ask'ar", 2)
+    moment("blackfathom-lorgus", "", 3)
+    moment("blackfathom-kelris", "Moonshrine Ruins", 4, diary({ [6561] = "on" }))
+    moment("blackfathom-bracieri", "Moonshrine Sanctum", 5)
+    moment("blackfathom-akumai", "Moonshrine Sanctum", 6)
+    key = "razorfenDowns"
+    moment("downs-entrata", "", 0)
+    moment("downs-mordresh", "The Murder Pens", 1)
+    moment("downs-plaguemaw", "The Murder Pens", 1, diary({ [3525] = "on" }))
+    moment("downs-glutton", "The Bone Pile", 2)
+    moment("downs-amnennar", "Spiral of Thorns", 3, diary({ [3341] = "on", [97196] = "on" }))
     return list
 end
 
@@ -5205,6 +5339,15 @@ function Fixtures.sweep(ui)
                             note(where, "title " .. tostring(state.title))
                         elseif not (state.map or state.facts or state.openProfession) then
                             note(where, ("nowhere to go at %d/%d: %s"):format(rank, maximum, state.title))
+                        elseif
+                            not (
+                                state.map
+                                or state.lines and state.lines[1]
+                                or state.facts and state.facts[1]
+                            )
+                            and not state.title:find("^Livello %d")
+                        then
+                            note(where, ("a bare title at %d/%d: %s"):format(rank, maximum, state.title))
                         end
                     end
                 end

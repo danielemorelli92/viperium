@@ -296,6 +296,71 @@ test("Guidami leads to the merchant of the recipe the guide asks for", function(
     equal(place.y, 69.8)
 end)
 
+test("a rank without a trainer names its manual or its quest", function()
+    local core = World.new()
+    core = core:connect(core:player("Cook", 1))
+    local view = setmetatable({ core = core }, { __index = addon.RewardRecipeMaterialsView })
+    local words, labels = addon.L.professionGuide, addon.L.guidamiFacts
+    local facts = view:rankSource({ item = 16072, title = "Expert Cookbook", npc = "Wulan" })
+    equal(facts[1][1], words.book)
+    equal(facts[2][1], labels.vendor)
+    equal(facts[2][2], "Wulan")
+    facts = view:rankSource({ quest = 6610, title = "Clamlette Surprise", npc = "Dirge Quikcleave" })
+    equal(facts[1][1], words.quest)
+    equal(facts[1][2], "Clamlette Surprise")
+    equal(facts[2][2], "Dirge Quikcleave")
+end)
+
+test("a step without facts of its own takes those of the page", function()
+    local words = addon.L.professionGuide
+    local view = {
+        stepFacts = {
+            list = {
+                { words.before, "apri", detail = "la finestra" },
+                { title = "Intanto" },
+                { words.nextRank, "dal livello 10" },
+                "Una frase",
+            },
+        },
+    }
+    local facts = addon.RewardRecipeMaterialsView.pageFacts(view)
+    equal(#facts, 2)
+    equal(facts[1][2], "apri · la finestra")
+    equal(facts[2], "Una frase")
+end)
+
+test("the page opens the profession only when the step needs it", function()
+    local world = World.new()
+    local core = world:connect(world:player("Cook", 1))
+    core.platform.api.C_TradeSkillUI = { OpenTradeSkill = function() end }
+    local view = setmetatable({ core = core }, { __index = addon.RewardRecipeMaterialsView })
+    function view.ownSkill(_, id)
+        return { id = id, name = "Cucina" }
+    end
+    local shown, text
+    local button = {
+        label = {
+            GetText = function() end,
+            SetText = function(_, value)
+                text = value
+            end,
+        },
+        SetShown = function(_, value)
+            shown = value
+        end,
+    }
+    view:presentOpener(button, { skill = 185, openProfession = true })
+    equal(shown, true)
+    equal(text, addon.L.professionOpen:format("Cucina"))
+    view:presentOpener(button, { skill = 185 })
+    equal(shown, false)
+    view:presentOpener(button, nil)
+    equal(shown, false)
+    core.platform.api.C_TradeSkillUI = nil
+    view:presentOpener(button, { skill = 185, openProfession = true })
+    equal(shown, false)
+end)
+
 test("Guidami points out the next rank the trainer at hand teaches", function()
     local world = World.new()
     local core = world:connect(world:player("Tanner", 1))

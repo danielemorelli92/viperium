@@ -68,10 +68,10 @@ add("cityOfDalaran", {
     route = {
         "Parti dalle fogne, lato sud, e raggiungi il centro: Atrexis.",
         "Nella stanza più a nord puoi evocare Lyn con il Tome of Dalaran.",
-        "Esci e sali le scale: Arcane Anomaly. Torna nelle fogne per Mana Devourer.",
-        "In piazza parla con i maghi per abbassare la barriera di Fel Ancient.",
+        "In fondo al canale a est sali in città: Arcane Anomaly a destra, Mana Devourer a ovest.",
+        "In piazza Magus Fansy Goodbringer abbassa la barriera di Fel Ancient.",
         "Segui la strada a nord: Unstable Sentinel, poi Arcanic Enigma a est del pozzo.",
-        "Sali sulla torre: un portale porta allo Shade of the Archmage.",
+        "Sui gradini della Violet Citadel, Archmage Modera apre il portale per lo Shade of the Archmage.",
     },
     tips = {
         "Quasi tutti i nemici ignorano i danni arcani e resistono ai sanguinamenti.",
@@ -231,9 +231,11 @@ add("gnomeregan", {
 })
 
 add("razorfenKraul", {
+    order = { 4428, 4424, 4420, 4842, 6168, 4422, 4425, 4421 },
     route = {
         "Il labirinto di rovi passa sopra e sotto sé stesso: segui l'ordine dei boss.",
-        "Roogug, Aggem, Jargba e Ramtusk. Halmgar, raro, è sul pianoro dopo Ramtusk.",
+        "Jargba e Aggem ai due lati del canyon, poi Ramtusk. Halmgar, raro, è sul pianoro dopo il ponte.",
+        "Subito oltre, a sinistra prima del ponte lungo, c'è Roogug: non sta più vicino all'entrata.",
         "Uccidi il Seer e i due Ward Guardian per liberare Agathelos.",
         "Nella grotta può esserci Blind Hunter. Charlga è in fondo, nella sua capanna.",
     },
