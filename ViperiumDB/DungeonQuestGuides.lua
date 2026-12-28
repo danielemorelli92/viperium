@@ -198,9 +198,9 @@ addon.DungeonQuestGuides = {
     [1098] = "Trova Deathstalker Adamant~È nelle celle, all'inizio|=Parla con Deathstalker Vincent~È a terra nel cortile",
     [78307] = "Leggi il messaggio del Dead Drop e segui le istruzioni~Sono nel diario",
     -- Shaper's Terrace
-    [95926] = "Prendi un Drained Crystal Fragment~Vicino all'Achromatic Crystal",
+    [95926] = "Prendi un Drained Crystal Fragment~Vicino all'Achromatic Crystal, nel catrame|#shapersTerrace:5",
     [95928] = "Prendi un Moist Crystal|Prendi un Charged Crystal|Prendi un Noxious Crystal|Prendi un Fiery Crystal|!Sono quattro frammenti da cliccare, uno per colore.",
-    [97049] = "Raccogli 8 Seeping Slime Essence~Dai Seeping Slime",
+    [97049] = "Raccogli 8 Seeping Slime Essence~Dai Seeping Slime, attorno al catrame|#shapersTerrace:5",
     -- Stratholme
     [5125] = "Trova il Medallion of Faith~Nella cassa accanto a Malor the Zealous|=Consegnalo ad Aurius~Nella cappella della parte dei non morti|!Consegnatelo prima di affrontare Baron Rivendare: Aurius vi aiuterà.|#stratholme:3",
     [5212] = "Raccogli 10 Plagued Flesh Sample~Da tutti i non morti",

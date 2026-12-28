@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.25.0",
+            lines = {
+                "Seguimi in Stratholme e Shaper's Terrace, una tappa alla volta.",
+                "Seguimi: i boss a più fasi hanno i pulsanti «Fase 1, 2, 3», con dove stare e a cosa fare attenzione.",
+            },
+        },
+        {
             version = "3.24.9",
             lines = {
                 "Seguimi in Maraudon: scegli il lato da cui entri, poi va una tappa alla volta.",
