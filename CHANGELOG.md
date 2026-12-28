@@ -4,7 +4,22 @@
 
 - **Gilda › Discord e Telegram**: the list of who is on Discord stays current with no `/reload`, every ten minutes or with **Aggiorna**. One member with the app is enough for the whole guild. The game must be closed and opened once after the update (trial, not tried in the game yet).
 - App for PC 0.3.1: **Accedi con Discord** tells the addon which name is yours, for all your characters. A name changed on Discord follows by itself; **Scollega** takes it away. Without the app, **Sono io** in the list still works.
+
+## 3.28.0
+
 - App for PC 0.3.0: a new window, wider than tall, in the style of the addon. A menu on the left leads to Panoramica, Discord, Eventi and Opzioni. Panoramica shows the news, who is in the voice channels, the next event and the two switches of the automatic updates, with what each does. The page Discord lists who is online.
+
+## 3.27.1
+
+- Protection Paladin: neck, a ring, trinkets and shield with the raids follow a further guide; before the raids the trinket is Defender's Grip Stabilizer, easier to get.
+- **Class guides aligned with the game** up to the hotfixes of 23 December: Holy Shock is a main heal of the Holy Paladin, Power Infusion always works on the Priest too and strengthens the shields, a new priority for the Fire Mage, the Bear keeps using Lacerate, the Sniper Shot and Volley cooldowns of the Hunter, and wrong costs and durations in the rotations of Rogue, Warlock, Shaman, Warrior and Hunter.
+- Raids: how many players each ability hits in Hyjal Summit after 16 December, and the five minutes of Well of Sorrow.
+- Stratholme: Dathrohan changes at 40%. Blackmaw Hold: Purge no longer removes the buffs of the players. Alcaz Prison: Mason also takes the key at the entrance.
+
+## 3.27.0
+
+- **New look of the windows that follow you**: Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
+- **Guidami** shows the exact place of a merchant or a trainer on a small map of the zone, in place of its written name (not tried in the game yet).
 
 ## 3.26.1
 
@@ -157,6 +172,7 @@ New look and new navigation, approved by the owner on a clickable prototype. Not
 - Cerca compagni, Membri, Notifiche (by day) and Opzioni (each entry explained) are redrawn too. Tables and lists have no boxes around them any more.
 
 Seguimi, Sunken Temple:
+
 - Seguimi in Sunken Temple: back in the entrance hall from the ring of the statues, or after a `/reload` there, the window shows the four corridors again. The hall has no name, and it was taken for a passage of the ring.
 - On the balconies of the six defenders and on their stairs it shows the ring of the defenders, also when you get there without crossing the ring and with Atal'alarion still alive.
 

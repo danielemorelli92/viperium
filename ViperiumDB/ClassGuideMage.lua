@@ -341,7 +341,7 @@ local leveling = {
             "Se arrivano in tre",
             draw = "hurricane",
             icons = { { spells.blizzard } },
-            "Frost Nova, allontanati e Blizzard sopra di loro.",
+            "Frost Nova, allontanati e Blizzard sopra di loro. Il danno li libera: parti da lontano.",
         },
         {
             "Se va male",
@@ -356,7 +356,7 @@ local leveling = {
     kit = {
         { 13444, "Quella del tuo livello, nei dungeon." },
         { 14530, "Vita senza bere: usala dopo lo scontro." },
-        { 17708, "Più danno di gelo per mezz’ora." },
+        { 17708, "Più danno di gelo." },
     },
     mistakes = {
         { spells.nova, "Frost Nova e restare lì.", "Ti colpisce lo stesso: allontanati subito." },
@@ -391,7 +391,7 @@ local frost = {
     },
     layouts = { { "Al 60", text = "2032250100003--053500001121331251" } },
     why = {
-        { 11180, "Prepara Cone of Cold." },
+        { 11180, "Prepara Cone of Cold. Usa Frostbolt al grado massimo: i gradi veloci lo accendono meno." },
         { 400647, "Il nemico conta come congelato." },
         { 11207, "I critici fanno danno doppio." },
         { 11170, "Con Fingers of Frost, 50% di critico in più." },
@@ -405,7 +405,7 @@ local frost = {
     priority = {
         { spells.cone, "Con Winter’s Chill a 5.", from = 26 },
         { spells.lance, "Con Fingers of Frost.", from = 20 },
-        { spells.barrier, "Se è finita o rotta.", from = 40 },
+        { spells.barrier, "Se è rotta o sta per finire.", from = 40 },
         { spells.blizzard, "Con tre nemici o più.", from = 20 },
         { spells.frostbolt, "In tutti gli altri casi.", from = 4 },
     },
@@ -436,7 +436,7 @@ local fire = {
     name = "Fuoco",
     icon = spells.pyro,
     model = "mageFire",
-    about = "Critici che bruciano e preparano Pyroblast. Molto forte, ma attento a non superare il tank.",
+    about = "Critici che bruciano e preparano Pyroblast. Il danno più alto fra i Maghi in uno scontro lungo: attento a non superare il tank.",
     flow = {
         { spells.scorch, "Indebolisci" },
         { spells.fireball, "Quasi sempre" },
@@ -469,9 +469,11 @@ local fire = {
     },
     rotations = { { "Contro un boss", fireRotation } },
     priority = {
-        { spells.scorch, "Finché l’effetto non è pieno.", from = 22 },
         { spells.pyro, "Con Heating Up a 3.", from = 20 },
         { spells.fireBlast, "Appena è pronto.", from = 6 },
+        { spells.scorch, "Se l’effetto non è pieno o sta per finire.", from = 22 },
+        { spells.blast, "Uno solo, quando il suo effetto manca.", from = 20 },
+        { spells.missiles, "Con Missile Barrage acceso.", from = 20 },
         { spells.fireball, "In tutti gli altri casi." },
     },
     play = {

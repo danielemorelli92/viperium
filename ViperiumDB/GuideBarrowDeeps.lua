@@ -312,7 +312,7 @@ add("barrowDeeps", {
             },
         },
         [259866] = {
-            "Una gara contro il tempo: dopo 4 minuti si infuria. Il potere che vi dona fa male a chi vi sta vicino.",
+            "Una gara contro il tempo: dopo 5 minuti si infuria. Il potere che vi dona fa male a chi vi sta vicino.",
             "spread",
             {
                 1311134,

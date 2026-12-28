@@ -192,7 +192,7 @@ local bearRotation = {
             "Hai già usato Enrage: parti con della rabbia. Faerie Fire da lontano per attirare.",
             phase = "Apertura",
         },
-        { "primal", "Primal Bite appena arriva: è la minaccia più grande." },
+        { "primal", "Primal Bite appena arriva: è il colpo con più minaccia." },
         { "lacerate", "Comincia a sommare Lacerate.", phase = "Primi Lacerate" },
         { "roar", "Demoralizing Roar: il nemico picchia meno forte." },
         { "lacerate", "Il secondo Lacerate, mentre Primal Bite torna pronto." },
@@ -201,7 +201,7 @@ local bearRotation = {
         { "maul", "Rabbia sopra 35: Maul, senza perdere tempo.", pool = 36 },
         { "lacerate", "Il quarto. Maul è già partito con l’attacco automatico." },
         { "primal", "Di nuovo Primal Bite, appena torna pronto." },
-        { "lacerate", "5 Lacerate. Da qui basta rinnovarli prima dei 15 secondi.", phase = "Mantieni" },
+        { "lacerate", "5 Lacerate. Da qui non farli cadere: durano 15 secondi.", phase = "Mantieni" },
         { "maul", "Ancora rabbia in più: Maul.", pool = 36 },
         { "lacerate", "Lacerate resta a 5 e i 15 secondi ripartono." },
         { "primal", "Ricomincia: Primal Bite, Lacerate, Maul con la rabbia che avanza." },
@@ -591,12 +591,16 @@ local bear = {
     flow = {
         { spells.enrage, "Rabbia prima di partire" },
         { spells.primal, "Appena è pronto" },
-        { spells.lacerate, "Fino a 5" },
+        { spells.lacerate, "Fino a 5, poi ancora" },
         { spells.maul, "Rabbia in più" },
     },
     rules = {
         { spells.primal, "Primal Bite prima di tutto", "È il colpo che fa più minaccia, ogni 6 secondi." },
-        { spells.lacerate, "5 Lacerate, sempre", "Rinnovali prima dei 15 secondi." },
+        {
+            spells.lacerate,
+            "5 Lacerate, sempre",
+            "Poi continua a usarlo fra un Primal Bite e l’altro: nel totale è la minaccia più grande.",
+        },
         { spells.maul, "Tieni 20 di rabbia", "Servono al prossimo Primal Bite. Il resto va in Maul." },
     },
     spells = {
@@ -604,7 +608,7 @@ local bear = {
         {
             spells.lacerate,
             "Minaccia",
-            "Sanguinamento che si somma fino a 5 volte. Dura 15 secondi.",
+            "Sanguinamento che si somma fino a 5 volte: ognuno rinforza anche il colpo. Dura 15 secondi.",
             from = 25,
         },
         { spells.maul, "Rabbia in più", "Rinforza il prossimo attacco automatico. Sopra i 35 di rabbia." },
@@ -628,6 +632,7 @@ local bear = {
     statNotes = {
         hit = "Un Primal Bite mancato è minaccia persa.",
         expertise = "Toglie schivate e parate. Un nemico che para attacca prima.",
+        stamina = "Ogni punto dà 15 di vita. In forma di Orso hai anche il 20% di Tempra in più.",
         armor = "Un punto vale poco, ma gli oggetti ne danno centinaia e la forma di Orso la moltiplica.",
         weaponDps = "In Forever il danno dell’arma conta anche in forma di Orso.",
     },

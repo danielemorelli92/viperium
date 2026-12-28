@@ -251,7 +251,6 @@ add("blackmawHold", {
             "interrupt",
             { 1245324, "Chain Lightning", "interrupt", "Rimbalza fra chi è vicino." },
             { 1245338, "Feral Spirit", "tank", "Due lupi: il tank li prende e li tiene fino alla fine." },
-            { 1245883, "Purge", "watch", "Toglie i tuoi benefici e non si interrompe." },
             steps = {
                 "Uccidete prima i Blackmaw Devotee nella sala.",
                 "Il tank tiene boss e lupi, gli altri restano distanti fra loro.",

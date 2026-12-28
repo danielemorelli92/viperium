@@ -7,7 +7,8 @@ local Card = {}
 Card.__index = Card
 addon.DungeonEntranceCard = Card
 
-local WIDTH, HEADER, PAD, ICON = 320, 26, 12, 32
+local Window = addon.GuideWindow
+local WIDTH, HEADER, PAD, ICON = 320, Window.header, 12, 32
 
 function Card.new(ui, entrance)
     return setmetatable({ ui = ui, core = ui.core, entrance = entrance }, Card)
@@ -46,29 +47,20 @@ local function build(self)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:SetWidth(WIDTH)
-    Theme.rectangle(frame, { 0.055, 0.078, 0.067, 0.94 }, "BACKGROUND"):SetAllPoints()
-    Theme.outline(frame, colors.frame)
-    local header = CreateFrame("Button", nil, frame)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(HEADER)
-    header:RegisterForDrag("LeftButton")
-    Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
-    local badge = Theme.icon(header, "dungeon", 14, colors.goldTitle)
-    badge:SetPoint("LEFT", 8, 0)
-    frame.dismiss = Theme.iconButton(header, "close", texts.close, 20, function()
-        self.entrance:dismiss()
-    end)
-    frame.dismiss:SetPoint("RIGHT", -4, 0)
-    frame.heading = Theme.text(header, "panel", colors.goldTitle)
-    frame.heading:SetPoint("LEFT", badge, "RIGHT", 6, 0)
-    frame.heading:SetPoint("RIGHT", frame.dismiss, "LEFT", -6, 0)
-    frame.heading:SetWordWrap(false)
-    header:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.dungeonWalk.move)
-    end)
-    header:SetScript("OnLeave", Theme.hideTooltip)
+    Window.ground(frame)
+    local header = Window.addHeader(frame, {
+        icon = "dungeon",
+        move = L.dungeonWalk.move,
+        closeTip = texts.close,
+        close = function()
+            self.entrance:dismiss()
+        end,
+    })
+    frame.dismiss = frame.close
+    -- The longest title of the windows, and nothing to count beside it.
+    Theme.font(frame.heading, "panel")
+    frame.heading:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
+    Window.addStep(frame)
     local function finishDrag()
         if not frame.dragging then
             return
@@ -142,6 +134,7 @@ function Card:open(key, need)
     self.key, self.need, self.carried = key, need, carried
     local name = Widgets.display(addon.DungeonCatalogue.name(self.core.platform, key))
     Theme.setText(frame.heading, texts.title:format(name))
+    Window.setPicture(frame, addon.Art.dungeonFiles(self.core.platform, key, nil, "wide"), WIDTH)
     local left, y = PAD, HEADER + PAD
     frame.item:SetShown(need.item ~= nil)
     frame.chip:SetShown(need.item ~= nil)
@@ -166,6 +159,8 @@ function Card:open(key, need)
     frame.open:SetPoint("TOPLEFT", PAD, -y)
     frame.open:SetWidth(WIDTH - 2 * PAD)
     y = y + math.max(14, math.ceil(frame.open:GetStringHeight() or 0)) + 10
+    Window.placeStep(frame, HEADER + 1, y, carried and colors.success or colors.gold)
+    y = y + 10
     -- Who has the item needs neither.
     local facts = {}
     if not carried and need.without then

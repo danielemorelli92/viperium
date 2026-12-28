@@ -146,7 +146,7 @@ if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "g
     setmetatable(addon.Theme, { __index = function() return surface end })
     assert(loadfile(source .. "/ReleaseView.lua"))("Viperium", addon)
 end
-for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "GuidamiFrame", "UI"}) do
+for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "GuideWindow", "GuidamiFrame", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
@@ -688,11 +688,11 @@ if arg[2] == "guidami-overlay" then
     card.grip.scripts.OnMouseDown(card.grip, "LeftButton")
     assert(card.sizing)
     card.grip.scripts.OnMouseUp(card.grip)
-    assert(not card.sizing and saved.width == 460 and saved.height == 420 and card.width == 460)
+    assert(not card.sizing and saved.width == 460 and saved.height == 480 and card.width == 460)
     -- Collapse to one line and back.
     local full = card.shownHeight
     addon.GuidamiFrame.toggleCollapsed(card)
-    assert(saved.collapsed == true and card.shownHeight == 26 + 38 and card.height == card.shownHeight)
+    assert(saved.collapsed == true and card.shownHeight == 40 + 42 and card.height == card.shownHeight)
     addon.GuidamiFrame.toggleCollapsed(card)
     assert(saved.collapsed == nil and card.shownHeight == full)
     saved.width = 290

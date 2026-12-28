@@ -87,7 +87,7 @@ local soloRotation = {
     track = { "flameShock", "storm" },
     spells = {
         bolt = { spells.bolt, cast = 2.5 },
-        flameShock = { spells.flameShock, lasts = 21, cooldown = 6 },
+        flameShock = { spells.flameShock, lasts = 12, cooldown = 6 },
         earthShock = { spells.earthShock, cooldown = 6 },
         storm = { spells.storm, lasts = 12, cooldown = 8 },
         searing = { spells.searing },
@@ -436,13 +436,19 @@ local elemental = {
     },
     spells = {
         { spells.bolt, "Colpo principale", "2 secondi con i talenti." },
-        { spells.chain, "Colpo forte", "Anche su un nemico solo. Costa molto.", from = 32 },
+        {
+            spells.chain,
+            "Colpo forte",
+            "Anche su un nemico solo. Costa il doppio di Lightning Bolt.",
+            from = 32,
+        },
         { spells.flameShock, "Danno nel tempo", "Anche su due o tre nemici.", from = 10 },
         { spells.mastery, "Momento migliore", "Più veloce per 15 secondi.", from = 40 },
         { spells.nova, "Più nemici", "Esplode dal totem di fuoco.", from = 12 },
     },
     layouts = { { "Al 60", text = "4500331023101351-05500001-053" } },
     why = {
+        { 16120, "I fulmini costano metà mana." },
         { 408438, "A volte parte un secondo fulmine gratis." },
         { 16089, "I critici fanno danno doppio." },
         { 16166, "Fulmini più veloci per 15 secondi." },
@@ -516,7 +522,7 @@ local enhancement = {
     },
     layouts = { { "Al 60", text = "053303102-055030110051212151-01" } },
     why = {
-        { 408498, "I colpi preparano fulmini istantanei." },
+        { 408498, "I colpi preparano fulmini istantanei e più forti." },
         { 16256, "Dopo un critico colpisci il 30% più veloce." },
         { 415140, "L’Intelletto diventa potenza d’attacco." },
         { 16086, "Fire Nova più forte e più spesso." },
@@ -566,7 +572,7 @@ local restoration = {
     name = "Rigenerazione",
     icon = spells.chainHeal,
     model = "shamanRestoration",
-    about = "Il migliore quando il gruppo è vicino e tutti prendono danni. E i totem aiutano sempre.",
+    about = "Rende di più quando il gruppo è vicino e tutti prendono danni. E i totem aiutano sempre.",
     flow = {
         { spells.riptide, "Prima" },
         { spells.chainHeal, "Più feriti" },

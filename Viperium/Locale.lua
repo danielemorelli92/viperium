@@ -2242,6 +2242,27 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.28.0",
+            lines = {
+                "App per PC: finestra nuova e più larga, con novità, chi è in vocale e prossimo evento.",
+                "Gli interruttori degli aggiornamenti automatici sono nella prima pagina dell'app.",
+            },
+        },
+        {
+            version = "3.27.1",
+            lines = {
+                "Guide di classe, Hyjal Summit, The Barrow Deeps, Stratholme, Blackmaw Hold e Alcaz Prison aggiornate alle modifiche del gioco di dicembre.",
+                "Paladino Protection: rivisti collana, anello, monili e scudo consigliati.",
+            },
+        },
+        {
+            version = "3.27.0",
+            lines = {
+                "Nuovo aspetto per Seguimi, Guidami e la freccia: immagine in alto, passo in evidenza, meno pulsanti.",
+                "Guidami mostra su una piccola mappa dove si trova il mercante o il maestro.",
+            },
+        },
+        {
             version = "3.26.1",
             lines = {
                 "Equipaggiamento: «Bis raid» segna i pezzi migliori dei raid aperti, accanto a «Bis pre-raid».",
@@ -2341,7 +2362,7 @@ addon.L = {
             version = "3.24.2",
             lines = {
                 "Alcaz Prison: Seguimi ti mostra la strada, un boss alla volta, e la guida è completa.",
-                "Seguimi: con «Come si affronta» vedi dove stare e le abilità prima di arrivare al boss.",
+                "Seguimi: con «Strategia» vedi dove stare e le abilità prima di arrivare al boss.",
                 "Cerca compagni: chi è già nel tuo gruppo mostra «In gruppo» al posto di «Invita».",
                 "Corretto l'errore del clic destro sul pulsante della ricerca, vicino alla minimappa.",
                 "Equipaggiamento: il confronto con i pezzi in borse e banca pesa meno sul gioco.",
@@ -3897,15 +3918,18 @@ addon.L = {
         back = "Indietro",
         backTip = "Riapre l'ultimo passo finito.",
         ahead = "COME SI AFFRONTA",
-        peek = "Come si affronta",
+        peek = "Strategia",
         peekTip = "Mostra dove stare e le abilità del prossimo boss, al posto della mappa.",
         map = "Torna alla mappa",
+        mapTip = "Chiude l'elenco delle tappe.",
+        toMap = "Mappa",
         bossTip = "Clicca per vedere come si affronta",
         hall = "Ingresso",
         floorTip = "Mostra questo piano sulla mappa.",
         phase = "Fase %d",
         phaseTip = "Mostra dove stare e le abilità di questa fase.",
         again = "Ricomincia",
+        againTip = "Riparte dalla prima tappa.",
         guide = "Guida",
         guideTip = "Apre la guida completa di questo boss.",
     },
