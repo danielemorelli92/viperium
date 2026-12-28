@@ -188,6 +188,8 @@ local holyRotation = {
         heal = { spells.heal, cast = 1.5 },
         vigil = { spells.vigil, cast = 1.5, lasts = 30, cooldown = 6 },
         shock = { spells.shock, cooldown = 10 },
+        -- Light's Vigil frees the next Holy Shock from its cooldown.
+        burst = { spells.shock },
         favor = { spells.favor, instant = true, cooldown = 120 },
     },
     steps = {
@@ -196,11 +198,16 @@ local holyRotation = {
             "Oath of Light sul tank, prima di partire: le tue cure su di lui valgono di più.",
             phase = "Prima",
         },
-        { "flash", "Flash of Light è la cura di sempre: veloce e costa poco.", phase = "Danni normali" },
-        { "flash", "Ancora Flash of Light. Se è critica prepara Holy Light." },
-        { "heal", "Dopo un critico Holy Light è più veloce: usala se serve tutta." },
+        {
+            "shock",
+            "Holy Shock: istantanea e forte. Se è critica prepara Holy Light.",
+            phase = "Danni normali",
+        },
+        { "flash", "Flash of Light è la cura di sempre: veloce e costa poco." },
+        { "flash", "Ancora Flash of Light, finché Holy Shock non è pronta." },
+        { "heal", "Dopo un critico Holy Light è più veloce per 15 secondi: usala se serve tutta." },
         { "vigil", "Il gruppo sta per prendere danni: Light’s Vigil su uno.", phase = "Danni a tutti" },
-        { "shock", "Holy Shock su di lui: la cura si divide fra i vicini." },
+        { "burst", "Holy Shock su di lui: non ha ricarica e cura anche il suo gruppo." },
         { "favor", "Emergenza: Divine Favor, la prossima cura è critica.", phase = "Emergenza" },
         { "heal", "E Holy Light sul tank. Se è critica torna il 70% del mana." },
         { "flash", "Passato il pericolo, torna a Flash of Light.", phase = "Respira" },
@@ -501,7 +508,11 @@ local protection = {
     },
     spells = {
         { spells.shield, "Difesa e minaccia", "30% di blocco in più.", from = 30 },
-        { spells.fury, "Sigillo", "Minaccia a ogni colpo. Judgement attira il nemico." },
+        {
+            spells.fury,
+            "Sigillo",
+            "Minaccia a ogni colpo, e il suo danno diventa scudo. Judgement attira il nemico.",
+        },
         { spells.strike, "Minaccia", "Con i talenti torna ogni 6 secondi e ti protegge." },
         { spells.cons, "Più nemici", "Prende chi ti sta intorno. Costa molto.", from = 20 },
         { spells.swift, "Emergenza", "Un secondo Judgement, ogni minuto.", from = 25 },
@@ -582,15 +593,15 @@ local holy = {
     },
     spells = {
         { spells.flash, "Cura principale", "Un secondo e mezzo.", from = 20 },
-        { spells.heal, "Cura forte", "Dopo un critico di Flash of Light è molto più veloce." },
-        { spells.shock, "In movimento", "Istantanea. Non a ogni occasione: costa.", from = 30 },
+        { spells.heal, "Cura forte", "Dopo un critico di Flash of Light o Holy Shock è più veloce." },
+        { spells.shock, "Cura istantanea", "Forte, anche in movimento. Usala spesso.", from = 30 },
         { spells.vigil, "Tutto il gruppo", "Poi Holy Shock sullo stesso compagno.", from = 40 },
         { spells.favor, "Emergenza", "La prossima cura è critica. Ogni 2 minuti.", from = 20 },
     },
     layouts = { { "Al 60", text = "55320015022101251-503020005001" } },
     why = {
         { 20210, "Le cure critiche ridanno il 70% del loro mana." },
-        { 426065, "Dopo un critico Holy Light è un secondo più veloce." },
+        { 426065, "Dopo un critico Holy Light è un secondo più veloce, per 15 secondi." },
         { 1328548, "Le cure sul tank valgono di più." },
         { 5923, "I critici curano molto di più." },
         { 20257, "10% di Intelletto in più." },
@@ -604,6 +615,7 @@ local holy = {
         { spells.favor, "Se qualcuno sta morendo, prima della cura.", from = 20 },
         { spells.heal, "Sul tank dopo un critico, se la vita manca davvero." },
         { spells.vigil, "Prima di un danno a tutto il gruppo.", from = 40 },
+        { spells.shock, "Appena è pronta, se qualcuno ha perso vita.", from = 30 },
         { spells.flash, "In tutti gli altri casi.", from = 20 },
         { spells.cleanse, "Su chi ha veleni, malattie o magie.", from = 42 },
     },
@@ -631,8 +643,8 @@ local holy = {
     mistakes = {
         {
             spells.shock,
-            "Holy Shock ogni volta che è pronto.",
-            "Finisci il mana: solo in emergenza o in corsa.",
+            "Holy Shock solo in emergenza.",
+            "È una delle cure più forti: usala spesso.",
         },
         { spells.protect, "Blessing of Protection sul tank.", "I nemici lo lasciano e vanno dagli altri." },
         { spells.heal, "Holy Light su chi ha perso poca vita.", "Flash of Light." },
@@ -796,7 +808,7 @@ local pvpHolyBuild = {
     mistakes = {
         { spells.heal, "Holy Light con un Ladro accanto.", "Stordiscilo, poi lancia." },
         { spells.bulwark, "Bulwark contro Sacerdoti e Sciamani.", "La tolgono subito: usa Divine Shield." },
-        { spells.shock, "Holy Shock di continuo.", "Il mana finisce: Flash of Light è la base." },
+        { spells.shock, "Holy Shock su chi è quasi pieno.", "Tienila per chi scende in fretta." },
     },
 }
 local pvpGuard = {
@@ -805,7 +817,7 @@ local pvpGuard = {
     spells = {
         fury = { spells.fury, lasts = 30 },
         shield = { spells.shield, lasts = 10, cooldown = 10 },
-        strike = { spells.strike, cooldown = 10 },
+        strike = { spells.strike, cooldown = 6 },
         judge = { spells.judge, instant = true, cooldown = 8 },
         swift = { spells.swift, instant = true, cooldown = 60 },
         stun = { spells.stun, lasts = 6, cooldown = 60 },
@@ -836,7 +848,7 @@ local pvpRun = {
         freedom = { spells.freedom, lasts = 16, cooldown = 20 },
         stun = { spells.stun, lasts = 6, cooldown = 45 },
         judge = { spells.judge, instant = true, cooldown = 10 },
-        strike = { spells.strike, cooldown = 10 },
+        strike = { spells.strike, cooldown = 6 },
         bulwark = { spells.bulwark, lasts = 8, instant = true },
         hands = { spells.hands, cooldown = 1200 },
     },

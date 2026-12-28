@@ -234,14 +234,14 @@ add("stratholme", {
             { 17293, "Burning Winds", "heal", "Fuoco nel tempo." },
         },
         [10813] = {
-            "Inizia come Dathrohan: circa al 50% diventa Balnazzar.",
+            "Inizia come Dathrohan: al 40% diventa Balnazzar.",
             "interrupt",
             { 17405, "Domination", "control", "Controlla un giocatore: bloccalo." },
             { 15970, "Sleep", "dispel", "Addormenta: sveglia l'healer per primo." },
             { 13704, "Psychic Scream", "watch", "Fa scappare: Tremor Totem." },
             { 15587, "Mind Blast", "interrupt", "Danno su un giocatore." },
             steps = {
-                "Libera la sala, poi attacca Dathrohan: a metà vita si trasforma e torna a vita piena.",
+                "Libera la sala, poi attacca Dathrohan: al 40% si trasforma e torna a vita piena.",
                 "Curatori e distanza alla massima portata: la paura colpisce chi è vicino.",
                 "Quando controlla un compagno, bloccatelo e aspettate.",
             },

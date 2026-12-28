@@ -29,7 +29,7 @@ local below = { [maximum] = "lower" }
 
 addon.DungeonWalkData.alcazPrison = {
     known = { maximum },
-    ending = "Hai la chiave di The Questioner? Riportatela a Mason, tutti insieme.",
+    ending = "Hai la chiave di The Questioner? Riportatela a Mason: se non è più nella cella, è all'ingresso.",
     steps = {
         {
             id = "cazass",

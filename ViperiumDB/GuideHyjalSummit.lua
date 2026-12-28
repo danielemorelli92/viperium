@@ -359,7 +359,7 @@ add("hyjalSummit", {
                         1289435,
                         "Tortured Mind",
                         "dispel",
-                        "Maledizione su sette giocatori: toglietele tutte entro 12 secondi o vi attaccano.",
+                        "Maledizione su cinque giocatori: toglietele tutte entro 12 secondi o vi attaccano.",
                     },
                     {
                         1269404,
@@ -498,7 +498,7 @@ add("hyjalSummit", {
                         1290729,
                         "Fel Kindling",
                         "dispel",
-                        "Quattro giocatori bruciano chi hanno vicino: dissolvete subito.",
+                        "Cinque giocatori bruciano chi hanno vicino: dissolvete subito.",
                     },
                     {
                         1291019,
@@ -648,7 +648,7 @@ add("hyjalSummit", {
                         1272973,
                         "Ruination",
                         "dispel",
-                        "Maledizione su otto giocatori: 10 secondi, poi danno enorme. Aiutano tutti quelli che possono.",
+                        "Maledizione su cinque giocatori: 15 secondi, poi danno enorme. Aiutano tutti quelli che possono.",
                     },
                     {
                         1272962,
@@ -714,7 +714,7 @@ add("hyjalSummit", {
                         1271351,
                         "Lunar Mark",
                         "dispel",
-                        "Sei giocatori vanno dietro il gruppo, verso il ponte, e solo lì si dissolvono. Lascia una stella che ferisce.",
+                        "Tre giocatori vanno dietro il gruppo, verso il ponte, e solo lì si dissolvono. Lascia una stella che ferisce.",
                     },
                     {
                         1270650,
@@ -760,7 +760,7 @@ add("hyjalSummit", {
                         1271352,
                         "Umbral Mark",
                         "dispel",
-                        "Sei giocatori: fuori dal gruppo, verso il bordo, poi si dissolvono.",
+                        "Chi ce l’ha esce dal gruppo, verso il bordo, poi si dissolve.",
                     },
                     { 1270651, "Umbral Fire", "tank", "Come Lunar Fire: scambio e corsa al lato opposto." },
                     {
@@ -910,7 +910,7 @@ add("hyjalSummit", {
                         1287976,
                         "Serrated Barb",
                         "heal",
-                        "Quattro giocatori sanguinano per 15 secondi: cure mirate.",
+                        "Cinque giocatori sanguinano per 15 secondi: cure mirate.",
                     },
                     draw = {
                         ground = "stone",
@@ -996,14 +996,14 @@ add("hyjalSummit", {
                 1289133,
                 "Mass Insect Swarm · Starsong",
                 "dispel",
-                "Veleno su dieci giocatori: toglietelo subito.",
+                "Veleno su cinque giocatori: toglietelo subito.",
             },
             { 1289132, "Aura di Starsong", "range", "Entro 20 metri subite più danni arcani e di natura." },
             {
                 1281765,
                 "Force of Nature · Sendariel",
                 "kill",
-                "Alberi ogni 30 secondi: attacchi ad area, il suo tank li raccoglie.",
+                "Alberi a ondate: attacchi ad area, il suo tank li raccoglie.",
             },
             {
                 1289128,

@@ -334,7 +334,7 @@ local carrier = {
         { 17002, "Più veloce da Gatto, anche al chiuso." },
     },
     stats = {
-        { "stamina", "Prima di tutto: da Orso vale il 20% in più." },
+        { "stamina", "Prima di tutto: ogni punto dà 15 di vita, e da Orso ne hai il 20% in più." },
         { "armor", "Contro chi picchia. Gli incantesimi la ignorano." },
         { "agility", "Schivata, armatura e critico." },
         { "hit", "Bash e Feral Charge non devono mancare." },
