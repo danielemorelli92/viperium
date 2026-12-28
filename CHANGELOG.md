@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.25.1
+
 - **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.
 - The guide of Zul'Farrak has two new maps, the ring of the city and the pyramid.
 - **Seguimi in Uldaman** (trial, not tried in the game yet): everything from the main entrance, from the back entrance to Archaedas, or only Annora. It says when to join the staff and where to use it, which altar to touch, and where the gems of the necklace are.
@@ -17,6 +19,7 @@
 - **Seguimi in Onyxia's Lair** (trial, not tried in the game yet): the tunnel with the four Warders, then where everyone goes in the lair. The game names no room there: the first step is ticked by hand.
 - The guides of the two Raids have new maps with the real layout. The tunnel of Onyxia comes into the lair from the south; Amethrax is reached only from the north.
 - **Seguimi in Hyjal Summit** (trial, not tried in the game yet): choose which of the three wings to begin with, or only the last three bosses. Going into another wing puts that one in front, and what is dead stays dead when you change your mind. Four new maps with the real layout, also in the guide.
+- At the end of a Raid **Seguimi** says "Raid completato".
 
 ## 3.25.0
 
