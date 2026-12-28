@@ -8,10 +8,11 @@ Service.prefix, Service.codec = Codec.prefix, Codec
 
 -- Members with the desktop companion share what it read with the online guild:
 --   P  who is on Discord, kept for the session
---   L  the Discord name of the sender, to recognize the character
+--   I  the Discord name of the sender, from the access with Discord in the app
 --   M  the other characters of the sender's player, who have the same name
 --   A  the Discord answers to an event, from an officer
 --   U  the last list is still true (DiscordLive.lua, with the live reading)
+-- L was a name chosen by hand in the versions before 3.32: nobody reads it.
 -- The addon administrator alone sends, and the others accept only from there:
 --   K  the invite to the guild's Discord (D) or Telegram (T), empty when removed
 local bodyLimit = Codec.maxParts * Wire.partSize
@@ -95,12 +96,12 @@ function Codec.answers(key, row)
 end
 
 function Codec.unpack(body, at)
-    local kind, moment, rest = body:match("^([PLMAKU])|(%d+)|(.*)$")
+    local kind, moment, rest = body:match("^([PIMAKU])|(%d+)|(.*)$")
     moment = Wire.number(moment)
     if not moment or moment < 1 or moment > at + 120 then
         return nil
     end
-    if kind == "L" then
+    if kind == "I" then
         local name = rest == "" and "" or unescape(rest)
         return name and { kind = kind, at = moment, name = name }
     elseif kind == "M" then
@@ -193,9 +194,15 @@ end
 function Service:data(create)
     local guild = self.core.guild
     if guild and type(guild.discord) ~= "table" and create then
-        guild.discord = { names = {}, answers = {} }
+        guild.discord = { identities = {}, answers = {} }
     end
-    return guild and guild.discord or nil
+    local data = guild and guild.discord
+    if data then
+        -- Names chosen by hand, until 3.31, prove nothing.
+        data.names = nil
+        data.identities = type(data.identities) == "table" and data.identities or {}
+    end
+    return data or nil
 end
 
 --- The newest known list, or nil when none is recent.
@@ -229,18 +236,18 @@ function Service:samePlayer(first, second)
     return first == second or (self:alts(first)[second] and self:alts(second)[first]) == true
 end
 
---- Gives to all the characters of a player the last choice made on one of
+--- Gives to all the characters of a player the last name read on one of
 --- them. Returns whether the name of this character changed.
 function Service:settle(guid)
     local data = self:data()
     if not data then
         return false
     end
-    local group, newest = { guid }, data.names[guid]
+    local group, newest = { guid }, data.identities[guid]
     for other in pairs(self:alts(guid)) do
         if other ~= guid and self:samePlayer(guid, other) then
             group[#group + 1] = other
-            local row = data.names[other]
+            local row = data.identities[other]
             if row and (not newest or row.at > newest.at) then
                 newest = row
             end
@@ -248,9 +255,9 @@ function Service:settle(guid)
     end
     local changed = false
     for _, other in ipairs(newest and group or {}) do
-        local row = data.names[other]
+        local row = data.identities[other]
         if not row or row.at < newest.at then
-            data.names[other] = { name = newest.name, at = newest.at }
+            data.identities[other] = { name = newest.name, at = newest.at }
             changed = changed or other == guid
         end
     end
@@ -274,14 +281,14 @@ local function preferred(core, first, second)
     return first.guid < second.guid and first or second
 end
 
---- The member who chose one of these Discord names. Several characters may
+--- The member with one of these Discord names. Several characters may
 --- have it: one is believed only if all the others name it as their player's,
 --- so nobody takes the name of somebody else.
 function Service:member(name, account)
     local data = self:data()
     local first, second = fold(name), fold(account)
     local claims = {}
-    for guid, row in pairs(data and data.names or {}) do
+    for guid, row in pairs(data and data.identities or {}) do
         local member = self.core.roster and self.core.roster.members[guid]
         local own = member and fold(row.name)
         if member and own ~= "" and (own == first or own == second) then
@@ -304,12 +311,6 @@ function Service:member(name, account)
     return found
 end
 
---- Whether this Discord name is the one chosen by the player of this PC.
-function Service:isOwn(name)
-    local own = self:ownName()
-    return own ~= "" and fold(own) == fold(name)
-end
-
 --- The member of another player who already has this Discord name.
 function Service:takenBy(name)
     local member = self:member(name)
@@ -321,7 +322,7 @@ function Service:inVoice(guid)
     local at = self.core.platform:serverTime()
     local presence = at and self:presence(at)
     local data = presence and self:data()
-    local row = data and data.names[guid]
+    local row = data and data.identities[guid]
     if not row or row.name == "" then
         return false
     end
@@ -339,38 +340,36 @@ end
 
 function Service:ownName()
     local data = self:data()
-    local row = data and data.names[self.core.character]
+    local row = data and data.identities[self.core.character]
     return row and row.name or ""
 end
 
---- Saves the Discord name for all the characters of this PC; an empty text
---- removes it.
+--- Saves the Discord name read by the app for all the characters of this PC; an
+--- empty text removes it. Returns "unavailable" when it must be tried again and
+--- "taken" when another member has it.
 function Service:setName(text)
     local at = self.core.platform:serverTime()
     local name = addon.trim(text or "")
     if not self.transport or not at or not self.core:transportReady() then
         return "unavailable"
     end
-    if name ~= "" and not Desktop.name(name) then
-        return "discordNameInvalid"
-    elseif name ~= "" and self:takenBy(name) then
-        return "discordNameTaken"
+    if name ~= "" and self:takenBy(name) then
+        return "taken"
     end
-    local names = self:data(true).names
+    local names = self:data(true).identities
     local previous = names[self.core.character]
     names[self.core.character] = { name = name, at = math.max(at, previous and previous.at + 1 or 0) }
     self:settle(self.core.character)
     self.transport:enqueue(self:namePackets(), nil, "name")
-    return name == "" and "discordNameRemoved" or "discordNameSaved"
 end
 
 function Service:namePackets()
     local data, core = self:data(), self.core
-    local row = data and data.names[core.character]
+    local row = data and data.identities[core.character]
     if not row then
         return nil
     end
-    local packets = Wire.frames(("L|%d|%s"):format(row.at, escape(row.name)), Codec.maxParts)
+    local packets = Wire.frames(("I|%d|%s"):format(row.at, escape(row.name)), Codec.maxParts)
     local alts, at = {}, core.platform:serverTime()
     for guid in pairs(row.name ~= "" and at and core.guild.members or {}) do
         if guid ~= core.character and core.roster.members[guid] then
@@ -506,12 +505,12 @@ function Service:acceptSnapshot(row, actor)
         return self:confirm(row)
     end
     local data = self:data(true)
-    if row.kind == "L" then
-        local previous = data.names[actor]
+    if row.kind == "I" then
+        local previous = data.identities[actor]
         if previous and previous.at >= row.at then
             return false
         end
-        data.names[actor] = { name = row.name, at = row.at }
+        data.identities[actor] = { name = row.name, at = row.at }
         self:settle(actor)
         if row.name == "" and type(data.alts) == "table" then
             data.alts[actor] = nil

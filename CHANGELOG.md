@@ -6,6 +6,10 @@
 - The map of a quest leads to the person in the zone where you are, when several give it.
 - **Differenze** no longer tells what is not one: people who walk, places inside a cave where the game names the continent, the loot of two bosses of one fight, plans that fall from most bosses, rare veins on the places of the others. What a new version corrects leaves the list by itself, gathering places too. The page names the places, and the exported text says what is wrong, who the data has and which creature was skinned (not tried in the game yet).
 
+## 3.32.0
+
+- **Gilda › Discord e Telegram**: **Sono io** is gone. Your name on Discord comes only from **Accedi con Discord** in the app for PC. Names chosen by hand before count no more, on every client that updates: who has not signed in with the app is no longer recognized in the list.
+
 ## 3.31.0
 
 - The window **Novità** is wider than tall and its notes scroll inside it: with many skipped versions it no longer grows past the screen. The cross and **Ho capito** are always in sight; Escape or a click beside the window closes it too (not tried in the game yet).
