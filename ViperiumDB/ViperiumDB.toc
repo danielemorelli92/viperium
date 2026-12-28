@@ -79,6 +79,8 @@ GuideUldaman.lua
 WalkUldaman.lua
 GuideKroldokStronghold.lua
 WalkKroldokStronghold.lua
+GuideBlackmawHold.lua
+WalkBlackmawHold.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

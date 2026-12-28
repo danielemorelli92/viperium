@@ -28,10 +28,10 @@ addon.DungeonQuestGuides = {
     [95140] = "Usa la Moonsilver Blade contro Old Fire-Eye~A Silverpine Forest",
     -- Blackmaw Hold
     [92065] = "Sconfiggi *Varrox Bleakhoof* e prendi la testa~Head of Varrox Bleakhoof",
-    [92066] = "Prendi il Totem of Ursoc~È un oggetto da cliccare dentro il dungeon|Prendi il Totem of Ursol~È un oggetto da cliccare dentro il dungeon",
+    [92066] = "Prendi il Totem of Ursol~Nella sala di Elder Shaman Bloodmane, dal lato opposto al boss|Prendi il Totem of Ursoc~Poco prima della sala del Behemoth, con un gruppo di guardia|#blackmawHold:4",
     [92069] = "Sconfiggi *Withermaw*~Claws of the Great Bear|Sconfiggi *Bonesnout the Unbroken*~Tusks of the Unbroken",
-    [92070] = "+Trova la Feathered Charm Necklace~La lasciano vari nemici del dungeon: cliccala per iniziare|Cerca il proprietario della collana~È Unele",
-    [92343] = "Raccogli 10 Nordrassil Root Cap~Crescono a terra dentro il dungeon",
+    [92070] = "+Trova la Feathered Charm Necklace~La lasciano satiri e imp: cliccala per iniziare|Cerca il proprietario della collana~È Unele",
+    [92343] = "Raccogli 10 Nordrassil Root Cap~Crescono a terra nella fortezza, oltre il ponte sospeso|#blackmawHold:3",
     [96246] = "Raccogli le Blackmaw Pouch~Le lasciano quasi tutti i nemici",
     [97198] = "Sconfiggi *Elder Shaman Bloodmane*~Blackmaw Ritual Totem",
     [97327] = "Raccogli 5 Blackmaw Pouch~Le lasciano quasi tutti i nemici",

@@ -7,6 +7,8 @@
 - **Seguimi in Uldaman** (trial, not tried in the game yet): everything from the main entrance, from the back entrance to Archaedas, or only Annora. It says when to join the staff and where to use it, which altar to touch, and where the gems of the necklace are.
 - **Seguimi in Krol'dok Stronghold** (trial, not tried in the game yet): everything, or straight to Overlord Mugg through the Krol'dok Gate for who has the Compound Key. The game names no room there: the window goes on with the kills or with **Fatto**.
 - The guides of Uldaman and Krol'dok Stronghold have seven new maps.
+- **Seguimi in Blackmaw Hold** (trial, not tried in the game yet): every boss, or straight to Varrox with the jump from the ledge. It says when you have the quest for his head, and what your own quests need at each step: the two totems, the root caps, the claws and the tusks.
+- The guide of Blackmaw Hold has four new maps, from the valley to the hole behind the Behemoth, with the rares and the steps of each fight.
 
 ## 3.25.0
 
