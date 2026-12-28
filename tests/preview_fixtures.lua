@@ -3856,6 +3856,35 @@ function Fixtures.views(ui, client)
         walk:pulled(1084)
     end)
     moment("onyxia-finita", "", 2)
+    key = "drownedCity"
+    moment("sommersa-entrata", "", 0)
+    moment("sommersa-vartaka", "Sunken Hollow", 1)
+    moment("sommersa-perla", "Deep Archives", 2)
+    moment("sommersa-acqua", "Ataal'Byzal", 2)
+    moment("sommersa-dreadrise", "Deep Archives", 3, diary({ [95791] = "on", [95775] = "on" }))
+    moment("sommersa-marrow", "Altar of the Serpent", 5)
+    moment("sommersa-minloth", "Eternal Amphitheater", 6)
+    key = "gnomeregan"
+    moment("gnomeregan-entrata", "", 0)
+    moment("gnomeregan-salto", "", 1)
+    moment("gnomeregan-electrocutioner", "The Hall of Gears", 2, diary({ [4602] = "on" }))
+    moment("gnomeregan-pummeler", "Launch Bay", 3)
+    moment("gnomeregan-ascensore", "Engineering Labs", 4)
+    moment("gnomeregan-tunnel", "", 4, diary({ [2841] = "on" }))
+    key = "blackfathomDeeps"
+    moment("blackfathom-entrata", "", 0)
+    moment("blackfathom-sarevess", "The Pool of Ask'ar", 1)
+    moment("blackfathom-gelihast", "The Pool of Ask'ar", 2)
+    moment("blackfathom-lorgus", "", 3)
+    moment("blackfathom-kelris", "Moonshrine Ruins", 4, diary({ [6561] = "on" }))
+    moment("blackfathom-bracieri", "Moonshrine Sanctum", 5)
+    moment("blackfathom-akumai", "Moonshrine Sanctum", 6)
+    key = "razorfenDowns"
+    moment("downs-entrata", "", 0)
+    moment("downs-mordresh", "The Murder Pens", 1)
+    moment("downs-plaguemaw", "The Murder Pens", 1, diary({ [3525] = "on" }))
+    moment("downs-glutton", "The Bone Pile", 2)
+    moment("downs-amnennar", "Spiral of Thorns", 3, diary({ [3341] = "on", [97196] = "on" }))
     return list
 end
 

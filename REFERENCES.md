@@ -495,6 +495,14 @@ Dire Maul East, West and North (read on 2026-12-28, `GuideDireMaul` and `WalkDir
 - The start of the tribute: Wowhead and games.gg go along the north wall past Kreeg asleep, Forever Dungeon Routes on the south side of the courtyard. The guide follows the first two.
 - The place of the Athenaeum door in the north wing is not drawn: no source gives it exactly.
 
+The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (read on 2026-12-28, `WalkDrownedCity`, `WalkGnomeregan`, `WalkBlackfathomDeeps`, `WalkRazorfenDowns`; nothing tried in the game):
+
+- Room names, encounter IDs, the way and the place of each boss: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above, which names aetherflask.com for the three Classic ones and written guides for The Drowned City (places approximate). Only names, IDs and relative places; no code, text or drawing was copied. The schemes are ours, north up, with straight corridors in place of the real curves.
+- The Drowned City: turns, pearls and tablets from Warcraft Tavern ([guide](https://www.warcrafttavern.com/forever/guides/the-drowned-city/), [quests](https://www.warcrafttavern.com/forever/guides/the-drowned-city-quests/)). [LFCarry](https://lfcarry.com/guides/wow-forever-drowned-city) puts Dreadrise before Var'Taka and swaps two tablets: the order of the two does not matter, the tablets follow Warcraft Tavern.
+- Gnomeregan: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/gnomeregan-dungeon-guide) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/gnomeregan/). The Sparklematic in The Clean Zone and the safe of Thermaplugg: general knowledge of Classic, the safe also in Forever Dungeon Routes.
+- Blackfathom Deeps: [Icy Veins, Classic](https://icy-veins.com/wow-classic/blackfathom-deeps-dungeon-guide) and [Forever](https://www.icy-veins.com/wow-forever/blackfathom-deeps-guide), which has the four waves. Forever puts Sarevess south-west of Ghamoo-ra, Classic and Forever Dungeon Routes north-west: the map follows these. Lorgus Jett moves between three places.
+- Razorfen Downs: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/razorfen-downs-dungeon-guide); the blue orb of The Coldbringer's Eye and Ambassador Malcin by the tents outside: [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/razorfen-downs-quests).
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.

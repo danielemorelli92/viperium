@@ -73,6 +73,10 @@ WalkWailingCaverns.lua
 WalkDeadmines.lua
 WalkShadowfangKeep.lua
 WalkRazorfenKraul.lua
+WalkDrownedCity.lua
+WalkGnomeregan.lua
+WalkBlackfathomDeeps.lua
+WalkRazorfenDowns.lua
 GuideShapersTerrace.lua
 WalkShapersTerrace.lua
 GuideUpperBlackrockSpire.lua

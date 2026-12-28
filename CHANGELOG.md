@@ -4,6 +4,8 @@
 
 - **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".
 - Razorfen Kraul: Roogug stands past Overlord Ramtusk in Forever, not near the entrance. Corrected in the guide of the dungeon and in the Warrior quest.
+- **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (trial, not tried in the game yet): every boss in order on new maps, the pearls and the braziers as steps of their own, the rares and the optional bosses as detours, and what each step gives to your quests.
+- The pages of The Drowned City, The Coldbringer's Eye and An Unholy Alliance say where the four tablets, the eye and Ambassador Malcin are.
 
 ## 3.25.1
 

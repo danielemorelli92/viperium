@@ -82,7 +82,7 @@ addon.DungeonQuestGuides = {
     [7461] = "Spegni i 5 piloni~Sconfiggi i guardiani intorno a ognuno|Sconfiggi *Immol'thar*~La barriera cade con l'ultimo pilone|Sconfiggi *Prince Tortheldrin*~Nell'Athenaeum",
     [7631] = "Leggi Mor'zul's Instructions|Sconfiggi *Immol'thar*~Il rituale si fa nella sua prigione|Evoca e sconfiggi lo Xorothian Dreadsteed|=Parla con il Dreadsteed Spirit~Compare alla fine del rituale|!Serve un gruppo: arrivano ondate di demoni.",
     -- The Drowned City
-    [95775] = "Ricalca le quattro tavole di I'lalai~Tablet of I'lalai: sono oggetti da cliccare|!Tieni pelle e carboncino nelle borse.",
+    [95775] = "Ricalca la prima tavola~Sul grande teschio di troll, lungo le scale dopo Zul'Alai|Ricalca la seconda tavola~Dietro *Var'Taka*|Ricalca la terza tavola~Nella bocca del serpente di pietra, davanti alla nave dei pirati|Ricalca la quarta tavola~Dietro *Min'loth the Serpent*|!Tieni pelle e carboncino nelle borse.",
     [95776] = "Sconfiggi *Var'Taka*",
     [95789] = "Raccogli 10 Voodoo-Infused Artifact~Dai pirati Saltseer",
     [95791] = "Uccidi 3 Saltseer Coroner|Sconfiggi *Captain Dreadrise*",
@@ -150,9 +150,9 @@ addon.DungeonQuestGuides = {
     -- Razorfen Downs
     [3341] = "Sconfiggi *Amnennar the Coldbringer* e prendi il teschio~Skull of the Coldbringer",
     [3525] = "Scorta Belnistrasz fino all'idolo|Difendilo durante il rituale~Arrivano ondate per alcuni minuti|=Tocca il Belnistrasz's Brazier~Compare quando il rituale finisce",
-    [6521] = "Uccidi Ambassador Malcin e prendi la testa~Ambassador Malcin's Head",
+    [6521] = "Uccidi Ambassador Malcin e prendi la testa~Ambassador Malcin's Head. Sta fra le tende, fuori, prima dell'ingresso",
     [6626] = "Uccidi 8 Razorfen Battleguard|Uccidi 8 Razorfen Thornweaver|Uccidi 8 Death's Head Cultist",
-    [97196] = "Prendi The Coldbringer's Eye~È un oggetto da cliccare dentro il dungeon",
+    [97196] = "Sconfiggi *Amnennar the Coldbringer*|Prendi The Coldbringer's Eye~Dal globo blu dietro di lui",
     -- Razorfen Kraul
     [1102] = "Sconfiggi *Charlga Razorflank* e prendi il cuore~Razorflank's Heart",
     [1109] = "Raccogli 1 Kraul Guano~Dai pipistrelli, nella parte finale",
