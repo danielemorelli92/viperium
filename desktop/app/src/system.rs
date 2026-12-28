@@ -42,6 +42,7 @@ impl Computer {
             Method::Get => authorized!(self.agent.get(url)).call(),
             Method::Put => authorized!(self.agent.put(url)).send_empty(),
             Method::Post(body) => authorized!(self.agent.post(url)).send_json(body),
+            Method::Form(fields) => authorized!(self.agent.post(url)).send_form(fields.iter().map(|(name, value)| (*name, value.as_str()))),
             Method::Patch(body) => authorized!(self.agent.patch(url)).send_json(body),
         }
     }
@@ -137,6 +138,7 @@ mod vault {
         let name = match name {
             Secret::Webhook => "discord-webhook",
             Secret::Bot => "discord-bot",
+            Secret::Account => "discord-account",
         };
         keyring::Entry::new("Viperium", name)
     }

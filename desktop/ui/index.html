@@ -11,142 +11,264 @@
 <p id="searching" class="center" role="status">Cerco World of Warcraft Forever…</p>
 
 <main id="replace" class="center" hidden>
-  <img src="logo.png" alt="" width="96" height="96">
+  <img src="logo.png" alt="" width="88" height="88">
   <h1>Una sola app Viperium</h1>
-  <div>
-    <p>Su questo PC c'è ancora l'app scaricata da GitHub. Questa, del Microsoft Store, prende il suo posto e si aggiorna da sola.</p>
-    <p>Le tue impostazioni e i dati del gioco restano.</p>
-    <button class="main" data-do="replace">Togli la vecchia e continua</button>
-  </div>
+  <p>Su questo PC c'è ancora l'app scaricata da GitHub. Questa, del Microsoft Store, prende il suo posto e si aggiorna da sola.</p>
+  <p class="muted">Le tue impostazioni e i dati del gioco restano.</p>
+  <button class="main" data-do="replace">Togli la vecchia e continua</button>
 </main>
 
 <main id="setup" class="center" hidden>
-  <img src="logo.png" alt="" width="96" height="96">
+  <img src="logo.png" alt="" width="88" height="88">
   <h1>Installa Viperium</h1>
   <div id="found">
-    <p>Ho trovato il gioco qui:</p>
-    <p class="path" data-text="folder"></p>
-    <p id="present" hidden>Viperium <span data-text="installed"></span> c'è già. Tengo i tuoi dati e da ora lo aggiorno io.</p>
+    <button class="folder" data-do="choose_folder"><img src="img/folder.png" alt=""><span><b>Gioco trovato</b><small data-text="folder"></small></span><i>Cambia</i></button>
+    <p id="present" hidden>Viperium <span data-text="installed"></span> c'è già: i tuoi dati restano.</p>
     <label class="check"><input type="checkbox" id="setup-autostart" checked> Avvia l'app con il PC, in background</label>
     <button class="main" id="install">Installa</button>
-    <button class="link" data-do="choose_folder">Scegli un'altra cartella</button>
   </div>
   <div id="missing">
-    <p>Non trovo World of Warcraft Forever su questo PC. Indicami la cartella «World of Warcraft».</p>
+    <p>Non trovo il gioco. Indicami la cartella «World of Warcraft».</p>
     <button class="main" data-do="choose_folder">Scegli la cartella</button>
   </div>
-  <p class="note">Gli aggiornamenti automatici dell'addon saranno attivi. Puoi cambiare tutto dopo.</p>
+  <p class="muted small">L'addon si aggiorna da solo. Puoi cambiare tutto dopo.</p>
 </main>
 
-<main id="home" hidden>
-  <section id="app-update" role="status" hidden>
-    <div>
-      <h2>È pronta la nuova app <span data-text="app-new"></span></h2>
-      <ul></ul>
-      <p>Pochi secondi e l'app si riapre da sola.</p>
+<div id="home" hidden>
+  <nav id="rail" aria-label="Pagine">
+    <div class="brand"><img src="logo.png" alt="" width="38" height="38"><b>Viperium</b></div>
+    <button data-page="overview" aria-current="page"><img src="img/overview.png" alt="">Panoramica</button>
+    <button data-page="discord"><img src="img/voice.png" alt="">Discord<em id="talking" hidden></em></button>
+    <button data-page="events"><img src="img/calendar.png" alt="">Eventi</button>
+    <button data-page="options"><img src="img/options.png" alt="">Opzioni</button>
+    <div class="links">
+      <small>Apri</small>
+      <button data-link="discord"><img src="img/chat.png" alt="">Server Discord</button>
+      <button data-link="telegram"><img src="img/plane.png" alt="">Gruppo Telegram</button>
     </div>
-    <button class="update-app">Aggiorna ora</button>
-  </section>
-  <aside id="bubble" hidden>
-    <b>Tutto pronto</b>
-    Ora puoi chiudere la finestra con la X. L'app resta in background, senza disturbare.
-    <button class="link" id="understood">Ho capito</button>
-  </aside>
-  <header>
-    <img src="logo.png" alt="" width="56" height="56">
-    <div>
-      <h1>Viperium <span data-text="installed"></span></h1>
-      <p data-text="state"></p>
-    </div>
-  </header>
-  <nav aria-label="Canali della gilda">
-    <button data-link="discord">Discord della gilda</button>
-    <button data-link="telegram">Telegram della gilda</button>
+    <p id="game"></p>
   </nav>
-  <p id="suspended" class="warning" hidden></p>
-  <section id="news" hidden>
-    <h2>Novità della <span data-text="version"></span></h2>
-    <ul></ul>
-    <p id="reload">Per usarla subito scrivi <code>/reload</code> in gioco.</p>
-  </section>
 
-  <h2>Funzioni</h2>
-  <section class="feature" data-feature="updates">
-    <label class="switch"><span>Aggiornamenti automatici</span><input type="checkbox" role="switch"></label>
-    <p class="about">Installa le nuove versioni appena escono, anche mentre giochi.</p>
-    <p class="warning when-off">Ti consiglio di lasciarli attivi: quando la gilda passa a una versione più nuova, quella vecchia può smettere di funzionare.</p>
-    <p class="status" role="status"></p>
-    <div class="when-on">
-      <label class="check"><input type="checkbox" data-option="trials"> Ricevi anche le versioni di prova</label>
-    </div>
-    <button id="check">Controlla ora</button>
-  </section>
-  <section class="feature" data-feature="reminders">
-    <label class="switch"><span>Promemoria degli eventi</span><input type="checkbox" role="switch"></label>
-    <p class="about">Ti avvisa sul PC prima di un evento di gilda, anche a gioco chiuso.</p>
-    <p class="status" role="status"></p>
-    <div class="when-on">
-      <label class="field">Avvisami prima di
-        <select data-option="lead">
-          <option value="15">15 minuti</option><option value="30">30 minuti</option>
-          <option value="60">1 ora</option><option value="180">3 ore</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" data-option="only_mine"> Solo gli eventi a cui sono iscritto</label>
-    </div>
-  </section>
-  <section class="feature" data-feature="discord">
-    <label class="switch"><span>Chi è su Discord</span><input type="checkbox" role="switch"></label>
-    <p class="about">Mostra in gioco, a te e alla gilda, chi è nei canali vocali. L'elenco si aggiorna quando entri o scrivi /reload.</p>
-    <p class="status" role="status"></p>
-    <div class="when-on" id="server">
-      <label class="field">ID del server Discord<input data-option="server" inputmode="numeric" autocomplete="off"></label>
-    </div>
-  </section>
+  <div id="body">
+    <section id="app-update" role="status" hidden>
+      <p><b>È pronta la nuova app <span data-text="app-new"></span></b><br><span data-text="app-notes"></span></p>
+      <button class="update-app">Aggiorna ora</button>
+    </section>
 
-  <h2 id="officers">Per gli ufficiali</h2>
-  <section class="feature" data-feature="publish">
-    <label class="switch"><span>Eventi su Discord</span><input type="checkbox" role="switch"></label>
-    <p class="about">Pubblica gli eventi del calendario in un canale. Basta un solo ufficiale, altrimenti escono doppi.</p>
-    <p class="status" role="status"></p>
-    <div class="when-on secret" data-secret="webhook">
-      <label class="field">Indirizzo del webhook<input type="password" autocomplete="off"></label>
-      <button>Salva</button>
-    </div>
-  </section>
-  <section class="feature" data-feature="answers">
-    <label class="switch"><span>Risposte da Discord</span><input type="checkbox" role="switch"></label>
-    <p class="about">Raccoglie ✅ ❔ ❌ sotto gli eventi pubblicati e le mostra nel calendario in gioco.</p>
-    <p class="status" role="status"></p>
-    <div class="when-on secret" data-secret="bot">
-      <label class="field">Token del bot<input type="password" autocomplete="off"></label>
-      <button>Salva</button>
-    </div>
-  </section>
+    <main data-view="overview">
+      <header class="hero camp">
+        <div>
+          <p class="state" id="addon-state"></p>
+          <h1>Viperium <span data-text="installed"></span></h1>
+          <button class="main" id="check">Controlla ora</button>
+        </div>
+      </header>
+      <aside id="bubble" hidden>
+        <p><b>Tutto pronto.</b> Chiudi pure con la X: l'app resta accanto all'orologio.</p>
+        <button id="understood">Ho capito</button>
+      </aside>
+      <p id="suspended" class="warning" hidden></p>
+      <div class="pair">
+        <label class="row" data-feature="updates">
+          <img src="img/refresh.png" alt="">
+          <span><b>Aggiorna l'addon da solo</b><small>Installa le nuove versioni di Viperium per il gioco appena escono, anche mentre giochi</small></span>
+          <input type="checkbox" role="switch" aria-label="Aggiorna l'addon da solo">
+        </label>
+        <label class="row" data-github>
+          <img src="img/monitor.png" alt="">
+          <span><b>Aggiorna l'app da sola</b><small>Rinnova questo programma senza chiederti nulla, quando la finestra è chiusa</small></span>
+          <input type="checkbox" role="switch" data-option="app_updates" aria-label="Aggiorna l'app da sola">
+        </label>
+      </div>
+      <div class="columns">
+        <section id="news">
+          <h2>Novità</h2>
+          <ul></ul>
+          <p id="reload" class="tip">Scrivi <code>/reload</code> in gioco per usarla subito</p>
+        </section>
+        <section id="voice-now">
+          <h2>In vocale <button class="link" data-go="discord">Tutti ›</button></h2>
+          <div class="rooms"></div>
+          <p class="empty" data-text="quiet"></p>
+        </section>
+        <section id="next">
+          <h2>Prossimo evento <button class="link" data-go="events">Avvisi ›</button></h2>
+          <div class="picture trophy"><b data-text="next-title"></b><span data-text="next-when"></span></div>
+        </section>
+      </div>
+    </main>
 
-  <h2>App</h2>
-  <section>
-    <label class="switch"><span>Avvia con il PC, in background</span><input type="checkbox" role="switch" id="autostart"></label>
-    <div id="app-updates">
-      <label class="switch"><span>Aggiorna l'app da sola</span><input type="checkbox" role="switch" data-option="app_updates"></label>
-      <p class="about">Installa le nuove versioni dell'app senza chiederti nulla, quando questa finestra è chiusa.</p>
-    </div>
-    <p class="path" data-text="folder"></p>
-    <button data-do="choose_folder">Cambia cartella</button>
-    <button class="danger" id="uninstall">Disinstalla…</button>
-    <p id="app-version">App <span data-text="app"></span> <button data-do="open_store" hidden>Aggiornamenti nello Store</button> <button class="update-app" hidden>C'è la <span data-text="app-new"></span>: aggiorna</button></p>
-    <p class="note">Avviata: <span data-text="since"></span><span id="last-check"><br>Ultima ricerca di una nuova app: <span data-text="check"></span></span></p>
-    <p id="problem" class="warning" role="status" hidden></p>
-  </section>
-</main>
+    <main data-view="discord" hidden>
+      <header class="hero portal" data-me="none">
+        <div>
+          <p class="state" data-text="server"></p>
+          <h1 data-text="talking"></h1>
+          <span><button class="main" id="listen" hidden>Mostra chi c'è</button> <button data-link="discord">Entra nel server</button></span>
+        </div>
+      </header>
+      <header class="hero portal" data-me="out" hidden>
+        <div>
+          <h1>Fatti riconoscere in gioco</h1>
+          <p>Leggo solo il tuo nome nel server della gilda.</p>
+          <button class="main" data-do="sign_in"><img src="img/chat.png" alt="">Accedi con Discord</button>
+        </div>
+      </header>
+      <header class="hero portal" data-me="waiting" hidden>
+        <div>
+          <h1>Conferma nel browser</h1>
+          <p>Ho aperto la pagina di Discord.</p>
+          <button data-do="cancel_sign_in">Annulla</button>
+        </div>
+      </header>
+      <header class="hero portal" data-me="stranger" hidden>
+        <div>
+          <h1>Non sei nel server della gilda</h1>
+          <p>Entra con l'invito, poi accedi di nuovo.</p>
+          <span><button class="main" data-link="discord">Entra nel server</button> <button data-do="sign_in">Riprova</button></span>
+        </div>
+      </header>
+      <header class="hero portal" data-me="in" hidden>
+        <div>
+          <p class="state">Collegato</p>
+          <h1>Tu sei <span data-text="me"></span></h1>
+          <p>In gioco la gilda ti riconosce da sola</p>
+          <button data-do="sign_out">Scollega</button>
+        </div>
+      </header>
+      <p id="discord-problem" class="warning" role="status" hidden></p>
+      <div id="who">
+        <h2 class="bare">Canali vocali <small data-text="read-at"></small></h2>
+        <div id="rooms" class="rooms"></div>
+        <p class="empty" data-text="quiet"></p>
+        <h2 class="bare">Altri collegati <small data-text="others"></small></h2>
+        <p id="others" class="names"></p>
+      </div>
+    </main>
+
+    <main data-view="events" hidden>
+      <header class="hero trophy">
+        <div>
+          <p class="state">Prossimo evento</p>
+          <h1 data-text="next-title"></h1>
+          <p data-text="next-when"></p>
+        </div>
+      </header>
+      <div class="rows" data-feature="reminders">
+        <label class="row">
+          <img src="img/notifications.png" alt="">
+          <span><b>Promemoria degli eventi</b><small>Avviso sul PC, anche a gioco chiuso</small></span>
+          <input type="checkbox" role="switch" aria-label="Promemoria degli eventi">
+        </label>
+        <div class="row sub when-on">
+          <span><b>Quanto prima</b></span>
+          <div class="choice" role="group" aria-label="Quanto prima">
+            <button value="15">15 min</button><button value="30">30 min</button><button value="60">1 ora</button><button value="180">3 ore</button>
+          </div>
+        </div>
+        <label class="row sub when-on">
+          <span><b>Solo i miei</b><small>Gli eventi a cui sono iscritto</small></span>
+          <input type="checkbox" role="switch" data-option="only_mine" aria-label="Solo i miei">
+        </label>
+        <p class="warning failure" role="status"></p>
+      </div>
+    </main>
+
+    <main data-view="options" hidden>
+      <h2 class="bare">Addon</h2>
+      <div class="rows">
+        <div data-feature="updates">
+        <label class="row">
+          <img src="img/refresh.png" alt="">
+          <span><b>Aggiorna l'addon da solo</b><small>Installa le nuove versioni di Viperium per il gioco appena escono, anche mentre giochi</small></span>
+          <input type="checkbox" role="switch" aria-label="Aggiorna l'addon da solo">
+        </label>
+          <p class="warning when-off">Meglio lasciarli attivi: quando la gilda passa a una versione più nuova, quella vecchia può smettere di funzionare.</p>
+        <label class="row when-on">
+          <img src="img/flask.png" alt="">
+          <span><b>Versioni di prova</b><small>Prima degli altri, con qualche difetto</small></span>
+          <input type="checkbox" role="switch" data-option="trials" aria-label="Versioni di prova">
+        </label>
+        </div>
+        <div data-feature="discord">
+        <label class="row">
+          <img src="img/voice.png" alt="">
+          <span><b>Chi è su Discord</b><small>Mostrato in gioco, a te e alla gilda</small></span>
+          <input type="checkbox" role="switch" aria-label="Chi è su Discord">
+        </label>
+          <label class="row sub when-on" id="server">
+            <span><b>ID del server Discord</b></span>
+            <input data-option="server" inputmode="numeric" autocomplete="off">
+          </label>
+        </div>
+        <div class="row">
+          <img src="img/folder.png" alt="">
+          <span><b>Cartella del gioco</b><small class="path" data-text="folder"></small></span>
+          <button data-do="choose_folder">Cambia</button>
+        </div>
+      </div>
+
+      <h2 class="bare" id="officers">Per gli ufficiali</h2>
+      <div class="rows">
+        <div data-feature="publish">
+        <label class="row">
+          <img src="img/calendar.png" alt="">
+          <span><b>Eventi su Discord</b><small>Basta un solo ufficiale, altrimenti escono doppi</small></span>
+          <input type="checkbox" role="switch" aria-label="Eventi su Discord">
+        </label>
+          <div class="row sub when-on" data-secret="webhook">
+            <span><b>Indirizzo del webhook</b></span>
+            <input type="password" autocomplete="off" aria-label="Indirizzo del webhook">
+            <button>Salva</button>
+          </div>
+          <p class="warning failure" role="status"></p>
+        </div>
+        <div data-feature="answers">
+        <label class="row">
+          <img src="img/chat.png" alt="">
+          <span><b>Risposte da Discord</b><small>Le reazioni ✅ ❔ ❌ nel calendario in gioco</small></span>
+          <input type="checkbox" role="switch" aria-label="Risposte da Discord">
+        </label>
+          <div class="row sub when-on" data-secret="bot">
+            <span><b>Token del bot</b></span>
+            <input type="password" autocomplete="off" aria-label="Token del bot">
+            <button>Salva</button>
+          </div>
+          <p class="warning failure" role="status"></p>
+        </div>
+      </div>
+
+      <h2 class="bare">App <small data-text="app-state"></small>
+        <button data-do="open_store" hidden>Aggiornamenti nello Store</button></h2>
+      <p id="problem" class="warning" role="status" hidden></p>
+      <div class="rows">
+        <label class="row">
+          <img src="img/power.png" alt="">
+          <span><b>Avvia con il PC</b><small>In background, accanto all'orologio</small></span>
+          <input type="checkbox" role="switch" id="autostart" aria-label="Avvia con il PC">
+        </label>
+        <label class="row" data-github>
+          <img src="img/monitor.png" alt="">
+          <span><b>Aggiorna l'app da sola</b><small>Rinnova questo programma senza chiederti nulla, quando la finestra è chiusa</small></span>
+          <input type="checkbox" role="switch" data-option="app_updates" aria-label="Aggiorna l'app da sola">
+        </label>
+        <div class="row">
+          <img src="img/bin.png" alt="">
+          <span><b>Disinstalla</b><small>Scegli tu se cancellare anche i dati</small></span>
+          <button class="danger" id="uninstall">Disinstalla…</button>
+        </div>
+      </div>
+      <p class="muted since">Avviata: <span data-text="since"></span></p>
+    </main>
+  </div>
+</div>
 
 <dialog id="removal">
   <form method="dialog">
     <h2>Disinstallare Viperium?</h2>
     <label class="check"><input type="checkbox" id="remove-data"> Cancella anche i dati salvati, come ricette e impostazioni</label>
     <label class="check"><input type="checkbox" id="remove-app"> Togli anche questa app</label>
-    <p class="note" id="remove-store" hidden>Per togliere l'app si aprono le Impostazioni di Windows: cerca Viperium e premi Disinstalla.</p>
-    <p class="note">I dati cancellati non si recuperano.</p>
+    <p class="muted" id="remove-store" hidden>Per togliere l'app si aprono le Impostazioni di Windows: cerca Viperium e premi Disinstalla.</p>
+    <p class="muted">I dati cancellati non si recuperano.</p>
     <menu><button value="">Annulla</button><button class="danger" value="yes">Disinstalla</button></menu>
   </form>
 </dialog>

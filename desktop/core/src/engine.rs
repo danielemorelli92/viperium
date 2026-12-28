@@ -6,7 +6,7 @@ use crate::account::{Account, Grant, CLIENT};
 use crate::events::{self, Export, Published};
 use crate::feed::{self, Feed, Me};
 use crate::links::{self, Channel};
-use crate::presence::valid_id;
+use crate::presence::{valid_id, Presence};
 use crate::reminders::Announced;
 use crate::wow::Client;
 use crate::{features, io, release, Result};
@@ -201,6 +201,18 @@ pub struct View {
     pub discord_me: Option<DiscordMe>,
     /// The addresses of the guild's channels.
     pub links: BTreeMap<Channel, String>,
+    /// Who is on Discord, as last read.
+    pub presence: Option<Presence>,
+    /// The first event of the calendar still to come.
+    pub next: Option<Next>,
+}
+
+/// An event of the calendar, for the window.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Next {
+    pub title: String,
+    pub start: u64,
+    pub location: String,
 }
 
 pub enum Command {
@@ -649,6 +661,12 @@ impl Engine {
             suspended: installed.as_ref().and_then(|version| self.feed.suspended.get(version).cloned()),
             discord_me: self.discord_me(),
             links: links::addresses(&self.calendar.links),
+            presence: self.feed.presence.clone(),
+            next: self.calendar.next(self.system.now()).map(|event| Next {
+                title: event.title.clone(),
+                start: event.start,
+                location: event.location.clone(),
+            }),
             installed,
         }
     }

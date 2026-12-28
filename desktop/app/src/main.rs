@@ -1,6 +1,7 @@
 //! The window, the icon near the clock and the thread that runs the features.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod signin;
 mod store;
 mod system;
 
@@ -9,6 +10,7 @@ use std::fs;
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
+use std::sync::atomic::AtomicU32;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
@@ -44,6 +46,8 @@ struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
     update: Mutex<Option<Update>>,
+    /// Counts the accesses with Discord: an older one stops waiting.
+    attempt: AtomicU32,
     since: u64,
     check: Mutex<Option<Check>>,
     /// The last accepted version was not installed.
@@ -110,6 +114,9 @@ enum Action {
     OpenStore,
     /// The guild's Discord or Telegram, in the browser or in their own app.
     OpenLink { channel: Channel },
+    SignIn,
+    CancelSignIn,
+    SignOut,
 }
 
 fn page(app: &AppHandle) -> Page {
@@ -193,6 +200,9 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         }
         Action::UpdateApp => renew(&app, &shared, RENEWED)?,
         Action::Replace => replace(&app, &shared)?,
+        Action::SignIn => signin::start(&app, &shared)?,
+        Action::CancelSignIn => signin::cancel(&shared)?,
+        Action::SignOut => ask(&shared, Command::SignOut)?,
         Action::OpenStore => store::open("ms-windows-store://downloadsandupdates")?,
         // The window names the channel only: the address comes from the engine.
         Action::OpenLink { channel } => {
@@ -232,6 +242,7 @@ fn leave(app: &AppHandle, shared: &Shared) -> Result<()> {
     for name in [Secret::Webhook, Secret::Bot] {
         let _ = ask(shared, Command::SetSecret { name, value: String::new() });
     }
+    let _ = ask(shared, Command::SignOut);
     if store::packaged() {
         // Windows removes an app of the Store together with its files.
         store::open("ms-settings:appsfeatures")?;
@@ -259,8 +270,8 @@ fn show(app: &AppHandle) {
     // The window is made only when it is wanted: hidden, the app stays light.
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Viperium")
-        .inner_size(560.0, 680.0)
-        .min_inner_size(440.0, 480.0)
+        .inner_size(960.0, 560.0)
+        .min_inner_size(760.0, 480.0)
         .center()
         .build();
     if let Ok(window) = window {
@@ -427,7 +438,7 @@ fn main() {
             let missed = failed
                 .as_ref()
                 .map(|version| format!("La versione {version} dell'app non si è installata: riprova con Aggiorna ora"));
-            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), since: now(), check: Mutex::new(None), folder: folder.clone(), downloaded: folder.with_file_name(downloaded) });
+            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), attempt: AtomicU32::new(0), since: now(), check: Mutex::new(None), folder: folder.clone(), downloaded: folder.with_file_name(downloaded) });
 
             let open = MenuItem::with_id(app, "open", "Apri Viperium", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;

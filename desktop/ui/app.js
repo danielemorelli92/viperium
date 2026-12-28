@@ -17,7 +17,7 @@ async function act(action, button) {
   if (busy) return false;
   busy = true;
   say();
-  const caption = button?.textContent;
+  const caption = button && [...button.childNodes];
   if (button) {
     button.disabled = true;
     button.textContent = "Un momento…";
@@ -33,7 +33,7 @@ async function act(action, button) {
     busy = false;
     if (button) {
       button.disabled = false;
-      button.textContent = caption;
+      button.replaceChildren(...caption);
     }
   }
   return done;
@@ -44,11 +44,27 @@ function fill(name, text) {
 }
 
 function list(place, lines) {
-  place.replaceChildren(...lines.map((line) => Object.assign(document.createElement("li"), { textContent: line })));
+  place.replaceChildren(...lines.map((line) => make("li", line)));
+}
+
+function make(tag, text = "", name = "") {
+  return Object.assign(document.createElement(tag), { textContent: text, className: name });
 }
 
 function when(seconds) {
   return new Date(seconds * 1000).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function clock(seconds) {
+  return new Date(seconds * 1000).toLocaleTimeString("it", { hour: "2-digit", minute: "2-digit" });
+}
+
+// "oggi", "domani", the day of the week, or the date.
+function day(seconds) {
+  const date = new Date(seconds * 1000);
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  if (days < 2) return days < 1 ? "oggi" : "domani";
+  return date.toLocaleDateString("it", days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" });
 }
 
 // A field being edited keeps what the user is writing.
@@ -56,6 +72,71 @@ function set(input, value) {
   if (input === document.activeElement && input.type !== "checkbox") return;
   if (input.type === "checkbox") input.checked = value;
   else input.value = value;
+}
+
+function show(name) {
+  for (const view of $$("[data-view]")) view.hidden = view.dataset.view !== name;
+  for (const button of $$("[data-page]")) {
+    if (button.dataset.page === name) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+}
+
+function tags(members, me) {
+  return members.map((name) => make("span", name, name === me ? "self" : ""));
+}
+
+function room(channel, me) {
+  const [box, head, names] = [make("div", "", "room"), make("b", channel.name), make("div", "", "names")];
+  head.prepend(Object.assign(new Image(), { src: "img/voice.png", alt: "" }));
+  head.append(make("i", channel.members.length));
+  names.append(...tags(channel.members, me));
+  box.append(head, names);
+  return box;
+}
+
+function renderDiscord(view) {
+  const { presence, discord_me: me } = view;
+  const status = view.features.discord;
+  const rooms = (presence?.voice ?? []).filter((channel) => channel.members.length);
+  const talking = rooms.reduce((total, channel) => total + channel.members.length, 0);
+  // Absent until this version of the app can sign in.
+  const state = me?.state ?? "none";
+  const name = state === "in" ? me.name : undefined;
+  for (const hero of $$("[data-me]")) hero.hidden = hero.dataset.me !== state;
+  fill("me", name);
+  $("#listen").hidden = status.on;
+  fill("server", presence ? `${presence.server} · ${presence.online} online` : "Discord della gilda");
+  fill("talking", !status.on ? "Elenco spento" : talking ? `${talking} in vocale` : "Nessuno in vocale");
+  $("#talking").hidden = !talking;
+  $("#talking").textContent = talking;
+  $("#voice-now .rooms").replaceChildren(...rooms.slice(0, 2).map((channel) => room(channel, name)));
+  $("#rooms").replaceChildren(...rooms.map((channel) => room(channel, name)));
+  $("#others").replaceChildren(...tags(presence?.others ?? [], name));
+  fill("others", presence?.others.length);
+  fill("read-at", presence && `letti alle ${clock(presence.at)}`);
+  fill("quiet", talking ? "" : status.on ? "Nessuno in vocale" : "Elenco spento");
+  $("#who").hidden = !presence;
+  $("#discord-problem").hidden = !status.failed;
+  $("#discord-problem").textContent = status.text;
+}
+
+function renderAddon(view) {
+  const status = view.features.updates;
+  const place = $("#addon-state");
+  place.classList.toggle("failed", status.failed || view.suspended != null);
+  place.classList.toggle("off", !status.on);
+  if (view.suspended != null) place.textContent = "Versione sospesa";
+  else if (!status.on) place.textContent = "Aggiornamento automatico spento";
+  else if (status.failed) place.textContent = status.text;
+  else place.textContent = status.text ? "Addon aggiornato" : "Controllo…";
+  $("#suspended").hidden = view.suspended == null;
+  const reason = view.suspended ? ` Motivo: ${view.suspended}.` : "";
+  $("#suspended").textContent = `Questa versione è sospesa.${reason} Appena esce la prossima la installo.`;
+  const news = view.update?.version === view.installed ? view.update : undefined;
+  $("#news").hidden = !news?.notes.length;
+  list($("#news ul"), news?.notes ?? []);
+  $("#reload").hidden = !(news?.reload && view.playing);
 }
 
 function render(next) {
@@ -70,53 +151,51 @@ function render(next) {
   if (!view) return;
   fill("folder", view.folder);
   fill("installed", view.installed);
-  fill("app", page.app);
   $("#found").hidden = !view.folder;
   $("#missing").hidden = Boolean(view.folder);
   $("#present").hidden = !view.installed;
   if (!home) return;
 
-  $("#app-update").hidden = !page.update;
-  $("#app-version .update-app").hidden = !page.update;
-  $("#app-version [data-do]").hidden = !page.store;
-  $("#last-check").hidden = page.store;
-  $("#app-updates").hidden = page.store;
+  const { check, missed, update } = page;
+  $("#app-update").hidden = !update;
+  fill("app-new", update?.version);
+  fill("app-notes", update?.notes.join(" · ") || "Pochi secondi e si riapre da sola.");
+  $("[data-do=open_store]").hidden = !page.store;
+  // The Store updates its own copy.
+  for (const row of $$("[data-github]")) row.hidden = page.store;
   $("#remove-store").hidden = !page.store;
-  fill("app-new", page.update?.version);
-  list($("#app-update ul"), page.update?.notes ?? []);
-  const { check, missed } = page;
+  const seen = check && !check.error ? ` · ${update ? `c'è la ${update.version}` : "aggiornata"}, controllato ${when(check.at)}` : "";
+  fill("app-state", `versione ${page.app}${page.store ? "" : seen}`);
   $("#problem").hidden = !missed && !check?.error;
   $("#problem").textContent = missed ?? (check?.error ? `Ricerca non riuscita, riprovo tra poco. Dettaglio: ${check.error}` : "");
   fill("since", when(page.since));
-  fill("check", check ? `${when(check.at)}, ${check.error ? "non riuscita" : page.update ? `c'è la ${page.update.version}` : "è aggiornata"}` : "non ancora");
   $("#server").hidden = view.server_known;
 
-  fill("state", view.playing ? "World of Warcraft è aperto" : "World of Warcraft è chiuso");
+  $("#game").textContent = view.playing ? "Gioco aperto" : "Gioco chiuso";
+  $("#game").classList.toggle("on", view.playing);
   set($("#autostart"), page.autostart);
-  $("#suspended").hidden = view.suspended == null;
-  const reason = view.suspended ? ` Motivo: ${view.suspended}.` : "";
-  $("#suspended").textContent = `Questa versione è sospesa.${reason} Appena esce la prossima la installo.`;
-
-  const update = view.update;
-  $("#news").hidden = !update?.notes.length;
-  if (update) {
-    fill("version", update.version);
-    list($("#news ul"), update.notes);
-    $("#reload").hidden = !(update.reload && view.playing);
-  }
+  renderAddon(view);
+  renderDiscord(view);
+  fill("next-title", view.next?.title ?? "Nessun evento");
+  const place = view.next?.location ? ` · ${view.next.location}` : "";
+  fill("next-when", view.next ? `${day(view.next.start)} alle ${clock(view.next.start)}${place}` : "Il calendario è vuoto");
 
   for (const button of $$("[data-link]")) button.hidden = !view.links[button.dataset.link];
+  $(".links").hidden = !Object.keys(view.links).length;
   $("#officers").hidden = !view.features.publish && !view.features.answers;
   for (const card of $$("[data-feature]")) {
     const status = view.features[card.dataset.feature];
     card.hidden = !status;
     if (!status) continue;
     card.classList.toggle("on", status.on);
-    card.classList.toggle("failed", status.failed);
     set($("[role=switch]", card), status.on);
-    $(".status", card).textContent = status.text;
+    const failure = $(".failure", card);
+    if (failure) failure.textContent = status.failed ? status.text : "";
   }
   for (const input of $$("[data-option]")) set(input, view.settings[input.dataset.option]);
+  for (const button of $$(".choice button")) {
+    button.setAttribute("aria-pressed", Number(button.value) === view.settings.lead);
+  }
   for (const box of $$("[data-secret]")) {
     $("input", box).placeholder = view[box.dataset.secret] ? "Salvato: incolla qui per cambiarlo" : "";
   }
@@ -144,6 +223,9 @@ $("#uninstall").addEventListener("click", async (event) => {
     act({ do: "uninstall", data: $("#remove-data").checked, app: $("#remove-app").checked }, event.target);
   }
 });
+for (const button of $$("[data-page]")) button.addEventListener("click", () => show(button.dataset.page));
+for (const button of $$("[data-go]")) button.addEventListener("click", () => show(button.dataset.go));
+$("#listen").addEventListener("click", (event) => act({ do: "toggle", feature: "discord", on: true }, event.target));
 for (const button of $$("[data-do]")) {
   // The other buttons open a window of their own, where the wait shows.
   const slow = button.dataset.do === "replace" ? button : undefined;
@@ -157,14 +239,15 @@ for (const card of $$("[data-feature]")) {
     act({ do: "toggle", feature: card.dataset.feature, on: event.target.checked });
   });
 }
+function choose(option, value) {
+  const { server, lead, only_mine, trials, app_updates } = page.view.settings;
+  act({ do: "options", server, lead, only_mine, trials, app_updates, [option]: value });
+}
 for (const input of $$("[data-option]")) {
-  input.addEventListener("change", () => {
-    const { server, lead, only_mine, trials, app_updates } = page.view.settings;
-    const settings = { server, lead, only_mine, trials, app_updates };
-    const value = input.type === "checkbox" ? input.checked : input.value;
-    settings[input.dataset.option] = typeof settings[input.dataset.option] === "number" ? Number(value) : value;
-    act({ do: "options", ...settings });
-  });
+  input.addEventListener("change", () => choose(input.dataset.option, input.type === "checkbox" ? input.checked : input.value));
+}
+for (const button of $$(".choice button")) {
+  button.addEventListener("click", () => choose("lead", Number(button.value)));
 }
 for (const box of $$("[data-secret]")) {
   $("button", box).addEventListener("click", async (event) => {
