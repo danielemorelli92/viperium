@@ -962,6 +962,9 @@ function Calendar:invite(record, guid)
     if not seated then
         return "calendarInviteUnavailable"
     end
+    if self.platform:inOwnGroup(guid) then
+        return "groupsAlreadyInGroup"
+    end
     local requested, failure = self.platform:inviteToParty(member.target, event.capacity)
     if requested then
         return "calendarInviteRequested"

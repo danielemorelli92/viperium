@@ -248,6 +248,8 @@ end)
 
 add("notices", "groupSearch", function(stage)
     stage.needs = noNeeds()
+    -- The last one is already in the player's group.
+    stage.grouped = stage.guests[3]
     local key
     -- The window sounds only for a search that starts now.
     stage:after(1, function()

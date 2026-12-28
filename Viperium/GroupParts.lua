@@ -211,10 +211,14 @@ function Parts.personRow(parent, core, done, brief)
         done(Parts.invite(core, row.person))
     end, 22)
     row.invite:SetPoint("RIGHT", 0, 0)
+    -- In place of the button for who is already in the player's group.
+    row.grouped = Theme.text(row, "meta", colors.successText)
+    row.grouped:SetPoint("RIGHT", 0, 0)
+    row.grouped:SetText(L.groupsInGroup)
+    row.grouped:Hide()
     row.whisper = Theme.iconButton(row, "members", L.groupsWhisper, 22, function()
         Parts.whisper(core, row.person)
     end)
-    row.whisper:SetPoint("RIGHT", row.invite, "LEFT", -4, 0)
     row.name = Theme.text(row, "meta", colors.text)
     row.name:SetPoint("LEFT", 26, 0)
     row.name:SetWordWrap(false)
@@ -231,15 +235,16 @@ function Parts.personRow(parent, core, done, brief)
         Theme.setText(row.name, Parts.author(person.member, person.own, brief))
         row.name:SetAlpha(person.online and 1 or 0.55)
         local reachable = actions and not person.own
-        row.invite:SetShown(reachable and person.online and Parts.canInvite(core) or false)
+        local grouped = reachable and core.platform:inOwnGroup(person.guid) or false
+        row.grouped:SetShown(grouped)
+        row.invite:SetShown(reachable and not grouped and person.online and Parts.canInvite(core) or false)
+        row.whisper:ClearAllPoints()
+        row.whisper:SetPoint("RIGHT", grouped and row.grouped or row.invite, "LEFT", grouped and -8 or -4, 0)
         row.whisper:SetShown(reachable and Parts.canWhisper(core) or false)
-        row.name:SetPoint(
-            "RIGHT",
-            row.whisper:IsShown() and row.whisper or row,
-            row.whisper:IsShown() and "LEFT" or "RIGHT",
-            -6,
-            0
-        )
+        local beside = row.whisper:IsShown() and row.whisper
+            or grouped and row.grouped
+            or row.invite:IsShown() and row.invite
+        row.name:SetPoint("RIGHT", beside or row, beside and "LEFT" or "RIGHT", -6, 0)
     end
     function row.vacant(_, role)
         row.person = nil
@@ -249,6 +254,7 @@ function Parts.personRow(parent, core, done, brief)
         row.name:SetTextColor(unpack(colors.muted))
         row.name:SetAlpha(0.8)
         row.invite:Hide()
+        row.grouped:Hide()
         row.whisper:Hide()
     end
     return row
@@ -290,6 +296,9 @@ function Parts.invite(core, person)
         return "calendarInviteMember"
     elseif core.platform:inCombat() then
         return "groupsInviteCombat"
+    end
+    if core.platform:inOwnGroup(person.guid) then
+        return "groupsAlreadyInGroup"
     end
     local requested, failure = core.platform:inviteToParty(member.target)
     return requested and "groupsInvited" or failure or "groupsInviteUnavailable"

@@ -286,7 +286,7 @@ function Alert:show(notice, entry)
         Theme.setText(card.reasons[1].text, L.groupNeedsShared)
         y = y + 20
     end
-    self.answerable = interest and Parts.canInvite(core)
+    self.answerable = interest and Parts.canInvite(core) and not core.platform:inOwnGroup(person.guid)
         or not interest and Model.joinable(row) and joinable(core, key)
     local answer = interest and L.groupsInvite or L.signalInterested
     card.answer.tooltip = answer
@@ -306,9 +306,16 @@ function Alert:show(notice, entry)
     return true
 end
 
---- Hides a card whose signal ended, or that belongs to another guild.
+--- Hides a card whose signal ended, or that belongs to another guild, and the
+--- offer to invite who has joined the group in the meantime.
 function Alert:tick()
-    if self:shown() and not self.core.groups:get(self.key) then
+    if not self:shown() then
+        return
+    end
+    local joined = self.notice == "noticeGroupInterest"
+        and self.answerable
+        and self.core.platform:inOwnGroup(self.person.guid)
+    if joined or not self.core.groups:get(self.key) then
         self:finish()
     end
 end

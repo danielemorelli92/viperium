@@ -3,7 +3,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Model, Parts = addon.SignalModel, addon.GroupParts
 
 -- The search window: while the player looks for companions a button beside
--- the minimap one says so, with the number of members who want to join, and
+-- the minimap one says so, with the number of members still to invite, and
 -- opens this small window: what is searched, for how long, the places taken
 -- in the group, who wants to join and the way to stop. Moving it saves its
 -- place per character; hiding it never stops the search.
@@ -188,9 +188,14 @@ function Hud.read(service, entry, at)
         name = service:label(row),
         waiting = Parts.waiting(service, row, at),
         people = {},
+        toInvite = 0,
     }
     for index = 2, #people do
-        state.people[#state.people + 1] = people[index]
+        local person = people[index]
+        state.people[#state.people + 1] = person
+        if not service.core.platform:inOwnGroup(person.guid) then
+            state.toInvite = state.toInvite + 1
+        end
     end
     if row.kind == "dungeon" then
         local seats, _, free = Model.seat(people)
@@ -347,7 +352,7 @@ function Hud:tick()
     if button then
         local waiting = 0
         for _, each in ipairs(states) do
-            waiting = waiting + #each.people
+            waiting = waiting + each.toInvite
         end
         Theme.setBadge(button.count, waiting)
         button:Show()

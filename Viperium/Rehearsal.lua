@@ -80,6 +80,9 @@ local function sandboxPlatform(core, sandbox)
     function platform.inviteToParty()
         return false, "rehearsalNothingSent"
     end
+    function platform.inOwnGroup(_, guid)
+        return guid ~= nil and guid == sandbox.grouped
+    end
     function platform.inCombat()
         return sandbox.combat == true or real:inCombat()
     end
