@@ -4,7 +4,7 @@ local add = addon.DungeonGuideContent.add
 -- Complete guide of Hyjal Summit. Format in GuideSunkenTemple.lua.
 
 add("hyjalSummit", {
-    about = "Un'incursione da 20 con tredici boss. Dopo Bandalar si aprono tre ali, da fare nell'ordine che volete. Finite tutte e tre, si scende verso gli ultimi tre boss.",
+    about = "Un raid da 20 con tredici boss. Dopo Bandalar si aprono tre ali, da fare nell'ordine che volete. Finite tutte e tre, si scende verso gli ultimi tre boss.",
     order = {
         249790,
         250070,
@@ -105,7 +105,7 @@ add("hyjalSummit", {
     },
     bosses = {
         [249790] = {
-            "Il primo boss insegna le regole dell'incursione: muso lontano dal gruppo, distanza fra voi, alberi raccolti in fretta.",
+            "Il primo boss insegna le regole del raid: muso lontano dal gruppo, distanza fra voi, alberi raccolti in fretta.",
             "cleave",
             { 1250494, "Wild Slash", "face", "Colpo frontale ogni 20 secondi circa: solo il tank davanti." },
             {

@@ -1451,7 +1451,7 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-dungeon-tutti", "dungeonLoot", { "Tutti" })
-    page("avventure-dungeon-incursioni", "dungeonLoot", { "Incursioni" })
+    page("avventure-dungeon-incursioni", "dungeonLoot", { "Raid" })
     page("avventure-dungeon-menu", "dungeonLoot", {
         maraudonLoot,
         function()
@@ -1636,7 +1636,6 @@ function Fixtures.views(ui, client)
             drawing(index),
         })
     end
-    page("avventure-guida-scholomance", "dungeonGuide", { guide("scholomance"), drawing(2) })
     for _, wing in ipairs({
         { "direMaulEast", "quartiere", "vasca", "conservatory" },
         { "direMaulWest", "corte", "balconi", "prigione" },
@@ -1649,6 +1648,9 @@ function Fixtures.views(ui, client)
                 { guide(wing[1]), drawing(index - 1) }
             )
         end
+    end
+    for index, name in ipairs({ "entrata", "ossario", "aule", "sopra", "sotto" }) do
+        page("avventure-guida-scholomance-" .. name, "dungeonGuide", { guide("scholomance"), drawing(index) })
     end
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
@@ -3430,6 +3432,62 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "scholomance"
+    local function school(name, room, route, dead, action)
+        moment("scholomance-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("scholomance", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    local crypt = { 2811, 2808, 2802, 2803 }
+    school("scelta", "The Reliquary", nil, {})
+    school("entrata", "The Reliquary", "all", {})
+    school("atti", "The Reliquary", "gandling", {}, diary({ [5341] = "on", [5384] = "on" }))
+    school("sala", "Chamber of Summoning", "gandling", {})
+    school("rattlegore", "The Great Ossuary", "gandling", {}, diary({ [5529] = "on" }))
+    school("chiave", "The Great Ossuary", "all", { 2811 })
+    school("aula", "The Viewing Room", "all", { 2811 }, diary({ [4771] = "on" }))
+    school("ras", "The Viewing Room", "all", { 2811, 2809, 2813 })
+    school("ras-arrivo", "The Laboratory", "all", { 2811 }, diary({ [5466] = "on" }))
+    school("studio", "Headmaster's Study", "gandling", { 2811 })
+    school("krastinov", "Hall of Secrets", "gandling", { 2811, 2808 })
+    school("di-sotto", "Headmaster's Study", "gandling", crypt)
+    school("ravenian", "Barov Family Vault", "gandling", { 2811, 2808, 2802, 2803, 2806, 2807 })
+    school("gandling", "Headmaster's Study", "gandling", { 2811, 2808, 2802, 2803, 2806, 2807, 2812 })
+    school("scontro", "Headmaster's Study", "gandling", crypt, function()
+        walk:pulled(2801)
+    end)
+    school("finito", "Headmaster's Study", "gandling", { 2811, 2801 })
+    key = "maraudon"
+    local function caves(name, room, route, steps, action)
+        moment("maraudon-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("maraudon", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    caves("scelta", "Foulspore Cavern", nil, 0)
+    caves("noxxion", "Foulspore Cavern", "both", 0, diary({ [7044] = "on", [7067] = "on", [7029] = "on" }))
+    caves("razorlash", "The Noxious Hollow", "both", 1)
+    caves("vyletongue", "The Wicked Grotto", "purple", 0)
+    caves("altro-lato", "Poison Falls", "both", 2)
+    caves("celebras", "Poison Falls", "both", 3)
+    caves("scettro", "", "both", 4, diary({ [7046] = "on" }))
+    caves("gizlock", "Earth Song Falls", "scepter", 0)
+    caves("landslide", "", "scepter", 1, diary({ [96776] = "on" }))
+    caves("theradras", "", "scepter", 2)
+    caves("rotgrip", "Zaetar's Grave", "scepter", 3, diary({ [93404] = "on" }))
     key = "lowerBlackrockSpire"
     moment("lbrs-entrata", "Blackrock Spire", 0)
     moment("lbrs-omokk", "Mok'Doom", 0)

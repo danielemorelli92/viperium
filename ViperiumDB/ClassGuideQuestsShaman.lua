@@ -484,7 +484,7 @@ addon.ClassGuideContent.addQuests(7, {
                         { 1421, 37.3, 44.2, "Tiev Mordune" },
                     },
                     warn = "Solo uno degli elementali si può attaccare: trovalo con il tasto Tab. "
-                        .. "Non farla in incursione: i bracciali potrebbero non cadere.",
+                        .. "Non farla in raid: i bracciali potrebbero non cadere.",
                 },
                 {
                     100,
@@ -617,7 +617,7 @@ addon.ClassGuideContent.addQuests(7, {
                     group = "dungeon",
                     dungeon = "sunkenTemple",
                     boss = 5716,
-                    lost = "Se manca una piuma, i troll tornano quando l'istanza si azzera: rientra e completa la coppia.",
+                    lost = "Se manca una piuma, i troll tornano quando il dungeon si azzera: rientra e completa la coppia.",
                     warn = "Servono tutti e sei: dillo al gruppo prima di entrare. Sono comunque da uccidere per arrivare a Jammal'an.",
                 },
             },
@@ -710,7 +710,7 @@ addon.ClassGuideContent.addQuests(7, {
                     group = "dungeon",
                     dungeon = "scholomance",
                     boss = 14516,
-                    warn = "Entrate in 5 e non in incursione: la testa potrebbe non cadere. Conserva il mana per il boss.",
+                    warn = "Entrate in 5 e non in raid: la testa potrebbe non cadere. Conserva il mana per il boss.",
                 },
             },
         },

@@ -1678,3 +1678,10 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Steps without a boss.** The lock or the braziers are ticked by hand or by the first room beyond them, because the client gives no event for them.
 - **Any order.** Being in the room of a step puts it in front; "Tappe" goes to any step by hand. No separate notion of free groups: it would do the same with more rules.
 - **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
+
+## The three wings of Dire Maul in the window that follows the group (2026-12-28)
+
+- The client gives one instance for the three wings and names hardly any room, so the room alone cannot tell them apart as in Blackrock Spire. In order: the nearest door seen just before coming in, the room name if there is one, a boss of another wing, the wing of a saved run. **Apri Seguimi** on the page of a wing always wins: the player knows better.
+- **East** asks between the whole wing and the jump, **North** between the tribute and every boss; **West** has one way, because every pylon is needed.
+- The guide pages and the window share the same maps (`addon.DireMaulMaps`), drawn once.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

@@ -439,6 +439,19 @@ Alcaz Prison (read on 2026-12-28, `GuideAlcazPrison` and `WalkAlcazPrison`; noth
 - The addon puts Katerina at the crossing before the round hall, Warcraft Tavern and [Method](https://www.method.gg/wow-forever/full-quest-guide-for-alcaz-prison-in-wow-forever-how-to-get-and-complete-all-quests) in the room with Commander Folkar: the guide follows them. Mason Connery's cell in the last hall, on the left coming in, is from [WoW-Pro](https://www.wow-pro.com/alcaz-prison-guide-wow-forever/) alone: medium certainty.
 - Fights: spell IDs from [Wowhead](https://www.wowhead.com/forever/guide/alcaz-prison-dungeon-overview-location-rewards); tactics also from [Icy Veins](https://www.icy-veins.com/wow-forever/alcaz-prison-guide), Method and Warcraft Tavern. That the dragon resists fire is from [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-alcaz-prison-guide/) and wowhandbook.com; the icon of the hounds' disease is our choice.
 
+Scholomance (read on 2026-12-28, `GuideScholomance` and `WalkScholomance`; nothing tried in the game):
+
+- Way through: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/scholomance-dungeon-guide) gives the turns (bridge, stairs on the left, Kirtonos' balcony on the right of the first hall; then right Jandice, ahead Rattlegore, left the locked door; Ras at the far end of the Viewing Room, the stairs of the crypt on its left wall). [Warcraft Tavern, Forever](https://www.warcrafttavern.com/forever/guides/scholomance/) gives the six rooms: above, from the left, Polkelt, Krastinov, Malicia; below Illucia, Alexei, The Ravenian. Both agree with the points and rooms in [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2 (file 10659727, SHA-256 above). High certainty for the turns, none for the names of the rooms in the game. Encounter IDs, room names and relative places of bosses, Blood Steward and the four deeds come from there; no code, text or drawing was copied.
+- [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/scholomance-guide): Jandice, Marduk, Vectus and Ras are optional, the key comes from Rattlegore. That the students are neutral: [lfcarry](https://lfcarry.com/guides/wow-forever-scholomance) and Icy Veins, Classic.
+- Warcraft Tavern alone speaks of a torch on the south wall that opens Jandice's room; the other sources only of the stairs. The guide says the stairs.
+
+Maraudon (read on 2026-12-28, `GuideMaraudon` and `WalkMaraudon`; nothing tried in the game):
+
+- Rooms, encounter IDs (422 to 429), places of the bosses, ways and jumps: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (the package named above). Only names, IDs and relative places; no code, text or drawing was copied. The two maps are our schemes: in the game the way to Gizlock passes over the others.
+- Turns of the last part: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/maraudon-inner-wing-dungeon-guide) (first ramp, down to Gizlock; second ramp and bridge, right Landslide, left Theradras) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/maraudon/), which also gives the swim from Rotgrip to Gizlock. They agree with the points of the addon. That the drop is one way: [Method](https://www.method.gg/wow-forever/dungeons/maraudon).
+- Quests: [Icy Veins](https://www.icy-veins.com/wow-forever/maraudon-quests) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/maraudon-quests/). The vial of Rot and Regret is filled in the water of Rotgrip (one says a geyser there). Veng is on the way to Razorlash for Icy Veins, beside the pool of Noxxion for the addon.
+- Uncertain: whether the place of Celebras and the inner tunnels have a room name. The addon puts them outside every named room, [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Maraudon_(original)) lists Celebras under Poison Falls.
+
 Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tried in the game):
 
 - Room names, encounter IDs, floors and the place of each boss and quest object: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above, whose route names aetherflask.com as its source. Only names, IDs and relative places; no code, text or drawing was copied. The schemes are ours, north up.
@@ -446,6 +459,14 @@ Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tr
 - Forever Dungeon Routes puts Voone on two floors; the map of the game and the Sixth Tablet beside him say the lower one. Medium certainty. Bijou changes place.
 - Turns in the captions are ours, read from the route on the floor plans: medium certainty.
 - Upper and Lower share instance 229, and "Hordemar City" is a room name of both (`DungeonLootModel.current`): the same archive.
+
+Dire Maul East, West and North (read on 2026-12-28, `GuideDireMaul` and `WalkDireMaul`; nothing tried in the game):
+
+- Encounter IDs, relative places, ways and the doors in Feralas (`DungeonLootModel`, `portals`): [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above. Only facts; the schemes are ours, north up.
+- Steps: the Warcraft Tavern pages of [East](https://www.warcrafttavern.com/forever/guides/dire-maul-east/), [West](https://www.warcrafttavern.com/forever/guides/dire-maul-west/) and [North](https://www.warcrafttavern.com/forever/guides/dire-maul-north/) with their quest pages, Icy Veins for Forever ([West](https://www.icy-veins.com/wow-forever/dire-maul-west-guide), [North](https://www.icy-veins.com/wow-forever/dire-maul-north-guide)) and Classic, the Wowhead Classic strategies, games.gg and almarsguides. Many rest on Classic data: medium certainty.
+- Tribute run: one more reward for each boss left alive, and the subzone names: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Dire_Maul_Tribute). Whether Forever gives those names in the game is unknown.
+- The start of the tribute: Wowhead and games.gg go along the north wall past Kreeg asleep, Forever Dungeon Routes on the south side of the courtyard. The guide follows the first two.
+- The place of the Athenaeum door in the north wing is not drawn: no source gives it exactly.
 
 ## Dungeon quests (read on 2026-12-28)
 
