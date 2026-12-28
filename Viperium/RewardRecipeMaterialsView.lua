@@ -162,10 +162,10 @@ end
 -- The rank-up NPC of a step ({ map, npc, x?, y? }), nil without a known map.
 local function trainerSource(source, map, npc)
     if type(source) == "table" and addon.isInteger(source.map, 1, 100000) then
-        return source
+        return addon.ProfessionAdvice.located(source)
     end
     if addon.isInteger(map, 1, 100000) and npc then
-        return { map = map, npc = npc }
+        return addon.ProfessionAdvice.located({ map = map, npc = npc })
     end
 end
 
