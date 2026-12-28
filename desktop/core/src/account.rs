@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 /// The public identifier of the app on discord.com/developers. Without it the
 /// access is not offered.
-pub const CLIENT: &str = if cfg!(test) { "123456789012345678" } else { "" };
+pub const CLIENT: &str = if cfg!(test) { "123456789012345678" } else { "1587183718353604791" };
 /// The addresses registered there: the second one serves when another program
 /// holds the port of the first.
 pub const PORTS: [u16; 2] = [47631, 47632];
