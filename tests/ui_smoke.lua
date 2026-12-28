@@ -2689,13 +2689,12 @@ for _, guild in pairs(env.ViperiumDB.guilds) do
 end
 world.now = world.now + finishedBy - env.GetServerTime() + 1
 tick()
-assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeControl(runtime.L.calendarBack)))
 local pendingFilter = assert(findControl(runtime.L.competitionPending))
 assert(pendingFilter.visible)
--- A competition shows as a clickable row with its title over the picture.
+-- A competition shows as a card with its title over the picture.
 local function includesRow(name)
-    for _, widget in ipairs(widgets) do
-        if widget.text == name and widget.parent and widget.parent.scripts.OnClick and shown(widget) then
+    for _, card in ipairs(mainUi.competitions.cards) do
+        if shown(card) and card.title.text == name then
             return true
         end
     end

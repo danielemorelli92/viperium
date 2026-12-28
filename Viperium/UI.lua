@@ -334,6 +334,10 @@ local function buildPage(ui, name)
                 ui:applyWindowBounds()
                 ui:saveBounds()
             end,
+            menu = function()
+                ui:applyRail()
+                ui:refresh()
+            end,
             hasMinimap = function()
                 return ui.minimap ~= nil
             end,

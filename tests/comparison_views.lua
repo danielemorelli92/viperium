@@ -637,8 +637,9 @@ local function clickNotice(key, entity)
     core.settings.notices =
         { fixture = { { key = key, entity = entity, at = stamp, guild = core.identity.key } } }
     inbox:refresh()
-    local card = inbox.cards[1]
-    assert(card.notice)
+    -- The first row is the title of the day.
+    local card = inbox.table.rows[2]
+    assert(card.entry.notice)
     card.scripts.OnClick(card)
 end
 local noticeComparisons = 0
@@ -685,7 +686,7 @@ core.settings.notices = {
     },
 }
 inbox:refresh()
-assert(not inbox.cards[1].notice)
+equal(#inbox.table.entries, 0)
 equal(sent, 0)
 inbox.filter:SetText("")
 inbox.markRead:SetText("")

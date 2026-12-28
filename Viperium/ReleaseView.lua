@@ -99,12 +99,12 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -sizes.padX, 18)
     local self = setmetatable({ core = core, pane = pane, frame = frame, window = window, rows = {} }, View)
-    local plate = Theme.plate(pane)
+    local plate = CreateFrame("Frame", nil, pane)
     plate:SetAllPoints()
     -- The rows scroll inside the panel when the window is short.
     local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", -1, 1)
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT")
     Theme.styleScrollBar(scroll)
     local panel = CreateFrame("Frame", nil, scroll)
     panel:SetSize(1, 1)
@@ -114,8 +114,8 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
     -- it again from its own size event blanked the page after a resize.
     if scroll.ScrollBar then
         scroll.ScrollBar:ClearAllPoints()
-        scroll.ScrollBar:SetPoint("TOPRIGHT", plate, "TOPRIGHT", -5, -1)
-        scroll.ScrollBar:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", -5, 1)
+        scroll.ScrollBar:SetPoint("TOPRIGHT", plate, "TOPRIGHT", 0, -1)
+        scroll.ScrollBar:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", 0, 1)
     end
     scroll:HookScript("OnSizeChanged", function()
         self:arrange()
@@ -123,22 +123,34 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
     self.panel, self.plate, self.scroll = panel, plate, scroll
 
     local function section(caption)
-        local strip = Theme.section(panel, caption)
+        local strip = CreateFrame("Frame", nil, panel)
+        strip:SetHeight(#self.rows == 0 and 32 or 46)
+        local title = Theme.text(strip, "bar", colors.goldTitle)
+        title:SetPoint("BOTTOMLEFT", 0, 6)
+        title:SetText(caption)
         self.rows[#self.rows + 1] = { strip = strip }
         return strip
     end
-    local function row(caption, make)
+    -- A name, what it changes when the name does not say it, and its control.
+    local function row(caption, make, hint)
         local line = CreateFrame("Frame", nil, panel)
-        line:SetHeight(46)
+        line:SetHeight(hint and 54 or 46)
         Theme.divider(line)
         line.caption = Theme.text(line, "body", colors.text)
-        line.caption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
+        line.caption:SetPoint("LEFT", 12, hint and 9 or 0)
         line.caption:SetText(caption)
         local control = make and make(line)
         if control then
             control:ClearAllPoints()
-            control:SetPoint("RIGHT", -sizes.panelPadding, 0)
-            line.caption:SetPoint("RIGHT", control, "LEFT", -12, 0)
+            control:SetPoint("RIGHT", -12, 0)
+            line.caption:SetPoint("RIGHT", control, "LEFT", -12, hint and 9 or 0)
+        end
+        if hint then
+            line.hint = Theme.text(line, "meta", colors.muted)
+            line.hint:SetPoint("LEFT", 12, -10)
+            line.hint:SetPoint("RIGHT", control, "LEFT", -12, -10)
+            line.hint:SetWordWrap(false)
+            line.hint:SetText(hint)
         end
         line.control = control
         self.rows[#self.rows + 1] = { line = line }
@@ -146,6 +158,15 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
     end
 
     section(L.optionsWindow)
+    self.menuRow = row(L.optionsMenu, function(line)
+        self.menuToggle = Theme.toggle(line, function(checked)
+            if core.settings and self.window then
+                core.settings.railWide = checked and true or nil
+                self.window.menu()
+            end
+        end)
+        return self.menuToggle
+    end, L.optionsMenuHint)
     local presets = {}
     for _, preset in ipairs(View.windowPresets) do
         presets[#presets + 1] = { preset[1], L.optionsWindowSizes[preset[1]] }
@@ -160,7 +181,7 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
             self:refresh()
         end, 32)
         return self.windowSize
-    end)
+    end, L.optionsWindowHint)
     self.bindingRow = row(L.optionsShortcut, function(line)
         self.binding = Theme.text(line, "body", colors.goldTitle)
         self.binding:SetJustifyH("RIGHT")
@@ -182,17 +203,16 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
     self.layoutRow = row(L.optionsHomeCards, function(line)
         self.layout = Theme.actionButton(line, "secondary", L.optionsHomeCustomize, 120, openHomeSettings, 30)
         return self.layout
-    end)
+    end, L.optionsHomeHint)
 
     if core.settings then
-        section(L.optionsRace)
+        section(L.optionsPlay)
         row(L.raceHudPreference, function(line)
             self.racePreference = Theme.toggle(line, function(checked)
                 core.settings.raceHud = checked and true or false
             end)
             return self.racePreference
-        end)
-        section(L.optionsMap)
+        end, L.raceHudHint)
         row(L.pointerPreference, function(line)
             self.pointerPreference = Theme.toggle(line, function(checked)
                 core.settings.pointer = checked and true or false
@@ -202,15 +222,14 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
                 end
             end)
             return self.pointerPreference
-        end)
-        section(L.optionsGuidami)
+        end, L.pointerHint)
         row(L.guidamiPreference, function(line)
             self.guidamiPreference = Theme.toggle(line, function(checked)
                 core.settings.guidamiEnabled = not not checked
                 onGuidamiPreference(core.settings.guidamiEnabled)
             end)
             return self.guidamiPreference
-        end)
+        end, L.guidamiHint)
     end
 
     section(L.optionsVersion)
@@ -296,6 +315,8 @@ function View:refresh()
     self.layoutRow:SetShown(ready)
     self.homeSection:SetShown(ready)
     self.windowRow:SetShown(self.window ~= nil)
+    self.menuRow:SetShown(self.window ~= nil and settings ~= nil)
+    self.menuToggle:SetChecked(settings and settings.railWide == true)
     if self.window then
         local width, height = self.window.size()
         local selected

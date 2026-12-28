@@ -1804,11 +1804,10 @@ function Fixtures.views(ui, client)
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
     page("eventi-competizioni", "competitions")
-    page("eventi-competizioni-elenco", "competitions", { "?Indietro" })
-    page("eventi-competizioni-dettaglio", "competitions", { "?Indietro", "Gara di pesca d'inverno" })
-    page("eventi-competizioni-storico", "competitions", { "?Indietro", "Storico gare" })
-    page("eventi-competizioni-nascosta", "competitions", { "?Indietro", "Caccia nelle Paludi" })
-    page("eventi-competizioni-nuova", "competitions", { "?Indietro", "Nuova competizione" })
+        page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
+    page("eventi-competizioni-storico", "competitions", { "Storico gare" })
+    page("eventi-competizioni-nascosta", "competitions", { "Caccia nelle Paludi" })
+    page("eventi-competizioni-nuova", "competitions", { "Nuova competizione" })
     -- The loot of a fishing race: Thunder Bluff before any choice, then the
     -- suggested points where more water means more fish.
     local function fishing(zone, suggested)
@@ -1822,10 +1821,10 @@ function Fixtures.views(ui, client)
             end
         end
     end
-    page("eventi-pesca-vuota", "competitions", { "?Indietro", fishing(1456) })
-    page("eventi-pesca-thunder-bluff", "competitions", { "?Indietro", fishing(1456, true) })
-    page("eventi-pesca-barrens", "competitions", { "?Indietro", fishing(1413, true) })
-    page("eventi-pesca-senza-dati", "competitions", { "?Indietro", fishing(1418) })
+    page("eventi-pesca-vuota", "competitions", { fishing(1456) })
+    page("eventi-pesca-thunder-bluff", "competitions", { fishing(1456, true) })
+    page("eventi-pesca-barrens", "competitions", { fishing(1413, true) })
+    page("eventi-pesca-senza-dati", "competitions", { fishing(1418) })
     page(
         "eventi-competizioni-nuova-campi",
         "competitions",

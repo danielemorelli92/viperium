@@ -3,9 +3,9 @@ local View = {}
 View.__index = View
 addon.InboxView = View
 local L, Notice, Theme, colors = addon.L, addon.Notifications, addon.Theme, addon.Theme.colors
-local size = 7
+local Date = addon.CalendarDate
 local tierColors = { high = colors.gold, medium = colors.mint, low = colors.muted }
-local rowHeight = 52
+local rowHeight, headHeight = 54, 46
 
 local function visible(core, entry)
     return addon.pageAvailable(Notice.page(entry.key, entry.page)) and Notice.visible(core, entry)
@@ -17,10 +17,10 @@ local function preferenceRow(parent, caption, items, onSelect)
     row:SetHeight(40)
     Theme.divider(row)
     row.caption = Theme.text(row, "body", colors.text)
-    row.caption:SetPoint("LEFT", Theme.sizes.panelPadding + 2, 0)
+    row.caption:SetPoint("LEFT")
     row.caption:SetText(caption)
     row.control = Theme.segmented(row, items, onSelect, 28)
-    row.control:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
+    row.control:SetPoint("RIGHT")
     row.caption:SetPoint("RIGHT", row.control, "LEFT", -10, 0)
     row.caption:SetWordWrap(false)
     return row
@@ -39,15 +39,28 @@ local function styleChoice(parent, caption, items, onSelect)
 end
 
 local function ago(at, now)
-    local minutes = math.max(0, math.floor(((now or at) - at) / 60))
+    local minutes = math.max(0, math.floor((now - at) / 60))
     if minutes < 1 then
         return L.noticeNow
     elseif minutes < 60 then
         return L.noticeMinutesAgo:format(minutes)
-    elseif minutes < 1440 then
-        return L.noticeHoursAgo:format(math.floor(minutes / 60))
     end
-    return L.noticeDaysAgo:format(math.floor(minutes / 1440))
+    local _, _, _, hour, minute = Date.parts(Date.toRome(at))
+    return ("%d:%02d"):format(hour, minute)
+end
+
+-- "Oggi", "Ieri", else the weekday with its date.
+local function dayName(at, now)
+    local civil = Date.toRome(at)
+    local days = (Date.midnight(Date.toRome(now)) - Date.midnight(civil)) / Date.day
+    if days < 1 then
+        return L.dateToday
+    elseif days < 2 then
+        return L.noticeYesterday
+    end
+    local _, month, day, _, _, weekday = Date.parts(civil)
+    local name = L.calendarWeekdayNames[weekday]:gsub("^%l", string.upper)
+    return L.noticeDay:format(name, day, month)
 end
 
 -- The bell opens the inbox as a page of its own (fixed = "inbox", with a
@@ -62,8 +75,6 @@ function View.new(core, frame, heading, open, fixed, openSettings)
         core = core,
         frame = frame,
         pane = pane,
-        page = 1,
-        cards = {},
         mode = fixed or "inbox",
         fixed = fixed,
         preferences = {},
@@ -79,11 +90,9 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     self.modes:SetShown(not fixed)
     if fixed == "inbox" and openSettings then
         self.optionsButton = Theme.actionButton(pane, "secondary", L.noticeOptionsOpen, 180, openSettings, 32)
-        self.optionsButton:SetPoint("TOPLEFT", 0, -1)
     end
     self.filter = Theme.actionButton(pane, "secondary", "", 150, function()
         self.unreadOnly = not self.unreadOnly
-        self.page = 1
         self:refresh()
     end, 32)
     self.markRead = Theme.actionButton(pane, "secondary", L.noticeMarkRead, 160, function()
@@ -91,83 +100,59 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     end, 32)
     self.deleteRead = Theme.actionButton(pane, "secondary", "", 150, function()
         Notice.deleteRead(core.settings, core.character, core.identity.key, core.platform:serverTime())
-        self.page = 1
         self:refresh()
     end, 32)
-    self.deleteRead:SetPoint("TOPRIGHT", 0, -1)
-    self.markRead:SetPoint("RIGHT", self.deleteRead, "LEFT", -8, 0)
-    self.filter:SetPoint("RIGHT", self.markRead, "LEFT", -8, 0)
 
-    -- Inbox: one panel of notice rows.
-    local list = Theme.panel(pane, L.notifications)
-    list:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
-    list:SetPoint("BOTTOMRIGHT")
-    self.list = list
-    self.summary = list.count
-    self.summary:SetTextColor(unpack(colors.goldTitle))
-    self.empty = addon.PageParts.notice(list, "notifications", sizes.panelHeader)
-    self.previous = Theme.iconButton(list, "left", L.membersPrevious, 28, function()
-        self.page = self.page - 1
-        self:refresh()
-    end)
-    Theme.styleButton(self.previous, "secondary", true)
-    self.next = Theme.iconButton(list, "right", L.membersNext, 28, function()
-        self.page = self.page + 1
-        self:refresh()
-    end)
-    Theme.styleButton(self.next, "secondary", true)
-    self.next:SetPoint("BOTTOMRIGHT", -10, 8)
-    self.previous:SetPoint("RIGHT", self.next, "LEFT", -48, 0)
-    local pageNumber = Theme.text(list, "meta", colors.muted)
-    pageNumber:SetPoint("CENTER", self.previous, "RIGHT", 24, 0)
-    self.pageNumber = pageNumber
-    for index = 1, size do
-        local card = Theme.tableRow(list, function(card)
-            local notice = card.notice
-            if notice and visible(core, notice) then
+    -- Inbox: the notices by day, the newest first.
+    self.title = Theme.text(pane, "bar", colors.goldTitle)
+    self.title:SetPoint("LEFT", pane, "TOPLEFT", 0, -17)
+    self.title:SetText(L.notifications)
+    self.summary = Theme.text(pane, "body", colors.muted)
+    self.summary:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
+    self.summary:SetWordWrap(false)
+    self.table = addon.ListTable.new(pane, {
+        headless = true,
+        rowHeight = rowHeight,
+        lead = 44,
+        trail = 24,
+        columns = {
+            { key = "title", share = 1, meta = true },
+            { key = "when", width = 70, right = true, style = "meta", color = colors.muted },
+        },
+        build = function(row)
+            row.icon = Theme.icon(row, "notifications", 24, colors.gold)
+            row.icon:SetPoint("LEFT", 8, 0)
+            row.dot = Theme.disc(row, 8, colors.gold, "ARTWORK")
+            row.dot:SetPoint("RIGHT", -6, 0)
+            row:HookScript("OnEnter", function()
+                if row.notice then
+                    Theme.showTooltip(row, row.cells.title:GetText(), { row.metas.title:GetText() })
+                end
+            end)
+            row:HookScript("OnLeave", Theme.hideTooltip)
+        end,
+        draw = function(row, entry)
+            self:drawNotice(row, entry)
+        end,
+        onClick = function(entry)
+            local notice = entry.notice
+            if visible(core, notice) then
                 notice.read = true
                 open(notice)
                 self:refresh()
             end
-        end)
-        card:SetHeight(rowHeight)
-        local top = -sizes.panelHeader - 1 - (index - 1) * rowHeight
-        card:SetPoint("TOPLEFT", 1, top)
-        card:SetPoint("TOPRIGHT", -1, top)
-        local stripe = Theme.rectangle(card, colors.mint, "ARTWORK")
-        stripe:SetWidth(3)
-        stripe:SetPoint("TOPLEFT", 0, -6)
-        stripe:SetPoint("BOTTOMLEFT", 0, 6)
-        local tile = Theme.slot(card, 34)
-        tile:SetPoint("LEFT", 14, 0)
-        tile:EnableMouse(false)
-        tile.icon = Theme.icon(tile, "notifications", 22, colors.gold)
-        tile.icon:SetPoint("CENTER")
-        local title = Theme.text(card, "body", colors.text)
-        title:SetPoint("TOPLEFT", 60, -9)
-        title:SetWordWrap(false)
-        local category = Theme.text(card, "meta", colors.muted)
-        category:SetPoint("TOPLEFT", 60, -28)
-        category:SetWordWrap(false)
-        local when = Theme.text(card, "meta", colors.muted)
-        when:SetPoint("RIGHT", -14, 0)
-        when:SetJustifyH("RIGHT")
-        title:SetPoint("RIGHT", when, "LEFT", -12, 0)
-        category:SetPoint("RIGHT", when, "LEFT", -12, 0)
-        card:SetScript("OnEnter", function(control)
-            Theme.showTooltip(control, control.title:GetText())
-        end)
-        card:SetScript("OnLeave", function()
-            Theme.hideTooltip()
-        end)
-        card.stripe, card.category, card.title, card.tile, card.when = stripe, category, title, tile, when
-        self.cards[index] = card
-    end
+        end,
+    })
+    local list = self.table.frame
+    self.list = list
+    list:SetPoint("TOPLEFT", 0, -headHeight)
+    list:SetPoint("BOTTOMRIGHT")
+    self.empty = addon.PageParts.notice(list, "notifications", 0)
 
     -- Preferences: the categories table and the style panel in one scroll,
     -- side by side when there is room.
     local settingsPanel = CreateFrame("Frame", nil, pane)
-    settingsPanel:SetPoint("TOPLEFT", 0, fixed == "settings" and 0 or -34 - sizes.gap)
+    settingsPanel:SetPoint("TOPLEFT", 0, fixed == "settings" and 0 or -headHeight)
     settingsPanel:SetPoint("BOTTOMRIGHT")
     self.settingsPanel = settingsPanel
     local scroll = CreateFrame("ScrollFrame", nil, settingsPanel, "UIPanelScrollFrameTemplate")
@@ -181,22 +166,13 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     local function settings()
         return core.settings and Notice.preferences(core.settings, true)
     end
-    local table_ = Theme.plate(body)
+    local table_ = Theme.panel(body, L.noticeWhen)
     self.categoryPanel = table_
-    local header = Theme.tableHeader(table_)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    local whenCaption = Theme.text(header, "label", colors.muted)
-    whenCaption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
-    whenCaption:SetText(L.noticeWhen)
-    local modeCaption = Theme.text(header, "label", colors.muted)
-    modeCaption:SetPoint("RIGHT", -sizes.panelPadding, 0)
-    modeCaption:SetText(L.noticeHow)
     local modes = { { "auto", L.noticeModesShort.auto } }
     for _, value in ipairs(Notice.modes) do
         modes[#modes + 1] = { value, L.noticeModesShort[value] }
     end
-    local y = sizes.tableHeader + 1
+    local y = sizes.panelHeader
     for _, category in ipairs(Notice.categories) do
         local row = preferenceRow(table_, L.noticeCategories[category], modes, function(value)
             local stored = settings()
@@ -206,8 +182,8 @@ function View.new(core, frame, heading, open, fixed, openSettings)
             end
         end)
         row.category = category
-        row:SetPoint("TOPLEFT", 1, -y)
-        row:SetPoint("TOPRIGHT", -1, -y)
+        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetPoint("TOPRIGHT", 0, -y)
         y = y + row:GetHeight()
         self.preferences[#self.preferences + 1] = row
     end
@@ -319,7 +295,7 @@ function View:layoutSettings()
     if width <= 1 then
         return
     end
-    local gap = Theme.sizes.gap
+    local gap = 30
     local function place(available)
         local wide = available >= 720
         self.categoryPanel:ClearAllPoints()
@@ -367,11 +343,10 @@ function View:refreshSettings()
     self:layoutSettings()
 end
 
--- Toolbar buttons as wide as their captions; a smaller font and shorter
--- captions when the row is short of room.
+-- The buttons from the right edge, as wide as their captions; a smaller font
+-- and shorter captions when the row is short of room.
 function View:layoutToolbar(width)
-    local buttons = { self.filter, self.markRead, self.deleteRead }
-    local left = self.optionsButton or self.modes
+    local buttons = { self.deleteRead, self.markRead, self.filter, self.optionsButton }
     local function caption(control, text)
         if control then
             control:SetText(text)
@@ -382,17 +357,25 @@ function View:layoutToolbar(width)
         return math.ceil(Theme.textWidth(control.label, 8)) + padding
     end
     caption(self.markRead, L.noticeMarkRead)
-    local total = 8 * (#buttons - 1)
-    for _, control in ipairs(buttons) do
-        total = total + wide(control, 28)
+    caption(self.optionsButton, L.noticeOptionsOpen)
+    local room = width - 16
+    if self.fixed then
+        room = room - Theme.textWidth(self.title, 9) - 12
+    else
+        room = room - (self.modes:GetWidth() or 0)
     end
-    local room = width - (self.optionsButton and 180 or left:GetWidth() or 0) - 16
-    local style = total > room and "meta" or "button"
+    for _, control in ipairs(buttons) do
+        room = room - wide(control, 28) - 8
+    end
+    -- What is still to read stands beside the title when it fits.
+    local summary = Theme.textWidth(self.summary, 7) + 16
+    self.summary:SetShown(self.fixed ~= nil and self.mode ~= "settings" and room > summary)
+    local style = room < 0 and "meta" or "button"
     if style == "meta" then
         caption(self.markRead, L.noticeMarkReadShort)
+        caption(self.optionsButton, L.noticeOptionsShort)
     end
-    caption(self.optionsButton, style == "meta" and L.noticeOptionsShort or L.noticeOptionsOpen)
-    buttons[#buttons + 1] = self.optionsButton
+    local x = 0
     for _, control in ipairs(buttons) do
         if control.fontStyle ~= style then
             control.fontStyle = style
@@ -400,10 +383,34 @@ function View:layoutToolbar(width)
             control.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
         end
         control:SetWidth(wide(control, style == "meta" and 18 or 28))
+        control:ClearAllPoints()
+        control:SetPoint("TOPRIGHT", -x, -1)
+        x = x + control:GetWidth() + 8
     end
-    if self.optionsButton and style == "button" then
-        self.optionsButton:SetWidth(180)
+end
+
+function View:drawNotice(row, entry)
+    local notice = entry.notice
+    row.notice = notice
+    row.icon:SetShown(notice ~= nil)
+    row.dot:SetShown(notice ~= nil and not notice.read)
+    if not notice then
+        return
     end
+    local _, title, detail = Notice.parts(notice.key, notice.subject, notice.points)
+    if notice.count and notice.count > 1 then
+        title = title .. (" ×%d"):format(notice.count)
+    end
+    local category = L.noticeCategories[Notice.category(notice.key)]
+    Theme.setIcon(row.icon, Notice.page(notice.key, notice.page) or "notifications", colors.gold)
+    row.dot:SetVertexColor(unpack(tierColors[Notice.tier(notice.key)]))
+    row:put(
+        "title",
+        title,
+        notice.read and colors.secondary or colors.text,
+        detail and category .. " · " .. detail:gsub("%s*\n%s*", " · ") or category
+    )
+    row:put("when", type(notice.at) == "number" and ago(notice.at, self.now) or "")
 end
 
 function View:refresh(markRead)
@@ -418,6 +425,7 @@ function View:refresh(markRead)
     local inbox = self.mode ~= "settings"
     self.modes.select(self.mode)
     self.list:SetShown(inbox)
+    self.title:SetShown(inbox and self.fixed ~= nil)
     self.filter:SetShown(inbox)
     self.markRead:SetShown(inbox)
     self.deleteRead:SetShown(inbox)
@@ -446,14 +454,6 @@ function View:refresh(markRead)
         end
     end
     self.modes.rename("inbox", unread > 0 and L.noticeInboxCount:format(unread) or L.noticeInbox)
-    local pages = math.max(1, math.ceil(#rows / size))
-    self.page = math.max(1, math.min(self.page, pages))
-    self.previous:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page < pages)
-    self.previous:SetShown(pages > 1)
-    self.next:SetShown(pages > 1)
-    self.pageNumber:SetShown(pages > 1)
-    Theme.setText(self.pageNumber, ("%d / %d"):format(self.page, pages))
     local filterText = self.unreadOnly and L.noticeShowAll or L.noticeUnread:format(unread)
     self.filter:SetText(filterText)
     Theme.setText(self.filter.label, filterText)
@@ -462,25 +462,22 @@ function View:refresh(markRead)
     self.deleteRead:SetText(deleteText)
     Theme.setText(self.deleteRead.label, deleteText)
     self.deleteRead:SetEnabled(read > 0)
+    Theme.setText(
+        self.summary,
+        offline > 0 and L.noticeOffline:format(offline) or unread > 0 and L.noticeToRead:format(unread) or ""
+    )
     self:layoutToolbar(width)
     self.empty:say(#rows == 0 and (self.unreadOnly and L.noticeNoUnread or L.noNotifications) or nil)
-    self.summary:SetShown(offline > 0)
-    Theme.setText(self.summary, offline > 0 and L.noticeOffline:format(offline) or "")
-    for index, card in ipairs(self.cards) do
-        local entry = rows[#rows - (self.page - 1) * size - index + 1]
-        card.notice = entry
-        card:SetShown(entry ~= nil)
-        if entry then
-            local title = Notice.text(entry.key, entry.subject, entry.points)
-            local count = entry.count and entry.count > 1 and (" ×%d"):format(entry.count) or ""
-            card.stripe:SetShown(not entry.read)
-            card.stripe:SetColorTexture(unpack(tierColors[Notice.tier(entry.key)]))
-            Theme.stripeRow(card, index)
-            card.title:SetTextColor(unpack(entry.read and colors.secondary or colors.text))
-            Theme.setIcon(card.tile.icon, Notice.page(entry.key, entry.page) or "notifications", colors.gold)
-            Theme.setText(card.category, L.noticeCategories[Notice.category(entry.key)])
-            Theme.setText(card.title, title .. count)
-            Theme.setText(card.when, type(entry.at) == "number" and ago(entry.at, now) or "")
+    local entries, day = {}, nil
+    for index = #rows, 1, -1 do
+        local notice = rows[index]
+        local name = dayName(type(notice.at) == "number" and notice.at or now, now)
+        if name ~= day then
+            day = name
+            entries[#entries + 1] = { heading = name }
         end
+        entries[#entries + 1] = { notice = notice }
     end
+    self.now = now
+    self.table:set(entries)
 end
