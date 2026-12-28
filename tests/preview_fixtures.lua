@@ -4085,6 +4085,27 @@ function Fixtures.views(ui, client)
             ui.entrance:show(asked)
         end)
     end
+    floating("missioni-da-condividere", function()
+        return ui.dungeonShare.card.frame
+    end, function()
+        local share = ui.dungeonShare
+        -- The simulated client is in no dungeon: the next reading would close it.
+        share.look = function() end
+        share.key = "maraudon"
+        share.offers = {
+            {
+                id = 7067,
+                name = "The Pariah's Instructions",
+                to = { { name = "Tarmira" }, { name = "Zulgash" } },
+            },
+            { id = 7068, name = "Shadowshard Fragments", to = { { name = "Zulgash" } } },
+            { id = 7064, name = "Corruption of Earth and Seed", to = { { name = "Zulgash" } } },
+        }
+        share.sent = { [7068] = {} }
+        core.platform.api.QuestLogPushQuest = function() end
+        core.platform.api.C_QuestLog.SetSelectedQuest = function() end
+        share:show()
+    end)
     floating("gruppo-riquadro", function()
         return ui.groupHud.card
     end, function()

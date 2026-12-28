@@ -383,6 +383,8 @@ GuideWindow.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
+DungeonShare.lua
+DungeonShareCard.lua
 GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua

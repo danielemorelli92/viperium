@@ -213,6 +213,7 @@ local function run(id)
             pointer = stage.ui.pointer.card,
             walk = stage.ui.dungeonWalk.card,
             entrance = stage.ui.entrance.card and stage.ui.entrance.card.frame,
+            share = stage.ui.dungeonShare.card and stage.ui.dungeonShare.card.frame,
             window = stage.window,
         }) do
             seen[name] = seen[name] or frame:IsShown()
@@ -251,6 +252,7 @@ end
 local wanted = {
     pointer = { "pointer" },
     entrance = { "entrance" },
+    dungeonShare = { "share" },
     dungeonWalk = { "walk" },
     dungeonWalkLong = { "walk" },
     dungeonNeeded = { "alert" },

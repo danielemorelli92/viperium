@@ -477,6 +477,82 @@ add("notices", "entrance", function(stage)
     end)
 end)
 
+-- Maraudon with two members of the party: one has none of the player's quests,
+-- the other only the first. The journal is invented and nothing is shared.
+add("notices", "dungeonShare", function(stage)
+    local platform = stage.core.platform
+    -- Only for this window: the other rehearsals keep the client as it is.
+    local api = setmetatable({}, { __index = platform.api })
+    local rows = {
+        { title = "Maraudon", isHeader = true },
+        { title = "The Pariah's Instructions", questID = 7067 },
+        { title = "Shadowshard Fragments", questID = 7068 },
+    }
+    api.C_QuestLog = setmetatable({
+        GetNumQuestLogEntries = function()
+            return #rows
+        end,
+        GetInfo = function(index)
+            return rows[index]
+        end,
+        IsOnQuest = function(id)
+            return id == 7067 or id == 7068
+        end,
+        IsPushableQuest = function()
+            return true
+        end,
+        IsUnitOnQuest = function(unit, id)
+            return unit == "party2" and id == 7067
+        end,
+        SetSelectedQuest = function() end,
+        GetSelectedQuest = function() end,
+    }, { __index = api.C_QuestLog })
+    api.GetInstanceInfo = function()
+        return "Maraudon", "party", 1, "", 5, 0, false, 349
+    end
+    api.IsInGroup = function()
+        return true
+    end
+    local function guest(unit)
+        return stage.core.roster.members[stage.guests[unit == "party1" and 1 or 2]]
+    end
+    -- Only the two of them are invented: the player stays who they are.
+    local function invent(name, answer)
+        local real = api[name]
+        api[name] = function(unit, ...)
+            if unit == "party1" or unit == "party2" then
+                return answer(guest(unit))
+            end
+            return real(unit, ...)
+        end
+    end
+    invent("UnitExists", function()
+        return true
+    end)
+    invent("UnitGUID", function(member)
+        return member.guid
+    end)
+    invent("UnitName", function(member)
+        return member.target
+    end)
+    invent("UnitLevel", function()
+        return 50
+    end)
+    for _, name in ipairs({ "UnitClass", "UnitRace", "UnitIsConnected", "UnitIsVisible" }) do
+        invent(name, function() end)
+    end
+    local share = stage.ui.dungeonShare
+    share.idle = nil
+    share.core = setmetatable(
+        { platform = setmetatable({ api = api }, { __index = platform }) },
+        { __index = stage.core }
+    )
+    share:look(clock(stage))
+    stage:after(30, function()
+        share:dismiss()
+    end)
+end)
+
 -- Blackrock Depths: the choice of the way, the list of the steps, a detour.
 add("notices", "dungeonWalkLong", function(stage)
     local walk, key = stage.ui.dungeonWalk, "blackrockDepths"

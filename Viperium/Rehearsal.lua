@@ -61,6 +61,7 @@ local function sandboxPlatform(core, sandbox)
         C_PartyInfo = { InviteUnit = nothingSent },
         SendChatMessage = nothingSent,
         LFGVanilla_ToggleFrame = nothingSent,
+        QuestLogPushQuest = nothingSent,
     }
     -- The invented party and the invented group finder.
     for name, read in pairs(sandbox.finder:party(real.api)) do
@@ -338,6 +339,7 @@ function Rehearsal:hide()
     end
     ui.pointer:clear()
     ui.entrance:finish()
+    ui.dungeonShare:rest()
     ui.dungeonWalk:leave()
     if ui.groupHud then
         ui.groupHud:hide()
@@ -454,6 +456,7 @@ function Rehearsal:visible()
         ui.pointer and ui.pointer.card,
         ui.dungeonWalk.card,
         ui.entrance.card and ui.entrance.card.frame,
+        ui.dungeonShare.card and ui.dungeonShare.card.frame,
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,

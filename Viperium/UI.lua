@@ -428,6 +428,7 @@ function UI.new(core)
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
     self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
+    self.dungeonShare = addon.DungeonShare and addon.DungeonShare.new(self)
     self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
@@ -1598,6 +1599,9 @@ function UI:refreshFloating()
     if self.entrance then
         self.entrance:tick()
     end
+    if self.dungeonShare then
+        self.dungeonShare:tick()
+    end
     if self.dungeonWalk then
         self.dungeonWalk:pass()
         self.dungeonWalk:besideMinimap()
@@ -2412,6 +2416,7 @@ function UI:suspendRelease(required)
         self.pointer and self.pointer.card,
         self.dungeonWalk and self.dungeonWalk.card,
         self.entrance and self.entrance.card and self.entrance.card.frame,
+        self.dungeonShare and self.dungeonShare.card and self.dungeonShare.card.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
         self.raceHud and self.raceHud.card,

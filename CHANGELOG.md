@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Missioni da condividere**: inside a dungeon a small window lists the quests of that dungeon in your journal that at least one companion does not have, with the names and **Condividi**. It does not come up during a fight. The game does not say who already finished a quest, so nobody is proposed twice after you share it or close the window. It can be turned off in Opzioni (not tried in the game yet).
+
 ## 3.33.0
 
 - **Differenze** corrected with the first export from the game. The data now has every person who gives or takes back a quest (Camp Mojache in Orgrimmar, Thunder Bluff and Undercity; Report to Danitha in Undercity too), every merchant of 745 recipes, a drop of Tinkerer Gizlock and 62 kinds of creatures that can be skinned, mostly neutral ones, which "Dove farmare" did not have.

@@ -1028,6 +1028,16 @@ Automated: `tests/dungeon_entrance.lua`, the rehearsal "Davanti a un dungeon con
 7. Gnomeregan: the first stop is Scooty in Booty Bay; after the transporter the arrow points to the dungeon.
 8. Stratholme: check the place of **Entrata di servizio**, the least certain of all.
 
+## Quests to share in the dungeon (2026-12-28)
+
+Automated: `tests/dungeon_share.lua`, the rehearsal "Missioni da condividere nel dungeon" and the preview `missioni-da-condividere`. On Forever: **NOT RUN**.
+
+1. In a party, enter a dungeon with one of its quests in your journal that a companion does not have: within a few seconds the window lists it with that name. Compare with who really has it.
+2. **Condividi**: the companion receives the quest and the button says **Inviata**. Once taken, the name goes away. If nothing arrives, note what the chat says.
+3. A companion who already finished the quest is listed too; after the click, or the cross, not again.
+4. Close the window, then let another member in: it comes back with the new name only.
+5. During a fight it does not come up. Alone, outside, or with the option off it never appears.
+
 ## Search outside the guild (2026-12-28)
 
 Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the preview lint. On Forever: **NOT RUN**.

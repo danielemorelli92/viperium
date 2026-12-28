@@ -553,6 +553,7 @@ The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (read on 2026
 - The Khans of Maraudon and their places: [Icy Veins](https://www.icy-veins.com/wow-forever/maraudon-quests). The drawing shows the order, not distances.
 - Where things are inside the Classic dungeons and the warnings: general knowledge of Classic, not confirmed on Forever. To check first when a member reports a wrong step.
 - `C_QuestLog.IsUnitOnQuest(unit, questID)` and `C_QuestLog.IsPushableQuest(questID)`: signatures of the [Warcraft Wiki](https://warcraft.wiki.gg/wiki/World_of_Warcraft_API), not verified on Forever. Without an answer the page leaves the party out.
+- Quests to share (read on 2026-12-28): the Warcraft Wiki lists [QuestLogPushQuest](https://warcraft.wiki.gg/wiki/API:QuestLogPushQuest), [IsPushableQuest](https://warcraft.wiki.gg/wiki/API:C_QuestLog.IsPushableQuest) and [IsUnitOnQuest](https://warcraft.wiki.gg/wiki/API:C_QuestLog.IsUnitOnQuest) for Forever 1.60. `QuestLogPushQuest()` takes no argument: it shares the quest chosen with `C_QuestLog.SetSelectedQuest`. Not verified in the game; without them the button is not shown.
 - DungeonJournal, named by the owner: the idea of a page for each quest. No code, text or picture was read or copied.
 
 ## Search outside the guild (read on 2026-12-28)
