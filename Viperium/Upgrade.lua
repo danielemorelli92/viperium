@@ -849,6 +849,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     context.combatObservedAt = combat.observedAt
     context.talentsObserved = not fallback and profile.talents ~= nil and profile.talents.values ~= nil
     context.modelKind = (build.model or build.spec) and "specific" or "generic"
+    context.variant = build.variant
     context.modelSource, context.modelSupported = build.source, build.supported
     context.simulation = build.simulation
     local role = build.role
@@ -2341,7 +2342,8 @@ function Upgrade.compare(
     prepared,
     deferEvidence,
     manual,
-    slotTrace
+    slotTrace,
+    onlySlot
 )
     if
         not context
@@ -2354,7 +2356,8 @@ function Upgrade.compare(
     end
     local best, completePositive
     for _, slot in ipairs(slots[item.invType] or {}) do
-        local result = evaluate(item, slot, equipment, context, fixtureSets, fixtureEffects, manual)
+        local result = (not onlySlot or onlySlot == slot)
+            and evaluate(item, slot, equipment, context, fixtureSets, fixtureEffects, manual)
         if slotTrace then
             slotTrace[slot] = not result and "not_comparable"
                 or result.deltaPartial and "partial_delta"

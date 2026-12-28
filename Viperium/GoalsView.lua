@@ -3,15 +3,17 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
 local Squads, Date = addon.Squads, addon.CalendarDate
 
--- Gilda › Obiettivi: the next raid of the guild, how ready its squad is and
--- what the player still has to prepare. Everybody sees the own preparation
--- and the totals; the answers member by member are for the officers.
+-- Gilda › Obiettivi: the next raid of the guild and how far the equipment of
+-- its squad is from the best one available before the raids. Everybody sees the
+-- own pieces to improve and the totals; member by member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
 
 local heroHeight, rowHeight, lineHeight, memberHeight = 116, 54, 34, 30
-local gap = 36
+local gap, iconSize = 36, 38
+-- The pieces to improve on the page; the rest is in Equipaggiamento.
+local pieceLimit = 6
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -52,8 +54,8 @@ local function meter(parent, height)
     return bar
 end
 
---- go = { guide(raid), access(key), equipment(), order(), event(key),
---- plan(raid), professions() }.
+--- go = { guide(raid), equipment(), piece(id), event(key), plan(raid),
+--- members() }.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -62,7 +64,7 @@ function View.new(core, frame, heading, go)
         core = core,
         pane = pane,
         go = go,
-        tasks = {},
+        pieces = {},
         totals = {},
         goals = {},
         members = {},
@@ -76,12 +78,20 @@ function View.new(core, frame, heading, go)
     local content = self.scroll.content
     self.squadTitle = title(content, L.goalsSquad)
     self.squadCounts = {}
-    for index, color in ipairs({ colors.successText, colors.goldTitle, colors.secondary, colors.muted }) do
+    for index, color in ipairs({ colors.goldTitle, colors.secondary }) do
         self.squadCounts[index] = line(content, "body", color)
     end
     self.squadBar = meter(content, 12)
     self.ownTitle = title(content, L.goalsOwn)
-    self.ownCount = line(content, "body", colors.muted)
+    self.ownCount = line(content, "body", colors.goldTitle)
+    self.ownBuild = line(content, "meta", colors.muted)
+    self.ownBar = meter(content, 8)
+    self.ownNote = Theme.text(content, "body", colors.secondary)
+    self.ownNote:SetWordWrap(true)
+    self.all = Theme.actionButton(content, "secondary", L.goalsAll, 170, function()
+        go.equipment()
+    end, 28)
+    self.all:SetWidth(math.ceil(Theme.textWidth(self.all.label, 7)) + 32)
     self.totalTitle = title(content, L.goalsTotal)
     self.roles = {}
     for index = 1, 3 do
@@ -101,6 +111,17 @@ function View.new(core, frame, heading, go)
             self:arrange()
         end
     end)
+    -- One member at a time, so that a large squad never holds the game.
+    pane:SetScript("OnUpdate", function()
+        local now = core.platform:time() or 0
+        if now >= (self.nextRead or 0) then
+            self.nextRead = now + 0.1
+            if self.squads:advance(self.team and self.team.guids or self.alone, now) then
+                self:refresh()
+            end
+        end
+    end)
+    self.alone = { core.character }
     return self
 end
 
@@ -146,88 +167,82 @@ function View:choose(raid)
     self:refresh()
 end
 
-local taskNames = {
-    access = L.goalsAccess,
-    gear = L.goalsGear,
-    supplies = L.goalsSupplies,
-    guide = L.goalsGuideRead,
-}
+local function slotName(slot)
+    return L.goalsSlots[slot] or L.equipmentSlots[slot]
+end
 
-function View:task(index)
-    local row = self.tasks[index]
+local function itemName(self, id)
+    return display(addon.NameCatalog.itemName(self.core.platform, id) or L.pickerUnknownItem)
+end
+
+function View:piece(index)
+    local row = self.pieces[index]
     if row then
         return row
     end
     row = CreateFrame("Frame", nil, self.scroll.content)
     row:SetHeight(rowHeight)
     Theme.line(row, "BOTTOM", colors.divider)
-    row.ring = Theme.disc(row, 22, colors.gold, "ARTWORK", 0)
-    row.ring:SetPoint("LEFT", 2, 0)
-    row.disc = Theme.disc(row, 19, colors.content, "ARTWORK", 1)
-    row.disc:SetPoint("CENTER", row.ring)
+    row.icon = Theme.itemSlot(row, iconSize)
+    row.icon:SetPoint("LEFT", 0, 0)
+    row.icon.compareTooltip = true
     row.name = line(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", 36, -8)
+    row.name:SetPoint("TOPLEFT", iconSize + 12, -8)
     row.meta = line(row, "meta", colors.secondary)
-    row.meta:SetPoint("TOPLEFT", 36, -30)
-    row.action = Theme.actionButton(row, "secondary", "", 120, function()
-        self:open(row.entry)
+    row.meta:SetPoint("TOPLEFT", iconSize + 12, -30)
+    row.action = Theme.actionButton(row, "secondary", L.goalsHow, 120, function()
+        self.go.piece(row.entry.id)
     end, 28)
     row.action:SetPoint("RIGHT")
-    row.name:SetPoint("RIGHT", row.action, "LEFT", -10, 0)
-    row.meta:SetPoint("RIGHT", row.action, "LEFT", -10, 0)
-    self.tasks[index] = row
+    row.gain = line(row, "body", colors.mint)
+    row.gain:SetPoint("RIGHT", row.action, "LEFT", -12, 0)
+    row.gain:SetJustifyH("RIGHT")
+    row.gain:SetWidth(62)
+    row.name:SetPoint("RIGHT", row.gain, "LEFT", -8, 0)
+    row.meta:SetPoint("RIGHT", row.gain, "LEFT", -8, 0)
+    self.pieces[index] = row
     return row
 end
 
-function View:open(entry)
-    if entry.key == "access" then
-        self.go.access(entry.target)
-    elseif entry.key == "gear" then
-        self.go.equipment()
-    elseif entry.key == "supplies" then
-        self.go.order()
-    else
-        self.go.guide(entry.target)
+-- Where a piece of the list comes from, and whether its guide has steps.
+local function placeOf(core, id)
+    local way = addon.ItemSteps.ways(core, id)[1]
+    if way then
+        return addon.EquipmentChoices.place(core, id, way), true
     end
-end
-
-local function describe(entry)
-    if entry.key == "access" then
-        if entry.done then
-            return L.goalsAccessDone, L.goalsSee
-        end
-        return L.goalsAccessSteps:format(entry.steps, entry.total), L.helpGuide
-    elseif entry.key == "gear" then
-        return L.goalsGearCount:format(entry.count, entry.total, Squads.gearLevel),
-            entry.done and L.goalsSee or L.goalsImprove
-    elseif entry.key == "supplies" then
-        return L.goalsSuppliesCount:format(entry.count, entry.total), entry.done and L.goalsSee or L.helpOrder
-    end
-    if entry.at then
-        local _, month, day = Date.parts(Date.toRome(entry.at))
-        return L.goalsRead:format(day, L.calendarMonths[month]:lower()), L.goalsReread
-    end
-    return L.goalsUnread, L.helpGuide
+    return L.goalsPlaces[addon.PreRaidData.places[id]] or "", false
 end
 
 function View:drawOwn()
-    local tasks, done = self.squads:preparation(self.raid), 0
-    self.taskCount = #tasks
-    for index, entry in ipairs(tasks) do
-        local row = self:task(index)
-        row.entry = entry
-        done = done + (entry.done and 1 or 0)
-        local meta, action = describe(entry)
-        Theme.setText(row.name, entry.fire and L.goalsSuppliesFire or taskNames[entry.key])
-        Theme.setText(row.meta, meta)
-        Theme.setText(row.action, action)
-        row.ring:SetVertexColor(unpack(entry.done and colors.success or colors.gold))
-        row.disc:SetVertexColor(unpack(entry.done and colors.success or colors.content))
+    local core = self.core
+    local known = self.squads:fit(core.character)
+    local fit = known.state == "read" and known.fit or nil
+    local count = fit and math.min(pieceLimit, #fit.gaps) or 0
+    self.own, self.pieceCount = fit, count
+    for index = 1, count do
+        local miss, row = fit.gaps[index], self:piece(index)
+        row.entry = miss
+        Theme.setItemSlot(row.icon, miss.id)
+        local name = itemName(self, miss.id)
+        if miss.second then
+            name = L.goalsPair:format(name, itemName(self, miss.second))
+        end
+        Theme.setText(row.name, L.goalsPiece:format(slotName(miss.slot), name))
+        local place, guided = placeOf(core, miss.id)
+        local instead = miss.worn and L.equipmentInstead:format(itemName(self, miss.worn)) or L.goalsNothing
+        Theme.setText(row.meta, place ~= "" and L.goalsPieceFrom:format(place, instead) or instead)
+        Theme.setText(row.gain, addon.ComparisonPresentation.percent(miss.percent) or "")
+        row.action:SetShown(guided)
     end
-    for index, row in ipairs(self.tasks) do
-        row:SetShown(index <= #tasks)
+    for index, row in ipairs(self.pieces) do
+        row:SetShown(index <= count)
     end
-    Theme.setText(self.ownCount, L.goalsOwnCount:format(done, #tasks))
+    Theme.setText(self.ownCount, fit and L.goalsPercent:format(fit.percent) or "")
+    Theme.setText(self.ownBuild, fit and L.goalsBuild:format(addon.PreRaid.buildName(fit.build)) or "")
+    Theme.setText(
+        self.ownNote,
+        not fit and L.goalsOwnState[known.state] or count == 0 and L.goalsOwnDone or ""
+    )
 end
 
 function View:total(index)
@@ -255,37 +270,23 @@ function View:drawTeam(at)
     end
     local texts = team
             and {
-                team.ready > 0 and L.goalsReady[team.ready == 1 and 1 or 2]:format(team.ready),
-                team.close > 0 and L.goalsClose:format(team.close),
-                team.behind > 0 and L.goalsBehind:format(team.behind),
-                team.unknown > 0 and L.goalsUnknown:format(team.unknown),
+                team.average and L.goalsAverage:format(team.average) or "",
+                L.goalsRead:format(team.read, #team.rows),
             }
         or {}
     for index, text in ipairs(self.squadCounts) do
         Theme.setText(text, texts[index] or "")
     end
-    local checks = {}
-    if team then
-        for _, check in ipairs(Squads.checks) do
-            if check ~= "access" or Squads.raids[self.raid].access then
-                checks[#checks + 1] = {
-                    name = check == "supplies" and Squads.raids[self.raid].fire and L.goalsSuppliesFire
-                        or taskNames[check],
-                    count = team.checks[check],
-                    total = math.max(1, #team.rows),
-                }
-            end
-        end
-    end
-    self.checkCount = #checks
-    for index, check in ipairs(checks) do
-        local row = self:total(index)
-        row.entry = check
-        Theme.setText(row.name, check.name)
-        Theme.setText(row.count, L.goalsOf:format(check.count, #team.rows))
+    local slots = team and team.slots or {}
+    self.slotCount = math.min(4, #slots)
+    for index = 1, self.slotCount do
+        local slot, row = slots[index], self:total(index)
+        row.entry = { count = slot.count, total = team.read }
+        Theme.setText(row.name, slot.name)
+        Theme.setText(row.count, L.goalsOf:format(slot.count, team.read))
     end
     for index, row in ipairs(self.totals) do
-        row:SetShown(index <= #checks)
+        row:SetShown(index <= self.slotCount)
     end
     for index, role in ipairs({ "T", "H", "D" }) do
         local text = self.roles[index]
@@ -336,16 +337,9 @@ function View:drawOthers(upcoming)
     end
     for _, key in ipairs(Squads.order) do
         if key ~= self.raid then
-            local tasks, done = self.squads:preparation(key), 0
-            for _, task in ipairs(tasks) do
-                done = done + (task.done and 1 or 0)
-            end
             rows[#rows + 1] = {
-                name = dated[key]
-                        and L.goalsRaidOn:format(raidName(self, key), moment(dated[key].event.start))
-                    or raidName(self, key),
-                share = done / #tasks,
-                count = L.goalsRaidOwn:format(done, #tasks),
+                name = raidName(self, key),
+                count = dated[key] and moment(dated[key].event.start) or L.goalsNoDate,
                 open = function()
                     self:choose(key)
                 end,
@@ -395,6 +389,8 @@ function View:member(index)
     row.name = line(row, "body", colors.text)
     row.name:SetPoint("LEFT", 4, 0)
     row.role = line(row, "meta", colors.secondary)
+    row.percent = line(row, "body", colors.goldTitle)
+    row.percent:SetJustifyH("RIGHT")
     row.missing = line(row, "body", colors.secondary)
     self.members[index] = row
     return row
@@ -404,25 +400,24 @@ function View:drawMembers()
     local rows = self.officer and self.team and self.team.rows or {}
     self.memberCount = #rows
     for index, entry in ipairs(rows) do
-        local row, missing = self:member(index), {}
-        for _, check in ipairs(Squads.checks) do
-            if entry.mask and not Squads.has(entry.mask, check) then
-                missing[#missing + 1] = #missing == 0 and L.goalsMissing[check]
-                    or L.goalsMissing[check]:lower()
+        local row, fit = self:member(index), entry.fit
+        local text = L.goalsMemberState[entry.state]
+        if fit then
+            local names, seen = {}, {}
+            for _, piece in ipairs(fit.gaps) do
+                local name = slotName(piece.slot)
+                if #names < 3 and not seen[name] then
+                    seen[name] = true
+                    names[#names + 1] = name
+                end
             end
+            text = #names > 0 and L.goalsImproves:format(table.concat(names, ", ")) or L.goalsMemberDone
         end
         Theme.setText(row.name, display(entry.member.name or entry.member.target or L.none))
         row.name:SetTextColor(unpack(Theme.classColor(entry.member.classID)))
         Theme.setText(row.role, L.calendarRoles[entry.role] or "")
-        Theme.setText(
-            row.missing,
-            not entry.mask and L.goalsNoAnswer
-                or #missing == 0 and L.goalsAllReady
-                or L.goalsMisses:format(table.concat(missing, ", "))
-        )
-        row.missing:SetTextColor(
-            unpack(entry.mask and #missing == 0 and colors.successText or colors.secondary)
-        )
+        Theme.setText(row.percent, fit and L.goalsShare:format(fit.percent) or "–")
+        Theme.setText(row.missing, text or "")
     end
     for index, row in ipairs(self.members) do
         row:SetShown(index <= #rows)
@@ -455,7 +450,7 @@ function View:arrange()
         0
     )
     local team = self.team
-    for _, region in ipairs({ self.squadTitle, self.squadBar, self.totalTitle, self.shared }) do
+    for _, region in ipairs({ self.squadTitle, self.squadBar, self.shared }) do
         region:SetShown(team ~= nil)
     end
     if team then
@@ -468,9 +463,8 @@ function View:arrange()
             text:SetPoint("TOPRIGHT", content, "TOPLEFT", width - x, -y - 3)
             x = x + size + (size > 0 and 18 or 0)
         end
-        local seats = math.max(1, #team.rows)
         put(self.squadBar, 0, y + 30)
-        self.squadBar:set(width, { team.ready / seats, team.close / seats })
+        self.squadBar:set(width, { 0, (team.average or 0) / 100 })
         y = y + 60
     end
     -- Two columns side by side, or one under the other in a narrow window.
@@ -480,16 +474,34 @@ function View:arrange()
     put(self.ownTitle, 0, y)
     self.ownCount:ClearAllPoints()
     self.ownCount:SetPoint("LEFT", self.ownTitle, "RIGHT", 12, -1)
-    local bottom = y + 28
-    for index = 1, self.taskCount do
-        put(self.tasks[index], 0, bottom, left)
+    self.ownBuild:ClearAllPoints()
+    self.ownBuild:SetPoint("LEFT", self.ownCount, "RIGHT", 12, 0)
+    local bottom = y + 30
+    self.ownBar:SetShown(self.own ~= nil)
+    if self.own then
+        put(self.ownBar, 0, bottom)
+        self.ownBar:set(left, { 0, self.own.percent / 100 })
+        bottom = bottom + 16
+    end
+    for index = 1, self.pieceCount do
+        put(self.pieces[index], 0, bottom, left)
         bottom = bottom + rowHeight
     end
+    self.ownNote:SetShown(self.pieceCount == 0)
+    if self.pieceCount == 0 then
+        put(self.ownNote, 0, bottom, left)
+        bottom = bottom + math.ceil(self.ownNote:GetStringHeight() or 20)
+    end
+    put(self.all, 0, bottom + 10)
+    bottom = bottom + 38
     local side, x = wide and y or bottom + 22, wide and left + gap or 0
     if team then
-        put(self.totalTitle, x, side)
-        side = side + 30
-        for index = 1, self.checkCount do
+        self.totalTitle:SetShown(self.slotCount > 0)
+        if self.slotCount > 0 then
+            put(self.totalTitle, x, side)
+            side = side + 30
+        end
+        for index = 1, self.slotCount do
             local row = self.totals[index]
             put(row, x, side, right)
             local name = math.min(210, math.floor(right * 0.46))
@@ -498,7 +510,7 @@ function View:arrange()
             row.bar:ClearAllPoints()
             row.bar:SetPoint("LEFT", name + 8, 0)
             local share = row.entry.count / row.entry.total
-            row.bar:set(math.max(20, right - name - 88), share >= 0.65 and { share } or { 0, share })
+            row.bar:set(math.max(20, right - name - 88), { 0, share })
             side = side + lineHeight
         end
         local at = x
@@ -511,6 +523,7 @@ function View:arrange()
         side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
         self.noSquad:Hide()
     else
+        self.totalTitle:Hide()
         put(self.noSquad, x, side + 2, right)
         side = side + math.ceil(self.noSquad:GetStringHeight() or 40) + 12
     end
@@ -527,8 +540,10 @@ function View:arrange()
             row.name:SetWidth(170)
             row.role:SetPoint("LEFT", 184, 0)
             row.role:SetWidth(90)
-            row.missing:SetPoint("LEFT", 284, 0)
-            row.missing:SetWidth(math.max(40, width - 288))
+            row.percent:SetPoint("LEFT", 278, 0)
+            row.percent:SetWidth(48)
+            row.missing:SetPoint("LEFT", 344, 0)
+            row.missing:SetWidth(math.max(40, width - 348))
             y = y + memberHeight
         end
         y = y + 20
@@ -544,9 +559,12 @@ function View:arrange()
         local name, count = math.floor(width * 0.42), math.floor(width * 0.25)
         row.name:SetWidth(name)
         row.count:SetWidth(count)
-        row.bar:ClearAllPoints()
-        row.bar:SetPoint("LEFT", name + 16, 0)
-        row.bar:set(math.max(20, width - name - count - 40), { 0, row.entry.share })
+        row.bar:SetShown(row.entry.share ~= nil)
+        if row.entry.share then
+            row.bar:ClearAllPoints()
+            row.bar:SetPoint("LEFT", name + 16, 0)
+            row.bar:set(math.max(20, width - name - count - 40), { 0, row.entry.share })
+        end
         y = y + rowHeight - 14
     end
     Widgets.fitScroll(self.scroll, y + 8)

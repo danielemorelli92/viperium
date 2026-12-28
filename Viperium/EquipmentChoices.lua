@@ -171,13 +171,15 @@ local function filterOf(ways)
     return filters
 end
 
---- An entry of the scan as a choice of the page.
-function Choices.read(core, entry)
+--- An entry of the scan as a choice of the page. `pieces` is the pre-raid list
+--- of the build (PreRaid.pieces): a piece of it is marked `bis`.
+function Choices.read(core, entry, pieces)
     local cached = entry.cached
     if cached then
         return {
             entry = entry,
             id = cached.id,
+            bis = pieces and pieces[cached.id],
             link = cached.link,
             slot = cached.slotKey,
             value = cached.value,
@@ -207,6 +209,7 @@ function Choices.read(core, entry)
         entry = entry,
         result = result,
         id = result.item.id,
+        bis = pieces and pieces[result.item.id],
         link = result.item.link,
         slot = addon.ComparisonPresentation.metric(result) == "capacity" and "bags" or result.slot,
         value = value,
@@ -224,7 +227,8 @@ local function score(choice)
 end
 
 --- The choices worth showing: what one gets alone comes first, the best one of
---- the guild comes second and is never left out.
+--- the guild comes second and is never left out, nor is a piece of the
+--- pre-raid list.
 function Choices.pick(list, limit)
     local alone, guild = {}, {}
     for _, choice in ipairs(list) do
@@ -250,7 +254,17 @@ function Choices.pick(list, limit)
     for _, choice in ipairs(guild) do
         picked[#picked + 1] = choice
     end
-    for index = #picked, (limit or Choices.limit) + 1, -1 do
+    limit = limit or Choices.limit
+    -- The piece of the pre-raid list stays, in place of the last one.
+    for index = limit + 1, #picked do
+        if picked[index].bis then
+            for place = limit, 1, -1 do
+                if not picked[place].bis then
+                    picked[place] = picked[index]
+                    break
+                end
+            end
+        end
         picked[index] = nil
     end
     return picked
@@ -258,11 +272,12 @@ end
 
 --- The page: { slots = { { slot, worn, choices, much } }, bySlot, much,
 --- little, fine, dungeons }. `rows` are the rows of the scan, `worn` the worn
---- equipment by slot, `states` what the scan says of a slot without gains.
-function Choices.build(core, rows, worn, states)
+--- equipment by slot, `states` what the scan says of a slot without gains,
+--- `pieces` the pre-raid list of the build.
+function Choices.build(core, rows, worn, states, pieces)
     local pools, seen = {}, {}
     for _, entry in ipairs(rows) do
-        local choice = not entry.section and Choices.read(core, entry)
+        local choice = not entry.section and Choices.read(core, entry, pieces)
         if choice and choice.slot then
             local key = choice.slot .. ":" .. tostring(choice.link or choice.id)
             if not seen[key] then
@@ -284,6 +299,7 @@ function Choices.build(core, rows, worn, states)
         local piece = worn[slot]
         local row = { slot = slot, worn = piece, all = pools[slot] or {}, state = states and states[slot] }
         row.choices = Choices.pick(row.all)
+        row.wornBis = piece and pieces and pieces[piece.id] or nil
         if row.choices[1] then
             local gain = 0
             for _, choice in ipairs(row.choices) do

@@ -654,16 +654,45 @@ local function profiles(stage, make)
     stage.core.profiles = service
 end
 
--- A squad seen by an officer: ready, almost there, behind and one silent.
+-- What a member misses from the pre-raid list: `lacks` places of the build, the
+-- weapon first.
+local missingOrder = { 15, 5, 1, 13, 9, 3, 7, 11, 2, 10, 4 }
+local function lacking(build, percent, lacks)
+    local gaps = {}
+    for index = 1, lacks do
+        local slot = addon.PreRaidData.slots[missingOrder[index]]
+        local share = (100 - percent) * (lacks - index + 1) * 2 / (lacks * (lacks + 1))
+        gaps[index] = {
+            slot = slot,
+            id = addon.PreRaid.piece(build, slot),
+            delta = share * 8,
+            percent = share,
+        }
+    end
+    return { state = "read", fit = { build = build, percent = percent, gaps = gaps } }
+end
+
+-- A squad seen by an officer: from who has the whole pre-raid list to who
+-- misses most of it, one still below 60 and one whose profile never arrived.
 add("scenes", "raidSquad", function(stage)
     local at = clock(stage)
-    local masks = { 15, 15, 11, 15, 3, 14, 1, 15, 13, 7, 2, 15 }
-    profiles(stage, function(index)
-        local mask = masks[index]
-        return {
-            combat = { observedAt = at, readiness = mask and { onyxiasLair = mask } or nil },
-            equipment = {},
-        }
+    local percents = { 100, 91, 84, 77, 72, 88, 63, 95, 81, 69 }
+    local squads = addon.Squads.of(stage.core)
+    squads.advance = function()
+        return false
+    end
+    squads.fits[stage.core.character] = lacking("warriorFury", 79, 7)
+    for index = 1, 12 do
+        local percent = percents[index]
+        local member = stage.core.roster.members[stage.guests[index]]
+        local builds = addon.PreRaidData.roles[member and member.classID] or {}
+        local build = builds.physical or builds.caster or "warriorFury"
+        squads.fits[stage.guests[index]] = percent
+                and lacking(build, percent, percent == 100 and 0 or math.ceil((100 - percent) / 4))
+            or { state = index == 11 and "level" or "profile" }
+    end
+    profiles(stage, function()
+        return { combat = { observedAt = at }, equipment = {} }
     end)
     local record = calendarEvent(stage, 1, at + 4 * 86400, {
         kind = "raid",
@@ -783,7 +812,6 @@ add("scenes", "helpMates", function(stage)
             kind = "old",
             guid = guests[2],
             slot = "HandsSlot",
-            level = 34,
             item = 8347,
             materials = { state = "some", id = 4304, count = 6, others = 2 },
         },

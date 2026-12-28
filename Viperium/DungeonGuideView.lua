@@ -73,7 +73,6 @@ function View:open(key, group)
         return
     end
     self.key, Catalogue.chosen = key, key
-    addon.Squads.of(self.core):guideOpened(key)
     Portrait.stock(self.core, key)
     self.guide = Guide.get(key)
     self.stops, self.count = Route.stops(key)

@@ -16,10 +16,11 @@ Matches.freshness = 14 * 24 * HOUR
 
 -- What may be proposed without being asked. Green pieces for anybody, blue
 -- ones from `rareLevel`; nothing better, and nothing the member outgrows soon.
+-- In place of a worn piece it must be a large gain for the member's build
+-- (EquipmentChoices.much): the level of the pieces alone says little.
 local UNCOMMON, RARE = 2, 3
 Matches.rareLevel = 50
 Matches.window = 8 -- how far below the member's level a piece may start
-Matches.outgrown = 12 -- a worn piece this far below the member's level
 Matches.enchantLevel = 50
 
 local LEATHERWORKING, ENCHANTING = 165, 333
@@ -132,8 +133,8 @@ local function gearLevelFits(item, level, rank)
 end
 Matches.gearLevelFits = gearLevelFits
 
--- The pieces the player can make for one member: an empty place first, then
--- one worn since many levels.
+-- The pieces the player can make for one member: for an empty place, or much
+-- better than the worn one.
 local function gearFor(core, member, loadout, skills, step, state)
     local upgrades, best = core.upgrades, {}
     for _, recipe in ipairs(skills.gear) do
@@ -147,23 +148,15 @@ local function gearFor(core, member, loadout, skills, step, state)
             and not item.bagKind
             and addon.Upgrade.slotOptions(item.invType)
         if slots and gearLevelFits(item, member.level, quality(core.platform, recipe.id)) then
-            local wanted
-            for _, slot in ipairs(slots) do
-                local worn = loadout.equipment[slot]
-                if
-                    worn == false
-                    or worn and worn.minLevel and worn.minLevel <= member.level - Matches.outgrown
-                then
-                    wanted = true
-                end
-            end
-            local result = wanted and upgrades:measure(tostring(recipe.id), loadout)
+            -- A comparison costs far more than a look at the recipe.
+            step(10)
+            local result = upgrades:measure(tostring(recipe.id), loadout)
             -- What another member may wear is inferred, so the comparison stays
             -- open on that: enough to ask, never shown as a number.
             local slot = result and (result.delta or 0) > 0 and result.slot
             local worn = slot and loadout.equipment[slot]
             local empty = worn == false
-            local old = worn and worn.minLevel and worn.minLevel <= member.level - Matches.outgrown
+            local old = worn and (result.gainPercent or 0) >= addon.EquipmentChoices.much
             -- A two-hand weapon in place of a pair is not an empty hand.
             if slot and (empty or old) then
                 local known = best[slot]
@@ -171,7 +164,6 @@ local function gearFor(core, member, loadout, skills, step, state)
                     best[slot] = {
                         kind = empty and "gear" or "old",
                         slot = slot,
-                        level = old and worn.minLevel or nil,
                         delta = result.delta,
                         item = recipe.id,
                         recipe = recipe,
@@ -394,8 +386,8 @@ function Service:advance(now)
         self.offerScan, self.offersReady = nil, false
         self.worker = coroutine.create(function()
             local count = 0
-            return give(core, function()
-                count = count + 1
+            return give(core, function(cost)
+                count = count + (cost or 1)
                 if count > 40 then
                     count = 0
                     coroutine.yield()

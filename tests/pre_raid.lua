@@ -1,0 +1,178 @@
+-- The pre-raid list of each build (PreRaidData) and how far a member is from it
+-- (PreRaid), on pieces whose worth is one number.
+local addon, _, equal, test = ...
+local PreRaid, Data = addon.PreRaid, addon.PreRaidData
+
+test("pre-raid: every build has a whole list of pieces with a known source", function()
+    local known = {}
+    for _, name in ipairs({ "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs" }) do
+        for _, row in ipairs(addon.WorldGear.list(name)) do
+            known[row.id] = true
+        end
+    end
+    for _, name in ipairs({ "Feet", "Finger", "Trinket", "Weapon", "OffHand", "Ranged" }) do
+        for _, row in ipairs(addon.WorldGear.list(name)) do
+            known[row.id] = true
+        end
+    end
+    local Reader = addon.RewardEquipmentReader
+    for build, list in pairs(Data.lists) do
+        equal(#list, #Data.slots)
+        for _, id in ipairs(list) do
+            local found = id == 0 or known[id] or Data.places[id] ~= nil
+            for _, entry in ipairs(not found and addon.DungeonCatalogue.journal() or {}) do
+                found = found or #Reader.dungeonSources(entry.key, id, "unknown") > 0
+            end
+            assert(found, build .. " has a piece without a source: " .. id)
+        end
+        assert(addon.L.upgradeManualModelNames[build], build)
+    end
+    for build, other in pairs(Data.same) do
+        assert(Data.lists[other] and not Data.lists[build], build)
+        assert(addon.L.upgradeManualModelNames[build], build)
+    end
+    for _, roles in pairs(Data.roles) do
+        for _, build in pairs(roles) do
+            assert(Data.lists[build], build)
+        end
+    end
+end)
+
+test("pre-raid: every build the comparison knows has a list", function()
+    for classID in pairs(Data.roles) do
+        for _, row in ipairs(addon.Upgrade.manualProfiles({ classID = classID, level = 60 })) do
+            if row.kind == "model" then
+                local build = PreRaid.build(classID, row.id)
+                -- Against players the list does not count.
+                equal(build, not row.pvp and row.id or nil)
+            end
+        end
+    end
+    equal(PreRaid.build(1, nil, "TANK"), "warriorProtection")
+    equal(PreRaid.build(1, nil, nil), nil)
+end)
+
+local worth, types = {}, {}
+local function item(id)
+    return {
+        id = id,
+        identity = "i" .. id,
+        name = "Piece " .. id,
+        stats = { strength = worth[id] or 0 },
+        invType = types[id],
+        weapon = types[id] and true or nil,
+    }
+end
+
+-- The comparison service, with the places a two-handed weapon takes.
+local upgrades = {}
+function upgrades.measure(_, input, loadout)
+    local id, slot = tonumber(input), assert(loadout.onlySlot)
+    if worth[id] == "loading" then
+        return nil, "upgradeLoading"
+    end
+    local replace, before = { slot }, 0
+    if types[id] == "INVTYPE_2HWEAPON" then
+        replace = { "MainHandSlot", "SecondaryHandSlot" }
+    end
+    for _, place in ipairs(replace) do
+        local worn = loadout.equipment[place]
+        before = before + (worn and worn.stats.strength or 0)
+    end
+    return { slot = slot, item = item(id), replace = replace, delta = (worth[id] or 0) - before }
+end
+
+local function fit(worn, variant)
+    local equipment = {}
+    for _, slot in ipairs(Data.slots) do
+        equipment[slot] = worn[slot] and item(worn[slot]) or false
+    end
+    return PreRaid.fit(upgrades, {
+        equipment = equipment,
+        context = {
+            buildIdentity = { classID = 1 },
+            variant = variant or "warriorFury",
+            scale = "physical",
+            weights = { strength = 1 },
+            skills = {},
+            talents = {},
+        },
+    }),
+        equipment
+end
+
+local function reset()
+    worth, types = {}, {}
+end
+
+test("pre-raid: the share counts only the places the list improves", function()
+    reset()
+    local head, neck = PreRaid.piece("warriorFury", "HeadSlot"), PreRaid.piece("warriorFury", "NeckSlot")
+    worth[head], worth[neck], worth[1], worth[2], worth[3] = 40, 10, 20, 15, 45
+    local result = assert(fit({ HeadSlot = 1, NeckSlot = 2, ChestSlot = 3 }))
+    -- 80 worn, 20 more with the helm; the neck worn is better than the list.
+    equal(result.percent, 80)
+    equal(#result.gaps, 1)
+    equal(result.gaps[1].slot, "HeadSlot")
+    equal(result.gaps[1].worn, 1)
+    equal(result.gaps[1].percent, 20)
+    result = assert(fit({ HeadSlot = head, NeckSlot = neck }))
+    equal(result.percent, 100)
+    equal(#result.gaps, 0)
+end)
+
+test("pre-raid: a ring of the list keeps its place, the other takes the weak one", function()
+    reset()
+    local first = PreRaid.piece("warriorFury", "Finger0Slot")
+    local second = PreRaid.piece("warriorFury", "Finger1Slot")
+    worth[first], worth[second], worth[1], worth[2] = 10, 12, 4, 6
+    local result = assert(fit({ Finger0Slot = second, Finger1Slot = 1 }))
+    equal(#result.gaps, 1)
+    equal(result.gaps[1].slot, "Finger1Slot")
+    equal(result.gaps[1].id, first)
+    equal(result.gaps[1].delta, 6)
+    result = assert(fit({ Finger0Slot = 2, Finger1Slot = 1 }))
+    equal(#result.gaps, 2)
+    equal(result.gaps[1].delta + result.gaps[2].delta, 12)
+end)
+
+test("pre-raid: the weapons count together", function()
+    reset()
+    local main = PreRaid.piece("warriorFury", "MainHandSlot")
+    local off = PreRaid.piece("warriorFury", "SecondaryHandSlot")
+    types[main], types[off], types[1] = "INVTYPE_WEAPON", "INVTYPE_WEAPON", "INVTYPE_2HWEAPON"
+    worth[main], worth[off], worth[1] = 20, 15, 30
+    local result = assert(fit({ MainHandSlot = 1 }))
+    equal(#result.gaps, 1)
+    equal(result.gaps[1].delta, 5)
+    equal(result.gaps[1].id, main)
+    equal(result.gaps[1].second, off)
+    -- The same pair in the other order is the pair of the list.
+    equal(#assert(fit({ MainHandSlot = off, SecondaryHandSlot = main })).gaps, 0)
+    -- A two-hander in place of a pair.
+    local two = PreRaid.piece("warriorArms", "MainHandSlot")
+    types[two], worth[two] = "INVTYPE_2HWEAPON", 50
+    result = assert(fit({ MainHandSlot = main, SecondaryHandSlot = off }, "warriorArms"))
+    equal(result.gaps[1].delta, 15)
+end)
+
+test("pre-raid: a piece the client is loading leaves the result open", function()
+    reset()
+    local head = PreRaid.piece("warriorFury", "HeadSlot")
+    worth[head], worth[1] = "loading", 20
+    local result, equipment = fit({ HeadSlot = 1 })
+    equal(result.pending, true)
+    -- The loadout of the caller stays as it was.
+    equal(equipment.HeadSlot.id, 1)
+end)
+
+test("pre-raid: Equipaggiamento marks the piece and never drops it", function()
+    local Choices, rows = addon.EquipmentChoices, {}
+    for index = 1, 9 do
+        rows[index] = { effort = "now", value = 100 - index, id = index, bis = index == 9 or nil }
+    end
+    local picked = Choices.pick(rows)
+    equal(#picked, Choices.limit)
+    equal(picked[1].id, 1)
+    equal(picked[Choices.limit].id, 9)
+end)

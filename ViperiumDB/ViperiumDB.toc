@@ -22,6 +22,7 @@ ClassQuestPlaceData.lua
 TrainerRecipes.lua
 RecipeSourceData.lua
 WorldGearData.lua
+PreRaidData.lua
 ItemSourceData.lua
 ClassTalents.lua
 GatheringSpots.lua

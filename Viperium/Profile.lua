@@ -52,9 +52,6 @@ local function hasBit(mask, bit)
     return math.floor(mask / bit) % 2 == 1
 end
 
---- The raids a member can answer for (Squads), in the order of the wire: new
---- ones go at the end. `combat.readiness[key]` holds four yes/no bits.
-Profile.readinessRaids = { "onyxiasLair", "barrowDeeps", "hyjalSummit" }
 -- The finished dungeons a member shares (GuildRuns), as `combat.runs`: a list
 -- of { key, at, mates }, the newest first, and `since`.
 Profile.runLimit = 16

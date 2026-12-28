@@ -115,14 +115,18 @@ test("help: under level 50 nothing rare is proposed", function()
     items[902][2] = 48
 end)
 
-test("help: a recent piece is left alone, an outgrown one is not", function()
+test("help: a worn piece counts by the gain for the build, not by its level", function()
     local core, member = guild(52)
-    prepare(core, member, { LegsSlot = bare(45) }, { 905 })
+    prepare(core, member, { LegsSlot = bare(30) }, { 905 })
+    local gain = 1.9
+    core.upgrades.measure = function()
+        return { slot = "LegsSlot", delta = 15, gainPercent = gain, item = { id = 905 } }
+    end
     equal(#found(core), 0)
-    prepare(core, member, { LegsSlot = bare(40) }, { 905 })
+    gain = 2
     local rows = found(core)
     equal(rows[1].kind, "old")
-    equal(rows[1].level, 40)
+    equal(rows[1].item, 905)
 end)
 
 test("help: kits and enchants fill only the pieces read without one", function()

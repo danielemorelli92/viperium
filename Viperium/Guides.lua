@@ -426,22 +426,25 @@ function readers.raid(self, key)
     if not planned then
         return nil
     end
-    local guide = {
+    -- Read once here; the page keeps it up to date.
+    if squads:fit(core.character).state == "reading" then
+        squads:advance({ core.character }, core.platform:time() or 0)
+    end
+    local fit = squads:fit(core.character).fit
+    local gap = fit and fit.gaps[1]
+    return {
         title = display(addon.DungeonCatalogue.name(core.platform, key) or ""),
         subject = Art.dungeonSubject(key),
         page = "goals",
         target = key,
-        done = 0,
-        total = 0,
+        done = fit and fit.percent or 0,
+        total = fit and 100 or 0,
+        count = fit and L.goalsPercent:format(fit.percent) or nil,
+        next = gap and L.goalsNext:format(
+            L.goalsSlots[gap.slot] or L.equipmentSlots[gap.slot],
+            display(addon.NameCatalog.itemName(core.platform, gap.id) or L.pickerUnknownItem)
+        ) or nil,
     }
-    for _, task in ipairs(squads:preparation(key)) do
-        guide.total = guide.total + 1
-        guide.done = guide.done + (task.done and 1 or 0)
-        guide.next = guide.next or not task.done and L.goalsNext[task.key] or nil
-    end
-    guide.count = L.goalsOwnCount:format(guide.done, guide.total)
-    guide.finished = guide.done == guide.total
-    return guide
 end
 
 function readers.item(self, id)

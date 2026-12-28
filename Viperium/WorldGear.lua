@@ -199,6 +199,8 @@ function World.candidates(core, slot, loadout, step)
     local platform = core.platform
     local class = ("%x"):format(classID)
     local worn = weaponSlots[slot] and 0 or World.wornValue(loadout, slot)
+    -- A piece of the pre-raid list is always worth comparing.
+    local pieces = addon.PreRaid.pieces(addon.PreRaid.of(loadout.context))
     local best = {}
     for _, name in ipairs(slotLists[slot]) do
         for index, row in ipairs(list(name)) do
@@ -211,7 +213,7 @@ function World.candidates(core, slot, loadout, step)
                 and (row.classes == "" or row.classes:find(class, 1, true))
             then
                 local value = World.value(row, weights, slot == "RangedSlot")
-                if value > worn then
+                if value > worn or pieces[row.id] then
                     local facts = addon.DungeonCatalogue.itemFacts(platform, row.id)
                     local fits = facts
                         and facts.invType
@@ -242,10 +244,8 @@ function World.candidates(core, slot, loadout, step)
         local count = 0
         for _, option in ipairs(group) do
             local id = option.row.id
-            if count == World.perKind and not kept[id] then
-                break
-            end
-            local found = source(core, id, option.code)
+            local full = count >= World.perKind and not kept[id] and not pieces[id]
+            local found = not full and source(core, id, option.code)
             if found then
                 if not kept[id] then
                     kept[id], count = true, count + 1

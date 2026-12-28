@@ -231,14 +231,11 @@ local function buildPage(ui, name)
             guide = function(key)
                 ui:navigate("dungeonGuide", nil, { key = key })
             end,
-            access = function(key)
-                ui:navigate("rewardAccess", nil, key)
-            end,
             equipment = function()
                 ui:navigate("upgrades")
             end,
-            order = function()
-                ui:navigate("crafting")
+            piece = function(id)
+                ui:navigate("upgrades", nil, { guide = id })
             end,
             members = function()
                 ui:navigate("members")

@@ -112,9 +112,14 @@ function View.new(core, frame, heading, go)
     end)
     -- Item levels the client had to load arrive a moment later.
     pane:SetScript("OnUpdate", function()
-        local now = self.retries and core.platform:time()
-        if now and now >= self.retryAt then
+        local now = core.platform:time()
+        if now and self.retries and now >= self.retryAt then
             self:draw(true)
+        elseif now and self.board.squad and now >= (self.nextRead or 0) then
+            self.nextRead = now + 0.1
+            if addon.Squads.of(core):advance(self.board.squad, now) then
+                self:draw()
+            end
         end
     end)
     return self
@@ -312,8 +317,8 @@ function View:drawWatch(data)
         local name, note
         if entry.key == "squad" then
             local raid = display(addon.DungeonCatalogue.name(self.core.platform, entry.raid) or "")
-            name = L.boardSquad:format(L.goalsMissing[entry.check], raid)
-            note = L.boardSquadCount:format(entry.count, entry.total)
+            name = L.boardSquad:format(raid)
+            note = L.boardSquadCount:format(entry.count)
         elseif entry.key == "orders" then
             name = entry.count == 1 and L.boardWaitingOne or L.boardWaiting:format(entry.count)
             note = L.boardWaitingNote:format(Board.waiting)

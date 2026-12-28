@@ -185,8 +185,7 @@ function View:describe(entry)
             can = L.helpTimes:format(self:itemName(entry.item), entry.count)
         else
             local place = L.equipmentSlots[entry.slot]
-            misses = entry.kind == "gear" and L.helpEmpty:format(place)
-                or L.helpOld:format(place, math.max(1, entry.level or 1))
+            misses = entry.kind == "gear" and L.helpEmpty:format(place) or L.helpOld:format(place)
             can = self:itemName(entry.item)
         end
         local materials = entry.materials

@@ -1,7 +1,7 @@
--- The squad of the next raid (Squads): which event it is, what the player still
--- has to prepare, what is shared and how the totals are counted.
+-- The squad of the next raid (Squads): which event it is, whose equipment can be
+-- compared with the pre-raid list and how the totals are counted.
 local addon, World, equal, test = ...
-local Squads, Codec = addon.Squads, addon.ProfileCodec
+local Squads = addon.Squads
 
 local function guild()
     local world, cores = World.new(), {}
@@ -56,12 +56,6 @@ local function answer(core, record, guid, role, status)
     }
 end
 
-local function profileOf(core)
-    local profile = addon.Store.profile(core.db, core.identity.key, core.character, true)
-    profile.combat = profile.combat or { observedAt = core.platform:serverTime() }
-    return profile
-end
-
 test("squads: the goal is the next raid with a known place, by title or place", function()
     local core = guild()
     local squads, at = Squads.of(core), core.platform:serverTime()
@@ -77,100 +71,62 @@ test("squads: the goal is the next raid with a known place, by title or place", 
     equal(rows[2].raid, "barrowDeeps")
 end)
 
-test("squads: the answers leave only with a signup and are forgotten after it", function()
-    local core = guild()
-    local squads, combat = Squads.of(core), profileOf(core).combat
-    local record = raid(core)
-    equal(squads:share(), false)
-    equal(combat.readiness, nil)
-    answer(core, record, core.character, "T", "N")
-    equal(squads:share(), false)
-    answer(core, record, core.character, "T", "U")
-    local before = combat.observedAt
-    equal(squads:share(), true)
-    assert(combat.observedAt > before)
-    equal(combat.readiness.onyxiasLair, 0)
-    equal(combat.readiness.barrowDeeps, nil)
-    -- Nothing new: nothing to send.
-    equal(squads:share(), false)
-    squads:guideOpened("onyxiasLair")
-    equal(squads:share(), true)
-    equal(combat.readiness.onyxiasLair, Squads.bits.guide)
-    record.current.cancelled = true
-    equal(squads:share(), true)
-    equal(combat.readiness, nil)
-end)
-
-test("squads: potions count from five and pieces from the level of the raids", function()
-    local core = guild()
-    local squads, held, level = Squads.of(core), 4, 54
-    local api = core.platform.api
-    api.C_Item = api.C_Item or {}
-    api.C_Item.GetItemCount = function(id)
-        return id == 13457 and held or 0
-    end
-    local profile = profileOf(core)
-    profile.equipment = {}
-    for index = 1, 13 do
-        profile.equipment[addon.EquipmentChoices.slots[index]] = { id = index, link = "item:" .. index }
-    end
-    core.upgrades.resolve = function()
-        return { itemLevel = level, invType = "INVTYPE_HEAD" }
-    end
-    local function done()
-        local result = {}
-        for _, row in ipairs(squads:preparation("onyxiasLair")) do
-            result[row.key] = row.done
-        end
-        return result
-    end
-    equal(done().supplies, false)
-    equal(done().gear, false)
-    held, level = 5, 55
-    equal(done().supplies, true)
-    equal(done().gear, true)
-    -- Without an access to unlock that answer is always yes.
-    equal(#squads:preparation("hyjalSummit"), 3)
-    equal(Squads.has(squads:mask("hyjalSummit"), "access"), true)
-end)
-
-test("squads: the answers survive the wire", function()
-    local core = guild()
-    local combat = profileOf(core).combat
-    combat.role = "TANK"
-    combat.readiness = { onyxiasLair = 11, hyjalSummit = 0 }
-    local at = core.platform:serverTime()
-    local decoded = assert(Codec.decode(Codec.encode({ combat = combat }), at))
-    equal(decoded.combat.readiness.onyxiasLair, 11)
-    equal(decoded.combat.readiness.barrowDeeps, nil)
-    equal(decoded.combat.readiness.hyjalSummit, 0)
-end)
-
-test("squads: totals count who confirmed, by missing answers", function()
+test("squads: totals count who confirmed and can be compared", function()
     local core, cores = guild()
     local squads = Squads.of(core)
     local record = raid(core)
     answer(core, record, core.character, "T", "N")
     answer(core, record, cores[2].character, "H")
     answer(core, record, cores[3].character, "D")
-    local function remote(index, mask)
-        local profile = addon.Store.remoteProfile(core.guild, cores[index].character, true)
-        profile.combat = { observedAt = 1, readiness = mask and { onyxiasLair = mask } or nil }
+    local function fit(percent, gaps)
+        return { state = "read", fit = { percent = percent, gaps = gaps } }
     end
-    remote(2, 15)
-    remote(3, 7)
     local at = core.platform:serverTime()
     local entry = squads:upcoming(at)[1]
+    equal(squads:team(entry, at).average, nil)
+    equal(squads:team(entry, at).rows[1].state, "reading")
+    squads.fits[cores[2].character] = fit(95, { { slot = "HeadSlot", percent = 1.9 } })
+    squads.fits[cores[3].character] = fit(70, {
+        { slot = "Finger0Slot", percent = 9 },
+        { slot = "Finger1Slot", percent = 8 },
+        { slot = "HeadSlot", percent = 2 },
+    })
     local team = squads:team(entry, at)
     equal(#team.rows, 2)
-    equal(team.ready, 1)
-    equal(team.close, 1)
-    equal(team.checks.guide, 1)
-    equal(team.checks.access, 2)
+    equal(team.average, 82)
+    equal(team.read, 2)
     equal(team.roles.T, 0)
+    -- The lowest first; two rings of one member are one place to improve.
     equal(team.rows[1].guid, cores[3].character)
-    remote(3, 3)
-    equal(squads:team(entry, at).behind, 1)
-    remote(3, nil)
-    equal(squads:team(entry, at).unknown, 1)
+    equal(#team.slots, 2)
+    equal(team.slots[1].name, addon.L.goalsSlots.Finger0Slot)
+    equal(team.slots[1].count, 1)
+    squads.fits[cores[2].character] = { state = "level" }
+    team = squads:team(entry, at)
+    equal(team.average, 70)
+    equal(team.rows[2].state, "level")
+end)
+
+test("squads: one member at a time, again only after a change and a pause", function()
+    local core, cores = guild()
+    local squads, calls = Squads.of(core), 0
+    local other = cores[2].character
+    core.roster.members[other].level = 59
+    core.upgrades.loadout = function()
+        calls = calls + 1
+        return { equipment = {} }
+    end
+    local guids = { core.character, other }
+    equal(squads:advance(guids, 100), true)
+    equal(squads:fit(core.character).state, "profile")
+    equal(squads:fit(other).state, "reading")
+    equal(squads:advance(guids, 100), true)
+    equal(squads:fit(other).state, "level")
+    equal(squads:advance(guids, 100), false)
+    equal(calls, 1)
+    core.upgrades.revision = core.upgrades.revision + 1
+    equal(squads:advance(guids, 100 + Squads.pause - 1), false)
+    equal(calls, 1)
+    equal(squads:advance(guids, 100 + Squads.pause), false)
+    equal(calls, 2)
 end)

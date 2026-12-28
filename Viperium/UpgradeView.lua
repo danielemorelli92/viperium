@@ -916,6 +916,31 @@ local function boardPages(model)
     return { page }
 end
 
+--- The pieces of the pre-raid list for the build the page compares with.
+function View:preRaidPieces()
+    local core, chosen = self.core, self.manualSelection
+    local member = core.roster.members[core.character]
+    if not member then
+        return {}
+    end
+    if chosen then
+        -- "model:warriorFury" or "generic:TANK".
+        local id = tostring(chosen.key):match(":(%w+)$")
+        return addon.PreRaid.pieces(addon.PreRaid.build(member.classID, id, id))
+    end
+    local profile = core.profiles:localProfile(core.character)
+    local scoring = profile and core.profiles:scoringProfile(core.character, profile)
+    local build = scoring and addon.Upgrade.resolveBuild(member, scoring)
+    if not build then
+        return {}
+    end
+    local scale = build.role
+    if scale == "DAMAGER" then
+        scale = damageKinds[member.classID]
+    end
+    return addon.PreRaid.pieces(addon.PreRaid.build(member.classID, build.variant, scale))
+end
+
 -- The board in place of the list. The rows on it are the visible ones for
 -- everything that acts on a row.
 function View:refreshBoard()
@@ -943,7 +968,8 @@ function View:refreshBoard()
     then
         self.boardKey, self.boardStates, self.boardWorking = key, pilot, working
         self.boardWorn = self.core.upgrades.revision
-        self.boardModel = addon.EquipmentChoices.build(self.core, rows, self:wornPieces(), states)
+        self.boardModel =
+            addon.EquipmentChoices.build(self.core, rows, self:wornPieces(), states, self:preRaidPieces())
         if not working and not self.snapshotPages and pages then
             self:saveSnapshot(boardPages(self.boardModel))
         end
@@ -2287,6 +2313,7 @@ function View:personalPilotPages(saved)
         local kind = self.pilotKind
         -- The board chooses among more; a list shows the best three.
         local limit = self:onBoard() and addon.EquipmentChoices.pool or 3
+        local pieces = self:onBoard() and self:preRaidPieces() or nil
         local entries, notes, covered, artisanEmitted = {}, {}, {}, {}
         local diagnostic = addon.debugBuild and saved.inventory and saved.inventory.pilotDiagnostic and {}
         for _, slot in ipairs(Suggestions.pilotSlots) do
@@ -2397,6 +2424,18 @@ function View:personalPilotPages(saved)
                     end
                     return a.order < b.order
                 end)
+                -- The board has room for the pre-raid list: those pieces first.
+                if pieces then
+                    local first, others = {}, {}
+                    for _, candidate in ipairs(candidates) do
+                        local item = candidate.row.comparison and candidate.row.comparison.item
+                        table.insert(item and pieces[item.id] and first or others, candidate)
+                    end
+                    for _, candidate in ipairs(others) do
+                        first[#first + 1] = candidate
+                    end
+                    candidates = first
+                end
                 for _, candidate in ipairs(candidates) do
                     if #options == limit then
                         break

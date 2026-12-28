@@ -196,29 +196,16 @@ end
 
 local function watch(self, board, at)
     local rows, away, alone = {}, {}, {}
-    local entry = Squads.of(self.core):upcoming(at)[1]
+    local squads = Squads.of(self.core)
+    local entry = squads:upcoming(at)[1]
+    -- The members the page has to compare, one at a time (Squads.advance).
+    self.squad = nil
     if entry then
-        local team, worst = Squads.of(self.core):team(entry, at), nil
-        for _, check in ipairs(Squads.checks) do
-            local count = team.checks[check]
-            if
-                #team.rows > 0
-                and count < #team.rows
-                and (check ~= "access" or Squads.raids[entry.raid].access)
-                and (not worst or count < team.checks[worst])
-            then
-                worst = check
-            end
+        local team = squads:team(entry, at)
+        if team.average and team.average < 100 then
+            rows[1] = { key = "squad", raid = entry.raid, count = team.average }
         end
-        if worst then
-            rows[1] = {
-                key = "squad",
-                raid = entry.raid,
-                check = worst,
-                count = team.checks[worst],
-                total = #team.rows,
-            }
-        end
+        self.squad = team.guids
     end
     if board.orders.waiting > 0 then
         rows[#rows + 1] = { key = "orders", count = board.orders.waiting }

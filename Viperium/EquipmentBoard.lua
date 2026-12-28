@@ -137,6 +137,12 @@ function Board:buildPanel(content)
         end
     end)
     self.effort:SetScript("OnLeave", Theme.hideTooltip)
+    self.bis = Theme.chip(panel, "sky", L.preRaidChip)
+    self.bis:EnableMouse(true)
+    self.bis:SetScript("OnEnter", function(own)
+        Theme.showTooltip(own, L.preRaidChip, { L.preRaidHint })
+    end)
+    self.bis:SetScript("OnLeave", Theme.hideTooltip)
     self.place = line(panel, "body", colors.text, true)
     self.facts = addon.Facts.new(panel)
     self.guide = Theme.actionButton(panel, "primary", L.equipmentGuide, 130, function()
@@ -210,6 +216,8 @@ function Board:option(index)
     row.meta = line(row, "meta", colors.secondary)
     row.meta:SetPoint("TOPLEFT", 56, -29)
     row.meta:SetPoint("RIGHT", -64, 0)
+    row.bis = Theme.chip(row, "sky", L.preRaidChip)
+    row.bis:SetPoint("TOPLEFT", 56, -28)
     row.gain = line(row, "body", colors.mint)
     row.gain:SetPoint("RIGHT", -8, 0)
     row.gain:SetJustifyH("RIGHT")
@@ -412,6 +420,7 @@ function Board:renderChosen()
     }) do
         region:SetShown(shown)
     end
+    self.bis:SetShown(shown and choice.bis or false)
     self.notice:SetShown(not shown)
     self.noticeText:SetShown(not shown)
     if not shown then
@@ -422,7 +431,8 @@ function Board:renderChosen()
         )
         Theme.setText(
             self.noticeText,
-            row.level == "fine" and L.equipmentFineText
+            row.wornBis and L.preRaidWorn
+                or row.level == "fine" and L.equipmentFineText
                 or reading and L.equipmentReading
                 or L.equipmentEmptyText
         )
@@ -514,6 +524,8 @@ function Board:renderOptions()
             )
             row.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(choice.id))))
             local effort = L.equipmentEffortShort[choice.effort]
+            row.bis:SetShown(choice.bis or false)
+            row.meta:SetPoint("TOPLEFT", choice.bis and 56 + row.bis:GetWidth() + 8 or 56, -29)
             Theme.setText(row.meta, (choice.place ~= "" and choice.place .. " · " or "") .. (effort or ""))
             Theme.setText(row.gain, Board.points(choice.value))
             Theme.selectRow(row, choice == self.chosen)
@@ -634,6 +646,8 @@ function Board:arrangeChosen(width)
     local y = top + math.max(20, put(self.getTitle, pad, top))
     self.effort:ClearAllPoints()
     self.effort:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
+    self.bis:ClearAllPoints()
+    self.bis:SetPoint("LEFT", self.effort, "RIGHT", 8, 0)
     y = y + 6
     y = y + put(self.place, pad, y, how) + 8
     if self.facts:IsShown() then

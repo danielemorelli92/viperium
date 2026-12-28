@@ -1,41 +1,27 @@
 local _, addon = ...
-local Profile = addon.Profile
--- The goal of the guild: the next raid in the calendar, how ready its squad is
--- and what each member still has to do. The squad is the event itself: who
--- signs up is in it. A member who signed up shares four yes/no answers with
--- the profile (Profile.readiness), never pieces, bags or numbers behind them.
+local PreRaid = addon.PreRaid
+-- The goal of the guild: the next raid in the calendar and how close the
+-- equipment of its squad is to the best one available before the raids
+-- (PreRaid). The squad is the event itself: who signs up is in it. Everything
+-- is computed from the profiles the members already share.
 local Squads = {}
 Squads.__index = Squads
 addon.Squads = Squads
 
-local GUIDE_PIECES = 12
--- A worn piece of this item level or more suits the raids open on Forever.
-Squads.gearLevel = 55
-Squads.gearPieces = GUIDE_PIECES
-Squads.supplies = 5
 Squads.level = 60
-Squads.checks = { "access", "gear", "supplies", "guide" }
-local bits = { access = 1, gear = 2, supplies = 4, guide = 8 }
-Squads.bits = bits
-
--- The order is the one of the shared answers (Profile.readinessRaids).
--- `supplies`: any of these counts, the first one names the check.
-Squads.raids = {
-    onyxiasLair = { access = "onyxia", supplies = { 13457, 6049 }, fire = true },
-    barrowDeeps = { access = "barrow", supplies = { 13446, 3928 } },
-    hyjalSummit = { supplies = { 13446, 3928 } },
-}
-Squads.order = Profile.readinessRaids
-
-local wornSlots = {}
-for _, slot in ipairs(addon.EquipmentChoices.slots) do
-    wornSlots[#wornSlots + 1] = slot
+Squads.order = { "onyxiasLair", "barrowDeeps", "hyjalSummit" }
+Squads.raids = {}
+for _, key in ipairs(Squads.order) do
+    Squads.raids[key] = true
 end
+-- Seconds before a comparison that changed is made again: while the client
+-- loads items every one that arrives makes the earlier results old.
+Squads.pause = 5
 
 function Squads.of(core)
     -- A rehearsal reads through to the real core: it needs its own.
     if not core.squads or core.squads.core ~= core then
-        core.squads = setmetatable({ core = core }, Squads)
+        core.squads = setmetatable({ core = core, fits = {} }, Squads)
     end
     return core.squads
 end
@@ -87,98 +73,48 @@ function Squads:upcoming(at)
     return rows
 end
 
-local function store(self)
-    local record = self.core.private and self.core.private:record()
-    if not record then
-        return nil
+local function compute(self, member)
+    if (member.level or 0) < Squads.level then
+        return { state = "level" }
     end
-    if type(record.guidesRead) ~= "table" then
-        record.guidesRead = {}
+    local loadout = self.core.upgrades:loadout(member)
+    if not loadout or not loadout.equipment or not next(loadout.equipment) then
+        return { state = loadout and loadout.pending and "reading" or "profile" }
+    elseif not loadout.context or not PreRaid.of(loadout.context) then
+        return { state = "build" }
     end
-    return record.guidesRead
+    local fit = PreRaid.fit(self.core.upgrades, loadout)
+    return { state = fit and "read" or "reading", fit = fit, pending = not fit or fit.pending }
 end
 
---- The player opened the guide of a raid.
-function Squads:guideOpened(key)
-    if not Squads.raids[key] then
-        return
-    end
-    local read, at = store(self), self.core.platform:serverTime()
-    if read and at then
-        read[key] = at
-        self.nextShare = nil
-    end
+--- The equipment of a member against the pre-raid list: { state, fit }.
+--- "read" has the `fit` of PreRaid; "level" is below the level of the raids,
+--- "profile" shares nothing, "build" cannot be told, "reading" is on its way.
+function Squads:fit(guid)
+    return self.fits[guid] or { state = "reading" }
 end
 
-local function supplies(core, raid)
-    local api, held = core.platform.api, 0
-    local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
-    for _, id in ipairs(raid.supplies) do
-        local amount = core.platform:read(count, id, true)
-        held = held + (addon.isInteger(amount, 0, 10000000) and amount or 0)
-    end
-    return held
-end
-
-local function gear(core)
-    local profile = core.profiles:localProfile(core.character)
-    local worn, total, twoHand = 0, #wornSlots, false
-    for _, slot in ipairs(wornSlots) do
-        local row = profile and profile.equipment and profile.equipment[slot]
-        local item = type(row) == "table" and row.link and core.upgrades:resolve(row.link, true)
-        if item then
-            twoHand = twoHand or slot == "MainHandSlot" and item.invType == "INVTYPE_2HWEAPON"
-            worn = worn + ((item.itemLevel or 0) >= Squads.gearLevel and 1 or 0)
+--- Compares one of these members, the first that needs it. True when a result
+--- changed.
+function Squads:advance(guids, now)
+    local core = self.core
+    for _, guid in ipairs(guids) do
+        local member, known = core.roster.members[guid], self.fits[guid]
+        local revision = core.upgrades.revision
+        local due = not known
+            or (known.revision ~= revision or known.pending) and now >= known.at + Squads.pause
+        if member and due then
+            local result = compute(self, member)
+            result.revision, result.at = revision, now
+            self.fits[guid] = result
+            return not known
+                or known.state ~= result.state
+                or known.pending ~= result.pending
+                or (known.fit and known.fit.percent) ~= (result.fit and result.fit.percent)
+                or #(known.fit and known.fit.gaps or {}) ~= #(result.fit and result.fit.gaps or {})
         end
     end
-    return worn, twoHand and total - 1 or total
-end
-
---- What the player still has to prepare for a raid, in the order of the page:
---- { { key, done, ... } } with the numbers only the player sees.
-function Squads:preparation(key)
-    local core, raid = self.core, Squads.raids[key]
-    if not raid then
-        return {}
-    end
-    local rows = {}
-    if raid.access then
-        local guide = addon.Guides.of(core):read(addon.Guides.id("access", raid.access))
-        rows[1] = {
-            key = "access",
-            done = guide ~= nil and guide.finished == true,
-            steps = guide and guide.done or 0,
-            total = guide and guide.total or 0,
-            target = raid.access,
-        }
-    end
-    local worn, total = gear(core)
-    rows[#rows + 1] = { key = "gear", done = worn >= Squads.gearPieces, count = worn, total = total }
-    local held = supplies(core, raid)
-    rows[#rows + 1] = {
-        key = "supplies",
-        done = held >= Squads.supplies,
-        count = held,
-        total = Squads.supplies,
-        item = raid.supplies[1],
-        fire = raid.fire,
-    }
-    local read = (store(self) or {})[key]
-    rows[#rows + 1] = { key = "guide", done = read ~= nil, at = read, target = key }
-    return rows
-end
-
---- The four answers as one number; a raid without an access has that one.
-function Squads:mask(key)
-    local mask = Squads.raids[key].access and 0 or bits.access
-    for _, row in ipairs(self:preparation(key)) do
-        mask = mask + (row.done and bits[row.key] or 0)
-    end
-    return mask
-end
-
-function Squads.has(mask, check)
-    return math.floor(mask / bits[check]) % 2 == 1
+    return false
 end
 
 local function answered(response)
@@ -196,93 +132,58 @@ function Squads:joined(at)
     return rows
 end
 
---- Shares the answers for the raids the player signed up to, and forgets the
---- others. True when something changed.
-function Squads:share()
-    local core = self.core
-    local at = core.platform:serverTime()
-    local profile = at and core.profiles:localProfile(core.character)
-    local combat = profile and profile.combat
-    if type(combat) ~= "table" or not combat.observedAt then
-        return false
-    end
-    local wanted = {}
-    for _, row in ipairs(self:joined(at)) do
-        wanted[row.raid] = wanted[row.raid] or self:mask(row.raid)
-    end
-    local held = type(combat.readiness) == "table" and combat.readiness or {}
-    local changed = false
-    for _, key in ipairs(Squads.order) do
-        changed = changed or held[key] ~= wanted[key]
-    end
-    if not changed then
-        return false
-    end
-    combat.readiness = next(wanted) and wanted or nil
-    core.profiles:publishCombat(combat, at)
-    return true
-end
-
---- A look every two minutes, out of combat: bags and pieces change often, the
---- answers rarely.
-function Squads:tick(now)
-    if now < (self.nextShare or 0) or not self.core:verified() or self.core.platform:inCombat() then
-        return
-    end
-    self.nextShare = now + 120
-    self:share()
-end
-
---- The squad of a raid: { rows, seats, ready, close, behind, unknown, checks,
---- roles }. Only who confirmed counts; `rows` carry the answers, which the
---- page shows to officers alone.
+--- The squad of a raid: { rows, seats, average, read, slots, roles, quotas }.
+--- Only who confirmed counts; `rows` say how each one is, which the page shows
+--- to officers alone. `slots` are the places where most members can gain much:
+--- { name, count }.
 function Squads:team(entry, at)
     local core, event = self.core, entry.event
     local team = {
         rows = {},
+        guids = {},
         seats = event.capacity,
-        ready = 0,
-        close = 0,
-        behind = 0,
-        unknown = 0,
-        checks = { access = 0, gear = 0, supplies = 0, guide = 0 },
+        read = 0,
+        slots = {},
         roles = { T = 0, H = 0, D = 0 },
         quotas = { T = event.tanks, H = event.healers, D = event.damage },
     }
+    local sum, byName = 0, {}
     for _, seat in ipairs(core.calendar:lineup(entry.record, at)) do
         local member = core.roster.members[seat.guid]
         if member and seat.status == "C" then
-            local mask
-            if seat.guid == core.character then
-                mask = self:mask(entry.raid)
-            else
-                local profile = core.profiles:memberProfile(seat.guid)
-                local combat = profile and profile.combat
-                mask = type(combat) == "table" and combat.readiness and combat.readiness[entry.raid]
-            end
-            local row = { guid = seat.guid, member = member, role = seat.role, mask = mask }
-            if mask then
-                row.done = 0
-                for _, check in ipairs(Squads.checks) do
-                    if Squads.has(mask, check) then
-                        row.done = row.done + 1
-                        team.checks[check] = team.checks[check] + 1
+            local known = self:fit(seat.guid)
+            local fit = known.state == "read" and known.fit or nil
+            local row =
+                { guid = seat.guid, member = member, role = seat.role, state = known.state, fit = fit }
+            if fit then
+                sum, team.read = sum + fit.percent, team.read + 1
+                local seen = {}
+                for _, gap in ipairs(fit.gaps) do
+                    local name = addon.L.goalsSlots[gap.slot] or addon.L.equipmentSlots[gap.slot]
+                    if gap.percent >= addon.EquipmentChoices.much and not seen[name] then
+                        seen[name] = true
+                        if not byName[name] then
+                            byName[name] = { name = name, count = 0, order = #team.slots }
+                            team.slots[#team.slots + 1] = byName[name]
+                        end
+                        byName[name].count = byName[name].count + 1
                     end
                 end
             end
-            row.state = not mask and "unknown"
-                or row.done == 4 and "ready"
-                or row.done == 3 and "close"
-                or "behind"
-            team[row.state] = team[row.state] + 1
             team.roles[seat.role] = (team.roles[seat.role] or 0) + 1
             team.rows[#team.rows + 1] = row
+            team.guids[#team.guids + 1] = seat.guid
         end
     end
-    local place = { behind = 1, close = 2, unknown = 3, ready = 4 }
+    team.average = team.read > 0 and math.floor(sum / team.read) or nil
+    table.sort(team.slots, function(a, b)
+        return a.count > b.count or a.count == b.count and a.order < b.order
+    end)
+    -- Who has the most to improve first, then who cannot be compared.
     table.sort(team.rows, function(a, b)
-        if a.state ~= b.state then
-            return place[a.state] < place[b.state]
+        local first, second = a.fit and a.fit.percent or 101, b.fit and b.fit.percent or 101
+        if first ~= second then
+            return first < second
         end
         return a.guid < b.guid
     end)
@@ -295,7 +196,7 @@ function Squads:request(team)
     for _, row in ipairs(team.rows) do
         if
             row.guid ~= core.character
-            and (not row.mask or core.profiles.stale[row.guid])
+            and (row.state == "profile" or core.profiles.stale[row.guid])
             and row.member.presence ~= "memberStatusOffline"
         then
             core.profiles:requestMemberProfile(row.guid, true)

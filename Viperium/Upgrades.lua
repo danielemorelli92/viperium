@@ -900,7 +900,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         prepared,
         true,
         manual,
-        slotTrace
+        slotTrace,
+        loadout.onlySlot
     )
     if candidate.eligibility.state ~= "known" then
         candidate.partial = true

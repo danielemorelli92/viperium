@@ -180,6 +180,15 @@ local consumables = {
     [20750] = { "Wizard Oil", "", 0, 0, "Consumabile", 1 },
     [20844] = { "Deadly Poison V", "", 0, 0, "Consumabile", 1 },
 }
+-- Pieces of the pre-raid list of Fury, for Obiettivi and Equipaggiamento.
+local preRaid = {
+    [12640] = { "Lionheart Helm", "INVTYPE_HEAD", 4, 4, "Piastre", 4 },
+    [252484] = { "Timbermaw Tunic", "INVTYPE_CHEST", 4, 2, "Cuoio", 4 },
+    [272408] = { "Cutthroat's Signet", "INVTYPE_FINGER", 4, 0, "Varie", 3 },
+    [22321] = { "Heart of Wyrmthalak", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
+    [22384] = { "Persuader", "INVTYPE_WEAPON", 2, 4, "Mazze a una mano", 4 },
+    [871] = { "Flurry Axe", "INVTYPE_WEAPON", 2, 0, "Asce a una mano", 4 },
+}
 local maraudon = {
     [17707] = { "Gemshard Heart", "INVTYPE_NECK", 4, 0, "Varie", 3 },
     [17710] = { "Charstone Dirk", "INVTYPE_WEAPONMAINHAND", 2, 15, "Pugnali", 3 },
@@ -344,7 +353,7 @@ local fish = {
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    local known = special[id] or maraudon[id] or defilers[id] or fish[id] or consumables[id]
+    local known = special[id] or preRaid[id] or maraudon[id] or defilers[id] or fish[id] or consumables[id]
     local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
@@ -1596,7 +1605,30 @@ function Fixtures.views(ui, client)
         end,
     })
     page("aiuto-chi-puoi-aiutare-vuoto", "groups", { "Chi puoi aiutare" })
-    -- The next raid with who signed up and what each one answered.
+    -- How far a member is from the pre-raid list, as the comparison leaves it.
+    local function squadFit(index, guid)
+        local addon, core = Fixtures.context.addon, ui.core
+        local percent = ({ 79, 100, 91, 64, 72, 88, 83, 95 })[index]
+        local gaps, left = {}, 100 - (percent or 100)
+        for _, slot in ipairs({ "MainHandSlot", "Trinket0Slot", "HeadSlot", "ChestSlot", "Finger0Slot" }) do
+            local share = left * 0.42
+            left = left - share
+            gaps[#gaps + 1] = share > 0.4
+                    and {
+                        slot = slot,
+                        id = addon.PreRaid.piece("warriorFury", slot),
+                        second = slot == "MainHandSlot" and 871 or nil,
+                        worn = slot ~= "Trinket0Slot" and 17711 or nil,
+                        delta = share * 8,
+                        percent = share,
+                    }
+                or nil
+        end
+        addon.Squads.of(core).fits[guid] = percent
+                and { state = "read", fit = { build = "warriorFury", percent = percent, gaps = gaps } }
+            or { state = index % 2 == 0 and "level" or "profile" }
+    end
+    -- The next raid with who signed up and how close each one is to the list.
     local function squad(officer)
         return function()
             local addon, core = Fixtures.context.addon, ui.core
@@ -1633,12 +1665,9 @@ function Fixtures.views(ui, client)
                     at = at - 3600 + index,
                     revision = 1,
                 }
-                if member.guid ~= me then
-                    local profile = addon.Store.remoteProfile(core.guild, member.guid, true)
-                    profile.combat = profile.combat or { observedAt = at }
-                    profile.combat.readiness = { onyxiasLair = index == 2 and 15 or index == 3 and 11 or 3 }
-                end
+                squadFit(index, member.guid)
             end
+            squadFit(1, me)
             local key = addon.CalendarEvent.key(me, event.id)
             core.calendar:data(true)[key] = record
             local policy = core.policy
@@ -1647,6 +1676,7 @@ function Fixtures.views(ui, client)
             end
             ui.goals:refresh()
             ui.goals.refresh = function() end
+            addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
         end
@@ -1887,6 +1917,20 @@ function Fixtures.views(ui, client)
             client.tick(1)
         end
     end
+    -- The mark of the pre-raid list, on the choice and in its row.
+    page("progressione-equipaggiamento-bis", "upgrades", {
+        function()
+            local board = ui.upgrades.board
+            local row = board.model.bySlot.BackSlot
+            for _, choice in ipairs(row.choices) do
+                choice.bis = nil
+            end
+            row.choices[2].bis = true
+            board:select("BackSlot")
+            board.picked, board.pickedID = row.choices[2].link, row.choices[2].id
+            board:render()
+        end,
+    }, upgradesReady)
     page("progressione-equipaggiamento-profilo", "upgrades", { chooseProfile }, upgradesReady)
     page("progressione-equipaggiamento-pvp", "upgrades", {
         function()

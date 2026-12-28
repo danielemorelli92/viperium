@@ -289,6 +289,7 @@ ComparisonPresentation.lua
 UpgradeComparisonView.lua
 SourceMapView.lua
 UpgradeItemDetailView.lua
+PreRaid.lua
 EquipmentChoices.lua
 ItemSteps.lua
 EquipmentBoard.lua

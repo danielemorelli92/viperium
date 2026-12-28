@@ -659,7 +659,6 @@ function ProfileReader.combat(platform, observedAt, previous)
         role = role,
         preferred = previous.preferred,
         preferredRoles = previous.preferredRoles,
-        readiness = previous.readiness,
         runs = previous.runs,
         primary = primary,
         specialization = specialization,
