@@ -352,9 +352,13 @@ local roleModes = {
 }
 Suggestions.roleModes = roleModes
 
-function Suggestions.roleContexts(service, member)
+-- `pause` lets a frame go between one role and the next.
+function Suggestions.roleContexts(service, member, pause)
     local roles = {}
     for _, mode in ipairs(roleModes[member.classID] or {}) do
+        if pause then
+            pause()
+        end
         local loadout = service:loadoutOwned(member, mode)
         if loadout and loadout.context then
             roles[#roles + 1] = { mode = mode, context = loadout.context, equipment = loadout.equipment }
@@ -1353,10 +1357,6 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             if loadout then
                 rows.pending = loadout.pending
-                if not selection and loadout.equipment and loadout.context then
-                    rows.equipment = worn.equipment
-                    rows.roles = Suggestions.roleContexts(service, core.roster.members[core.character])
-                end
                 -- Bounded work per slice: a few milliseconds or 40 steps.
                 local platform = core.platform
                 local timer = platform.api.debugprofilestop
@@ -1369,6 +1369,18 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                         coroutine.yield()
                         count, started = 0, platform:read(timer)
                     end
+                end
+                -- After a longer piece of work: only the time spent counts.
+                local function pause()
+                    local spent = started and platform:read(timer)
+                    if spent and spent - started >= sliceMilliseconds then
+                        coroutine.yield()
+                        count, started = 0, platform:read(timer)
+                    end
+                end
+                if not selection and loadout.equipment and loadout.context then
+                    rows.equipment = worn.equipment
+                    rows.roles = Suggestions.roleContexts(service, member, pause)
                 end
                 local pilots, byID = {}, {}
                 -- A profile chosen by hand scores the same catalogue as the

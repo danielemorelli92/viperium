@@ -346,14 +346,13 @@ function Owned.best(service, loadout, id)
     return copy
 end
 
---- Looks at bags and bank that changed. True when the best owned set of a
---- build is another one, so that what was compared with it is out of date.
+--- Looks at bags and bank that changed, one build at a time so that no frame
+--- pays for all. True when the best owned set of a build is another one, so
+--- that what was compared with it is out of date.
 function Owned.refresh(service, now)
     if not service.ownedSets or now < (service.nextOwnedAt or 0) or service.core.platform:inCombat() then
         return false
     end
-    service.nextOwnedAt = now + Owned.interval
-    local changed = false
     for id, entry in pairs(service.ownedSets) do
         if
             entry.owner ~= service.core.character
@@ -362,9 +361,14 @@ function Owned.refresh(service, now)
             service.ownedSets[id] = nil
         else
             local fresh = solution(service, id, entry.loadout)
-            changed = changed or fresh.key ~= fresh.announced
+            service.ownedChanged = service.ownedChanged or fresh.key ~= fresh.announced
             fresh.announced = fresh.key
+            if fresh ~= entry then
+                return false
+            end
         end
     end
+    local changed = service.ownedChanged or false
+    service.nextOwnedAt, service.ownedChanged = now + Owned.interval, nil
     return changed
 end
