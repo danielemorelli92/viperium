@@ -271,6 +271,9 @@ local function buildPage(ui, name)
                     ui.crafting:openForm(row, true)
                 end
             end,
+            professions = function()
+                ui:navigate("rewardRecipeMaterials")
+            end,
         })
     elseif name == "calendar" then
         return view.new(core, frame, heading, function(key)

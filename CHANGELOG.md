@@ -6,8 +6,7 @@
 - **The page of a dungeon quest**: numbered steps from who gives it to who takes it back, the next one in evidence with its button (the map, or the guide of the boss), the counts of your journal, prequests first. On the side: rewards, experience, who in your party has it, and what is good to know. All 230 Horde quests done in a dungeon have their steps; nothing of this was tried in the game yet.
 - In the long dungeons the page shows the map of the part where the quest is done, with its bosses in evidence. The Pariah's Instructions has a drawing of its own for the five Khans.
 - Clicking a quest on the page of a dungeon opens its page; **Mappa** still opens the map.
-
-## Unreleased
+- **Chi puoi aiutare** has less text: who, what they need and what you still have to find, as icons and one or two words. An empty list is a sign with "Nessuno per ora"; without recipes read there is a button to Professioni.
 
 ## 3.24.2
 

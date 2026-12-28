@@ -1689,7 +1689,21 @@ function Fixtures.views(ui, client)
             help:refresh()
         end,
     })
-    page("aiuto-chi-puoi-aiutare-vuoto", "groups", { "Chi puoi aiutare" })
+    local function nobody(recipes)
+        return function()
+            local help = ui.groups.help
+            help.service.advance = function()
+                return false
+            end
+            help.service.rows = function()
+                return {}
+            end
+            help.service.done, help.service.recipes, help.service.offers = true, recipes, {}
+            help:refresh()
+        end
+    end
+    page("aiuto-chi-puoi-aiutare-vuoto", "groups", { "Chi puoi aiutare", nobody(true) })
+    page("aiuto-chi-puoi-aiutare-senza-ricette", "groups", { "Chi puoi aiutare", nobody(false) })
     -- How far a member is from the pre-raid list, as the comparison leaves it.
     local function squadFit(index, guid)
         local addon, core = Fixtures.context.addon, ui.core
