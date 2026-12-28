@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Titles** use the same clear font as the text, everywhere in the addon. The ornate one was hard to read.
+
 ## 3.24.5
 
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
