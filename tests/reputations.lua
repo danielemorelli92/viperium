@@ -582,7 +582,7 @@ test("reputation rewards are compared in steps and the last complete result stay
     local context = { level = 50, skills = {} }
     local rows, measured, best = plan(50), 0, nil
     local service = { personalRevision = 1 }
-    function service.loadout()
+    function service.loadoutOwned()
         return {}
     end
     local clock = 0

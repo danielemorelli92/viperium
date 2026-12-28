@@ -204,6 +204,23 @@ function Presentation.slotStatus(result, slot, item)
     return L.upgradeUnknownSlot
 end
 
+-- The name of a piece to replace, with where it is when it is not worn.
+local function owned(item)
+    local name = Widgets.display(addon.GameNames.item(item.name))
+    local place = item.held and L.equipmentHeld[item.held]
+    return place and place:format(name) or name
+end
+
+--- Whether the comparison is with a piece of the bags or the bank.
+function Presentation.holds(result)
+    for _, item in pairs(result and result.equipped or {}) do
+        if item and item.held then
+            return true
+        end
+    end
+    return false
+end
+
 function Presentation.replaced(result)
     local names = {}
     if result.contractVersion then
@@ -215,7 +232,7 @@ function Presentation.replaced(result)
         end
         for _, slot in ipairs(result.replacementSlots or {}) do
             local item = result.equipped and result.equipped[slot]
-            names[#names + 1] = item and item.name and Widgets.display(addon.GameNames.item(item.name))
+            names[#names + 1] = item and item.name and owned(item)
                 or Presentation.slotStatus(result, slot, item)
         end
     else

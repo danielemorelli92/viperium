@@ -105,7 +105,7 @@ function Loot.second(service, member, loadout)
     if not build or not context then
         return nil
     end
-    local paired = service:loadout(member, nil, nil, nil, nil, build)
+    local paired = service:loadoutOwned(member, nil, nil, nil, nil, build)
     if not paired or not paired.context then
         return nil
     end
@@ -129,11 +129,11 @@ end
 --- Returns `active` (loadout), `label`, and when known `second` or `other`
 --- (`{ loadout, label }`), or `selection` with its `loadout`.
 function Loot.builds(service, member)
-    local loadout = service:loadout(member)
+    local loadout = service:loadoutOwned(member)
     local second, active = Loot.second(service, member, loadout)
     local selection = not second and service.chosenProfile
     if selection and selection.owner == member.guid and selection.classID == member.classID then
-        local chosen = service:loadout(member, nil, nil, nil, selection)
+        local chosen = service:loadoutOwned(member, nil, nil, nil, selection)
         if chosen and chosen.context then
             return { selection = selection, loadout = chosen, label = selection.name }
         end
@@ -148,7 +148,7 @@ function Loot.builds(service, member)
     if not builds.second then
         local mode = roleOf[context.scale] or context.scale
         local other = companionMode(service, member, mode)
-        local companion = other and service:loadout(member, other)
+        local companion = other and service:loadoutOwned(member, other)
         if companion and companion.context then
             builds.other = { loadout = companion, label = roleLabel(member.classID, other) }
         end

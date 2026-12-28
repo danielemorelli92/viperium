@@ -181,6 +181,7 @@ function Suggestions.measure(service, input, loadout, manual)
         .. (manual == false and "|auto" or "")
         .. (selection and "|" .. selection.key or "")
         .. (loadout and loadout.ratingRevision and "|r" .. loadout.ratingRevision or "")
+        .. (loadout and loadout.heldKey and "|h" .. loadout.heldKey or "")
     local entry = memo and memo[key]
     if entry then
         local id = tonumber((addon.Order.item(input)))
@@ -354,9 +355,9 @@ Suggestions.roleModes = roleModes
 function Suggestions.roleContexts(service, member)
     local roles = {}
     for _, mode in ipairs(roleModes[member.classID] or {}) do
-        local loadout = service:loadout(member, mode)
+        local loadout = service:loadoutOwned(member, mode)
         if loadout and loadout.context then
-            roles[#roles + 1] = { mode = mode, context = loadout.context }
+            roles[#roles + 1] = { mode = mode, context = loadout.context, equipment = loadout.equipment }
         end
     end
     return #roles > 1 and roles or nil
@@ -1328,11 +1329,14 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         local worker = coroutine.create(function()
             observed.phase = "loadout"
             local member = core.roster.members[core.character]
-            local loadout
+            -- What is still to get is compared with the best owned pieces,
+            -- what is in the bags with the worn ones: it only has to go on.
+            local loadout, worn
             if selection then
-                loadout = service:loadout(member, nil, observed.items, nil, selection)
+                worn = service:loadout(member, nil, observed.items, nil, selection)
+                loadout = service:withOwned(worn, nil, selection)
             else
-                loadout = service:loadoutBoth(member, observed.items)
+                loadout, worn = service:loadoutBoth(member, observed.items)
             end
             observed.ratings = loadout and loadout.ratingRevision
             local rows, measured = {}, {}
@@ -1344,13 +1348,13 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             if diagnostic then
                 rows.pilotDiagnostic = diagnostic
                 for _, slot in ipairs(Suggestions.pilotSlots) do
-                    diagnostic.slots[slot] = diagnosticSlot(loadout, slot)
+                    diagnostic.slots[slot] = diagnosticSlot(worn, slot)
                 end
             end
             if loadout then
                 rows.pending = loadout.pending
                 if not selection and loadout.equipment and loadout.context then
-                    rows.equipment = loadout.equipment
+                    rows.equipment = worn.equipment
                     rows.roles = Suggestions.roleContexts(service, core.roster.members[core.character])
                 end
                 -- Bounded work per slice: a few milliseconds or 40 steps.
@@ -1396,7 +1400,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                             end
                             group = {
                                 cache = {},
-                                equipped = loadout.equipment[slot],
+                                equipped = worn.equipment[slot],
                                 diagnostic = d,
                                 diagnosticSeen = d and {} or nil,
                             }
@@ -1445,17 +1449,17 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                                     end
                                 end
                                 local options = item and addon.Upgrade.slotOptions(item.invType)
-                                local worn = false
+                                local inUse = false
                                 for _, option in ipairs(options and #options > 1 and options or {}) do
                                     local equipped = loadout.equipment[option]
-                                    worn = worn or (type(equipped) == "table" and equipped.id == item.id)
+                                    inUse = inUse or (type(equipped) == "table" and equipped.id == item.id)
                                 end
                                 if item == false then -- luacheck: ignore 542
                                     -- Already listed, or not usable: nothing to note.
                                 elseif type(required) == "number" and required > level then
                                     -- Not wearable yet: neither listed nor counted as missing data.
                                     rows.aboveLevel = (rows.aboveLevel or 0) + 1
-                                elseif worn and item.unique ~= false then
+                                elseif inUse and item.unique ~= false then
                                     -- The same ring, trinket or weapon is already worn:
                                     -- a second copy is unique-equipped or unverified.
                                     rows.alreadyWorn = (rows.alreadyWorn or 0) + 1
@@ -1501,17 +1505,18 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     destination = rows.manualEstimates
                 end
                 observed.phase = "bags"
-                forSnapshot(service, loadout, bags, "bags", measured, destination, step, observed.items, byID)
-                forSnapshot(service, loadout, bank, "bank", measured, destination, step, observed.items, byID)
+                forSnapshot(service, worn, bags, "bags", measured, destination, step, observed.items, byID)
+                forSnapshot(service, worn, bank, "bank", measured, destination, step, observed.items, byID)
                 rows.pending = rows.pending or destination.pending
                 observed.phase = "score"
                 for _, pilot in ipairs(pilots) do
                     step()
                     local pending
+                    local against = next(pilot.owned) and worn or loadout
                     if selection then
-                        pending = scoreManualCandidate(service, loadout, pilot, rows, selection)
+                        pending = scoreManualCandidate(service, against, pilot, rows, selection)
                     else
-                        pending = scorePilotCandidate(service, loadout, pilot, rows)
+                        pending = scorePilotCandidate(service, against, pilot, rows)
                     end
                     rows.pending = rows.pending or pending
                 end

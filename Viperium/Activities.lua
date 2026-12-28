@@ -337,7 +337,7 @@ function Service:scan(member, level, now)
     local function measure(item)
         if comparisons[item] == nil then
             if loadout == nil then
-                loadout = upgrades:loadout(member) or false
+                loadout = upgrades:loadoutOwned(member) or false
             end
             local comparison, problem, candidate = upgrades:measure(item, loadout)
             if

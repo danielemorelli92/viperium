@@ -1003,10 +1003,20 @@ function Fixtures.views(ui, client)
         { "Altri elenchi", "Miglior opzione" },
         upgradesReady
     )
+    -- Every source group open: the first one alone starts open.
+    local function unfold()
+        ui.upgrades.collapsed = setmetatable({}, {
+            __index = function()
+                return false
+            end,
+        })
+        ui.upgrades.sourceProjection = nil
+        ui.upgrades:refreshList()
+    end
     page(
         "progressione-equipaggiamento-dettaglio",
         "upgrades",
-        { "Altri elenchi", "Collana di Gilneas" },
+        { "Altri elenchi", unfold, "Collana di Gilneas" },
         upgradesReady
     )
     -- "Come ottenerlo" for each kind of source of ItemSources, on the panel of
@@ -1026,6 +1036,7 @@ function Fixtures.views(ui, client)
     }) do
         page("progressione-equipaggiamento-ottenere-" .. name, "upgrades", {
             "Altri elenchi",
+            unfold,
             "Collana di Gilneas",
             function()
                 local core, detail, addon = ui.core, ui.upgrades.itemDetail, Fixtures.context.addon
@@ -1075,6 +1086,7 @@ function Fixtures.views(ui, client)
     end
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
         "Altri elenchi",
+        unfold,
         "Collana di Gilneas",
         function()
             local compare = ui.upgrades.itemDetail.compare

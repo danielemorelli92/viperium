@@ -460,7 +460,7 @@ function Board:renderChosen()
     local replaced = cached and cached.replaces or choice.result and P.replaced(choice.result)
     Theme.setText(
         self.instead,
-        not row.worn and row.slot ~= "bags" and L.equipmentNothing
+        not row.worn and row.slot ~= "bags" and not P.holds(choice.result) and L.equipmentNothing
             or L.equipmentInstead:format(replaced or "")
     )
     Theme.setText(self.gain, Board.points(choice.value))

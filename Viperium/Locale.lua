@@ -2252,6 +2252,7 @@ addon.L = {
             version = "3.24.1",
             lines = {
                 "Equipaggiamento: tra difesa e cura la build automatica segue i talenti attivi, non il ruolo dichiarato.",
+                "I pezzi da ottenere si confrontano con il meglio che hai addosso, nelle borse e in banca, per ogni build.",
                 "La barra sotto ogni pezzo: verde e piena se non c'è di meglio, rossa e quasi vuota se sei molto indietro.",
             },
         },
@@ -4355,6 +4356,7 @@ addon.L = {
     equipmentChoice = "Un'altra scelta per questo posto",
     equipmentNothing = "Adesso qui non indossi nulla",
     equipmentInstead = "Al posto di %s",
+    equipmentHeld = { bags = "%s, che hai nelle borse", bank = "%s, che hai in banca" },
     equipmentPoints = "punti",
     equipmentPointsShare = "punti · %s",
     equipmentGet = "Come prenderlo",

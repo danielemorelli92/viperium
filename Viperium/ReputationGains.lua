@@ -104,7 +104,7 @@ function Gains:step(rows, context, limit, milliseconds)
         return self.result, false
     end
     if not self.loadout then
-        self.loadout = service:loadout(member)
+        self.loadout = service:loadoutOwned(member)
         self.second, self.activeLabel = addon.DungeonLoot.second(service, member, self.loadout)
     end
     if not self.loadout then

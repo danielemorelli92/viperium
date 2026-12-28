@@ -716,6 +716,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
   - The checklist is updated in place (`RecipeChecklist:relearn` / `recheck`): the trade-skill events, a learned recipe and a new saved set bump a revision; each job rechecks only the recipes it already holds, with no client read and no loading state.
   - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
+## Owned equipment and several sets (owner request, 2026-12-28)
+
+- Owner: he keeps a tank set and a healing set, and asked whether bags and bank count. They were listed as candidates, but every gain was measured against the worn pieces. Of the choices offered (share the sets with the guild, only for oneself, leave it) he chose **only for oneself**: the profile and the wire are unchanged.
+- **`OwnedGear`** puts the best owned pieces on a copy of the loadout, for each build: worn, bags, and bank as last seen. Rings and trinkets count as pairs, weapons as one choice. The candidates of a slot are ordered by their own score and only the first few are compared (`Upgrade.trial`, without evidence). Set bonuses count only as far as single swaps show them.
+- **What is compared with what.** A piece still to get: with the owned set (`Service:loadoutOwned`, `loadoutBoth`, `compare` with `recommended`). A piece in the bags: with the worn one of the active build only, because it just has to be put on; pieces of the other set are not improvements. Asked by hand: with the worn piece.
+- An owned piece counts whatever the age of the bank visit. The hit and expertise the client reads are those of the worn pieces, so the difference is added or taken.
+- Comparisons are retired only when the best owned set of a build changes (`OwnedGear.refresh`, at most every two seconds, never in combat): ordinary loot costs a look at the list.
+- **Obiettivi** takes the role of the sign-up for the next raid: the build in play, else the second specialization, else the role alone.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Two builds of a dual specialization (owner request, 2026-12-23)
 
 - Owner: with two specializations the addon must consider both builds; an expedition shows the items that improve at least one of them.

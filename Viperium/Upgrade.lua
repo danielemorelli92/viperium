@@ -2350,6 +2350,20 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
     return finiteResult(result) and result or nil
 end
 
+--- What an item adds by itself in a slot, before limits and set bonuses.
+function Upgrade.itemScore(item, slot, context)
+    return score(item, slot, setmetatable({ capState = false }, { __index = context }), {}, 1)
+end
+
+--- The bare comparison of a usable item in one slot, without the evidence a
+--- page needs.
+function Upgrade.trial(item, slot, equipment, context)
+    if item.eligible ~= true or not finite(context.level) or context.level < (item.minLevel or 0) then
+        return nil
+    end
+    return evaluate(item, slot, equipment, context)
+end
+
 function Upgrade.compare(
     item,
     equipment,

@@ -711,8 +711,9 @@ function Service:temporaryHands(loadout)
     local temporary = loadout.context.temporaryHands or {}
     for _, slot in ipairs({ "MainHandSlot", "SecondaryHandSlot" }) do
         local equipped = loadout.equipment[slot]
-        local state = equipped and "unknown" or nil
-        if equipped and coherent then
+        -- A weapon in the bags carries no oil or stone.
+        local state = equipped and (equipped.held and "inactive" or "unknown") or nil
+        if equipped and not equipped.held and coherent then
             local row = profile.equipment and profile.equipment[slot]
             local id, identity = addon.Order.item(row and row.link)
             if
@@ -1029,14 +1030,44 @@ function Service:measure(input, loadout, manual, slotTrace)
     return result, "upgradeNotComparable", candidate
 end
 
---- The player's loadout for the automatic build. With a dual specialization
---- it carries the one of the second build (`second`, `activeLabel`).
+--- As `loadout`, on the best pieces the player owns for that build instead of
+--- the worn ones (OwnedGear): what a piece still to get has to beat. The same
+--- as `loadout` for other members, whose bags are not shared.
+function Service:loadoutOwned(member, mode, observedItems, trace, selection, build)
+    local loadout = self:loadout(member, mode, observedItems, trace, selection, build)
+    return self:withOwned(loadout, mode, selection, build)
+end
+
+function Service:withOwned(loadout, mode, selection, build)
+    local id = selection and "profile:" .. selection.key
+        or build and "second"
+        or mode and "role:" .. mode
+        or "active"
+    return addon.OwnedGear.best(self, loadout, id)
+end
+
+--- The player's owned loadout for the automatic build. With a dual
+--- specialization it carries the one of the second build (`second`,
+--- `activeLabel`). The second value is the loadout of the worn pieces.
 function Service:loadoutBoth(member, observedItems)
-    local loadout = self:loadout(member, nil, observedItems)
-    if loadout and loadout.own then
-        loadout.second, loadout.activeLabel = addon.DungeonLoot.second(self, member, loadout)
+    local worn = self:loadout(member, nil, observedItems)
+    local held = self:withOwned(worn)
+    local second, label
+    if worn and worn.own then
+        second, label = addon.DungeonLoot.second(self, member, worn)
     end
-    return loadout
+    if not second then
+        return held, worn
+    end
+    -- The worn loadout stays without the second build: a piece of the other
+    -- set is not better than this one because it is not on.
+    local loadout = {}
+    for key, value in pairs(held) do
+        loadout[key] = value
+    end
+    loadout.second, loadout.activeLabel = second, label
+    loadout.heldKey = (held.heldKey or "") .. "/" .. (second.loadout.heldKey or "")
+    return loadout, worn
 end
 
 local function worth(result)
@@ -1085,7 +1116,8 @@ function Service:compare(input, guid, mode, recommended, selection)
     if recommended and not mode and not selection and member.guid == core.character then
         return self:measureBoth(input, self:loadoutBoth(member), false)
     end
-    return self:measure(input, self:loadout(member, mode, nil, nil, selection), not recommended)
+    local read = recommended and self.loadoutOwned or self.loadout
+    return self:measure(input, read(self, member, mode, nil, nil, selection), not recommended)
 end
 
 function Service.eligibleRecipe(entry)
@@ -1498,6 +1530,10 @@ end
 function Service:tick(now)
     self:checkVersion()
     self:flushArrivals(now)
+    if addon.OwnedGear.refresh(self, now) then
+        self:dirty(true)
+        self.core.activities:invalidate()
+    end
     addon.UpgradeRecipeNotice.tick(self, now)
     if now < (self.nextRecipientsAt or 0) or #self.crafted == 0 then
         return

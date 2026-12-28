@@ -303,6 +303,11 @@ return function(runtime, ui, fire)
         swap(core.private, "record", function()
             return record
         end)
+        -- The piece in the bags is worth as much as the one of the catalogue:
+        -- here both are compared with the worn one (tests/owned_gear.lua).
+        swap(runtime.OwnedGear, "best", function(_, loadout)
+            return loadout
+        end)
         swap(reader, "headCandidates", function()
             return nil
         end)
