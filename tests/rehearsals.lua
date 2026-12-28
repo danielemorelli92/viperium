@@ -482,9 +482,9 @@ do
     local function press(control)
         control:GetScript("OnClick")(control)
     end
-    local function shown(wanted)
+    local function shown(onScreen)
         ui:refreshFloating()
-        assert(walk.minimap:IsShown() == wanted and walk.card:IsShown() == wanted)
+        assert(walk.minimap:IsShown() == onScreen and walk.card:IsShown() == onScreen)
     end
     ui:attachMinimap()
     ui:navigate("activities", nil, { dungeonKey = "sunkenTemple" })
