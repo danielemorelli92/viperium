@@ -2247,6 +2247,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.33.0",
+            lines = {
+                "Differenze: corretti i dati dalla prima esportazione, con mercanti, missioni e creature da scuoiare.",
+                "Differenze: segnala solo ciò che non torna davvero e toglie da sola ciò che è stato corretto.",
+                "Missioni: la mappa porta alla persona nella zona in cui sei, se più di una la dà.",
+            },
+        },
+        {
             version = "3.32.0",
             lines = {
                 "Discord: il tuo nome arriva solo da «Accedi con Discord» nell'app per PC. I nomi scelti a mano non valgono più.",
