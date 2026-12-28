@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The app reads the last 100 releases, not 30: with many trials in a row it no longer loses the last stable one.
+
 ## 3.29.0
 
 - **Gilda › Discord e Telegram**: the list of who is on Discord stays current with no `/reload`, every ten minutes or with **Aggiorna**. One member with the app is enough for the whole guild. The game must be closed and opened once after the update (trial, not tried in the game yet).
