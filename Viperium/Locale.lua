@@ -2246,7 +2246,8 @@ addon.L = {
             lines = {
                 "Seguimi in Blackrock Depths: scegli tra arena, Shadowforge Key, imperatore o tutto.",
                 "In Seguimi il tasto «Tappe» porta a una tappa qualsiasi, e ci sono i promemoria delle tue missioni.",
-                "Guida di Blackrock Depths: cinque mappe nuove.",
+                "Scholomance: Seguimi ti porta da Gandling o da tutti i boss, stanza per stanza.",
+                "Guide di Blackrock Depths e Scholomance: cinque mappe nuove ciascuna.",
                 "Dungeon e Raid si chiamano sempre così, senza traduzione.",
             },
         },
