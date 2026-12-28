@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".
+- Razorfen Kraul: Roogug stands past Overlord Ramtusk in Forever, not near the entrance. Corrected in the guide of the dungeon and in the Warrior quest.
+
 ## 3.25.1
 
 - **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.

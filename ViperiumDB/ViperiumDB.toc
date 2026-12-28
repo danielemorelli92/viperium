@@ -69,6 +69,10 @@ WalkScholomance.lua
 GuideMaraudon.lua
 WalkMaraudon.lua
 WalkLowerBlackrockSpire.lua
+WalkWailingCaverns.lua
+WalkDeadmines.lua
+WalkShadowfangKeep.lua
+WalkRazorfenKraul.lua
 GuideShapersTerrace.lua
 WalkShapersTerrace.lua
 GuideUpperBlackrockSpire.lua

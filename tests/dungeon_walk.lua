@@ -664,6 +664,61 @@ return function(addon, test, equal)
         equal(Walk.plan(state, "Chamber of Battle").step, nil)
     end)
 
+    -- Kills the steps of a dungeon one after the other from a room, and returns
+    -- the order in which the window proposes them.
+    local function order(dungeon, rooms)
+        local state, list = Walk.run({}, dungeon, 1000), {}
+        for _ = 1, 20 do
+            local room = rooms[#list + 1] or rooms[#rooms]
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room)
+            if not plan.step then
+                return table.concat(list, " ")
+            end
+            list[#list + 1] = plan.step.id
+            for _, boss in ipairs(plan.step.bosses) do
+                Walk.kill(state, plan.step, boss[1], 1000)
+            end
+        end
+    end
+
+    test("Wailing Caverns ends with the escort from the entrance", function()
+        local gully, chasm, crag = "Screaming Gully", "Winding Chasm", "Crag of the Everliving"
+        equal(
+            order("wailingCaverns", { "", "Pit of Fangs", gully, chasm, crag, crag, "", "Dreamer's Rock" }),
+            "anacondra cobrahn pythas skum serpentis verdan naralex mutanus"
+        )
+        local state = Walk.run({}, "wailingCaverns", 1000)
+        equal(at(state, chasm), "pythas", "the group chose the other wing first")
+        equal(at(state, crag), "anacondra", "the tunnel below the Crag proves nothing")
+        local step, boss = Walk.encounter("wailingCaverns", 592)
+        Walk.kill(state, step, boss[1], 1000)
+        equal(select(2, at(state, "Dreamer's Rock")).step.id, "skum")
+    end)
+
+    test("The Deadmines passes the doors by the rooms beyond them", function()
+        equal(
+            order("deadmines", { "", "Mast Room", "Goblin Foundry", "", "Ironclad Cove" }),
+            "rhahkzor sneed gilnid cannon smite greenskin vancleef"
+        )
+        local state = Walk.run({}, "deadmines", 1000)
+        Walk.reach(state, "Ironclad Cove", 1000)
+        equal(at(state, "Ironclad Cove"), "smite")
+    end)
+
+    test("Shadowfang Keep and Razorfen Kraul go by the kills alone", function()
+        equal(
+            order("shadowfangKeep", { "" }),
+            "rethilgore adamant razorclaw silverlaine springvale odo fenrus nandos arugal"
+        )
+        equal(order("razorfenKraul", { "" }), "jargba aggem ramtusk roogug agathelos charlga willix")
+        local state = Walk.run({}, "shadowfangKeep", 1000)
+        local step, boss = Walk.encounter("shadowfangKeep", 2751)
+        Walk.kill(state, step, boss[1], 1000)
+        local plan = Walk.plan(state, "")
+        equal(plan.step.id, "razorclaw", "who took the stairs may still go back to the kitchen")
+    end)
+
     test("Stratholme goes by one side, by the other or by both", function()
         local hall = "stratholme"
         local state = Walk.run({}, hall, 1000)

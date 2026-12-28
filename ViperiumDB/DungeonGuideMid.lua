@@ -231,9 +231,11 @@ add("gnomeregan", {
 })
 
 add("razorfenKraul", {
+    order = { 4428, 4424, 4420, 4842, 6168, 4422, 4425, 4421 },
     route = {
         "Il labirinto di rovi passa sopra e sotto sé stesso: segui l'ordine dei boss.",
-        "Roogug, Aggem, Jargba e Ramtusk. Halmgar, raro, è sul pianoro dopo Ramtusk.",
+        "Jargba e Aggem ai due lati del canyon, poi Ramtusk. Halmgar, raro, è sul pianoro dopo il ponte.",
+        "Subito oltre, a sinistra prima del ponte lungo, c'è Roogug: non sta più vicino all'entrata.",
         "Uccidi il Seer e i due Ward Guardian per liberare Agathelos.",
         "Nella grotta può esserci Blind Hunter. Charlga è in fondo, nella sua capanna.",
     },
