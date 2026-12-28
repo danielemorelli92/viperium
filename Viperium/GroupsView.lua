@@ -7,7 +7,6 @@ View.__index = View
 addon.GroupsView = View
 
 local colors = Theme.colors
-local dim = { 0.63, 0.65, 0.64, 1 }
 
 local function label(parent, left, top, color, style)
     local text = Theme.text(parent, style or "body", color)
@@ -24,25 +23,12 @@ local function fit(control, minimum)
     control:SetWidth(math.max(minimum or 72, math.ceil(Theme.textWidth(control.label, 7)) + 26))
 end
 
--- Board cards: the picture of what is searched, who is looking, the places
--- of the group and what the player would find there.
-local cardHeight, cardGap, minimumCard, previewWidth = 178, 12, 370, 310
-local bandHeight, suggestionHeight = 54, 104
-local maxCards, maxSuggestions = 12, 3
+-- The board is one table: what is searched, who leads, the places of the group
+-- and what is missing. The form shows its search as a card with a picture.
+local cardHeight, previewWidth = 178, 310
+local bandHeight, rowHeight, maxSuggestions = 54, 56, 3
+local slotSize, buttonWidth, trail = 24, 104, 226
 local kindIcons = { questing = "quest", help = "help", dungeon = "dungeon", battleground = "tournaments" }
-
-local function pageButton(parent, glyph, tooltip, onClick)
-    local control = action(parent, "secondary", glyph, 32, onClick)
-    control:SetScript("OnEnter", function(anchor)
-        GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
-        GameTooltip:SetText(tooltip)
-        GameTooltip:Show()
-    end)
-    control:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    return control
-end
 
 -- Entries of the chosen kind, or all of them grouped in category order. The
 -- player's own search leads, then the ones that matter to the player.
@@ -71,8 +57,8 @@ local function ordered(entries, kind, weight)
     return list
 end
 
--- One card: the picture with kind, state and title, who is looking and the
--- places, one meta line, what the player needs there and the next steps.
+-- The search as a card, for the preview of the form: the picture with kind,
+-- state and title, who is looking, the places and one meta line.
 local function card(parent, core, onClick)
     local control = Theme.surface(parent, onClick)
     control:SetHeight(cardHeight)
@@ -109,87 +95,33 @@ local function card(parent, core, onClick)
     control.needs = label(control, 29, -(bandHeight + 57), colors.successText, "meta")
     control.needs:SetPoint("RIGHT", -12, 0)
     control.needs:SetWordWrap(false)
-    control.actions = {}
-    for index = 1, 2 do
-        local button = action(control, index == 1 and "primary" or "secondary", "", 96, function(self)
-            if self.run then
-                self.run()
-            end
-        end)
-        button:SetPoint("BOTTOMLEFT", 12 + (index - 1) * 110, 10)
-        button:Hide()
-        control.actions[index] = button
-    end
     -- The frame is drawn over the picture.
     local frame = CreateFrame("Frame", nil, control)
     frame:SetAllPoints()
     frame:SetFrameLevel((control:GetFrameLevel() or 1) + 6)
     control.edges = Theme.outline(frame, colors.panelEdge)
-    control:SetScript("OnEnter", function(self)
-        if self.tooltip and GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    control:SetScript("OnLeave", function()
-        if GameTooltip then
-            GameTooltip:Hide()
-        end
-    end)
     return control
 end
 
--- Fills the card buttons from { kind, caption, run, enabled } specs.
-local function setActions(control, specs)
-    local x = 12
-    for index, button in ipairs(control.actions) do
-        local spec = specs[index]
+-- Fills the buttons of a row, from the right, with { kind, caption, run,
+-- enabled } specs.
+local function setActions(row, specs)
+    local right = 0
+    for index = #row.actions, 1, -1 do
+        local button, spec = row.actions[index], specs[index]
         button:SetShown(spec ~= nil)
         if spec then
             Theme.styleButton(button, spec[1])
             Theme.setText(button.label, spec[2])
             button:SetText(spec[2])
-            fit(button, 88)
+            button:SetWidth(math.max(buttonWidth, math.ceil(Theme.textWidth(button.label, 7)) + 20))
             button.run = spec[3]
             button:SetEnabled(spec[4] ~= false)
             button:ClearAllPoints()
-            button:SetPoint("BOTTOMLEFT", x, 10)
-            x = x + button:GetWidth() + 8
+            button:SetPoint("RIGHT", -right, 0)
+            right = right + button:GetWidth() + 8
         end
     end
-end
-
--- A dungeon worth going to, with the search one click away.
-local function suggestionCard(parent, core, onClick)
-    local control = CreateFrame("Button", nil, parent)
-    control:SetHeight(suggestionHeight)
-    control:SetScript("OnClick", function()
-        onClick(control.activity)
-    end)
-    control.band = Parts.band(control, core, 0.45)
-    control.band:SetAllPoints()
-    local top = control.band.top
-    control.edges = Theme.outline(top, colors.frame)
-    control.title = label(top, 12, -10, colors.goldBright, "panel")
-    control.title:SetPoint("RIGHT", -10, 0)
-    control.title:SetWordWrap(false)
-    control.needs = label(top, 12, -32, colors.successText, "meta")
-    control.needs:SetPoint("RIGHT", -10, 0)
-    control.needs:SetWordWrap(true)
-    control.find = Theme.text(top, "meta", colors.goldTitle)
-    control.find:SetPoint("BOTTOMLEFT", 12, 10)
-    control.find:SetText(L.groupsSuggestedFind .. " ›")
-    local hover = Theme.rectangle(top, colors.hover, "ARTWORK")
-    hover:SetAllPoints()
-    hover:Hide()
-    control:SetScript("OnEnter", function()
-        hover:Show()
-    end)
-    control:SetScript("OnLeave", function()
-        hover:Hide()
-    end)
-    return control
 end
 
 function View.new(core, frame, heading, go)
@@ -202,8 +134,6 @@ function View.new(core, frame, heading, go)
         pane = pane,
         frame = frame,
         screen = "board",
-        page = 1,
-        cards = {},
         go = go,
     }
     local self = setmetatable(fields, View)
@@ -303,7 +233,7 @@ function View:buildBoard()
     pane:SetAllPoints()
     self.board = pane
     self.filters = kindChoices(pane, function(kind)
-        self.kind, self.page = kind ~= "all" and kind or nil, 1
+        self.kind = kind ~= "all" and kind or nil
         self:refresh()
     end)
     self.create = action(pane, "primary", L.signalNew, 150, function()
@@ -339,53 +269,46 @@ function View:buildBoard()
     end
     pane:HookScript("OnSizeChanged", arrange)
     arrange(pane, pane:GetWidth())
+    self.table = addon.ListTable.new(self.grid, {
+        columns = {
+            { key = "where", caption = L.groupsColumns.where, share = 32, meta = true },
+            { key = "leader", caption = L.groupsColumns.leader, share = 20, from = 560, meta = true },
+            { key = "places", caption = L.groupsColumns.places, width = 140, from = 700 },
+            { key = "state", caption = L.groupsColumns.state, share = 30, meta = true },
+        },
+        rowHeight = rowHeight,
+        trail = trail,
+        build = function(row)
+            row.slots = Parts.slots(row, slotSize)
+            row.actions = {}
+            for index = 1, 2 do
+                row.actions[index] = action(row, "secondary", "", buttonWidth, function(control)
+                    if control.run then
+                        control.run()
+                    end
+                end)
+            end
+            row:HookScript("OnEnter", function(control)
+                if control.tooltip then
+                    Theme.showTooltip(control, control.tooltip)
+                end
+            end)
+            row:HookScript("OnLeave", Theme.hideTooltip)
+        end,
+        draw = function(row, entry)
+            self:drawRow(row, entry)
+        end,
+        onClick = function(entry)
+            if entry.activity then
+                self:begin("dungeon", entry.activity)
+            else
+                self:select(entry.key)
+            end
+        end,
+    })
+    self.table.frame:SetAllPoints()
     -- Nobody looking: say so with the way to start.
-    self.emptyPanel = Theme.plate(self.grid)
-    self.emptyPanel:SetPoint("TOPLEFT")
-    self.emptyPanel:SetPoint("TOPRIGHT")
-    self.emptyPanel:SetHeight(96)
-    local emptyIcon = Theme.icon(self.emptyPanel, "groups", 34, colors.gold)
-    emptyIcon:SetPoint("LEFT", 22, 0)
-    self.empty = label(self.emptyPanel, 74, -28, colors.text)
-    self.empty:SetPoint("RIGHT", -16, 0)
-    self.emptyHint = label(self.emptyPanel, 74, -52, colors.muted, "meta")
-    self.emptyHint:SetPoint("RIGHT", -16, 0)
-    self.emptyHint:SetText(L.groupsEmptyHint)
-    self.suggestedTitle = Theme.text(self.grid, "panel", colors.goldTitle)
-    self.suggestedTitle:SetText(L.groupsSuggested)
-    self.suggestions = {}
-    for index = 1, maxSuggestions do
-        self.suggestions[index] = suggestionCard(self.grid, self.core, function(activity)
-            self:begin("dungeon", activity)
-        end)
-        self.suggestions[index]:Hide()
-    end
-    for index = 1, maxCards do
-        self.cards[index] = card(self.grid, self.core, function(control)
-            self:select(control.entry.key)
-        end)
-        self.cards[index]:Hide()
-    end
-    self.back = pageButton(pane, "‹", L.membersPrevious, function()
-        self.page = self.page - 1
-        self:refresh()
-    end)
-    self.back:SetPoint("BOTTOMLEFT", 0, 0)
-    self.pageText = Theme.text(pane, "meta", colors.muted)
-    self.pageText:SetPoint("LEFT", self.back, "RIGHT", 10, 0)
-    self.forward = pageButton(pane, "›", L.membersNext, function()
-        self.page = self.page + 1
-        self:refresh()
-    end)
-    self.forward:SetPoint("LEFT", self.pageText, "RIGHT", 10, 0)
-    -- The page holds as many cards as the grid fits. Set last: the client
-    -- may run it at the next size read, and it needs every control above.
-    self.grid:SetScript("OnSizeChanged", function()
-        local at = self.core.platform:serverTime()
-        if at and pane:IsShown() and self.service:ready() then
-            self:refreshBoard(at)
-        end
-    end)
+    self.notice = addon.PageParts.notice(self.grid, "groups", 0)
 end
 
 function View:buildForm()
@@ -923,60 +846,79 @@ function View:cardActions(entry)
     return specs
 end
 
-function View:drawCard(control, entry, at)
-    local row = entry.row
-    local category = Model.category(row)
+function View:drawRow(control, entry)
+    control.tooltip = nil
+    control.slots:Hide()
+    if entry.heading then
+        setActions(control, {})
+        return
+    elseif entry.activity then
+        -- A dungeon worth going to that nobody is looking for yet.
+        control:put("where", Widgets.display(entry.activity.name), colors.text, Parts.needsLine(entry.needs))
+        control:put("leader", "")
+        control:put("state", "")
+        control.metas.where:SetTextColor(unpack(colors.successText))
+        control.metas.where:SetWidth(self.table.width - trail)
+        setActions(control, {
+            {
+                "secondary",
+                L.groupsSuggestedFind,
+                function()
+                    self:begin("dungeon", entry.activity)
+                end,
+            },
+        })
+        return
+    end
+    local row, at = entry.row, self.drawnAt
     local member = self.core.roster.members[row.owner]
     local warning = L.signalShortWarning[entry.reason]
-    control.band:show(entry.key, Parts.subject(self.core, row))
-    Theme.setIcon(control.kindIcon, kindIcons[category], colors.goldTitle)
-    Theme.setText(control.category, entry.own and L.signalOwn or L.signalKinds[category])
-    local state, stateColor = self:cardState(entry, at)
-    Theme.setText(control.timing, state)
-    control.timing:SetTextColor(unpack(warning and dim or stateColor))
-    Theme.setText(control.title, Widgets.display(self.service:label(row)))
-    local seats = row.kind == "dungeon" and not row.copy
-    control.slots:SetShown(seats)
-    if seats then
+    local kind = entry.own and L.signalOwn or L.signalKinds[Model.category(row)]
+    local meta = self:metaLine(row)
+    control:put(
+        "where",
+        Widgets.display(self.service:label(row)),
+        warning and colors.muted or colors.text,
+        meta ~= "" and kind .. " · " .. meta or kind
+    )
+    control.metas.where:SetTextColor(unpack(entry.own and colors.goldTitle or colors.muted))
+    control:put(
+        "leader",
+        entry.own and L.groupsYou or Widgets.display(member and (member.target or member.name) or L.none),
+        member and Theme.classColor(member.classID) or colors.text,
+        row.copy and L.signalCopy
+            or member and member.className and member.level and L.membersClassLevel:format(
+                Widgets.display(member.className),
+                member.level
+            )
+            or ""
+    )
+    local place = self.table.places.places
+    if place and row.kind == "dungeon" and not row.copy then
+        control.slots:Show()
+        control.slots:ClearAllPoints()
+        control.slots:SetPoint("LEFT", place.x, 0)
         control.slots:set((Model.seat(self.service:people(entry.key))))
     end
-    control.subtitle:SetPoint(
-        "RIGHT",
-        seats and control.slots or control,
-        seats and "LEFT" or "RIGHT",
-        seats and -8 or -12,
-        0
-    )
-    local author = Parts.author(member, entry.own)
-    if row.copy then
-        author = L.signalListRow:format(author, L.signalCopy)
-    end
-    Theme.setText(control.subtitle, author)
-    Theme.setText(control.meta, self:metaLine(row))
-    -- One line to decide: what stops the player, or what the group gives.
+    -- The second line decides: what stops the player, or what the group gives.
     local gives = not warning and not entry.own and Parts.needsLine(self.service.needs:of(row, at))
     if row.kind == "questing" and not entry.own and entry.reason then
         gives = L[entry.reason]
     elseif entry.own then
         gives = Parts.waiting(self.service, row, at)
     end
-    Theme.setText(control.needs, warning or gives or "")
-    control.needs:SetTextColor(
-        unpack(warning and colors.goldTitle or entry.own and colors.secondary or colors.successText)
+    local state, stateColor = self:cardState(entry, at)
+    control:put("state", state, warning and colors.muted or stateColor, warning or gives or "")
+    control.metas.state:SetTextColor(
+        unpack(
+            warning and colors.goldTitle
+                or entry.own and colors.muted
+                or gives and colors.successText
+                or colors.muted
+        )
     )
-    control.star:SetShown((warning or gives) and true or false)
-    Theme.setIcon(
-        control.star,
-        warning and "help" or entry.own and "dot" or "diamond",
-        warning and colors.goldTitle or colors.successText
-    )
-    control.title:SetTextColor(unpack(warning and dim or colors.goldBright))
-    Theme.setOutline(
-        control.edges,
-        entry.own and colors.goldTitle or gives and colors.success or colors.panelEdge
-    )
-    control.fill:SetColorTexture(unpack(colors.surface))
     control.tooltip = self:warning(entry)
+    setActions(control, self:cardActions(entry))
 end
 
 --- Dungeons with something for the player that nobody is searching yet.
@@ -997,33 +939,6 @@ function View:suggested(at)
     return rows
 end
 
--- The suggestions under the cards, when the page has room for them.
-function View:drawSuggestions(at, top, width, height)
-    local wanted = (not self.kind or self.kind == "dungeon") and height - top >= suggestionHeight + 30
-    local rows = wanted and self:suggested(at) or {}
-    local columns = width >= 640 and maxSuggestions or width >= 420 and 2 or 1
-    local size = math.floor((width - (columns - 1) * cardGap) / columns)
-    self.suggestedTitle:SetShown(#rows > 0)
-    self.suggestedTitle:ClearAllPoints()
-    self.suggestedTitle:SetPoint("TOPLEFT", 0, -top)
-    for index, control in ipairs(self.suggestions) do
-        local row = index <= columns and rows[index] or nil
-        control:SetShown(row ~= nil)
-        if row then
-            control.activity = row.activity
-            control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", (index - 1) * (size + cardGap), -(top + 26))
-            control:SetWidth(size)
-            control.band:show(
-                row.activity.id,
-                row.key and addon.Art.dungeonSubject(row.key) or { icon = "dungeon" }
-            )
-            Theme.setText(control.title, Widgets.display(row.activity.name))
-            Theme.setText(control.needs, Parts.needsLine(row.needs) or "")
-        end
-    end
-end
-
 function View:refreshBoard(at)
     local weights = {}
     local entries = ordered(self.service:board(at), self.kind, function(entry)
@@ -1035,52 +950,23 @@ function View:refreshBoard(at)
         end
         return weights[entry]
     end)
-    local width = self.grid:GetWidth() or 0
-    local height = self.grid:GetHeight() or 0
-    -- Before the first layout pass, estimate the grid from the window.
-    if width <= 0 then
-        width = self.pane:GetWidth() or (self.frame:GetWidth() or 1120) - Theme.sizes.contentLeft - 22
-    end
-    if height <= 0 then
-        height = (self.pane:GetHeight() or (self.frame:GetHeight() or 720) - Theme.sizes.contentTop - 18) - 44
-    end
-    local columns = math.max(1, math.floor((width + cardGap) / (minimumCard + cardGap)))
-    local function perPage(room)
-        local rows = math.max(1, math.floor((room + cardGap) / (cardHeight + cardGap)))
-        return math.min(maxCards, rows * columns)
-    end
-    local size = perPage(height)
-    if #entries > size then
-        size = perPage(height - compact - 10)
-    end
-    local pages = math.max(1, math.ceil(#entries / size))
-    self.page = math.max(1, math.min(self.page, pages))
     selectKind(self.filters, self.kind or "all")
-    self.emptyPanel:SetShown(#entries == 0)
-    Theme.setText(self.empty, #entries == 0 and L.signalEmpty or "")
-    self.back:SetShown(pages > 1)
-    self.forward:SetShown(pages > 1)
-    self.back:SetEnabled(self.page > 1)
-    self.forward:SetEnabled(self.page < pages)
-    self.pageText:SetText(pages > 1 and L.membersPage:format(self.page, pages) or "")
-    local cardWidth = math.floor((width - (columns - 1) * cardGap) / columns)
-    local first = (self.page - 1) * size
-    for index, control in ipairs(self.cards) do
-        local entry = index <= size and entries[first + index] or nil
-        control.entry = entry
-        control:SetShown(entry ~= nil)
-        if entry then
-            local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
-            control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", column * (cardWidth + cardGap), -line * (cardHeight + cardGap))
-            control:SetWidth(cardWidth)
-            self:drawCard(control, entry, at)
-            setActions(control, self:cardActions(entry))
+    self.drawnAt = at
+    local searches = #entries
+    if not self.kind or self.kind == "dungeon" then
+        for index, row in ipairs(self:suggested(at)) do
+            if index == 1 then
+                entries[#entries + 1] = { heading = L.groupsSuggested }
+            end
+            entries[#entries + 1] = row
         end
     end
-    local shown = math.min(size, #entries - first)
-    local top = #entries == 0 and 96 + 18 or math.ceil(shown / columns) * (cardHeight + cardGap) + 6
-    self:drawSuggestions(at, top, width, pages > 1 and height - compact - 10 or height)
+    self.notice:say(#entries == 0 and L.signalEmpty or nil, L.groupsEmptyHint)
+    -- With suggestions alone their title says that nobody is looking.
+    if searches == 0 and entries[1] then
+        entries[1].heading = L.groupsNobodySuggested
+    end
+    self.table:set(entries)
 end
 
 -- The draft in the shape of a signal, for the preview card and the count of
@@ -1166,7 +1052,6 @@ function View:refreshPreview()
     end
     Theme.setText(control.needs, "")
     control.star:Hide()
-    setActions(control, {})
     control:SetHeight(bandHeight + 62)
     local needs = dungeon and title and at and self.service.needs:of(row, at)
     self.previewNeedsTitle:SetShown(needs and true or false)

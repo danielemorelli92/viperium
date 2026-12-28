@@ -2231,50 +2231,19 @@ do
     groupBack.scripts.OnClick(groupBack)
     local allGroups = assert(activeControl(runtime.L.signalAll))
     allGroups.scripts.OnClick(allGroups)
-    -- Runs a step on every page of the board, then returns to the first.
-    local function eachBoardPage(step)
-        step()
-        local forward = activeControl("›")
-        while forward and forward.enabled ~= false do
-            forward.scripts.OnClick(forward)
-            step()
-            forward = activeControl("›")
-        end
-        allGroups.scripts.OnClick(allGroups)
-    end
-    -- The kinds of the cards on the board, in category order.
+    -- The kinds of the searches on the board, in the order of the table.
     local function boardSections()
         local present, sections = {}, {}
-        eachBoardPage(function()
-            for _, widget in ipairs(frames) do
-                if widget.entry and widget.entry.row and shown(widget) then
-                    present[runtime.SignalModel.category(widget.entry.row)] = true
-                end
-            end
-        end)
-        for _, category in ipairs(runtime.SignalModel.categories) do
-            if present[category] then
-                sections[#sections + 1] = runtime.L.signalKinds[category]
+        for _, entry in ipairs(mainUi.groups.table.entries) do
+            local kind = entry.row and runtime.SignalModel.category(entry.row)
+            if kind and not present[kind] then
+                present[kind] = true
+                sections[#sections + 1] = runtime.L.signalKinds[kind]
             end
         end
         return table.concat(sections, ",")
     end
-    -- The kinds of the cards on the current board page, in category order.
-    local function visibleGroupSections()
-        local present, sections = {}, {}
-        for _, widget in ipairs(frames) do
-            if widget.entry and widget.entry.row and shown(widget) then
-                present[runtime.SignalModel.category(widget.entry.row)] = true
-            end
-        end
-        for _, category in ipairs(runtime.SignalModel.categories) do
-            if present[category] then
-                sections[#sections + 1] = runtime.L.signalKinds[category]
-            end
-        end
-        return table.concat(sections, ",")
-    end
-    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon)
+    equal(boardSections(), runtime.L.signalKinds.dungeon)
     newGroup.scripts.OnClick(newGroup)
     local battlegroundForm = assert(activeControl(runtime.L.signalKinds.battleground))
     battlegroundForm.scripts.OnClick(battlegroundForm)
@@ -2353,24 +2322,19 @@ do
     equal(boardSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.battleground)
     local battlegroundFilter = assert(activeControl(runtime.L.signalKinds.battleground))
     battlegroundFilter.scripts.OnClick(battlegroundFilter)
-    equal(visibleGroupSections(), runtime.L.signalKinds.battleground)
+    equal(boardSections(), runtime.L.signalKinds.battleground)
     local scheduled = 0
-    eachBoardPage(function()
-        for _, widget in ipairs(frames) do
-            if widget.entry and widget.entry.row and shown(widget) then
-                local signal = widget.entry.row
-                equal(signal.activity, runtime.SignalModel.pvp.arathi)
-                if signal.start > 0 then
-                    assert(widget.timing.text:find("Parte ", 1, true))
-                    equal(
-                        select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(signal.start))),
-                        21
-                    )
-                    scheduled = scheduled + 1
-                end
+    for _, control in ipairs(mainUi.groups.table.rows) do
+        local signal = shown(control) and control.entry and control.entry.row
+        if signal then
+            equal(signal.activity, runtime.SignalModel.pvp.arathi)
+            if signal.start > 0 then
+                assert(control.cells.state.text:find("Parte ", 1, true))
+                equal(select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(signal.start))), 21)
+                scheduled = scheduled + 1
             end
         end
-    end)
+    end
     equal(scheduled, 1)
     allGroups.scripts.OnClick(allGroups)
     for _ = 1, 4 do
@@ -2397,17 +2361,8 @@ do
         equal(#hud.states, before - 1)
         assert(hud.key ~= key)
     end
-    -- The narrow board pages its cards: the first page starts with the
-    -- dungeon, later pages hold the rest.
-    local firstPage = visibleGroupSections()
-    assert(firstPage:find(runtime.L.signalKinds.dungeon, 1, true) == 1)
-    local nextGroups = assert(activeControl("›"))
-    nextGroups.scripts.OnClick(nextGroups)
-    assert(visibleGroupSections() ~= "")
-    assert(not visibleGroupSections():find(runtime.L.signalKinds.dungeon, 1, true))
-    local previousGroups = assert(activeControl("‹"))
-    previousGroups.scripts.OnClick(previousGroups)
-    equal(visibleGroupSections(), firstPage)
+    -- The dungeon leads the table on a narrow page too.
+    assert(boardSections():find(runtime.L.signalKinds.dungeon, 1, true) == 1)
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
     newGroup.scripts.OnClick(newGroup)

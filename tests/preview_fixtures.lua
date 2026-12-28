@@ -1755,10 +1755,10 @@ function Fixtures.views(ui, client)
     page("avventure-gruppi-dungeon", "groups", { "Dungeon" })
     page("avventure-gruppi-dettaglio", "groups", { "Aiuto per quest", "Legends of Maraudon" })
     page("avventure-gruppi-dettaglio-dungeon", "groups", { scholomance })
-    page("avventure-gruppi-nuova", "groups", { "+ Cerca compagni", "Missioni in gruppo" })
-    page("avventure-gruppi-nuova-aiuto", "groups", { "+ Cerca compagni", "Aiuto per quest" })
+    page("avventure-gruppi-nuova", "groups", { "Crea un gruppo", "Missioni in gruppo" })
+    page("avventure-gruppi-nuova-aiuto", "groups", { "Crea un gruppo", "Aiuto per quest" })
     page("avventure-gruppi-nuova-dungeon", "groups", {
-        "+ Cerca compagni",
+        "Crea un gruppo",
         function()
             local draft = ui.groups.dungeonDraft
             Fixtures.context.addon.DungeonDraftView.select(ui.groups, draft.activities[1])
@@ -1777,20 +1777,20 @@ function Fixtures.views(ui, client)
         ui.groups:refresh()
         ui.groups:pickQuests()
     end
-    page("avventure-gruppi-missioni", "groups", { "+ Cerca compagni", chooseQuests })
+    page("avventure-gruppi-missioni", "groups", { "Crea un gruppo", chooseQuests })
     page("avventure-gruppi-missioni-cerca", "groups", {
-        "+ Cerca compagni",
+        "Crea un gruppo",
         chooseQuests,
         function()
             ui.groups.questChoice.search:SetText("a")
         end,
     })
     page("avventure-gruppi-missioni-aiuto", "groups", {
-        "+ Cerca compagni",
+        "Crea un gruppo",
         "Aiuto per quest",
         "Scegli una missione dal diario",
     })
-    page("avventure-gruppi-nuova-campi", "groups", { "+ Cerca compagni", "Campi di battaglia" })
+    page("avventure-gruppi-nuova-campi", "groups", { "Crea un gruppo", "Campi di battaglia" })
     page("eventi-calendario", "calendar")
     page("eventi-calendario-settimana", "calendar", { "Settimana" })
     page("eventi-calendario-agenda", "calendar", { "Agenda" })
