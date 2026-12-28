@@ -118,7 +118,7 @@ function View.new(core, parent, heading)
 end
 
 function View:buildTable(pane)
-    local list = Theme.plate(pane)
+    local list = Theme.area(pane)
     list:SetPoint("TOPLEFT", 0, -48)
     self.list = list
     local header = Theme.tableHeader(list)

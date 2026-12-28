@@ -337,6 +337,12 @@ function Theme.showOutline(lines, shown)
     end
 end
 
+--- A place on the page without a look of its own: a table or a list stands
+--- on the page, not in a box.
+function Theme.area(parent)
+    return CreateFrame("Frame", nil, parent)
+end
+
 function Theme.plate(parent)
     local panel = CreateFrame("Frame", nil, parent)
     Theme.rectangle(panel, colors.surface):SetAllPoints()

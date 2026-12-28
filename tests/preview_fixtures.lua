@@ -1804,7 +1804,7 @@ function Fixtures.views(ui, client)
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
     page("eventi-competizioni", "competitions")
-        page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
+    page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
     page("eventi-competizioni-storico", "competitions", { "Storico gare" })
     page("eventi-competizioni-nascosta", "competitions", { "Caccia nelle Paludi" })
     page("eventi-competizioni-nuova", "competitions", { "Nuova competizione" })

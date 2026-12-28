@@ -15,8 +15,7 @@ local function paragraph(parent, style, color)
     return text
 end
 
--- A panel background inside the guide: fill, edge and a header strip with
--- a title and a meta text. It sits at the guide's frame level, so the
+-- A part of the guide: a title over a thin line and a meta text. It sits at the guide's frame level, so the
 -- widgets placed over it draw above.
 function Board.box(parent, title)
     local box = CreateFrame("Frame", nil, parent)
@@ -24,15 +23,12 @@ function Board.box(parent, title)
     if type(level) == "number" then
         box:SetFrameLevel(level)
     end
-    Theme.rectangle(box, Theme.colors.surface):SetAllPoints()
-    Theme.outline(box, Theme.colors.panelEdge)
     local strip = CreateFrame("Frame", nil, box)
     strip:SetPoint("TOPLEFT", 1, -1)
     strip:SetPoint("TOPRIGHT", -1, -1)
     strip:SetHeight(34)
-    Theme.rectangle(strip, Theme.colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(strip, "BOTTOM", Theme.colors.frame, 1, "ARTWORK")
-    box.title = Theme.text(strip, "panel", Theme.colors.goldTitle)
+    Theme.line(strip, "BOTTOM", Theme.colors.divider)
+    box.title = Theme.text(strip, "bar", Theme.colors.goldTitle)
     box.title:SetPoint("LEFT", 12, 0)
     box.title:SetText(title)
     box.meta = Theme.text(strip, "body", Theme.colors.text)

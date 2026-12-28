@@ -69,7 +69,7 @@ function View:build()
     self.suggest:SetPoint("TOPRIGHT", band, "BOTTOMRIGHT", 0, -10)
 
     -- The preview of the race, always in sight under the table.
-    local footer = Theme.plate(frame)
+    local footer = Theme.area(frame)
     footer:SetPoint("BOTTOMLEFT", 0, 22)
     footer:SetPoint("BOTTOMRIGHT", 0, 22)
     footer:SetHeight(44)
@@ -87,7 +87,7 @@ function View:build()
     self.note:SetPoint("RIGHT", self.done, "LEFT", -12, 0)
     self.note:SetWordWrap(false)
 
-    local plate = Theme.plate(frame)
+    local plate = Theme.area(frame)
     plate:SetPoint("TOPLEFT", self.search, "BOTTOMLEFT", 0, -10)
     plate:SetPoint("RIGHT")
     plate:SetPoint("BOTTOM", footer, "TOP", 0, 10)

@@ -363,7 +363,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     self.loading.pane:SetPoint("TOPRIGHT", 0, -76)
     self.loading.pane:SetHeight(108)
     -- The list: a framed table with column headers under the toolbar.
-    self.table = Theme.plate(pane)
+    self.table = Theme.area(pane)
     self.table:SetPoint("TOPLEFT", 0, -76)
     self.table:SetPoint("BOTTOMRIGHT", 0, 0)
     -- The list scrolls with the mouse wheel; a thin thumb on the right

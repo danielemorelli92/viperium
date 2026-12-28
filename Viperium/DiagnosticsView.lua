@@ -11,7 +11,7 @@ local logKinds = { "access", "chat", "send" }
 -- A scrolling table: fixed columns, rows built on demand.
 local function scrollTable(parent, columns)
     local sizes = Theme.sizes
-    local panel = Theme.plate(parent)
+    local panel = Theme.area(parent)
     local header = Theme.tableHeader(panel)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)

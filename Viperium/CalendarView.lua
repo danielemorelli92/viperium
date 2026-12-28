@@ -297,14 +297,13 @@ function View:buildCell(index)
 end
 
 function View:buildSide(board)
-    local side = Theme.plate(board)
+    local side = Theme.area(board)
     self.side = side
     local header = CreateFrame("Frame", nil, side)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(64)
-    Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
+    Theme.line(header, "BOTTOM", colors.divider)
     self.sideKicker = Theme.text(header, "label", colors.mint)
     self.sideKicker:SetPoint("TOPLEFT", 14, -10)
     self.sideTitle = serif(Theme.text(header, "panel", colors.goldBright), 17)
@@ -417,7 +416,7 @@ function View:buildBoard()
             self:refresh()
         end
     end)
-    self.grid, self.rows = CreateFrame("Frame", nil, board), Theme.plate(board)
+    self.grid, self.rows = CreateFrame("Frame", nil, board), Theme.area(board)
     self.cells, self.weekdayHeaders = {}, {}
     for column, weekday in ipairs(L.calendarWeekdays) do
         local header = Theme.text(self.grid, "label", column >= 6 and hex("#C9B58A") or colors.muted)

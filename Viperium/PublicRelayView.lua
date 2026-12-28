@@ -66,7 +66,7 @@ function View.new(core, frame, heading)
     self.notice:SetJustifyH("RIGHT")
     self.notice:SetWordWrap(false)
 
-    local list = Theme.plate(pane)
+    local list = Theme.area(pane)
     list:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
     self.list = list
     self.section = Theme.section(list, "")
