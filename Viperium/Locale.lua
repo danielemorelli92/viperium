@@ -2244,8 +2244,10 @@ addon.L = {
         {
             version = "3.25.0",
             lines = {
-                "Seguimi in Stratholme e Shaper's Terrace, una tappa alla volta.",
+                "Seguimi in Stratholme, Upper Blackrock Spire e Shaper's Terrace, una tappa alla volta.",
                 "Seguimi: i boss a più fasi hanno i pulsanti «Fase 1, 2, 3», con dove stare e a cosa fare attenzione.",
+                "Impostazioni: puoi spegnere l'apertura di Seguimi all'entrata dei dungeon.",
+                "Guidami: «Portami qui» ti porta dal venditore o dal maestro del passo.",
             },
         },
         {
