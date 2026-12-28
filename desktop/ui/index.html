@@ -68,7 +68,7 @@
         <button id="understood">Ho capito</button>
       </aside>
       <p id="suspended" class="warning" hidden></p>
-      <div class="pair">
+      <div class="pair" id="each">
         <label class="row" data-feature="updates">
           <img src="img/refresh.png" alt="">
           <span><b>Aggiorna l'addon da solo</b><small>Installa le nuove versioni di Viperium per il gioco appena escono, anche mentre giochi</small></span>
@@ -80,6 +80,11 @@
           <input type="checkbox" role="switch" data-option="app_updates" aria-label="Aggiorna l'app da sola">
         </label>
       </div>
+      <label class="row framed" id="both">
+        <img src="img/refresh.png" alt="">
+        <span><b>Aggiorna tutto da solo</b><small>Installa le nuove versioni appena escono: l'addon anche mentre giochi, l'app quando chiudi questa finestra</small></span>
+        <input type="checkbox" role="switch" aria-label="Aggiorna tutto da solo">
+      </label>
       <div class="columns">
         <section id="news">
           <h2>Novità</h2>
@@ -124,7 +129,7 @@
         <div>
           <h1>Non sei nel server della gilda</h1>
           <p>Entra con l'invito, poi accedi di nuovo.</p>
-          <span><button class="main" data-link="discord">Entra nel server</button> <button data-do="sign_in">Riprova</button></span>
+          <span><button class="main" data-link="discord">Entra nel server</button> <button data-do="sign_in">Riprova</button> <button data-do="sign_out">Scollega</button></span>
         </div>
       </header>
       <header class="hero portal" data-me="in" hidden>

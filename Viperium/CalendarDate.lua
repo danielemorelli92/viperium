@@ -122,6 +122,18 @@ function Date.formatRome(at)
     return Date.format(Date.toRome(at))
 end
 
+--- How long ago, in words within the hour, else the hour in Rome.
+function Date.ago(at, now)
+    local minutes = math.max(0, math.floor((now - at) / 60))
+    if minutes < 1 then
+        return addon.L.noticeNow
+    elseif minutes < 60 then
+        return addon.L.noticeMinutesAgo:format(minutes)
+    end
+    local _, _, _, hour, minute = Date.parts(Date.toRome(at))
+    return ("%d:%02d"):format(hour, minute)
+end
+
 -- A civil time in the spring clock gap moves forward by one hour. An
 -- ambiguous autumn time follows the offset of the reference instant.
 function Date.fromRomeForward(civil, reference)

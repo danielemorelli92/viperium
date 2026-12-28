@@ -81,6 +81,24 @@ pub fn addresses(saved: &Saved) -> BTreeMap<Channel, String> {
     CHANNELS.into_iter().filter_map(address).collect()
 }
 
+/// The same invite for the Discord program, which joins the server without the
+/// browser. Telegram's site already offers its own program.
+pub fn in_program(address: &str) -> Option<String> {
+    let invite = address.strip_prefix("https://").filter(|_| address.starts_with(Channel::Discord.site()))?;
+    Some(format!("discord://{invite}"))
+}
+
+/// The program in a command that Windows keeps for a kind of address, such as
+/// `"C:\Discord.exe" --url -- "%1"`.
+pub fn program(command: &str) -> Option<&str> {
+    let command = command.trim();
+    let program = match command.strip_prefix('"') {
+        Some(rest) => rest.split('"').next(),
+        None => command.split(' ').next(),
+    };
+    program.filter(|program| !program.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,6 +127,21 @@ mod tests {
         let links = addresses(&all);
         assert_eq!(links[&Channel::Discord], "https://discord.gg/nuovo");
         assert_eq!(links.get(&Channel::Telegram), None);
+    }
+
+    #[test]
+    fn opens_the_invite_in_the_discord_program() {
+        let links = addresses(&Saved::new());
+        assert_eq!(in_program(&links[&Channel::Discord]).unwrap(), "discord://discord.gg/VX5sS44C2j");
+        assert_eq!(in_program(&links[&Channel::Telegram]), None);
+    }
+
+    #[test]
+    fn finds_the_program_in_the_command_of_windows() {
+        let quoted = r#""C:\Users\Nome Cognome\Discord\app-1.0\Discord.exe" --url -- "%1""#;
+        assert_eq!(program(quoted), Some(r"C:\Users\Nome Cognome\Discord\app-1.0\Discord.exe"));
+        assert_eq!(program(r"C:\Discord.exe --url"), Some(r"C:\Discord.exe"));
+        assert_eq!(program(" "), None);
     }
 
     #[test]

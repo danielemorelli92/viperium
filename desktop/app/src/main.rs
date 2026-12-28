@@ -1,6 +1,7 @@
 //! The window, the icon near the clock and the thread that runs the features.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod signin;
 mod store;
 mod system;
 
@@ -9,6 +10,7 @@ use std::fs;
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
+use std::sync::atomic::AtomicU32;
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
@@ -18,7 +20,7 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
-use viperium_desktop_core::links::Channel;
+use viperium_desktop_core::links::{self, Channel};
 use viperium_desktop_core::Result;
 
 /// The public key of the packages, given by the release workflow.
@@ -44,6 +46,8 @@ struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
     update: Mutex<Option<Update>>,
+    /// Counts the accesses with Discord: an older one stops waiting.
+    attempt: AtomicU32,
     since: u64,
     check: Mutex<Option<Check>>,
     /// The last accepted version was not installed.
@@ -108,8 +112,11 @@ enum Action {
     Replace,
     /// The page of the Store with the updates.
     OpenStore,
-    /// The guild's Discord or Telegram, in the browser or in their own app.
+    /// The guild's Discord, in its program where there is one, or Telegram.
     OpenLink { channel: Channel },
+    SignIn,
+    CancelSignIn,
+    SignOut,
 }
 
 fn page(app: &AppHandle) -> Page {
@@ -193,11 +200,19 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         }
         Action::UpdateApp => renew(&app, &shared, RENEWED)?,
         Action::Replace => replace(&app, &shared)?,
+        Action::SignIn => signin::start(&app, &shared)?,
+        Action::CancelSignIn => signin::cancel(&shared)?,
+        Action::SignOut => ask(&shared, Command::SignOut)?,
         Action::OpenStore => store::open("ms-windows-store://downloadsandupdates")?,
         // The window names the channel only: the address comes from the engine.
         Action::OpenLink { channel } => {
             let address = shared.view.lock().unwrap().as_ref().and_then(|view| view.links.get(&channel).cloned());
-            store::open(&address.ok_or("Questo canale non c'è più")?)?;
+            let address = address.ok_or("Questo canale non c'è più")?;
+            let program = links::in_program(&address).filter(|_| system::has_discord());
+            // The browser when Discord is not there or does not open.
+            if !program.is_some_and(|program| system::browse(&program).is_ok()) {
+                store::open(&address)?;
+            }
         }
         Action::ChooseFolder => {
             let folder = app.dialog().file().set_title("Scegli la cartella di World of Warcraft").blocking_pick_folder();
@@ -232,6 +247,7 @@ fn leave(app: &AppHandle, shared: &Shared) -> Result<()> {
     for name in [Secret::Webhook, Secret::Bot] {
         let _ = ask(shared, Command::SetSecret { name, value: String::new() });
     }
+    let _ = ask(shared, Command::SignOut);
     if store::packaged() {
         // Windows removes an app of the Store together with its files.
         store::open("ms-settings:appsfeatures")?;
@@ -427,7 +443,7 @@ fn main() {
             let missed = failed
                 .as_ref()
                 .map(|version| format!("La versione {version} dell'app non si è installata: riprova con Aggiorna ora"));
-            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), since: now(), check: Mutex::new(None), folder: folder.clone(), downloaded: folder.with_file_name(downloaded) });
+            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), attempt: AtomicU32::new(0), since: now(), check: Mutex::new(None), folder: folder.clone(), downloaded: folder.with_file_name(downloaded) });
 
             let open = MenuItem::with_id(app, "open", "Apri Viperium", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;

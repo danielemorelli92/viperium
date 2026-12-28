@@ -8,6 +8,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
 use viperium_desktop_core::engine::{Method, Reply, Secret, System};
+#[cfg(windows)]
+use viperium_desktop_core::links;
 use viperium_desktop_core::Result;
 
 const AGENT: &str = concat!("DiscordBot (viperium-desktop, ", env!("CARGO_PKG_VERSION"), ")");
@@ -42,6 +44,7 @@ impl Computer {
             Method::Get => authorized!(self.agent.get(url)).call(),
             Method::Put => authorized!(self.agent.put(url)).send_empty(),
             Method::Post(body) => authorized!(self.agent.post(url)).send_json(body),
+            Method::Form(fields) => authorized!(self.agent.post(url)).send_form(fields.iter().map(|(name, value)| (*name, value.as_str()))),
             Method::Patch(body) => authorized!(self.agent.patch(url)).send_json(body),
         }
     }
@@ -137,6 +140,7 @@ mod vault {
         let name = match name {
             Secret::Webhook => "discord-webhook",
             Secret::Bot => "discord-bot",
+            Secret::Account => "discord-account",
         };
         keyring::Entry::new("Viperium", name)
     }
@@ -190,4 +194,36 @@ pub fn starts_with_windows(name: &str) -> bool {
         let _ = name;
         true
     }
+}
+
+/// Whether the Discord program is on the PC and opens its own addresses. The
+/// entry of Windows can outlive it, so its file must be there too.
+pub fn has_discord() -> bool {
+    #[cfg(windows)]
+    {
+        winreg::RegKey::predef(winreg::enums::HKEY_CLASSES_ROOT)
+            .open_subkey(r"discord\shell\open\command")
+            .and_then(|key| key.get_value::<String, _>(""))
+            .is_ok_and(|command| links::program(&command).is_some_and(|program| PathBuf::from(program).is_file()))
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+/// Opens an address with its own program, the browser for a site. `explorer.exe`, enough for a plain address,
+/// may take one with parameters for a folder.
+pub fn browse(address: &str) -> Result<()> {
+    #[cfg(windows)]
+    {
+        use windows::core::{w, HSTRING};
+        use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        let opened = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
+        // Values up to 32 are errors.
+        if opened.0 as usize <= 32 {
+            return Err("Windows non apre la pagina".into());
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = address;
+    Ok(())
 }

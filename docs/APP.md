@@ -21,11 +21,15 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 
-Le pagine sono quattro: **Panoramica**, con novità, chi è in vocale, prossimo evento e i due interruttori degli aggiornamenti; **Discord**; **Eventi**; **Opzioni**.
+Le pagine sono quattro: **Panoramica**, con novità, chi è in vocale, prossimo evento e gli aggiornamenti automatici: se sono spenti, un solo interruttore li attiva per addon e app, poi ognuno ha il suo; **Discord**; **Eventi**; **Opzioni**.
 
 I pulsanti **Server Discord** e **Gruppo Telegram** aprono i due canali. Se Muzio cambia o toglie un invito in gioco, l'app lo segue.
 
-L'elenco di Discord, il calendario e gli inviti passano tra gioco e app solo quando entri, esci o scrivi `/reload`: il gioco non permette altro.
+L'elenco di Discord si aggiorna in gioco da solo ogni dieci minuti, oppure con **Aggiorna** in *Gilda › Discord e Telegram*. Funziona dalla volta dopo: la prima volta, chiudi e riapri il gioco. Calendario e inviti passano invece quando entri, esci o scrivi `/reload`.
+
+## Farsi riconoscere in gioco
+
+Nella pagina **Discord** premi **Accedi con Discord** e conferma nel browser. L'app legge il tuo nome nel server della gilda e l'addon lo usa per tutti i tuoi personaggi. Se lo cambi su Discord, si aggiorna entro mezz'ora. **Scollega** lo toglie.
 
 ## Collegare Discord
 

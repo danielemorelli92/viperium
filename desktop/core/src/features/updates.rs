@@ -7,7 +7,7 @@ use crate::Result;
 use std::collections::BTreeMap;
 
 pub const NAME: &str = "updates";
-const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=30";
+const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=100";
 /// Four requests an hour, against the sixty that GitHub allows to an address.
 const CHECK: u64 = 15 * 60;
 
