@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Chi puoi aiutare** has less text: who, what they need and what you still have to find, as icons and one or two words. An empty list is a sign with "Nessuno per ora"; without recipes read there is a button to Professioni.
+
 ## 3.24.2
 
 - **Cerca compagni**: whoever is already in your party or raid shows **In gruppo** instead of the **Invita** button, in the search window and on the page, and no longer counts among those to invite on the minimap button. The proposal card, the member profile and the invite of an event recognise them too.
