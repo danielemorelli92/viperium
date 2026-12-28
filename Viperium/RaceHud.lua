@@ -166,10 +166,7 @@ end
 
 --- Opens the page of the race.
 function Hud:open()
-    self.ui:navigate("competitions", nil, self.key)
-    if not self.ui.frame:IsShown() then
-        self.ui:show()
-    end
+    self.ui:openFromOutside("competitions", self.key)
 end
 
 local function build(self)

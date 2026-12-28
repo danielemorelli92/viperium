@@ -10,6 +10,7 @@
 - The game names only the lower floor, Maximum Security: upstairs the window goes on when a boss dies, or with **Fatto**.
 - New button in that window, in Sunken Temple too: **Come si affronta** shows where to stand and the abilities of the next boss before you get there, **Torna alla mappa** goes back.
 - The guide of Alcaz Prison is complete: two maps, the quests to do on the way, a drawing for each hard fight and the mistakes to avoid.
+- The minimap button of the group search, and the race and dungeon windows, no longer give an error when they open their page before the main window was opened.
 
 ## 3.24.1
 

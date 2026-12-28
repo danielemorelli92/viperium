@@ -1520,6 +1520,34 @@ do
         return view.stage:GetAlpha(), view.loading.pane:IsVisible()
     end
 
+    -- The buttons outside the window work before it was ever opened, and again
+    -- once it is closed.
+    for _, case in ipairs({ "groups", "competitions", "dungeonGuide" }) do
+        local made = login(reputationDB, {})
+        until_(made, preloadOver(made), Preload.cap + 10)
+        local ui, runtime = made.ui(), made.runtime
+        local function open()
+            if case == "groups" then
+                runtime.GroupHud.new(ui):open("missing")
+            elseif case == "competitions" then
+                runtime.RaceHud.open({ ui = ui, key = "missing" })
+            else
+                runtime.DungeonWalkHud.openGuide({ ui = ui, key = "sunkenTemple", plan = {} })
+            end
+        end
+        check(ui.frame == nil, "the window was made at login")
+        for _, moment in ipairs({ "never opened", "closed" }) do
+            local fine, problem = pcall(open)
+            check(fine, ("%s, window %s: %s"):format(case, moment, tostring(problem)))
+            check(
+                ui.page == case and ui[case] and ui[case].pane:IsVisible(),
+                ("%s did not open with the window %s"):format(case, moment)
+            )
+            ui.frame:Hide()
+            ui.page, ui[case] = "overview", nil
+        end
+    end
+
     -- Opened after a moment on Home: made already, shown without the panel.
     local ready, ui = session()
     local made = until_(ready, function()

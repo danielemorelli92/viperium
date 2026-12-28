@@ -52,13 +52,7 @@ end
 
 --- Opens the group page on a search.
 function Hud:open(key)
-    self.ui:navigate("groups", nil, key)
-    if not self.ui.frame or not self.ui.frame:IsShown() then
-        self.ui:show()
-        if self.ui.groups and key then
-            self.ui.groups:select(key)
-        end
-    end
+    self.ui:openFromOutside("groups", key)
 end
 
 local function build(self)

@@ -2013,6 +2013,19 @@ function UI:pageText(authority)
     return lines
 end
 
+function UI:onScreen()
+    return self.frame ~= nil and self.frame:IsShown()
+end
+
+--- Opens a page from a control that lives outside the main window, which may
+--- be closed or never opened in this session.
+function UI:openFromOutside(page, target)
+    self:navigate(page, nil, target)
+    if not self:onScreen() then
+        self:show()
+    end
+end
+
 function UI:navigate(page, card, target)
     if not addon.pageAvailable(page) then
         return
@@ -2074,7 +2087,16 @@ function UI:navigate(page, card, target)
         self.groups:open()
     end
     self.page = page
-    self:refresh()
+    if (card or target) and not self:onScreen() then
+        -- A hidden window draws nothing: a link from outside it needs the
+        -- page made now.
+        self:show()
+        if not self:onScreen() then
+            return
+        end
+    else
+        self:refresh()
+    end
     if page == "groups" and self.page == page then
         self.core.groups:touch()
     end
