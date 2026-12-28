@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.32.0
+
 - **Gilda › Discord e Telegram**: **Sono io** is gone. Your name on Discord comes only from **Accedi con Discord** in the app for PC. Names chosen by hand before count no more, on every client that updates: who has not signed in with the app is no longer recognized in the list.
 
 ## 3.31.0

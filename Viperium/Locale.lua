@@ -2247,6 +2247,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.32.0",
+            lines = {
+                "Discord: il tuo nome arriva solo da «Accedi con Discord» nell'app per PC. I nomi scelti a mano non valgono più.",
+            },
+        },
+        {
             version = "3.31.0",
             lines = {
                 "Novità: finestra più larga, da scorrere, che si chiude anche con Esc o cliccando fuori.",
