@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.26.1",
+            lines = {
+                "Equipaggiamento: «Bis raid» segna i pezzi migliori dei raid aperti, accanto a «Bis pre-raid».",
+                "Pezzi pre-raid ricontrollati per tutte le build.",
+            },
+        },
+        {
             version = "3.26.0",
             lines = {
                 "Dungeon e Raid: «Portami qui» ti porta fino all'entrata, con la mappa e la freccia.",
