@@ -1628,7 +1628,12 @@ function Fixtures.views(ui, client)
         guide("barrowDeeps", "Sonya Darkhallow"),
         drawing(2),
     })
-    page("avventure-guida-roccianera", "dungeonGuide", { guide("blackrockDepths"), drawing(2) })
+    for index, name in ipairs({ "prigioni", "roccianera", "strada", "taverna", "trono" }) do
+        page("avventure-guida-" .. (index == 2 and name or "roccianera-" .. name), "dungeonGuide", {
+            guide("blackrockDepths"),
+            drawing(index),
+        })
+    end
     page("avventure-guida-scholomance", "dungeonGuide", { guide("scholomance"), drawing(2) })
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
@@ -3345,6 +3350,71 @@ function Fixtures.views(ui, client)
     moment("alcaz-ritorno", below, 4)
     moment("alcaz-questioner", "", 4)
     moment("alcaz-finito", "", 5)
+    key = "blackrockDepths"
+    local function depths(name, room, route, steps, action)
+        moment("roccianera-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("blackrockDepths", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    -- The journal of the client with these quests in it.
+    local function diary(taken)
+        return function()
+            walk.readOwn = function(self)
+                self.held, self.active = {}, taken
+                return ""
+            end
+            walk:refresh()
+            walk.readOwn = nil
+        end
+    end
+    depths("scelta", "Detention Block", nil, 0, function()
+        walk.readOwn = function(self)
+            self.held, self.active = { [11000] = true }, { [3802] = "on" }
+            return ""
+        end
+        walk:refresh()
+        walk.readOwn = nil
+    end)
+    depths("gerstahn", "Detention Block", "key", 0)
+    depths("prigionieri", "Detention Block", "key", 1, diary({ [3981] = "ready" }))
+    depths("verso-arena", "Detention Block", "key", 1)
+    depths("arena", "Ring of the Law", "key", 1)
+    depths("arena-scontro", "Ring of the Law", "key", 1, function()
+        walk:pulled(230)
+    end)
+    depths("fineous", "East Garrison", "key", 2, diary({ [3802] = "on" }))
+    depths("tappe", "East Garrison", "key", 2, function()
+        walk.listing = true
+        diary({ [3802] = "on", [4024] = "on" })()
+        walk.listing = nil
+    end)
+    depths("monumento", "Hall of Crafting", "key", 3, diary({ [3802] = "ready" }))
+    depths("incendius", "Shadowforge City", "key", 4)
+    depths("baelgar", "Dark Iron Highway", "key", 5, diary({ [4024] = "on", [4082] = "on" }))
+    depths("cancelli", "Detention Block", "emperor", 0)
+    depths("ruota", "East Garrison", "emperor", 0)
+    depths("angerforge", "East Garrison", "emperor", 1)
+    depths("argelmach", "The Manufactory", "emperor", 2, diary({ [4063] = "on" }))
+    depths("taverna", "The Grim Guzzler", "emperor", 3)
+    depths("ribbly", "The Grim Guzzler", "emperor", 3, diary({ [4136] = "on" }))
+    depths("retro", "The Grim Guzzler", "emperor", 4)
+    depths("sette", "Mold Foundry", "emperor", 5)
+    depths("bracieri", "The Lyceum", "emperor", 6)
+    depths("magmus", "The Iron Hall", "emperor", 7)
+    depths("imperatore", "The Iron Hall", "emperor", 8, function()
+        walk:preview()
+    end)
+    depths("scontro", "The Imperial Seat", "emperor", 8, function()
+        walk:pulled(2790)
+    end)
+    depths("finito", "Dark Iron Highway", "key", 7)
     return list
 end
 
