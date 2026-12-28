@@ -1693,7 +1693,9 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **A window of its own**, not part of Seguimi: it matters for a moment, also in the dungeons and for the players without Seguimi.
 - **The addon shares, on a click only.** This replaces "does not share it" of the page of a dungeon quest: a list with no button would send the player to look for each quest in the journal.
 - **Only quests done in the dungeon**, by the data or by their section in the journal; the other wings of the same instance count. A prequest done outside is left out.
-- **Who already finished the quest cannot be told apart**: the client answers only for who has it now. Level, class and race are checked where known. Each member is proposed once for each quest: 30 seconds after the click, or once the window is closed, that pair is not shown again until `/reload`. A new member or a new quest brings the window back.
+- **Only who says it can take the quest is named** (owner report from the game, 2026-12-28: the window named members who had the quest, had finished it or could not take it). `IsUnitOnQuest` called missing quests that were there, and nothing in the client tells about finished ones. Every Viperium now reads its own journal, with the prerequisites of `DungeonPlan`, and whispers the list to the guildmates of its party. A missing alert is better than a false one: who does not answer (not in the guild, no addon, older version) is never named. An affirmative `IsUnitOnQuest` still excludes.
+- **Whispers in one's own party only**, quest IDs and nothing else, on a change of the list. A list is accepted only from who is in the party.
+- Each member is proposed once for each quest: 30 seconds after the click, or once the window is closed, that pair is not shown again until `/reload`. A new member or a new quest brings the window back.
 - **Party only.** In a raid group the members of one's own party are read.
 - Rehearsal in Diagnostica › Prove: "Missioni da condividere nel dungeon". Simulated tests and previews only: **NOT RUN** on Forever.
 

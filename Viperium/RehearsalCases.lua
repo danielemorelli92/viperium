@@ -501,9 +501,7 @@ add("notices", "dungeonShare", function(stage)
         IsPushableQuest = function()
             return true
         end,
-        IsUnitOnQuest = function(unit, id)
-            return unit == "party2" and id == 7067
-        end,
+        IsUnitOnQuest = function() end,
         SetSelectedQuest = function() end,
         GetSelectedQuest = function() end,
     }, { __index = api.C_QuestLog })
@@ -535,18 +533,19 @@ add("notices", "dungeonShare", function(stage)
     invent("UnitName", function(member)
         return member.target
     end)
-    invent("UnitLevel", function()
-        return 50
-    end)
-    for _, name in ipairs({ "UnitClass", "UnitRace", "UnitIsConnected", "UnitIsVisible" }) do
+    for _, name in ipairs({ "UnitIsConnected", "UnitIsVisible" }) do
         invent(name, function() end)
     end
     local share = stage.ui.dungeonShare
     share.idle = nil
-    share.core = setmetatable(
-        { platform = setmetatable({ api = api }, { __index = platform }) },
-        { __index = stage.core }
-    )
+    share.core = setmetatable({
+        platform = setmetatable({ api = api }, { __index = platform }),
+        questShares = {
+            takes = function(_, guid, id)
+                return guid == guest("party1").guid or id == 7068
+            end,
+        },
+    }, { __index = stage.core })
     share:look(clock(stage))
     stage:after(30, function()
         share:dismiss()

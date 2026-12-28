@@ -397,6 +397,36 @@ function Plan.quest(platform, key, who, id)
     return entry
 end
 
+--- The quests done in a dungeon that the character could accept now, by ID:
+--- not in the journal, not finished, prerequisites done. None with a journal
+--- that is full.
+function Plan.takeable(platform, key, who)
+    local log, list = platform.api.C_QuestLog or {}, {}
+    local held = platform:read(function()
+        return (select(2, log.GetNumQuestLogEntries()))
+    end)
+    local room = platform:read(log.GetMaxNumQuestsCanAccept)
+    if type(held) == "number" and type(room) == "number" and room > 0 and held >= room then
+        return list
+    end
+    local reading = newReading(platform, who, key)
+    for _, quests in ipairs({ Data.quests, Data.steps }) do
+        for id, quest in pairs(quests) do
+            if
+                addon.DungeonShare.belongs(key, id)
+                and reading:possible(id)
+                and quest.minimum <= who.level
+                and not reading:stage(id)
+                and reading:open(id)
+            then
+                list[#list + 1] = id
+            end
+        end
+    end
+    table.sort(list)
+    return list
+end
+
 --- The plan with the journal quests and the offers that only the client knows,
 --- as Activities lists them. Without a plan, those rows make one.
 function Plan.with(plan, row)

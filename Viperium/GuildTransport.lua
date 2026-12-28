@@ -70,6 +70,12 @@ local routes = {
             return not isWhisperPacket("F", message)
         end,
     },
+    [addon.QuestShares.prefix] = {
+        service = function(core, channel)
+            return channel == "WHISPER" and core.questShares.registered and core.questShares
+        end,
+        whisperOnly = true,
+    },
     [addon.GearOffers.prefix] = {
         service = function(core)
             return core.gearOffers.outbox and core.gearOffers
