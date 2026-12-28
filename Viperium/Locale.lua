@@ -4523,6 +4523,7 @@ addon.L = {
     equipmentFineTitle = "Qui sei già a posto",
     equipmentFineText = "Tra ciò che puoi ottenere adesso non c'è niente di meglio.",
     equipmentStronger = "È il più forte dei due che indossi, ma c'è di meglio. Le proposte sono sotto %s: prendi prima quelle.",
+    equipmentStrongerKeeps = "È il più forte dei due che indossi: tienilo. Il pezzo migliore che ho trovato è sotto %s e prende quel posto.",
     equipmentTwoHands = "La tua arma è a due mani: questo posto resta vuoto.",
     equipmentReading = "Sto ancora leggendo gli oggetti per questo posto.",
     equipmentEmptyText = "Non ho trovato oggetti adatti a questo posto.",

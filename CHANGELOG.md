@@ -4,6 +4,7 @@
 
 ## 3.24.8
 
+- **Equipaggiamento**: when only one better ring or trinket can be had, the stronger of the two you wear says to keep it and names the place where the better one is.
 - **Dungeon** and **Raid** are never translated, in every text of the addon.
 - **Seguimi in Blackrock Depths** (trial, not tried in the game yet): the window first asks what you want to do, the arena, the Shadowforge Key, the emperor or everything, and says when you have the key or its quest. Then it leads one step at a time, with the things to do that are not a boss: the monument, the Shadowforge Lock, the tavern door, the two braziers.
 - In every dungeon with Seguimi: **Tappe** lists all the steps and a click goes to any of them; the detours can be clicked; under the map stands what your own quests need there. A detour with one of your quests becomes a step like the others.
