@@ -108,7 +108,6 @@ test("the other declared role is the one an item may also be good for", function
 end)
 
 test("the list of members names a main profession before a secondary one", function()
-    local registered = {}
     local values = {
         { id = 165, name = "Leatherworking", rank = 285 },
         { id = 393, name = "Skinning", rank = 290 },
@@ -118,21 +117,12 @@ test("the list of members names a main profession before a secondary one", funct
         profileFor = function()
             return { professions = { values = values } }
         end,
-        core = {
-            crafting = {
-                registered = function(_, _, id)
-                    return registered[id] or false
-                end,
-            },
-        },
     }, { __index = addon.MembersView })
-    equal(view:craftChip({}), nil)
-    registered = { [165] = true, [393] = true, [129] = true }
-    equal(view:craftChip({}), "Skinning 290")
-    registered = { [165] = true, [129] = true }
-    equal(view:craftChip({}), "Leatherworking 285")
-    registered = { [129] = true }
-    equal(view:craftChip({}), "Skinning 290")
-    values = { values[3], { id = 185, name = "Cooking", rank = 120 } }
-    equal(view:craftChip({}), "First Aid 300")
+    equal(view:craftLine({}), "Skinning 290, Leatherworking 285")
+    values = { values[1], values[3] }
+    equal(view:craftLine({}), "Leatherworking 285")
+    values = { values[2], { id = 185, name = "Cooking", rank = 120 } }
+    equal(view:craftLine({}), "First Aid 300")
+    values = {}
+    equal(view:craftLine({}), "")
 end)

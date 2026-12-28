@@ -44,7 +44,7 @@ assert(block.shown and height == block.height and height > 0)
 assert(first.name.x == 0 and first.value.x == 80 and second.value.x == 80 and second.detail.x == 80)
 assert(second.detail.y < second.value.y and second.value.y < block.titles[1].hint.y)
 assert(sentence.value.x == 0 and not sentence.name.shown and sentence.value.width == 300)
-assert(block.titles[1].title.text == "SCELTA" and block.titles[1].rule.shown)
+assert(block.titles[1].title.text == "Scelta" and block.titles[1].rule.shown)
 
 -- A wide page puts the second group beside the first, without its line.
 local wide = block:arrange(800)

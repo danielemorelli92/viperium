@@ -1083,9 +1083,13 @@ function Fixtures.views(ui, client)
     page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
     page("progressione-attunement-scholomance", "rewardAccess", { "Scholomance" })
     page("progressione-attunement-ubrs", "rewardAccess", { "Upper Blackrock Spire" })
-    page("progressione-esperienza", "rewardExperience")
-    page("progressione-esperienza-zona", "rewardExperience", { "Tanaris" })
-    page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" })
+    local function questsReady()
+        local view = ui.rewardExperience
+        return view and view.snapshot and not view.loading
+    end
+    page("progressione-esperienza", "rewardExperience", nil, questsReady)
+    page("progressione-esperienza-zona", "rewardExperience", { "Searing Gorge" }, questsReady)
+    page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" }, questsReady)
     page("progressione-esperienza-traccia", "rewardExperience", {
         "Portami alla prossima missione",
         -- The press opens the map and closes the window: reopen it to see the state.

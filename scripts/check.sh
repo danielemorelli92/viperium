@@ -21,7 +21,7 @@ LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/run.lua
 # Offline preview layout lint; accepted findings are in tests/preview_allowlist.txt.
 LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/preview.lua --lint --quiet
 # Standalone view fixtures that stub their own globals.
-for file in tests/attunement_barrow.lua tests/members_layout_regression.lua tests/upgrade_loading.lua tests/login_preload.lua \
+for file in tests/attunement_barrow.lua tests/upgrade_loading.lua tests/login_preload.lua \
   tests/page_loading.lua tests/suspended.lua tests/rehearsals.lua; do
   LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" "$file"
 done

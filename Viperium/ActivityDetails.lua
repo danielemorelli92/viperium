@@ -514,18 +514,17 @@ end
 local headerHeight, columnGap = 30, 12
 
 local function makePanel(parent, content)
-    local panel = Theme.plate(parent)
+    local panel = CreateFrame("Frame", nil, parent)
     panel.rows = {}
     local header = CreateFrame("Frame", nil, panel)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     header:SetHeight(headerHeight)
-    Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
+    Theme.line(header, "BOTTOM", colors.divider)
     panel.icon = Theme.icon(header, content.icon, 16, colors.gold)
-    panel.icon:SetPoint("LEFT", 10, 0)
+    panel.icon:SetPoint("LEFT")
     panel.title = Theme.text(header, "panel", colors.goldTitle)
-    panel.title:SetPoint("LEFT", 32, 0)
+    panel.title:SetPoint("LEFT", 24, 0)
     panel.title:SetPoint("RIGHT", -40, 0)
     panel.title:SetWordWrap(false)
     panel.count = Theme.text(header, "meta", colors.text)

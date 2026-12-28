@@ -85,10 +85,18 @@ addon.Widgets = {
 
 assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
 assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
+-- The page draws its zones as picture cards.
+addon.Theme.textWidth = function() return 40 end
+addon.Widgets.fitScroll = function() end
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function() return frame() end,
+    set = function(card, data) card.text = data.title end,
+}
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
 addon.ReputationGains = {new = function() return {step = function() return {}, false end} end}
-for _, name in ipairs({"Art", "PictureCard", "Guides", "Dashboard", "UI"}) do
+for _, name in ipairs({"Art", "Guides", "Dashboard", "UI"}) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 local function run(race, current, who, id)
@@ -122,7 +130,7 @@ local function run(race, current, who, id)
     end
     assert(localZone, "Local zone is not offered: " .. who)
     print(who, localZone.text)
-    localZone.click(localZone)
+    view:chooseZone(localZone.zoneID)
     print(view:detailText())
     assert(view:detailText():find(titles[id] .. " · Da accettare", 1, true))
 end

@@ -62,6 +62,14 @@ addon.Widgets = {
 
 assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
 assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
+-- The page draws its zones as picture cards.
+addon.Theme.textWidth = function() return 40 end
+addon.Widgets.fitScroll = function() end
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function() return frame() end,
+    set = function(card, data) card.text = data.title end,
+}
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Dashboard.lua"))("Viperium", addon)
@@ -166,7 +174,7 @@ open(leveling)
 assert(ui.page == "rewardExperience")
 local detail = assert(ui.activeView)
 assert(detail.zones[1].zoneID == 1452)
-detail.zones[1].click(detail.zones[1])
+detail:chooseZone(detail.zones[1].zoneID)
 assert(detail.selected == 1452 and detail.pane:IsShown())
 assert(detail:detailText():find("Are We There, Yeti?", 1, true))
 level = 60

@@ -80,10 +80,18 @@ addon.Widgets = {
 
 assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
 assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
+-- The page draws its zones as picture cards.
+addon.Theme.textWidth = function() return 40 end
+addon.Widgets.fitScroll = function() end
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function() return frame() end,
+    set = function(card, data) card.text = data.title end,
+}
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
 addon.ReputationGains = {new = function() return {step = function() return {}, false end} end}
-for _, name in ipairs({"Art", "PictureCard", "Guides", "Dashboard", "UI"}) do
+for _, name in ipairs({"Art", "Guides", "Dashboard", "UI"}) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end
 for _, name in ipairs({"SignalReader", "Activities"}) do
@@ -134,7 +142,7 @@ local view = assert(ui.activeView)
 
 local function openZone()
     for _, control in ipairs(view.zones) do
-        if control.zoneID == 1411 then control.click(control); return view:detailText() end
+        if control.zoneID == 1411 then view:chooseZone(control.zoneID); return view:detailText() end
     end
     error("Missing Durotar")
 end

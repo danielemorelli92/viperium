@@ -927,7 +927,7 @@ admin.scripts.OnClick(admin)
 assert(not action.visible)
 local automatic = false
 for _, widget in ipairs(widgets) do
-    if widget.text and widget.text:find(runtime.L.rankMappingAutomatic, 1, true) then
+    if type(widget.text) == "string" and widget.text:find(runtime.L.rankMappingAutomatic, 1, true) then
         automatic = true
     end
 end
@@ -938,7 +938,7 @@ assert(action.visible and action.enabled)
 assert(adminStatus and not adminStatus.visible)
 local detail
 for _, widget in ipairs(widgets) do
-    if widget.text and widget.text:find(runtime.L.mapCommand, 1, true) then
+    if type(widget.text) == "string" and widget.text:find(runtime.L.mapCommand, 1, true) then
         detail = widget
     end
 end
@@ -1573,7 +1573,10 @@ assert(compareProfile.visible)
 compareProfile.scripts.OnClick(compareProfile)
 local showProfileComparison = false
 for _, widget in ipairs(widgets) do
-    if widget.text and widget.text:find(runtime.L.upgradeMember:format("Tester03 Fixture"), 1, true) then
+    if
+        type(widget.text) == "string"
+        and widget.text:find(runtime.L.upgradeMember:format("Tester03 Fixture"), 1, true)
+    then
         showProfileComparison = true
     end
 end
@@ -1797,7 +1800,11 @@ if runtime.LiveChecks then
     local visibleStatus = false
     for _, widget in ipairs(widgets) do
         visibleStatus = visibleStatus
-            or (widget.visible and widget.text and widget.text:find(runtime.L.liveChecksActive, 1, true))
+            or (
+                widget.visible
+                and type(widget.text) == "string"
+                and widget.text:find(runtime.L.liveChecksActive, 1, true)
+            )
     end
     assert(visibleStatus)
 end
@@ -2890,17 +2897,24 @@ do
     experienceTab.scripts.OnClick(experienceTab)
     local experience = assert(mainUi.rewardExperience)
     assert(shown(experience.pane))
-    -- The next steps open first; a zone lists its own quests (two columns
-    -- in this window: the zones replace the quest on the right).
+    -- The next steps open first, on the whole page; a card opens a zone and
+    -- a pressed quest its detail.
     equal(experience.mode, "quests")
+    assert(shown(experience.steps) and not shown(experience.questPanel))
     experience:setMode("zones")
-    assert(shown(experience.zonePanel) and not shown(experience.questPanel))
-    local allSteps = assert(activeControl(runtime.L.experienceAllSteps))
-    allSteps.scripts.OnClick(allSteps)
+    assert(not shown(experience.questPanel))
+    experience.steps.scripts.OnClick(experience.steps)
     equal(experience.mode, "quests")
-    assert(shown(experience.questPanel) and not shown(experience.zonePanel))
+    assert(experience.steps.selected)
+    local firstRow = experience.rows[1]
+    equal(firstRow.quest.id, 101)
+    firstRow.scripts.OnClick(firstRow)
+    assert(shown(experience.questPanel))
     assert(activeControl(runtime.L.experienceTrack))
     equal(experience.selectedQuest.id, 101)
+    experience.close.scripts.OnClick(experience.close)
+    assert(not shown(experience.questPanel))
+    firstRow.scripts.OnClick(firstRow)
     local openQuest = assert(activeControl(runtime.L.activityOpenQuest))
     local combat = player.combat
     player.combat = false
@@ -2917,7 +2931,7 @@ do
         end
     end
     assert(offerRow, "the quest to accept is listed in Esperienza")
-    equal(offerRow.chip.label:GetText(), runtime.L.experienceOffer)
+    equal(offerRow.state:GetText(), runtime.L.experienceOffer)
     offerRow.scripts.OnClick(offerRow)
     equal(experience.selectedQuest.id, 102)
     local openMap = assert(activeControl(runtime.L.activityOpenMap))

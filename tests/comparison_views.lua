@@ -311,6 +311,7 @@ local activity = addon.RewardExperienceView.new(activityCore, parent, parent, ni
 end)
 activity.scroll:SetWidth(600)
 activity:setMode("quests")
+activity.selectedQuest = quest
 activity.questScroll:SetWidth(220)
 local function renderPublished(expected)
     activity:refresh(true)
