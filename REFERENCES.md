@@ -322,7 +322,7 @@ Quests of bought, crafted or earned items have no place. For those of our pages 
 
 ## ForeverDB
 
-Read on 2026-12-26: [ForeverDB](https://www.curseforge.com/wow/addons/forever-db) 2026.12.26.331 (file 10612416, SHA-256 `e4b35f95c57e4cd7dc0c045c2c7fd4d60ec4782e5866db04c16dcc09ac6c94d1`, GPL-3; drop tables CC BY-SA 4.0). Facts only, parsed as data. Used for the creatures that drop the elements, pearls, clams and spider silk of `GatheringPlaces.lua`, the vein of Pitchblende, the crafted items of `L.questHow`, the items of the Barrow Deeps key (277153 sold by Nelanna Keeneye, 277154 starting quest 96265) and the abilities of the six Sunken Temple defenders.
+Read on 2026-12-26: [ForeverDB](https://www.curseforge.com/wow/addons/forever-db) 2026.12.26.331 (file 10612416, SHA-256 `e4b35f95c57e4cd7dc0c045c2c7fd4d60ec4782e5866db04c16dcc09ac6c94d1`, GPL-3; drop tables CC BY-SA 4.0). Facts only, parsed as data. Used for the creatures that drop the elements, pearls, clams and spider silk of `GatheringPlaces.lua`, the vein of Pitchblende, the crafted items of `L.questHow`, the items of the Barrow Deeps key (277153 sold by Nelanna Keeneye, 277154 starting quest 96265) and the abilities of the six Sunken Temple defenders. On 2026-12-28 also the places of the recipe merchants in `ProfessionAdviceData.lua` (`merchants`); not checked in the client.
 
 ## Where recipes come from
 
