@@ -1564,6 +1564,8 @@ function Fixtures.views(ui, client)
         { "-boss", "scarletLibrary", 1048, taken },
         { "-prequest", "blackrockDepths", 4003 },
         { "-statue", "sunkenTemple", 3447 },
+        { "-zona", "maraudon", 7067, nil, 330 },
+        { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
         { "-prequest-fuori", "maraudon", 93404 },
     }) do
         list[#list + 1] = {

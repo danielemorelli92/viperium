@@ -257,7 +257,7 @@ function Detail.new(platform, parent)
     -- The gain in large type, then one bar for each role of the class.
     self.gain = Theme.text(self.content, "page", colors.mint)
     if self.gain.SetFont then
-        self.gain:SetFont(Theme.fonts.serif, 28, "")
+        self.gain:SetFont(Theme.fonts.body, 25, "")
     end
     self.gainCaption = Theme.text(self.content, "meta", colors.secondary)
     self.status = text(self.content, "GameFontHighlightSmall", colors.muted)

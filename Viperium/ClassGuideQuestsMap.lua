@@ -4,7 +4,7 @@ local colors = Theme.colors
 -- The map of one step of a class quest in Guida di classe › Missioni: the zone
 -- with a numbered mark for each place (ClassGuideQuestPlaces.lua), and under it
 -- the list of the same numbers with who or what is there. Dark marks are people,
--- red ones where the quest is done.
+-- red ones where the quest is done. The page of a dungeon quest draws it too.
 local Map = {}
 Map.__index = Map
 addon.ClassGuideQuestsMap = Map
