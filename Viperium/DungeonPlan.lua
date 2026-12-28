@@ -188,6 +188,7 @@ function Reading:entry(id)
     local quest, stage, places = facts(id), self:stage(id) or nil, addon.QuestPlaces
     local entry = {
         id = id,
+        key = self.key,
         name = addon.NameCatalog.questName(self.platform, id) or addon.GameNames.quest(id, quest.name),
         stage = stage,
         start = { map = quest.map, npc = quest.npc },

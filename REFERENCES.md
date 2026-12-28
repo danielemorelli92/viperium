@@ -443,7 +443,7 @@ Alcaz Prison (read on 2026-12-28, `GuideAlcazPrison` and `WalkAlcazPrison`; noth
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
 
-- Objectives, who drops or holds the items, givers, levels and experience: [QuestieDB](https://www.curseforge.com/wow/addons/questiedb/files/10609295) 1.1.17 for Forever (GPL-3), the archive pinned under "Where quests are taken, done and handed in". Only facts were taken. The experience received by players wins over the published table; 69 of the 382 quests and prequests have none. Regenerate with `scripts/generate_dungeon_quest_facts.py --reference PATH_TO_ARCHIVE`.
+- Objectives, who drops or holds the items, givers, levels and experience: [QuestieDB](https://www.curseforge.com/wow/addons/questiedb/files/10609295) 1.1.17 for Forever (GPL-3), the archive pinned under "Where quests are taken, done and handed in". Only facts were taken. The experience received by players wins over the published table; 69 of the 382 quests and prequests have none. The entrances in `DungeonEntrances` come from the same archive. Regenerate with `scripts/generate_dungeon_quest_facts.py --reference PATH_TO_ARCHIVE`.
 - The Khans of Maraudon and their places: [Icy Veins](https://www.icy-veins.com/wow-forever/maraudon-quests). The drawing shows the order, not distances.
 - Where things are inside the Classic dungeons and the warnings: general knowledge of Classic, not confirmed on Forever. To check first when a member reports a wrong step.
 - `C_QuestLog.IsUnitOnQuest(unit, questID)` and `C_QuestLog.IsPushableQuest(questID)`: signatures of the [Warcraft Wiki](https://warcraft.wiki.gg/wiki/World_of_Warcraft_API), not verified on Forever. Without an answer the page leaves the party out.

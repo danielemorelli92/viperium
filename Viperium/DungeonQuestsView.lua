@@ -417,9 +417,10 @@ function View:actions(step, entry)
     local function add(caption, action)
         list[#list + 1] = { caption, action }
     end
+    local go = step.place and step.place.inside and L.dungeonQuestGate or L.dungeonQuestGo
     if step.quest then
-        if mapped and step.quest.now and step.quest.start.map then
-            add(L.dungeonQuestGo, function()
+        if mapped and step.quest.now and step.place then
+            add(go, function()
                 self:openPlace(step.quest)
             end)
         end
@@ -427,16 +428,16 @@ function View:actions(step, entry)
             self:choose(step.quest.id)
         end)
     elseif step.kind == "take" then
-        if mapped and not entry.inside and entry.start and entry.start.map then
+        if mapped and entry.start and entry.start.map then
             local later = entry.before and #entry.before > 0
-            add(later and L.planMap or L.dungeonQuestGo, function()
+            add(later and L.planMap or go, function()
                 self:openPlace(entry)
             end)
         end
     elseif step.kind == "hand" then
         local place = step.place
         if mapped and place and entry.stage == "ready" then
-            add(L.dungeonQuestGo, function()
+            add(go, function()
                 self:openPlace(entry)
             end)
         elseif mapped and place then
@@ -591,9 +592,44 @@ function View:drawSide(row, entry, width, left)
     return blocks.y
 end
 
+-- The zone of the next step, and that of the giver when it is another one.
+function View:drawZones()
+    local blocks, platform = self.schemeBlocks, self.core.platform
+    local places = Quests.spots(platform, self.shown)
+    local zones = addon.ClassGuideQuestsMap.zones(places)
+    for _, place in ipairs(places) do
+        place.number = place.step
+    end
+    local function draw(zone)
+        local name = addon.NameCatalog.zoneName(platform, zone.map)
+        blocks:title(L.dungeonQuestWhere:format(name and Widgets.display(name) or ""))
+        local pane = blocks:block("zone", function(parent)
+            return addon.ClassGuideQuestsMap.new(parent).pane
+        end)
+        blocks.y = blocks.y
+            + pane.map:set(platform, zone, function(place)
+                return place.name
+            end, blocks.width)
+            + 8
+    end
+    if #zones == 2 and blocks.width >= 560 then
+        blocks:split(0.5, 20, function()
+            draw(zones[1])
+        end, function()
+            draw(zones[2])
+        end)
+    else
+        for _, zone in ipairs(zones) do
+            draw(zone)
+        end
+    end
+    return #zones
+end
+
 function View:drawSchemes(id, width)
     local blocks = self.schemeBlocks
     blocks:begin(width, 0)
+    local zones = self:drawZones()
     local drawings = Quests.drawings(id)
     for _, scheme in ipairs(drawings) do
         blocks:title(
@@ -616,8 +652,8 @@ function View:drawSchemes(id, width)
         end)
     end
     blocks:finish()
-    self.schemes:SetShown(#drawings > 0)
-    return #drawings > 0 and blocks.y or 0
+    self.schemes:SetShown(#drawings + zones > 0)
+    return #drawings + zones > 0 and blocks.y or 0
 end
 
 function View:drawDetail(row)
