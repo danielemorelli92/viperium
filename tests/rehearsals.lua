@@ -444,6 +444,41 @@ do
     walk.now = now
 end
 
+-- Closed inside the dungeon, the window comes back from the button beside the
+-- minimap one, and from the page of the dungeon.
+do
+    local walk = ui.dungeonWalk
+    ui:attachMinimap()
+    walk:arrive("sunkenTemple", "Hall of Serpents")
+    ui:refreshFloating()
+    assert(walk.minimap:IsShown() and walk.card:IsShown())
+    walk.card.close:GetScript("OnClick")(walk.card.close)
+    assert(not walk.card:IsShown())
+    walk:arrive("sunkenTemple", "The Pit of Refuse")
+    assert(not walk.card:IsShown(), "closed until asked for")
+    -- Out here the client is in no dungeon: the click must not depend on it.
+    local look = walk.look
+    walk.look = function() end
+    walk.minimap:GetScript("OnClick")(walk.minimap)
+    assert(walk.card:IsShown())
+    walk.minimap:GetScript("OnClick")(walk.minimap)
+    assert(not walk.card:IsShown())
+    walk.look = look
+    walk:leave()
+    assert(not walk.minimap:IsShown())
+    walk:record().dungeonWalk = nil
+    ui:navigate("activities", nil, { dungeonKey = "alcazPrison" })
+    local page = ui.activities
+    assert(page.walk:IsShown())
+    page.walk:GetScript("OnClick")(page.walk)
+    assert(walk.card:IsShown() and walk.key == "alcazPrison")
+    assert(not walk.minimap:IsShown(), "outside it is only a look")
+    walk:leave()
+    walk:record().dungeonWalk = nil
+    ui:navigate("activities", nil, { dungeonKey = "deadmines" })
+    assert(not page.walk:IsShown())
+end
+
 -- Without a guild there is nothing to stand on.
 local roster = core.roster
 core.roster = nil

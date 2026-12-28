@@ -1471,6 +1471,7 @@ function Fixtures.views(ui, client)
             end
         end
     end
+    page("avventure-dungeon-seguimi", "activities", { hub("alcazPrison") })
     page("avventure-dungeon-lungo", "activities", { hub("blackrockDepths") })
     page("avventure-dungeon-incursione", "activities", { hub("onyxiasLair") })
     page("avventure-bottini-cerca", "dungeonLoot", {

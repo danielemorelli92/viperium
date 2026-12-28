@@ -401,6 +401,7 @@ function Hud:refresh()
     local plan, collapsed = Walk.plan(self.run, self.room), self:saved().collapsed == true
     self.plan = plan
     hideAll(card)
+    card.close.tooltip = self.trial and texts.closeTrial or texts.close
     card.collapse.tooltip = collapsed and texts.expand or texts.collapse
     if card.collapse.icon then
         card.collapse.icon:SetRotation(collapsed and 0 or math.pi)
@@ -550,6 +551,48 @@ function Hud:pass()
     end
 end
 
+-- The button beside the minimap one: it opens the window again.
+local function minimapButton(self)
+    local control = self.ui.createMinimapButton(self.ui.minimap:GetParent())
+    local icon = Theme.icon(control, "dungeon", 17, colors.goldBright)
+    icon:SetPoint("CENTER", control.background, "CENTER")
+    control:SetScript("OnClick", function()
+        Theme.hideTooltip()
+        if self.card and self.card:IsShown() then
+            self:dismiss()
+        elseif self.key then
+            self:open(self.key)
+        end
+    end)
+    control:SetScript("OnEnter", function(owner)
+        local shown = self.card and self.card:IsShown()
+        Theme.showTooltip(owner, texts.minimap, shown and texts.minimapHide or texts.minimapShow)
+    end)
+    control:SetScript("OnLeave", Theme.hideTooltip)
+    control:Hide()
+    return control
+end
+
+--- Shows that button inside a dungeon with a way to follow, next to the one of
+--- the group search while there is one.
+function Hud:besideMinimap()
+    local wanted = self.run ~= nil and not self.trial and self.ui.minimap ~= nil
+    if not wanted then
+        if self.minimap then
+            self.minimap:Hide()
+        end
+        return
+    end
+    self.minimap = self.minimap or minimapButton(self)
+    local search = self.ui.groupHud and self.ui.groupHud.minimap
+    local step = search and search:IsShown() and 2 or 1
+    if self.minimapStep ~= step then
+        self.minimapStep = step
+        self.ui.positionGroupMinimap(self.minimap, step)
+    end
+    self.minimap:Show()
+end
+
 function Hud:leave()
     if self.run then
         Walk.leave(self.run)
@@ -558,6 +601,7 @@ function Hud:leave()
     if self.card then
         self.card:Hide()
     end
+    self:besideMinimap()
 end
 
 --- Reads the dungeon and the room; called when the client says they changed.

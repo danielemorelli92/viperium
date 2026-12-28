@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** in a dungeon is easy to open again after closing it: a button beside the minimap one, shown only inside Sunken Temple and Alcaz Prison, and **Apri Seguimi** on the page of the dungeon, not only in its guide.
+
 ## 3.24.3
 
 - **Cerca compagni outside the guild** (trial, not tried in the game yet), for the five-man dungeons. The guild is asked first; **Cerca fuori gilda** comes in front after ten minutes, or at once when no guildmate online has the right level. Only who started the search can use it, alone or leading the party.

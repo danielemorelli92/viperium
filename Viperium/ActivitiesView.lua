@@ -58,9 +58,16 @@ function View.new(core, frame, heading, go)
     self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 100, function()
         go.loot(self.key)
     end)
+    self.walk = Theme.actionButton(text, "secondary", L.dungeonWalk.open, 100, function()
+        go.walk(self.key)
+    end)
+    self.walk:HookScript("OnEnter", function(control)
+        Theme.showTooltip(control, L.dungeonWalk.openTip)
+    end)
+    self.walk:HookScript("OnLeave", Theme.hideTooltip)
     self.follow = addon.FollowButton.new(text, core, 30)
     self.follow:SetPoint("TOPRIGHT", -16, -16)
-    for _, control in ipairs({ self.group, self.map, self.lootButton }) do
+    for _, control in ipairs({ self.group, self.walk, self.map, self.lootButton }) do
         control:SetWidth(math.max(90, math.ceil(Theme.textWidth(control.label, 7)) + 30))
     end
     self.route = addon.DungeonRoute.new(content, core.platform, function(stop)
@@ -319,6 +326,7 @@ function View:show(row, snapshot, loading)
     end
     self.group:SetShown(row.activity ~= nil)
     self.lootButton:SetShown(self.key ~= nil)
+    self.walk:SetShown(addon.DungeonWalk.data(self.key) ~= nil)
     addon.FollowButton.set(self.follow, self.key and addon.Guides.id("dungeon", self.key) or nil)
     self.map:SetShown(
         self.entry ~= nil
@@ -348,15 +356,15 @@ function View:arrange(width)
     local inner = width - 22
     self.hero:SetWidth(inner)
     local right = 16
-    for _, control in ipairs({ self.group, self.lootButton, self.map }) do
+    for _, control in ipairs({ self.group, self.walk, self.lootButton, self.map }) do
         if control:IsShown() then
             control:ClearAllPoints()
             control:SetPoint("BOTTOMRIGHT", -right, 16)
             right = right + control:GetWidth() + 10
         end
     end
-    -- In a small window the line of facts goes over the buttons.
-    local narrow = inner < 760
+    -- In a small window, or beside many buttons, the line of facts goes over them.
+    local narrow = inner < 760 or Theme.textWidth(self.subtitle, 7) > inner - right - 40
     self.title:SetPoint("BOTTOMLEFT", 20, narrow and 80 or 40)
     self.subtitle:SetPoint("BOTTOMLEFT", 20, narrow and 60 or 18)
     self.title:SetWidth(narrow and inner - 40 or inner - right - 40)
