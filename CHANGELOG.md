@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.24.0
+
 New look and new navigation, approved by the owner on a clickable prototype. Not tried in the game yet.
 
 - **Menu of symbols** on the left instead of the wide bar, one line on top instead of the banner: the page takes the rest of the window. Pointing at a symbol shows its name, what it is for and its pages. A button at the bottom, also in Opzioni, widens the menu with the names.

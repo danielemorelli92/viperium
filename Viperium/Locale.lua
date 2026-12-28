@@ -2249,6 +2249,16 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.0",
+            lines = {
+                "Nuovo aspetto: menu di simboli a sinistra e più spazio alle pagine. Il tasto in fondo al menu mostra i nomi.",
+                "Equipaggiamento: al massimo cinque scelte per pezzo, con la guida per ottenerle e il segno sul bis pre-raid.",
+                "Obiettivi: quanto tu e la squadra siete vicini al bis pre-raid, per la prossima incursione.",
+                "Chi puoi aiutare: i compagni a cui serve qualcosa che sai fare. Cerca: oggetti, ricette, membri e pagine.",
+                "Sunken Temple: la guida riconosce la sala d'ingresso e i balconi dei difensori.",
+            },
+        },
+        {
             version = "3.23.1",
             lines = {
                 "Sunken Temple: la guida mostra in che ordine cliccare le statue sui balconi.",
