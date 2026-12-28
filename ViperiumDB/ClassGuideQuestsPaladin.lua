@@ -719,7 +719,7 @@ addon.ClassGuideContent.addQuests(2, {
             group = "dungeon",
             icon = { item = 18348 },
             about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di Guerrieri e Paladini "
-                .. "e l'ultimo passo richiede un'incursione.",
+                .. "e l'ultimo passo richiede un raid.",
             rewards = {
                 { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },
             },
@@ -731,7 +731,7 @@ addon.ClassGuideContent.addQuests(2, {
                 },
             },
             tips = {
-                "Parla con chi guida l'incursione prima di partire: Onyxia va girata verso la lama nel momento giusto.",
+                "Parla con chi guida il raid prima di partire: Onyxia va girata verso la lama nel momento giusto.",
             },
             steps = {
                 {

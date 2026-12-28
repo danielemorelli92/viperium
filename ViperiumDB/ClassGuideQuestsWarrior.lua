@@ -345,7 +345,7 @@ addon.ClassGuideContent.addQuests(1, {
             },
             tips = {
                 "Mangia, ripara l'equipaggiamento e tieni pronta Retaliation prima di cominciare.",
-                "Esci da un'incursione prima di iniziare: in incursione l'uccisione di Big Will non conta.",
+                "Esci da un raid prima di iniziare: in raid l'uccisione di Big Will non conta.",
             },
             steps = {
                 {
@@ -624,7 +624,7 @@ addon.ClassGuideContent.addQuests(1, {
             group = "dungeon",
             icon = { item = 18348 },
             about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di Guerrieri e Paladini "
-                .. "e l'ultimo passo richiede un'incursione.",
+                .. "e l'ultimo passo richiede un raid.",
             rewards = {
                 { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },
             },
@@ -636,7 +636,7 @@ addon.ClassGuideContent.addQuests(1, {
                 },
             },
             tips = {
-                "Parla con chi guida l'incursione prima di partire: Onyxia va girata verso la lama nel momento giusto.",
+                "Parla con chi guida il raid prima di partire: Onyxia va girata verso la lama nel momento giusto.",
             },
             steps = {
                 {
