@@ -67,6 +67,10 @@ WalkScholomance.lua
 GuideMaraudon.lua
 WalkMaraudon.lua
 WalkLowerBlackrockSpire.lua
+WalkDrownedCity.lua
+WalkGnomeregan.lua
+WalkBlackfathomDeeps.lua
+WalkRazorfenDowns.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

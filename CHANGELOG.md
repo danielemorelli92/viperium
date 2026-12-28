@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (trial, not tried in the game yet): every boss in order on new maps, the pearls and the braziers as steps of their own, the rares and the optional bosses as detours, and what each step gives to your quests.
+- The pages of The Drowned City, The Coldbringer's Eye and An Unholy Alliance say where the four tablets, the eye and Ambassador Malcin are.
+
 ## 3.24.9
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
