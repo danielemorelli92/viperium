@@ -466,6 +466,17 @@ add("notices", "dungeonWalk", function(stage)
     end)
 end)
 
+add("notices", "entrance", function(stage)
+    local entrance = stage.ui.entrance
+    entrance:show("scholomance")
+    stage:after(15, function()
+        entrance:show("drownedCity")
+    end)
+    stage:after(30, function()
+        entrance.card:close()
+    end)
+end)
+
 -- Blackrock Depths: the choice of the way, the list of the steps, a detour.
 add("notices", "dungeonWalkLong", function(stage)
     local walk, key = stage.ui.dungeonWalk, "blackrockDepths"

@@ -340,6 +340,11 @@ end
 
 --- Leads to where the quest is taken, done or handed in (Navigation).
 function View:openPlace(entry)
+    -- Who stands inside a dungeon: the way to its door.
+    local place = Quests.place(entry)
+    if place and place.inside and self.go.enter(place.inside) then
+        return
+    end
     local npc = entry.start and entry.start.npc
     addon.Navigation.openQuestPlace(
         self.core.platform,

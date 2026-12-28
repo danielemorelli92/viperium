@@ -52,9 +52,19 @@ function View.new(core, frame, heading, go)
             go.group(self.selected.activity)
         end
     end)
-    self.map = Theme.actionButton(text, "secondary", L.dungeonLootMap, 90, function()
-        addon.Navigation.openMap(core.platform, self.entry.zone)
-    end)
+    self.map = Theme.actionButton(text, "secondary", L.entrance.go, 90, function()
+        go.enter(self.key)
+    end, 30)
+    -- Stratholme has a second way in.
+    self.otherDoor = Theme.actionButton(text, "secondary", "", 90, function()
+        go.enter(self.key, 2)
+    end, 30)
+    for door, control in ipairs({ self.map, self.otherDoor }) do
+        control:HookScript("OnEnter", function(owner)
+            Theme.showTooltip(owner, L.entrance.goTip, addon.DungeonEntrance.lines(self.key, door))
+        end)
+        control:HookScript("OnLeave", Theme.hideTooltip)
+    end
     self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 100, function()
         go.loot(self.key)
     end)
@@ -70,6 +80,8 @@ function View.new(core, frame, heading, go)
     self.walk:HookScript("OnLeave", Theme.hideTooltip)
     self.follow = addon.FollowButton.new(text, core, 30)
     self.follow:SetPoint("TOPRIGHT", -16, -16)
+    self.map:SetPoint("RIGHT", self.follow, "LEFT", -10, 0)
+    self.otherDoor:SetPoint("RIGHT", self.map, "LEFT", -10, 0)
     for _, control in ipairs({ self.group, self.walk, self.map, self.lootButton, self.questsButton }) do
         control:SetWidth(math.max(90, math.ceil(Theme.textWidth(control.label, 7)) + 30))
     end
@@ -340,13 +352,17 @@ function View:show(row, snapshot, loading)
     self.questsButton:SetShown(self.key ~= nil)
     self.walk:SetShown(self.inside)
     addon.FollowButton.set(self.follow, self.key and addon.Guides.id("dungeon", self.key) or nil)
-    self.map:SetShown(
-        self.entry ~= nil
-                and self.entry.zone ~= nil
-                and addon.Navigation.canOpenMap(self.core.platform)
-                and true
-            or false
-    )
+    local entrance = self.key ~= nil
+        and addon.DungeonEntrance.data(self.key) ~= nil
+        and addon.DungeonLootModel.current(self.core.platform) ~= self.key
+        and addon.Navigation.canOpenMap(self.core.platform) == true
+    local other = entrance and addon.DungeonEntrance.other(self.key)
+    self.map:SetShown(entrance)
+    self.otherDoor:SetShown(other and true or false)
+    if other then
+        Theme.setText(self.otherDoor.label, other)
+        self.otherDoor:SetWidth(math.ceil(Theme.textWidth(self.otherDoor.label, 7)) + 30)
+    end
     Theme.setText(self.title, Widgets.display(row.name))
     Theme.setText(self.subtitle, self:summary(row))
     self.heroArt:set(row)
@@ -368,7 +384,8 @@ function View:arrange(width)
     local inner = width - 22
     self.hero:SetWidth(inner)
     local right = 16
-    for _, control in ipairs({ self.group, self.walk, self.questsButton, self.lootButton, self.map }) do
+    local shown = { self.group, self.walk, self.questsButton, self.lootButton }
+    for _, control in ipairs(shown) do
         if control:IsShown() then
             control:ClearAllPoints()
             control:SetPoint("BOTTOMRIGHT", -right, 16)
