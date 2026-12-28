@@ -3500,6 +3500,16 @@ function Fixtures.views(ui, client)
         end)
     end
     depths("uscita-arena", "Ring of the Law", "key", 2)
+    depths("garrison-presto", "East Garrison", "all", 2)
+    local function wheel(room)
+        return function()
+            walk.run.done.lock = walk:now()
+            walk:arrive("blackrockDepths", room)
+            walk:refresh()
+        end
+    end
+    depths("porta-chiusa", "Shadowforge City", "key", 5, wheel("Shadowforge City"))
+    depths("porta-chiusa-entrata", "Detention Block", "key", 5, wheel("Detention Block"))
     -- The journal of the client with these quests in it.
     local function diary(taken)
         return function()

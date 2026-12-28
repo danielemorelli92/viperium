@@ -303,7 +303,7 @@ add("blackrockDepths", {
         },
         {
             "4 · Guarnigioni e officina",
-            "Nella East Garrison usate la scala a ovest e girate lo Shadowforge Lock: si apre la via per la West Garrison e si chiudono i cancelli della Highway.",
+            "Nella East Garrison usate la scala a ovest e girate lo Shadowforge Lock: si apre la via per la West Garrison, ma la porta della Highway si chiude e non si riapre. Prima fate Incendius e Bael'Gar.",
             "Nella West Garrison le scale a sinistra scendono da Angerforge, quelle a destra vanno nell'officina di Argelmach.",
             "Il ponte a est dell'officina porta alla taverna.",
             draw = garrison,

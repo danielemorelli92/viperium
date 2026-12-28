@@ -1720,6 +1720,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **The way first.** No group does all of Blackrock Depths, so a dungeon may have `routes`. The window asks before the first step and marks the ways that suit the player (key held, quest active). It never chooses alone. Our choice, to be judged in the game.
 - **Steps without a boss.** The lock or the braziers are ticked by hand or by the first room beyond them, because the client gives no event for them.
 - **Any order.** Being in the room of a step puts it in front; "Tappe" goes to any step by hand. No separate notion of free groups: it would do the same with more rules.
+- **What cannot be undone waits** (2026-12-28, after the owner lost the way to Bael'Gar): a step that shuts the way to others (`after`) is not put in front by its room while they are open, and a step whose way is shut says how to reach it now (`shut`).
 - **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
 - **Opening by itself** (owner, 2026-12-28): an option turns it off. Our reading: on by default, and with it off the button beside the minimap stays.
 
