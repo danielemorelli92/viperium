@@ -32,10 +32,12 @@ local fromGate = { 0.55, 0.82, 0.55, 0.62, 0.46, 0.5, 0.46, 0.225, 0.12, 0.225 }
 local fromFestival = { 0.83, 0.28, 0.784, 0.28, 0.784, 0.13, 0.68, 0.13, 0.57, 0.225, 0.12, 0.225 }
 local toBastion = { 0.12, 0.22, 0.12, 0.31 }
 
--- The way of a step in the bastion: the streets first, then `inside`.
-local function through(inside)
+-- The way of a step in the bastion: the streets first, then `inside`; `last` from the
+-- throne.
+local function through(inside, last)
     return {
         inside,
+        [throne] = last,
         [king] = fromGate,
         [market] = { 0.57, 0.225, 0.12, 0.225, 0.12, 0.31 },
         [festival] = fromFestival,
@@ -43,9 +45,10 @@ local function through(inside)
     }
 end
 
-local function captions(inside)
+local function captions(inside, last)
     return {
         inside,
+        [throne] = last,
         [king] = "A nord, poi a ovest per Market Row",
         [market] = "In fondo a ovest, poi il bastione",
         [festival] = "A ovest per Market Row fino in fondo",
@@ -245,8 +248,14 @@ addon.DungeonWalkData.stratholme = {
             floors = streets,
             leaves = { "timmy", "malor", "hammersmith" },
             bosses = { { 10811, 477, name = "Archivist Galford" } },
-            way = captions("Corridoio a sud, biblioteca a sinistra"),
-            path = through({ 0.36, 0.45, 0.553, 0.45, 0.553, 0.69, 0.68, 0.69 }),
+            -- In the hall of Balnazzar too: the Scarlet Archive is burnt and handed in
+            -- before him, or his head does not drop.
+            rooms = { throne },
+            way = captions("Corridoio a sud, biblioteca a sinistra", "Prima Galford: la sala di fronte"),
+            path = through(
+                { 0.36, 0.45, 0.553, 0.45, 0.553, 0.69, 0.68, 0.69 },
+                { 0.525, 0.84, 0.553, 0.7, 0.68, 0.69 }
+            ),
             quests = {
                 { 5251, "brucia lo Scarlet Archive sul tavolo dietro di lui" },
                 { 5848, "il quadro è alla parete, in questa stanza" },
