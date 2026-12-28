@@ -689,11 +689,21 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 ## Italian names from QuestIT (owner request, 2026-12-23)
 
-- `GameNames.lua` is the only place that reads QuestIT. It covers items, recipes, characters and quests; zones, professions, factions and class spells are not included.
+- `GameNames.lua` reads the names that come from the game. It covers items, recipes, characters and quests; zones, professions, factions and class spells are not included (those inside our texts: below).
 - QuestIT 1.0.5 publishes no interface for other addons. The module calls the functions its own compatibility files use (`Viewer.ItemNameIT`, `Viewer.ItalianTitle`, `Interface.SpellName`, `Npc.NameByName`, `Search.Find`, `Core.Enabled`, `Core.NameLevel`) and reads one table, `NpcNamesByIDIT`. Each call is guarded: after a QuestIT change the names go back to English instead of raising errors.
 - Names are read live, so the player's QuestIT settings apply. No QuestIT text or data is copied into Viperium (its translations have their own license).
 - Translate on the way to the screen only. Saved data, comparisons and everything sent to the guild keep the original name: group quest names go out in English, and each member reads them in their own language. `NameCatalog.itemName` and `questName` return the shown name and, if translated, the original; picker rows carry it as `original`.
 - A character name shared by creatures that QuestIT translates differently stays in English.
+
+### Names inside our own texts (owner request, 2026-12-28)
+
+- Owner: statistics are translated only with QuestIT active; without it, names stay in English everywhere, in the guides and in the rest of the addon.
+- A text writes the name in both languages, `{Tempra|Stamina}`, with article and preposition inside where they differ: `{l’Orso|il Bear}`. `Terms.lua` chooses once, at load, in every text of `Locale.lua`, the two reputation files and ViperiumDB. No later file sees the braces, and no page had to change. Rejected: two copies of the texts (they would drift apart) and a replacement on the way to the screen (Italian words such as "forza" or "difesa" are names only in some sentences).
+- Italian needs QuestIT loaded, its language on Italian and its interface area on. QuestIT is an optional dependency, so that it and its settings load first. A change of its settings shows after `/reload`.
+- **Monile.** The word of 2026-12-27 is the Italian name of a trinket, so it follows the same rule: "monile" with QuestIT, "Trinket" without.
+- Names: statistics, resources, classes, specializations and druid forms, professions, slots, reputation ranks, factions, battlegrounds, places, events of the game. Not names, always Italian: ordinary prose, what an ability is for ("Difesa", "Cura"), damage described in words ("danni di gelo"), kinds of enemies ("lo sciamano che lo accompagna"), activities of ours (Raccolta, Caccia). "Dungeon" and "Raid" do not change.
+- The tests run without QuestIT; `tests/preview.lua --italian` lints the pages with it. `tests/test_terms.py` refuses the commonest names written in Italian alone.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Loot page redesign and instance pictures (owner request, 2026-12-23)
 

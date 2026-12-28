@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Names in English without QuestIT**: statistics, classes, builds, professions, slots, factions, places and events are in Italian only with QuestIT active, in the guides and in every page. Without it, or with it in English, they are as in the game: Stamina, Bear, Trinket. After changing QuestIT's settings, `/reload` (not tried in the game yet).
+
 ## 3.33.0
 
 - **Differenze** corrected with the first export from the game. The data now has every person who gives or takes back a quest (Camp Mojache in Orgrimmar, Thunder Bluff and Undercity; Report to Danitha in Undercity too), every merchant of 745 recipes, a drop of Tinkerer Gizlock and 62 kinds of creatures that can be skinned, mostly neutral ones, which "Dove farmare" did not have.

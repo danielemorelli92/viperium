@@ -179,7 +179,7 @@ add("wailingCaverns", {
             { 8148, "Thorns Aura", "heal", "Chi la colpisce da vicino subisce danni." },
         },
         [3653] = {
-            "Una tartaruga con molta armatura: lo scontro è lungo ma tranquillo.",
+            "Una tartaruga con molta {armatura|Armor}: lo scontro è lungo ma tranquillo.",
             "simple",
             { 13496, "Dazed", "tank", "Non dargli le spalle, o ti rallenta." },
         },
@@ -381,7 +381,7 @@ add("deadmines", {
         [3586] = {
             "Raro. Uccidi prima i minatori che lo circondano.",
             "adds",
-            { 12097, "Pierce Armor", "heal", "Toglie armatura al tank: servono più cure." },
+            { 12097, "Pierce Armor", "heal", "Toglie {armatura|Armor} al tank: servono più cure." },
         },
         [642] = {
             "Libera i Woodcarver dalla sala prima di tirarlo. Alla fine Sneed salta fuori.",
@@ -552,7 +552,7 @@ add("blackfathomDeeps", {
     },
     bosses = {
         [4887] = {
-            "Molta armatura: scontro lungo, ma facile.",
+            "Molta {armatura|Armor}: scontro lungo, ma facile.",
             "spread",
             { 5568, "Trample", "spread", "Danno a chi è vicino." },
         },
@@ -617,7 +617,7 @@ add("blackfathomDeeps", {
 
 add("stockade", {
     route = {
-        "Per l'Orda l'ingresso è dentro Stormwind: arrivarci è la parte più difficile.",
+        "Per l'{Orda|Horde} l'ingresso è dentro Stormwind: arrivarci è la parte più difficile.",
         "Avanza cella per cella. Targorr di solito è in fondo al corridoio nord.",
         "Libera i corridoi attorno a Dextren prima di affrontarlo.",
     },

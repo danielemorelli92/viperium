@@ -88,7 +88,7 @@ local soloRotation = {
         { "bolt", "Ancora: rallentato del 40%, ci mette molto ad arrivare." },
         { "bolt", "E un altro, finché non ti raggiunge." },
         { "nova", "È arrivato: Frost Nova, e fai qualche passo indietro.", phase = "Bloccalo" },
-        { "bolt", "Frostbolt mentre è congelato: spesso è critico.", phase = "Finisci" },
+        { "bolt", "Frostbolt mentre è congelato: spesso è {critico|crit}.", phase = "Finisci" },
         { "lance", "Ice Lance: su chi è congelato fa quattro volte il danno." },
         { "fire", "Fire Blast se gli resta poca vita." },
     },
@@ -136,9 +136,9 @@ local fireRotation = {
         { "scorch", "Tre. Intanto accende Heating Up." },
         { "scorch", "Quattro." },
         { "scorch", "Cinque: l’effetto è pieno e dura 30 secondi." },
-        { "combustion", "Combustion: critici sempre più frequenti.", phase = "Tutta forza" },
+        { "combustion", "Combustion: {critici|crit} sempre più frequenti.", phase = "Tutta forza" },
         { "blast", "Fire Blast prepara Pyroblast più di ogni altro." },
-        { "fireball", "Fireball: un critico lo fa bruciare." },
+        { "fireball", "Fireball: un {critico|Crit} lo fa bruciare." },
         { "blast", "Fire Blast di nuovo. Heating Up a 3." },
         { "pyro", "Pyroblast: ora si lancia in un attimo.", phase = "Pyroblast" },
         { "fireball", "Fireball, finché Scorch regge.", phase = "Il ciclo" },
@@ -197,7 +197,7 @@ local pvpFrost = {
         { "bolt", "Frostbolt da lontano: ora è lento.", phase = "Colpisci" },
         { "bolt", "Ancora Frostbolt mentre arriva." },
         { "nova", "Ti ha raggiunto: Frost Nova, e indietro.", phase = "Bloccalo" },
-        { "bolt", "Frostbolt su chi è congelato: quasi sempre critico." },
+        { "bolt", "Frostbolt su chi è congelato: quasi sempre {critico|crit}." },
         { "lance", "Ice Lance subito dopo: arrivano insieme." },
         { "counter", "Sta per curarsi: Counterspell.", phase = "Interrompi" },
         { "cone", "Si avvicina di nuovo: Cone of Cold.", phase = "Tienilo lontano" },
@@ -240,7 +240,7 @@ local versus = {
     { 2, "Con Blessing of Freedom non lo rallenti: Polymorph e distanza." },
     { 3, "Ice Barrier, poi avvicinati: sotto gli 8 metri non spara." },
     { 4, "Arcane Explosion lo scopre. Blink sul primo stordimento, Ice Block se serve." },
-    { 5, "Counterspell sulla prima cura. Blink non ferma la paura: tieni il monile." },
+    { 5, "Counterspell sulla prima cura. Blink non ferma la paura: tieni il {monile|Trinket}." },
     { 7, "Grounding Totem si mangia Polymorph: prima un Fire Blast." },
     { 8, "Frost Ward o Fire Ward. Vince chi usa meglio Counterspell." },
     { 9, "Counterspell sulla paura. Resta lontano dal suo cane." },
@@ -249,7 +249,7 @@ local versus = {
 local trinket = { Guide.insignia, "Per lo stordimento che ti farebbe perdere. Prima prova Blink." }
 local mana = { 13444, "Appena puoi recuperarla tutta." }
 local healing = { 13446, "Non hai altre cure." }
-local free = { 5634, "Contro altri Maghi e le radici." }
+local free = { 5634, "Contro altri {Maghi|Mage} e le radici." }
 
 local leveling = {
     id = "mageLeveling",
@@ -315,7 +315,7 @@ local leveling = {
     why = {
         { 11070, "Mezzo secondo in meno su ogni Frostbolt." },
         { 11071, "A volte il nemico si congela da solo." },
-        { 11170, "50% di critico in più su chi è congelato." },
+        { 11170, "50% di {critico|Crit} in più su chi è congelato." },
         { 11958, "Dal livello 25: 10 secondi al sicuro." },
         { 11426, "Dal livello 40, uno scudo ogni 30 secondi." },
     },
@@ -367,7 +367,7 @@ local leveling = {
 local frost = {
     id = "mageFrost",
     mode = "pve",
-    name = "Gelo",
+    name = "{Gelo|Frost}",
     icon = spells.frostbolt,
     model = "mageFrost",
     about = "Regolare e difficile da uccidere. Ottimo contro molti nemici con Blizzard.",
@@ -393,8 +393,8 @@ local frost = {
     why = {
         { 11180, "Prepara Cone of Cold. Usa Frostbolt al grado massimo: i gradi veloci lo accendono meno." },
         { 400647, "Il nemico conta come congelato." },
-        { 11207, "I critici fanno danno doppio." },
-        { 11170, "Con Fingers of Frost, 50% di critico in più." },
+        { 11207, "I {critici|crit} fanno danno doppio." },
+        { 11170, "Con Fingers of Frost, 50% di {critico|Crit} in più." },
         { 11426, "Scudo e più danno insieme." },
     },
     statNotes = {
@@ -433,10 +433,10 @@ local frost = {
 local fire = {
     id = "mageFire",
     mode = "pve",
-    name = "Fuoco",
+    name = "{Fuoco|Fire}",
     icon = spells.pyro,
     model = "mageFire",
-    about = "Critici che bruciano e preparano Pyroblast. Il danno più alto fra i Maghi in uno scontro lungo: attento a non superare il tank.",
+    about = "{Critici|Crit} che bruciano e preparano Pyroblast. Il danno più alto fra i {Maghi|Mage} in uno scontro lungo: attento a non superare il tank.",
     flow = {
         { spells.scorch, "Indebolisci" },
         { spells.fireball, "Quasi sempre" },
@@ -457,14 +457,14 @@ local fire = {
     },
     layouts = { { "Al 60", text = "0502052001001-55500001230133031-003" } },
     why = {
-        { 400624, "I critici rendono veloce Pyroblast." },
-        { 11119, "Ogni critico continua a bruciare." },
+        { 400624, "I {critici|crit} rendono veloce Pyroblast." },
+        { 11119, "Ogni {critico|Crit} continua a bruciare." },
         { 11095, "Il boss prende più danni dal tuo fuoco." },
-        { 11129, "Critici quasi sicuri quando servono." },
+        { 11129, "{Critici|Crit} quasi sicuri quando servono." },
         { 11124, "Più effetti di fuoco sul nemico, più danno." },
     },
     statNotes = {
-        crit = "Ogni critico brucia e prepara Pyroblast.",
+        crit = "Ogni {critico|Crit} brucia e prepara Pyroblast.",
         hit = "Un Fireball mancato sono 3 secondi persi.",
     },
     rotations = { { "Contro un boss", fireRotation } },
@@ -503,7 +503,7 @@ local fire = {
 local arcane = {
     id = "mageArcane",
     mode = "pve",
-    name = "Arcano",
+    name = "{Arcano|Arcane}",
     icon = spells.blast,
     model = "mageArcane",
     about = "Il danno più alto in pochi secondi. Tutto sta nel decidere quando spendere il mana.",
@@ -530,11 +530,11 @@ local arcane = {
         { 12042, "15 secondi al massimo." },
         { 12043, "Un Arcane Wrath istantaneo." },
         { 400588, "Arcane Missiles gratis e veloce." },
-        { 11232, "I critici arcani fanno danno doppio." },
+        { 11232, "I {critici|crit} arcani fanno danno doppio." },
         { 18462, "Metà del mana torna anche mentre lanci." },
     },
     statNotes = {
-        intellect = "Mana, critico e danno di Arcane Blast.",
+        intellect = "Mana, {critico|Crit} e danno di Arcane Blast.",
         hit = "Un Arcane Blast mancato costa carissimo.",
     },
     rotations = { { "Contro un boss", arcaneRotation } },
@@ -575,7 +575,7 @@ local pvpFrostBuild = {
     id = "pvpMageFrost",
     mode = "pvp",
     suits = "mageFrost",
-    name = "Gelo",
+    name = "{Gelo|Frost}",
     icon = spells.nova,
     about = "Fra i migliori in ogni situazione: rallenti tutti, colpisci chi è fermo e scappi sempre.",
     flow = {
@@ -611,7 +611,7 @@ local pvpFrostBuild = {
         },
     },
     why = {
-        { 11170, "50% di critico in più su chi è congelato." },
+        { 11170, "50% di {critico|Crit} in più su chi è congelato." },
         { 11255, "Zittisce per 4 secondi ogni lancio." },
         { 11426, "Lo scudo che regge l’apertura nemica." },
         { 12472, "Due Ice Block nello stesso scontro." },
@@ -620,7 +620,7 @@ local pvpFrostBuild = {
     stats = {
         { "stamina", "Più tempo per fare tutto il resto." },
         { "spellPower", "Più danno, e Ice Barrier più forte." },
-        { "intellect", "Più mana e più critico." },
+        { "intellect", "Più mana e più {critico|Crit}." },
         { "crit", "Con Shatter ne hai già tanto su chi è congelato." },
         { "hit", "Con Precision contro i giocatori sei già a posto." },
     },
@@ -668,7 +668,7 @@ local pvpArcaneBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "mageArcane",
-    name = "Arcano",
+    name = "{Arcano|Arcane}",
     icon = spells.presence,
     about = "Un solo momento, ma decisivo: chi è al 60% di vita può sparire in un secondo.",
     flow = {
@@ -708,7 +708,7 @@ local pvpArcaneBuild = {
     },
     stats = {
         { "spellPower", "Un colpo solo: deve bastare." },
-        { "crit", "Un Arcane Wrath critico decide lo scontro." },
+        { "crit", "Un Arcane Wrath {critico|crit} decide lo scontro." },
         { "stamina", "Per vivere fino al prossimo colpo." },
         { "intellect", "Arcane Wrath cresce con il mana massimo." },
         { "hit", "Con Precision contro i giocatori sei già a posto." },
@@ -759,8 +759,8 @@ local pvpFire = {
         wave = { spells.wave, lasts = 6, cooldown = 45 },
     },
     steps = {
-        { "fire", "Fire Blast da 41 metri: una carica, due se è critico.", phase = "Da lontano" },
-        { "scorch", "Scorch mentre aspetti. Se è critico, un’altra carica." },
+        { "fire", "Fire Blast da 41 metri: una carica, due se è {critico|crit}.", phase = "Da lontano" },
+        { "scorch", "Scorch mentre aspetti. Se è {critico|crit}, un’altra carica." },
         { "scorch", "Ancora Scorch." },
         { "fire", "Fire Blast: ora di solito hai tre cariche." },
         { "counter", "Counterspell sul guaritore: 4 secondi muto.", phase = "Il colpo" },
@@ -789,7 +789,7 @@ local pvpFireBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "mageFire",
-    name = "Fuoco",
+    name = "{Fuoco|Fire}",
     icon = spells.pyro,
     about = "Un colpo enorme ogni pochi secondi, da più lontano di tutti. Con una squadra che ti copre.",
     flow = {
@@ -821,14 +821,14 @@ local pvpFireBuild = {
         { 11255, "Campi di battaglia: Counterspell zittisce." },
         { 11113, "Danno e rallentamento intorno a te." },
         { 11958, "Duelli: Ice Block, 10 secondi al sicuro." },
-        { 11170, "Duelli: chi è congelato subisce più critici." },
+        { 11170, "Duelli: chi è congelato subisce più {critici|crit}." },
     },
     stats = {
         { "stamina", "Hai poche uscite: serve vita." },
         { "spellPower", "Ogni colpo e ogni bruciatura." },
-        { "crit", "Accende Ignite e dà cariche: vale più che per gli altri Maghi." },
+        { "crit", "Accende Ignite e dà cariche: vale più che per gli altri {Maghi|Mage}." },
         { "hit", "Precision dà già il 4% che serve." },
-        { "intellect", "Più mana e un po’ di critico." },
+        { "intellect", "Più mana e un po’ di {critico|Crit}." },
     },
     caps = { kind = "spell", hit = 4 },
     rotations = { { "Da lontano", pvpFire } },

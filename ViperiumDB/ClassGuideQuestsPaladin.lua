@@ -25,7 +25,7 @@ addon.ClassGuideContent.addQuests(2, {
             level = 1,
             group = "alone",
             icon = { item = 246265 },
-            about = "Le prime missioni del Paladino, tutte a Tirisfal Glades. Ti portano a Bandarion Keep, "
+            about = "Le prime missioni del {Paladino|Paladin}, tutte a Tirisfal Glades. Ti portano a Bandarion Keep, "
                 .. "la base da cui partono quasi tutte le altre, e danno un'arma e uno scudo adatti al livello.",
             rewards = {
                 { item = 246165, "Mazza a due mani: la scelta giusta per salire da solo.", choice = true },
@@ -86,7 +86,7 @@ addon.ClassGuideContent.addQuests(2, {
                     91294,
                     "Touring the Grounds",
                     "Parla con quattro abitanti della fortezza: Hilda the Breaker, Jorin Croge, Ander Solliden "
-                        .. "e per ultima Danitha Morr, a cui consegni. Hilda insegna le abilità del Paladino.",
+                        .. "e per ultima Danitha Morr, a cui consegni. Hilda insegna le abilità del {Paladino|Paladin}.",
                     level = 8,
                     pins = {
                         { 1420, 22, 47.3, "Hilda the Breaker, istruttrice" },
@@ -130,7 +130,7 @@ addon.ClassGuideContent.addQuests(2, {
             group = "alone",
             icon = { spell = 7328 },
             about = "Insegna a riportare in vita i compagni. Falla appena arrivi al 12, prima dei dungeon: "
-                .. "un Paladino senza Redemption fa tornare tutti di corsa dal cimitero.",
+                .. "un {Paladino|Paladin} senza Redemption fa tornare tutti di corsa dal cimitero.",
             rewards = {
                 { spell = 7328, "Riporta in vita un compagno, fuori dal combattimento." },
             },
@@ -274,7 +274,7 @@ addon.ClassGuideContent.addQuests(2, {
                     "Porta a Trevan Rol i suoi appunti e tre pezzi, nell'ordine che preferisci.",
                     parts = {
                         "Legno: in The Deadmines cade dai Goblin Woodcarver, attorno all'officina di Sneed. "
-                            .. "L'Orda ci arriva a nuoto da Grom'gol, a Stranglethorn Vale.",
+                            .. "L'{Orda|Horde} ci arriva a nuoto da Grom'gol, a Stranglethorn Vale.",
                         "Lingotto: a Shadowfang Keep è sul tavolo nella stanza di Arugal, l'ultimo boss. "
                             .. "Cliccalo e controlla di averlo in borsa.",
                         "Gemma: ad Ashenvale prendi Seeking the Kor Gem da Ulric Frostveil, a Zoram'gar Outpost.",
@@ -380,12 +380,12 @@ addon.ClassGuideContent.addQuests(2, {
             rewards = {
                 {
                     item = 286408,
-                    "Spada a due mani con Forza, critico e potenza magica: ottima per Castigo.",
+                    "Spada a due mani con {Forza|Strength}, {critico|Crit} e {potenza magica|Spell Power}: ottima per {Castigo|Retribution}.",
                 },
             },
             tips = {
                 "La reliquia cade solo a chi ha già la missione: prendila prima di entrare nel dungeon.",
-                "Con più Paladini nel gruppo possono prenderla tutti: controlla di averla in borsa prima di uscire.",
+                "Con più {Paladini|Paladin} nel gruppo possono prenderla tutti: controlla di averla in borsa prima di uscire.",
             },
             steps = {
                 {
@@ -413,10 +413,13 @@ addon.ClassGuideContent.addQuests(2, {
             level = 54,
             group = "dungeon",
             icon = { item = 227935 },
-            about = "Una mazza a una mano con molta potenza magica, per chi cura. "
+            about = "Una mazza a una mano con molta {potenza magica|Spell Power}, per chi cura. "
                 .. "Quasi tutto si fa da solo a Eastern Plaguelands, poi serve un gruppo per Stratholme.",
             rewards = {
-                { item = 227935, "Mazza a una mano: 68 a cure e danni magici, Intelletto e mana." },
+                {
+                    item = 227935,
+                    "Mazza a una mano: 68 a cure e danni magici, {Intelletto|Intellect} e mana.",
+                },
             },
             tips = {
                 "Orthas si allontana, ma puoi richiamarlo quando vuoi: usa il suo dente d'oro, che ricevi con la prima missione.",
@@ -498,10 +501,10 @@ addon.ClassGuideContent.addQuests(2, {
             level = 54,
             group = "dungeon",
             icon = { item = 18472 },
-            about = "Un monile per chi cura, in cambio di un libro di Dire Maul. "
+            about = "Un {monile|Trinket} per chi cura, in cambio di un libro di Dire Maul. "
                 .. "Il libro si può anche comprare all'asta: allora serve il gruppo solo per la consegna.",
             rewards = {
-                { item = 18472, "Monile con più cure, danni magici e mana." },
+                { item = 18472, "{Monile|Trinket} con più cure, danni magici e mana." },
             },
             bring = {
                 {
@@ -520,7 +523,7 @@ addon.ClassGuideContent.addQuests(2, {
                     dungeon = "direMaulWest",
                     group = "dungeon",
                     items = { { 18359, 1 } },
-                    warn = "Nella biblioteca ci sono più studiosi, uno per ogni gruppo di classi: per il Paladino è Mykos.",
+                    warn = "Nella biblioteca ci sono più studiosi, uno per ogni gruppo di classi: per il {Paladino|Paladin} è Mykos.",
                 },
             },
         },
@@ -530,7 +533,7 @@ addon.ClassGuideContent.addQuests(2, {
             level = 60,
             group = "dungeon",
             icon = { spell = 1296534 },
-            about = "La cavalcatura epica del Paladino. Costa 350 monete d'oro più i materiali e passa per Stratholme, "
+            about = "La cavalcatura epica del {Paladino|Paladin}. Costa 350 monete d'oro più i materiali e passa per Stratholme, "
                 .. "Dire Maul West e Scholomance. Censore e bardatura si possono portare avanti insieme.",
             rewards = {
                 { spell = 1296534, "Evoca il destriero epico: 100% di velocità in più." },
@@ -552,7 +555,7 @@ addon.ClassGuideContent.addQuests(2, {
                     count = 5,
                     "Nelle casse di Stratholme. Non si compra: devi raccoglierla tu.",
                 },
-                { item = 13724, count = 20, "Dai furieri dell'Argent Dawn, da Amichevole in su." },
+                { item = 13724, count = 20, "Dai furieri dell'Argent Dawn, da {Amichevole|Friendly} in su." },
                 { item = 12800, count = 1, "All'asta, o dai filoni di torio." },
                 { item = 18335, count = 1, "All'asta: cade di rado dai nemici di livello 55-60." },
                 {
@@ -567,7 +570,7 @@ addon.ClassGuideContent.addQuests(2, {
                     .. "Judgement con quello giusto stordisce gli spiriti e fa molti danni.",
                 "La terza ondata è la più pericolosa: tieni per lei Divine Shield e Lay on Hands, "
                     .. "togli subito Corruption e attiva Shadow Resistance Aura.",
-                "Porta un secondo Paladino, se c'è: due Judgement tengono gli spiriti quasi sempre storditi.",
+                "Porta un secondo {Paladino|Paladin}, se c'è: due Judgement tengono gli spiriti quasi sempre storditi.",
             },
             steps = {
                 {
@@ -718,7 +721,7 @@ addon.ClassGuideContent.addQuests(2, {
             level = 60,
             group = "dungeon",
             icon = { item = 18348 },
-            about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di Guerrieri e Paladini "
+            about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di {Guerrieri|Warrior} e {Paladini|Paladin} "
                 .. "e l'ultimo passo richiede un raid.",
             rewards = {
                 { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },

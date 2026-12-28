@@ -5903,7 +5903,7 @@ test("probe 3.2.1: a level-50 Feral scores the probe items normally in Cat and B
     local ring = assert(service:compare(274642, nil, "TANK"))
     assert(math.abs(ring.changes.defense.points - 3 * 0.04 * 3.24 * 3) < 1e-9)
     -- The labels exist for the detail.
-    equal(addon.L.upgradeStats.natureResistance, "Resistenza alla Natura")
+    equal(addon.L.upgradeStats.natureResistance, "Nature Resistance")
     assert(addon.L.upgradeStats.attackPowerVsHumanoid)
     for _, stat in ipairs(addon.Upgrade.unweightedStats) do
         assert(addon.L.upgradeStats[stat], stat)

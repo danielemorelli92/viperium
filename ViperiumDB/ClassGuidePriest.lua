@@ -371,7 +371,7 @@ local shadow = {
     id = "priestShadow",
     mode = "pve",
     stands = "ranged",
-    name = "Ombra",
+    name = "{Ombra|Shadow}",
     icon = spells.form,
     model = "priestShadow",
     about = "Danni nel tempo e Mind Flay. E una parte del danno che fai cura il gruppo.",
@@ -408,11 +408,11 @@ local shadow = {
         { 15257, "I tuoi danni d’Ombra crescono fino al 15%." },
         { 1225139, "Ogni colpo è più forte del precedente." },
         { 15259, "Un altro 10%." },
-        { 15260, "5% di precisione senza cercarla sugli oggetti." },
+        { 15260, "5% di {precisione|Hit} senza cercarla sugli oggetti." },
     },
     statNotes = {
         hit = "Con Shadow Focus ne serve il 5% in meno.",
-        spellPower = "Dopo la precisione, viene prima di tutto.",
+        spellPower = "Dopo {la precisione|l’Hit}, viene prima di tutto.",
     },
     rotations = { { "Contro un boss", shadowRotation } },
     priority = {
@@ -454,7 +454,7 @@ local shadow = {
 local discipline = {
     id = "priestDiscipline",
     mode = "pve",
-    name = "Disciplina",
+    name = "{Disciplina|Discipline}",
     icon = spells.penance,
     model = "priestDiscipline",
     about = "Fermi i danni prima che arrivino. Scudi, cure veloci e un aiuto per chi fa danni.",
@@ -467,7 +467,11 @@ local discipline = {
     rules = {
         { spells.shield, "Lo scudo si dà prima", "Dopo un colpo è già tardi. Poi 15 secondi di attesa." },
         { spells.penance, "Penance ogni 12 secondi", "La più veloce, la più forte, e costa poco." },
-        { spells.infusion, "Power Infusion a chi fa danni", "Vale sempre anche per te: dalla a un Mago." },
+        {
+            spells.infusion,
+            "Power Infusion a chi fa danni",
+            "Vale sempre anche per te: dalla a un {Mago|Mage}.",
+        },
     },
     spells = {
         { spells.shield, "Protezione", "Con Soul Warding uno dopo l’altro.", from = 6 },
@@ -485,13 +489,13 @@ local discipline = {
     why = {
         { 402174, "La cura che definisce questa build." },
         { 402000, "Scudi senza attesa, e costano il 60% in meno." },
-        { 431622, "Le cure critiche lasciano uno scudo." },
+        { 431622, "Le cure {critiche|crit} lasciano uno scudo." },
         { 14521, "Metà del mana torna anche mentre lanci." },
         { 10060, "Per te e per un compagno, insieme. Vale anche per gli scudi." },
     },
     statNotes = {
         healing = "Ogni cura e ogni scudo rende di più.",
-        crit = "Con Divine Aegis ogni critico è anche uno scudo.",
+        crit = "Con Divine Aegis ogni {critico|Crit} è anche uno scudo.",
     },
     rotations = { { "Un esempio", disciplineRotation } },
     priority = {
@@ -527,8 +531,8 @@ local discipline = {
     mistakes = {
         {
             spells.shield,
-            "Scudo su un Guerriero che non ne ha bisogno.",
-            "I colpi assorbiti non gli danno rabbia.",
+            "Scudo su un {Guerriero|Warrior} che non ne ha bisogno.",
+            "I colpi assorbiti non gli danno {rabbia|Rage}.",
         },
         { spells.flash, "Flash Heal su tutti.", "Il mana finisce: Renew su chi può aspettare." },
         { spells.fade, "Aspettare che il tank se ne accorga.", "Usa Fade appena un nemico ti guarda." },
@@ -537,7 +541,7 @@ local discipline = {
 local holy = {
     id = "priestHoly",
     mode = "pve",
-    name = "Sacro",
+    name = "{Sacro|Holy}",
     icon = spells.prayer,
     model = "priestHoly",
     about = "Il guaritore per tutto: ha una cura per il tank, per il gruppo e per l’emergenza.",
@@ -567,8 +571,8 @@ local holy = {
     why = {
         { 401859, "Dal livello 40, la cura migliore per il mana." },
         { 18530, "Greater Heal mezzo secondo più veloce." },
-        { 14901, "Lo Spirito diventa cura." },
-        { 14892, "Le cure critiche danno armatura al tank." },
+        { 14901, "Lo {Spirito|Spirit} diventa cura." },
+        { 14892, "Le cure {critiche|crit} danno {armatura|Armor} al tank." },
         { 14898, "Tutte le cure più forti del 10%." },
     },
     statNotes = {
@@ -621,7 +625,7 @@ local pvpShadowBuild = {
     mode = "pvp",
     stands = "ranged",
     suits = "priestShadow",
-    name = "Ombra",
+    name = "{Ombra|Shadow}",
     icon = spells.silence,
     about = "Fra i migliori nei campi di battaglia: consumi molti nemici insieme e zittisci i guaritori.",
     flow = {
@@ -658,12 +662,12 @@ local pvpShadowBuild = {
         { 15487, "Ferma il guaritore quando conta." },
         { 15392, "Scream torna 4 secondi prima." },
         { 15473, "Più danno, e prendi meno colpi." },
-        { 14747, "Contro la mischia: molta più armatura." },
+        { 14747, "Contro la mischia: molta più {armatura|Armor}." },
     },
     stats = {
         { "stamina", "Più vivi, più i danni nel tempo lavorano." },
         { "spellPower", "Ogni danno, e quindi ogni cura che ne ricavi." },
-        { "crit", "In Shadowform i critici d’ombra fanno il doppio." },
+        { "crit", "In Shadowform i {critici|crit} d’ombra fanno il doppio." },
         { "hit", "Con Shadow Focus contro i giocatori sei già a posto." },
         { "intellect", "Per gli scontri lunghi." },
     },
@@ -713,7 +717,7 @@ local pvpDisciplineBuild = {
     id = "pvpPriestDiscipline",
     mode = "pvp",
     suits = "priestDiscipline",
-    name = "Disciplina",
+    name = "{Disciplina|Discipline}",
     icon = spells.shield,
     about = "Scudi e Dispel Magic: tieni in piedi la squadra e la liberi da ogni controllo.",
     flow = {
@@ -746,7 +750,7 @@ local pvpDisciplineBuild = {
     },
     why = {
         { 402000, "Uno scudo a ogni compagno, uno dopo l’altro." },
-        { 14747, "Molta più armatura contro chi picchia." },
+        { 14747, "Molta più {armatura|Armor} contro chi picchia." },
         { 14913, "I colpi quasi non rallentano i lanci." },
         { 10060, "Il momento per ribaltare lo scontro." },
         { 14531, "Se attaccano te: 6 secondi senza rallentamenti." },
@@ -754,9 +758,9 @@ local pvpDisciplineBuild = {
     stats = {
         { "stamina", "Sei il primo bersaglio di tutti." },
         { "healing", "Cure e scudi più forti." },
-        { "intellect", "Più mana e più critico." },
+        { "intellect", "Più mana e più {critico|Crit}." },
         { "mana", "Per gli scontri lunghi in difesa." },
-        { "crit", "Le cure critiche danno armatura con Inspiration." },
+        { "crit", "Le cure {critiche|crit} danno {armatura|Armor} con Inspiration." },
     },
     caps = {},
     rotations = { { "Cura e difesa", pvpDiscipline } },
@@ -810,7 +814,11 @@ local pvpMending = {
         focus = { spells.focus, instant = true, cooldown = 180 },
     },
     steps = {
-        { "ward", "Fear Ward, se di là c’è uno Stregone o un Sacerdote.", phase = "Prima" },
+        {
+            "ward",
+            "Fear Ward, se di là c’è {uno Stregone|un Warlock} o un {Sacerdote|Priest}.",
+            phase = "Prima",
+        },
         { "shield", "Scudo su chi andrà avanti per primo." },
         { "mending", "Prayer of Mending: salta da un compagno all’altro.", phase = "Lo scontro" },
         { "dispel", "Uno è bloccato: prima liberalo." },
@@ -821,7 +829,7 @@ local pvpMending = {
         { "mending", "Prayer of Mending ogni volta che è pronta." },
         { "scream", "Ti raggiungono: Psychic Scream.", phase = "Se attaccano te" },
         { "shield", "Scudo su di te e allontanati." },
-        { "nova", "Holy Nova: cura i vicini e scopre i Ladri." },
+        { "nova", "Holy Nova: cura i vicini e scopre i {Ladri|Rogue}." },
         { "renew", "Solo cure istantanee finché ti inseguono." },
     },
 }
@@ -840,7 +848,7 @@ local pvpHolyBuild = {
     id = "pvpPriestHoly",
     mode = "pvp",
     suits = "priestHoly",
-    name = "Sacro",
+    name = "{Sacro|Holy}",
     icon = spells.mending,
     about = "Il miglior guaritore per gli scontri grandi: cura tutto il gruppo e libera chi è bloccato.",
     flow = {
@@ -878,7 +886,7 @@ local pvpHolyBuild = {
         { 401859, "Campi di battaglia: la cura che salta sul gruppo." },
         { 1328569, "Curando gli altri curi anche te." },
         { 20711, "Se muori, curi ancora per 15 secondi." },
-        { 14901, "Lo Spirito diventa cura." },
+        { 14901, "Lo {Spirito|Spirit} diventa cura." },
         { 402174, "Con Penance: più cura su uno solo." },
     },
     stats = {
@@ -886,7 +894,7 @@ local pvpHolyBuild = {
         { "healing", "Cure e scudi più forti." },
         { "intellect", "Più mana per gli scontri lunghi." },
         { "spirit", "Mana fra uno scontro e l’altro, e cura con Spiritual Guidance." },
-        { "crit", "Le cure critiche danno armatura con Inspiration." },
+        { "crit", "Le cure {critiche|crit} danno {armatura|Armor} con Inspiration." },
         { "mana", "Torna anche mentre lanci, ma se ne trova poco." },
     },
     caps = {},

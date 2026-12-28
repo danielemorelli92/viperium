@@ -18,7 +18,7 @@ addon.ClassGuideContent.addQuests(1, {
     chains = {
         {
             id = "defensive",
-            name = "Posizione di difesa",
+            name = "{Posizione di difesa|Defensive Stance}",
             level = 10,
             group = "alone",
             icon = { spell = 71 },
@@ -26,7 +26,7 @@ addon.ClassGuideContent.addQuests(1, {
                 .. "Falla appena arrivi al 10: serve in ogni dungeon.",
             rewards = {
                 { spell = 71, "Meno danni subiti e più minaccia: la posizione del tank." },
-                { spell = 7386, "Riduce l'armatura del nemico e lo tiene su di te." },
+                { spell = 7386, "Riduce l'{armatura|Armor} del nemico e lo tiene su di te." },
                 { spell = 355, "Costringe un nemico ad attaccarti." },
                 { item = 7326, "Ascia a una mano.", choice = true, races = { 2, 6, 8 } },
                 { item = 7328, "Mazza a una mano.", choice = true, races = { 2, 6, 8 } },
@@ -36,7 +36,11 @@ addon.ClassGuideContent.addQuests(1, {
                 { item = 7117, "Mazza a una mano.", choice = true, races = { 5 } },
                 { item = 7116, "Pugnale.", choice = true, races = { 5 } },
                 { item = 7118, "Spada a una mano.", choice = true, races = { 5 } },
-                { item = 275290, "Scudo da 311 di armatura: subito utile per difendere.", races = { 34 } },
+                {
+                    item = 275290,
+                    "Scudo da 311 di {armatura|Armor}: subito utile per difendere.",
+                    races = { 34 },
+                },
             },
             tips = {
                 "Le armi delle ultime missioni si scelgono una volta sola: per fare il tank prendi una spada, un'ascia o una mazza.",
@@ -49,7 +53,7 @@ addon.ClassGuideContent.addQuests(1, {
                         {
                             1505,
                             "Veteran Uzzek",
-                            "Accetta la missione dall'istruttore dei guerrieri e raggiungi Uzzek, "
+                            "Accetta la missione dall'istruttore dei {guerrieri|Warrior} e raggiungi Uzzek, "
                                 .. "poco a sud di Far Watch Post, al confine tra Durotar e The Barrens.",
                         },
                         {
@@ -166,18 +170,21 @@ addon.ClassGuideContent.addQuests(1, {
             group = "alone",
             icon = { item = 7120 },
             about = "Una prova breve vicino a Camp Taurajo che regala uno scudo da tank. "
-                .. "Apre anche la strada all'armatura brutale di Thun'grim.",
+                .. "Apre anche la strada {all'armatura brutale|alla Brutal Armor} di Thun'grim.",
             rewards = {
-                { item = 7120, "Scudo da 411 di armatura, 7 di blocco e 3 di Forza." },
+                {
+                    item = 7120,
+                    "Scudo da 411 di {armatura|Armor}, 7 di {blocco|Block} e 3 di {Forza|Strength}.",
+                },
             },
             tips = {
-                "Prima di partire svuota le borse e fissa la pietra del ritorno a Camp Taurajo: accorcia il rientro.",
+                "Prima di partire svuota le borse e fissa {la pietra del ritorno|la Hearthstone} a Camp Taurajo: accorcia il rientro.",
             },
             steps = {
                 {
                     1823,
                     "Speak with Ruga",
-                    "Accetta la missione dall'istruttore dei guerrieri in città e raggiungi Ruga a Camp Taurajo, "
+                    "Accetta la missione dall'istruttore dei {guerrieri|Warrior} in città e raggiungi Ruga a Camp Taurajo, "
                         .. "nel sud di The Barrens.",
                 },
                 {
@@ -199,7 +206,7 @@ addon.ClassGuideContent.addQuests(1, {
         },
         {
             id = "brutalArmor",
-            name = "Armatura brutale",
+            name = "{Armatura brutale|Brutal Armor}",
             level = 20,
             group = "dungeon",
             icon = { item = 7133 },
@@ -208,11 +215,11 @@ addon.ClassGuideContent.addQuests(1, {
             rewards = {
                 {
                     item = 7133,
-                    "Petto: 14 di Tempra, 5 di Forza e 30 di Rabbia a comando, una volta all'ora.",
+                    "Petto: 14 di {Tempra|Stamina}, 5 di {Forza|Strength} e 30 di {Rabbia|Rage} a comando, una volta all'ora.",
                 },
-                { item = 7129, "Guanti: 6 di Forza e 6 di Tempra." },
-                { item = 7130, "Elmo: 7 di Agilità e 8 di Tempra." },
-                { item = 7132, "Gambali: 7 di Forza e 7 di Tempra." },
+                { item = 7129, "Guanti: 6 di {Forza|Strength} e 6 di {Tempra|Stamina}." },
+                { item = 7130, "Elmo: 7 di {Agilità|Agility} e 8 di {Tempra|Stamina}." },
+                { item = 7132, "Gambali: 7 di {Forza|Strength} e 7 di {Tempra|Stamina}." },
             },
             bring = {
                 {
@@ -326,16 +333,16 @@ addon.ClassGuideContent.addQuests(1, {
         },
         {
             id = "berserker",
-            name = "Posizione da berserker",
+            name = "{Posizione da berserker|Berserker Stance}",
             level = 30,
             group = "help",
             icon = { spell = 2458 },
             about = "Una serie di duelli sull'isola a sud-est di Ratchet. Insegna la terza posizione e la carica "
-                .. "in combattimento: falla appena arrivi al 30, serve a ogni guerriero.",
+                .. "in combattimento: falla appena arrivi al 30, serve a ogni {guerriero|Warrior}.",
             rewards = {
                 {
                     spell = 2458,
-                    "Più colpi critici, in cambio di più danni subiti: la posizione d'attacco.",
+                    "Più {colpi critici|crit}, in cambio di più danni subiti: la posizione d'attacco.",
                 },
                 { spell = 20252, "Una carica che si usa anche durante il combattimento." },
             },
@@ -351,7 +358,7 @@ addon.ClassGuideContent.addQuests(1, {
                 {
                     1718,
                     "The Islander",
-                    "Accetta la missione dall'istruttore dei guerrieri in città, poi raggiungi a nuoto "
+                    "Accetta la missione dall'istruttore dei {guerrieri|Warrior} in città, poi raggiungi a nuoto "
                         .. "Fray Island da Ratchet, seguendo la costa verso sud.",
                 },
                 {
@@ -377,7 +384,7 @@ addon.ClassGuideContent.addQuests(1, {
                     },
                     spells = { 20230, 1160, 772, 1715 },
                     pins = { { 1413, 68.6, 48.7, "Grata della sfida" } },
-                    warn = "Se un altro guerriero sta già combattendo, aspetta il tuo turno: può portarti via Big Will.",
+                    warn = "Se un altro {guerriero|Warrior} sta già combattendo, aspetta il tuo turno: può portarti via Big Will.",
                     lost = "Se muori o scade il tempo, abbandona la missione e riprendila da Klannoc, sull'isola: "
                         .. "non serve tornare in città.",
                 },
@@ -389,7 +396,7 @@ addon.ClassGuideContent.addQuests(1, {
             level = 30,
             group = "help",
             icon = { item = 6975 },
-            about = "La migliore arma a due mani per salire dal 30 al 45 circa. Serve prima la posizione da berserker. "
+            about = "La migliore arma a due mani per salire dal 30 al 45 circa. Serve prima {la posizione da berserker|la Berserker Stance}. "
                 .. "Con due o tre compagni si fa già al 30; da solo conviene aspettare il 40.",
             rewards = {
                 {
@@ -412,7 +419,7 @@ addon.ClassGuideContent.addQuests(1, {
                 },
             },
             tips = {
-                "Le tre armi hanno la stessa Forza e la stessa Tempra, 16 e 15: cambiano solo tipo e velocità.",
+                "Le tre armi hanno la stessa {Forza|Strength} e la stessa {Tempra|Stamina}, 16 e 15: cambiano solo tipo e velocità.",
                 "Vai da Bath'rah prima di Stranglethorn Vale: senza la sua missione i troll non lasciano le zanne.",
             },
             steps = {
@@ -447,7 +454,7 @@ addon.ClassGuideContent.addQuests(1, {
                     },
                     items = { { 3357, 8 }, { 3901, 30 }, { 4479, 8 }, { 4480, 8 }, { 4481, 8 }, { 6851, 1 } },
                     pins = {
-                        { 1416, 79.3, 66.8, "Calderone di Bath'rah" },
+                        { 1416, 79.3, 66.8, "{Calderone di Bath'rah|Bath'rah's Cauldron}" },
                         { 1417, 25.6, 28.5, "Burning Exile" },
                         { 1417, 52.1, 50.4, "Thundering Exile" },
                         { 1417, 66.2, 28.5, "Cresting Exile" },
@@ -488,19 +495,22 @@ addon.ClassGuideContent.addQuests(1, {
             about = "Due missioni nelle Blasted Lands, poi sei boss troll nel Sunken Temple. "
                 .. "Su Forever ricevi tutti e tre i premi, senza scegliere. Conviene verso il 52.",
             rewards = {
-                { item = 20130, "Monile: cura per 5 secondi, poi dà 20 di Forza per un minuto." },
+                {
+                    item = 20130,
+                    "{Monile|Trinket}: cura per 5 secondi, poi dà 20 di {Forza|Strength} per un minuto.",
+                },
                 { item = 20521, "Elmo per fare danni." },
                 { item = 20517, "Spalle che aiutano a colpire: utili anche al tank." },
             },
             tips = {
-                "Diamond Flask dà la Forza solo se la cura finisce: usala poco prima di iniziare il combattimento.",
+                "Diamond Flask dà la {Forza|Strength} solo se la cura finisce: usala poco prima di iniziare il combattimento.",
                 "Tieni Voodoo Feathers nel diario prima di entrare nel dungeon: le piume servono solo a chi ha la missione.",
             },
             steps = {
                 {
                     8417,
                     "A Troubled Spirit",
-                    "Accetta la missione dall'istruttore dei guerrieri in città e raggiungi il Fallen Hero of the Horde, "
+                    "Accetta la missione dall'istruttore dei {guerrieri|Warrior} in città e raggiungi il Fallen Hero of the Horde, "
                         .. "nel sud di Swamp of Sorrows, all'ingresso delle Blasted Lands.",
                 },
                 {
@@ -544,7 +554,7 @@ addon.ClassGuideContent.addQuests(1, {
             rewards = {
                 {
                     item = 18466,
-                    "Monile: 30 al valore di blocco dello scudo e 15 di Resistenza alla natura.",
+                    "{Monile|Trinket}: 30 al {valore di blocco dello scudo|Block Value dello scudo} e 15 di {Resistenza alla natura|Nature Resistance}.",
                 },
             },
             tips = {
@@ -579,7 +589,7 @@ addon.ClassGuideContent.addQuests(1, {
             rewards = {
                 {
                     item = 208222,
-                    "Ascia a due mani, 145-218 danni. Dopo un'uccisione utile, il colpo seguente è critico.",
+                    "Ascia a due mani, 145-218 danni. Dopo un'uccisione utile, il colpo seguente è {critico|crit}.",
                 },
             },
             tips = {
@@ -623,7 +633,7 @@ addon.ClassGuideContent.addQuests(1, {
             level = 60,
             group = "dungeon",
             icon = { item = 18348 },
-            about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di Guerrieri e Paladini "
+            about = "Una spada da tank forgiata nel fuoco di Onyxia. La missione è di {Guerrieri|Warrior} e {Paladini|Paladin} "
                 .. "e l'ultimo passo richiede un raid.",
             rewards = {
                 { item = 18348, "Spada a una mano per il tank: colpendo può aumentare le tue difese." },

@@ -140,7 +140,7 @@ addon.ClassGuideContent.addQuests(9, {
                         {
                             1506,
                             "Gan'rul's Summons",
-                            "Ophek è a Razor Hill, vicino all'istruttore degli stregoni. "
+                            "Ophek è a Razor Hill, vicino all'istruttore {degli stregoni|dei Warlock}. "
                                 .. "Ti manda da Gan'rul Bloodeye, nella Cleft of Shadow di Orgrimmar.",
                         },
                         {
@@ -232,7 +232,7 @@ addon.ClassGuideContent.addQuests(9, {
                         {
                             1509,
                             "News of Dogran",
-                            "Vai alle Barrens e parla con Gazrog, al Crocevia.",
+                            "Vai alle Barrens e parla con Gazrog, {al Crocevia|a The Crossroads}.",
                         },
                         {
                             1510,
@@ -281,7 +281,7 @@ addon.ClassGuideContent.addQuests(9, {
                             "Servono due cuori. Dalin Forgewright, livello 20, è nel sud di Silverpine Forest. "
                                 .. "Corma Villard, livello 22, è nel nord delle Wetlands.",
                             items = { { 6312, 1 }, { 6313, 1 } },
-                            warn = "Le Wetlands sono una zona per livelli più alti, con l'Alleanza vicina: "
+                            warn = "Le Wetlands sono una zona per livelli più alti, con l'{Alleanza|Alliance} vicina: "
                                 .. "resta sulla strada o vai in due.",
                         },
                         {
@@ -467,7 +467,7 @@ addon.ClassGuideContent.addQuests(9, {
             about = "Una veste rara, ma senza danno magico e con tanti viaggi, due fino a Booty Bay. "
                 .. "Falla se ti piace l'aspetto; altrimenti salta alla missione del globo, al 35.",
             rewards = {
-                { item = 6900, "Veste: molto Intelletto e un po' di Tempra." },
+                { item = 6900, "Veste: molto {Intelletto|Intellect} e un po' di {Tempra|Stamina}." },
             },
             bring = {
                 { item = 5770, count = 1, "La cuce un Sarto; di solito si trova all'asta." },
@@ -642,12 +642,12 @@ addon.ClassGuideContent.addQuests(9, {
             level = 50,
             group = "dungeon",
             icon = { item = 20536 },
-            about = "Tre oggetti rari in una volta sola: bastone, veste e monile. "
-                .. "È la missione migliore dello Stregone prima del 60: non saltarla.",
+            about = "Tre oggetti rari in una volta sola: bastone, veste e {monile|Trinket}. "
+                .. "È la missione migliore {dello Stregone|del Warlock} prima del 60: non saltarla.",
             rewards = {
                 { item = 20536, "Bastone: molto danno da ombra. Ti accompagna fino al 60." },
                 { item = 20530, "Veste con danno da ombra e fuoco." },
-                { item = 20534, "Monile: evoca un Voidwalker senza frammenti, ogni 15 minuti." },
+                { item = 20534, "{Monile|Trinket}: evoca un Voidwalker senza frammenti, ogni 15 minuti." },
             },
             bring = {
                 { item = 14256, count = 1, "All'asta, oppure dai satiri di Felwood." },
@@ -694,7 +694,7 @@ addon.ClassGuideContent.addQuests(9, {
                 .. "anche un buon oggetto per la mano secondaria.",
             rewards = {
                 { spell = 1122, "Evoca un Infernal, che va tenuto sotto controllo." },
-                { item = 18762, "Mano secondaria: danno da fuoco e Tempra." },
+                { item = 18762, "{Mano secondaria|Off Hand}: danno da fuoco e {Tempra|Stamina}." },
             },
             tips = {
                 "Le tre essenze sono lontane tra loro: unisci la tappa di Azshara e quella delle "
@@ -737,10 +737,10 @@ addon.ClassGuideContent.addQuests(9, {
             level = 54,
             group = "dungeon",
             icon = { item = 18467 },
-            about = "Un monile con danno e cure per chi trova il libro dello Stregone, che cade di rado in Dire Maul. "
+            about = "Un {monile|Trinket} con danno e cure per chi trova il libro {dello Stregone|del Warlock}, che cade di rado in Dire Maul. "
                 .. "Si può anche comprare: guarda all'asta.",
             rewards = {
-                { item = 18467, "Monile: danno magico e cure, di più contro i demoni." },
+                { item = 18467, "{Monile|Trinket}: danno magico e cure, di più contro i demoni." },
             },
             bring = {
                 { item = 18360, count = 1, "Libro raro di Dire Maul: si può vendere e comprare." },
@@ -769,7 +769,7 @@ addon.ClassGuideContent.addQuests(9, {
                 .. "falla quando hai già finito la cavalcatura epica.",
             rewards = {
                 { spell = 18540, "Rituale in cinque: evoca un Doomguard, e uno dei partecipanti muore." },
-                { item = 18602, "Mano secondaria con Tempra e vita che si rigenera." },
+                { item = 18602, "{Mano secondaria|Off Hand} con {Tempra|Stamina} e vita che si rigenera." },
             },
             tips = {
                 "Winterspring serve anche per la cavalcatura epica: "
@@ -828,17 +828,17 @@ addon.ClassGuideContent.addQuests(9, {
                 { spell = 23161, "Il destriero epico: va al doppio della velocità a piedi." },
             },
             bring = {
-                { item = 9264, count = 10, "Alchimia o asta, per il passo 4." },
-                { item = 14344, count = 6, "Incantamento o asta, per il passo 5." },
-                { item = 11370, count = 25, "Estrazione o asta, per il passo 5." },
-                { item = 15416, count = 35, "Scuoiatura o asta, per il passo 6." },
-                { item = 12360, count = 3, "Alchimia o asta, per il passo 7." },
+                { item = 9264, count = 10, "{Alchimia|Alchemy} o asta, per il passo 4." },
+                { item = 14344, count = 6, "{Incantamento|Enchanting} o asta, per il passo 5." },
+                { item = 11370, count = 25, "{Estrazione|Mining} o asta, per il passo 5." },
+                { item = 15416, count = 35, "{Scuoiatura|Skinning} o asta, per il passo 6." },
+                { item = 12360, count = 3, "{Alchimia|Alchemy} o asta, per il passo 7." },
                 { item = 6265, count = 15, "Per riaccendere gli oggetti del rituale." },
             },
             tips = {
-                "Uno Stregone che ha già il Dreadsteed può portare vaso, Black Lodestone e glifi: "
+                "{Uno Stregone|Un Warlock} che ha già il Dreadsteed può portare vaso, Black Lodestone e glifi: "
                     .. "sono riutilizzabili e risparmi 250 ori. Chiedi in gilda.",
-                "Più Stregoni possono finire la missione con lo stesso rituale: organizzatevi insieme.",
+                "Più {Stregoni|Warlock} possono finire la missione con lo stesso rituale: organizzatevi insieme.",
                 "La spesa sicura è 150 ori per la polvere di Ur'dan, più 6 per le pozioni.",
             },
             steps = {

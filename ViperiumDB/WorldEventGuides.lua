@@ -29,7 +29,7 @@ local fighters = { [1] = true, [2] = true, [3] = true, [4] = true, [7] = true, [
 local casters = { [2] = true, [5] = true, [7] = true, [8] = true, [9] = true, [11] = true }
 
 add("winterVeil", {
-    name = "Vigilia di Grande Inverno",
+    name = "{Vigilia di Grande Inverno|Feast of Winter Veil}",
     native = "Feast of Winter Veil",
     cover = "RepFrostwolf",
     summary = "Un regalo per ogni livello, ricette e 375 punti reputazione con i goblin",
@@ -120,7 +120,7 @@ add("winterVeil", {
             "Mistletoe",
             kind = "use",
             section = 4,
-            note = "20 Spirito a un compagno: /kiss a un Winter Reveler",
+            note = "20 {Spirito|Spirit} a un compagno: /kiss a un Winter Reveler",
         },
         {
             21524,
@@ -143,7 +143,7 @@ add("winterVeil", {
             "Pattern: Green Winter Clothes",
             kind = "recipe",
             section = 3,
-            note = "Da Penney Copperpinch, 50 argento. Sartoria 250",
+            note = "Da Penney Copperpinch, 50 argento. {Sartoria|Tailoring} 250",
             skill = { 197, 250 },
         },
         {
@@ -151,7 +151,7 @@ add("winterVeil", {
             "Pattern: Winter Boots",
             kind = "recipe",
             section = 3,
-            note = "Da Penney Copperpinch, 50 argento. Conciatura 285",
+            note = "Da Penney Copperpinch, 50 argento. {Conciatura|Leatherworking} 285",
             skill = { 165, 285 },
         },
         {
@@ -213,7 +213,7 @@ add("winterVeil", {
             "Recipe: Egg Nog",
             kind = "recipe",
             section = 3,
-            note = "Dai venditori della festa. Cucina 35",
+            note = "Dai venditori della festa. {Cucina|Cooking} 35",
             skill = { 185, 35 },
         },
     },
@@ -313,7 +313,7 @@ add("winterVeil", {
                     card = "The Hero of the Day",
                     quest = 8799,
                     level = 40,
-                    skill = { "Cucina", 300 },
+                    skill = { "{Cucina|Cooking}", 300 },
                     text = "Si apre dopo Metzen. Metti 1 Deeprock Salt e 5 monete d'oro in un Holly Preserver, la macchina accanto ai venditori. Se il sale ti manca, cercalo all'asta.",
                     items = { { 21213, "Preserved Holly" } },
                     place = { orgrimmar, 53.6, 67.2 },
@@ -391,7 +391,7 @@ add("winterVeil", {
             blocks = {
                 { title = "I cinque biscotti per Great-father Winter" },
                 {
-                    step = "Impara Cucina da qualsiasi istruttore, se non l'hai: per i biscotti basta il grado 1.",
+                    step = "Impara {Cucina|Cooking} da qualsiasi istruttore, se non l'hai: per i biscotti basta il grado 1.",
                     number = 1,
                 },
                 {
@@ -413,7 +413,7 @@ add("winterVeil", {
                 { title = "In vendita solo durante la festa" },
                 {
                     card = "Penney Copperpinch",
-                    text = "Oltre ai biscotti vende Egg Nog (Cucina 35, 2 argento 40 rame) e due modelli da 50 argento per vestiti solo estetici: Green Winter Clothes (Sartoria 250) e Winter Boots (Conciatura 285). Se una di queste professioni è la tua, comprali ora: tornano tra un anno.",
+                    text = "Oltre ai biscotti vende Egg Nog ({Cucina|Cooking} 35, 2 argento 40 rame) e due modelli da 50 argento per vestiti solo estetici: Green Winter Clothes ({Sartoria|Tailoring} 250) e Winter Boots ({Conciatura|Leatherworking} 285). Se una di queste professioni è la tua, comprali ora: tornano tra un anno.",
                     items = {
                         { 34261, "Pattern: Green Winter Clothes" },
                         { 34262, "Pattern: Winter Boots" },
@@ -427,7 +427,7 @@ add("winterVeil", {
                 { title = "Nel pacco del Greench, una a caso" },
                 {
                     card = "Sei ricette della festa",
-                    text = "Elixir of Frost Power (Alchimia 190), Edge of Winter (Forgiatura 165), Winter's Might (Incantamento 190), Snowmaster 9000 (Ingegneria 190), Gloves of the Greatfather (Conciatura 165), Green Holiday Shirt (Sartoria 155). Se ti capita quella di un'altra professione, proponila in Artigianato › Ricette.",
+                    text = "Elixir of Frost Power ({Alchimia|Alchemy} 190), Edge of Winter ({Forgiatura|Blacksmithing} 165), Winter's Might ({Incantamento|Enchanting} 190), Snowmaster 9000 ({Ingegneria|Engineering} 190), Gloves of the Greatfather ({Conciatura|Leatherworking} 165), Green Holiday Shirt ({Sartoria|Tailoring} 155). Se ti capita quella di un'altra professione, proponila in Artigianato › Ricette.",
                     items = {
                         { 17706, "Plans: Edge of Winter" },
                         { 17725, "Formula: Enchant Weapon - Winter's Might" },
@@ -442,14 +442,14 @@ add("winterVeil", {
             blocks = {
                 {
                     card = "Agrifoglio e vischio",
-                    text = "Nelle locande delle città seleziona un Winter Reveler e scrivi /kiss: una volta all'ora ti dà Fresh Holly, che trasforma la tua cavalcatura in una renna, oppure Mistletoe, che dà 20 Spirito a un compagno.",
+                    text = "Nelle locande delle città seleziona un Winter Reveler e scrivi /kiss: una volta all'ora ti dà Fresh Holly, che trasforma la tua cavalcatura in una renna, oppure Mistletoe, che dà 20 {Spirito|Spirit} a un compagno.",
                 },
                 {
                     card = "Cappelli d'inverno",
                     text = "Il Red Winter Hat cade da Emperor Dagran Thaurissan, War Master Voone e Cannon Master Willey. Il Green Winter Hat da Prince Tortheldrin, Darkmaster Gandling e Goraluk Anvilcrack. Sono estetici: se avevi già in programma uno di quei dungeon, è il momento.",
                 },
                 {
-                    card = "Diventa un aiutante di Grande Inverno",
+                    card = "Diventa un aiutante {di Grande Inverno|del Winter Veil}",
                     text = "Il PX-238 Winter Wondervolt ti trasforma per 30 minuti. Quello di Orgrimmar è fuori dalle porte, accanto alla torre degli zeppelin.",
                     place = { durotar, 50, 13.6 },
                 },
@@ -469,7 +469,7 @@ add("winterVeil", {
 })
 
 add("darkmoonFaire", {
-    name = "Fiera di Lunacupa",
+    name = "{Fiera di Lunacupa|Darkmoon Faire}",
     native = "Darkmoon Faire",
     cover = "EventTrophy",
     summary = "Un potenziamento di due ore, biglietti per una borsa da 14 e i mazzi di carte",
@@ -512,7 +512,7 @@ add("darkmoonFaire", {
             "Amulet of the Darkmoon",
             kind = "gear",
             section = 4,
-            note = "1.200 biglietti: +15 Agilità, +8 Forza, +8 Tempra",
+            note = "1.200 biglietti: +15 {Agilità|Agility}, +8 {Forza|Strength}, +8 {Tempra|Stamina}",
             level = 60,
             classes = fighters,
         },
@@ -521,7 +521,7 @@ add("darkmoonFaire", {
             "Orb of the Darkmoon",
             kind = "gear",
             section = 4,
-            note = "1.200 biglietti: +15 Intelletto, +9 Tempra, +6 Spirito",
+            note = "1.200 biglietti: +15 {Intelletto|Intellect}, +9 {Tempra|Stamina}, +6 {Spirito|Spirit}",
             level = 60,
             classes = casters,
         },
@@ -530,7 +530,7 @@ add("darkmoonFaire", {
             "Darkmoon Card: Blue Dragon",
             kind = "gear",
             section = 5,
-            note = "Con il Beasts Deck: Spirito mentre lanci magie",
+            note = "Con il Beasts Deck: {Spirito|Spirit} mentre lanci magie",
             level = 60,
             classes = casters,
         },
@@ -565,7 +565,7 @@ add("darkmoonFaire", {
             "Schematic: Steam Tonk Controller",
             kind = "recipe",
             section = 4,
-            note = "40 biglietti. Ingegneria 275",
+            note = "40 biglietti. {Ingegneria|Engineering} 275",
             skill = { 202, 275 },
         },
     },
@@ -582,7 +582,7 @@ add("darkmoonFaire", {
                 {
                     away = true,
                     card = "Dove si trova",
-                    text = "Questo mese la fiera è a Elwynn Forest, appena a sud di Goldshire, in terra dell'Alleanza. Prendi lo zeppelin per Stranglethorn Vale e cavalca verso nord attraverso Duskwood. Nei reami PvP lì sei attaccabile: meglio andare in gruppo.",
+                    text = "Questo mese la fiera è a Elwynn Forest, appena a sud di Goldshire, in terra dell'{Alleanza|Alliance}. Prendi lo zeppelin per Stranglethorn Vale e cavalca verso nord attraverso Duskwood. Nei reami PvP lì sei attaccabile: meglio andare in gruppo.",
                     place = { elwynn, 42, 69 },
                 },
                 {
@@ -618,12 +618,12 @@ add("darkmoonFaire", {
                     card = "+10% danni",
                     text = "Prima risposta 1, poi 1. È la scelta migliore per quasi tutti.",
                 },
-                { card = "+10% Agilità", text = "Prima risposta 3, poi 3." },
-                { card = "+10% Forza", text = "Prima risposta 3, poi 2." },
-                { card = "+10% Tempra", text = "Prima risposta 3, poi 1. Per chi fa il tank." },
-                { card = "+10% Intelletto", text = "Prima risposta 2, poi 2. Per chi cura." },
-                { card = "+10% Spirito", text = "Prima risposta 2, poi 1." },
-                { card = "+10% armatura", text = "Prima risposta 1, poi 3." },
+                { card = "+10% {Agilità|Agility}", text = "Prima risposta 3, poi 3." },
+                { card = "+10% {Forza|Strength}", text = "Prima risposta 3, poi 2." },
+                { card = "+10% {Tempra|Stamina}", text = "Prima risposta 3, poi 1. Per chi fa il tank." },
+                { card = "+10% {Intelletto|Intellect}", text = "Prima risposta 2, poi 2. Per chi cura." },
+                { card = "+10% {Spirito|Spirit}", text = "Prima risposta 2, poi 1." },
+                { card = "+10% {armatura|Armor}", text = "Prima risposta 1, poi 3." },
                 { card = "+25 a tutte le resistenze", text = "Prima risposta 1, poi 2." },
             },
         },
@@ -679,7 +679,7 @@ add("darkmoonFaire", {
                 },
                 {
                     card = "Da 5 a 40 biglietti",
-                    text = "I pacchi contengono oggetti a caso: di livello 21-25 il Minor (5), 31-35 il Lesser (12), 46-50 il Greater (40). Lo schema dello Steam Tonk costa 40 e vuole Ingegneria 275.",
+                    text = "I pacchi contengono oggetti a caso: di livello 21-25 il Minor (5), 31-35 il Lesser (12), 46-50 il Greater (40). Lo schema dello Steam Tonk costa 40 e vuole {Ingegneria|Engineering} 275.",
                     items = {
                         { 19298, "Minor Darkmoon Prize" },
                         { 19297, "Lesser Darkmoon Prize" },
@@ -693,11 +693,11 @@ add("darkmoonFaire", {
             name = "Mazzi",
             blocks = {
                 {
-                    text = "Un mazzo è fatto dall'asso e dalle carte dal due all'otto. Le carte cadono dai nemici di livello 45-60 e si possono scambiare: chiedi in gilda e guarda all'asta. Il monile che ricevi, da livello 60, non si scambia.",
+                    text = "Un mazzo è fatto dall'asso e dalle carte dal due all'otto. Le carte cadono dai nemici di livello 45-60 e si possono scambiare: chiedi in gilda e guarda all'asta. Il {monile|Trinket} che ricevi, da livello 60, non si scambia.",
                 },
                 {
                     card = "Beasts Deck",
-                    text = "Ogni magia può dare 150 Spirito per 15 secondi: per chi cura. L'asso cade da The Beast, a Upper Blackrock Spire.",
+                    text = "Ogni magia può dare 150 {Spirito|Spirit} per 15 secondi: per chi cura. L'asso cade da The Beast, a Upper Blackrock Spire.",
                     items = { { 19288, "Darkmoon Card: Blue Dragon" } },
                 },
                 {
@@ -741,7 +741,7 @@ add("fishingContest", {
             "Arcanite Fishing Pole",
             kind = "gear",
             section = 1,
-            note = "Ai vincitori: +35 a Pesca. Si impugna con Pesca 300",
+            note = "Ai vincitori: +35 a {Pesca|Fishing}. Si impugna con {Pesca|Fishing} 300",
             skill = { 356, 300 },
         },
         {
@@ -778,7 +778,7 @@ add("fishingContest", {
             "Lucky Fishing Hat",
             kind = "gear",
             section = 2,
-            note = "+5 a Pesca: pesca un Keefer's Angelfish",
+            note = "+5 a {Pesca|Fishing}: pesca un Keefer's Angelfish",
             skill = { 356, 1 },
         },
         {
@@ -786,7 +786,7 @@ add("fishingContest", {
             "Nat Pagle's Extreme Anglin' Boots",
             kind = "gear",
             section = 2,
-            note = "+5 a Pesca: pesca un Brownell's Blue Striped Racer",
+            note = "+5 a {Pesca|Fishing}: pesca un Brownell's Blue Striped Racer",
             skill = { 356, 1 },
         },
         {
@@ -794,7 +794,7 @@ add("fishingContest", {
             "High Test Eternium Fishing Line",
             kind = "use",
             section = 2,
-            note = "+5 a Pesca sulla canna: pesca un Dezian Queenfish",
+            note = "+5 a {Pesca|Fishing} sulla canna: pesca un Dezian Queenfish",
             skill = { 356, 1 },
         },
     },
@@ -805,16 +805,16 @@ add("fishingContest", {
                 {
                     card = "Master Angler",
                     quest = 8193,
-                    text = "Consegna 40 Speckled Tastyfish a Riggle Bassbait, sul molo di Booty Bay. Non serve iscriversi. I primi 250 vincono la canna da pesca (+35, si impugna con Pesca 300), una moneta della gara e il titolo di Master Angler fino alla gara seguente.",
+                    text = "Consegna 40 Speckled Tastyfish a Riggle Bassbait, sul molo di Booty Bay. Non serve iscriversi. I primi 250 vincono la canna da pesca (+35, si impugna con {Pesca|Fishing} 300), una moneta della gara e il titolo di Master Angler fino alla gara seguente.",
                     items = { { 19970, "Arcanite Fishing Pole" } },
                     place = { stranglethorn, 27.4, 76.8 },
                 },
                 {
-                    step = "Metti la pietra del ritorno a Booty Bay: a pesca finita torni subito.",
+                    step = "Metti {la pietra del ritorno|la Hearthstone} a Booty Bay: a pesca finita torni subito.",
                     number = 1,
                 },
                 {
-                    step = "Impugna la canna e usa un'esca, per esempio Bright Baubles (+75). Con 225 di Pesca, esca compresa, perdi pochi pesci.",
+                    step = "Impugna la canna e usa un'esca, per esempio Bright Baubles (+75). Con 225 di {Pesca|Fishing}, esca compresa, perdi pochi pesci.",
                     number = 2,
                 },
                 {
@@ -857,7 +857,7 @@ add("fishingContest", {
                 },
                 {
                     card = "Dezian Queenfish",
-                    text = "Vale la lenza, che aggiunge 5 a Pesca in modo permanente.",
+                    text = "Vale la lenza, che aggiunge 5 a {Pesca|Fishing} in modo permanente.",
                     items = { { 19971, "High Test Eternium Fishing Line" } },
                 },
             },
@@ -866,7 +866,7 @@ add("fishingContest", {
 })
 
 add("lunarFestival", {
-    name = "Festa della Luna",
+    name = "{Festa della Luna|Lunar Festival}",
     native = "Lunar Festival",
     cover = "RepNightclaw",
     summary = "Gli anziani danno monete e reputazione, Omen una benedizione",
@@ -929,7 +929,7 @@ add("lunarFestival", {
             "Pattern: Festival Dress",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. Sartoria 250",
+            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 250",
             level = 50,
             skill = { 197, 250 },
         },
@@ -938,7 +938,7 @@ add("lunarFestival", {
             "Pattern: Festival Suit",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. Sartoria 250",
+            note = "Da Fariel Starsong, 5 monete. {Sartoria|Tailoring} 250",
             level = 50,
             skill = { 197, 250 },
         },
@@ -947,7 +947,7 @@ add("lunarFestival", {
             "Schematic: Firework Launcher",
             kind = "recipe",
             section = 1,
-            note = "Da Fariel Starsong, 5 monete. Ingegneria 225",
+            note = "Da Fariel Starsong, 5 monete. {Ingegneria|Engineering} 225",
             level = 45,
             skill = { 202, 225 },
         },
@@ -965,7 +965,7 @@ add("lunarFestival", {
                     number = 2,
                 },
                 {
-                    step = "Visita gli anziani che incontri: ognuno dà 1 Coin of Ancestry e 50 punti reputazione, una volta per festa. Sono neutrali anche nelle città dell'Alleanza, le guardie no.",
+                    step = "Visita gli anziani che incontri: ognuno dà 1 Coin of Ancestry e 50 punti reputazione, una volta per festa. Sono neutrali anche nelle città dell'{Alleanza|Alliance}, le guardie no.",
                     number = 3,
                 },
                 {
@@ -1023,7 +1023,7 @@ add("lunarFestival", {
                 { card = "Elder Mistwalker", text = "L'arena fuori da Dire Maul.", place = { 1444, 62, 31 } },
                 {
                     card = "Elder Riversong",
-                    text = "Astranaar, villaggio dell'Alleanza.",
+                    text = "Astranaar, villaggio dell'{Alleanza|Alliance}.",
                     place = { 1440, 36, 49 },
                 },
                 { card = "Elder Skygleam", text = "Ravencrest Monument.", place = { 1447, 72, 85 } },
@@ -1032,7 +1032,7 @@ add("lunarFestival", {
                 { card = "Elder Brightspear", text = "Lake Kel'Theril.", place = { 1452, 55, 43 } },
                 {
                     card = "Elder Starweave",
-                    text = "Auberdine, porto dell'Alleanza.",
+                    text = "Auberdine, porto dell'{Alleanza|Alliance}.",
                     place = { 1439, 36, 46 },
                 },
             },
@@ -1063,7 +1063,7 @@ add("lunarFestival", {
                 { card = "Elder Winterhoof", text = "Booty Bay.", place = { stranglethorn, 27, 74 } },
                 { card = "Elder Bellowrage", text = "Vicino al Dark Portal.", place = { 1419, 58, 51 } },
                 {
-                    card = "Nelle terre dell'Alleanza",
+                    card = "Nelle terre dell'{Alleanza|Alliance}",
                     text = "Silvervein a Thelsamar, Goldwell a Kharanos, Stormbrow vicino a Goldshire e Skychaser a Sentinel Hill. Bladeleaf è a Dolanaar. Bronzebeard, Hammershout e Bladeswift sono dentro Ironforge, Stormwind e Darnassus: solo in gruppo.",
                 },
                 { title = "Nei dungeon" },
@@ -1080,7 +1080,7 @@ add("loveInTheAir", {
     name = "Amore nell'Aria",
     native = "Love is in the Air",
     cover = "GuildFire",
-    summary = "Doni e promesse nelle tre città dell'Orda, e un abito a chi scopre il colpevole",
+    summary = "Doni e promesse nelle tre città dell'{Orda|Horde}, e un abito a chi scopre il colpevole",
     intro = "Nelle città tutti sono innamorati: regala pegni d'amore a guardie e cittadini, raccogli i loro doni e scopri chi ha avvelenato il profumo.",
     rewards = {
         {
@@ -1187,20 +1187,20 @@ add("loveInTheAir", {
                 },
                 { title = "I doni delle tre città" },
                 {
-                    card = "Orgrimmar: +30 Agilità",
+                    card = "Orgrimmar: +30 {Agilità|Agility}",
                     text = "I cittadini danno Freshly Baked Pie, i Grunt promesse e Grunt's Card.",
                 },
                 {
-                    card = "Thunder Bluff: +30 Tempra",
+                    card = "Thunder Bluff: +30 {Tempra|Stamina}",
                     text = "I cittadini danno Freshly Picked Flowers, i Bluffwatcher promesse e biglietti.",
                 },
                 {
-                    card = "Undercity: +30 Intelletto",
+                    card = "Undercity: +30 {Intelletto|Intellect}",
                     text = "I cittadini danno Romantic Poem, le guardie promesse e Guardian's Moldy Card.",
                 },
                 {
                     card = "Gift Giving",
-                    text = "Cinque pezzi uguali fanno una pila; una pila per tipo fa la raccolta della città, che dà il potenziamento per 30 minuti. Le tre raccolte insieme si consegnano a Kwee Q. Peddlefeet accanto a un capo dell'Orda: ricevi una scatola di cioccolatini e un premio a scelta, e voti per quella città.",
+                    text = "Cinque pezzi uguali fanno una pila; una pila per tipo fa la raccolta della città, che dà il potenziamento per 30 minuti. Le tre raccolte insieme si consegnano a Kwee Q. Peddlefeet accanto a un capo dell'{Orda|Horde}: ricevi una scatola di cioccolatini e un premio a scelta, e voti per quella città.",
                 },
             },
         },

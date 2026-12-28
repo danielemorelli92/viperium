@@ -5,7 +5,8 @@
 -- the layout. Run through scripts/preview.sh (renders PNGs) or with
 -- --lint (the scripts/check.sh test against tests/preview_allowlist.txt).
 --
---   lua tests/preview.lua [--out DIR] [--lint] [--part 1/4] [--update-allowlist] [view ...]
+--   lua tests/preview.lua [--out DIR] [--lint] [--italian] [--part 1/4] [--update-allowlist] [view ...]
+-- `--italian` shows the names of the game in Italian, as with QuestIT active.
 -- `--part i/n` visits only the i-th of n blocks of views, so that n runs share
 -- the work; views that go on from the one before stay together.
 bit = require("bit")
@@ -26,6 +27,8 @@ do
             args.lint = true
         elseif value == "--update-allowlist" then
             args.update = true
+        elseif value == "--italian" then
+            args.italian = true
         elseif value == "--quiet" then
             args.quiet = true
         else
@@ -35,6 +38,9 @@ do
     end
 end
 
+if args.italian then
+    _G.QuestIT = assert(loadfile("tests/questit.lua"))()()
+end
 local addon = {}
 local files = {}
 do

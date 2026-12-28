@@ -26,7 +26,7 @@ local hall = {
         { "door", 0.91, 0.36, text = "Entrata" },
         { 6906, 0.61, 0.85, text = "Baelog" },
         { "watch", 0.77, 0.85, text = "Urna" },
-        { "watch", 0.5, 0.13, text = "Paladino", task = "paladin" },
+        { "watch", 0.5, 0.13, text = "{Paladino|Paladin}", task = "paladin" },
         { 6910, 0.49, 0.36, text = "Revelosh" },
         { "watch", 0.29, 0.38, text = "Modello", color = "gold" },
         { 7228, 0.075, 0.39, text = "Ironaya" },
@@ -127,7 +127,7 @@ add("uldaman", {
             "2 · Le caverne e il Temple Hall",
             "In fondo alla galleria, a sinistra, c'è l'Echomok Cavern con Obsidian Sentinel. Alle sue spalle c'è l'ingresso sul retro.",
             "Torna nella galleria e vai a nord, poi a est: è il Temple Hall. Ancient Stone Keeper è in fondo.",
-            "Annora, la maestra di incantamento, è a est della galleria e poi a sud. Compare quando gli scorpioni della sua stanza sono tutti morti.",
+            "Annora, la maestra di {incantamento|Enchanting}, è a est della galleria e poi a sud. Compare quando gli scorpioni della sua stanza sono tutti morti.",
             draw = caves,
         },
         {
@@ -157,7 +157,12 @@ add("uldaman", {
             "Per 10 secondi ogni magia, tua o sua, colpisce forte: smetti di lanciare.",
             "Spell_Shadow_ShadowBolt",
         },
-        { "Stone Steward", "tank", "Molta armatura e molta vita: pazienza.", "INV_Misc_StoneTablet_04" },
+        {
+            "Stone Steward",
+            "tank",
+            "Molta {armatura|Armor} e molta vita: pazienza.",
+            "INV_Misc_StoneTablet_04",
+        },
         { "Maghi Shadowforge", "move", "Fuoco a terra: esci subito.", 11829 },
     },
     bosses = {

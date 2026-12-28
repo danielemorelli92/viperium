@@ -152,7 +152,7 @@ add("shapersTerrace", {
             { 3604, "Tendon Rip", "watch", "Rallenta il tank." },
             steps = {
                 "Liberate i nemici attorno: spesso sono più pericolosi di lui.",
-                "Togliete il veleno a tutti. Con uno sciamano basta il Poison Cleansing Totem.",
+                "Togliete il veleno a tutti. Con uno {sciamano|Shaman} basta il Poison Cleansing Totem.",
             },
         },
         [262081] = {

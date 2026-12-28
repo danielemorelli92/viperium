@@ -1168,7 +1168,11 @@ function Fixtures.views(ui, client)
     )
     page("progressione-professioni-guidami", "rewardRecipeMaterials", { "Conciatura", "Guidami" })
     page("progressione-professioni-primo-soccorso", "rewardRecipeMaterials", { "Primo soccorso" })
-    page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })
+    page(
+        "progressione-professioni-pesca-cucina",
+        "rewardRecipeMaterials",
+        { _G.QuestIT and "Pesca e Cucina" or "Fishing e Cooking" }
+    )
     page("artigianato-ordini", "crafting")
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
     page("artigianato-ordini-miei", "crafting", { "Richiesti da me" })
