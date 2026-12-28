@@ -33,13 +33,6 @@ local function frame(parent)
     return child
 end
 
-local function serif(region, size)
-    if region.SetFont then
-        region:SetFont(Theme.fonts.serif, size, "")
-    end
-    return region
-end
-
 local function bold(region, size)
     if region.SetFont then
         region:SetFont(Theme.fonts.body, size or 14, "")
@@ -147,7 +140,7 @@ function View:buildToolbar(board)
     self.next = Theme.actionButton(board, "secondary", "›", 34, function()
         self:move(1)
     end, 32)
-    self.boardCaption = serif(Theme.text(board, "page", colors.goldBright), 20)
+    self.boardCaption = bold(Theme.text(board, "page", colors.goldBright), 18)
     self.boardCaption:SetWordWrap(false)
     local captions = {}
     self.modeOrder = { "month", "week", "list" }
@@ -306,7 +299,7 @@ function View:buildSide(board)
     Theme.line(header, "BOTTOM", colors.divider)
     self.sideKicker = Theme.text(header, "label", colors.mint)
     self.sideKicker:SetPoint("TOPLEFT", 14, -10)
-    self.sideTitle = serif(Theme.text(header, "panel", colors.goldBright), 17)
+    self.sideTitle = bold(Theme.text(header, "panel", colors.goldBright), 16)
     self.sideTitle:SetPoint("TOPLEFT", 14, -24)
     self.sideTitle:SetPoint("RIGHT", -64, 0)
     self.sideTitle:SetWordWrap(false)
@@ -609,7 +602,7 @@ function View:buildDetail()
     body:SetSize(236, 176)
     upper:SetScrollChild(body)
     self.signupScroll, self.signupContent = upper, body
-    self.seats = serif(Theme.text(body, "page", colors.goldBright), 26)
+    self.seats = bold(Theme.text(body, "page", colors.goldBright), 24)
     self.seats:SetPoint("TOPLEFT", 0, -2)
     self.seatsCaption = Theme.text(body, "meta", colors.muted)
     self.seatsCaption:SetPoint("BOTTOMLEFT", self.seats, "BOTTOMRIGHT", 8, 3)

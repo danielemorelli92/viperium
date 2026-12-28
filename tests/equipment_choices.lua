@@ -124,6 +124,31 @@ test("equipment choices: the bar of a slot is the worn piece against the best ch
     equal(quality("FeetSlot"), nil)
 end)
 
+test("equipment choices: a choice compared with an owned piece counts from the worn one", function()
+    local core = connected(11)
+    local held = entry("ChestSlot", 20, vendor, { worn = 20 })
+    local found = entry("ChestSlot", 40, vendor, { worn = 40 })
+    found.comparisonResult.equipped = { ChestSlot = { id = held.comparisonResult.item.id, held = "bank" } }
+    local model = Choices.build(core, { held, found }, { ChestSlot = { id = 1 } }, {})
+    -- Worn 20, in the bank 40, to get 80.
+    equal(model.bySlot.ChestSlot.quality, 0.25)
+end)
+
+test("equipment choices: the stronger ring is judged by the second best choice", function()
+    local core = connected(11)
+    local worn = { Finger0Slot = { id = 1 }, Finger1Slot = { id = 2 } }
+    local first = entry("Finger1Slot", 30, vendor, { worn = 10 })
+    local second = entry("Finger1Slot", 15, vendor, { worn = 10 })
+    local worth = { Finger0Slot = 20, Finger1Slot = 10 }
+    local model = Choices.build(core, { first, second }, worn, {}, nil, worth)
+    equal(model.bySlot.Finger0Slot.better, "Finger1Slot")
+    equal(model.bySlot.Finger0Slot.quality, 0.8)
+    -- One better ring takes the other place: this one is the best to keep.
+    model = Choices.build(core, { first }, worn, {}, nil, worth)
+    equal(model.bySlot.Finger0Slot.level, "fine")
+    equal(model.bySlot.Finger0Slot.better, nil)
+end)
+
 test("equipment choices: a dungeon counts one piece for each slot", function()
     local core = connected(11)
     local ring = entry("Finger0Slot", 9, dungeon("maraudon"))

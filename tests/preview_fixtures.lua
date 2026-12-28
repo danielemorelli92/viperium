@@ -1564,6 +1564,8 @@ function Fixtures.views(ui, client)
         { "-boss", "scarletLibrary", 1048, taken },
         { "-prequest", "blackrockDepths", 4003 },
         { "-statue", "sunkenTemple", 3447 },
+        { "-zona", "maraudon", 7067, nil, 330 },
+        { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
         { "-prequest-fuori", "maraudon", 93404 },
     }) do
         list[#list + 1] = {
@@ -1639,6 +1641,10 @@ function Fixtures.views(ui, client)
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
     })
+    for index, name in ipairs({ "valle", "grotta", "fortezza", "fondo" }) do
+        page("avventure-guida-blackmaw-" .. name, "dungeonGuide", { guide("blackmawHold"), drawing(index) })
+    end
+    page("avventure-guida-blackmaw-varrox", "dungeonGuide", { guide("blackmawHold", "Varrox Bleakhoof") })
     page("avventure-guida-alcaz", "dungeonGuide", { guide("alcazPrison"), drawing(1) })
     page("avventure-guida-alcaz-sotto", "dungeonGuide", { guide("alcazPrison"), drawing(2) })
     page("avventure-guida-alcaz-wrex", "dungeonGuide", { guide("alcazPrison", "Overseer Wrex") })
@@ -3415,6 +3421,37 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "blackmawHold"
+    local function hold(name, room, route, dead, action)
+        moment("blackmaw-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("blackmawHold", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    hold("scelta", "Blackmaw Grove", nil, {})
+    hold("impaan", "Blackmaw Grove", "all", {}, diary({ [97327] = "on" }))
+    hold("arrivo-impaan", "Defiled Peak", "all", {})
+    hold("withermaw", "Defiled Peak", "all", { 3316 })
+    hold("grotta", "Festering Grotto", "all", { 3316 }, diary({ [92069] = "on" }))
+    hold("uscita-grotta", "Festering Grotto", "all", { 3316, 3315 })
+    hold("bonesnout", "Bonesnout's Thicket", "all", { 3316, 3315 }, diary({ [92069] = "on" }))
+    hold("ponte", "Bonesnout's Thicket", "all", { 3316, 3315, 3322 })
+    hold("spirito", "Blackmaw Hold", "all", { 3316, 3315, 3322 }, diary({ [92343] = "on" }))
+    hold("bloodmane", "Blackmaw Hold", "all", { 3336 }, diary({ [92066] = "on", [97198] = "on" }))
+    hold("behemoth", "Blackmaw Hold", "all", { 3336, 3327 }, diary({ [92066] = "on" }))
+    hold("varrox", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, diary({ [92065] = "on" }))
+    hold("scontro", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, function()
+        walk:pulled(3334)
+    end)
+    hold("finito", "Blackmaw Hold", "all", { 3336, 3327, 3323, 3334 })
+    hold("corsa", "Blackmaw Grove", "varrox", {})
+    hold("salto", "Blackmaw Hold", "varrox", {})
     return list
 end
 
