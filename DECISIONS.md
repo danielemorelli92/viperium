@@ -1710,3 +1710,16 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
 - Colors from `Theme.lua`, icons from the same shapes and materials as the addon, pictures cut from its textures (`scripts/generate_desktop_images.py`).
 - The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.
+
+## Access with Discord and a live list (owner request, 2026-12-28)
+
+- Owner: the list of who is on Discord in the app too, a way to say who one is there, passed to the addon by itself; "Accedi con Discord" instead of a choice from the list; in the game the list renews itself or with a button that touches nothing else. Rules and pictures approved the same day before development.
+- **No secret**: the source is public, so the app is a public client with PKCE. It asks for `identify` and `guilds.members.read` only and never for the email. The token stays in the Windows Credential Manager.
+- **The name, not the identity, reaches the addon.** An addon cannot prove to the others what a file on its PC says: who edits it by hand can still claim a name. The rules for a name claimed twice stay as they were.
+- The app gives the name that the public list shows (nickname on the server, display name or user name), because the list has no usable identifiers.
+- An expired access keeps the name in the game and asks to sign in again; "Scollega" removes it. A name chosen by hand is never removed by the app, but the access replaces it.
+- **How the list arrives without `/reload`**: the game reads the file of an addon when it loads it, and one marked LoadOnDemand can wait. The app keeps 40 small copies current; each loads once in a session. Supersedes "Nothing else passes, by game rule" of "Desktop companion" for this direction only. Screen capture, sounds and key presses stay rejected.
+- **The app creates the copies**, not the package: who has no app has no extra addons in the list, and an older addon does not ask for them.
+- **Blizzard's rules** (read 2026-12-28): the UI Add-On Development Policy has nothing against it. The EULA forbids in general to modify the game or to read its data with unauthorized software; read literally it also covers what the app already did. The owner was told and chose to go on.
+- **Traffic**: the first client that finds the list ten minutes old loads a copy and tells the guild. An unchanged list costs one message. A useless copy, with the app closed, doubles the wait up to an hour.
+- Simulated tests, offline previews and builds only: **NOT RUN** on Forever nor against Discord.

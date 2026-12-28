@@ -18,7 +18,7 @@ ureq = { version = "3", features = ["json"] }
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
 winreg = "0.55"
-windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Activation", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Activation", "Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

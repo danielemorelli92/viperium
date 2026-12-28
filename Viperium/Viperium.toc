@@ -90,6 +90,7 @@
 ## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
+## X-Viperium-Live: 40
 
 Base.lua
 Database.lua
@@ -185,6 +186,7 @@ Announcements.lua
 DesktopData.lua
 GuildLinks.lua
 Discord.lua
+DiscordLive.lua
 Calendar.lua
 GameNames.lua
 NameCatalog.lua

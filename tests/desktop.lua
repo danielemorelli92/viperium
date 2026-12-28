@@ -317,3 +317,182 @@ test("only the administrator gives the guild its links", function()
     late.guild.discord.links = 3
     equal(late.discord:link("D"), "https://discord.gg/VX5sS44C2j")
 end)
+
+--- The copies that the app keeps writing: `write` changes what the next one holds.
+local function copies(core, source)
+    local api = core.platform.api
+    local app = { source = source, loaded = {}, count = 40 }
+    api.ViperiumDesktop = source
+    api.C_AddOns = api.C_AddOns or {}
+    api.C_AddOns.LoadAddOn = function(name)
+        local index = tonumber(name:match("^ViperiumLive(%d%d)$"))
+        assert(index and not app.loaded[index], "each copy is loaded once")
+        if index > app.count then
+            return nil, "MISSING"
+        end
+        app.loaded[index] = true
+        app.used = (app.used or 0) + 1
+        api.ViperiumDesktop = app.source
+        return true
+    end
+    return app
+end
+
+test("the list of Discord stays current with no reload, for the whole guild", function()
+    local world = World.new()
+    local a, b = world:connect(world:player("Alfa", 6)), world:connect(world:player("Beta", 6))
+    local app = copies(a, presence(a.platform:serverTime()))
+    world:step(60)
+    local start = b.discord:presence(b.platform:serverTime()).at
+    equal(app.used, nil)
+    local messages = 0
+    local send = a.discord.transport.outbox.enqueue
+    a.discord.transport.outbox.enqueue = function(outbox, packets, ...)
+        messages = messages + #packets
+        return send(outbox, packets, ...)
+    end
+    for _ = 1, 12 do
+        world:step(60)
+        app.source = presence(a.platform:serverTime())
+    end
+    -- One copy in ten minutes; the same list travels as one short message.
+    equal(app.used, 1)
+    equal(messages, 1)
+    local row = b.discord:presence(b.platform:serverTime())
+    assert(row.at > start + 500, "the time moves on for who has no app")
+    equal(row.voice[1].members[2], "Zoé")
+    for _ = 1, 12 do
+        world:step(60)
+        app.source = presence(a.platform:serverTime(), { "Nove" })
+    end
+    equal(app.used, 2)
+    equal(b.discord:presence(b.platform:serverTime()).voice[1].members[1], "Nove")
+end)
+
+test("the button reads a copy here, or asks the members with the app", function()
+    local world = World.new()
+    local first = world:player("Alfa", 6)
+    local a, b = world:connect(first), world:connect(world:player("Beta", 6))
+    local app = copies(a, presence(a.platform:serverTime()))
+    world:step(30)
+    equal(a.discord:update(), "discordListFresh")
+    world:step(90)
+    app.source = presence(a.platform:serverTime(), { "Nove" })
+    first.combat = true
+    equal(a.discord:update(), "discordListCombat")
+    first.combat = false
+    equal(a.discord:update(), "discordListUpdated")
+    world:step(20)
+    equal(b.discord:presence(b.platform:serverTime()).voice[1].members[1], "Nove")
+    equal(app.used, 1)
+
+    world:step(90)
+    app.source = presence(a.platform:serverTime(), { "Dieci" })
+    equal(b.discord:update(), "discordListAsked")
+    equal(b.discord:request(), "discordListAsked")
+    world:step(14)
+    equal(b.discord:request(), "discordListUpdated")
+    equal(b.discord:presence(b.platform:serverTime()).voice[1].members[1], "Dieci")
+    equal(app.used, 2)
+
+    -- Nobody has a newer list: the page says so.
+    world:logout(first)
+    world:step(90)
+    equal(b.discord:update(), "discordListAsked")
+    world:step(20)
+    equal(b.discord:request(), "discordListNobody")
+end)
+
+test("several members with the app load and send only what is needed", function()
+    local world = World.new()
+    local cores, apps = {}, {}
+    for index = 1, 4 do
+        cores[index] = world:connect(world:player("Membro" .. index, 6))
+        apps[index] = copies(cores[index], presence(cores[index].platform:serverTime()))
+    end
+    for _ = 1, 60 do
+        world:step(60)
+        for _, app in ipairs(apps) do
+            app.source = presence(cores[1].platform:serverTime())
+        end
+    end
+    local used = 0
+    for _, app in ipairs(apps) do
+        used = used + (app.used or 0)
+    end
+    assert(used >= 5 and used <= 12, "copies used in an hour: " .. used)
+end)
+
+test("copies that hold nothing new are not used up", function()
+    local world = World.new()
+    local a = world:connect(world:player("Alfa", 6))
+    local app = copies(a, presence(a.platform:serverTime()))
+    world:step(3 * 3600)
+    assert(app.used <= 6, "copies used with the app closed: " .. app.used)
+    -- Without copies nothing is tried again.
+    local b = world:connect(world:player("Beta", 6))
+    local none = copies(b, presence(b.platform:serverTime() - 700))
+    none.count = 0
+    world:step(60)
+    equal(none.used, nil)
+    equal(b.discord:canLoad(b.platform:serverTime()), false)
+end)
+
+test("the name of the access with Discord reaches all the characters", function()
+    local world = World.new()
+    local main, other = world:player("Alfa", 6), world:player("Beta", 6)
+    local a, b = world:connect(main), world:connect(other)
+    local at = a.platform:serverTime()
+    local function me(name, moment)
+        local source = presence(a.platform:serverTime())
+        source.me = { at = moment, name = name }
+        return source
+    end
+    equal(Desktop.me(sample(), 1000).name, "Alba")
+    equal(Desktop.me({ format = 1, me = { at = 5, name = "|cffff0000x" } }, 100), nil)
+    equal(Desktop.me({ format = 1, me = { name = "x" } }, 100), nil)
+    local app = copies(a, me("Alba", at))
+    a.discord:setName("Scelto a mano")
+    world:step(60)
+    equal(a.discord:ownName(), "Alba")
+    equal(a.discord:fromApp(), true)
+    equal(b.discord:member("Alba").guid, main.guid)
+
+    -- Changed on Discord, then taken away with "Scollega".
+    world:step(60)
+    app.source = me("Alba la rossa", at + 100)
+    a.discord:update()
+    world:step(30)
+    equal(b.discord:member("Alba la rossa").guid, main.guid)
+    world:step(60)
+    app.source = me("", at + 200)
+    a.discord:update()
+    world:step(30)
+    equal(a.discord:ownName(), "")
+    equal(a.discord:fromApp(), false)
+
+    -- A name chosen by hand afterwards is not the app's to remove.
+    a.discord:setName("Scelto a mano")
+    world:step(60)
+    app.source = me("", at + 200)
+    a.discord:update()
+    world:step(30)
+    equal(a.discord:ownName(), "Scelto a mano")
+
+    -- The name of another member is refused and told.
+    b.discord:setName("Beta")
+    world:step(60)
+    app.source = me("Beta", at + 300)
+    a.discord:update()
+    world:step(30)
+    equal(a.discord:ownName(), "Scelto a mano")
+    equal(a.discord.refused, "Beta")
+    equal(b.discord:member("Beta").guid, other.guid)
+end)
+
+test("the number of copies is the one that the app reads in the TOC", function()
+    local toc = assert(io.open("Viperium/Viperium.toc", "rb"))
+    local text = toc:read("*a")
+    toc:close()
+    equal(tonumber(text:match("## X%-Viperium%-Live: (%d+)")), addon.DiscordLive.count)
+end)

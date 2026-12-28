@@ -193,3 +193,21 @@ pub fn starts_with_windows(name: &str) -> bool {
         true
     }
 }
+
+/// Opens an address in the browser. `explorer.exe`, enough for a plain address,
+/// may take one with parameters for a folder.
+pub fn browse(address: &str) -> Result<()> {
+    #[cfg(windows)]
+    {
+        use windows::core::{w, HSTRING};
+        use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        let opened = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
+        // Values up to 32 are errors.
+        if opened.0 as usize <= 32 {
+            return Err("Windows non apre il browser".into());
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = address;
+    Ok(())
+}
