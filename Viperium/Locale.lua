@@ -2242,6 +2242,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.25.2",
+            lines = {
+                "Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep, Blackfathom Deeps, Gnomeregan e The Drowned City.",
+                "Seguimi in Ragefire Chasm, The Stockade, Scarlet Monastery, Razorfen Kraul e Razorfen Downs.",
+                "Seguimi in City of Dalaran, Ruins of Lordaeron, Excavation Site e Hall of Thanes.",
+                "Guidami delle professioni: ogni passo è spiegato per intero, con un pulsante per aprire la professione.",
+            },
+        },
+        {
             version = "3.25.1",
             lines = {
                 "Seguimi nei Raid: The Barrow Deeps, Onyxia's Lair e Hyjal Summit.",
