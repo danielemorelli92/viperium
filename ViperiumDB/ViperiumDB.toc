@@ -62,6 +62,8 @@ GuideAlcazPrison.lua
 WalkAlcazPrison.lua
 GuideBlackrockDepths.lua
 WalkBlackrockDepths.lua
+GuideMaraudon.lua
+WalkMaraudon.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

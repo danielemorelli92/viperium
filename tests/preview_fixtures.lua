@@ -3415,6 +3415,30 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "maraudon"
+    local function caves(name, room, route, steps, action)
+        moment("maraudon-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("maraudon", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    caves("scelta", "Foulspore Cavern", nil, 0)
+    caves("noxxion", "Foulspore Cavern", "both", 0, diary({ [7044] = "on", [7067] = "on", [7029] = "on" }))
+    caves("razorlash", "The Noxious Hollow", "both", 1)
+    caves("vyletongue", "The Wicked Grotto", "purple", 0)
+    caves("altro-lato", "Poison Falls", "both", 2)
+    caves("celebras", "Poison Falls", "both", 3)
+    caves("scettro", "", "both", 4, diary({ [7046] = "on" }))
+    caves("gizlock", "Earth Song Falls", "scepter", 0)
+    caves("landslide", "", "scepter", 1, diary({ [96776] = "on" }))
+    caves("theradras", "", "scepter", 2)
+    caves("rotgrip", "Zaetar's Grave", "scepter", 3, diary({ [93404] = "on" }))
     return list
 end
 
