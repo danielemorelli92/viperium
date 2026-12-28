@@ -461,6 +461,13 @@ Scholomance (read on 2026-12-28, `GuideScholomance` and `WalkScholomance`; nothi
 - [Guild LFG Forever](https://www.curseforge.com/wow/addons/guild-lfg-forever) 0.2.1: the search in the guild ends when the group is full.
 - [CreateListing](https://warcraft.wiki.gg/wiki/API_C_LFGList.CreateListing) asks for a click of the player. Only characters of the same faction and kind of realm are found: [group finder guide](https://theforeverguides.com/dungeons/group-finder/).
 
+Hyjal Summit (read on 2026-12-28, `GuideHyjalSummit` maps and `WalkHyjalSummit`; nothing tried in the game):
+
+- Room names, encounter IDs (3337 to 3349), places of the bosses and the ways between them: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`), from the client's own data and a public raid log. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top. They replace the maps of 2026-12-26.
+- Three free wings, ramp under Bandalar after all three: the same addon, [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/hyjal-summit/) and [wowcalc](https://wowcalc.net/en/forever/guides/raids/hyjal-summit) agree. High certainty.
+- North first, the portal to The Wild King beside Nythus, the flight near Tracker Stillwind and the three quests of Jereman: [Born to Tank](https://www.borntotank.com/dungeon-guides/hyjal-summit-raid) alone. Medium certainty; that the flight near Stillwind leads back to the crossroads is our reading of its map.
+- Uncertain: that the jump into the shaft does no harm (deep water below), what starts the flight up from the platform of Gharalis, the last stretch to Elder Minderel. Forever Dungeon Routes says so itself.
+
 Blackrock Depths (read on 2026-12-28, `GuideBlackrockDepths` and `WalkBlackrockDepths`; nothing tried in the game):
 
 - Layout, room names, encounter IDs and the relative place of each boss: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`), from the client's own data. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.

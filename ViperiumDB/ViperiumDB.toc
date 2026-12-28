@@ -67,6 +67,7 @@ WalkScholomance.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua
+WalkHyjalSummit.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
 ClassGuidePaladin.lua

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi in Hyjal Summit** (trial, not tried in the game yet): choose which of the three wings to begin with, or only the last three bosses. Going into another wing puts that one in front, and what is dead stays dead when you change your mind. Four new maps with the real layout, also in the guide.
+
 ## 3.24.8
 
 - **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.

@@ -1577,6 +1577,7 @@ function Fixtures.views(ui, client)
     end
     page("avventure-guida", "dungeonGuide", { guide("maraudon") })
     page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })
+    page("avventure-guida-hyjal", "dungeonGuide", { guide("hyjalSummit") })
     page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
     page("avventure-guida-ruoli", "dungeonGuide", {
         guide("maraudon", "Princess Theradras"),
@@ -3451,6 +3452,43 @@ function Fixtures.views(ui, client)
         walk:pulled(2801)
     end)
     school("finito", "Headmaster's Study", "gandling", { 2811, 2801 })
+    key = "hyjalSummit"
+    local function hyjal(name, room, route, dead, action)
+        moment("hyjal-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("hyjalSummit", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    hyjal("scelta", "", nil, {}, diary({ [99600] = "on" }))
+    hyjal("bandalar", "", "north", {})
+    hyjal("lago", "The Rootspire", "north", { 3337 })
+    hyjal("voragine", "Hyjal Summit", "north", { 3338 })
+    hyjal("gharalis", "The Sunken Monolith", "north", { 3338 })
+    hyjal("kathris", "The Undergrove", "north", { 3338, 3345 }, diary({ [93314] = "on" }))
+    hyjal("risalita", "Burial Chamber", "north", { 3346 })
+    hyjal("decay", "Verdant Labyrinth", "east", { 3337 })
+    hyjal("battalion", "Verdant Labyrinth", "east", { 3344 })
+    hyjal("sylvestris", "Verdant Labyrinth", "east", { 3344, 3339 }, diary({ [93314] = "on" }))
+    hyjal("verso-sud", "Verdant Labyrinth", "east", { 3344, 3339, 3340, 3346 })
+    hyjal("anara", "Southern Peaks", "south", { 3337 })
+    hyjal("minderel", "Southern Peaks", "south", { 3341 })
+    hyjal("stillwind", "", "south", { 3341, 3342 })
+    hyjal("rampa", "The Rootspire", "last", {}, diary({ [93314] = "ready" }))
+    hyjal("council", "Emerald Antechamber", "last", {})
+    hyjal("nythus", "Emerald Antechamber", "last", { 3347 })
+    hyjal("portale", "Emerald Antechamber", "last", { 3348 }, diary({ [99600] = "ready" }))
+    hyjal("re", "Pinnacle of the Dream", "last", { 3348 })
+    hyjal("tappe", "Burial Chamber", "north", { 3346 }, function()
+        walk.listing = true
+        walk:refresh()
+        walk.listing = nil
+    end)
     return list
 end
 

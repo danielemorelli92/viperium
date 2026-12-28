@@ -570,4 +570,75 @@ return function(addon, test, equal)
         Walk.kill(state, step, boss[1], 1000)
         assert(state.skipped.classroom)
     end)
+
+    test("The three wings of Hyjal Summit go in the order chosen", function()
+        local raid, state = "hyjalSummit", nil
+        local active = {}
+        local function start(route)
+            state = Walk.run({}, raid, 1000)
+            Walk.choose(state, route)
+        end
+        local function enter(room)
+            Walk.reach(state, room, 1000, active)
+            local plan = Walk.plan(state, room, active)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(raid, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local starts = { north = "gloomlurker", east = "decay", south = "anara" }
+        for route, first in pairs(starts) do
+            start(route)
+            local id, plan = enter("The Rootspire")
+            equal(id, "bandalar")
+            equal(plan.total, 13)
+            dead(3337)
+            equal(enter("Hyjal Summit"), first, "no room says the name of the raid")
+        end
+        start("south")
+        dead(3337)
+        equal(enter("Verdant Labyrinth"), "decay", "the wing the group is in goes first")
+        equal(enter("Southern Peaks"), "anara")
+        for _, id in ipairs({ 3341, 3342 }) do
+            dead(id)
+        end
+        equal(enter(""), "stillwind")
+        dead(3343)
+        local id, plan = enter("Southern Peaks")
+        equal(id, "gloomlurker")
+        assert(plan.way and plan.step.path["Southern Peaks"], "back to the first platform")
+        dead(3338)
+        equal(enter("The Undergrove"), "gharalis")
+        id, plan = enter("The Sunken Monolith")
+        equal(id, "gharalis")
+        equal(plan.strategy, true)
+        dead(3345)
+        equal(enter("Hyjal Caverns"), "kathris")
+        equal(select(2, enter("Burial Chamber")).strategy, true)
+        dead(3346)
+        id, plan = enter("Burial Chamber")
+        equal(id, "decay")
+        equal(plan.step.floors["Burial Chamber"], "undergrove", "first out of the cave")
+        -- A change of mind: what is dead stays dead.
+        Walk.choose(state, "east")
+        equal(enter(""), "decay")
+        id, plan = enter("Emerald Antechamber")
+        equal(id, "council", "the hall opens only after the three wings")
+        equal(plan.done, 10)
+        dead(3347)
+        dead(3348)
+        id, plan = enter("Emerald Antechamber")
+        equal(id, "wildKing")
+        assert(plan.way)
+        equal(select(2, enter("Pinnacle of the Dream")).strategy, true)
+        dead(3349)
+        equal(enter("Pinnacle of the Dream"), nil)
+
+        start("last")
+        id, plan = enter("The Rootspire")
+        equal(id, "council")
+        equal(plan.total, 3)
+    end)
 end
