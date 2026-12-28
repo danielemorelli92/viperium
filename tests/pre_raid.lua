@@ -16,7 +16,16 @@ test("pre-raid: every build has a whole list of pieces with a known source", fun
         end
     end
     local Reader = addon.RewardEquipmentReader
+    local lists = {}
     for build, list in pairs(Data.lists) do
+        lists[build] = list
+        lists[build .. " (raid)"] = assert(Data.raid[build], build)
+        assert(addon.L.upgradeManualModelNames[build], build)
+    end
+    for build in pairs(Data.raid) do
+        assert(Data.lists[build], build)
+    end
+    for build, list in pairs(lists) do
         equal(#list, #Data.slots)
         for _, id in ipairs(list) do
             local found = id == 0 or known[id] or Data.places[id] ~= nil
@@ -25,11 +34,6 @@ test("pre-raid: every build has a whole list of pieces with a known source", fun
             end
             assert(found, build .. " has a piece without a source: " .. id)
         end
-        assert(addon.L.upgradeManualModelNames[build], build)
-    end
-    for build, other in pairs(Data.same) do
-        assert(Data.lists[other] and not Data.lists[build], build)
-        assert(addon.L.upgradeManualModelNames[build], build)
     end
     for _, roles in pairs(Data.roles) do
         for _, build in pairs(roles) do

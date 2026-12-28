@@ -29,8 +29,7 @@ local grouped = {
 --- class and role (`scale` of a comparison context). Nil for a PvP build.
 function PreRaid.build(classID, variant, scale)
     if type(variant) == "string" and variant ~= "" then
-        local id = Data.same[variant] or variant
-        if Data.lists[id] then
+        if Data.lists[variant] then
             return variant
         elseif addon.PvpWeights.get(variant, classID) then
             return nil
@@ -49,33 +48,36 @@ function PreRaid.of(context)
     return PreRaid.build(identity.classID, context.variant, context.scale)
 end
 
-local function listOf(build)
-    return Data.lists[Data.same[build] or build]
-end
-
 --- The best piece of a slot for a build, nil when the place stays empty.
 function PreRaid.piece(build, slot)
-    local list = listOf(build)
+    local list = Data.lists[build]
     local id = list and indexOf[slot] and list[indexOf[slot]]
     return id ~= 0 and id or nil
 end
 
 local sets = {}
---- The pieces of a build as a set: { [itemID] = true }. Empty without a build.
+--- The best pieces of a build: { [itemID] = "pre" | "raid" | "both" }, by the
+--- list they are in: before the raids, with them or in both. Empty without a
+--- build.
 function PreRaid.pieces(build)
-    local list = listOf(build)
-    if not list then
+    if not Data.lists[build] then
         return {}
     end
-    if not sets[list] then
-        sets[list] = {}
-        for _, id in ipairs(list) do
+    if not sets[build] then
+        local set = {}
+        for _, id in ipairs(Data.lists[build]) do
             if id ~= 0 then
-                sets[list][id] = true
+                set[id] = "pre"
             end
         end
+        for _, id in ipairs(Data.raid[build]) do
+            if id ~= 0 then
+                set[id] = (set[id] == "pre" or set[id] == "both") and "both" or "raid"
+            end
+        end
+        sets[build] = set
     end
-    return sets[list]
+    return sets[build]
 end
 
 -- The build in words, as the menu of Equipaggiamento names it.

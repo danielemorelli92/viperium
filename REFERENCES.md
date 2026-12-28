@@ -294,13 +294,20 @@ Read on 2026-12-25 for `Upgrade.lua`, `ClassSpecs.lua`, `DruidUpgrade.lua` and `
 - [OneGear](https://github.com/DBSixSeven/OneGear) at 0aba784 (GPL-3.0) and [Pawn Forever](https://github.com/turlockmike/pawn-forever) at c70655f (MIT): the same starting weights, taken from GearQuest, for the builds WoWSims does not measure. OneGear also values effects: its assumptions (1.5 procs per minute when nothing is known, bonuses of one area at 15%) were compared with ours, which use the rates measured on Forever.
 - timesaver.gg, dated 2026-12-01: the earlier weights, still one of the sources of the median.
 
-## Pre-raid best in slot
+## Best in slot
 
-Read on 2026-12-28 for `PreRaidData.lua`. Only the item of each slot was taken, no text.
+Read on 2026-12-28 for `PreRaidData.lua`, the pre-raid and the raid list of each build. Only the item of each slot was taken, no text.
 
-- [Method](https://www.method.gg/wow-forever/class-guides), page "BiS gear and stats" of each specialization, dated between 2026-11-09 and 2026-12-26: every build but those below. Holy Paladin follows its "Pre-BiS Realistic" list. Marksmanship and Survival list the pieces of Beast Mastery, Subtlety those of Assassination and Demonology those of Affliction.
-- [Icy Veins](https://www.icy-veins.com/wow-forever/), page "PvE gear and best in slot": Holy and Discipline Priest (2026-12-14 and 2026-12-12, the same list), Restoration Shaman (2026-11-23), Protection Warrior (2026-12-20, "Balanced").
-- Names, slots and classes of the items were checked against the [WoWSims Forever](https://github.com/wowsims/forever) database. Pieces only the Alliance can get were replaced by the Horde one of the same kind, some IDs of the second dungeon set (Hunter, Priest, Shaman) by those of Forever. Rugged Mantle (227808) could not be confirmed as obtainable: Mantle of the Timbermaw stands in its place.
+- [WoWSims Forever](https://github.com/wowsims/forever) (MIT), the gear presets of the simulator, revision of 2026-12-28. No raid preset exists for Shaman, Priest and Balance Druid.
+- [Wowhead](https://www.wowhead.com/forever/guides), page "Best in Slot (BiS) Gear" of each specialization, updated between 2026-12-16 and 2026-12-27.
+- [WowForeverBiS](https://wowforeverbis.com/bis/), raid and pre-raid page of each specialization, updated between 2026-12-10 and 2026-12-28. It scores each piece alone, so it lost to the others where a set bonus counts.
+- [Method](https://www.method.gg/wow-forever/class-guides) and [Icy Veins](https://www.icy-veins.com/wow-forever/): pre-raid only, the first version of these lists; Method's raid sections are not written yet.
+
+A raid piece is the one most sources agree on; on a tie WoWSims, then Wowhead. A pre-raid piece changed only when two sources agreed. Weakest: Enhancement and Elemental Shaman, Holy and Protection Paladin with the raids, where the two web guides differ in many slots. Rank 14 weapons are left out.
+
+Game changes checked up to the hotfixes of 2026-12-23, on [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24315281/) and [ForeverChanges](https://foreverchanges.pro/patch-notes): the raid equipment was improved on 2026-12-14 and three pieces of The Barrow Deeps came on 2026-12-19; no set bonus or raid piece changed after that. The boss of Hood of Fractured Halls, Dreadbound Sabatons and Doomwarden Spaulders is unknown: they stand among the drops of the whole raid.
+
+Names, slots, classes and faction were checked against the WoWSims database. Pieces only the Alliance can get were replaced by the Horde one of the same kind, or left out. Rugged Mantle (227808) could not be confirmed as obtainable.
 
 ## World equipment
 
