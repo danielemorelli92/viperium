@@ -139,6 +139,19 @@ function renderAddon(view) {
   $("#reload").hidden = !(news?.reload && view.playing);
 }
 
+// One switch for the addon and the app; the Store updates its own copy.
+function renderBoth(view) {
+  const [addon, app] = [view.features.updates.on, page.store || view.settings.app_updates];
+  set($("#both"), addon && app);
+  let text = "Le nuove versioni di addon e app non si installano da sole";
+  if (addon && page.store) text = "Installa le nuove versioni dell'addon appena escono, anche mentre giochi. L'app la aggiorna il Microsoft Store";
+  else if (addon && app) text = "Installa le nuove versioni appena escono: l'addon anche mentre giochi, l'app quando chiudi questa finestra";
+  else if (addon) text = "Ora si aggiorna solo l'addon. Attivalo per aggiornare anche l'app";
+  else if (page.store) text = "Le nuove versioni dell'addon non si installano da sole";
+  else if (app) text = "Ora si aggiorna solo l'app. Attivalo per aggiornare anche l'addon";
+  $("#both-state").textContent = text;
+}
+
 function render(next) {
   page = next;
   const view = page.view;
@@ -175,6 +188,7 @@ function render(next) {
   $("#game").classList.toggle("on", view.playing);
   set($("#autostart"), page.autostart);
   renderAddon(view);
+  renderBoth(view);
   renderDiscord(view);
   fill("next-title", view.next?.title ?? "Nessun evento");
   const place = view.next?.location ? ` · ${view.next.location}` : "";
@@ -241,8 +255,13 @@ for (const card of $$("[data-feature]")) {
 }
 function choose(option, value) {
   const { server, lead, only_mine, trials, app_updates } = page.view.settings;
-  act({ do: "options", server, lead, only_mine, trials, app_updates, [option]: value });
+  return act({ do: "options", server, lead, only_mine, trials, app_updates, [option]: value });
 }
+$("#both").addEventListener("change", async (event) => {
+  const on = event.target.checked;
+  if (page.view.features.updates.on !== on && !(await act({ do: "toggle", feature: "updates", on }))) return;
+  if (!page.store && page.view.settings.app_updates !== on) await choose("app_updates", on);
+});
 for (const input of $$("[data-option]")) {
   input.addEventListener("change", () => choose(input.dataset.option, input.type === "checkbox" ? input.checked : input.value));
 }

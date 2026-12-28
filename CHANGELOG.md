@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- App for PC 0.3.0: a new window, wider than tall, in the style of the addon. A menu on the left leads to Panoramica, Discord, Eventi and Opzioni. Panoramica shows the news, who is in the voice channels, the next event and the two switches of the automatic updates, with what each does. The page Discord lists who is online.
+- App for PC 0.3.0: a new window, wider than tall, in the style of the addon. A menu on the left leads to Panoramica, Discord, Eventi and Opzioni. Panoramica shows the news, who is in the voice channels, the next event and one switch for the automatic updates of the addon and of the app; Opzioni keeps one switch each. The page Discord lists who is online.
 - The app reads the last 100 releases, not 30: with many trials in a row it no longer loses the last stable one.
 - Seguimi in Sunken Temple: back in the entrance hall from the ring of the statues, or after a `/reload` there, the window shows the four corridors again. The hall has no name, and it was taken for a passage of the ring.
 - On the balconies of the six defenders and on their stairs it shows the ring of the defenders, also when you get there without crossing the ring and with Atal'alarion still alive.

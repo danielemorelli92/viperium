@@ -58,9 +58,8 @@ button:hover { background: rgb(50 105 78 / .5); }
 .portal { background-image: linear-gradient(90deg, #0a0f0ddd, #0a0f0d66 50%, transparent 65%), url(img/portal.jpg); }
 .trophy { background-image: linear-gradient(90deg, #0a0f0ddd, #0a0f0d66 45%, transparent 60%), url(img/trophy.jpg); }
 [data-view=overview] .hero { height: 150px; }
-.pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-.pair .row { padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); }
-.pair .row small { white-space: normal; line-height: 1.3; }
+.row.framed { margin-top: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); }
+.row.framed small { white-space: normal; line-height: 1.35; }
 [data-view=overview] h1 { font-size: 30px; }
 .columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; margin-top: 14px; }
 .columns section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
