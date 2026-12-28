@@ -39,7 +39,11 @@ local _, addon = ...
 --   needs    a step only for who has one of these quests
 --   leaves   steps passed over when this one is over: the group is beyond them
 --   over     rooms beyond it: being there proves that it is done
---   tip      one advice under the map
+--   tip      one advice under the map; `tips` another one for a room
+--   after    steps to do before, because this one shuts the way to them: until
+--            then being in its room does not put it in front
+--   shut     what changes when the step `by` is over before this one and has
+--            shut its way: { by, way, path, tip, floors }
 -- A thing to do without a boss is a name in place of the creature: { "lock" }. It
 -- is ticked by hand, by `over` or by having the item `item`; a token of the map
 -- with `task` is its place.

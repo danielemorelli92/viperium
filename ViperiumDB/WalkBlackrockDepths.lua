@@ -315,6 +315,9 @@ addon.DungeonWalkData.blackrockDepths = {
                 [road] = { 340, 393, 386, 380, 414, 346, 450, 317, 488, 284, 606, 170, 632, 140 },
             },
             quests = { { 3802, "raccogliete Ironfel dal corpo" } },
+            tips = {
+                [east] = "Non usate ancora la ruota della Garrison: chiude la strada per Bael'Gar e non si riapre.",
+            },
             tip = "Nella Hall of Crafting uccidete prima tutti i Warbringer Construct (golem), poi tirate Fineous.",
         },
         {
@@ -408,6 +411,40 @@ addon.DungeonWalkData.blackrockDepths = {
             bosses = { { 9016, 235, name = "Bael'Gar" } },
             way = { "Giù per la strada, in fondo a ovest" },
             path = { { 562, 211, 488, 284, 450, 317, 414, 346, 386, 380, 340, 393, 300, 376, 258, 352 } },
+            -- The giant door is shut: only from the entrance, with the key.
+            shut = {
+                by = "lock",
+                floors = { [block] = "prison", [law] = "prison" },
+                way = {
+                    "Torna all'entrata: cancelli a sinistra",
+                    [block] = "Cancello a sinistra, poi a ovest",
+                    [law] = "Torna verso l'entrata, poi i cancelli",
+                    [road] = "In fondo alla strada, a ovest",
+                },
+                path = {
+                    { 357, 474, 353, 455, 355, 430, 350, 396, 340, 393, 300, 376, 258, 352 },
+                    [block] = {
+                        330,
+                        524,
+                        344,
+                        519,
+                        360,
+                        512,
+                        364,
+                        500,
+                        357,
+                        480,
+                        353,
+                        455,
+                        356,
+                        434,
+                        350,
+                        400,
+                    },
+                    [law] = { 440, 490, 416, 504, 366, 512, 364, 500, 357, 480, 353, 455, 356, 434, 350, 400 },
+                },
+                tip = "La porta della Highway non si riapre. Senza Shadowforge Key saltate Bael'Gar: premete Fatto.",
+            },
             quests = {
                 { 4024, "usa la Molt sui suoi resti, prima che spariscano" },
                 { 4082, "10 Medic, 10 Soldier e 10 Officer: sulla strada" },
@@ -421,6 +458,7 @@ addon.DungeonWalkData.blackrockDepths = {
             bosses = { { "lock" } },
             rooms = { east },
             over = { west, workshop, tavern },
+            after = { "incendius", "baelgar" },
             way = {
                 "Due cancelli a sinistra, poi la Garrison",
                 [ring] = "Esci dal cancello ovest",
@@ -433,7 +471,7 @@ addon.DungeonWalkData.blackrockDepths = {
                 [road] = { 262, 350, 300, 376, 340, 393, 352, 400, 356, 436 },
                 [east] = { 470, 601, 440, 601, 418, 594 },
             },
-            tip = "La ruota chiude i cancelli della Highway: Bael'Gar e Incendius vanno fatti prima.",
+            tip = "La ruota chiude per sempre la porta della Highway: prima fate Incendius e Bael'Gar.",
         },
         {
             id = "angerforge",
@@ -631,8 +669,7 @@ addon.DungeonWalkData.blackrockDepths = {
 }
 
 local data = addon.DungeonWalkData.blackrockDepths
-for _, step in ipairs(data.steps) do
-    local own = data.levels[step.level]
+local function place(step, own)
     for room, points in pairs(step.path) do
         step.path[room] = path(step.floors and data.levels[step.floors[room]] or own, points)
     end
@@ -640,5 +677,11 @@ for _, step in ipairs(data.steps) do
         for _, sign in ipairs(signs) do
             sign[2], sign[3] = unpack(path(own, { sign[2], sign[3] }))
         end
+    end
+end
+for _, step in ipairs(data.steps) do
+    place(step, data.levels[step.level])
+    if step.shut then
+        place(step.shut, data.levels[step.level])
     end
 end

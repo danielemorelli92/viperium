@@ -686,8 +686,9 @@ function Hud:notes(plan, y)
         end
         y = y + write(line, texts.questLine:format(caption), y) + 4
     end
-    if plan.step.tip then
-        y = y + write(card.tip, plan.step.tip, y) + 4
+    local tip = plan.step.tips and plan.step.tips[plan.room] or plan.step.tip
+    if tip then
+        y = y + write(card.tip, tip, y) + 4
     end
     return y + 4
 end

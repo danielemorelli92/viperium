@@ -44,6 +44,31 @@ local function wanted(step, active)
     return false
 end
 
+-- A step as it is once another has shut the way to it: what `shut` says, and
+-- the rest as before. Kept, so that it is the same table every time.
+local function current(run, step, byID)
+    local shut = step.shut
+    if not shut or not Walk.finished(run, byID[shut.by]) then
+        return step
+    end
+    if not getmetatable(shut) then
+        setmetatable(shut, { __index = step })
+    end
+    return shut
+end
+
+-- Whether a step has to wait for others of the way: being in its room does not
+-- put it in front then.
+local function waits(run, step, steps)
+    for _, entry in ipairs(steps) do
+        local id = entry.step.id
+        if contains(step.after, id) and not run.skipped[id] and not Walk.finished(run, entry.step) then
+            return true
+        end
+    end
+    return false
+end
+
 --- The steps of a run in order, each with whether it is a detour: { step,
 --- optional }. Those of the way chosen, in its own order; one with `needs` only
 --- with one of those quests. A detour with a quest of the player's is a step like the others.
@@ -53,13 +78,12 @@ function Walk.steps(run, active)
     if data.routes and not route then
         return list
     end
-    local ordered = data.steps
+    local ordered, byID = data.steps, {}
+    for _, step in ipairs(data.steps) do
+        byID[step.id] = step
+    end
     if route then
-        local byID = {}
         ordered = {}
-        for _, step in ipairs(data.steps) do
-            byID[step.id] = step
-        end
         for index, id in ipairs(route.steps) do
             ordered[index] = byID[id]
         end
@@ -71,7 +95,8 @@ function Walk.steps(run, active)
         end
         if needed then
             local detour = step.optional or route and contains(route.detours, step.id)
-            list[#list + 1] = { step = step, optional = detour and not wanted(step, active) or false }
+            list[#list + 1] =
+                { step = current(run, step, byID), optional = detour and not wanted(step, active) or false }
         end
     end
     return list
@@ -348,7 +373,7 @@ function Walk.plan(run, room, active)
             if step.id == run.target then
                 target = step
             end
-            if contains(step.rooms, room) then
+            if contains(step.rooms, room) and not waits(run, step, plan.steps) then
                 here = here or step
             end
             if step.first and optional then

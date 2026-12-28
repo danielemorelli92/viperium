@@ -61,6 +61,25 @@ return function(addon, test, equal)
                 end
                 assert(not detour or step.aside and step.during, step.id)
                 assert(not step.tip or #step.tip <= 110, step.tip)
+                for room, tip in pairs(step.tips or {}) do
+                    assert(known[room] and #tip <= 110, tip)
+                end
+                for _, id in ipairs(step.after or {}) do
+                    assert(steps[id], "before " .. step.id .. " comes " .. id)
+                end
+                local shut = step.shut
+                if shut then
+                    assert(steps[shut.by] and #shut.tip <= 110, step.id)
+                    for room, caption in pairs(shut.way) do
+                        assert((room == 1 or known[room]) and #caption <= 40, caption)
+                    end
+                    for room, path in pairs(shut.path) do
+                        local level = data.levels[shut.floors[room] or step.level]
+                        for index = 1, #path, 2 do
+                            assert(onRoad(level, path[index], path[index + 1]), step.id .. " shut " .. index)
+                        end
+                    end
+                end
                 for _, boss in ipairs(step.bosses) do
                     if type(boss[1]) == "number" then
                         assert(Guide.boss(name, boss[1]), step.id .. " " .. boss[1])
@@ -454,6 +473,36 @@ return function(addon, test, equal)
         local record = { dungeonWalk = state }
         state.route = "gone"
         equal(Walk.run(record, depths, 1001).route, nil, "a way that is no more")
+    end)
+
+    test("The lock of the Highway never comes before what it shuts", function()
+        local state, enter, dead = descent("all")
+        for _, id in ipairs({ 227, 230 }) do
+            dead(id)
+        end
+        for _, id in ipairs({ "prisoners", "corridor" }) do
+            state.skipped[id] = 1000
+        end
+        local id, plan = enter("East Garrison")
+        equal(id, "fineous", "the garrison is on the way out of the arena")
+        assert(plan.step.tips["East Garrison"], "a word about the wheel")
+        dead(234)
+        dead(231)
+        state.done.monument = 1000
+        dead(232)
+        state.skipped.vault = 1000
+        equal(enter("East Garrison"), "baelgar")
+        local open = plan.step
+        plan = select(2, enter("Shadowforge City"))
+        local before = plan.way
+        state.done.lock = 1000
+        id, plan = enter("Shadowforge City")
+        equal(id, "baelgar", "still possible from the entrance")
+        assert(plan.way ~= before and open ~= plan.step and plan.step.tip, "by another way")
+        equal(plan.step.title, "Bael'Gar")
+        dead(235)
+        state.done.lock = nil
+        equal(enter("East Garrison"), "lock")
     end)
 
     test("The way of the emperor goes by its rooms and its kills", function()
