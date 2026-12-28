@@ -4,6 +4,9 @@
 
 - **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.
 - The guide of Zul'Farrak has two new maps, the ring of the city and the pyramid.
+- **Seguimi in Uldaman** (trial, not tried in the game yet): everything from the main entrance, from the back entrance to Archaedas, or only Annora. It says when to join the staff and where to use it, which altar to touch, and where the gems of the necklace are.
+- **Seguimi in Krol'dok Stronghold** (trial, not tried in the game yet): everything, or straight to Overlord Mugg through the Krol'dok Gate for who has the Compound Key. The game names no room there: the window goes on with the kills or with **Fatto**.
+- The guides of Uldaman and Krol'dok Stronghold have seven new maps.
 
 ## 3.25.0
 

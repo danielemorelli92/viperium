@@ -75,6 +75,10 @@ GuideUpperBlackrockSpire.lua
 WalkUpperBlackrockSpire.lua
 GuideZulfarrak.lua
 WalkZulfarrak.lua
+GuideUldaman.lua
+WalkUldaman.lua
+GuideKroldokStronghold.lua
+WalkKroldokStronghold.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua
