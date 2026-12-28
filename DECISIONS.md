@@ -1604,7 +1604,7 @@ A guide may differ only in these points. Anything else is a defect.
 
 ## New window of the app for PC (owner request, 2026-12-28)
 
-- Owner: wider than tall, in the current style of the addon, with the automatic updates in the first page and a line that says what they do: there one switch for the addon and the app, in Opzioni one each. Pictures shown first, approved the same day.
+- Owner: wider than tall, in the current style of the addon, with the automatic updates in the first page and a line that says what they do: with both off, one switch turns on the addon and the app together; then each has its own, as always in Opzioni. Pictures shown first, approved the same day.
 - **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
 - Colors from `Theme.lua`, icons from the same shapes and materials as the addon, pictures cut from its textures (`scripts/generate_desktop_images.py`).
 - The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.

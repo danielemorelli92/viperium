@@ -100,13 +100,13 @@ const cases = {
       const sent = JSON.stringify(await page.evaluate(() => window.sent));
       if (!sent.includes('"lead":60') || !sent.includes('"only_mine":false')) fail(name, `sent ${sent}`);
     }
-    if (name === "overview" || name === "overview-empty") {
-      // Each update is turned on only where it is off.
+    const together = await page.getByRole("switch", { name: "Aggiorna tutto da solo" }).isVisible();
+    if (name.startsWith("overview") && together !== (name === "overview-empty")) fail(name, "wrong switches of the updates");
+    if (name === "overview-empty") {
       await page.getByRole("switch", { name: "Aggiorna tutto da solo" }).click();
       await page.waitForTimeout(50);
       const sent = JSON.stringify(await page.evaluate(() => window.sent));
-      const addon = sent.includes('"feature":"updates","on":true');
-      if (addon !== (name === "overview-empty") || !sent.includes('"app_updates":true')) fail(name, `sent ${sent}`);
+      if (!sent.includes('"feature":"updates","on":true') || !sent.includes('"app_updates":true')) fail(name, `sent ${sent}`);
     }
     if (name === "options") {
       await page.getByRole("switch", { name: "Chi è su Discord" }).click();
