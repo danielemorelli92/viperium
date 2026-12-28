@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme = addon.L, addon.Theme
+local L, Theme, Window = addon.L, addon.Theme, addon.GuideWindow
 
 -- Guidami: the follow-along window of a profession path, shown while the
 -- guide runs and the Professioni page is closed. One step at a time, like a
@@ -15,9 +15,9 @@ local L, Theme = addon.L, addon.Theme
 local Guide = {}
 addon.GuidamiFrame = Guide
 
-local HEADER, PAD, ICON = 26, 10, 30
-Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 420 }
-Guide.defaultWidth, Guide.defaultHeight = 290, 300
+local HEADER, PAD, ICON = Window.header, 12, 36
+Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 440 }
+Guide.defaultWidth, Guide.defaultHeight = 290, 330
 local MAX_LINES = 6
 local BUTTON_GAP = 6
 local ROW, DETAIL_ROW, ROW_ICON = 24, 34, 20
@@ -142,39 +142,22 @@ function Guide.create(ui, actions)
         card:SetMaxResize(bounds.maxWidth, bounds.maxHeight)
     end
     card:EnableMouse(true)
-    local fill = Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.94 }, "BACKGROUND")
-    fill:SetAllPoints()
-    card.edges = Theme.outline(card, Theme.colors.frame)
-
+    Window.ground(card)
     -- Header: the drag handle, with the profession, its rank and the controls.
-    local header = CreateFrame("Button", nil, card)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(HEADER)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    Theme.rectangle(header, Theme.colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(header, "BOTTOM", Theme.colors.frame, 1, "ARTWORK")
-    tip(header, L.guidamiMove)
-    card.header = header
-    card.badge = Theme.icon(header, "crafting", 14, Theme.colors.goldTitle)
-    card.badge:SetPoint("LEFT", 8, 0)
-    card.heading = Theme.text(header, "panel", Theme.colors.goldTitle)
-    card.heading:SetPoint("LEFT", card.badge, "RIGHT", 6, 0)
-    card.heading:SetWordWrap(false)
-    card.close = Theme.iconButton(header, "close", L.guidamiStop, 20, function()
-        actions.stop()
-    end)
-    card.close:SetPoint("RIGHT", -4, 0)
-    card.collapse = Theme.iconButton(header, "down", L.guidamiCollapse, 20, function()
-        Guide.toggleCollapsed(card)
-    end)
-    card.collapse:SetPoint("RIGHT", card.close, "LEFT", -2, 0)
-    card.rank = Theme.text(header, "meta", Theme.colors.text)
-    card.rank:SetPoint("RIGHT", card.collapse, "LEFT", -6, 0)
-    card.rank:SetJustifyH("RIGHT")
-    card.heading:SetPoint("RIGHT", card.rank, "LEFT", -6, 0)
-    card.rankBar = Theme.progress(card, 3, Theme.colors.success)
+    local header = Window.addHeader(card, {
+        icon = "crafting",
+        move = L.guidamiMove,
+        closeTip = L.guidamiStop,
+        close = function()
+            actions.stop()
+        end,
+        collapseTip = L.guidamiCollapse,
+        collapse = function()
+            Guide.toggleCollapsed(card)
+        end,
+    })
+    card.rank = card.count
+    Window.addStep(card)
 
     -- The current step.
     card.kind = Theme.text(card, "label", Theme.colors.success)
@@ -187,7 +170,7 @@ function Guide.create(ui, actions)
     card.icon = card.iconFrame:CreateTexture(nil, "ARTWORK")
     card.icon:SetPoint("TOPLEFT", 1, -1)
     card.icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    card.title = Theme.text(card, "body", Theme.colors.text)
+    card.title = Theme.text(card, "panel", Theme.colors.goldBright)
     card.title:SetJustifyH("LEFT")
     card.title:SetWordWrap(true)
 
@@ -451,11 +434,11 @@ function Guide.arrange(card, maximum)
     local inner = width - 2 * PAD
     local small = collapsed(card)
     local state = card.state or {}
-    card.rankBar:ClearAllPoints()
-    card.rankBar:SetPoint("TOPLEFT", card, "TOPLEFT", 1, -(HEADER + 1))
-    card.rankBar:SetWidth(width - 2)
-    Theme.setProgress(card.rankBar, card.rankFraction or 0, width - 2)
-    local y = HEADER + 4 + PAD
+    Window.setProgress(card, card.rankFraction or 0, 1, width, true)
+    Window.setPicture(card, { addon.Art.professionPicture(state.skill) }, width)
+    local color = Theme.colors[tones[state.action]] or Theme.colors.gold
+    local stepTop = HEADER + 1 + Window.progress
+    local y = stepTop + 9
     if small then
         -- One line: the title beside the icon.
         hideDetails(card)
@@ -467,13 +450,14 @@ function Guide.arrange(card, maximum)
         end
         card.iconFrame:SetSize(22, 22)
         card.iconFrame:ClearAllPoints()
-        card.iconFrame:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -(HEADER + 8))
+        card.iconFrame:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -(HEADER + 13))
         card.title:ClearAllPoints()
-        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + 30, -(HEADER + 11))
-        card.title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -(HEADER + 11))
+        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + 30, -(HEADER + 16))
+        card.title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -(HEADER + 16))
         card.title:SetWordWrap(false)
         Theme.setText(card.title, card.fullTitle or "")
-        return HEADER + 38
+        Window.placeStep(card, stepTop, HEADER + 41, color)
+        return HEADER + 42
     end
     card.title:SetWordWrap(true)
     Theme.setText(card.title, card.fullTitle or "")
@@ -495,7 +479,15 @@ function Guide.arrange(card, maximum)
     card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + ICON + 8, -y)
     card.title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -y)
     local titleHeight = measure(card.title, 16)
-    y = y + math.max(ICON, titleHeight) + 8
+    -- A title of one line stands in the middle of its icon.
+    if titleHeight < ICON - 8 then
+        local drop = y + math.floor((ICON - titleHeight) / 2)
+        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + ICON + 8, -drop)
+        card.title:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -drop)
+    end
+    y = y + math.max(ICON, titleHeight) + 10
+    Window.placeStep(card, stepTop, y, color)
+    y = y + 10
 
     hideDetails(card)
     local lines, facts, buttons = state.lines or {}, state.facts or {}, {}
@@ -505,7 +497,7 @@ function Guide.arrange(card, maximum)
         end
     end
     local rows = buttonRows(buttons, inner)
-    local actionsHeight = #rows > 0 and #rows * (22 + BUTTON_GAP) + 2 or 0
+    local actionsHeight = #rows > 0 and #rows * (26 + BUTTON_GAP) + 2 or 0
     local goalHeight = state.goal and 22 + 8 or 0
     local names, factHeights, factsHeight = measureFacts(card, facts, inner)
     local nextLeft = PAD + math.ceil(Theme.textWidth(card.nextTag)) + 10
@@ -607,13 +599,8 @@ function Guide.arrange(card, maximum)
         button:SetShown(button.available == true)
     end
     for line, row in ipairs(rows) do
-        local each = math.floor((inner - BUTTON_GAP * (#row - 1)) / #row)
-        local top = y + 2 + (line - 1) * (22 + BUTTON_GAP)
-        for index, button in ipairs(row) do
-            button:ClearAllPoints()
-            button:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + (index - 1) * (each + BUTTON_GAP), -top)
-            button:SetSize(each, 22)
-        end
+        local top = y + 2 + (line - 1) * (26 + BUTTON_GAP)
+        Window.placeActions(card, row, PAD, top, inner, buttons[1] ~= card.pageButton and buttons[1] or nil)
     end
     y = y + actionsHeight
     return y + PAD

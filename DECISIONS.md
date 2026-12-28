@@ -1528,6 +1528,12 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - Engineering and Mining stay two cards: not asked.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## One look for the windows that follow step by step (owner approval, 2026-12-28)
+
+- Owner: "Aggiorniamo la grafica della guida dinamica in tutto l'addon migliorando dove possibile". He saw the images before and after and chose to put the new look in the trial.
+- `GuideWindow.lua` holds the parts for Guidami, Seguimi in a dungeon and the arrow: the header with the picture of the place or the profession, the progress (a piece for each step), the ground of the step with a strip in the color of its kind, one row of actions. A new window uses them.
+- **Gold is the main action only**: floors and phases are tabs, green when chosen. Back, skip and the full guide are signs with a tooltip, so that the actions fit in one row.
+
 ## One look for every guide (owner request, 2026-12-26)
 
 - Owner: "Assicurati che tutte le guide di tutte le professioni siano allineati graficamente. Le differenze di stile devono essere giustificate da esigenze documentate di UX", and to organise long texts and make them schematic wherever possible.

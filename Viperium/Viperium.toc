@@ -375,6 +375,7 @@ ClassGuideView.lua
 ClassGuideQuestsMap.lua
 ClassGuideQuestsView.lua
 WorldEventView.lua
+GuideWindow.lua
 Pointer.lua
 GatheringMapView.lua
 GuidamiFrame.lua

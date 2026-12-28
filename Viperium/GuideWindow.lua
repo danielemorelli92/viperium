@@ -1,0 +1,172 @@
+local _, addon = ...
+local Theme = addon.Theme
+local colors = Theme.colors
+
+-- The one look of the windows that follow step by step: Guidami of the
+-- professions, Seguimi in a dungeon and the arrow. From the top: the header
+-- with the picture of the place or of the profession, the progress, the card
+-- of the step with a strip in the color of its kind, then what the window
+-- shows of its own and one row of actions where a single button is gold.
+local Window = {}
+addon.GuideWindow = Window
+
+Window.header = 40
+Window.strip = 3
+Window.progress = 5
+local GAP = 6
+
+--- The ground and the edge of a window.
+function Window.ground(card, alpha)
+    local base = Theme.rectangle(card, { 0.043, 0.063, 0.055, alpha or 0.95 }, "BACKGROUND")
+    base:SetAllPoints()
+    card.edges = Theme.outline(card, colors.frame)
+    card.pieces = {}
+end
+
+--- The header: the handle to drag, the picture, the name and the controls.
+--- `options` = { icon, move, close, closeTip, collapse, collapseTip }.
+function Window.addHeader(card, options)
+    local header = CreateFrame("Button", nil, card)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(Window.header)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    Theme.rectangle(header, colors.header, "BACKGROUND"):SetAllPoints()
+    card.picture = header:CreateTexture(nil, "BORDER")
+    card.picture:SetAllPoints()
+    -- Dark on the left, under the name; the subject stays in sight.
+    local dark = colors.railSolid
+    local shade = header:CreateTexture(nil, "ARTWORK")
+    shade:SetAllPoints()
+    Theme.gradient(
+        shade,
+        { dark[1], dark[2], dark[3], 0.9 },
+        { dark[1], dark[2], dark[3], 0.35 },
+        "HORIZONTAL"
+    )
+    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
+    header:SetScript("OnEnter", function(control)
+        Theme.showTooltip(control, options.move)
+    end)
+    header:SetScript("OnLeave", function()
+        Theme.hideTooltip()
+    end)
+    card.header = header
+    card.badge = Theme.icon(header, options.icon, 20, colors.goldTitle)
+    card.badge:SetPoint("LEFT", 9, 0)
+    card.close = Theme.iconButton(header, "close", options.closeTip, 20, options.close)
+    card.close:SetPoint("RIGHT", -6, 0)
+    card.collapse = Theme.iconButton(header, "down", options.collapseTip, 20, options.collapse)
+    card.collapse:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
+    card.count = Theme.text(header, "body", colors.goldBright)
+    card.count:SetPoint("RIGHT", card.collapse, "LEFT", -8, 0)
+    card.count:SetJustifyH("RIGHT")
+    card.heading = Theme.text(header, "rail", colors.goldTitle)
+    card.heading:SetPoint("LEFT", card.badge, "RIGHT", 7, 0)
+    card.heading:SetPoint("RIGHT", card.count, "LEFT", -6, 0)
+    card.heading:SetWordWrap(false)
+    return header
+end
+
+--- Puts a wide picture behind the header; the first the client holds.
+function Window.setPicture(card, files, width)
+    local key = files and files[1]
+    if card.pictured == key and card.picturedWidth == width then
+        return
+    end
+    card.pictured, card.picturedWidth = key, width
+    local file = files and addon.Art.setFirst(card.picture, files)
+    if file then
+        addon.Art.coverFile(card.picture, file, width - 2, Window.header)
+    end
+    card.picture:SetShown(file ~= nil)
+end
+
+--- The progress under the header: one piece for each step, or one bar.
+function Window.setProgress(card, done, total, width, whole)
+    local count = whole and 1 or math.max(1, total)
+    local each = (width - 2 - (count - 1) * 2) / count
+    for index = 1, math.max(count, #card.pieces) do
+        local piece = card.pieces[index]
+        if not piece then
+            piece = { ground = Theme.rectangle(card, colors.dividerStrong, "ARTWORK") }
+            piece.fill = Theme.rectangle(card, colors.success, "OVERLAY")
+            card.pieces[index] = piece
+        end
+        local fraction = whole and total > 0 and done / total or index <= done and 1 or 0
+        for _, region in pairs(piece) do
+            region:ClearAllPoints()
+            region:SetPoint("TOPLEFT", card, "TOPLEFT", 1 + (index - 1) * (each + 2), -(Window.header + 1))
+            region:SetHeight(Window.progress)
+            region:SetShown(index <= count)
+        end
+        piece.ground:SetWidth(math.max(1, each))
+        piece.fill:SetWidth(math.max(1, each * math.min(1, fraction)))
+        piece.fill:SetShown(index <= count and fraction > 0)
+    end
+end
+
+--- The ground behind the step, lighter, with a strip on the left. Textures of
+--- the window itself, so that they stay below its texts.
+function Window.addStep(card)
+    card.step = Theme.rectangle(card, colors.surface, "BACKGROUND")
+    card.step:SetDrawLayer("BACKGROUND", 1)
+    card.strip = Theme.rectangle(card, colors.gold, "BORDER")
+end
+
+function Window.placeStep(card, top, bottom, color)
+    local height = math.max(1, bottom - top)
+    for _, region in ipairs({ card.step, card.strip }) do
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", card, "TOPLEFT", 1, -top)
+        region:SetHeight(height)
+    end
+    card.step:SetPoint("TOPRIGHT", card, "TOPRIGHT", -1, -top)
+    card.strip:SetWidth(Window.strip)
+    card.strip:SetColorTexture(unpack(color or colors.gold))
+end
+
+--- One row of tabs, for floors and phases: the chosen one is green with a gold
+--- line, so that gold stays the color of the main action.
+function Window.styleTab(control, selected)
+    Theme.styleButton(control, "secondary", true)
+    control.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
+    Theme.setOutline(control.edges, selected and colors.selectedEdge or colors.divider)
+    control.label:SetTextColor(unpack(selected and colors.selectedText or colors.secondary))
+end
+
+--- A square action with a sign; its tooltip says the name and what it does.
+function Window.signButton(card, icon, name, tip, action)
+    local control = Theme.iconButton(card, icon, name, 26, action)
+    Theme.styleButton(control, "secondary", true)
+    control.square = true
+    control:SetScript("OnEnter", function(owner)
+        Theme.showTooltip(owner, name, { tip })
+    end)
+    return control
+end
+
+--- Places the actions in one row: the squares keep their size, the others
+--- share the rest. `primary` is the one in gold. Returns the bottom.
+function Window.placeActions(card, controls, left, top, width, primary)
+    local squares = 0
+    for _, control in ipairs(controls) do
+        squares = squares + (control.square and 1 or 0)
+    end
+    local wide = #controls - squares
+    local rest = width - squares * 26 - (#controls - 1) * GAP
+    local each = wide > 0 and math.floor(rest / wide) or 0
+    local x = left
+    for _, control in ipairs(controls) do
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", card, "TOPLEFT", x, -top)
+        control:SetSize(control.square and 26 or each, 26)
+        if not control.square then
+            Theme.styleButton(control, control == primary and "primary" or "secondary", true)
+        end
+        control:Show()
+        x = x + (control.square and 26 or each) + GAP
+    end
+    return top + 26
+end
