@@ -484,8 +484,8 @@ impl Engine {
     pub fn command(&mut self, command: Command) -> Result<()> {
         match command {
             Command::Folder(path) => {
-                let client = Client::open(&path)
-                    .ok_or("In questa cartella non c'è World of Warcraft Forever: scegli quella che contiene _forever_")?;
+                let client = Client::near(&path)
+                    .ok_or("Qui non c'è World of Warcraft: Forever. Scegli la cartella «World of Warcraft», quella con dentro «_forever_»")?;
                 self.choose(client)
             }
             Command::Install => {
