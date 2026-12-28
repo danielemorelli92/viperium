@@ -137,10 +137,13 @@ function Board:buildPanel(content)
         end
     end)
     self.effort:SetScript("OnLeave", Theme.hideTooltip)
-    self.bis = Theme.chip(panel, "sky", L.preRaidChip)
+    self.bis = Theme.chip(panel, "sky", "")
     self.bis:EnableMouse(true)
     self.bis:SetScript("OnEnter", function(own)
-        Theme.showTooltip(own, L.preRaidChip, { L.preRaidHint })
+        local bis = self.chosen and self.chosen.bis
+        if bis then
+            Theme.showTooltip(own, L.bisChip[bis], { L.bisHint[bis] })
+        end
     end)
     self.bis:SetScript("OnLeave", Theme.hideTooltip)
     self.place = line(panel, "body", colors.text, true)
@@ -216,7 +219,7 @@ function Board:option(index)
     row.meta = line(row, "meta", colors.secondary)
     row.meta:SetPoint("TOPLEFT", 56, -29)
     row.meta:SetPoint("RIGHT", -64, 0)
-    row.bis = Theme.chip(row, "sky", L.preRaidShort)
+    row.bis = Theme.chip(row, "sky", "")
     row.bis:SetPoint("TOPLEFT", 56, -28)
     row.gain = line(row, "body", colors.mint)
     row.gain:SetPoint("RIGHT", -8, 0)
@@ -420,7 +423,10 @@ function Board:renderChosen()
     }) do
         region:SetShown(shown)
     end
-    self.bis:SetShown(shown and choice.bis or false)
+    self.bis:SetShown(shown and choice.bis ~= nil)
+    if shown and choice.bis then
+        Theme.setChip(self.bis, "sky", L.bisChip[choice.bis])
+    end
     self.notice:SetShown(not shown)
     self.noticeText:SetShown(not shown)
     if not shown then
@@ -432,7 +438,7 @@ function Board:renderChosen()
         )
         Theme.setText(
             self.noticeText,
-            row.wornBis and L.preRaidWorn
+            row.wornBis and L.bisWorn[row.wornBis]
                 or row.better and L.equipmentStronger:format(slotName(self.core, row.better))
                 or row.keeps and L.equipmentStrongerKeeps:format(slotName(self.core, row.keeps))
                 or row.covered and L.equipmentTwoHands
@@ -528,7 +534,10 @@ function Board:renderOptions()
             )
             row.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(choice.id))))
             local effort = L.equipmentEffortShort[choice.effort]
-            row.bis:SetShown(choice.bis or false)
+            row.bis:SetShown(choice.bis ~= nil)
+            if choice.bis then
+                Theme.setChip(row.bis, "sky", L.bisShort[choice.bis])
+            end
             row.meta:SetPoint("TOPLEFT", choice.bis and 56 + row.bis:GetWidth() + 8 or 56, -29)
             Theme.setText(row.meta, (choice.place ~= "" and choice.place .. " · " or "") .. (effort or ""))
             Theme.setText(row.gain, Board.points(choice.value))

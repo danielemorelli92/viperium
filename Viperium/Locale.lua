@@ -4580,10 +4580,19 @@ addon.L = {
     equipmentCompanions = "Cerca compagni",
     equipmentMakes = "Lo fa %s",
     equipmentOffers = "Lo offre %s",
-    preRaidChip = "Bis pre-raid",
-    preRaidShort = "Bis",
-    preRaidHint = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
-    preRaidWorn = "Indossi già il pezzo bis pre-raid della tua build.",
+    -- By the list the piece is in: before the raids, with them or in both.
+    bisChip = { pre = "Bis pre-raid", raid = "Bis dei raid", both = "Bis" },
+    bisShort = { pre = "Bis pre-raid", raid = "Bis raid", both = "Bis" },
+    bisHint = {
+        pre = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
+        raid = "Il pezzo migliore di questo posto con i raid aperti (Onyxia's Lair, Hyjal Summit e The Barrow Deeps), per la tua build e secondo le guide pubblicate.",
+        both = "Il pezzo migliore di questo posto per la tua build, secondo le guide pubblicate: nemmeno i raid aperti ne danno uno migliore.",
+    },
+    bisWorn = {
+        pre = "Indossi già il pezzo bis pre-raid della tua build.",
+        raid = "Indossi già il pezzo migliore della tua build, raid compresi.",
+        both = "Indossi già il pezzo migliore della tua build, raid compresi.",
+    },
     equipmentFineTitle = "Qui sei già a posto",
     equipmentFineText = "Tra ciò che puoi ottenere adesso non c'è niente di meglio.",
     equipmentStronger = "È il più forte dei due che indossi, ma c'è di meglio. Le proposte sono sotto %s: prendi prima quelle.",
