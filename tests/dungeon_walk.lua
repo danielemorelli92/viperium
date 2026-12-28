@@ -28,6 +28,7 @@ return function(addon, test, equal)
                 for room, level in pairs(step.floors or {}) do
                     assert(known[room] and data.levels[level], step.id)
                 end
+                assert(step.stay == nil or known[step.stay], step.id)
                 assert(not step.first or step.optional and step.door, step.id)
                 assert(not step.optional or step.aside and step.during, step.id)
                 for _, boss in ipairs(step.bosses) do
@@ -67,6 +68,9 @@ return function(addon, test, equal)
                         assert(steps[id], id)
                     end
                 end
+            end
+            for _, floor in ipairs(data.floors or {}) do
+                assert(data.levels[floor[1]] and #floor[2] <= 14, name)
             end
             for _, landing in ipairs(data.landings or {}) do
                 assert(
@@ -291,6 +295,35 @@ return function(addon, test, equal)
         equal(boss[1], 5712)
         equal(Walk.encounter(key, 999999, "Ragnaros"), nil)
         equal(Walk.encounter(key, nil, nil), nil)
+    end)
+
+    -- Seen in the game on 2026-12-28: after Katerina the room was the dungeon.
+    test("After a kill below, Alcaz Prison stays on the floor below", function()
+        local prison, below, unnamed = "alcazPrison", "Maximum Security", "Alcaz Prison"
+        local state = Walk.run({}, prison, 1000)
+        local function enter(room)
+            local plan = Walk.plan(state, room)
+            Walk.note(state, room, plan.step.id)
+            return Walk.plan(state, room)
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(prison, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        dead(3410)
+        dead(3403)
+        equal(enter(unnamed).room, unnamed)
+        dead(3418)
+        equal(enter(unnamed).room, below)
+        enter(below)
+        equal(enter(unnamed).room, below, "the last hall may have no name")
+        dead(3409)
+        equal(enter(unnamed).room, below)
+        enter(below)
+        equal(enter(unnamed).room, unnamed, "back up the stairs")
+        dead(3418)
+        Walk.leave(state)
+        equal(enter(unnamed).room, unnamed, "in again through the portal")
     end)
 
     test("Alcaz Prison goes by the kills above and by the room below", function()

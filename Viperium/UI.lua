@@ -496,15 +496,19 @@ function UI:attachMinimap()
         -- The 20px background at (7,-5) is offset from the 31px hitbox.
         position(target, math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
     end
-    -- The group search takes the place on the other side.
-    self.positionGroupMinimap = function(target)
+    -- The group search takes the place on the other side, and the guide of the
+    -- dungeon the one after it, or the same while there is no search.
+    self.positionGroupMinimap = function(target, steps)
         local radius = math.min(map:GetWidth(), map:GetHeight()) / 2 + 5
-        position(target, -math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
+        position(target, -(steps or 1) * math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
     end
     local function placeButtons()
         position(control, 0, 0, 0)
         if self.groupHud and self.groupHud.minimap then
             self.positionGroupMinimap(self.groupHud.minimap)
+        end
+        if self.dungeonWalk and self.dungeonWalk.minimap then
+            self.positionGroupMinimap(self.dungeonWalk.minimap, self.dungeonWalk.minimapStep)
         end
         if self.guidamiMinimap then
             self.positionGuidamiMinimap(self.guidamiMinimap)
@@ -1580,6 +1584,9 @@ function UI:refreshFloating()
         self.dungeonWalk:look()
     elseif self.dungeonWalk then
         self.dungeonWalk:pass()
+    end
+    if self.dungeonWalk then
+        self.dungeonWalk:besideMinimap()
     end
     self:refreshRace()
 end

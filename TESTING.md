@@ -959,6 +959,12 @@ Automated: `tests/item_sources.lua` (every shipped item has rows for every sourc
 6. `/reload` halfway: the run is where it was.
 7. Diagnostica > Raccogli diagnostica: the line `PROBE walk` lists the rooms met.
 
+Opening the window again (NOT RUN):
+
+1. In Sunken Temple or Alcaz Prison a button with a gate is beside the minimap one. Close the window with the X, press the button: it comes back where the group is. Press it again: it closes. Outside the button is gone.
+2. While searching for companions the two buttons do not cover each other, also after dragging the main one around the minimap.
+3. On the page of either dungeon press **Apri Seguimi**. On another dungeon the button is not there.
+
 ## Names and map of the class quests (owner, 2026-12-27)
 
 Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `missioni-classe-luoghi` and `missioni-classe-nomi`. On Forever: **NOT RUN**.

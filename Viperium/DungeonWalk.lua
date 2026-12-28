@@ -61,6 +61,7 @@ end
 
 function Walk.kill(run, step, creature, now)
     run.done[creature] = run.done[creature] or now
+    run.stay = step.stay or run.stay
     for _, id in ipairs(step.proves or {}) do
         for _, other in ipairs(Walk.data(run.key).steps) do
             if other.id == id then
@@ -104,7 +105,8 @@ function Walk.pull(run, id, name, now)
     local _, boss = Walk.encounter(run.key, id, name)
     local died = boss and run.done[boss[1]]
     if died and now - died >= Walk.again then
-        run.done, run.trail, run.skipped, run.base, run.seen = {}, {}, {}, nil, nil
+        run.done, run.trail, run.skipped = {}, {}, {}
+        run.base, run.seen, run.stay = nil, nil, nil
         return true
     end
     return false
@@ -131,13 +133,27 @@ function Walk.place(run, room)
             return landing.ring, room ~= ""
         end
     end
+    -- After the kill of a boss on a floor the group is still on it, whatever
+    -- the client says: not all of its rooms have its name.
+    if run.stay and not contains(Walk.data(run.key).known, room) then
+        return run.stay, false
+    end
     return room, false
 end
 
 --- Notes the rooms: the last one with a name, and as the client names them,
 --- so that the data can be corrected.
 function Walk.note(run, room, step)
-    local last, place = run.trail[#run.trail], Walk.place(run, room)
+    local last = run.trail[#run.trail]
+    -- Out of the floor of the last kill, with nothing left to do there.
+    if run.stay and last and last[1] == run.stay and room ~= run.stay then
+        for _, other in ipairs(Walk.data(run.key).steps) do
+            if other.id == step and not other.stay then
+                run.stay = nil
+            end
+        end
+    end
+    local place = Walk.place(run, room)
     if place ~= "" then
         run.base = place
     end
@@ -156,7 +172,7 @@ end
 --- The group has gone out, after a death too: it comes back in through the
 --- entrance hall. A reload does not pass from here.
 function Walk.leave(run)
-    run.base = nil
+    run.base, run.stay = nil, nil
 end
 
 --- Passes over a step that is not needed.
