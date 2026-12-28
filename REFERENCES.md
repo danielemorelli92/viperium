@@ -447,6 +447,12 @@ Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tr
 - Turns in the captions are ours, read from the route on the floor plans: medium certainty.
 - Upper and Lower share instance 229, and "Hordemar City" is a room name of both (`DungeonLootModel.current`): the same archive.
 
+Scholomance (read on 2026-12-28, `GuideScholomance` and `WalkScholomance`; nothing tried in the game):
+
+- Way through: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/scholomance-dungeon-guide) gives the turns (bridge, stairs on the left, Kirtonos' balcony on the right of the first hall; then right Jandice, ahead Rattlegore, left the locked door; Ras at the far end of the Viewing Room, the stairs of the crypt on its left wall). [Warcraft Tavern, Forever](https://www.warcrafttavern.com/forever/guides/scholomance/) gives the six rooms: above, from the left, Polkelt, Krastinov, Malicia; below Illucia, Alexei, The Ravenian. Both agree with the points and rooms in [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2 (file 10659727, SHA-256 above). High certainty for the turns, none for the names of the rooms in the game. Encounter IDs, room names and relative places of bosses, Blood Steward and the four deeds come from there; no code, text or drawing was copied.
+- [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/scholomance-guide): Jandice, Marduk, Vectus and Ras are optional, the key comes from Rattlegore. That the students are neutral: [lfcarry](https://lfcarry.com/guides/wow-forever-scholomance) and Icy Veins, Classic.
+- Warcraft Tavern alone speaks of a torch on the south wall that opens Jandice's room; the other sources only of the stairs. The guide says the stairs.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
