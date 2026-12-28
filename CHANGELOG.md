@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** in Upper Blackrock Spire: five steps from the seven runes to General Drakkisath, along the wall of the Rookery without touching the eggs. Solakar, Goraluk and Lord Valthalak are detours; the Darkstone Tablet and the eggs become steps for who has their quests. Not tried in the game yet.
+- The guide of Upper Blackrock Spire has three new maps with the real layout, one for each floor.
 - **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
 - Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
 - **Seguimi in Blackrock Depths** (trial, not tried in the game yet): the window first asks what you want to do, the arena, the Shadowforge Key, the emperor or everything, and says when you have the key or its quest. Then it leads one step at a time, with the things to do that are not a boss: the monument, the Shadowforge Lock, the tavern door, the two braziers.

@@ -244,9 +244,9 @@ addon.DungeonQuestGuides = {
     [2342] = "Prendi il Garrett Family Treasure~Garrett Family Chest, nella South Common Hall",
     [2418] = "Raccogli 8 Dentrium Power Stone|Raccogli 8 An'Alleum Power Stone|!Le lasciano nani e trogg, anche fuori dal dungeon.",
     -- Upper Blackrock Spire
-    [4735] = "Usa il Collectronic Module su 8 Rookery Egg~Nella sala delle uova|!Le uova vicine possono schiudersi: avvisate il gruppo.|#upperBlackrockSpire:1",
+    [4735] = "Usa il Collectronic Module su 8 Rookery Egg~Nella sala delle uova|!Le uova vicine possono schiudersi: avvisate il gruppo.|#upperBlackrockSpire:2",
     [4743] = "Indebolisci Emberstrife~A Dustwallow Marsh, nel Wyrmbog|Appoggia l'Unforged Seal of Ascension davanti a lui|Usa l'Orb of Draconic Energy e fai soffiare il fuoco sul sigillo~Forged Seal of Ascension|!Si fa fuori dal dungeon, in gruppo.",
-    [4768] = "Prendi la Darkstone Tablet~È un oggetto da cliccare dentro il dungeon",
+    [4768] = "Prendi la Darkstone Tablet~A terra nella Rookery, la sala delle uova|#upperBlackrockSpire:2",
     [4974] = "Sconfiggi *Warchief Rend Blackhand* e prendi la testa~Head of Rend Blackhand|!Fa parte della strada per Onyxia.",
     [5047] = "Parla con Malyfous Darkhammer~A Everlook",
     [5127] = "Sconfiggi *Goraluk Anvilcrack*|Usa la Blood Stained Pike sul suo corpo~Diventa Soul Stained Pike|Prendi l'Unforged Rune Covered Breastplate~È vicino al boss",

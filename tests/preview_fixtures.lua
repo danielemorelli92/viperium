@@ -3431,6 +3431,20 @@ function Fixtures.views(ui, client)
     moment("lbrs-arena", "", 6)
     moment("lbrs-wyrmthalak", "Chamber of Battle", 6)
     moment("lbrs-finito", "Chamber of Battle", 7)
+    key = "upperBlackrockSpire"
+    moment("ubrs-rune", "Dragonspire Hall", 0, diary({ [6569] = "on" }))
+    moment("ubrs-emberseer", "Dragonspire Hall", 1)
+    moment("ubrs-altare", "Hall of Binding", 1)
+    moment("ubrs-uova", "The Rookery", 2, diary({ [4735] = "on" }))
+    moment("ubrs-rampa", "The Rookery", 2)
+    moment("ubrs-salto", "Hall of Blackhand", 2, diary({ [4974] = "on" }))
+    moment("ubrs-arena", "Blackrock Stadium", 2)
+    moment("ubrs-goraluk", "Hall of Blackhand", 2, diary({ [5127] = "on" }))
+    moment("ubrs-beast", "Blackrock Stadium", 3)
+    moment("ubrs-furnace", "The Furnace", 3)
+    moment("ubrs-trono", "The Furnace", 4)
+    moment("ubrs-drakkisath", "Spire Throne", 4)
+    moment("ubrs-finito", "Spire Throne", 5)
     return list
 end
 

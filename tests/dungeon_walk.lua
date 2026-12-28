@@ -544,4 +544,49 @@ return function(addon, test, equal)
         dead(275)
         equal(Walk.plan(state, "Chamber of Battle").step, nil)
     end)
+
+    test("Upper Blackrock Spire goes by its rooms, one encounter for Gyth and Rend", function()
+        local spire = "upperBlackrockSpire"
+        local state, active = Walk.run({}, spire, 1000), {}
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room, active)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(spire, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local id, plan = enter("Hall of Blackhand")
+        equal(id, "runes", "the entrance hall may have this name")
+        equal(plan.total, 5)
+        equal(enter("Dragonspire Hall"), "runes")
+        equal(enter("Hall of Binding"), "emberseer", "the door is open: the runes are out")
+        dead(3062)
+        active[4768] = "on"
+        equal(enter("The Rookery"), "tablet")
+        active[4768] = nil
+        id, plan = enter("The Rookery")
+        equal(id, "rend")
+        equal(#plan.asides, 2)
+        active[5127] = "on"
+        equal(enter("Hall of Blackhand"), "goraluk")
+        active[5127] = nil
+        equal(enter("Blackrock Stadium"), "rend")
+        dead(3063)
+        assert(state.done[10339], "Gyth stands for both")
+        active[5127] = "on"
+        equal(enter("Blackrock Stadium"), "beast", "Goraluk is behind the group")
+        dead(3068)
+        id, plan = enter("The Furnace")
+        equal(id, "drakkisath")
+        equal(plan.asides[1].id, "valthalak")
+        assert(plan.way and not plan.strategy, "the way back to the throne")
+        equal(select(2, enter("Spire Throne")).strategy, true)
+        dead(3069)
+        id, plan = enter("Spire Throne")
+        equal(id, nil)
+        equal(plan.done, plan.total)
+    end)
 end
