@@ -84,11 +84,17 @@ Wait-For 'the app of the Store opens beside it' { Get-Window } | Out-Null
 Wait-For 'it offers to replace the other' { Find-Text 'Una sola app Viperium' } | Out-Null
 Save-Picture 'replace'
 Invoke-Button 'Togli la vecchia'
-Wait-For 'the settings came along' { Find-Text 'Promemoria degli eventi' } | Out-Null
+Wait-For 'the home page opens' { Find-Text 'Prossimo evento' } | Out-Null
+Save-Picture 'home'
+Invoke-Button 'Eventi'
+$reminders = Wait-For 'the switch of the reminders' { Find-Switch 'Promemoria degli eventi' }
+if ($reminders.Current.ToggleState -ne 'On') { throw 'The settings did not come along' }
+Save-Picture 'events'
+Invoke-Button 'Opzioni'
 Wait-For 'the Store looks after the app' { Find-Button 'Aggiornamenti nello Store' } | Out-Null
 if (Find-Text 'Per gli ufficiali') { throw 'The hidden features are shown' }
-Save-Picture 'home'
-Invoke-Button 'Telegram della gilda'
+Save-Picture 'options'
+Invoke-Button 'Gruppo Telegram'
 Wait-For 'the browser opens the channel' { Get-Process msedge, chrome, firefox -ErrorAction Ignore } | Out-Null
 Get-Process msedge, chrome, firefox -ErrorAction Ignore | Stop-Process -Force
 Wait-For 'the old app is gone' { -not (Test-Path $old) -and -not (Get-Process viperium-desktop -ErrorAction Ignore) } | Out-Null
@@ -124,6 +130,7 @@ Save-Picture 'first'
 if ($env:VIPERIUM_UPDATE_PUBKEY) {
     Invoke-Button 'Installa'
     Wait-For 'the addon is installed' { Test-Path "$addon\Viperium.toc" } 120 | Out-Null
+    Invoke-Button 'Opzioni'
     $discord = Wait-For 'the switch of Discord' { Find-Switch 'Chi è su Discord' }
     if ($discord.Current.ToggleState -ne 'Off') { throw 'Discord is read before the user asks' }
     Write-Host 'ok: Discord waits for the user'

@@ -259,8 +259,8 @@ fn show(app: &AppHandle) {
     // The window is made only when it is wanted: hidden, the app stays light.
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Viperium")
-        .inner_size(560.0, 680.0)
-        .min_inner_size(440.0, 480.0)
+        .inner_size(960.0, 560.0)
+        .min_inner_size(760.0, 480.0)
         .center()
         .build();
     if let Ok(window) = window {

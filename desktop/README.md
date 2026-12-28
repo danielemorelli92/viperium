@@ -5,7 +5,7 @@ A Windows tray app (Tauri 2, Rust, plain HTML) that keeps the addon up to date a
 - `core/`: all the logic, without network, window or secrets. `cargo test -p viperium-desktop-core` runs everywhere.
 - `core/src/features/`: one file for each feature, listed in `features::all`. To remove one, delete its file, its line there and its card in `ui/index.html`.
 - `app/`: the window, the tray icon, the network, the Windows Credential Manager and the update of the app itself.
-- `ui/`: the only page, without a build step.
+- `ui/`: the only page, without a build step. `node desktop/tests/pages.js [folder]` opens it in every state, without the app behind it, and saves the pictures. `scripts/generate_desktop_images.py` draws `ui/img`.
 
 What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open.
 

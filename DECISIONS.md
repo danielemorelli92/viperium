@@ -1601,3 +1601,10 @@ A guide may differ only in these points. Anything else is a defect.
 - **Balconies have the name of the hall they face** (seen in the game by the owner, 2026-12-27: "The Pit of Refuse" beside a statue). `landings` ties them to their ring while its step is open. Seven places read by the owner the same day (3.23.1): the balcony of Mijan is "The Pit of Sacrifice" and can be reached without passing "Hall of the Cursed"; the entrance hall, the stairs above and the passages below all have no name, and the client gives no map number. So with the defenders alive that name means a balcony, unless the group comes from the rooms of that floor: whoever jumps down too early sees the ring. A place without a name belongs to the ring only for `passage` seconds, 45 by the statues and 180 by the defenders, fights left out (our estimates): after that it is the entrance hall, which the owner saw taken for the ring on 2026-12-27. Going out of the instance forgets the last room.
 - The optional first detour is proposed first, with "Salta", so that the order is the one numbered on the map.
 - **The target cannot open the strategy**: creature names and GUIDs are secret in instances.
+
+## New window of the app for PC (owner request, 2026-12-28)
+
+- Owner: wider than tall, in the current style of the addon, with the switches of the automatic updates in the first page and a line that says what each does. Pictures shown first, approved the same day.
+- **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
+- Colors from `Theme.lua`, icons from the same shapes and materials as the addon, pictures cut from its textures (`scripts/generate_desktop_images.py`).
+- The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.

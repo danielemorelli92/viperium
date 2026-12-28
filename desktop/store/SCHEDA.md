@@ -38,13 +38,13 @@ The app has no account, no ads and no purchases. Its interface is in Italian. It
 
 You do not need the game to test it:
 1. Create the empty folder C:\World of Warcraft\_forever_
-2. Open Viperium. It shows that folder under "Ho trovato il gioco qui" (I found the game here).
+2. Open Viperium. It shows that folder under "Gioco trovato" (game found).
 3. Press "Installa" (Install). The addon is downloaded from our GitHub releases, its signature is checked, and it is written to C:\World of Warcraft\_forever_\Interface\AddOns\Viperium
-4. The main window opens. Each feature has its own switch. "Chi è su Discord" (who is on Discord) is off until the user turns it on; it reads the public widget of the guild's Discord server.
+4. The main window opens. Each feature has its own switch. In the page "Opzioni" (options), "Chi è su Discord" (who is on Discord) is off until the user turns it on; it reads the public widget of the guild's Discord server.
 5. Closing the window leaves the app in the notification area. Right-click its icon and choose "Esci" to quit.
-6. "Disinstalla…" (Uninstall) removes the addon.
+6. "Disinstalla…" (Uninstall), in the page "Opzioni", removes the addon.
 
-The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the first switch.
+The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the switch "Aggiorna l'addon da solo" of the first page.
 
 This app is a fan project, not affiliated with Blizzard Entertainment.
 
