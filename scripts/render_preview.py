@@ -14,6 +14,7 @@ import argparse
 import base64
 import html
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -94,7 +95,22 @@ def texture_html(region, assets):
     style = box + clip_style(region)
     builtin = region.get("builtin")
     inner = ""
-    if builtin in ("scrollUp", "scrollDown"):
+    if region.get("line"):
+        x1, y1, x2, y2, thickness = region["line"]
+        length = math.hypot(x2 - x1, y2 - y1)
+        inner = (
+            '<div style="position:absolute;left:%.2fpx;top:%.2fpx;width:%.2fpx;height:%.2fpx;'
+            'background:%s;transform-origin:0 50%%;transform:rotate(%.4frad);"></div>'
+        ) % (
+            x1,
+            y1 - thickness / 2,
+            length,
+            thickness,
+            css_color(region.get("color"), alpha),
+            math.atan2(y2 - y1, x2 - x1),
+        )
+        style += "overflow:hidden;"
+    elif builtin in ("scrollUp", "scrollDown"):
         glyph = "▲" if builtin == "scrollUp" else "▼"
         style += (
             "border-radius:50%;background:radial-gradient(circle at 40% 35%,#77797a,#2c2e2f);"

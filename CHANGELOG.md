@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Missioni da condividere**: inside a dungeon a small window lists the quests of that dungeon in your journal that at least one companion does not have, with the names and **Condividi**. It does not come up during a fight. The game does not say who already finished a quest, so nobody is proposed twice after you share it or close the window. It can be turned off in Opzioni (not tried in the game yet).
+- **Seguimi** and the guide of Blackrock Depths: the maps are drawn again on the real plan of the dungeon. Still simple drawings, but roads, bends, rooms and distances are the true ones, north at the top. The room where you are is lit, the way to go is a light dotted line, and The Grim Guzzler has its own map (not tried in the game yet).
 
 ## 3.34.0
 

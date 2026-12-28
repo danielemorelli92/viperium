@@ -1721,6 +1721,14 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
 - **Opening by itself** (owner, 2026-12-28): an option turns it off. Our reading: on by default, and with it off the button beside the minimap stays.
 
+## The maps of the dungeons keep the real proportions (owner, 2026-12-28)
+
+- Owner, trying Blackrock Depths in the game: the map was not clear at all. "L'immagine va bene astratta ma le strade devono avere proporzioni e direzioni corrette."
+- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it; so far only Blackrock Depths does.
+- **Not the client's own picture**: the owner accepts an abstract image, and some languages of the client lack those files.
+- The room of the group is lit instead of a ring around a point, because the addon knows the room and not the exact place.
+- Previews only, laid over the map of the client to compare them: **NOT RUN** on Forever.
+
 ## Seguimi leads to the merchant (owner, 2026-12-28)
 
 - Owner, on a step that named a merchant with only "Percorso" below: a button that takes him there. He chose the captions **Portami qui** and **Torna alla guida** (it was "Percorso").

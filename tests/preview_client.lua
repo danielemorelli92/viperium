@@ -871,6 +871,28 @@ function Client.new(options)
         return texture
     end
 
+    -- A line fills the frame it is measured from; the renderer draws the segment.
+    function Region:CreateLine(name, layer, inherits, sublevel)
+        local line = addRegion(self, "Line", name, layer, inherits, sublevel)
+        line._line = { 0, 0, 0, 0, 1 }
+        line:SetAllPoints()
+        return line
+    end
+
+    function Region:SetStartPoint(point, _, x, y)
+        assert(point == "TOPLEFT")
+        self._line[1], self._line[2] = x, -y
+    end
+
+    function Region:SetEndPoint(point, _, x, y)
+        assert(point == "TOPLEFT")
+        self._line[3], self._line[4] = x, -y
+    end
+
+    function Region:SetThickness(value)
+        self._line[5] = value
+    end
+
     local applyFontObject
     function Region:CreateFontString(name, layer, inherits)
         local text = addRegion(self, "FontString", name, layer, nil, 0)
@@ -2149,6 +2171,7 @@ function Client.new(options)
                 entry.text = table.concat(texts, "\n")
             else
                 entry.color = copyColor(region._color)
+                entry.line = region._line
                 if region._gradient then
                     entry.gradient = {
                         orientation = region._gradient[1],

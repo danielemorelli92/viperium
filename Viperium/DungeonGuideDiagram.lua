@@ -63,7 +63,11 @@ local tints = {
     water = Theme.hex("#3E8FA8"),
     acid = Theme.hex("#7FA83E"),
     fire = Theme.hex("#E0763A"),
+    lava = Theme.hex("#5E2A1B"),
+    hall = Theme.hex("#5A5333"),
 }
+-- A floor plan: the border of its roads, their ground, the room of the group.
+local border, road, lit = Theme.hex("#A9B8A6"), Theme.hex("#3D4C44"), Theme.hex("#2C6148")
 -- Grounds: half of the texture (0 flagstones, 1 rock) and tint.
 local grounds = {
     stone = { 0, 0.33, 0.40, 0.36 },
@@ -115,7 +119,8 @@ end
 -- rectangle, with its opacity in place of `flipped`.
 -- Tokens: { kind, x, y, glyph shown beside it }. The kind is a role, a glyph
 -- or the ID of an encounter, shown with its portrait. `text` is the label,
--- `number` replaces the glyph, `color` its ring. The kind "spell" shows the
+-- `plan` is a floor plan below the shapes (DungeonPlans in GuideContents.lua),
+-- with the room to light in `room`. `number` replaces the glyph, `color` its ring. The kind "spell" shows the
 -- icon of the spell in `spell`.
 local front = { "cone", 0.295, 0.5, 200, 130, danger, true }
 local party = { { "healer", 0.8, 0.28 }, { "ranged", 0.8, 0.72 } }
@@ -267,10 +272,108 @@ function Diagram.new(parent)
     floor:SetTexture(floorTexture)
     floor:SetAllPoints()
     Theme.outline(pane, colors.divider)
-    local top = CreateFrame("Frame", nil, pane)
-    top:SetAllPoints()
-    top:SetFrameLevel((pane:GetFrameLevel() or 1) + 2)
-    return setmetatable({ pane = pane, top = top, floor = floor, shapes = {}, pools = {} }, Diagram)
+    local level = pane:GetFrameLevel() or 1
+    local function sheet(parent_, above)
+        local frame = CreateFrame("Frame", nil, parent_)
+        frame:SetAllPoints()
+        frame:SetFrameLevel(level + above)
+        return frame
+    end
+    -- The roads of a plan go on beyond the part that is shown.
+    local window = sheet(pane, 1)
+    if window.SetClipsChildren then
+        window:SetClipsChildren(true)
+    end
+    return setmetatable({
+        pane = pane,
+        window = window,
+        ground = sheet(window, 1),
+        middle = sheet(pane, 2),
+        top = sheet(pane, 3),
+        floor = floor,
+        shapes = {},
+        pools = {},
+        lines = {},
+        discs = {},
+    }, Diagram)
+end
+
+-- A piece of road between two points of the drawing.
+function Diagram:line(x1, y1, x2, y2, width, color, sublevel)
+    self.lineCount = self.lineCount + 1
+    local line = self.lines[self.lineCount]
+    if not line then
+        line = self.ground:CreateLine(nil, "ARTWORK")
+        self.lines[self.lineCount] = line
+    end
+    line:SetDrawLayer("ARTWORK", sublevel)
+    line:SetColorTexture(unpack(color))
+    line:SetThickness(width)
+    line:SetStartPoint("TOPLEFT", self.ground, self.left + x1 * self.width, -y1 * self.height)
+    line:SetEndPoint("TOPLEFT", self.ground, self.left + x2 * self.width, -y2 * self.height)
+    line:Show()
+end
+
+function Diagram:round(x, y, width, color, sublevel)
+    self.discCount = self.discCount + 1
+    local disc = self.discs[self.discCount]
+    if not disc then
+        disc = Theme.disc(self.ground, width, color)
+        self.discs[self.discCount] = disc
+    end
+    disc:SetDrawLayer("ARTWORK", sublevel)
+    disc:SetVertexColor(unpack(color))
+    disc:SetSize(width, width)
+    disc:ClearAllPoints()
+    disc:SetPoint("CENTER", self.ground, "TOPLEFT", self.left + x * self.width, -y * self.height)
+    disc:Show()
+end
+
+function Diagram:stroke(points, width, color, sublevel, wider)
+    if #points == 2 then
+        return self:round(points[1], points[2], width + wider, color, sublevel)
+    end
+    for index = 1, #points - 3, 2 do
+        local x1, y1, x2, y2 = unpack(points, index, index + 3)
+        -- The border also closes the two ends.
+        local dx, dy = (x2 - x1) * self.width, (y2 - y1) * self.height
+        local length = math.max(1, math.sqrt(dx * dx + dy * dy))
+        local first = index == 1 and wider / 2 / length or 0
+        local last = index == #points - 3 and wider / 2 / length or 0
+        self:line(
+            x1 - (x2 - x1) * first,
+            y1 - (y2 - y1) * first,
+            x2 + (x2 - x1) * last,
+            y2 + (y2 - y1) * last,
+            width + wider,
+            color,
+            sublevel
+        )
+        if index > 1 then
+            self:round(x1, y1, width + wider, color, sublevel)
+        end
+    end
+end
+
+-- All the borders first, then the grounds: a junction stays open.
+function Diagram:drawPlan(plan, room)
+    self.lineCount, self.discCount = 0, 0
+    for _, stroke in ipairs(plan or {}) do
+        local width = stroke.width * self.scale
+        if stroke.tint then
+            self:stroke(stroke.points, width, tints[stroke.tint], stroke.over and 3 or 0, 0)
+        else
+            self:stroke(stroke.points, width, border, 1, 3)
+            local here = room ~= nil and stroke.room == room
+            self:stroke(stroke.points, width, here and lit or road, 2, 0)
+        end
+    end
+    for index = self.lineCount + 1, #self.lines do
+        self.lines[index]:Hide()
+    end
+    for index = self.discCount + 1, #self.discs do
+        self.discs[index]:Hide()
+    end
 end
 
 -- Tokens are made once per size and kind and used again.
@@ -299,7 +402,7 @@ end
 function Diagram:drawShape(index, row)
     local region = self.shapes[index]
     if not region then
-        region = self.pane:CreateTexture(nil, "ARTWORK", nil, math.min(7, index - 8))
+        region = self.middle:CreateTexture(nil, "ARTWORK", nil, math.min(7, index - 8))
         self.shapes[index] = region
     end
     local kind, base = row[1], tints[row[6]] or row[6]
@@ -341,7 +444,10 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     self.pane:SetSize(width, self.height)
     local ground = grounds[drawing.ground or "stone"]
     self.floor:SetTexCoord(0, 1, ground[1] / 2 + 0.002, ground[1] / 2 + 0.498)
-    self.floor:SetVertexColor(ground[2], ground[3], ground[4], 1)
+    -- Darker around the roads of a plan.
+    local shade = drawing.plan and 0.45 or 1
+    self.floor:SetVertexColor(ground[2] * shade, ground[3] * shade, ground[4] * shade, 1)
+    self:drawPlan(drawing.plan, drawing.room)
     for index, row in ipairs(drawing.shapes) do
         self:drawShape(index, row)
     end

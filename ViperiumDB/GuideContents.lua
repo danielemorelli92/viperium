@@ -14,6 +14,73 @@ local function collection()
 end
 
 addon.DungeonGuideContent = collection()
+
+-- Floor plans of the dungeons, with the proportions and the directions of the
+-- real ones. Everything is in pixels of the client's own map of the floor (1002 by
+-- 668, the north at the top); `area` = { left, top, width, height } is the part
+-- shown. A plan is a list of strokes, each drawn as a road with a border; where two
+-- meet the border opens:
+--   { width, x, y, x, y..., room = "name", tint = "lava" }
+-- One point alone is a round room, `ring` = { x, y, radius } a round corridor. The
+-- room the group is in is lit. A tint makes a ground without a border: lava and
+-- the like; with `over` it lies on the roads.
+local Plans = {}
+addon.DungeonPlans = Plans
+
+-- A drawing of the guides is this wide in its own units.
+local units = 530
+
+--- A drawing with such a plan; the tokens too are in pixels of the floor.
+function Plans.drawing(area, ground, strokes, tokens)
+    local width, height = area[3], area[4]
+    local drawing = {
+        area = area,
+        ground = ground,
+        height = units * height / width,
+        shapes = {},
+        plan = {},
+        tokens = {},
+    }
+    for index, stroke in ipairs(strokes) do
+        local source, points = { unpack(stroke, 2) }, {}
+        if stroke.ring then
+            local x, y, radius = unpack(stroke.ring)
+            for step = 0, 32 do
+                local angle = step * math.pi / 16
+                source[#source + 1] = x + radius * math.cos(angle)
+                source[#source + 1] = y + radius * math.sin(angle)
+            end
+        end
+        for at, value in ipairs(source) do
+            points[at] = at % 2 == 1 and (value - area[1]) / width or (value - area[2]) / height
+        end
+        drawing.plan[index] = {
+            width = stroke[1] * units / width,
+            points = points,
+            room = stroke.room,
+            tint = stroke.tint,
+            over = stroke.over,
+        }
+    end
+    for index, token in ipairs(tokens) do
+        local placed = {}
+        for key, value in pairs(token) do
+            placed[key] = value
+        end
+        placed[2], placed[3] = (token[2] - area[1]) / width, (token[3] - area[2]) / height
+        drawing.tokens[index] = placed
+    end
+    return drawing
+end
+
+--- The points x, y, x, y... of a way on such a drawing.
+function Plans.path(drawing, points)
+    local area, result = drawing.area, {}
+    for index, value in ipairs(points) do
+        result[index] = index % 2 == 1 and (value - area[1]) / area[3] or (value - area[2]) / area[4]
+    end
+    return result
+end
 addon.WorldEventContent = collection()
 
 local Classes = { classes = {}, order = {}, quests = {} }
