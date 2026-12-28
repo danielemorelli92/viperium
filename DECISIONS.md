@@ -1678,3 +1678,4 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Steps without a boss.** The lock or the braziers are ticked by hand or by the first room beyond them, because the client gives no event for them.
 - **Any order.** Being in the room of a step puts it in front; "Tappe" goes to any step by hand. No separate notion of free groups: it would do the same with more rules.
 - **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
+- **Opening by itself** (owner, 2026-12-28): an option turns it off. Our reading: on by default, and with it off the button beside the minimap stays.

@@ -865,7 +865,8 @@ end
 
 -- What happens ---------------------------------------------------------------
 
---- The group is in a room of a dungeon; the window opens if it has a walk.
+--- The group is in a room of a dungeon; the window opens if it has a walk,
+--- unless the player turned that off in the options.
 function Hud:arrive(key, room)
     if not Walk.data(key) then
         self:leave()
@@ -873,7 +874,10 @@ function Hud:arrive(key, room)
     end
     local entered = self.key ~= key
     if entered then
-        self.key, self.dismissed, self.fight, self.listing = key, nil, nil, nil
+        self.key, self.fight, self.listing = key, nil, nil
+        -- With the option off it waits for the button beside the minimap.
+        local settings = self.core.settings
+        self.dismissed = settings ~= nil and settings.dungeonWalk == false or nil
         addon.BossPortrait.stock(self.core, key)
     end
     if self.room ~= (room or "") then
