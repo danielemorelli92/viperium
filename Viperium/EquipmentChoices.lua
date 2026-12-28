@@ -282,11 +282,75 @@ function Choices.pick(list, limit)
     return picked
 end
 
+local partners = {
+    Finger0Slot = "Finger1Slot",
+    Finger1Slot = "Finger0Slot",
+    Trinket0Slot = "Trinket1Slot",
+    Trinket1Slot = "Trinket0Slot",
+}
+
+-- The bar of a slot: the worn piece against the best of the choices. A choice
+-- compared with an owned piece that is not on counts from the worn one.
+local function quality(row)
+    local owned, least = {}, nil
+    for _, choice in ipairs(row.all) do
+        if choice.share then
+            owned[choice.id] = choice.share
+        end
+    end
+    for _, choice in ipairs(row.choices) do
+        local share = choice.share
+        local replaced = share and choice.result and choice.result.equipped
+        local piece = replaced and replaced[row.slot]
+        if type(piece) == "table" and piece.held then
+            share = share * (owned[piece.id] or 1)
+        end
+        least = share and math.min(least or 1, share) or least
+    end
+    return least
+end
+
+-- A ring or trinket without choices is the stronger of the two: the best
+-- choice takes the other place, the second best may still beat this one.
+local function judgeStronger(model, worth)
+    for slot, other in pairs(partners) do
+        local row, rival = model.bySlot[slot], model.bySlot[other]
+        local own = worth[slot]
+        if row.level == "fine" and own and rival.choices[1] then
+            local found, best, second = {}, nil, nil
+            for _, choice in ipairs(rival.all) do
+                local value = choice.result and choice.result.value
+                if type(value) == "number" and not found[choice.id] then
+                    found[choice.id] = true
+                    if not best or value > best.result.value then
+                        best, second = choice, best
+                    elseif not second or value > second.result.value then
+                        second = choice
+                    end
+                end
+            end
+            -- With one better piece only, this one stays; the text names the
+            -- place where the other is.
+            local top = best and best.result.value
+            row.keeps = top and top > own and other or nil
+            local value = second and second.result.value
+            if value and value > own and value > 0 then
+                local total = second.result.equippedScore
+                local much = total and total > 0 and (value - own) / total * 100 >= Choices.much
+                row.level, row.better = much and "much" or "little", other
+                row.quality = math.max(0, own / value)
+                model.fine, model[row.level] = model.fine - 1, model[row.level] + 1
+            end
+        end
+    end
+end
+
 --- The page: { slots = { { slot, worn, choices, much } }, bySlot, much,
 --- little, fine, dungeons }. `rows` are the rows of the scan, `worn` the worn
 --- equipment by slot, `states` what the scan says of a slot without gains,
---- `pieces` the pre-raid list of the build.
-function Choices.build(core, rows, worn, states, pieces)
+--- `pieces` the pre-raid list of the build, `worth` what each worn ring and
+--- trinket adds by itself.
+function Choices.build(core, rows, worn, states, pieces, worth)
     local pools, seen = {}, {}
     for _, entry in ipairs(rows) do
         local choice = not entry.section and Choices.read(core, entry, pieces)
@@ -317,12 +381,7 @@ function Choices.build(core, rows, worn, states, pieces)
             for _, choice in ipairs(row.choices) do
                 gain = math.max(gain, choice.percent or 0)
             end
-            -- The worn piece against the best of the choices.
-            for _, choice in ipairs(row.choices) do
-                if choice.share then
-                    row.quality = math.min(row.quality or 1, choice.share)
-                end
-            end
+            row.quality = quality(row)
             row.level = (gain >= Choices.much or not piece) and "much" or "little"
             model[row.level] = model[row.level] + 1
         elseif piece and row.state ~= "rewardComparisonIncomplete" then
@@ -332,6 +391,10 @@ function Choices.build(core, rows, worn, states, pieces)
         model.slots[#model.slots + 1] = row
         model.bySlot[slot] = row
     end
+    judgeStronger(model, worth or {})
+    local main, off = worn.MainHandSlot, model.bySlot.SecondaryHandSlot
+    local facts = main and addon.DungeonCatalogue.itemFacts(core.platform, main.id)
+    off.covered = not off.worn and facts and facts.invType == "INVTYPE_2HWEAPON" or nil
     model.dungeons = Choices.dungeons(model)
     return model
 end

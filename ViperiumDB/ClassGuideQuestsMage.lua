@@ -680,7 +680,7 @@ addon.ClassGuideContent.addQuests(8, {
             group = "dungeon",
             icon = { spell = 10140 },
             about = "Insegna l'ultimo grado di Conjure Water. Da fare appena arrivi al 60: "
-                .. "in ogni dungeon e incursione tutti chiedono l'acqua al mago.",
+                .. "in ogni dungeon e raid tutti chiedono l'acqua al mago.",
             rewards = {
                 { spell = 10140, "Il grado 7: acqua che ridà 5048 mana, per te e per tutto il gruppo." },
             },
@@ -750,7 +750,7 @@ addon.ClassGuideContent.addQuests(8, {
                         {
                             "Trasforma una naga: dopo qualche secondo si divide in piccoli cloni.",
                             first = "Usa la pecora: la variante tartaruga non crea cloni. In "
-                                .. "incursione la missione non avanza.",
+                                .. "raid la missione non avanza.",
                             where = "Su qualsiasi naga Spitelash di Azshara. Puoi ritrasformare la stessa più volte.",
                             sign = "attorno alla naga appaiono i cloni.",
                         },

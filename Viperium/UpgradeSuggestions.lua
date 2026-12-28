@@ -341,6 +341,22 @@ local function catalogueCandidates(slot, core, loadout, step)
     return #rows > 0 and rows or candidates, invType, quests
 end
 
+local pairedSlots = { "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot" }
+
+--- What each worn ring and trinket adds by itself: a new one is compared with
+--- the weaker of the two only, the stronger is judged by these.
+function Suggestions.wornWorth(loadout)
+    local worth = {}
+    if not loadout.context.weights then
+        return worth
+    end
+    for _, slot in ipairs(pairedSlots) do
+        local item = loadout.equipment[slot]
+        worth[slot] = item and addon.Upgrade.itemScore(item, slot, loadout.context) or nil
+    end
+    return worth
+end
+
 -- The roles a class can fill; the detail shows the gain for each.
 local roleModes = {
     [1] = { "TANK", "physical" },
@@ -370,6 +386,8 @@ end
 local notePriority = { upgradePilotNotEligible = 1, upgradePilotNoGain = 2, rewardComparisonIncomplete = 3 }
 
 local function note(group, state)
+    -- At least one piece was compared and is no better.
+    group.settled = group.settled or state == "upgradePilotNoGain" or nil
     if state and (not group.state or notePriority[state] > notePriority[group.state]) then
         group.state = state
     end
@@ -813,7 +831,11 @@ local function scorePilotCandidate(service, loadout, pilot, inventory)
         or result.partial
         or result.deltaPartial
     then
-        note(group, "rewardComparisonIncomplete")
+        -- The worn piece itself, a lighter armor and a piece that scores lower
+        -- are answers, not missing data.
+        local settled = not result and (reason == "upgradeArmorMismatch" or reason == "upgradeNotComparable")
+            or matching and current and result.delta <= 0 and not result.buildTransitionPartial
+        note(group, settled and "upgradePilotNoGain" or "rewardComparisonIncomplete")
         local extra = result and (not matching and "wrongSlotOrMetric" or not current and "stale") or nil
         recordCandidate(group, item.identity, "incomplete", result, reason, extra, not reused, reused)
         if matching and current and retainVerification(group, pilot, result, reason, candidate) then
@@ -1380,6 +1402,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                 end
                 if not selection and loadout.equipment and loadout.context then
                     rows.equipment = worn.equipment
+                    rows.worth = Suggestions.wornWorth(worn)
                     rows.roles = Suggestions.roleContexts(service, member, pause)
                 end
                 local pilots, byID = {}, {}

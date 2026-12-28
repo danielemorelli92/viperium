@@ -1003,6 +1003,8 @@ Automated: `tests/dungeon_quests.lua`, `tests/rehearsals.lua` and the previews `
 5. In a party, with a member who has the quest and one who does not: "Nel tuo gruppo" names them correctly. If it never appears the client does not answer: note it.
 6. In Maraudon do The Pariah's Instructions and compare the drawing with where the five Khans are.
 7. Report every step that is wrong in game, with the name of the quest.
+8. A quest to take: under the steps there is the map of its zone, complete also where you have never been, with the mark on who gives it. A click opens the game's map there. Take the quest: the map goes away; finish it: it comes back on who takes it back.
+9. In Blackrock Depths, **What Is Going On?**: Commander Gor'shak is "dentro il dungeon" in every step, and the mark is at the entrance in Searing Gorge.
 
 ## Search outside the guild (2026-12-28)
 

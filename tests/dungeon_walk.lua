@@ -507,6 +507,70 @@ return function(addon, test, equal)
         equal(enter("The Lyceum"), "braziers")
     end)
 
+    test("Scholomance puts in front the room of the crypt the group is in", function()
+        local school = "scholomance"
+        local state = Walk.run({}, school, 1000)
+        Walk.choose(state, "gandling")
+        local active = {}
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room, active)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(school, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local id, plan = enter("The Reliquary")
+        equal(id, "rattlegore")
+        equal(plan.total, 8)
+        equal(#plan.asides, 2, "Kirtonos and Jandice")
+        active[5341] = "on"
+        equal(enter("The Reliquary"), "southshore")
+        active[5341] = nil
+        dead(2811)
+        id, plan = enter("The Great Ossuary")
+        equal(id, "polkelt")
+        assert(plan.way, "to the locked door")
+        equal(enter("The Viewing Room"), "classroom", "a detour, but on the way")
+        equal(enter("Headmaster's Study"), "polkelt")
+        id, plan = enter("Vault of the Ravenian")
+        equal(id, "ravenian", "in any order")
+        equal(plan.strategy, true)
+        dead(2812)
+        dead(2808)
+        id, plan = enter("Hall of Secrets")
+        equal(id, "krastinov")
+        assert(plan.way and plan.step.path["Hall of Secrets"], "back through the study")
+        for _, boss in ipairs({ 2802, 2803, 2806, 2807 }) do
+            dead(boss)
+        end
+        id, plan = enter("Headmaster's Study")
+        equal(id, "gandling")
+        equal(plan.strategy, true)
+        dead(2801)
+        id, plan = enter("Headmaster's Study")
+        equal(id, nil)
+        equal(plan.done, plan.total)
+    end)
+
+    test("Scholomance with every boss passes by Ras before the crypt", function()
+        local school = "scholomance"
+        local state = Walk.run({}, school, 1000)
+        Walk.choose(state, "all")
+        local function front(room)
+            Walk.reach(state, room, 1000)
+            return Walk.plan(state, room, {}).step.id
+        end
+        equal(front("The Reliquary"), "jandice")
+        equal(front("The Viewing Room"), "classroom")
+        assert(state.done[11622], "with a key of theirs")
+        local step, boss = Walk.encounter(school, 2810)
+        Walk.kill(state, step, boss[1], 1000)
+        assert(state.skipped.classroom)
+    end)
+
     test("Zul'Farrak goes on by the kills, without rooms", function()
         local city = "zulfarrak"
         local state = Walk.run({}, city, 1000)
