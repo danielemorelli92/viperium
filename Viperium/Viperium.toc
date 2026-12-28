@@ -261,6 +261,7 @@ GuildCopyRecords.lua
 GuildCopies.lua
 LiveCheckNetwork.lua
 LiveCheckShare.lua
+QuestShares.lua
 GuildTransport.lua
 Preload.lua
 Core.lua

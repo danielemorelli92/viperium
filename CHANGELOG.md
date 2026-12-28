@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Missioni da condividere** no longer names companions who already have the quest, finished it or cannot take it, as seen in the game: the client cannot be trusted on the journal of the others. Now each Viperium tells the guildmates of its own party which quests of the dungeon its character can take, and only those names appear. Who is not in the guild, or has an older version, is never named (not tried in the game yet).
+
 ## 3.35.0
 
 - **Missioni da condividere**: inside a dungeon a small window lists the quests of that dungeon in your journal that at least one companion does not have, with the names and **Condividi**. It does not come up during a fight. The game does not say who already finished a quest, so nobody is proposed twice after you share it or close the window. It can be turned off in Opzioni (not tried in the game yet).

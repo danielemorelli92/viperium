@@ -3937,7 +3937,7 @@ addon.L = {
         sent = "Inviata",
         close = "Chiudi. Torna solo se entra qualcun altro o prendi una missione nuova.",
         preference = "Missioni da condividere nei dungeon",
-        preferenceHint = "Avvisa se un compagno può ricevere da te una missione di quel dungeon",
+        preferenceHint = "Avvisa se un gildano del gruppo, con Viperium, può ricevere da te una missione di quel dungeon",
     },
     dungeonWalk = {
         open = "Apri Seguimi",

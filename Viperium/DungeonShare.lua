@@ -1,9 +1,10 @@
 local _, addon = ...
 -- "Da condividere": inside a dungeon, the journal quests of that dungeon that
 -- someone of the party can still take from the player. The client tells whether
--- a quest can be shared and who has it, not who finished it already: each
--- player is proposed once for each quest, until it is shared or the card is
--- closed. DungeonShareCard.lua shows them; only a click shares.
+-- a quest can be shared; who can take it says so with their own Viperium
+-- (QuestShares.lua). Each player is proposed once for each quest, until it is
+-- shared or the card is closed. DungeonShareCard.lua shows them; only a click
+-- shares.
 local Share = {
     -- Seconds between two readings of the journal and of the party.
     every = 3,
@@ -17,15 +18,6 @@ local Catalog, Catalogue, Model = addon.NameCatalog, addon.DungeonCatalogue, add
 
 function Share.new(ui)
     return setmetatable({ ui = ui, core = ui.core, settled = {}, sent = {} }, Share)
-end
-
-local function contains(list, value)
-    for _, entry in ipairs(list) do
-        if entry == value then
-            return true
-        end
-    end
-    return false
 end
 
 --- Whether a journal quest is done in the dungeon `key`, or in another part
@@ -52,29 +44,6 @@ function Share.belongs(key, id, header)
     return false
 end
 
---- Whether a member { level, class, race } may take a quest. What is not
---- known never excludes.
-function Share.fits(id, member)
-    local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
-    if not quest then
-        return true
-    end
-    return not (
-        member.level and quest.minimum and member.level < quest.minimum
-        or member.level and quest.maximum and member.level > quest.maximum
-        or member.class and quest.class and member.class ~= quest.class
-        or member.race and quest.races and not contains(quest.races, member.race)
-    )
-end
-
--- UnitClass and UnitRace give the number as their third value.
-local function third(platform, method, unit)
-    local value = platform:read(function()
-        return (select(3, method(unit)))
-    end)
-    return addon.isInteger(value, 1, 1000) and value or nil
-end
-
 --- Who is in the party and close enough to receive a quest. In a raid group
 --- these are the members of the player's own party.
 function Share.members(platform)
@@ -89,24 +58,17 @@ function Share.members(platform)
             and platform:read(api.UnitIsConnected, unit) ~= false
             and platform:read(api.UnitIsVisible, unit) ~= false
         then
-            local level = platform:read(api.UnitLevel, unit)
-            list[#list + 1] = {
-                unit = unit,
-                guid = guid,
-                name = name,
-                level = addon.isInteger(level, 1, 100) and level or nil,
-                class = third(platform, api.UnitClass, unit),
-                race = third(platform, api.UnitRace, unit),
-            }
+            list[#list + 1] = { unit = unit, guid = guid, name = name }
         end
     end
     return list
 end
 
 --- The quests to share in the dungeon `key`: { id, name, to = members }, the
---- ones more members can take first. `settled` has the pairs, as "guid id",
---- not to propose again.
-function Share.rows(platform, key, settled)
+--- ones more members can take first. `takes(guid, id)` is what the members said
+--- of themselves; who said nothing is never named. `settled` has the pairs, as
+--- "guid id", not to propose again.
+function Share.rows(platform, key, settled, takes)
     local members, rows = Share.members(platform), {}
     local log = platform.api.C_QuestLog
     if #members == 0 or not log then
@@ -119,8 +81,8 @@ function Share.rows(platform, key, settled)
             for _, member in ipairs(members) do
                 if
                     not settled[member.guid .. " " .. id]
-                    and Share.fits(id, member)
-                    and platform:read(log.IsUnitOnQuest, member.unit, id) == false
+                    and takes(member.guid, id)
+                    and platform:read(log.IsUnitOnQuest, member.unit, id) ~= true
                 then
                     to[#to + 1] = member
                 end
@@ -223,7 +185,9 @@ function Share:look(now)
             self.sent[id] = nil
         end
     end
-    local rows = Share.rows(platform, key, self.settled)
+    local rows = Share.rows(platform, key, self.settled, function(guid, id)
+        return core.questShares:takes(guid, id)
+    end)
     if #rows == 0 then
         return self:close()
     end

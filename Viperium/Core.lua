@@ -19,6 +19,7 @@ local featureOrder = {
     "profiles",
     "announcements",
     "discord",
+    "questShares",
     "publicRelay",
     "guildCopies",
 }
@@ -69,6 +70,7 @@ function Core.new(platform, saved)
     self.awardLog = addon.AwardLog.new(self)
     self.announcements = addon.Announcements.new(self)
     self.discord = addon.Discord.new(self)
+    self.questShares = addon.QuestShares.new(self)
     self.publicRelay = addon.PublicRelay.new(self)
     self.guildCopies = addon.GuildCopies.new(self)
     if addon.LiveCheckNetwork then
@@ -210,6 +212,7 @@ function Core:clearSession(lost)
     self.noticeSession = nil
     self.announcements:reset()
     self.discord:reset()
+    self.questShares:reset()
     self.gearOffers:reset()
     self.fieldData:reset()
     self.dataReports:reset()
@@ -334,6 +337,7 @@ function Core:refresh(now)
         self.competitions:start(now)
         self.announcements:start()
         self.discord:start()
+        self.questShares:start()
         self.gearOffers:start()
         self.fieldData:start(now)
         self.dataReports:start(now)

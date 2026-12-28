@@ -1034,9 +1034,9 @@ Automated: `tests/dungeon_entrance.lua`, the rehearsal "Davanti a un dungeon con
 
 Automated: `tests/dungeon_share.lua`, the rehearsal "Missioni da condividere nel dungeon" and the preview `missioni-da-condividere`. On Forever: **NOT RUN**.
 
-1. In a party, enter a dungeon with one of its quests in your journal that a companion does not have: within a few seconds the window lists it with that name. Compare with who really has it.
+1. Two guildmates, both with this version, in a party in the same dungeon. One has a quest of the dungeon that the other can take: within about ten seconds the window names the other.
 2. **Condividi**: the companion receives the quest and the button says **Inviata**. Once taken, the name goes away. If nothing arrives, note what the chat says.
-3. A companion who already finished the quest is listed too; after the click, or the cross, not again.
+3. A companion who has the quest, finished it, misses a prequest or is too low is never named. Report the quest and the reason if one is. A companion without Viperium, or with an older version, is never named either.
 4. Close the window, then let another member in: it comes back with the new name only.
 5. During a fight it does not come up. Alone, outside, or with the option off it never appears.
 
