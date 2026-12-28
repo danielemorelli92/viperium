@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Equipaggiamento**: when only one better ring or trinket can be had, the stronger of the two you wear says to keep it and names the place where the better one is.
+
 ## 3.24.6
 
 - **Titles** use the same clear font as the text, everywhere in the addon. The ornate one was hard to read.

@@ -329,6 +329,10 @@ local function judgeStronger(model, worth)
                     end
                 end
             end
+            -- With one better piece only, this one stays; the text names the
+            -- place where the other is.
+            local top = best and best.result.value
+            row.keeps = top and top > own and other or nil
             local value = second and second.result.value
             if value and value > own and value > 0 then
                 local total = second.result.equippedScore
