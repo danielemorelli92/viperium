@@ -1667,3 +1667,11 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Full group**: only when the last place is taken while the search is open, so a search started with a full party is not closed.
 - Only five-man dungeons for now; quests, battlegrounds and raids after the first tries.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Long dungeons in the window that follows the group (2026-12-28)
+
+- Owner: prepare Blackrock Depths with great care, study how to improve the window, for the other dungeons too; sooner or later every dungeon and raid gets one.
+- **The way first.** No group does all of Blackrock Depths, so a dungeon may have `routes`. The window asks before the first step and marks the ways that suit the player (key held, quest active). It never chooses alone. Our choice, to be judged in the game.
+- **Steps without a boss.** The lock or the braziers are ticked by hand or by the first room beyond them, because the client gives no event for them.
+- **Any order.** Being in the room of a step puts it in front; "Tappe" goes to any step by hand. No separate notion of free groups: it would do the same with more rules.
+- **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
