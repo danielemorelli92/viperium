@@ -2249,6 +2249,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.2",
+            lines = {
+                "Cerca compagni: chi è già nel tuo gruppo mostra «In gruppo» al posto di «Invita».",
+                "Equipaggiamento: il confronto con i pezzi in borse e banca pesa meno sul gioco.",
+            },
+        },
+        {
             version = "3.24.1",
             lines = {
                 "Equipaggiamento: tra difesa e cura la build automatica segue i talenti attivi, non il ruolo dichiarato.",

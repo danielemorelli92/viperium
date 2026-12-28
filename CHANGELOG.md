@@ -2,7 +2,10 @@
 
 ## Unreleased
 
+## 3.24.2
+
 - **Cerca compagni**: whoever is already in your party or raid shows **In gruppo** instead of the **Invita** button, in the search window and on the page, and no longer counts among those to invite on the minimap button. The proposal card, the member profile and the invite of an event recognise them too.
+- The best owned set of each build is worked out one build at a time, over several frames: less work in one go when bags or bank change.
 
 ## 3.24.1
 
