@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## 3.30.0
+
 - **Obiettivi** has two tabs. **Equipaggiamento** is the road to the best pieces of your build with the open raids, in pictures: one icon for each place (best from the raids, best before them, still to find), what you can get without a raid first and then what waits in Onyxia's Lair, The Barrow Deeps and Hyjal Summit. Choose an icon to see what you wear now, the next step and the last one, with the boss and **Portami qui** or the guide. It opens before level 60 too. **Raid e gilda** keeps the next raid, its squad and the goals of the guild (not tried in the game yet).
-- App for PC 0.3.0: a new window, wider than tall, in the style of the addon. A menu on the left leads to Panoramica, Discord, Eventi and Opzioni. Panoramica shows the news, who is in the voice channels, the next event and the automatic updates: one switch turns on the addon and the app together, then each has its own. The page Discord lists who is online.
+- App for PC 0.3.2: clearer names for the switches of the updates (**Aggiorna l'addon automaticamente**, **Aggiorna l'app automaticamente**).
 
 ## 3.29.0
 
