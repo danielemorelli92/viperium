@@ -170,6 +170,7 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | Passo | Cosa fare | Esito atteso |
 |---|---|---|
 | 1. Missioni | Il membro apre la finestra di alcune missioni da chi le dà e da chi le ritira, mentre Muzio è online. | Dopo cinque minuti al massimo, fuori da dungeon e combattimenti, in **Impostazioni › Diagnostica › Differenze** Muzio vede solo quelle con un posto diverso dai dati. **Riporta** quelle che compaiono ma sono giuste. |
+| 1b. Falsi allarmi | Dopo l'aggiornamento Muzio apre **Differenze**. Poi apre Camp Mojache (missione 7492) da uno degli araldi di Undercity o Thunder Bluff e Legends of Maraudon da Cavindra. | Le 15 righe esportate il 28 dicembre non ci sono più, e non ne compaiono di nuove per queste due missioni. |
 | 2. Offline | Muzio esce, il membro apre un'altra missione fuori posto e fa `/reload`. Muzio rientra. | La differenza arriva entro dieci minuti, una volta sola. |
 | 2b. Lunga assenza | Muzio resta fuori almeno un giorno mentre più membri giocano, poi rientra e resta collegato un'ora. | Le differenze arrivano a poco a poco, senza scatti. Se sono più di 100 la pagina mostra le prime 100 e dice quante sono. |
 | 3. Già note | Il membro riapre la stessa missione, fa `/reload` e la riapre ancora. Se potete, la apre anche un terzo membro. | L'elenco non cambia: la riga resta una sola, con il numero di chi l'ha vista. |

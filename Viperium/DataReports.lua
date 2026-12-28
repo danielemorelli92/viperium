@@ -199,7 +199,7 @@ function Reports:keep(row, author)
         return false
     elseif self:known(row.id, author) then
         return true
-    elseif Reports.corrected(row) then
+    elseif Reports.corrected(self.core.platform, row) then
         remember(inbox.done, row.id, row.at, maxDone)
         return true
     end
@@ -271,17 +271,13 @@ function Reports:quest(role)
     if not entry or platform:read(api.IsInInstance) == true then
         return
     end
-    local name, maps = platform:read(api.UnitName, "npc"), api.C_Map
-    local map = maps and platform:read(maps.GetBestMapForUnit, "player")
-    if not addon.isInteger(map, 1, 1000000) or not addon.Profile.validText(name, Reports.maximumText) then
+    local name = platform:read(api.UnitName, "npc")
+    local map, x, y = addon.FieldData.whereabouts(platform)
+    if not x or not addon.Profile.validText(name, Reports.maximumText) then
         return
     end
-    local x, y = addon.FieldData.standing(platform, map)
-    if not x then
-        return
-    end
-    local here = { map = map, x = math.floor(x * 1000 + 0.5), y = math.floor(y * 1000 + 0.5) }
-    if Reports.matches(id, role, here) then
+    local here = { map = map, x = math.floor(x * 1000 + 0.5), y = math.floor(y * 1000 + 0.5), npc = entry }
+    if Reports.matches(platform, id, role, here) then
         return
     end
     self:file({
@@ -295,19 +291,29 @@ function Reports:quest(role)
     })
 end
 
---- The published place of a quest, by "start" or "finish".
+--- The published places of a quest, by "start" or "finish": one for each
+--- character who gives it or takes it back.
 function Reports.published(id, role)
-    local place = addon.QuestPlaces[role](id)
-    return place and place.map and place.x and place or nil
+    local places = {}
+    for _, place in ipairs(addon.QuestPlaces.ends(id, role)) do
+        if place.map and place.x then
+            places[#places + 1] = place
+        end
+    end
+    return places
 end
 
---- Whether a place in thousandths agrees with the published one.
-function Reports.matches(id, role, here)
-    local place = Reports.published(id, role)
-    return place ~= nil
-        and place.map == here.map
-        and math.abs(place.x - here.x / 10) <= Reports.questDistance
-        and math.abs(place.y - here.y / 10) <= Reports.questDistance
+--- Whether a place in thousandths agrees with one of the published ones. Who
+--- walks is met as far from it as the way goes, and a point on another map (a
+--- zone beside, or the continent) is the same when it is there on this one.
+function Reports.matches(platform, id, role, here)
+    local reach = Reports.questDistance + (addon.QuestWalkers[here.npc] or 0)
+    for _, place in ipairs(Reports.published(id, role)) do
+        if addon.DataCheck.near(platform, place, here.map, here.x / 10, here.y / 10, reach) then
+            return true
+        end
+    end
+    return false
 end
 
 --- The published value a report disagrees with, as text; "none" without one.
@@ -319,12 +325,15 @@ function Reports.mark(row)
     elseif row.kind == "gain" then
         return tostring(addon.DataWatch.gains(id)[row.npc].gain)
     end
-    local place = Reports.published(id, row.kind)
-    return place and ("%d %s %s"):format(place.map, place.x, place.y) or "none"
+    local places = {}
+    for index, place in ipairs(Reports.published(id, row.kind)) do
+        places[index] = ("%d %s %s"):format(place.map, place.x, place.y)
+    end
+    return places[1] and table.concat(places, ",") or "none"
 end
 
 --- Whether the data of this version agrees with a report.
-function Reports.corrected(row)
+function Reports.corrected(platform, row)
     local id = tonumber(row.subject:match("%d+"))
     if row.kind == "loot" then
         return addon.DataWatch.drops({ row.npc }, id) ~= false
@@ -332,7 +341,7 @@ function Reports.corrected(row)
         local quest = (addon.DataWatch.gains(id) or {})[row.npc]
         return not quest or addon.DataWatch.agrees(quest.gain, row.amount)
     end
-    return Reports.matches(id, row.kind, row)
+    return Reports.matches(platform, id, row.kind, row)
 end
 
 --- The reports of the inbox, the newest first. Those that the data of this
@@ -340,7 +349,7 @@ end
 function Reports:list()
     local inbox, result, at = self:inbox(), {}, self.core.platform:serverTime()
     for id, row in pairs(inbox and inbox.rows or {}) do
-        if at and Reports.corrected(row) then
+        if at and Reports.corrected(self.core.platform, row) then
             inbox.rows[id] = nil
             remember(inbox.done, id, at, maxDone)
         else
@@ -534,7 +543,7 @@ function Reports:look(now)
     local at, list = core.platform:serverTime(), {}
     for index = #own.rows, 1, -1 do
         local row = own.rows[index]
-        if not at or not valid(row, at) or Reports.corrected(row) then
+        if not at or not valid(row, at) or Reports.corrected(core.platform, row) then
             table.remove(own.rows, index)
             -- Waited too long: whoever meets it again tells it again.
             own.told[row.id] = nil

@@ -30,7 +30,7 @@ local kinds = {
 
 local lastResort = { alliance = true, allianceQuest = true, unfound = true }
 
-local packed, routes, routeSpells, reputations, journal
+local packed, routes, routeSpells, reputations, journal, merchants
 local known = {}
 
 local function build()
@@ -209,15 +209,29 @@ function Sources.of(recipe, core)
     return Sources.all(recipe, core)[1]
 end
 
---- The merchants the addon's data names for a recipe item, Alliance ones
---- too: { ids = { [creature] = true }, names = { ... } }; nil for an item that
---- is not in the data.
+-- Every merchant of a recipe item, as the text of their IDs.
+local function merchantsOf(item)
+    if not merchants then
+        merchants = {}
+        for recipes, creatures in addon.RecipeMerchantsData:gmatch("([%d,]+);([%d,]+)") do
+            for recipe in recipes:gmatch("%d+") do
+                merchants[tonumber(recipe)] = creatures
+            end
+        end
+    end
+    return merchants[item]
+end
+
+--- The merchants the addon's data has for a recipe item, Alliance ones too:
+--- { ids = { [creature] = true }, names = { ... } }, with the names of the few
+--- the pages show; nil for an item that is not in the data.
 function Sources.sellers(item)
     if not packed then
         build()
     end
     local codes, reputation, route = packed[item], reputations[item], routes[item]
-    if not codes and not reputation and not route then
+    local all = merchantsOf(item)
+    if not codes and not reputation and not route and not all then
         return nil
     end
     local result, seenNames = { ids = {}, names = {} }, {}
@@ -233,6 +247,9 @@ function Sources.sellers(item)
             result.ids[entry.npc] = true
             add(entry.name)
         end
+    end
+    for creature in (all or ""):gmatch("%d+") do
+        result.ids[tonumber(creature)] = true
     end
     if route and route.kind == "vendor" then
         add(route.name)

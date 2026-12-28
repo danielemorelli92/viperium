@@ -656,8 +656,10 @@ function Advisor.names(rows, limit)
 end
 
 --- Whether a place is already known: the client then has nothing to tell the
---- guild. Creatures wander, so theirs reach further.
-function Advisor.known(map, item, skinned, x, y, field)
+--- guild. Creatures wander, so theirs reach further, and further still for
+--- those of the level skinned. A rare vein appears where any other vein does.
+--- Without `field` only the lists count.
+function Advisor.known(map, item, skinned, x, y, field, rank)
     local zone, near = Spots.zones[map], false
     if not zone then
         -- A city, an instance or a zone the Horde has no business in.
@@ -669,16 +671,22 @@ function Advisor.known(map, item, skinned, x, y, field)
     end
     if skinned then
         for _, herd in ipairs(zone.skins) do
+            reach = rank and rank >= herd[2] and rank <= herd[3] and 0.07 or 0.04
             Advisor.unpack(herd[5], visit)
         end
+        reach = 0.04
     else
+        local rare = false
+        for _, node in ipairs(Spots.nodes) do
+            rare = rare or node.rare and node[1] == MINING and gives(node, item)
+        end
         for index, places in pairs(zone.nodes) do
-            if gives(Spots.nodes[index], item) then
+            if gives(Spots.nodes[index], item) or rare and Spots.nodes[index][1] == MINING then
                 Advisor.unpack(places, visit)
             end
         end
     end
-    for _, spot in ipairs(field:spots(map)) do
+    for _, spot in ipairs(field and field:spots(map) or {}) do
         if (spot.skin or false) == skinned and (skinned or spot.item == item) then
             visit(spot.x, spot.y)
         end

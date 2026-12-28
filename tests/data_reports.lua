@@ -567,7 +567,7 @@ test("the list compares prices, fish, creatures, sellers and new places with the
     end
     core.dataReports:remove(spots.keys)
     equal(#List.rows(core), #before - 1)
-    field:write("M", { 2447, 1411, 90000000 + 9000, 1, 0, 0, 0 })
+    field:write("M", { 2447, 1411, 90000000 + 5003, 1, 0, 0, 0 })
     local again
     for _, row in ipairs(List.rows(core)) do
         again = row.line:find("~ spots ~", 1, true) and row or again
@@ -594,7 +594,7 @@ test("the exported text has every row, no names of members and parts of a size t
     end
     for _, part in ipairs(parts) do
         assert(#part < 1000 + 500)
-        assert(part:find("^VIPERIUM DATA 1 ~ "))
+        assert(part:find("^VIPERIUM DATA 2 ~ "))
     end
     equal(lines, 30)
     equal(text:find("Beta", 1, true), nil)
@@ -669,12 +669,19 @@ test("the loot of a boss that the data gives to another, or to none, reaches the
     local text = rows[1].line .. rows[2].line
     assert(
         text:find(
-            "item:" .. second.item .. " ~ published=" .. second.creature .. " ~ seen=" .. first.creature,
+            "item:"
+                .. second.item
+                .. " ~ why=another ~ published="
+                .. second.creature
+                .. " "
+                .. second.name
+                .. " ~ seen="
+                .. first.creature,
             1,
             true
         )
     )
-    assert(text:find("item:9000001 ~ published=none", 1, true))
+    assert(text:find("item:9000001 ~ why=unlisted ~ published=none", 1, true))
 end)
 
 test("the loot history names the fight, whose creatures the addon knows", function()
@@ -793,6 +800,142 @@ test("a merchant the data does not name for a recipe is a difference", function(
     field:price("R", 3734, 400, { npc = 60, reaction = 4 })
     equal(count(), 1)
     assert(#List.rows(core) >= 1)
+end)
+
+-- The fifteen rows Muzio exported on 2026-12-28: what was wrong was corrected in
+-- the data, what was not is no longer told.
+test("a quest given by several people agrees with each of them", function()
+    local _, cores = guild({ "Muzio", "Beta" })
+    local core = cores[2]
+    for _, row in ipairs({
+        { 7492, "Harbinger Balthazad", 1458, 63.9, 44.1 },
+        { 7492, "Warcaller Gorlach", 1454, 37.7, 75.2 },
+        { 97022, "Garen Largo", 1458, 47.5, 15.1 },
+        { 97022, "Alodan the Hopeful", 1456, 25.4, 14.7 },
+    }) do
+        local restore = facing(core, unpack(row))
+        core.dataReports:quest("start")
+        restore()
+        equal(core.dataReports:own(), nil)
+    end
+    -- The way leads to the one in the zone where the player is.
+    local restore = facing(core, 7492, "Nessuno", 1458, 60, 60)
+    equal(addon.Navigation.questPlace(core.platform, 7492).npc, "Harbinger Balthazad")
+    restore()
+    restore = facing(core, 7492, "Nessuno", 1411, 60, 60)
+    equal(addon.Navigation.questPlace(core.platform, 7492).npc, "Warcaller Gorlach")
+    restore()
+    -- Somebody else is a difference, with everybody the data has.
+    restore = facing(cores[1], 7492, "Un altro", 1458, 10, 10)
+    cores[1].dataReports:quest("start")
+    restore()
+    local line = List.rows(cores[1])[1].line
+    assert(line:find("why=another", 1, true), line)
+    assert(line:find("1458 63.9 44.1 Harbinger Balthazad", 1, true), line)
+    assert(line:find("1454 37.7 75.2 Warcaller Gorlach", 1, true), line)
+end)
+
+test("who walks may be met along the way, but not beyond it", function()
+    local _, cores = guild({ "Muzio" })
+    local platform = cores[1].platform
+    local met = { map = 1456, x = 414, y = 547, npc = 10881 }
+    equal(Reports.matches(platform, 1000, "start", met), true)
+    met.npc = 777
+    equal(Reports.matches(platform, 1000, "start", met), false)
+    met.npc, met.x = 10881, 900
+    equal(Reports.matches(platform, 1000, "start", met), false)
+end)
+
+-- The corners of Kalimdor and Desolace in yards: north, west, height, width.
+local corners = {
+    [1414] = { 12799.9, 17066.6, 24533.2, 36799.8 },
+    [1443] = { 452.08, 4233.33, 2997.9, 4495.8 },
+}
+
+test("in a cave where the client names the continent the place is still found", function()
+    local _, cores = guild({ "Muzio" })
+    local core = cores[1]
+    local restore = facing(core, 7044, "Cavindra", 1414, 38.8, 58.1)
+    local api, maps = core.platform.api, core.platform.api.C_Map
+    local vector = api.CreateVector2D
+    api.CreateVector2D = function(x, y)
+        return { x = x, y = y }
+    end
+    local zone
+    api.C_Map = setmetatable({
+        GetWorldPosFromMapPos = function(map, point)
+            local corner = corners[map]
+            return 1,
+                {
+                    GetXY = function()
+                        return corner[1] - point.y * corner[3], corner[2] - point.x * corner[4]
+                    end,
+                }
+        end,
+        GetMapInfo = function(map)
+            return { mapID = map, mapType = map == 1414 and 2 or 3, name = "Zona" }
+        end,
+        GetMapInfoAtPosition = function()
+            return zone and { mapID = zone, mapType = 3 }
+        end,
+    }, { __index = maps })
+    core.dataReports:quest("start")
+    equal(#inbox(core), 0)
+    -- Also a report already kept, and the zone when the client tells it.
+    equal(Reports.matches(core.platform, 7044, "start", { map = 1414, x = 388, y = 581, npc = 13697 }), true)
+    zone = 1443
+    local map, x, y = addon.FieldData.whereabouts(core.platform)
+    equal(map, 1443)
+    assert(math.abs(x - 0.319) < 0.01 and math.abs(y - 0.638) < 0.01, x .. " " .. y)
+    api.CreateVector2D = vector
+    restore()
+end)
+
+test("loot shared in a fight, or by bosses everywhere, is no difference", function()
+    -- Ogom falls with Jammal'an; the plans fall from most bosses of the level.
+    equal(Watch.drops({ 5710 }, 10804), true)
+    equal(Watch.drops({ 5710 }, 10805), true)
+    equal(Watch.drops({ 13601 }, 251405), true)
+    equal(Watch.drops({ 13596 }, 251405), true)
+    equal(Watch.drops({ 5709 }, 10804), false)
+end)
+
+test("a merchant the pages do not name is still known", function()
+    for item, creature in pairs({
+        [21099] = 4553,
+        [21219] = 4553,
+        [253665] = 6567,
+        [253668] = 6567,
+        [6330] = 4553,
+    }) do
+        equal(addon.RecipeSources.sellers(item).ids[creature], true)
+    end
+end)
+
+test("a gathering place the lists have by now is no longer told, a new one says from whom", function()
+    local _, cores = guild({ "Muzio" })
+    local core, field = cores[1], cores[1].fieldData
+    local function spot(item, map, x, y, level, skinned)
+        local cell = math.floor(x * 1.28) * 128 + math.floor(y * 1.28)
+        field:write("M", { item, map, 90000000 + cell, 1, level, level, skinned })
+    end
+    local function rows()
+        local found = {}
+        for _, row in ipairs(List.rows(core)) do
+            found[#found + 1] = row.line:find(" spots ", 1, true) and row or nil
+        end
+        return found
+    end
+    spot(4304, 1425, 78.5, 61.3, 50, 1)
+    spot(2776, 1444, 69.1, 55.9, 0, 0)
+    spot(4304, 1449, 71.5, 40.2, 50, 1)
+    equal(#rows(), 0)
+    field:write("N", { 999, 0, 0, 0, "Bestia" })
+    field:write("M", { 4304, 1449, 999, 2, 50, 51, 1 })
+    spot(4304, 1449, 1, 1, 50, 1)
+    equal(#rows(), 1)
+    local line = rows()[1].line
+    assert(line:find("skinned level 50 from 999 Bestia", 1, true), line)
 end)
 
 for name, value in pairs(slow) do

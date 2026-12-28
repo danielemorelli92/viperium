@@ -22,27 +22,38 @@ local function line(...)
     return table.concat({ ... }, " ~ ")
 end
 
--- { published, seen } to read and { published, seen } to correct with.
+-- { published, seen } to read, { published, seen } to correct with and what is
+-- wrong: "moved" (somebody the data has, elsewhere), "another" (somebody or
+-- something the data does not have here) or "unlisted" (the data has nothing).
 local describe = {}
 
 function describe.start(core, row, id)
-    local published = addon.DataReports.published(id, row.kind)
-    return published and addon.DataCheck.point(core, published.map, published.x, published.y),
-        L.reportNamed:format(row.text, place(core, row)),
-        published and coordinates(published.map, published.x, published.y),
-        coordinates(row.map, row.x / 10, row.y / 10)
+    local known, published, why = {}, {}, nil
+    for index, one in ipairs(addon.DataReports.published(id, row.kind)) do
+        local point = addon.DataCheck.point(core, one.map, one.x, one.y)
+        known[index] = one.npc and L.reportNamed:format(addon.GameNames.npc(one.npc), point) or point
+        published[index] = coordinates(one.map, one.x, one.y) .. (one.npc and " " .. one.npc or "")
+        why = (why == "moved" or one.npc == row.text) and "moved" or "another"
+    end
+    return why and table.concat(known, "; "),
+        L.reportNamed:format(addon.GameNames.npc(row.text), place(core, row)),
+        why and table.concat(published, ", "),
+        coordinates(row.map, row.x / 10, row.y / 10),
+        why or "unlisted"
 end
 describe.finish = describe.start
 
 function describe.loot(_, row, id)
-    local names, ids = {}, addon.DataWatch.droppedBy(id)
+    local names, bosses, ids = {}, {}, addon.DataWatch.droppedBy(id)
     for index, creature in ipairs(ids) do
-        names[index] = addon.GameNames.npc(addon.DataWatch.boss(creature).name)
+        local name = addon.DataWatch.boss(creature).name
+        names[index], bosses[index] = addon.GameNames.npc(name), creature .. " " .. name
     end
     return ids[1] and table.concat(names, ", "),
         addon.GameNames.npc(row.text),
-        ids[1] and table.concat(ids, ","),
-        tostring(row.npc)
+        ids[1] and table.concat(bosses, ", "),
+        tostring(row.npc),
+        ids[1] and "another" or "unlisted"
 end
 
 function describe.gain(_, row, id)
@@ -56,7 +67,7 @@ end
 -- What single members saw, each thing once.
 local function reports(core, result)
     for _, row in ipairs(core.dataReports:list()) do
-        local known, seen, published, value =
+        local known, seen, published, value, why =
             describe[row.kind](core, row, tonumber(row.subject:match("%d+")))
         local members = addon.count(row.seen)
         result[#result + 1] = {
@@ -71,6 +82,7 @@ local function reports(core, result)
                 "S",
                 row.kind,
                 row.subject,
+                "why=" .. (why or "value"),
                 "published=" .. (published or "none"),
                 "seen=" .. value,
                 (row.kind == "gain" and "faction=" or "npc=") .. row.npc,
@@ -121,7 +133,7 @@ function List.export(core, rows)
     local build = core.build or {}
     local at = core.platform:serverTime()
     local head = line(
-        "VIPERIUM DATA 1",
+        "VIPERIUM DATA 2",
         addon.version,
         ("%s %s"):format(build.version or "?", build.build or "?"),
         at and addon.CalendarDate.formatRome(at) or "?",

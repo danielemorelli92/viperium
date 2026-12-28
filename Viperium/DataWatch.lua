@@ -16,22 +16,36 @@ addon.DataWatch = Watch
 Watch.settle, Watch.bonus = 3, 1.2
 -- The game gives less for a quest this many levels below the character.
 Watch.low = 5
+-- An item the data gives to bosses of this many dungeons falls from most
+-- bosses of its level: one more that drops it is no news.
+Watch.common = 3
 
 -- creature -> { name, items = { [item] = true }, dungeons = { [key] = true } }
 -- and item -> creatures.
-local bosses, droppedBy
+-- and creature -> those of the same fight, whose loot the client may give to
+-- either, and item -> how many dungeons have it.
+local bosses, droppedBy, partners, dungeons
 
 local function build()
     local catalogue = addon.DungeonCatalogue
-    bosses, droppedBy = {}, {}
+    bosses, droppedBy, partners, dungeons = {}, {}, {}, {}
+    for _, creatures in pairs(addon.EncounterData) do
+        for _, creature in ipairs(creatures) do
+            partners[creature] = creatures
+        end
+    end
     for _, dungeon in ipairs(catalogue.journal()) do
-        local list = catalogue.lootGroups(dungeon.key)
+        local list, here = catalogue.lootGroups(dungeon.key), {}
         for _, group in ipairs(list and list.groups or {}) do
             if group.kind == "boss" then
                 local boss = bosses[group.id] or { name = group.name, items = {}, dungeons = {} }
                 bosses[group.id] = boss
                 boss.dungeons[dungeon.key] = true
                 for _, item in ipairs(group.items) do
+                    if not here[item] then
+                        here[item] = true
+                        dungeons[item] = (dungeons[item] or 0) + 1
+                    end
                     if not boss.items[item] then
                         boss.items[item] = true
                         droppedBy[item] = droppedBy[item] or {}
@@ -58,16 +72,23 @@ function Watch.droppedBy(item)
     return droppedBy[item] or {}
 end
 
---- Whether the published data gives the item to one of the creatures, or to a
---- chest or to every enemy of their dungeon. nil when none of them is a boss.
+--- Whether the published data gives the item to one of the creatures or of
+--- those who fight with them, to a chest or to every enemy of their dungeon, or
+--- to bosses everywhere. nil when none of them is a boss.
 function Watch.drops(creatures, item)
     local known
     for _, creature in ipairs(creatures) do
         local boss = Watch.boss(creature)
         if boss then
             known = known or false
-            if boss.items[item] then
+            if (dungeons[item] or 0) >= Watch.common then
                 return true
+            end
+            for _, other in ipairs(partners[creature] or { creature }) do
+                local partner = bosses[other]
+                if partner and partner.items[item] then
+                    return true
+                end
             end
             for key in pairs(boss.dungeons) do
                 for _, group in ipairs(addon.DungeonCatalogue.sources(key, item)) do

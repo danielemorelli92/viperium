@@ -10,7 +10,7 @@ local kinds = { m = "monster", o = "object", i = "item", e = "event" }
 local read = {}
 
 local function parse(line)
-    local record = { work = {} }
+    local record = { work = {}, givers = {}, takers = {} }
     for field in line:gmatch("([^|]+)") do
         local letter = field:sub(1, 1)
         local map, x, y, npc = field:match("^.(%d*) ?(%S*) ?(%S*) ?(.*)$")
@@ -24,6 +24,8 @@ local function parse(line)
             record.start = place
         elseif letter == "E" then
             record.finish = place.map and place or record.start
+        elseif letter == "A" or letter == "B" then
+            table.insert(letter == "A" and record.givers or record.takers, place)
         else
             place.kind = kinds[letter]
             record.work[#record.work + 1] = place
@@ -49,6 +51,31 @@ end
 function Places.finish(id)
     local record = find(id)
     return record and record.finish
+end
+
+--- Everybody who gives the quest ("start") or takes it back ("finish"), the
+--- one of `start` and `finish` first.
+function Places.ends(id, role)
+    local record, result = find(id), {}
+    if record then
+        result[1] = record[role]
+        for _, place in ipairs(role == "start" and record.givers or record.takers) do
+            result[#result + 1] = place
+        end
+    end
+    return result
+end
+
+--- The one of them in the zone where the player is, or nil.
+function Places.here(platform, id, role)
+    local places = Places.ends(id, role)
+    local maps = #places > 1 and platform.api.C_Map
+    local map = maps and platform:read(maps.GetBestMapForUnit, "player")
+    for _, place in ipairs(map and places or {}) do
+        if place.map == map then
+            return place
+        end
+    end
 end
 
 --- Where the first unfinished objective is done, or nil when it has no place

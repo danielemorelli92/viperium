@@ -16,6 +16,17 @@ Check.discount = 0.8
 Check.catches, Check.points, Check.errors = 200, 5, 3
 -- An NPC this far from the published place, in hundredths of the map.
 Check.distance = 2
+-- Places of a zone the page writes; the text to copy has them all.
+Check.named = 3
+
+--- Whether a point, in hundredths of its own map, is within `reach` of a
+--- published place { map, x, y }.
+function Check.near(platform, place, map, x, y, reach)
+    if place.map ~= map then
+        x, y = addon.Pointer.onMap(platform, map, x, y, place.map)
+    end
+    return x ~= nil and math.abs(place.x - x) <= reach and math.abs(place.y - y) <= reach
+end
 
 local prices = {
     { "P", "item" },
@@ -183,6 +194,8 @@ local function compareSellers(core, add)
                     published = sellers.names[1] and names,
                     seen = sellers.names[1] and seen or L.reportUnlisted:format(seen),
                     raw = {
+                        why = next(sellers.ids) and "another" or "unlisted",
+                        known = addon.count(sellers.ids),
                         published = sellers.names[1] and names or "none",
                         seen = row.npc,
                         name = npc.name,
@@ -234,14 +247,7 @@ local function compareVendors(core, add)
     for entry in pairs(field:items("N")) do
         local npc = field:npc(entry)
         local place = npc and npc.x and vendors[npc.name]
-        if
-            place
-            and (
-                place.map ~= npc.map
-                or math.abs(place.x - npc.x) > Check.distance
-                or math.abs(place.y - npc.y) > Check.distance
-            )
-        then
+        if place and not Check.near(core.platform, place, npc.map, npc.x, npc.y, Check.distance) then
             add({
                 kind = "npc",
                 subject = "npc:" .. entry,
@@ -264,22 +270,64 @@ function Check.point(core, map, x, y)
     return x + y > 0 and L.reportPoint:format(zone, x, y) or zone
 end
 
+-- The creatures the guild skinned in this zone for the same leather, at the
+-- level of the place: "2505 Saltwater Snapjaw", ...
+local function skinnedThere(field, map, row)
+    local names = {}
+    for _, place in ipairs(field:places(row.item)) do
+        local level = row.high or 0
+        if
+            place.map == map
+            and place.skin
+            and place.npc
+            and (place.low or 0) <= level
+            and (place.high or 0) >= level
+        then
+            names[#names + 1] = place.npc .. (place.name and " " .. place.name or "")
+        end
+    end
+    return table.concat(names, " or ")
+end
+
+-- Whether the lists of this version have a place of the guild. They do not
+-- change during a session, so each is looked up once.
+local listed = {}
+
+local function inLists(map, row, key)
+    key = key .. "|" .. (row.high or 0)
+    if listed[key] == nil then
+        listed[key] = addon.GatheringAdvisor.known(map, row.item, row.skin, row.x, row.y, nil, row.high)
+    end
+    return listed[key]
+end
+
 -- Herbs, veins and hides where no list has one: a row for each zone, without
--- the places the administrator already took out.
+-- the places the administrator already took out and those that the lists of
+-- this version have.
 local function newSpots(core, add)
     local field, inbox = core.fieldData, core.dataReports:inbox()
     for map, rows in pairs(field:spotted()) do
-        local list, keys = {}, {}
+        local list, keys, names = {}, {}, {}
         for _, row in ipairs(rows) do
-            local place = ("%d:%.1f/%.1f%s"):format(
-                row.item,
-                row.x * 100,
-                row.y * 100,
-                row.skin and "s" .. (row.high or 0) or ""
-            )
             local key = ("spot|%d|%d:%.1f/%.1f"):format(map, row.item, row.x * 100, row.y * 100)
-            if not (inbox and inbox.done[key]) then
+            if not (inbox and inbox.done[key]) and not inLists(map, row, key) then
+                local place = ("%d %.1f %.1f"):format(row.item, row.x * 100, row.y * 100)
+                if row.skin then
+                    local from = skinnedThere(field, map, row)
+                    place = ("%s skinned level %d from %s"):format(
+                        place,
+                        row.high or 0,
+                        from ~= "" and from or "?"
+                    )
+                end
                 list[#list + 1], keys[#keys + 1] = place, key
+                if #names < Check.named then
+                    names[#names + 1] = L.reportPoint:format(
+                        addon.DataSubjects.label(core, "item:" .. row.item),
+                        row.x * 100,
+                        row.y * 100
+                    )
+                end
             end
         end
         if list[1] then
@@ -288,8 +336,11 @@ local function newSpots(core, add)
                 kind = "spots",
                 subject = "zone:" .. map,
                 keys = keys,
-                seen = L.reportSpots:format(#list),
-                raw = { count = #list, places = table.concat(list, " ") },
+                seen = (#list > #names and L.reportSpotsMore or L.reportSpots):format(
+                    table.concat(names, "; "),
+                    #list - #names
+                ),
+                raw = { count = #list, places = table.concat(list, "; ") },
             })
         end
     end

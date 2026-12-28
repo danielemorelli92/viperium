@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Pack the known places of herbs, veins, schools of fish and skinnable creatures.
 
-The input is not in the repository. Download the four packages listed in
+The input is not in the repository. Download the five packages listed in
 REFERENCES.md ("Gathering places"), extract each one in its own directory and run:
 
     pip install cbor2
     python3 -I scripts/generate_gathering_spots.py --forever-nodes DIR --gathermate DIR \
-        --gathering-guide DIR --questiedb DIR
+        --gathering-guide DIR --questiedb DIR --foreverdb DIR
+
+With --update only the creatures ForeverDB has seen skinned and the table lacks
+are added to it: --questiedb and --foreverdb are enough.
 
 Only facts are read: names, required ranks, levels, yields and coordinates.
 """
@@ -59,6 +62,9 @@ ITEMS = {
     "Floating Debris": [], "Floating Wreckage": [],
 }
 LEATHERS = ["Light Leather", "Medium Leather", "Heavy Leather", "Thick Leather", "Rugged Leather"]
+
+# The items of LEATHERS, in the same order.
+LEATHER_ITEMS = [2318, 2319, 4234, 4304, 8170]
 
 # Beasts of the four zones new in Forever. No source tells yet which can be
 # skinned, so the kind of animal decides, and the leather follows the level.
@@ -182,15 +188,80 @@ def leather(yields, level):
     return str(1 if level <= 26 else 2 if level <= 31 else 3 if level <= 40 else 4 if level <= 50 else 5)
 
 
+def skinned(root):
+    """{ creature: { leather: share } } of the creatures players of Forever skinned."""
+    text = (root / "ForeverDB" / "ForeverDB_5.lua").read_text(encoding="utf-8")
+    text = text[text.index("\nD.skin = "):]
+    yields = collections.defaultdict(dict)
+    for item, body in re.findall(r"\[(\d+)\]=\{([\d,]+)\}", text[: text.index("\nD.", 5)]):
+        if int(item) in LEATHER_ITEMS:
+            values = list(map(int, body.split(",")))
+            for creature, chance in zip(values[::2], values[1::2]):
+                yields[creature][LEATHERS[LEATHER_ITEMS.index(int(item))]] = chance / 10000
+    return yields
+
+
+def measured(questiedb, foreverdb, maps):
+    """The herds of `skinned` by zone, the neutral ones too: somebody did skin them."""
+    herds, creatures = collections.defaultdict(dict), entities(questiedb, "Npc", 7)
+    for key, yields in sorted(skinned(foreverdb).items()):
+        scalars, spawns = creatures.get(key, ({}, {}))
+        name, low, high = scalars.get(1), scalars.get(4, 0), scalars.get(5, 0)
+        kinds = leather(yields, high)
+        if name and low > 1 and kinds and not scalars.get(6):
+            for zone, point in places(spawns, maps):
+                herds[zone].setdefault((name, low, high, kinds, False), []).append(point)
+    return herds
+
+
+def herd_lines(herds):
+    """{ creature: its line }, without those of a few places."""
+    lines = {}
+    for (name, low, high, kinds, presumed), rows in sorted(herds.items()):
+        rows = distinct(rows, 0.005)
+        if len(rows) >= 4:
+            mark = ", true" if presumed else ""
+            lines[name] = f"                {{ {quote(name)}, {low}, {high}, {quote(kinds)}, {quote(pack(rows))}{mark} }},"
+    return lines
+
+
+def update(herds):
+    """Adds to the table the herds of creatures it does not have in a zone."""
+    added = 0
+
+    def zone(match):
+        nonlocal added
+        lines = match[3].splitlines()
+        known = {re.match(r'\s+\{ "((?:[^"\\]|\\.)*)"', line)[1]: line for line in lines}
+        new = {name: line for name, line in herd_lines(herds[int(match[2])]).items() if name not in known}
+        added += len(new)
+        return match[1] + "".join(line + "\n" for _, line in sorted({**known, **new}.items())) + match[4]
+
+    text = re.sub(
+        r"(^        \[(\d+)\] = \{\n.*?^            skins = \{\n)(.*?)(^            \},\n)",
+        zone, OUTPUT.read_text(encoding="utf-8"), flags=re.M | re.S,
+    )
+    OUTPUT.write_text(text, encoding="utf-8", newline="\n")
+    print(f"{added} herds added, {OUTPUT.stat().st_size} bytes")
+
+
 def quote(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    for name in ("forever-nodes", "gathermate", "gathering-guide", "questiedb"):
+    parser.add_argument("--update", action="store_true", help="only add the creatures of ForeverDB")
+    for name in ("questiedb", "foreverdb"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    for name in ("forever-nodes", "gathermate", "gathering-guide"):
+        parser.add_argument(f"--{name}", type=Path)
     args = parser.parse_args()
+    seen = measured(args.questiedb, args.foreverdb, area_maps(args.questiedb))
+    if args.update:
+        return update(seen)
+    if not (args.forever_nodes and args.gathermate and args.gathering_guide):
+        parser.error("without --update every package is needed")
 
     nodes, points = named_nodes(args.forever_nodes)
     nodes["School of Deviate Fish"] = (FISHING, 1)
@@ -260,15 +331,8 @@ def main():
                 total += len(rows)
                 lines.append(f"                [{index}] = {quote(pack(rows))},")
         lines += ["            },", "            skins = {"]
-        for (name, low_level, high, kinds, presumed), rows in sorted(herds[zone].items()):
-            rows = distinct(rows, 0.005)
-            if len(rows) >= 4:
-                total += len(rows)
-                mark = ", true" if presumed else ""
-                lines.append(
-                    f"                {{ {quote(name)}, {low_level}, {high}, "
-                    f"{quote(kinds)}, {quote(pack(rows))}{mark} }},"
-                )
+        kept = {**herd_lines(seen[zone]), **herd_lines(herds[zone])}
+        lines += [line for _, line in sorted(kept.items())]
         lines += ["            },", "        },"]
     lines += ["    },", "}", ""]
     OUTPUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
