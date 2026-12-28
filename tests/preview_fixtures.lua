@@ -1649,6 +1649,8 @@ function Fixtures.views(ui, client)
     page("avventure-guida-alcaz-sotto", "dungeonGuide", { guide("alcazPrison"), drawing(2) })
     page("avventure-guida-alcaz-wrex", "dungeonGuide", { guide("alcazPrison", "Overseer Wrex") })
     page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
+    page("avventure-guida-zulfarrak", "dungeonGuide", { guide("zulfarrak"), drawing(1) })
+    page("avventure-guida-zulfarrak-piramide", "dungeonGuide", { guide("zulfarrak"), drawing(2) })
     page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
     page("avventure-spedizioni-guida", "dungeonGuide", {
         restoreSnapshot,
@@ -3568,6 +3570,32 @@ function Fixtures.views(ui, client)
     moment("ubrs-trono", "The Furnace", 4)
     moment("ubrs-drakkisath", "Spire Throne", 4)
     moment("ubrs-finito", "Spire Throne", 5)
+    key = "zulfarrak"
+    local function city(name, route, steps, action)
+        moment("zulfarrak-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            if action then
+                action()
+            end
+        end)
+    end
+    city("scelta", nil, 0)
+    city("theka", "all", 0, diary({ [2936] = "on", [3527] = "on", [2865] = "on", [3042] = "on" }))
+    city("antusul", "all", 1)
+    city("zumrah", "chief", 1, diary({ [96775] = "on" }))
+    city("gabbie", "chief", 2)
+    city("scalinata", "chief", 3)
+    city("weegli", "chief", 4)
+    city("bly", "chief", 5, diary({ [2768] = "on" }))
+    city("velratha", "all", 6)
+    city("gahzrilla", "all", 7, diary({ [2770] = "on" }))
+    city("ukorz", "chief", 5)
+    city("scontro", "chief", 5, function()
+        walk:pulled(600)
+    end)
     return list
 end
 

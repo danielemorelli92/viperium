@@ -507,3 +507,10 @@ Upper Blackrock Spire (read on 2026-12-28, `GuideUpperBlackrockSpire` and `WalkU
 - The room name "Hall of Blackhand" is above the Rookery in the plan, and also the entrance hall in the [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Hall_of_Blackhand): no step goes by it alone.
 - Awbee near The Furnace, Pip Quickwit after skinning The Beast, the tablet and the eggs in the Rookery: [Conquest Capped, quests](https://conquestcapped.com/guides/wow-forever/wow-forever-blackrock-spire-quests/).
 - The bosses' tactics are those of the earlier guide.
+
+Zul'Farrak (read on 2026-12-28, `GuideZulfarrak` and `WalkZulfarrak`; nothing tried in the game):
+
+- Encounter IDs, the relative place of each boss, the ways between them and that no room has a name: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`). Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.
+- The ring: right of the plaza Theka, Antu'sul and Zum'rah, left the pool, both to the pyramid: [Icy Veins, Classic](https://icy-veins.com/wow-classic/zul-farrak-dungeon-guide). Weegli before Bly: the same page, [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/zulfarrak-guide) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/zulfarrak/). High certainty.
+- Executioner's key, the cave of Antu'sul, the tablet on Theka's terrace: [WoW-Pro](https://wow-pro.com/?p=751).
+- Sources differ on who dies first at the foot of the stairs: Nekrum (Icy Veins, Wowhead, wow.gg) or Sezz'ziz (WoW-Pro). The guide says Nekrum. They also differ on Dustwraith, near the pool or between the graveyard and the stairs: the maps leave him out.
