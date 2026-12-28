@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Equipaggiamento**: the best pieces from the open raids (Onyxia's Lair, Hyjal Summit, The Barrow Deeps) are marked **Bis raid**, beside **Bis pre-raid**; **Bis** alone is a piece no open raid improves. Every build has its own two lists.
+- The pre-raid lists are checked again on more sources. Marksmanship and Survival Hunter, Subtlety Rogue, Discipline Priest and Demonology Warlock have their own, and Elemental Shaman no longer aims at the Rogue seal.
+
 ## 3.25.1
 
 - **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.

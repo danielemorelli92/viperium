@@ -181,8 +181,8 @@ function Choices.share(result)
     return math.max(0, worn / found)
 end
 
---- An entry of the scan as a choice of the page. `pieces` is the pre-raid list
---- of the build (PreRaid.pieces): a piece of it is marked `bis`.
+--- An entry of the scan as a choice of the page. `pieces` are the best ones of
+--- the build (PreRaid.pieces): `bis` says which list a piece is in.
 function Choices.read(core, entry, pieces)
     local cached = entry.cached
     if cached then
@@ -239,8 +239,8 @@ local function score(choice)
 end
 
 --- The choices worth showing: what one gets alone comes first, the best one of
---- the guild comes second and is never left out, nor is a piece of the
---- pre-raid list.
+--- the guild comes second and is never left out, nor is a best piece of
+--- the build.
 function Choices.pick(list, limit)
     local alone, guild = {}, {}
     for _, choice in ipairs(list) do
@@ -267,7 +267,7 @@ function Choices.pick(list, limit)
         picked[#picked + 1] = choice
     end
     limit = limit or Choices.limit
-    -- The piece of the pre-raid list stays, in place of the last one.
+    -- The best pieces of the build stay, in place of the last one.
     for index = limit + 1, #picked do
         if picked[index].bis then
             for place = limit, 1, -1 do
@@ -348,7 +348,7 @@ end
 --- The page: { slots = { { slot, worn, choices, much } }, bySlot, much,
 --- little, fine, dungeons }. `rows` are the rows of the scan, `worn` the worn
 --- equipment by slot, `states` what the scan says of a slot without gains,
---- `pieces` the pre-raid list of the build, `worth` what each worn ring and
+--- `pieces` the best ones of the build, `worth` what each worn ring and
 --- trinket adds by itself.
 function Choices.build(core, rows, worn, states, pieces, worth)
     local pools, seen = {}, {}

@@ -2077,7 +2077,7 @@ function Fixtures.views(ui, client)
             for _, choice in ipairs(row.choices) do
                 choice.bis = nil
             end
-            row.choices[2].bis = true
+            row.choices[1].bis, row.choices[2].bis = "raid", "both"
             board:select("BackSlot")
             board.picked, board.pickedID = row.choices[2].link, row.choices[2].id
             board:render()
