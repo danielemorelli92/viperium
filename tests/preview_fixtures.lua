@@ -1705,7 +1705,7 @@ function Fixtures.views(ui, client)
                 return data
             end
             view.days = days
-            view:refresh()
+            view:draw()
         end
     end
     page("quadro", "guildBoard", { quadro(7) })
@@ -1718,6 +1718,19 @@ function Fixtures.views(ui, client)
             end
         end),
     })
+    local function cerca(text)
+        return function()
+            local view = ui.search
+            view.field:SetText(text)
+            for _ = 1, 60 do
+                view.index:advance()
+            end
+            view:draw()
+        end
+    end
+    page("cerca", "search")
+    page("cerca-risultati", "search", { cerca("ma") })
+    page("cerca-nulla", "search", { cerca("qwzx") })
     page("avventure-gruppi", "groups")
     local function scholomance()
         for _, entry in ipairs(ui.core.groups:list("dungeon", ui.core.platform:serverTime())) do

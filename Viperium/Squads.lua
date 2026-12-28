@@ -314,7 +314,7 @@ function Squads:others(seats)
         high = high + ((member.level or 0) >= Squads.level and 1 or 0)
         local profile = core.profiles:memberProfile(member.guid)
         for _, skill in ipairs(profile and profile.professions and profile.professions.values or {}) do
-            if not best[skill.id] or skill.rank > best[skill.id].rank then
+            if skill.rank and (not best[skill.id] or skill.rank > best[skill.id].rank) then
                 best[skill.id] = { rank = skill.rank, member = member, name = skill.name }
             end
         end

@@ -3817,6 +3817,33 @@ do
     discoveries.scripts.OnClick(discoveries)
     equal(mainUi.page, "collection")
     runtime.WorldEvents.active = runningEvents
+    -- The search is one click away from every page; a result opens its page.
+    mainUi.searchButton.scripts.OnClick(mainUi.searchButton)
+    equal(mainUi.page, "search")
+    assert(mainUi.searchButton.selected and not shown(mainUi.tabStrip))
+    local search = mainUi.search
+    search.field:SetText("maraudon")
+    search:draw()
+    equal(search.first.dungeon, "maraudon")
+    search.field.scripts.OnEnterPressed(search.field)
+    equal(mainUi.page, "activities")
+    mainUi:navigate("search")
+    search.field:SetText("theradras")
+    search:draw()
+    search:choose(search.first)
+    equal(mainUi.page, "dungeonLoot")
+    equal(mainUi.dungeonLoot.source.name, "Princess Theradras")
+    -- The board of the guild is a page for who leads it only.
+    local policy = mainUi.core.policy
+    local moderates = rawget(policy, "displayModerates")
+    for _, leads in ipairs({ true, false }) do
+        policy.displayModerates = function()
+            return leads
+        end
+        mainUi:navigate("guildBoard")
+        equal(mainUi.page, leads and "guildBoard" or "overview")
+    end
+    policy.displayModerates = moderates
     overview.scripts.OnClick(overview)
 end
 window:SetSize(width, height)
@@ -3828,7 +3855,7 @@ ann.scripts.OnClick(ann)
 assert(findControl(runtime.L.announcementPublish).visible)
 local copies = assert(findControl(runtime.L.publicCopies))
 copies.scripts.OnClick(copies)
-assert(findControl(runtime.L.relayRequest).visible)
+assert(activeControl(runtime.L.relayRequest).visible)
 local notices = assert(mainUi.tabs.notificationSettings)
 local settings = env.ViperiumDB["local"]
 local previousNotices = settings.notices[player.guid]

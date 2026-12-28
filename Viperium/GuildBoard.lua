@@ -298,9 +298,10 @@ function Board:read(at, days)
             for _, skill in ipairs(profile.professions and profile.professions.values or {}) do
                 local craft = best[skill.id] or { rank = 0, count = 0 }
                 best[skill.id] = craft
-                craft.count = craft.count + (skill.rank >= Board.top and 1 or 0)
-                if skill.rank > craft.rank then
-                    craft.rank, craft.member = skill.rank, member
+                local rank = skill.rank or 0
+                craft.count = craft.count + (rank >= Board.top and 1 or 0)
+                if rank > craft.rank then
+                    craft.rank, craft.member = rank, member
                 end
             end
         end

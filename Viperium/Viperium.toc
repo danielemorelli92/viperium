@@ -308,6 +308,8 @@ HelpView.lua
 GroupsView.lua
 GoalsView.lua
 GuildBoardView.lua
+SearchIndex.lua
+SearchView.lua
 ScaglieUI.lua
 TreasuryView.lua
 AwardLogView.lua

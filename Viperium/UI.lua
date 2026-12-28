@@ -16,6 +16,7 @@ local pageViews = {
     groups = addon.GroupsView,
     goals = addon.GoalsView,
     guildBoard = addon.GuildBoardView,
+    search = addon.SearchView,
     activities = addon.ActivitiesView,
     dungeonGuide = addon.DungeonGuideView,
     dungeonLoot = addon.DungeonLootView,
@@ -169,6 +170,44 @@ local function buildPage(ui, name)
                 ui:navigate(page, "recommendation", source)
             end
         end, true, guidePages(ui))
+    elseif name == "search" then
+        local function member(guid)
+            ui:navigate("members")
+            if ui.page == "members" then
+                ui.members:openMember(guid)
+            end
+        end
+        return view.new(core, frame, heading, {
+            pages = function()
+                return ui:searchPages()
+            end,
+            page = function(key)
+                ui:openTab(key)
+            end,
+            dungeon = function(key, group, item)
+                if group then
+                    ui:navigate("dungeonLoot", nil, { key = key, group = group, item = item })
+                else
+                    ui:navigate("activities", nil, { dungeonKey = key })
+                end
+            end,
+            faction = function(id)
+                ui:navigate("reputations", nil, id)
+            end,
+            feast = function(key)
+                ui:navigate("worldEvents", nil, key)
+            end,
+            special = function(key)
+                ui:navigate("collection", nil, { special = { key = key } })
+            end,
+            item = function(id)
+                ui:navigate("upgrades", nil, { guide = id })
+            end,
+            recipe = function(recipe)
+                ui:openRecipe(recipe, member)
+            end,
+            member = member,
+        })
     elseif name == "guildBoard" then
         return view.new(core, frame, heading, {
             member = function(guid)
@@ -2039,6 +2078,8 @@ function UI:navigate(page, card, target)
     if (not card and not target) or self.page ~= page then
         if page == "goals" and self.page == page and self.goals then
             self.goals:choose(nil)
+        elseif page == "search" and self.page == page and self.search then
+            self.search:start()
         end
         return
     end
@@ -2089,6 +2130,33 @@ function UI:navigate(page, card, target)
             nil,
             target.result
         )
+    end
+end
+
+--- A recipe the guild knows: its page among what can be ordered, or the
+--- member who knows it when nobody took orders for it.
+function UI:openRecipe(recipe, member)
+    if recipe.artisan and (recipe.item or recipe.service) and addon.pageAvailable("crafting") then
+        self:openTab("crafting#catalog")
+        if self.page == "crafting" then
+            self.crafting:selectListing({
+                guid = recipe.artisan.guid,
+                member = recipe.artisan.target,
+                profession = recipe.profession,
+                professionName = recipe.professionName,
+                recipe = recipe.spell,
+                item = recipe.item,
+                output = recipe.output,
+                name = recipe.original,
+                registered = true,
+                service = recipe.service,
+                count = 1,
+            })
+        end
+    elseif recipe.members[1] then
+        member(recipe.members[1].guid)
+    else
+        self:navigate("rewardRecipeMaterials", nil, { id = recipe.profession })
     end
 end
 

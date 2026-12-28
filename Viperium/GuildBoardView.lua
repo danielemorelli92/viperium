@@ -59,7 +59,7 @@ function View.new(core, frame, heading, go)
     self.hint:SetText(L.boardWho)
     self.period = Theme.segmentedBar(pane, 32, function(days)
         self.days = days
-        self:refresh()
+        self:draw()
     end)
     self.period:SetPoint("TOPRIGHT")
     self.period:set({ { 7, L.boardDays:format(7) }, { 30, L.boardDays:format(30) } })
@@ -89,7 +89,7 @@ function View.new(core, frame, heading, go)
     self.gearHint:SetText(L.boardGearHint:format(Board.levelRange))
     self.gearAll = Theme.actionButton(content, "secondary", "", 150, function()
         self.allGear = not self.allGear
-        self:refresh()
+        self:draw()
     end, 28)
     self.roleTitle = title(content, L.boardRoles)
     self.roleHeads = {}
@@ -107,11 +107,14 @@ function View.new(core, frame, heading, go)
             self:arrange()
         end
     end)
+    pane:SetScript("OnHide", function()
+        self.readAt = nil
+    end)
     -- Item levels the client had to load arrive a moment later.
     pane:SetScript("OnUpdate", function()
         local now = self.retries and core.platform:time()
         if now and now >= self.retryAt then
-            self:refresh(true)
+            self:draw(true)
         end
     end)
     return self
@@ -437,8 +440,17 @@ function View:arrange()
     Widgets.fitScroll(self.scroll, math.max(lowest, y) + 8)
 end
 
+--- The window refreshes twice a second; reading every member that often would
+--- be work for nothing.
+function View:refresh()
+    local now = self.core.platform:time()
+    if not (self.data and now and self.readAt and now >= self.readAt and now < self.readAt + 10) then
+        self:draw()
+    end
+end
+
 --- `again`: a second look for the item levels that were not loaded yet.
-function View:refresh(again)
+function View:draw(again)
     local core = self.core
     local at = core:verified() and core.platform:serverTime()
     if not at or not core.policy:displayModerates() then
@@ -451,7 +463,7 @@ function View:refresh(again)
     if self.retries and self.retries <= 0 then
         self.retries = nil
     end
-    self.retryAt = now and now + 1
+    self.retryAt, self.readAt = now and now + 1, now
     self.period:select(self.days)
     self:drawTiles(data)
     self:drawGear(data)

@@ -105,6 +105,7 @@ local navigation = {
         },
     },
     { key = "inbox", hidden = true, label = "notifications", pages = { "notifications" } },
+    { key = "find", hidden = true, label = "search", pages = { "search" } },
 }
 local sections = { "improve", "explore", "together", "guild" }
 local pageGroups = {}
@@ -153,6 +154,25 @@ function UI:openTab(key)
     if view and view.openShellTab and self.activeView == view then
         view:openShellTab(screen)
     end
+end
+
+--- The pages open to the player, for the search: { key, name, section, icon }.
+function UI:searchPages()
+    local pages = {}
+    for _, group in ipairs(navigation) do
+        for _, key in ipairs(group.pages) do
+            if self.tabs[key].available and key ~= "search" then
+                local name, section = tabCaption(key), caption(group)
+                pages[#pages + 1] = {
+                    key = key,
+                    name = name,
+                    section = section ~= name and section or L.searchPage,
+                    icon = group.icon or key == "notifications" and "notifications" or "options",
+                }
+            end
+        end
+    end
+    return pages
 end
 
 --- The key of the tab on screen.
@@ -624,6 +644,11 @@ function UI:buildBar(frame)
     end, 26)
     notices:SetPoint("RIGHT", settings, "LEFT", 0, 0)
     self.noticeButton = notices
+    local search = barButton(bar, "search", L.searchTip, function()
+        self:navigate("search")
+    end, 25)
+    search:SetPoint("RIGHT", notices, "LEFT", 0, 0)
+    self.searchButton = search
     self.noticeBadge = Theme.badge(notices)
     self.noticeBadge:SetSize(18, 18)
     self.noticeBadge:SetPoint("CENTER", notices, "CENTER", 12, 10)
@@ -770,7 +795,7 @@ function UI:layoutTabs(tabs)
 end
 
 function UI:barButtonsWidth()
-    return 4 + 3 * 42 + (self.scaglieBox:IsShown() and self.scaglieBox:GetWidth() or 0)
+    return 4 + 4 * 42 + (self.scaglieBox:IsShown() and self.scaglieBox:GetWidth() or 0)
 end
 
 -- The counts of each page and entry: orders I can craft, events within a day
@@ -1058,5 +1083,6 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     self:refreshBar()
     selectBarButton(self.settingsButton, current.key == "tools")
     selectBarButton(self.noticeButton, self.page == "notifications")
+    selectBarButton(self.searchButton, self.page == "search")
     Theme.setBadge(self.noticeBadge, self:unreadNotices())
 end
