@@ -495,6 +495,10 @@ function Fixtures.worldApi(api, level)
     api.UnitLevel = function()
         return level
     end
+    api.C_TradeSkillUI = api.C_TradeSkillUI or {}
+    api.C_TradeSkillUI.OpenTradeSkill = function()
+        return true
+    end
     api.C_Map = api.C_Map or {}
     api.C_Map.GetBestMapForUnit = function()
         return 1443
@@ -2809,7 +2813,7 @@ function Fixtures.views(ui, client)
         reread()
     end
     local function withdrawn()
-        core.platform.api.C_TradeSkillUI = nil
+        core.platform.api.C_TradeSkillUI.GetRecipeInfo = nil
         Fixtures.prices(core)
         reread()
     end
@@ -5327,6 +5331,15 @@ function Fixtures.sweep(ui)
                             note(where, "title " .. tostring(state.title))
                         elseif not (state.map or state.facts or state.openProfession) then
                             note(where, ("nowhere to go at %d/%d: %s"):format(rank, maximum, state.title))
+                        elseif
+                            not (
+                                state.map
+                                or state.lines and state.lines[1]
+                                or state.facts and state.facts[1]
+                            )
+                            and not state.title:find("^Livello %d")
+                        then
+                            note(where, ("a bare title at %d/%d: %s"):format(rank, maximum, state.title))
                         end
                     end
                 end

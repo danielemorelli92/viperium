@@ -5058,6 +5058,7 @@ addon.L = {
     experienceZoneOffers = "%d da accettare",
     experienceFacts = { state = "Stato", zone = "Zona", npc = "Da" },
     experienceXP = "%s esp.",
+    professionOpen = "Apri %s",
     professionNext = {
         combined = "Pesca e cucina insieme",
         complete = "Professione al massimo",
