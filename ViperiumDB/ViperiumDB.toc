@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: ViperiumDB
 ## Notes: I dati del gioco usati da Viperium
-## Version: 3.24.7
+## Version: 3.24.8
 ## Group: Viperium
 ## IconTexture: Interface\AddOns\ViperiumDB\Database.tga
 ## X-Viperium-Project: ViperiumDB
@@ -60,6 +60,8 @@ GuideSunkenTemple.lua
 WalkSunkenTemple.lua
 GuideAlcazPrison.lua
 WalkAlcazPrison.lua
+GuideBlackrockDepths.lua
+WalkBlackrockDepths.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

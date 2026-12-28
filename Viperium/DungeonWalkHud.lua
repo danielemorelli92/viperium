@@ -145,11 +145,10 @@ local function build(self)
     card.way = Theme.text(card, "body", colors.text)
     card.way:SetWordWrap(true)
     card.map = Diagram.new(card)
-    card.aside = Theme.text(card, "meta", colors.secondary)
-    card.aside:SetWordWrap(true)
-    card.divider = Theme.rectangle(card, colors.divider, "ARTWORK")
-    card.divider:SetHeight(1)
-    card.abilities, card.floors = {}, {}
+    card.tip = Theme.text(card, "meta", colors.secondary)
+    card.tip:SetWordWrap(true)
+    card.abilities, card.floors, card.quests = {}, {}, {}
+    card.asides, card.routes, card.steps = {}, {}, {}
     card.back = button(card, texts.back, texts.backTip, function()
         self:back()
     end)
@@ -164,6 +163,13 @@ local function build(self)
     end)
     card.peek = button(card, texts.peek, texts.peekTip, function()
         self:preview()
+    end)
+    card.list = button(card, texts.steps, texts.stepsTip, function()
+        self.listing = not self.listing or nil
+        self:refresh()
+    end)
+    card.change = button(card, texts.change, texts.changeTip, function()
+        self:choose(nil)
     end)
     card:RegisterEvent("DISPLAY_SIZE_CHANGED")
     card:RegisterEvent("UI_SCALE_CHANGED")
@@ -199,10 +205,92 @@ local function abilityRow(card, index)
     return row
 end
 
+-- A row that can be clicked: a name, what is on its right and, in the choice of
+-- the way, a line below.
+local function choiceRow(list, card, index)
+    local row = list[index]
+    if not row then
+        row = Theme.surface(card, function(control)
+            control.action()
+        end)
+        row.sign = Theme.icon(row, "check", 12, colors.successText)
+        row.sign:SetPoint("LEFT", 6, 0)
+        row.name = Theme.text(row, "meta", colors.text)
+        row.name:SetWordWrap(false)
+        row.right = Theme.text(row, "meta", colors.goldTitle)
+        row.right:SetPoint("RIGHT", -8, 0)
+        row.right:SetJustifyH("RIGHT")
+        row.about = Theme.text(row, "meta", colors.secondary)
+        row.about:SetWordWrap(true)
+        row:SetScript("OnEnter", function(control)
+            if control.tooltip then
+                Theme.showTooltip(control, control.tooltip)
+            end
+        end)
+        row:SetScript("OnLeave", Theme.hideTooltip)
+        list[index] = row
+    end
+    row.sign:Hide()
+    row.about:Hide()
+    row.tooltip = nil
+    Theme.setText(row.right, "")
+    row.name:ClearAllPoints()
+    row:Show()
+    return row
+end
+
 -- What it shows --------------------------------------------------------------
 
 function Hud:now()
     return self.core.platform:serverTime() or 0
+end
+
+-- The quests of the player that the steps speak of, and whether they have the
+-- item that opens a way.
+function Hud:readOwn()
+    local platform = self.core.platform
+    local api, active, sign = platform.api, {}, {}
+    local log = api.C_QuestLog
+    for _, id in ipairs(log and Walk.questIDs(self.key) or {}) do
+        if platform:read(log.IsOnQuest, id) == true then
+            active[id] = platform:read(log.ReadyForTurnIn, id) == true and "ready" or "on"
+            sign[#sign + 1] = id .. active[id]
+        end
+    end
+    local count, held = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount, {}
+    local function read(item)
+        local number = count and platform:read(count, item)
+        held[item] = type(number) == "number" and number > 0
+        sign[#sign + 1] = item .. tostring(held[item])
+    end
+    for _, route in ipairs(Walk.data(self.key).routes or {}) do
+        if route.item then
+            read(route.item)
+        end
+    end
+    for _, step in ipairs(Walk.data(self.key).steps) do
+        for _, boss in ipairs(step.bosses) do
+            if boss.item then
+                read(boss.item)
+                if held[boss.item] and self.run and not self.run.done[boss[1]] then
+                    self.run.done[boss[1]] = self:now()
+                end
+            end
+        end
+    end
+    self.active, self.held = active, held
+    return table.concat(sign, " ")
+end
+
+--- The journal or the bags changed: shows it again only if it matters here.
+function Hud:owned()
+    if self.run and not self.dismissed then
+        local before = self.own
+        self.own = self:readOwn()
+        if self.own ~= before then
+            self:refresh()
+        end
+    end
 end
 
 function Hud:group(creature)
@@ -324,7 +412,7 @@ function Hud:drawMap(plan, y)
         wanted[boss[1]] = not self.run.done[boss[1]]
     end
     for _, token in ipairs(level.tokens) do
-        if wanted[token[1]] then
+        if wanted[token.task or token[1]] then
             shapes[#shapes + 1] = { "ring", token[2], token[3], 82, 82, "gold" }
         end
         tokens[#tokens + 1] = token
@@ -402,17 +490,25 @@ local function hideAll(card)
         card.face,
         card.way,
         card.map.pane,
-        card.aside,
-        card.divider,
+        card.tip,
         card.back,
         card.guide,
         card.done,
         card.skip,
         card.peek,
+        card.list,
+        card.change,
     }) do
         region:Hide()
     end
-    for _, list in ipairs({ card.abilities, card.floors }) do
+    for _, list in ipairs({
+        card.abilities,
+        card.floors,
+        card.quests,
+        card.asides,
+        card.routes,
+        card.steps,
+    }) do
         for _, region in ipairs(list) do
             region:Hide()
         end
@@ -450,7 +546,132 @@ function Hud:floorButtons(plan, y)
         end)
         shown[slot] = control
     end
+    -- More than four do not fit in one line.
+    if #shown > 4 then
+        local half = math.ceil(#shown / 2)
+        y = placeButtons(y, { unpack(shown, 1, half) }) + 4
+        shown = { unpack(shown, half + 1) }
+    end
     return #shown > 1 and placeButtons(y, shown) + 8 or y
+end
+
+-- The ways to choose from: what each one does and why it suits the player.
+function Hud:choice(plan, y)
+    local card = self.card
+    for index, route in ipairs(plan.choose) do
+        local row = choiceRow(card.routes, card, index)
+        local suits = route.item and self.held[route.item] and route.itemText
+            or route.quest and self.active[route.quest] and route.questText
+        Theme.setText(row.name, route.name)
+        row.name:SetPoint("TOPLEFT", 8, -6)
+        row.name:SetTextColor(unpack(colors.goldBright))
+        Theme.setText(row.right, suits or "")
+        row.right:ClearAllPoints()
+        row.right:SetPoint("TOPRIGHT", -8, -6)
+        Theme.setText(row.about, route.about)
+        row.about:ClearAllPoints()
+        row.about:SetPoint("TOPLEFT", 8, -22)
+        row.about:SetWidth(WIDTH - 2 * PAD - 16)
+        row.about:Show()
+        row.action = function()
+            self:choose(route.id)
+        end
+        local height = 30 + math.max(14, math.ceil(row.about:GetStringHeight() or 0))
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetSize(WIDTH - 2 * PAD, height)
+        y = y + height + 4
+    end
+    return y + 6
+end
+
+-- Every step of the way, to go to any of them.
+function Hud:stepList(plan, y)
+    local card = self.card
+    for index, entry in ipairs(plan.steps) do
+        local step, row = entry.step, choiceRow(card.steps, card, index)
+        local over = Walk.finished(self.run, step)
+        local current = step == plan.step
+        row.sign:SetShown(over)
+        row.name:SetPoint("LEFT", 24, 0)
+        row.name:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
+        Theme.setText(row.name, step.title)
+        row.name:SetTextColor(
+            unpack(current and colors.goldBright or over and colors.secondary or colors.text)
+        )
+        local quests = #Walk.quests(step, self.active) > 0 and not over
+        Theme.setText(
+            row.right,
+            current and texts.now
+                or quests and texts.quest
+                or self.run.skipped[step.id] and texts.skipped
+                or entry.optional and texts.detour
+                or ""
+        )
+        row.right:ClearAllPoints()
+        row.right:SetPoint("RIGHT", -8, 0)
+        row.right:SetTextColor(unpack((current or quests) and colors.goldTitle or colors.secondary))
+        row.tooltip = over and texts.reopen or texts.goThere
+        row.action = function()
+            Theme.hideTooltip()
+            self.listing = nil
+            if step ~= plan.step then
+                Walk.go(self.run, step)
+            end
+            self:update()
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetSize(WIDTH - 2 * PAD, 22)
+        y = y + 23
+    end
+    y = y + 7
+    local shown = { card.list }
+    if Walk.data(self.key).routes then
+        table.insert(shown, 1, card.change)
+    end
+    Theme.setText(card.list.label, texts.map)
+    return placeButtons(y, shown) + PAD
+end
+
+-- What the step gives to the quests of the player, and one advice.
+function Hud:notes(plan, y)
+    local card = self.card
+    for index, caption in ipairs(Walk.quests(plan.step, self.active)) do
+        local line = card.quests[index]
+        if not line then
+            line = Theme.text(card, "meta", colors.goldTitle)
+            line:SetWordWrap(true)
+            card.quests[index] = line
+        end
+        y = y + write(line, texts.questLine:format(caption), y) + 4
+    end
+    if plan.step.tip then
+        y = y + write(card.tip, plan.step.tip, y) + 4
+    end
+    return y + 4
+end
+
+-- The detours open now: a click goes there.
+function Hud:detours(plan, y)
+    local card = self.card
+    for index, step in ipairs(plan.asides) do
+        local row = choiceRow(card.asides, card, index)
+        Theme.setText(row.name, texts.aside:format(step.aside))
+        row.name:SetPoint("LEFT", 8, 0)
+        row.name:SetTextColor(unpack(colors.sky))
+        row.tooltip = texts.asideTip
+        row.action = function()
+            Theme.hideTooltip()
+            Walk.go(self.run, step)
+            self:update()
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", PAD, -y)
+        row:SetSize(WIDTH - 2 * PAD, 22)
+        y = y + 24
+    end
+    return y + 6
 end
 
 function Hud:refresh()
@@ -458,7 +679,9 @@ function Hud:refresh()
         return
     end
     local card = self.card or build(self)
-    local plan, collapsed = Walk.plan(self.run, self.room), self:saved().collapsed == true
+    self.own = self:readOwn()
+    local plan = Walk.plan(self.run, self.room, self.active)
+    local collapsed = self:saved().collapsed == true
     self.plan = plan
     hideAll(card)
     card.collapse.tooltip = collapsed and texts.expand or texts.collapse
@@ -466,10 +689,16 @@ function Hud:refresh()
         card.collapse.icon:SetRotation(collapsed and 0 or math.pi)
     end
     Theme.setText(card.heading, Widgets.display(addon.DungeonCatalogue.name(self.core.platform, self.key)))
-    Theme.setText(card.count, ("%d/%d"):format(plan.done, plan.total))
+    Theme.setText(card.count, plan.choose and "" or ("%d/%d"):format(plan.done, plan.total))
     Theme.setProgress(card.bar, plan.total > 0 and plan.done / plan.total or 0, WIDTH - 2)
 
-    local step, fight = plan.step, self.fight
+    -- A fight without a strategy, as the ring with its champion drawn by lot,
+    -- keeps the map.
+    local fight = self.fight and Guide.boss(self.key, self.fight[1]) and self.fight or nil
+    if fight and not plan.step then
+        plan.step = Walk.of(self.key, fight[1])
+    end
+    local step = plan.step
     if self.viewStep ~= step then
         self.viewStep, self.view, self.floor = step, nil, nil
     end
@@ -483,7 +712,8 @@ function Hud:refresh()
     local y = HEADER + 12
     if collapsed then
         -- One line: the name of the boss in a fight or on arrival, else the way.
-        local line = not step and texts.overTitle
+        local line = plan.choose and not step and texts.chooseTitle
+            or not step and texts.overTitle
             or fight == nil and plan.way
             or group and group.name
             or step.title
@@ -493,16 +723,20 @@ function Hud:refresh()
         card.title:Hide()
         return self:settle(y)
     end
-    local kind = not step and texts.over
-        or fight and texts.fight
+    local choosing = plan.choose and not step
+    local listing = self.listing and not fight and not choosing
+    local kind = choosing and texts.choose
+        or listing and texts.steps:upper()
+        or not step and texts.over
+        or self.fight and texts.fight
         or asked and texts.ahead
         or step.list and plan.arrived and texts.kill
-        or plan.way and (step.optional and texts.optional or texts.go)
+        or plan.way and (plan.optional and texts.optional or texts.go)
         or texts.here
     write(card.kind, kind, y)
     card.kind:SetWidth(130)
     card.kind:SetTextColor(
-        unpack(fight and colors.danger or kind == texts.optional and colors.sky or colors.goldTitle)
+        unpack(self.fight and colors.danger or kind == texts.optional and colors.sky or colors.goldTitle)
     )
     -- Where the client names no room it may give the name of the dungeon.
     local named = self.room ~= addon.DungeonCatalogue.name(self.core.platform, self.key)
@@ -512,6 +746,11 @@ function Hud:refresh()
     card.room:SetWidth(WIDTH - 2 * PAD - 134)
     card.room:Show()
     y = y + 18
+    if choosing or listing then
+        local route = Walk.route(self.run)
+        write(card.title, choosing and texts.chooseTitle or route and route.name or texts.stepsTitle, y)
+        return self:settle(choosing and self:choice(plan, y + 22) or self:stepList(plan, y + 22))
+    end
     local face = strategy and group
     if face then
         card.face:Show()
@@ -520,11 +759,13 @@ function Hud:refresh()
         addon.BossPortrait.set(card.face, self.core.platform, group)
         card.face.badge:Hide()
     end
-    local title = not step and texts.overTitle or face and Widgets.display(group.name) or step.title
+    local overTitle = Walk.route(self.run) and texts.routeOver or texts.overTitle
+    local title = not step and overTitle or face and Widgets.display(group.name) or step.title
     write(card.title, title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
     y = y + (face and FACE + 8 or 20)
     if not step then
-        local ending = Walk.data(self.key).ending
+        local route = Walk.route(self.run)
+        local ending = route and route.ending or Walk.data(self.key).ending
         y = y + (ending and write(card.way, ending, y) + 8 or 6)
     elseif not fight then
         local way = self:wayHere(plan) and plan.way
@@ -537,6 +778,7 @@ function Hud:refresh()
         if not strategy then
             y = y + self:drawMap(plan, y)
             y = self:floorButtons(plan, y)
+            y = self:notes(plan, y)
         end
     end
     if strategy then
@@ -544,17 +786,14 @@ function Hud:refresh()
     elseif step and plan.below then
         y = self:strategy(boss, y)
     end
-    if ahead then
-        Theme.setText(card.peek.label, strategy and texts.map or texts.peek)
-        y = placeButtons(y, { card.peek }) + 8
-    end
     if not fight and #plan.asides > 0 then
-        card.divider:ClearAllPoints()
-        card.divider:SetPoint("TOPLEFT", PAD, -y)
-        card.divider:SetPoint("TOPRIGHT", -PAD, -y)
-        card.divider:Show()
-        y = y + 8
-        y = y + write(card.aside, texts.aside:format(plan.asides[1].aside), y) + 8
+        y = self:detours(plan, y)
+    end
+    if not fight then
+        Theme.setText(card.peek.label, strategy and texts.map or texts.peek)
+        Theme.setText(card.list.label, texts.steps)
+        local first = ahead and card.peek or not step and Walk.route(self.run) and card.change
+        y = placeButtons(y, first and { first, card.list } or { card.list }) + 8
     end
     if not fight then
         local shown = {}
@@ -564,7 +803,7 @@ function Hud:refresh()
         end
         if step then
             shown[#shown + 1] = card.guide
-            if step.optional then
+            if plan.optional then
                 shown[#shown + 1] = card.skip
             end
             shown[#shown + 1] = card.done
@@ -592,7 +831,7 @@ function Hud:arrive(key, room)
     end
     local entered = self.key ~= key
     if entered then
-        self.key, self.dismissed, self.fight = key, nil, nil
+        self.key, self.dismissed, self.fight, self.listing = key, nil, nil, nil
         addon.BossPortrait.stock(self.core, key)
     end
     if self.room ~= (room or "") then
@@ -601,7 +840,9 @@ function Hud:arrive(key, room)
     end
     self.room = room or ""
     self.run = Walk.run(self:record(), key, self:now())
-    local plan = Walk.plan(self.run, self.room)
+    Walk.reach(self.run, self.room, self:now())
+    self.own = self:readOwn()
+    local plan = Walk.plan(self.run, self.room, self.active)
     Walk.note(self.run, self.room, plan.step and plan.step.id)
     if not self.dismissed then
         self:refresh()
@@ -740,7 +981,7 @@ function Hud:pulled(id, name)
     local step, boss = Walk.encounter(self.key, id, name)
     if step then
         Walk.pull(self.run, id, name, self:now())
-        self.fight = boss
+        self.fight, self.listing = boss, nil
         self:update()
     end
 end
@@ -776,6 +1017,14 @@ function Hud:looted()
     if found then
         self:update()
     end
+end
+
+--- Takes one of the ways of the dungeon, or none to be asked again.
+function Hud:choose(route)
+    self.listing = nil
+    Walk.choose(self.run, route)
+    Walk.reach(self.run, self.room, self:now())
+    self:update()
 end
 
 function Hud:tick(boss)
@@ -815,7 +1064,7 @@ end
 --- Reopens the last step that is over; at the end it starts from the top.
 function Hud:back()
     if not self.plan.step then
-        self.run.done, self.run.skipped = {}, {}
+        self.run.done, self.run.skipped, self.run.route, self.run.target = {}, {}, nil, nil
     else
         local last, at
         for _, step in ipairs(Walk.data(self.key).steps) do

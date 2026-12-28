@@ -2242,6 +2242,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.8",
+            lines = {
+                "Seguimi in Blackrock Depths: scegli tra arena, Shadowforge Key, imperatore o tutto.",
+                "In Seguimi il tasto «Tappe» porta a una tappa qualsiasi, e ci sono i promemoria delle tue missioni.",
+                "Guida di Blackrock Depths: cinque mappe nuove.",
+                "Dungeon e Raid si chiamano sempre così, senza traduzione.",
+            },
+        },
+        {
             version = "3.24.7",
             lines = {
                 "Missioni dei dungeon: la pagina mostra la mappa della zona dove prendere la missione.",
@@ -3787,7 +3796,23 @@ addon.L = {
         fight = "IN COMBATTIMENTO",
         over = "FINITO",
         overTitle = "Dungeon completato",
+        routeOver = "Percorso completato",
         aside = "Facoltativo · %s",
+        asideTip = "Ti porta lì. Poi riprendi da dove eri.",
+        choose = "PRIMA DI PARTIRE",
+        chooseTitle = "Cosa volete fare?",
+        steps = "Tappe",
+        stepsTitle = "Tutte le tappe",
+        stepsTip = "Mostra tutte le tappe: clicca quella che volete fare.",
+        now = "adesso",
+        detour = "facoltativa",
+        skipped = "saltata",
+        quest = "missione",
+        questLine = "Missione · %s",
+        goThere = "Vai a questa tappa",
+        reopen = "Riapri questa tappa",
+        change = "Cambia percorso",
+        changeTip = "Scegli un altro percorso. I boss già uccisi restano segnati.",
         optional = "FACOLTATIVO",
         skip = "Salta",
         skipTip = "Passa al prossimo passo senza fare questo.",
@@ -5505,6 +5530,10 @@ addon.L = {
         dungeonWalk = {
             "Seguimi in un dungeon",
             "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti.",
+        },
+        dungeonWalkLong = {
+            "Seguimi in un dungeon lungo",
+            "A Blackrock Depths scegli prima il percorso. Poi prova «Tappe» e le righe facoltative: portano dove vuoi tu.",
         },
         pointer = {
             "Freccia verso un posto",

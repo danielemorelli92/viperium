@@ -30,10 +30,29 @@ return function(addon, test, equal)
                 end
                 assert(step.stay == nil or known[step.stay], step.id)
                 assert(not step.first or step.optional and step.door, step.id)
-                assert(not step.optional or step.aside and step.during, step.id)
+                local detour = step.optional
+                for _, route in ipairs(data.routes or {}) do
+                    for _, id in ipairs(route.detours or {}) do
+                        detour = detour or id == step.id
+                    end
+                end
+                assert(not detour or step.aside and step.during, step.id)
+                assert(not step.tip or #step.tip <= 110, step.tip)
                 for _, boss in ipairs(step.bosses) do
-                    assert(Guide.boss(name, boss[1]), step.id .. " " .. boss[1])
-                    assert(boss.name or #boss > 1, step.id .. " has no sign of the kill")
+                    if type(boss[1]) == "number" then
+                        assert(Guide.boss(name, boss[1]), step.id .. " " .. boss[1])
+                        assert(boss.name or #boss > 1, step.id .. " has no sign of the kill")
+                    end
+                end
+                for _, quest in ipairs(step.quests or {}) do
+                    assert(addon.DungeonCatalogue.quest(quest[1]), quest[1])
+                    assert(#quest[2] <= 60, quest[2])
+                end
+                for _, id in ipairs(step.needs or {}) do
+                    assert(addon.DungeonCatalogue.quest(id), id)
+                end
+                for _, room in ipairs(step.over or {}) do
+                    assert(known[room], room)
                 end
                 for _, list in ipairs({ step.rooms or {}, step.near or {} }) do
                     for _, room in ipairs(list) do
@@ -64,6 +83,13 @@ return function(addon, test, equal)
                     assert(known[room], room)
                 end
                 for _, list in ipairs({ step.proves or {}, step.during or {} }) do
+                    for _, id in ipairs(list) do
+                        assert(steps[id], id)
+                    end
+                end
+            end
+            for _, route in ipairs(data.routes or {}) do
+                for _, list in ipairs({ route.steps, route.detours or {} }) do
                     for _, id in ipairs(list) do
                         assert(steps[id], id)
                     end
@@ -357,5 +383,127 @@ return function(addon, test, equal)
         local plan = Walk.plan(state, "")
         equal(plan.step, nil)
         equal(plan.done, 5)
+    end)
+
+    local depths = "blackrockDepths"
+    local function descent(route)
+        local state = Walk.run({}, depths, 1000)
+        Walk.choose(state, route)
+        local active = {}
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room, active)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(depths, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        return state, enter, dead, active
+    end
+
+    test("Blackrock Depths asks for the way first", function()
+        local state, enter = descent(nil)
+        local id, plan = enter("Detention Block")
+        equal(id, nil)
+        equal(#plan.choose, 4)
+        Walk.choose(state, "emperor")
+        id, plan = enter("Detention Block")
+        equal(id, "lock")
+        equal(plan.choose, nil)
+        equal(plan.total, 9)
+        local record = { dungeonWalk = state }
+        state.route = "gone"
+        equal(Walk.run(record, depths, 1001).route, nil, "a way that is no more")
+    end)
+
+    test("The way of the emperor goes by its rooms and its kills", function()
+        local _, enter, dead = descent("emperor")
+        equal(enter("East Garrison"), "lock")
+        equal(enter("West Garrison"), "angerforge", "beyond the bridge the lock is open")
+        dead(236)
+        equal(enter("West Garrison"), "argelmach")
+        dead(237)
+        local id, plan = enter("The Grim Guzzler")
+        equal(id, "phalanx")
+        equal(#plan.asides, 2)
+        equal(enter("Chamber of Enchantment"), "flamelash", "by another door")
+        dead(242)
+        equal(enter("Mold Foundry"), "seven")
+        dead(243)
+        equal(enter("The Lyceum"), "braziers")
+        equal(enter("The Iron Hall"), "magmus")
+        dead(244)
+        dead(2790)
+        id, plan = enter("The Imperial Seat")
+        equal(id, nil)
+        equal(plan.done, plan.total)
+    end)
+
+    test("The way of the key turns back to the shrine", function()
+        local state, enter, dead, active = descent("key")
+        equal(enter("Detention Block"), "gerstahn")
+        dead(227)
+        local id, plan = enter("Detention Block")
+        equal(id, "arena")
+        equal(plan.asides[1].id, "corridor")
+        active[3981] = "ready"
+        equal(enter("Detention Block"), "prisoners")
+        active[3981] = nil
+        dead(230)
+        equal(enter("Ring of the Law"), "fineous")
+        equal(enter("Shrine of Thaurissan"), "shrine", "on the way")
+        dead(234)
+        dead(231)
+        id, plan = enter("Hall of Crafting")
+        equal(id, "shrine")
+        equal(plan.boss[1], "monument")
+        state.done.monument = 1000
+        equal(enter("Shrine of Thaurissan"), "incendius")
+        dead(232)
+        equal(enter("Dark Iron Highway"), "baelgar")
+        dead(235)
+        equal(enter("Dark Iron Highway"), nil)
+    end)
+
+    test("A quest makes a step of a detour and says what to take", function()
+        local state, enter, _, active = descent("emperor")
+        active[4136] = "on"
+        local _, plan = enter("The Grim Guzzler")
+        equal(plan.total, 10)
+        equal(#plan.asides, 1, "Hurley alone is still a detour")
+        local step = Walk.of(depths, 9543)
+        equal(#Walk.quests(step, active), 1)
+        active[4136] = "ready"
+        equal(#Walk.quests(step, active), 0)
+        equal(#Walk.quests(Walk.of(depths, 9019), { [4003] = "ready" }), 1)
+        Walk.go(state, step)
+        local id = enter("East Garrison")
+        equal(id, "ribbly")
+    end)
+
+    test("What the group has walked past does not come back", function()
+        local _, enter, dead = descent("key")
+        dead(230)
+        local id, plan = enter("East Garrison")
+        equal(id, "fineous", "without Gerstahn")
+        equal(plan.total, 5)
+        equal(plan.done, 1)
+    end)
+
+    test("A step chosen by hand stays in front until it is over", function()
+        local state, enter, dead = descent("emperor")
+        dead(236)
+        local step = Walk.of(depths, 9033)
+        Walk.go(state, step)
+        equal(state.done[9033], nil, "open again")
+        equal(enter("The Lyceum"), "angerforge")
+        dead(236)
+        equal(enter("The Lyceum"), "braziers")
+        step = Walk.of(depths, 9537)
+        Walk.go(state, step)
+        Walk.skip(state, step, 1000)
+        equal(enter("The Lyceum"), "braziers")
     end)
 end
