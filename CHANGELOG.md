@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".
+- Razorfen Kraul: Roogug stands past Overlord Ramtusk in Forever, not near the entrance. Corrected in the guide of the dungeon and in the Warrior quest.
+
 ## 3.24.9
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
