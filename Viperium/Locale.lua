@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.29.0",
+            lines = {
+                "Discord: l'elenco di chi è online si aggiorna in gioco senza /reload, da solo o con «Aggiorna».",
+                "App per PC: con «Accedi con Discord» la gilda riconosce i tuoi personaggi.",
+            },
+        },
+        {
             version = "3.28.0",
             lines = {
                 "App per PC: finestra nuova e più larga, con novità, chi è in vocale e prossimo evento.",

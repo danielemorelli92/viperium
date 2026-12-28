@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.29.0
+
 - **Gilda › Discord e Telegram**: the list of who is on Discord stays current with no `/reload`, every ten minutes or with **Aggiorna**. One member with the app is enough for the whole guild. The game must be closed and opened once after the update (trial, not tried in the game yet).
 - App for PC 0.3.1: **Accedi con Discord** tells the addon which name is yours, for all your characters. A name changed on Discord follows by itself; **Scollega** takes it away. Without the app, **Sono io** in the list still works.
 
