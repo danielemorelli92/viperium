@@ -175,6 +175,12 @@ function render(next) {
   $("#game").classList.toggle("on", view.playing);
   set($("#autostart"), page.autostart);
   renderAddon(view);
+  // With both updates off one switch turns them on, then each has its own. The
+  // Store updates its own copy, so there only the addon has a switch.
+  const none = !page.store && !view.features.updates.on && !view.settings.app_updates;
+  $("#both").hidden = !none;
+  $("#each").hidden = none;
+  $("#both input").checked = false;
   renderDiscord(view);
   fill("next-title", view.next?.title ?? "Nessun evento");
   const place = view.next?.location ? ` · ${view.next.location}` : "";
@@ -241,8 +247,11 @@ for (const card of $$("[data-feature]")) {
 }
 function choose(option, value) {
   const { server, lead, only_mine, trials, app_updates } = page.view.settings;
-  act({ do: "options", server, lead, only_mine, trials, app_updates, [option]: value });
+  return act({ do: "options", server, lead, only_mine, trials, app_updates, [option]: value });
 }
+$("#both input").addEventListener("change", async () => {
+  if (await act({ do: "toggle", feature: "updates", on: true })) await choose("app_updates", true);
+});
 for (const input of $$("[data-option]")) {
   input.addEventListener("change", () => choose(input.dataset.option, input.type === "checkbox" ? input.checked : input.value));
 }

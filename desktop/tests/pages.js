@@ -51,6 +51,8 @@ const cases = {
   "setup": [state({}, { installed: null, settings: { ...state().view.settings, started: false } })],
   "setup-missing": [state({}, { installed: null, folder: null })],
   "overview": [state()],
+  "overview-both": [state({}, { settings: { ...state().view.settings, app_updates: true } })],
+  "overview-store": [state({ store: true })],
   "overview-new-app": [state({ update: { version: "0.3.1", notes: ["Finestra più larga", "Discord nella sua pagina"] } })],
   "overview-empty": [state({}, { next: null, update: null, presence: null, playing: false, features: { updates: off, reminders: off, discord: off } })],
   "overview-failed": [state({}, { suspended: "non parte", features: { updates: { on: true, failed: true, text: "GitHub chiede di aspettare: riprovo più tardi" }, reminders: off, discord: on() } })],
@@ -97,6 +99,14 @@ const cases = {
       await page.getByRole("switch", { name: "Solo i miei" }).click();
       const sent = JSON.stringify(await page.evaluate(() => window.sent));
       if (!sent.includes('"lead":60') || !sent.includes('"only_mine":false')) fail(name, `sent ${sent}`);
+    }
+    const together = await page.getByRole("switch", { name: "Aggiorna tutto da solo" }).isVisible();
+    if (name.startsWith("overview") && together !== (name === "overview-empty")) fail(name, "wrong switches of the updates");
+    if (name === "overview-empty") {
+      await page.getByRole("switch", { name: "Aggiorna tutto da solo" }).click();
+      await page.waitForTimeout(50);
+      const sent = JSON.stringify(await page.evaluate(() => window.sent));
+      if (!sent.includes('"feature":"updates","on":true') || !sent.includes('"app_updates":true')) fail(name, `sent ${sent}`);
     }
     if (name === "options") {
       await page.getByRole("switch", { name: "Chi è su Discord" }).click();
