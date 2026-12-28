@@ -5,6 +5,18 @@
 - **Seguimi** in Ragefire Chasm, the Stockade and the four wings of the Scarlet Monastery (trial, not tried in the game yet): every boss in order, the rares and Fairbanks as detours, the Scarlet Key, and what each step gives to your quests. The guides of the six have a map.
 - The addon tells the four wings of the Scarlet Monastery apart, by the name of the room or the portal you went in through: the loot and the guide open on the right one.
 
+## 3.25.0
+
+- **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.
+- **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
+- Fishing and Cooking together: a recipe to buy leads to its merchant, no longer to the water where the fish is caught.
+- **Seguimi** in Upper Blackrock Spire: five steps from the seven runes to General Drakkisath, along the wall of the Rookery without touching the eggs. Solakar, Goraluk and Lord Valthalak are detours; the Darkstone Tablet and the eggs become steps for who has their quests. Not tried in the game yet.
+- The guide of Upper Blackrock Spire has three new maps with the real layout, one for each floor.
+- **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
+- **Seguimi in Stratholme** (trial, not tried in the game yet): the window asks for the side first (I viventi, I non morti or Tutto), then goes boss by boss with the way on three new maps: the city, the bastion and the undead side. It reminds you of your quests, of the keys and of what to clear before each gate. The guide of the dungeon has the same maps.
+- **Seguimi in Shaper's Terrace** (trial, not tried in the game yet): straight to Nanaya or every boss. It says which panel takes which crystals, what to do in the tar for the quests, and offers the other bosses as detours.
+- The guide of Shaper's Terrace has a map of the crater and the way in six parts.
+
 ## 3.24.9
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.

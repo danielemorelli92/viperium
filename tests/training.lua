@@ -247,6 +247,55 @@ test("a profession trainer's prices are kept for the guided recipes only", funct
     equal(value(facts, labels.vendor), "Werg Thickblade")
 end)
 
+test("every merchant of a recipe has an exact place for Guidami", function()
+    local advice = addon.ProfessionAdvice
+    local count = 0
+    local function check(npc, map)
+        local spot = advice.located({ npc = npc, map = map })
+        assert(spot.x and spot.y, npc .. " has no place")
+        equal(spot.map, map)
+        count = count + 1
+    end
+    for _, row in ipairs(addon.RewardRecipeMaterials.leatherworkingPatterns()) do
+        if row.place then
+            check(row.place.npc, row.place.map)
+        end
+    end
+    for _, rows in pairs(addon.RecipeOffersData.patterns) do
+        for _, row in ipairs(rows) do
+            check(row[8], row[9])
+        end
+    end
+    for _, row in ipairs(addon.ProfessionRoutes.patterns()) do
+        if row.place and row.place.map and not row.place.x then
+            check(row.place.npc, row.place.map)
+        end
+    end
+    assert(count > 30)
+    -- A place already exact, a namesake elsewhere and somebody unknown stay.
+    local own = { npc = "Werg Thickblade", map = 1420, x = 1, y = 2 }
+    equal(advice.located(own), own)
+    equal(advice.located({ npc = "Werg Thickblade", map = 1454 }).x, nil)
+    equal(advice.located({ npc = "Nobody", map = 1454 }).x, nil)
+end)
+
+test("Guidami leads to the merchant of the recipe the guide asks for", function()
+    local core = World.new()
+    core = core:connect(core:player("Tanner", 1))
+    local skill = { id = 165, name = "Conciatura", rank = 239, maximum = 300 }
+    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, "Horde")
+    equal(route.recipe.npc, "Werg Thickblade")
+    local view = setmetatable({ core = core, recipes = {}, capture = { recipes = {} } }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    view:recipeReadStep(skill, route, { status = "gated" }, "Wicked Leather Gauntlets")
+    local place = view.farmLearnTrainer
+    equal(place.npc, "Werg Thickblade")
+    equal(place.map, 1420)
+    equal(place.x, 83.2)
+    equal(place.y, 69.8)
+end)
+
 test("Guidami points out the next rank the trainer at hand teaches", function()
     local world = World.new()
     local core = world:connect(world:player("Tanner", 1))
