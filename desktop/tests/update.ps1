@@ -32,7 +32,8 @@ Invoke-WebRequest "$base/Viperium-$Release.zip" -OutFile "$work\addon.zip"
 Start-Process "$work\setup.exe" '/S' -Wait
 New-Item -ItemType Directory -Force "$game\Interface\AddOns", $store | Out-Null
 Expand-Archive "$work\addon.zip" "$game\Interface\AddOns"
-@{ folder = $game; started = $true; app_updates = $Mode -eq 'silent' } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
+# A new app comes out in a trial first.
+@{ folder = $game; started = $true; trials = $true; app_updates = $Mode -eq 'silent' } | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
 $before = Get-AppVersion
 Write-Output "installed $before"
 
