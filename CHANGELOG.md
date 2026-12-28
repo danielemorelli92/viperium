@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi** in the City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes (trial, not tried in the game yet): every boss on a map, where each hidden one is woken and what each step gives to your quests. In Dalaran the bosses of the city go in any order; Lyn the Ignored and Highland Horror are optional.
+- Guide of the City of Dalaran: Mana Devourer is in the city, not in the sewers. Quests: where to find The Founding of Dalaran, Edward Heartweaver and the Abominable Head.
+
 ## 3.24.9
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.

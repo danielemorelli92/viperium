@@ -58,7 +58,7 @@ addon.DungeonQuestGuides = {
     -- City of Dalaran
     [96984] = "Sconfiggi *Shade of the Archmage*~Arcane Mote",
     [96986] = "Sconfiggi *Atrexis the Grave Knight*",
-    [96987] = "Prendi The Founding of Dalaran~È un libro da cliccare: Dalaran Tome|!Si prende e si consegna vicino all'ingresso delle fogne.",
+    [96987] = "Prendi The Founding of Dalaran~È un libro da cliccare, in fondo all'Atrium of Fortune: Dalaran Tome|!Si prende e si consegna da Rexxie Copperclutch, vicino all'ingresso delle fogne.",
     [96988] = "Raccogli 6 Cracked Sentry Core~Dalle sentinelle e dai loro resti a terra",
     -- Dire Maul East
     [5526] = "Sconfiggi *Alzzin the Wildshaper*|Prendi un frammento della Felvine~Compare dopo la sua morte|Chiudilo nella Reliquary of Purity~Diventa Sealed Reliquary of Purity",
@@ -162,12 +162,12 @@ addon.DungeonQuestGuides = {
     [6522] = "+Sconfiggi *Charlga Razorflank* e prendi lo Small Scroll~Cliccalo per iniziare|Tieni la pergamena fino alla consegna",
     [79442] = "Tieni l'Eye of the Tempest fino alla consegna",
     -- Ruins of Lordaeron
-    [92401] = "Cerca Edward Heartweaver~È dentro il dungeon",
+    [92401] = "Cerca Edward Heartweaver~Nel cimitero di Rath'mael, a ovest",
     [92421] = "Raccogli 25 Intact Limbs~Dai non morti del dungeon",
     [92422] = "Sconfiggi *Rath'mael*",
     [95204] = "+Trova il Crest of Lordaeron~È dentro il dungeon: cliccalo per iniziare|Tieni lo stemma fino alla consegna",
     [95216] = "Sconfiggi *Witherfang*~Highly Toxic Strain",
-    [97288] = "+Trova la Abominable Head~È dentro il dungeon: cliccala per iniziare|Tieni la testa fino alla consegna",
+    [97288] = "+Prendi la Abominable Head~La lascia The Baron: cliccala per iniziare|Tieni la testa fino alla consegna",
     -- Scarlet Monastery
     [1113] = "Raccogli 20 Heart of Zeal~Dai nemici Scarlet, in tutte le ali",
     [1048] = "Sconfiggi *Houndmaster Loksey*~Library|Sconfiggi *Herod*~Armory|Sconfiggi *Scarlet Commander Mograine*~Cathedral|Sconfiggi *High Inquisitor Whitemane*~Cathedral",

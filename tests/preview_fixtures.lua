@@ -3489,6 +3489,35 @@ function Fixtures.views(ui, client)
     moment("lbrs-arena", "", 6)
     moment("lbrs-wyrmthalak", "Chamber of Battle", 6)
     moment("lbrs-finito", "Chamber of Battle", 7)
+    key = "hallOfThanes"
+    moment("thanes-entrata", "", 0)
+    moment("thanes-magmatus", "Anvilmar's Rest", 1)
+    moment("thanes-plunder", "Dark Iron Ingress", 2)
+    moment("thanes-durgen", "The Hall of Thanes", 3)
+    moment("thanes-finito", "Reliquary of Kings", 4)
+    key = "ruinsOfLordaeron"
+    moment("lordaeron-entrata", "", 0)
+    moment("lordaeron-baron", "King's Alley", 1)
+    moment("lordaeron-viktor", "Lordamere Overlook", 2, diary({ [92401] = "on" }))
+    moment("lordaeron-abandoned", "Lordamere Overlook", 3)
+    moment("lordaeron-bjork", "Market Street", 4)
+    moment("lordaeron-rathmael", "Market Street", 5, diary({ [92401] = "on", [92422] = "on" }))
+    moment("lordaeron-finito", "Lordaeron Graveyard", 6)
+    key = "excavationWetlands"
+    moment("excavation-entrata", "", 0)
+    moment("excavation-shadetooth", "Lost Marsh", 1)
+    moment("excavation-guardian", "Stalker's Thicket", 2)
+    moment("excavation-scavo", "Lost Dig Site", 2, diary({ [95682] = "on" }))
+    key = "cityOfDalaran"
+    moment("dalaran-entrata", "Sewer", 0)
+    moment("dalaran-uscita", "The Underbelly", 1)
+    moment("dalaran-anomaly", "Dalaran", 1)
+    moment("dalaran-devourer", "Dalaran", 2)
+    moment("dalaran-ancient", "The Violet Hold", 3)
+    moment("dalaran-enigma", "Dalaran", 4)
+    moment("dalaran-sentinel", "Path of Renewal", 5)
+    moment("dalaran-libro", "Dalaran", 6, diary({ [96987] = "on" }))
+    moment("dalaran-shade", "The Violet Citadel", 6)
     return list
 end
 

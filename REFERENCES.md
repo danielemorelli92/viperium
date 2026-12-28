@@ -460,6 +460,14 @@ Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tr
 - Turns in the captions are ours, read from the route on the floor plans: medium certainty.
 - Upper and Lower share instance 229, and "Hordemar City" is a room name of both (`DungeonLootModel.current`): the same archive.
 
+City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes (read on 2026-12-28, `WalkCityOfDalaran`, `WalkRuinsOfLordaeron`, `WalkExcavationSite`, `WalkHallOfThanes`; nothing tried in the game):
+
+- Room names, encounter IDs, relative places of the bosses and of the ways between them: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above, which calls its own routes approximate. Only names, IDs and relative places; no code, text or drawing was copied. The schemes are ours, north up, except the sewers of Dalaran, turned with the portal at the left. Medium certainty for the ways, none for the names of the rooms in the game.
+- Order, turns and how the hidden bosses are woken: Warcraft Tavern on [Dalaran](https://www.warcrafttavern.com/forever/guides/city-of-dalaran/), [Lordaeron](https://www.warcrafttavern.com/forever/guides/the-ruins-of-lordaeron/), [Excavation Site](https://www.warcrafttavern.com/forever/guides/excavation-site-wetlands/) and [Hall of Thanes](https://www.warcrafttavern.com/forever/guides/hall-of-thanes/). They agree with the points above.
+- Dalaran: Mana Devourer is by the Violet Hold for both (and for [Method](https://www.method.gg/wow-forever/dungeons/city-of-dalaran)); our guide had it in the sewers. Who lowers the barrier of Fel Ancient: Magus Fansy Goodbringer for the first two, Grindle Firespark for Method (October). The way up is a portal for one, a ramp for the other.
+- Hall of Thanes: the door that opens with Plunder's death and the lever of the shortcut are only in Forever Dungeon Routes. Low certainty.
+- Quest objects: Warcraft Tavern on the quests of [Dalaran](https://www.warcrafttavern.com/forever/guides/city-of-dalaran-quests/), [Lordaeron](https://www.warcrafttavern.com/forever/guides/the-ruins-of-lordaeron-quests/), [Excavation Site](https://www.warcrafttavern.com/forever/guides/excavation-site-wetlands-quests/) and [Hall of Thanes](https://www.warcrafttavern.com/forever/guides/hall-of-thanes-quests/).
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
