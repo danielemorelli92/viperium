@@ -192,6 +192,12 @@ function View:setGuidamiActive(enabled, refresh, keepStep)
     end
 end
 
+--- Ends Guidami: unlike a pause, its button leaves the minimap.
+function View:stopGuidami(refresh, keepStep)
+    self.guidamiStarted = nil
+    self:setGuidamiActive(false, refresh, keepStep)
+end
+
 --- Back to the followed profession and its current step, once the page is no
 --- longer open.
 function View:followGuided()

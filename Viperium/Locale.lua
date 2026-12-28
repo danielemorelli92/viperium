@@ -1067,8 +1067,8 @@ addon.L = {
     questGuideOpen = "Apri la guida di Viperium",
     guidamiMinimap = "Guidami",
     guidamiMinimapActions = {
-        pause = { { "Clic", "metti in pausa" } },
-        resume = { { "Clic", "riprendi" } },
+        pause = { { "Clic", "metti in pausa" }, { "Clic destro", "smetti di guidarmi" } },
+        resume = { { "Clic", "riprendi" }, { "Clic destro", "smetti di guidarmi" } },
     },
     guidamiWorldMapZone = "Guidami · zona da visitare",
     farmToggleOff = "Guidami",
