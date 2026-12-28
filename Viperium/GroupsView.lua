@@ -147,7 +147,11 @@ function View.new(core, frame, heading, go)
     return self
 end
 
-addon.PageParts.lazy(View, { form = "buildForm", details = "buildDetails" })
+addon.PageParts.lazy(View, { form = "buildForm", details = "buildDetails", outside = "buildOutside" })
+
+function View:buildOutside()
+    self.outside = addon.OutsideView.new(self)
+end
 
 -- The kind filter: one joined strip, each segment flagged when selected.
 local function kindChoices(parent, onSelect)
@@ -673,7 +677,21 @@ function View:open(kind)
     self:refresh()
 end
 
+-- The player's own dungeon search already started has a page of its own, with
+-- the search outside the guild.
+function View:ownSearch(key)
+    local at = self.core.platform:serverTime()
+    return at and self.service:ready() and self.core.outside:own(key, at) ~= nil
+end
+
 function View:select(key)
+    if self:ownSearch(key) then
+        self:need("outside")
+        self.outside.publishing, self.outside.messages = nil, nil
+        self.screen, self.key, self.message = "outside", key, nil
+        self:refresh()
+        return
+    end
     self:need("details")
     self.screen, self.key, self.message = "details", key, nil
     self.scroll:SetVerticalScroll(0)
@@ -1248,7 +1266,7 @@ function View:refresh()
     local at = self.core.platform:serverTime()
     local ready = at and self.service:ready()
     local record
-    if ready and self.screen == "details" then
+    if ready and (self.screen == "details" or self.screen == "outside") then
         record = self.service:get(self.key)
         if not record then
             self.screen, self.key = "board", nil
@@ -1282,12 +1300,21 @@ function View:refresh()
         self:refreshForm()
     elseif self.screen == "details" then
         self:refreshDetails(record, at)
+    elseif self.screen == "outside" then
+        self.outside:refresh(self.key, record, at)
     elseif not help then
         self:refreshBoard(at)
     end
     local message = not ready and L.signalUnavailable or (self.message and L[self.message] or "")
     local form = ready and self.screen == "form"
-    Theme.setText(self.status, form and "" or message)
+    -- The page of the own search has its own line for what happened.
+    local own = ready and self.screen == "outside"
+    if own and self.message then
+        self.outside.message, self.outside.messageUntil = self.message, self.core.outside:now() + 6
+        self.message = nil
+        self.outside:refresh(self.key, record, at)
+    end
+    Theme.setText(self.status, (form or own) and "" or message)
     if self.formStatus then
         Theme.setText(self.formStatus, form and message or "")
     end

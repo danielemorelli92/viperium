@@ -265,6 +265,102 @@ add("notices", "groupSearch", function(stage)
     end
 end)
 
+-- Who the invented group finder lists around a level, for one dungeon.
+local function outsiders(stage, dungeon)
+    local notes = texts.outsideNotes
+    local level = stage.core.groups:level() or 60
+    local zone
+    for _, name in pairs(stage.core.outside:nearNames({ activity = dungeon.id, activityName = dungeon.name })) do
+        zone = name ~= dungeon.name and name or zone or name
+    end
+    local function alone(name, class, role, shift, area, note, style)
+        return {
+            name = name,
+            class = class,
+            level = math.max(dungeon.low, math.min(60, level - shift)),
+            area = area,
+            roles = { [role] = true },
+            comment = note,
+            style = style,
+        }
+    end
+    local function group(name, area, note, counts, members)
+        members[1].name, members[1].area = name, area
+        for index, person in ipairs(members) do
+            person.name, person.level = person.name or ("Prova " .. index), level
+        end
+        return {
+            name = name,
+            class = members[1].class,
+            level = level,
+            area = area,
+            comment = note,
+            members = members,
+            counts = counts,
+        }
+    end
+    return {
+        alone("Kaelis Thorne", "MAGE", "dps", 0, zone, notes[1], 2),
+        alone("Rokhan Vale", "HUNTER", "dps", 1, "Orgrimmar", notes[2], 3),
+        alone("Mirel Ashdown", "WARLOCK", "dps", 0, "Undercity"),
+        alone("Tarn Mossmane", "DRUID", "healer", 2, "Thunder Bluff", nil, 1),
+        alone("Oren Dusk", "PRIEST", "healer", 0, "Orgrimmar", notes[3]),
+        group("Harlan Reed", zone, notes[4], { TANK = 0, HEALER = 1, DAMAGER = 3 }, {
+            { class = "PALADIN", role = "HEALER" },
+            { class = "MAGE", role = "DAMAGER" },
+            { class = "ROGUE", role = "DAMAGER" },
+            { class = "HUNTER", role = "DAMAGER" },
+        }),
+        group("Sefa Windmere", nil, notes[5], { TANK = 0, HEALER = 1, DAMAGER = 2 }, {
+            { class = "DRUID", role = "HEALER" },
+            { class = "WARLOCK", role = "DAMAGER" },
+            { class = "WARRIOR", role = "DAMAGER" },
+        }),
+        group("Dorn Ashvale", nil, nil, { TANK = 1, HEALER = 0, DAMAGER = 1 }, {
+            { class = "SHAMAN", role = "DAMAGER" },
+            { class = "WARRIOR", role = "TANK" },
+        }),
+    }
+end
+
+-- The player's own search, started `age` seconds ago, with two members already
+-- in the party.
+local function ownSearch(stage, age, roles)
+    local dungeon = dungeons(stage)[1]
+    local key = dungeonSignal(stage, 1, dungeon, {
+        owner = me(stage),
+        roles = roles,
+        created = clock(stage) - age,
+        changed = clock(stage) - age,
+    })
+    local party = {}
+    for index, role in ipairs({ "HEALER", "DAMAGER" }) do
+        local guest = stage.guests[index]
+        party[index] = { guid = guest, name = guestName(stage, index), role = role }
+        stage.core.groups:acceptInterest(key, 1, true, guest)
+        stage.core.groups:acceptInterestRoles(key, 1, role == "HEALER" and 2 or 4, guest)
+    end
+    return key, dungeon, party
+end
+
+add("notices", "outsideSearch", function(stage)
+    stage.needs = noNeeds()
+    local _, _, party = ownSearch(stage, 720, 1)
+    stage:invent({ party = party, entry = {} })
+    -- Two people from outside take the last places: the search closes itself.
+    for index, name in ipairs({ "Kaelis Thorne", "Rokhan Vale" }) do
+        stage:after(4 + index * 4, function()
+            party[#party + 1] = {
+                guid = "Player-9-0000000" .. index,
+                name = name,
+                class = index == 1 and "MAGE" or "HUNTER",
+                level = 60,
+                role = "DAMAGER",
+            }
+        end)
+    end
+end)
+
 -- Herbalism at the character's level, with a few places the guild found.
 add("notices", "gathering", function(stage)
     local core = stage.core
@@ -793,6 +889,28 @@ add("scenes", "guildBoard", function(stage)
     end
     view:draw()
 end, 24)
+
+-- The page of the own search, with who the game would list outside the guild.
+add("scenes", "outsidePlayers", function(stage)
+    stage.needs = noNeeds()
+    local key, dungeon, party = ownSearch(stage, 720, 1)
+    local third = stage.guests[3]
+    stage.core.groups:acceptInterest(key, 1, true, third)
+    stage.core.groups:acceptInterestRoles(key, 1, 4, third)
+    stage:invent({
+        party = party,
+        listings = outsiders(stage, dungeon),
+        -- Who is written to answers after a moment.
+        reply = function(name)
+            stage:after(stage.core.platform:time() - stage.startedAt + 2, function()
+                stage.finder.answer("CHAT_MSG_WHISPER", texts.outsideReply, name)
+            end)
+        end,
+    })
+    stage:openPage("groups", key)
+    stage.core.outside:search(key)
+    stage.finder.answer("CHAT_MSG_WHISPER", texts.outsideFirst, "Oren Dusk")
+end)
 
 -- Who can be helped and who can help, with pieces the client knows.
 add("scenes", "helpMates", function(stage)

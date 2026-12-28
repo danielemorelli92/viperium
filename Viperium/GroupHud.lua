@@ -12,6 +12,7 @@ Hud.__index = Hud
 addon.GroupHud = Hud
 
 local WIDTH, HEADER, BAND, PAD, ROW, MAX_PEOPLE = 270, 24, 46, 10, 26, 4
+local TOKEN = 42
 local colors = Theme.colors
 
 function Hud.new(ui)
@@ -85,6 +86,11 @@ local function build(self)
     card.title:SetPoint("LEFT", card.badge, "RIGHT", 6, 0)
     card.title:SetText(L.groupHudTitle)
     card.close = Theme.iconButton(header, "close", L.groupHudHide, 18, function()
+        if self.finishedShown then
+            self.core.outside:dismiss()
+            self:tick()
+            return
+        end
         self:toggle(false)
     end)
     card.close:SetPoint("RIGHT", -3, 0)
@@ -107,7 +113,10 @@ local function build(self)
     card.waiting:SetPoint("TOPRIGHT", -PAD, -26)
     card.waiting:SetWordWrap(false)
 
-    card.slots = Parts.slots(card, 24)
+    card.tokens = {}
+    for index = 1, #Parts.places do
+        card.tokens[index] = Parts.medallion(card, TOKEN)
+    end
     card.state = Theme.text(card, "meta", colors.successText)
     card.state:SetJustifyH("LEFT")
     card.state:SetWordWrap(true)
@@ -135,6 +144,22 @@ local function build(self)
         self.ui:refresh()
     end, 24)
     card.stop:SetPoint("BOTTOMLEFT", PAD, PAD)
+    card.guide = Theme.actionButton(card, "secondary", L.outsideDungeonGuide, 160, function()
+        self.ui:openFromOutside("dungeonGuide", { key = self.guideKey })
+    end, 24)
+    card.guide:SetPoint("BOTTOMLEFT", PAD, PAD)
+    -- The next step, over the two buttons: outside the guild when places stay
+    -- free, the listing to take away when the group is full.
+    card.proceed = Theme.actionButton(card, "primary", "", WIDTH - 2 * PAD, function()
+        if self.finishedShown then
+            self.message = self.core.outside:unlist()
+            self.messageUntil = (self.core.platform:time() or 0) + 5
+            self:tick()
+        else
+            self:open(self.key)
+        end
+    end, 30)
+    card.proceed:SetPoint("BOTTOMLEFT", PAD, PAD + 24 + 8)
     card.details = Theme.actionButton(card, "secondary", L.groupHudOpen, 90, function()
         self:open(self.key)
     end, 24)
@@ -186,6 +211,10 @@ function Hud.read(service, entry, at)
     }
     for index = 2, #people do
         local person = people[index]
+        -- Who only came with the party is among the places, not in the list.
+        if person.unit then
+            break
+        end
         state.people[#state.people + 1] = person
         if not service.core.platform:inOwnGroup(person.guid) then
             state.toInvite = state.toInvite + 1
@@ -200,10 +229,45 @@ function Hud.read(service, entry, at)
             end
         end
         state.status = Parts.missing(free)
+        local outside = service.core.outside
+        if outside and outside:own(entry.key, at) then
+            state.outside = true
+            state.due = outside:due(entry.key, row, at)
+            state.unread = outside.key == entry.key and outside:unreadCount() or 0
+        end
     elseif Model.joinable(row) then
         state.status = Parts.interested(#state.people)
     end
     return state
+end
+
+--- The state of a group that just filled up: the search is already closed.
+function Hud.complete(service, finished)
+    local outsiders, people = 0, finished.people
+    for _, person in ipairs(people) do
+        outsiders = outsiders + (person.outsider and 1 or 0)
+    end
+    local listed = service.core.outside:listed()
+    return {
+        key = finished.key,
+        row = finished.row,
+        name = finished.name,
+        waiting = L.outsideReady,
+        people = {},
+        toInvite = 0,
+        seats = (Model.seat(people)),
+        status = outsiders > 0 and L.outsideMix:format(#people - outsiders, outsiders) or L.groupsComplete,
+        hint = listed and L.outsideClosedListed or L.outsideClosed,
+        finished = true,
+        listed = listed,
+    }
+end
+
+local function setButton(button, caption)
+    if button:GetText() ~= caption then
+        button:SetText(caption)
+        Theme.setText(button.label, caption)
+    end
 end
 
 function Hud:present(state)
@@ -214,13 +278,27 @@ function Hud:present(state)
     Theme.setText(card.waiting, message or state.waiting)
     card.waiting:SetTextColor(unpack(message and colors.goldTitle or colors.railText))
     local y = HEADER + BAND + PAD
-    card.slots:SetShown(state.seats ~= nil)
+    for _, token in ipairs(card.tokens) do
+        token:SetShown(state.seats ~= nil)
+    end
     card.state:ClearAllPoints()
     if state.seats then
-        card.slots:ClearAllPoints()
-        card.slots:SetPoint("TOPLEFT", PAD, -y)
-        card.slots:set(state.seats)
-        y = y + 24 + 7
+        local step = (WIDTH - 2 * PAD - TOKEN) / (#card.tokens - 1)
+        for index, seat in ipairs(Parts.seated(state.seats)) do
+            local token, person = card.tokens[index], seat.person
+            token:ClearAllPoints()
+            token:SetPoint("TOPLEFT", PAD + (index - 1) * step, -y)
+            if person then
+                local waiting = not state.finished
+                    and not person.own
+                    and not person.outsider
+                    and not self.core.platform:inOwnGroup(person.guid)
+                token:set(person, seat.role, waiting)
+            else
+                token:vacant(seat.role)
+            end
+        end
+        y = y + TOKEN + 9
     end
     card.state:SetPoint("TOPLEFT", PAD, -y)
     card.state:SetPoint("TOPRIGHT", -PAD, -y)
@@ -245,6 +323,27 @@ function Hud:present(state)
         card.hint:SetPoint("TOPRIGHT", -PAD, -y)
         y = y + 32
     end
+    Theme.setText(card.hint, state.hint or state.due and L.outsideHudDue or L.groupHudEmpty)
+    self.finishedShown = state.finished
+    local step = state.finished and state.listed and L.outsideUnlist or state.due and L.outsideSearch or nil
+    card.proceed:SetShown(step ~= nil)
+    if step then
+        setButton(card.proceed, step)
+        y = y + 30 + 8
+    end
+    card.stop:SetShown(not state.finished)
+    setButton(card.stop, state.outside and L.outsideStop or L.signalWithdraw)
+    card.stop:SetWidth(state.outside and 70 or 130)
+    self.guideKey = state.finished and Parts.subject(self.core, state.row).dungeonKey or nil
+    card.guide:SetShown(self.guideKey ~= nil)
+    card.details:SetShown(not state.finished)
+    setButton(
+        card.details,
+        (state.unread or 0) > 0 and L.outsideMessagesCount:format(state.unread)
+            or state.outside and not state.due and L.outsideSearch
+            or L.groupHudOpen
+    )
+    card.details:SetWidth(math.max(90, math.ceil(Theme.textWidth(card.details.label, 7)) + 20))
     card:SetHeight(y + 6 + 24 + PAD)
 end
 
@@ -331,13 +430,29 @@ function Hud:tick()
     for key in pairs(self.hidden) do
         self.hidden[key] = known[key] and self.hidden[key]
     end
+    if self.message and now and now >= (self.messageUntil or 0) then
+        self.message = nil
+    end
+    local finished = core.outside and core.outside.finished
+    if finished then
+        if not self.card then
+            build(self)
+        end
+        self.card.next:Hide()
+        self:present(Hud.complete(core.groups, finished))
+        if self.minimap then
+            self.minimap:Hide()
+        end
+        if not self.card:IsShown() then
+            self:place()
+            self.card:Show()
+        end
+        return
+    end
     if #states == 0 then
         self.key, self.message = nil, nil
         self:hide()
         return
-    end
-    if self.message and now and now >= (self.messageUntil or 0) then
-        self.message = nil
     end
     self.page = (self.page - 1) % #states + 1
     local state = states[self.page]

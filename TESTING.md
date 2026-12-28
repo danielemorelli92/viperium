@@ -984,3 +984,19 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
 10. Diagnostica › Prove: the rehearsals of the squad, the board and who can be helped.
+
+## Search outside the guild (2026-12-28)
+
+Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the preview lint. On Forever: **NOT RUN**.
+
+1. Diagnostica › Prove › **Ricerca fuori gilda**: filters, **Scrivi**, **Invita**, **Chiedi posto**, **Pubblica il gruppo**. Nothing leaves the client.
+2. Alone, start a dungeon search. With a guildmate online of the right level **Cerca fuori gilda** is not in front before ten minutes, but **Dettagli** already opens the page. Without one it is in front at once.
+3. **Cerca fuori gilda**, then **Aggiorna**: compare names, classes, levels, zones and notes with the game's own finder for the same dungeon. Report an error in red, an empty list where the game shows people, or a guildmate on the right side.
+4. Change class, level, style and language. Languages count from the next **Aggiorna**.
+5. **Scrivi** to someone who agreed to the test: the line appears once, the answer arrives in **Messaggi** and also in the chat.
+6. **Invita** one player: the second click within two seconds is refused. When the player joins, a guildmate with the addon sees **Esterno** with the right role and no name.
+7. A guildmate presses **Mi interessa**: the place counts as taken before entering the party.
+8. **Gruppi** › **Chiedi posto**: one whisper to the leader, in the language of the client.
+9. **Pubblica il gruppo**, the step never tried by anyone: the group appears in the game's finder with the chosen style. If the message says that the game did not take it, **Apri Cerca gruppo** opens the game's window. Report which of the two happened. Then **Togli l'annuncio**.
+10. Fill the fifth place: the search in the guild ends, the window says **Pronti a partire** and offers to remove the listing.
+11. Party member who is not leading, raid, combat, inside a dungeon: a short sentence says why the action cannot be done, never an error in red.

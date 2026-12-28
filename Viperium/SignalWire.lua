@@ -31,6 +31,21 @@ function Codec.decodeInterestRoles(packet)
     end
 end
 
+-- The places of a dungeon group held by people outside the guild, by role. Only
+-- numbers: outsiders are never named to the guild. Older versions ignore it.
+function Codec.outsiders(owner, id, revision, seats)
+    return table.concat({ "X", owner, id, revision, seats.T, seats.H, seats.D }, "|")
+end
+
+function Codec.decodeOutsiders(packet)
+    local owner, id, revision, tank, healer, damage =
+        packet:match("^X|([^|]+)|([0-9a-f]+)|(%d+)|([01])|([01])|([0-3])$")
+    local number = owner and Framing.number(revision)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number, { T = tonumber(tank), H = tonumber(healer), D = tonumber(damage) }
+    end
+end
+
 -- A moderator (the addon administrator, Signore or Vicario) withdraws someone
 -- else's signal. The sender is the moderator; receivers check the authority.
 function Codec.moderation(owner, id, at)
