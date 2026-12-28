@@ -301,9 +301,10 @@ Read on 2026-12-28 for `PreRaidData.lua`, the pre-raid and the raid list of each
 - [WoWSims Forever](https://github.com/wowsims/forever) (MIT), the gear presets of the simulator, revision of 2026-12-28. No raid preset exists for Shaman, Priest and Balance Druid.
 - [Wowhead](https://www.wowhead.com/forever/guides), page "Best in Slot (BiS) Gear" of each specialization, updated between 2026-12-16 and 2026-12-27.
 - [WowForeverBiS](https://wowforeverbis.com/bis/), raid and pre-raid page of each specialization, updated between 2026-12-10 and 2026-12-28. It scores each piece alone, so it lost to the others where a set bonus counts.
-- [Method](https://www.method.gg/wow-forever/class-guides) and [Icy Veins](https://www.icy-veins.com/wow-forever/): pre-raid only, the first version of these lists; Method's raid sections are not written yet.
+- [Method](https://www.method.gg/wow-forever/class-guides): pre-raid only, its raid sections are not written yet.
+- [Icy Veins](https://www.icy-veins.com/wow-forever/), page "Gear and Best in Slot", raid and pre-raid: Holy and Protection Paladin (2026-12-22 and 2026-12-16), Elemental and Enhancement Shaman (2026-12-17). It decides the slots where the others disagree for the Protection Paladin. Its older pre-raid lists of Priest, Restoration Shaman and Protection Warrior began ours.
 
-A raid piece is the one most sources agree on; on a tie WoWSims, then Wowhead. A pre-raid piece changed only when two sources agreed. Weakest: Enhancement and Elemental Shaman, Holy and Protection Paladin with the raids, where the two web guides differ in many slots. Rank 14 weapons are left out.
+A raid piece is the one most sources agree on; on a tie WoWSims, then Wowhead. A pre-raid piece changed only when two sources agreed. Weakest: Protection Paladin and Protection Warrior with the raids, where the guides differ in several slots. Rank 14 weapons are left out.
 
 Game changes checked up to the hotfixes of 2026-12-23, on [Blizzard](https://worldofwarcraft.blizzard.com/en-us/news/24315281/) and [ForeverChanges](https://foreverchanges.pro/patch-notes): the raid equipment was improved on 2026-12-14 and three pieces of The Barrow Deeps came on 2026-12-19; no set bonus or raid piece changed after that. The boss of Hood of Fractured Halls, Dreadbound Sabatons and Doomwarden Spaulders is unknown: they stand among the drops of the whole raid.
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Protection Paladin: neck, a ring, trinkets and shield with the raids follow a further guide; before the raids the trinket is Defender's Grip Stabilizer, easier to get.
+
 ## 3.27.0
 
 - **New look of the windows that follow you**: Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
