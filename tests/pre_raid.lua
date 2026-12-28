@@ -1,6 +1,6 @@
 -- The pre-raid list of each build (PreRaidData) and how far a member is from it
 -- (PreRaid), on pieces whose worth is one number.
-local addon, _, equal, test = ...
+local addon, World, equal, test = ...
 local PreRaid, Data = addon.PreRaid, addon.PreRaidData
 
 test("pre-raid: every build has a whole list of pieces with a known source", function()
@@ -175,4 +175,38 @@ test("pre-raid: Equipaggiamento marks the piece and never drops it", function()
     equal(#picked, Choices.limit)
     equal(picked[1].id, 1)
     equal(picked[Choices.limit].id, 9)
+end)
+
+test("pre-raid: a weapon the member never trained still counts", function()
+    local world = World.new()
+    local player = world:player("Untrained", 1)
+    player.classID, player.level = 1, 60
+    local core = world:connect(player)
+    world:step(4)
+    core.roster.members[core.character].level = 60
+    core.upgrades.resolve = function(_, id)
+        return {
+            id = tonumber(id),
+            identity = id,
+            link = "item:" .. id,
+            weapon = true,
+            skill = 160,
+            invType = "INVTYPE_WEAPON",
+            minLevel = 55,
+            speed = 2,
+            unique = false,
+            itemLevel = 60,
+            stats = { weaponDps = 50 },
+        }
+    end
+    local loadout = {
+        equipment = { MainHandSlot = false, SecondaryHandSlot = false },
+        context = addon.Upgrade.manualContext(core.roster.members[core.character], "model:warriorFury", true),
+        level = 60,
+    }
+    equal((core.upgrades:measure("1", loadout, true)), nil)
+    loadout.onlySlot = "MainHandSlot"
+    local result = assert(core.upgrades:measure("1", loadout, true))
+    equal(result.slot, "MainHandSlot")
+    assert(result.delta > 0)
 end)

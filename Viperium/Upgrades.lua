@@ -831,7 +831,12 @@ function Service:measure(input, loadout, manual, slotTrace)
     for key, value in pairs(item) do
         candidate[key] = value
     end
-    if loadout.own then
+    if loadout.onlySlot then
+        -- A piece of the list of the member's class (PreRaid): it can be worn,
+        -- at worst after training a weapon.
+        candidate.eligible = true
+        candidate.eligibility = { value = true, state = "known", source = "pre-raid list" }
+    elseif loadout.own then
         candidate.savedUsable = self:usable(candidate)
         candidate.eligible, candidate.eligibility = Reader.player(platform, candidate, loadout.level)
     else
