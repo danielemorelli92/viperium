@@ -1656,6 +1656,16 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Inside a dungeon is not the zone outside.** `QuestPlaceData` puts who is inside at the entrance. `DungeonEntrances` recognizes those points, so the text says the dungeon and the mark says "Ingresso".
 - Rehearsal in Diagnostica › Prove: "Una missione di dungeon".
 
+## The way to a dungeon (owner request, 2026-12-28)
+
+- Owner: one button that leads to the entrance; what is needed to get in appears just outside, only if the button was used, with "Non mostrare più"; nothing at all where nothing is needed. The caption is his: "Portami qui".
+- **Seguimi stays inside.** The card outside is another window with one fact in it; it goes away on the way in.
+- **Optional keys are not mentioned** (Shadowforge Key, Workshop Key, Scepter of Celebras, Mallet of Zul'Farrak, Brooch of the Wardens): one enters without them. Who already carries their own Drakefire Amulet sees nothing.
+- **"Non mostrare più" is for one dungeon and the whole account**: it is the player who knows, not the character.
+- **The way ends** inside, after two hours, when the arrow is closed or when another place is chosen. It survives a `/reload`.
+- **Two doors of Stratholme, one button each**; where two ways are as good (Blackrock Mountain, Barrow Deeps) the nearest is taken without asking.
+- Rehearsal in Diagnostica › Prove: "Davanti a un dungeon con la chiave".
+
 ## Search outside the guild (owner request, 2026-12-28)
 
 - Owner: fill the places left once the guild has been asked, after a look at "LFG - How It Should Be" and "LFG Forever". Rules and pictures were approved the same day before development; the rules are in SPECIFICATION.md.

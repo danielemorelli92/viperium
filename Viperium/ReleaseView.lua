@@ -223,6 +223,12 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
             end)
             return self.pointerPreference
         end, L.pointerHint)
+        self.entranceRow = row(L.entrance.option, function(line)
+            return Theme.actionButton(line, "secondary", L.entrance.optionReset, 130, function()
+                core.settings.entranceHidden = nil
+                self:refresh()
+            end, 30)
+        end, L.entrance.optionHint)
         row(L.guidamiPreference, function(line)
             self.guidamiPreference = Theme.toggle(line, function(checked)
                 core.settings.guidamiEnabled = not not checked
@@ -312,6 +318,9 @@ function View:refresh()
     end
     if self.pointerPreference then
         self.pointerPreference:SetChecked(settings.pointer ~= false)
+    end
+    if self.entranceRow then
+        self.entranceRow:SetShown(type(settings.entranceHidden) == "table")
     end
     if self.guidamiPreference then
         self.guidamiPreference:SetChecked(settings.guidamiEnabled ~= false)
