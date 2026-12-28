@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.27.1",
+            lines = {
+                "Guide di classe, Hyjal Summit, The Barrow Deeps, Stratholme, Blackmaw Hold e Alcaz Prison aggiornate alle modifiche del gioco di dicembre.",
+                "Paladino Protection: rivisti collana, anello, monili e scudo consigliati.",
+            },
+        },
+        {
             version = "3.27.0",
             lines = {
                 "Nuovo aspetto per Seguimi, Guidami e la freccia: immagine in alto, passo in evidenza, meno pulsanti.",

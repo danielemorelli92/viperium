@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.27.1
+
 - Protection Paladin: neck, a ring, trinkets and shield with the raids follow a further guide; before the raids the trinket is Defender's Grip Stabilizer, easier to get.
 - **Class guides aligned with the game** up to the hotfixes of 23 December: Holy Shock is a main heal of the Holy Paladin, Power Infusion always works on the Priest too and strengthens the shields, a new priority for the Fire Mage, the Bear keeps using Lacerate, the Sniper Shot and Volley cooldowns of the Hunter, and wrong costs and durations in the rotations of Rogue, Warlock, Shaman, Warrior and Hunter.
 - Raids: how many players each ability hits in Hyjal Summit after 16 December, and the five minutes of Well of Sorrow.
