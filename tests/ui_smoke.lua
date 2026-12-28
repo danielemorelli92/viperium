@@ -1615,17 +1615,22 @@ do
             card = widget.parent
         end
     end
-    assert(
-        card
-            and card.kind.text
-                == runtime.L.craftKindLine:format(runtime.L.craftKindProduction, runtime.L.craftNotRegistered)
-    )
+    assert(card and card.state.text == runtime.L.craftNotRegistered)
     local professions = card.parent
     local scroll = professions.parent
     for _, width in ipairs({ 460, 855 }) do
+        scroll:SetWidth(width)
         scroll.scripts.OnSizeChanged(scroll, width)
         equal(professions:GetWidth(), width)
+        equal(card:GetWidth(), width)
     end
+    -- One switch for every profession with recipes.
+    local accept = mainUi.crafting.acceptStrip.toggle
+    accept.scripts.OnClick(accept)
+    equal(card.state.text, runtime.L.craftRegistered)
+    assert(shown(accept) and accept:GetChecked())
+    accept.scripts.OnClick(accept)
+    equal(card.state.text, runtime.L.craftNotRegistered)
     -- The page's own tabs are gone: the shell tab strip holds Ordini and Ricette.
     equal(mainUi.crafting.tabs, nil)
     -- The profile button only opens: a second click stays on the profile.
@@ -1705,50 +1710,40 @@ do
         local button = assert(activeControl(label), label)
         button.scripts.OnClick(button)
     end
-    local newOrder = assert(activeControl(runtime.L.craftNewButton))
-    local pane = newOrder.parent.parent
+    local newOrder = assert(activeControl(runtime.L.craftNew))
+    local pane = mainUi.crafting.pane
     newOrder.scripts.OnClick(newOrder)
     local offer
     for _, widget in ipairs(frames) do
-        if widget.entry and widget.title and shown(widget) and widget.subtitle then
-            equal(widget.title:GetText(), "Guanti artigiani")
-            equal(widget.subtitle:GetText(), "Conciatura")
+        if widget.entry and widget.metas and shown(widget) then
+            equal(widget.cells.item:GetText(), "Guanti artigiani")
+            equal(widget.metas.item:GetText(), "Conciatura")
             offer = widget
         end
     end
     assert(offer)
     offer.scripts.OnClick(offer)
-    local details = assert(activeControl("Guanti artigiani")).parent
-    -- Two field columns on a wide page; a narrow one shows the order and its
-    -- materials in turn, with the notes on the materials panel.
-    pane.scripts.OnSizeChanged(pane, 780, 560)
-    equal(mainUi.crafting.draftCompact, false)
+    equal(mainUi.crafting.recipeCard.name.text, "Guanti artigiani")
+    equal(#mainUi.crafting:shellPath(), 2)
+    -- The order beside its materials, or above them on a narrow page.
+    pane.scripts.OnSizeChanged(pane, 860, 560)
     equal(mainUi.crafting.draftNarrow, false)
-    assert(details)
     pane.scripts.OnSizeChanged(pane, 470, 355)
     equal(mainUi.crafting.draftNarrow, true)
-    click(runtime.L.craftMaterialsLink)
-    local notes
-    for _, field in ipairs(frames) do
-        if field.kind == "EditBox" and field.parent == mainUi.crafting.draftOptions.body then
-            assert(not notes)
-            notes = field
-        end
-    end
-    assert(notes):SetText("Note di prova")
-    local empty = false
-    for _, widget in ipairs(widgets) do
-        empty = empty or widget.text == runtime.L.craftNoMaterials and shown(widget)
-    end
-    assert(empty)
+    mainUi.crafting.inputs.notes:SetText("Note di prova")
+    assert(shown(mainUi.crafting.materialChoice))
     click(runtime.L.craftAddShort)
     pickName("Tela di lino")
     click(runtime.L.craftSaveMaterial)
-    -- Saving returns to the form, where the material has its provider switch.
+    -- Saving returns to the form, where the material says how many of it the
+    -- player brings.
     assert(activeControl("Tela di lino"))
-    assert(activeControl(runtime.L.craftArtisanProvides).selected)
-    click(runtime.L.craftOrderBack)
-    assert(activeControl("Guanti artigiani"))
+    local material = mainUi.crafting.draftRows[1]
+    equal(material.mine.value.text, "0")
+    material.mine.more.scripts.OnClick(material.mine.more)
+    equal(material.mine.value.text, "1")
+    material.mine.less.scripts.OnClick(material.mine.less)
+    equal(material.have.text, runtime.L.craftArtisanCovers)
     local create = assert(activeControl(runtime.L.craftCreateSubmit))
     create.scripts.OnClick(create)
     local unavailable = false
@@ -1778,7 +1773,11 @@ do
     -- The new order opens on its detail: steps, the order seal and its history.
     local craftingView = mainUi.crafting
     equal(craftingView.screen, "detail")
-    equal(craftingView.detailCrumb.place.text, runtime.L.craftOrderOf:format(player.name))
+    local function backToOrders()
+        craftingView:shellPath()[1].open()
+    end
+    equal(craftingView:shellPath()[2].text, runtime.L.craftOrderOf:format(player.name))
+    equal(craftingView.detailName.text, "Guanti artigiani")
     equal(craftingView.nodes[1].mark.text, "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
     equal(craftingView.nodes[2].mark.text, "2")
     -- The narrow page shows one panel at a time: the history is a link away.
@@ -1786,26 +1785,28 @@ do
     click(runtime.L.craftHistoryTitle)
     assert(shown(craftingView.timeline[1]) and not shown(craftingView.nodes[1]))
     click(runtime.L.craftProgress)
-    assert(not activeControl(runtime.L.craftActions))
-    -- Back on the board the order wears its state chip, one row, no menu.
-    click(runtime.L.craftCrumbOrders)
+    -- Back on the list the order wears its state; a click opens it in place.
+    backToOrders()
     click(runtime.L.craftAllShort)
-    local row = craftingView.board.rows[1]
-    assert(shown(row))
-    equal(row.chips[1].label.text, runtime.L.craftStateChips.open)
-    equal(row.title.text, "Guanti artigiani")
-    equal(row.quantity.text, "×1")
-    -- A wide page previews the order in the side card instead of opening it.
     pane.scripts.OnSizeChanged(pane, 900, 500)
-    craftingView:refresh()
     local board = craftingView.board
-    assert(shown(board.side) and board.sideName.text == "Guanti artigiani")
+    local row = board.table.rows[1]
+    assert(shown(row))
+    equal(row.cells.item.text, "Guanti artigiani")
+    equal(row.cells.state.text, runtime.L.craftStateChips.open)
+    assert(not board.detail:IsShown())
     row.scripts.OnClick(row)
     equal(craftingView.screen, "board")
-    click(runtime.L.craftOpenDetail)
+    assert(board.detail:IsShown() and board.notes.text == runtime.L.craftQuoted:format("Note di prova"))
+    -- What cannot be undone asks first.
+    click(runtime.L.craftActionNames.cancel)
+    assert(board.confirm:IsShown())
+    board.confirm.buttons[1].scripts.OnClick(board.confirm.buttons[1])
+    assert(not board.confirm:IsShown())
+    click(runtime.L.craftWholeOrder)
     equal(craftingView.screen, "detail")
     assert(shown(craftingView.timeline[1]) and shown(craftingView.nodes[1]))
-    click(runtime.L.craftCrumbOrders)
+    backToOrders()
     env.C_Item, env.Enum.ItemBind = nativeItems, nativeBind
 end
 player.registerCode = 0

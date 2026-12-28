@@ -551,14 +551,23 @@ function Fixtures.populate(context, core, tick)
     tick(4)
     -- Two artisans register Sartoria (197) and Conciatura (165) recipes.
     local recipes = {
-        [197] = { "Sartoria", { [12] = { "Tunica di seta", 2580 }, [13] = { "Mantello runico", 4327 } } },
+        [197] = {
+            "Sartoria",
+            {
+                [12] = { "Tunica di seta", 2580, { { 4306, 6 }, { 4291, 3 } } },
+                [13] = { "Mantello runico", 4327, { { 4338, 4 }, { 4291, 1 } } },
+            },
+        },
         [165] = {
             "Conciatura",
-            { [21] = { "Spallacci di cuoio", 4234 }, [22] = { "Bracciali del tank", 15077 } },
+            {
+                [21] = { "Spallacci di cuoio", 4234, { { 4304, 8 }, { 4291, 2 } } },
+                [22] = { "Bracciali del tank", 15077, { { 4304, 14 } } },
+            },
         },
     }
-    for index, profession in ipairs({ 197, 165 }) do
-        local artisan = peers[index + 2]
+    for place, profession in ipairs({ 197, 165 }) do
+        local artisan = peers[place + 2]
         local at = artisan.platform:serverTime()
         local profile = context.addon.Store.profile(artisan.db, artisan.identity.key, artisan.character, true)
         local spec = recipes[profession]
@@ -570,15 +579,22 @@ function Fixtures.populate(context, core, tick)
         }
         local values = {}
         for recipe, row in pairs(spec[2]) do
-            values[recipe] =
-                { name = row[1], observedAt = at, output = { item = row[2], minimum = 1, maximum = 1 } }
+            local materials = {}
+            for index, material in ipairs(row[3]) do
+                materials[index] = { quantity = material[2], options = { { id = material[1] } } }
+            end
+            values[recipe] = {
+                name = row[1],
+                observedAt = at,
+                output = { item = row[2], minimum = 1, maximum = 1, materials = materials },
+            }
         end
         profile.recipes = { [profession] = { name = spec[1], values = values } }
         -- Gilda: the artisans also share a combat role for the role tags.
-        local role = index == 1 and "HEALER" or "TANK"
+        local role = place == 1 and "HEALER" or "TANK"
         profile.combat = { observedAt = at, role = role, preferred = role }
         -- One of them plays two roles, the other every one.
-        profile.combat.preferredRoles = index == 1 and 3 or 7
+        profile.combat.preferredRoles = place == 1 and 3 or 7
         try("registration " .. profession, function()
             return artisan.crafting:setRegistration(profession, true)
         end)
@@ -1123,16 +1139,13 @@ function Fixtures.views(ui, client)
     page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })
     page("artigianato-ordini", "crafting")
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
-    page("artigianato-ordini-miei", "crafting", { "I miei" })
+    page("artigianato-ordini-miei", "crafting", { "Richiesti da me" })
     page("artigianato-ordini-registro", "crafting", { "Registro" })
-    page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "?Apri dettaglio" })
+    page("artigianato-ordini-aperto", "crafting", { "Tutti", item(2580).name })
+    page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "Passi e storico" })
     page("artigianato-nuovo-ordine", "crafting", { "Nuovo ordine" })
     page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta" })
-    page(
-        "artigianato-nuovo-ordine-materiali",
-        "crafting",
-        { "Nuovo ordine", "Tunica di seta", "?Materiali ›" }
-    )
+    page("artigianato-nuovo-ordine-materiali", "crafting", { "Nuovo ordine", "Tunica di seta", "+ Aggiungi" })
     page("artigianato-catalogo", "crafting", { "Cosa si può ordinare" })
     page("artigianato-profilo", "crafting", { "Profilo artigiano" })
     -- Ricette: the Leatherworking patterns still to learn, already read,
@@ -4664,6 +4677,107 @@ function Fixtures.views(ui, client)
     at("eventi-mondo-amore", "worldEvents", 1802520000, section("loveInTheAir", 2))
     at("home-evento", "overview", boxing, function(home)
         home:refresh(true)
+    end)
+    return list
+end
+
+-- Artigianato of a registered artisan: orders that can be made, one taken,
+-- and the register of the delivered ones.
+local artisanViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = artisanViews(ui, client)
+    local core = ui.core
+    local function page(name, after)
+        list[#list + 1] = {
+            name = name,
+            page = "crafting",
+            settle = 0,
+            open = function()
+                local crafting, me = core.crafting, core.character
+                local at = core.platform:serverTime()
+                local others = {}
+                for guid in pairs(core.roster.members) do
+                    if guid ~= me then
+                        others[#others + 1] = guid
+                    end
+                end
+                table.sort(others)
+                crafting:setRegistration(165, true)
+                local shared = crafting:data(true).shared
+                local function order(index, fields)
+                    local row = {
+                        id = ("%016x"):format(0xA0 + index),
+                        owner = others[index],
+                        item = 8193,
+                        recipe = 10548,
+                        profession = 165,
+                        quantity = 1,
+                        status = "open",
+                        method = 2,
+                        notes = "",
+                        reason = "",
+                        created = at - index * 3600,
+                        updated = at - index * 3600,
+                        expires = at + index * 86400,
+                        revision = 1,
+                        sent = 0,
+                        received = 0,
+                        deliveries = {},
+                        materials = {},
+                    }
+                    for key, value in pairs(fields) do
+                        row[key] = value
+                    end
+                    shared[Fixtures.context.addon.Order.key(row.owner, row.id)] = row
+                end
+                local function material(item, needed, promised, received)
+                    return {
+                        item = item,
+                        needed = needed,
+                        promised = promised,
+                        received = received or 0,
+                        returned = 0,
+                    }
+                end
+                order(1, {
+                    notes = "Mi servono per Maraudon di sabato. I materiali li spedisco io.",
+                    materials = { material(4304, 14, 14), material(4291, 4, 4) },
+                })
+                order(2, { item = 8347, recipe = 10650, materials = { material(4304, 6, 0) } })
+                order(3, {
+                    assignee = me,
+                    status = "assigned",
+                    materials = { material(4304, 14, 14, 10), material(4291, 4, 4, 4) },
+                })
+                crafting:touch()
+                crafting.listCache = nil
+                ui:navigate("crafting")
+                after(ui.crafting)
+                client.settle()
+            end,
+            after = function()
+                local shared = core.crafting:data(true).shared
+                for key, row in pairs(shared) do
+                    if row.id:sub(1, 14) == ("0"):rep(14) then
+                        shared[key] = nil
+                    end
+                end
+                core.crafting.listCache = nil
+                core.crafting:setRegistration(165, false)
+            end,
+        }
+    end
+    page("artigianato-da-fare", function(view)
+        view.filter = "forMe"
+        view:show("board")
+    end)
+    page("artigianato-da-fare-aperto", function(view)
+        view.filter = "forMe"
+        view:show("board")
+        view.board:toggle(view.board.table.entries[1])
+    end)
+    page("artigianato-profilo-artigiano", function(view)
+        view:openShellTab("registration")
     end)
     return list
 end

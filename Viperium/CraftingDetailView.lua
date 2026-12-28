@@ -6,7 +6,7 @@ local display, printLine = addon.Widgets.display, addon.Widgets.printLine
 local View = addon.CraftingView
 local Board = addon.CraftingBoardView
 local ui = View.ui
-local sideWidth, timelineRows, materialHeight = 270, 6, 32
+local sideWidth, partsGap, headHeight, timelineRows, materialHeight = 280, 32, 54, 6, 32
 local redActions = { release = true, cancel = true, moderate = true }
 
 function View:canViewAudit()
@@ -40,12 +40,19 @@ function View:selectOrder(order)
     self:show("detail")
 end
 
--- On a wide page a row fills the side card; otherwise it opens the order.
+--- Shows an order in the list, open in its row.
 function View:previewOrder(order)
-    if self.wide then
-        self.board:preview(order)
-    else
-        self:selectOrder(order)
+    self:show("board")
+    self.board:preview(order)
+end
+
+--- Whispers to the other side of an order.
+function View:contactParty(order)
+    local other = order.owner == self.core.character and order.assignee or order.owner
+    local member = other and self.core.roster.members[other]
+    local chat = self.core.platform.api.ChatFrameUtil
+    if member and chat then
+        self.core.platform:read(chat.SendTell, member.target)
     end
 end
 
@@ -59,6 +66,8 @@ function View:run(action, argument, order)
     if not order then
         return
     end
+    -- An order acted on from the list may be the first one of the session.
+    self:need("detail")
     if action == "public" and not self.confirmPublic then
         self.confirmPublic = true
         printLine(L.craftConfirmPublic)
@@ -183,8 +192,8 @@ function View:nextStep(order)
     end
 end
 
--- From the side card a step that needs a quantity opens the order instead.
-function View:runStep(order, step, fromCard)
+-- From the list a step that needs a quantity opens the order instead.
+function View:runStep(order, step, fromList)
     if not step then
         return
     end
@@ -194,9 +203,10 @@ function View:runStep(order, step, fromCard)
     elseif step.action == "mail" then
         self:setStatus(self.service:draftMail(order))
         self:refresh()
-    elseif step.quantity and fromCard then
+    elseif step.quantity and fromList then
         self:selectOrder(order)
     else
+        self:need("detail")
         if step.material and not self.selectedMaterial then
             self.selectedMaterial = step.material
         end
@@ -274,34 +284,28 @@ local function setNode(circle, index, mode)
 end
 
 function View:buildDetail(detail)
-    local crumb = ui.breadcrumb(detail, function()
-        self:show("board")
-    end)
-    self.detailCrumb = crumb
-    self.detailSeal = ui.seal(crumb, 24)
-    self.detailSeal:SetPoint("LEFT", crumb.slash, "RIGHT", 8, 0)
-    crumb.place:ClearAllPoints()
-    crumb.place:SetPoint("LEFT", self.detailSeal, "RIGHT", 8, 0)
-    crumb.place:SetTextColor(unpack(colors.goldBright))
-    Theme.font(crumb.place, "panel")
-    self.detailItem = Theme.itemSlot(crumb, 22)
-    self.detailItem:SetPoint("LEFT", crumb.place, "RIGHT", 10, 0)
-    self.detailCount = ui.text(crumb, "body", colors.text)
-    self.detailCount:SetPoint("LEFT", self.detailItem, "RIGHT", 6, 0)
-    self.detailScope = Theme.chip(crumb, "sky", "")
-    self.detailState = Theme.chip(crumb, "gold", "")
-    self.detailState:SetPoint("LEFT", self.detailScope, "RIGHT", 6, 0)
-    self.detailDue = ui.text(crumb, "meta", colors.muted)
-    self.detailDue:SetPoint("RIGHT", 0, 0)
+    -- What the order is about, on top; who asked it is in the path.
+    local head = CreateFrame("Frame", nil, detail)
+    head:SetPoint("TOPLEFT")
+    head:SetPoint("TOPRIGHT")
+    head:SetHeight(headHeight)
+    self.detailItem = Theme.itemSlot(head, 38)
+    self.detailItem:SetPoint("TOPLEFT")
+    self.detailName = ui.text(head, "bar", colors.goldTitle)
+    self.detailName:SetWordWrap(false)
+    self.detailDue = ui.text(head, "body", colors.muted)
+    self.detailDue:SetPoint("TOPRIGHT", 0, -12)
     self.detailDue:SetJustifyH("RIGHT")
-    self.detailSwitch = Theme.link(crumb, L.craftHistory, function()
+    self.detailState = Theme.chip(head, "gold", "")
+    self.detailScope = Theme.chip(head, "sky", "")
+    self.detailScope:SetPoint("LEFT", self.detailState, "RIGHT", 6, 0)
+    self.detailSwitch = Theme.link(head, L.craftHistory, function()
         self.detailTab = self.detailTab == "history" and "progress" or "history"
         self:refresh()
     end)
-    self.detailSwitch:SetPoint("RIGHT", 0, 0)
+    self.detailSwitch:SetPoint("TOPRIGHT", 0, -8)
 
-    local progress = Theme.panel(detail, L.craftProgress)
-    progress:SetPoint("TOPLEFT", 0, -40)
+    local progress = Theme.part(detail, L.craftProgress)
     self.progressPanel = progress
     local body = progress.body
     self.connector = Theme.rectangle(body, Theme.hex("#3A463F"), "BACKGROUND")
@@ -345,13 +349,12 @@ function View:buildDetail(detail)
     self.nextText:SetPoint("RIGHT", quantity, "LEFT", -10, 0)
 
     local strip = CreateFrame("Frame", nil, body)
-    strip:SetPoint("TOPLEFT", -sizes.panelPadding + 1, -134)
-    strip:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -134)
+    strip:SetPoint("TOPLEFT", 0, -134)
+    strip:SetPoint("TOPRIGHT", 0, -134)
     strip:SetHeight(26)
-    Theme.rectangle(strip, Theme.hex("#0A0F0D", 0.35)):SetAllPoints()
     Theme.line(strip, "BOTTOM", colors.divider)
     local materialsCaption = ui.caption(strip, L.craftMaterialsCaption)
-    materialsCaption:SetPoint("LEFT", sizes.panelPadding, 0)
+    materialsCaption:SetPoint("LEFT")
     self.materialsFor = ui.text(strip, "meta", colors.muted)
     self.materialsFor:SetPoint("LEFT", materialsCaption, "RIGHT", 8, 0)
     self.materialStrip = strip
@@ -367,12 +370,12 @@ function View:buildDetail(detail)
         row:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -(index - 1) * materialHeight)
         row:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, -(index - 1) * materialHeight)
         row.slot = Theme.itemSlot(row, 24)
-        row.slot:SetPoint("LEFT", sizes.panelPadding, 0)
+        row.slot:SetPoint("LEFT", 4, 0)
         row.name = ui.text(row, "body", colors.text)
-        row.name:SetPoint("LEFT", sizes.panelPadding + 32, 0)
+        row.name:SetPoint("LEFT", 36, 0)
         row.name:SetWordWrap(false)
         row.count = ui.text(row, "body", colors.mint)
-        row.count:SetPoint("RIGHT", -sizes.panelPadding, 0)
+        row.count:SetPoint("RIGHT", -4, 0)
         row.count:SetJustifyH("RIGHT")
         row.count:SetWidth(60)
         row.source = ui.text(row, "meta", colors.muted)
@@ -383,8 +386,8 @@ function View:buildDetail(detail)
         self.materialRows[index] = row
     end
 
-    local history = Theme.panel(detail, L.craftHistoryTitle)
-    history:SetPoint("TOPRIGHT", 0, -40)
+    local history = Theme.part(detail, L.craftHistoryTitle)
+    history:SetPoint("TOPRIGHT", 0, -headHeight)
     history:SetPoint("BOTTOMRIGHT", 0, 22)
     self.historyPanel = history
     self:buildHistory(history.body)
@@ -471,11 +474,8 @@ function View:buildHistory(body)
     self.reference = reference
     self.contact = Theme.actionButton(actions, "secondary", L.profileContact, 96, function()
         local order = self:selectedOrder()
-        local other = order and (order.owner == self.core.character and order.assignee or order.owner)
-        local member = other and self.core.roster.members[other]
-        local chat = self.core.platform.api.ChatFrameUtil
-        if member and chat then
-            self.core.platform:read(chat.SendTell, member.target)
+        if order then
+            self:contactParty(order)
         end
     end, 30)
     self.facts = {}
@@ -515,14 +515,14 @@ function View:layoutDetail(width)
     local wide = width >= View.sideWidth
     local history = self.detailTab == "history"
     self.progressPanel:ClearAllPoints()
-    self.progressPanel:SetPoint("TOPLEFT", 0, -40)
-    self.progressPanel:SetPoint("BOTTOMRIGHT", wide and -(sideWidth + sizes.gap) or 0, 22)
+    self.progressPanel:SetPoint("TOPLEFT", 0, -headHeight)
+    self.progressPanel:SetPoint("BOTTOMRIGHT", wide and -(sideWidth + partsGap) or 0, 22)
     self.progressPanel:SetShown(wide or not history)
     self.historyPanel:SetWidth(wide and sideWidth or width)
     self.historyPanel:SetShown(wide or history)
     self.detailSwitch:SetShown(not wide)
     self.detailDue:SetShown(wide)
-    local inner = (wide and width - sideWidth - sizes.gap or width) - 2 * sizes.panelPadding
+    local inner = wide and width - sideWidth - partsGap or width
     -- Five equal columns: each node and its label centered in its column.
     local step = inner / 5
     for index, circle in ipairs(self.nodes) do
@@ -536,13 +536,7 @@ function View:layoutDetail(width)
     self.connectorDone:ClearAllPoints()
     self.connectorDone:SetPoint("TOPLEFT", math.floor(step / 2), -12)
     self.stepWidth = step
-    self.historyWidth = (wide and sideWidth or width) - 2 * sizes.panelPadding
-end
-
-local function anchorChips(self)
-    local anchor = self.detailItem:IsShown() and self.detailCount or self.detailCrumb.place
-    self.detailScope:ClearAllPoints()
-    self.detailScope:SetPoint("LEFT", anchor, "RIGHT", 10, 0)
+    self.historyWidth = wide and sideWidth or width
 end
 
 function View:refreshDetail()
@@ -557,12 +551,26 @@ function View:refreshDetail()
     local state = Order.state(order, now)
     local owner, artisan = order.owner == me, order.assignee == me
     local ownerName = display(self:name(order.owner))
-    Theme.setText(self.detailCrumb.place, L.craftOrderOf:format(ownerName))
-    Theme.setItemSlot(self.detailItem, order.item ~= 0 and order.item or nil, order.variant)
-    self.detailItem:SetShown(self.detailItem.itemLink ~= nil)
-    self.detailCount:SetShown(not order.service and self.detailItem:IsShown())
-    Theme.setText(self.detailCount, ("×%d"):format(order.quantity))
-    anchorChips(self)
+    local color = Theme.setItemSlot(self.detailItem, order.item ~= 0 and order.item or nil, order.variant)
+    local pictured = self.detailItem.itemLink ~= nil
+    self.detailItem:SetShown(pictured)
+    local title = display(self:orderTitle(order))
+    if not order.service and order.quantity > 1 then
+        title = L.craftOrderQuantity:format(title, order.quantity)
+    end
+    Theme.setText(self.detailName, title)
+    self.detailName:SetTextColor(unpack(order.service and Theme.qualityColor(4) or color))
+    self.detailName:ClearAllPoints()
+    self.detailName:SetPoint("TOPLEFT", pictured and 50 or 0, 0)
+    self.detailName:SetPoint(
+        "RIGHT",
+        self.detailDue:IsShown() and self.detailDue or self.detailSwitch,
+        "LEFT",
+        -10,
+        0
+    )
+    self.detailState:ClearAllPoints()
+    self.detailState:SetPoint("TOPLEFT", pictured and 50 or 0, -22)
     Theme.setChip(
         self.detailScope,
         order.target and "gold" or "sky",
@@ -570,35 +578,7 @@ function View:refreshDetail()
     )
     local style, chip = Board.stateChip(self, order, now)
     Theme.setChip(self.detailState, style, chip)
-    -- On a narrow page the "Storico" switch shares the crumb row: drop the
-    -- chips that would run under it, scope first.
     Theme.setLink(self.detailSwitch, self.detailTab == "history" and L.craftProgress or L.craftHistoryTitle)
-    if not self.detailDue:IsShown() then
-        local crumb = self.detailCrumb
-        local used = crumb.back:GetWidth() + 46 + Theme.textWidth(crumb.place, 8)
-        if self.detailItem:IsShown() then
-            used = used + 38 + Theme.textWidth(self.detailCount, 7)
-        end
-        local room = (self.width or 600) - self.detailSwitch:GetWidth() - 14
-        local scope, stateWidth = self.detailScope:GetWidth() + 10, self.detailState:GetWidth() + 6
-        self.detailScope:SetShown(used + scope + stateWidth <= room)
-        self.detailState:SetShown(used + (self.detailScope:IsShown() and scope or 10) + stateWidth <= room)
-        if not self.detailScope:IsShown() then
-            self.detailState:ClearAllPoints()
-            self.detailState:SetPoint(
-                "LEFT",
-                self.detailItem:IsShown() and self.detailCount or crumb.place,
-                "RIGHT",
-                10,
-                0
-            )
-        end
-    else
-        self.detailScope:Show()
-        self.detailState:Show()
-        self.detailState:ClearAllPoints()
-        self.detailState:SetPoint("LEFT", self.detailScope, "RIGHT", 6, 0)
-    end
     Theme.setText(
         self.detailDue,
         Order.open(order, now) and L.craftDueIn:format(self:remaining(Order.workUntil(order) - now)) or ""
@@ -669,10 +649,10 @@ function View:refreshDetail()
     -- Materials.
     local materials = order.materials
     self.materialStrip:SetShown(#materials > 0)
-    self.materialStrip:SetPoint("TOPLEFT", -sizes.panelPadding + 1, -top)
-    self.materialStrip:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -top)
+    self.materialStrip:SetPoint("TOPLEFT", 0, -top)
+    self.materialStrip:SetPoint("TOPRIGHT", 0, -top)
     Theme.setText(self.materialsFor, order.service and "" or L.craftMaterialsForCount:format(order.quantity))
-    local panelHeight = (self.progressPanel:GetHeight() or 300) - sizes.panelHeader - 2 * sizes.panelPadding
+    local panelHeight = (self.progressPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - top - 26) / materialHeight))
     for index, row in ipairs(self.materialRows) do
         local material = index <= fit and materials[index]
@@ -823,7 +803,7 @@ function View:refreshHistory(order, primary)
             Theme.setText(fact.value, row[2])
         end
     end
-    local panelHeight = (self.historyPanel:GetHeight() or 300) - sizes.panelHeader - 2 * sizes.panelPadding
+    local panelHeight = (self.historyPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - factTop - offset - 10) / 38))
     for index, row in ipairs(self.timeline) do
         local entry = index <= fit and rows[index]

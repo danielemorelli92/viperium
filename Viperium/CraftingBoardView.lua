@@ -1,13 +1,18 @@
 local _, addon = ...
-local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Order, Catalog, Picker = addon.Order, addon.CraftCatalog, addon.NamePicker
-local colors, sizes = Theme.colors, Theme.sizes
-local display = Widgets.display
+local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
+local Order, Table = addon.Order, addon.ListTable
+local colors = Theme.colors
+local display = addon.Widgets.display
+
+-- Artigianato › Ordini: what the artisan has to make, what the player asked
+-- for, every order in sight and, for the officers, the register. A click opens
+-- an order in place, with its materials and what can be done.
 local Board = {}
 Board.__index = Board
 addon.CraftingBoardView = Board
 
-local rowHeight, maxRows, sideWidth = 56, 14, 270
+local bandHeight, rowHeight = 104, 48
+local stripHeight, buttonHeight, buttonWidth = 58, 30, 178
 local steps = { open = 1, assigned = 2, materials = 2, working = 3, shipped = 4, partial = 4, completed = 5 }
 Board.steps = steps
 
@@ -37,534 +42,605 @@ function Board.stateChip(view, order, now)
     return style, L.craftStateChips[state] or L.craftStates[state]
 end
 
-local function orderRow(board, parent)
-    local view = board.owner
-    local row = Theme.tableRow(parent, function(control)
-        view:selectListing(control.entry)
-    end)
-    row:SetHeight(rowHeight)
-    row.seal = view.ui.seal(row, 32)
-    row.seal:SetPoint("LEFT", 12, 0)
-    row.lead = Theme.itemSlot(row, 32)
-    row.lead:SetPoint("LEFT", 12, 0)
-    row.item = Theme.itemSlot(row, 22)
-    row.item:SetPoint("TOPLEFT", 54, -7)
-    for _, slot in ipairs({ row.seal, row.lead, row.item }) do
-        slot:SetScript("OnClick", function()
-            view:selectListing(row.entry)
-        end)
+local stateColors = {
+    gold = colors.goldTitle,
+    green = colors.mint,
+    sky = colors.mint,
+    red = colors.dangerText,
+    grey = colors.muted,
+}
+
+--- How the materials of an order stand: what was promised while it waits for
+--- an artisan, what arrived once somebody took it.
+function Board.materialState(order)
+    local needed, promised, received = 0, 0, 0
+    for _, material in ipairs(order.materials) do
+        needed = needed + material.needed
+        promised = promised + material.promised
+        received = received + material.received
     end
-    row.title = Theme.text(row, "body", colors.text)
-    row.title:SetPoint("TOPLEFT", 82, -11)
-    row.title:SetWordWrap(false)
-    -- The quantity follows the item name in plain text: [icon] Name ×N.
-    row.quantity = Theme.text(row, "meta", colors.text)
-    row.quantity:SetPoint("BOTTOMLEFT", row.title, "BOTTOMRIGHT", 5, 0)
-    row.subtitle = Theme.text(row, "meta", colors.muted)
-    row.subtitle:SetPoint("BOTTOMLEFT", 54, 9)
-    row.subtitle:SetWordWrap(false)
-    row.chips = { Theme.chip(row, "gold", ""), Theme.chip(row, "green", "") }
-    row.chips[1]:SetPoint("RIGHT", -12, 0)
-    row.chips[2]:SetPoint("RIGHT", row.chips[1], "LEFT", -6, 0)
-    row.status = Theme.text(row, "meta", colors.mint)
-    row.status:SetPoint("RIGHT", -12, 0)
-    row.status:SetJustifyH("RIGHT")
-    row.status:SetWordWrap(false)
-    return row
+    if needed == 0 then
+        return L.craftMaterialsNone, false
+    elseif received >= needed then
+        return L.craftMaterialsAll, true
+    elseif order.assignee and promised > 0 then
+        return L.craftMaterialsArrived:format(received, promised), received >= promised
+    elseif promised >= needed then
+        return L.craftMaterialsGiven, true
+    elseif promised > 0 then
+        return L.craftMaterialsPart, false
+    end
+    return L.craftMaterialsMaker, false
+end
+
+local function key(order)
+    return order.owner .. ":" .. order.id
+end
+
+local function line(parent, style, color)
+    local text = Theme.text(parent, style, color)
+    text:SetWordWrap(false)
+    return text
 end
 
 function Board.new(view, pane)
-    local self = setmetatable({ owner = view, pane = pane, rows = {}, capacity = 4 }, Board)
-    self.filters = Theme.segmentedBar(pane, 34, function(key)
-        view.filter, view.page = key, 1
+    local self = setmetatable({ owner = view, pane = pane, buttons = {}, materials = {}, facts = {} }, Board)
+    self:buildBand()
+    self.filters = Theme.segmentedBar(pane, 32, function(filter)
+        view.filter, self.opened = filter, nil
+        self:toTop()
         view:refresh()
     end)
-    self.filters:SetPoint("TOPLEFT")
-    self.create = Theme.actionButton(pane, "primary", L.craftNewButton, 150, function()
-        view:chooseRecipe("board")
-    end, 34)
-    self.create:SetPoint("TOPRIGHT")
-
-    self.catalog = CreateFrame("Frame", nil, pane)
-    self.catalog:SetAllPoints()
-    self.crumb = view.ui.breadcrumb(self.catalog, function()
-        view:show(view.screen == "choose" and view.recipeReturn or "board")
-    end)
-    self.professionFilter = Picker.dropdown(self.catalog, L.craftAnyProfession, 170, 0, 0, function(_, menu)
-        menu:CreateButton(L.craftAnyProfession, function()
-            self.profession = nil
-            self:searchFor()
-        end)
-        local rows = {}
-        for id, name in pairs(self.professions or {}) do
-            rows[#rows + 1] = { id = id, name = name }
-        end
-        table.sort(rows, function(a, b)
-            return a.name < b.name or (a.name == b.name and a.id < b.id)
-        end)
-        for _, row in ipairs(rows) do
-            menu:CreateRadio(display(row.name), function(value)
-                return self.profession == value
-            end, function(value)
-                self.profession = value
-                self:searchFor()
-            end, row.id)
-        end
-    end)
-    local search = Theme.textField(self.catalog, 200, L.craftSearchHint, 150)
-    search:SetScript("OnEnterPressed", function(field)
-        field:ClearFocus()
-        self:searchFor()
-    end)
-    self.search = search
-    local searchButton = Theme.actionButton(self.catalog, "secondary", L.craftSearchButton, 88, function()
-        self.search:ClearFocus()
-        self:searchFor()
-    end, 34)
-    self.searchButton = searchButton
-
-    local list = Theme.plate(pane)
-    self.listPanel = list
-    self.loader = addon.LoadingView.new(list)
-    self.loader.pane:SetPoint("TOPLEFT", 12, -12)
-    self.loader.pane:SetPoint("TOPRIGHT", -12, -12)
-    self.loader.pane:SetHeight(108)
-    self.empty = addon.PageParts.notice(list, "crafting")
-    for index = 1, maxRows do
-        local row = orderRow(self, list)
-        row:SetPoint("TOPLEFT", 1, -1 - (index - 1) * rowHeight)
-        row:SetPoint("TOPRIGHT", -1, -1 - (index - 1) * rowHeight)
-        self.rows[index] = row
-    end
-    self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
-        view.page = view.page - 1
-        self:refresh()
-    end)
-    self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
-        view.page = view.page + 1
-        self:refresh()
-    end)
-    self.next:SetPoint("BOTTOMRIGHT")
-    self.pageText = Theme.text(pane, "meta", colors.muted)
-    self.pageText:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
-    self.previous:SetPoint("RIGHT", self.pageText, "LEFT", -8, 0)
-    self:buildSide(pane)
+    self.filters:SetPoint("TOPLEFT", 0, -bandHeight - 12)
+    self.profile = Theme.actionButton(pane, "secondary", "", 170, function()
+        view:openShellTab("registration")
+    end, 32)
+    self.profile:SetPoint("TOPRIGHT", 0, -bandHeight - 12)
+    self.who = line(pane, "body", colors.muted)
+    self.who:SetPoint("RIGHT", self.profile, "LEFT", -14, 0)
+    self.who:SetPoint("LEFT", self.filters, "RIGHT", 14, 0)
+    self.who:SetJustifyH("RIGHT")
+    self:buildDetail()
+    self.table = Table.new(pane, {
+        rowHeight = rowHeight,
+        lead = 60,
+        columns = {
+            { key = "item", caption = L.craftColumnItem, share = 34 },
+            { key = "who", caption = L.craftColumnBoth, share = 20 },
+            { key = "materials", caption = L.craftCreateMaterials, share = 24, from = 640 },
+            { key = "state", caption = L.craftColumnState, share = 22 },
+            { key = "due", caption = L.craftCreateDuration, width = 88, color = colors.secondary },
+        },
+        build = function(row)
+            row.item = Theme.itemSlot(row, 34)
+            row.item:SetPoint("LEFT", 12, 0)
+            row.item:SetScript("OnClick", function()
+                view:selectListing(row.entry)
+            end)
+        end,
+        draw = function(row, order)
+            self:drawOrder(row, order)
+        end,
+        onClick = function(order)
+            view:selectListing(order)
+        end,
+        detail = self.detail,
+        openDetail = function(order, width)
+            return self:drawDetail(order, width)
+        end,
+    })
+    self.register = Table.new(pane, {
+        rowHeight = rowHeight,
+        lead = 60,
+        columns = {
+            { key = "item", caption = L.craftColumnItem, share = 32 },
+            { key = "artisan", caption = L.craftFactArtisan, share = 19 },
+            { key = "owner", caption = L.craftFactRequester, share = 19 },
+            { key = "state", caption = L.craftColumnOutcome, share = 20 },
+            { key = "at", caption = L.craftColumnDate, width = 96, color = colors.secondary, from = 600 },
+        },
+        build = function(row)
+            row.item = Theme.itemSlot(row, 34)
+            row.item:SetPoint("LEFT", 12, 0)
+            row.item:SetScript("OnClick", function()
+                view:selectOrder(row.entry)
+            end)
+        end,
+        draw = function(row, order)
+            self:drawRecord(row, order)
+        end,
+        onClick = function(order)
+            view:selectOrder(order)
+        end,
+    })
+    self.empty = Parts.notice(pane, "crafting", bandHeight + 52)
+    self:buildStrip()
     return self
 end
 
-function Board:buildSide(pane)
+function Board:buildBand()
     local view = self.owner
-    local side = Theme.panel(pane, L.craftOrderCard)
-    side:SetWidth(sideWidth)
-    side:SetPoint("TOPRIGHT", 0, -48)
-    side:SetPoint("BOTTOMRIGHT", 0, 22)
-    self.side = side
-    local body = side.body
-    self.sideItem = Theme.itemSlot(body, 44)
-    self.sideItem:SetPoint("TOPLEFT")
-    self.sideName = Theme.text(body, "body", colors.text)
-    self.sideName:SetPoint("TOPLEFT", 54, -4)
-    self.sideName:SetPoint("TOPRIGHT", 0, -4)
-    self.sideName:SetWordWrap(false)
-    self.sideMeta = Theme.text(body, "meta", colors.muted)
-    self.sideMeta:SetPoint("TOPLEFT", 54, -24)
-    self.sideMeta:SetPoint("TOPRIGHT", 0, -24)
-    self.sideMeta:SetWordWrap(false)
-    self.segments = {}
+    local band = Parts.band(self.pane, view.core, bandHeight, 0.4)
+    band:SetPoint("TOPLEFT")
+    band:SetPoint("TOPRIGHT")
+    band:show(addon.Art.picture("BannerCrafting"))
+    local top = band.top
+    local title = line(top, "banner", colors.goldBright)
+    title:SetPoint("TOPLEFT", 18, -20)
+    title:SetText(L.craftBoardTitle)
+    self.create = Theme.actionButton(top, "primary", L.craftNew, 130, function()
+        view:chooseRecipe("board")
+    end, 32)
+    self.create:SetPoint("BOTTOMRIGHT", -16, 14)
+    self.browse = Theme.actionButton(top, "secondary", L.craftBrowse, 170, function()
+        view:openShellTab("catalog")
+    end, 32)
+    self.browse:SetPoint("RIGHT", self.create, "LEFT", -10, 0)
+    self.totals = line(top, "body", colors.railText)
+    self.totals:SetPoint("BOTTOMLEFT", 18, 20)
+    self.totals:SetPoint("RIGHT", self.browse, "LEFT", -12, 0)
+end
+
+-- Under the list of who made no registration: orders to make are for artisans.
+function Board:buildStrip()
+    local strip = CreateFrame("Frame", nil, self.pane)
+    strip:SetPoint("BOTTOMLEFT", 0, 20)
+    strip:SetPoint("BOTTOMRIGHT", 0, 20)
+    strip:SetHeight(stripHeight)
+    Theme.rectangle(strip, colors.surface):SetAllPoints()
+    local title = line(strip, "body", colors.text)
+    title:SetPoint("TOPLEFT", 16, -11)
+    title:SetText(L.craftStripTitle)
+    local hint = line(strip, "meta", colors.muted)
+    hint:SetPoint("TOPLEFT", 16, -33)
+    hint:SetPoint("RIGHT", -12, 0)
+    hint:SetText(L.craftStripHint)
+    self.strip = strip
+end
+
+function Board:buildDetail()
+    local view = self.owner
+    local detail = CreateFrame("Frame", nil, self.pane)
+    Theme.rectangle(detail, colors.surface):SetAllPoints()
+    Theme.line(detail, "BOTTOM", colors.frame)
+    self.detail = detail
+    self.materialsTitle = line(detail, "panel", colors.goldTitle)
+    self.materialsTitle:SetText(L.craftCreateMaterials)
+    self.materialsNote = Theme.text(detail, "meta", colors.muted)
+    self.materialsNote:SetWordWrap(true)
+    self.factsTitle = line(detail, "panel", colors.goldTitle)
+    self.factsTitle:SetText(L.craftDetailsTitle)
+    self.notes = Theme.text(detail, "body", colors.text)
+    self.notes:SetWordWrap(true)
     for index = 1, 5 do
-        self.segments[index] = Theme.rectangle(body, Theme.hex("#3A463F"), "ARTWORK")
-        self.segments[index]:SetHeight(5)
+        self.buttons[index] = Theme.actionButton(
+            detail,
+            index == 1 and "primary" or "secondary",
+            "",
+            buttonWidth,
+            function(control)
+                control.run()
+            end,
+            buttonHeight
+        )
     end
-    self.sideState = Theme.text(body, "meta", colors.goldTitle)
-    self.sideState:SetPoint("TOPLEFT", 0, -70)
-    self.sideState:SetPoint("TOPRIGHT", 0, -70)
-    self.sideState:SetWordWrap(false)
-    self.sideMaterialsCaption = view.ui.caption(body, L.craftMaterialsCaption)
-    self.sideMaterialsCaption:SetPoint("TOPLEFT", 0, -96)
-    self.sideMaterials = {}
-    for index = 1, 6 do
-        local slot = Theme.itemSlot(body, 28)
-        slot:SetPoint("TOPLEFT", (index - 1) * 32, -114)
-        self.sideMaterials[index] = slot
-    end
-    self.sideProvider = Theme.text(body, "meta", colors.mint)
-    self.sideProvider:SetPoint("TOPRIGHT", 0, -122)
-    self.sideProvider:SetWordWrap(false)
-    self.sideOpen = Theme.link(body, L.craftOpenDetail, function()
-        local order = self.previewed
-        if order then
-            view:selectOrder(order)
-        end
-    end)
-    self.sideOpen:SetPoint("BOTTOM", 0, 0)
-    self.sidePrimary = Theme.actionButton(body, "primary", "", 200, function()
-        local order = self.previewed
-        if order then
-            view:runStep(order, self.sideStep, true)
-        end
-    end)
-    self.sidePrimary:SetPoint("BOTTOMLEFT", 0, 30)
-    self.sidePrimary:SetPoint("BOTTOMRIGHT", 0, 30)
+    self.confirm = Parts.confirm(view.pane)
 end
 
--- What can be ordered is a tab of its own; the choice of a recipe for an order
--- and the recipes of one member say where they come from in a line on top.
-function Board:crumbed()
-    return self.owner.screen == "choose" or self.owner.screen == "catalog" and self.guid ~= nil
-end
-
-function Board:listTop()
-    return self:crumbed() and 86 or 48
-end
-
-function Board:resize(width, height)
-    self.width = width
-    local listTop = self:listTop()
-    local capacity = math.max(1, math.min(maxRows, math.floor((height - listTop - 26) / rowHeight)))
-    local inner = (self.side:GetWidth() or sideWidth) - 2 * sizes.panelPadding
-    for index, segment in ipairs(self.segments) do
-        local step = math.floor((inner - 16) / 5)
-        segment:ClearAllPoints()
-        segment:SetPoint("TOPLEFT", (index - 1) * (step + 4), -56)
-        segment:SetWidth(step)
-    end
-    if self.capacity ~= capacity then
-        self.owner.page = math.floor((self.owner.page - 1) * self.capacity / capacity) + 1
-        self.capacity = capacity
-        if self.pane:IsShown() and self.owner.core:verified() then
-            self:refresh()
-        end
-    end
-end
-
-function Board:reset(guid, combine)
-    self.guid, self.combine, self.profession, self.professions = guid, combine, nil, nil
-    self.search:SetText("")
-    self.query, self.scan, self.list, self.pending, self.retryAt = "", nil, nil, nil, 0
-    self.failed = nil
-end
-
-function Board:searchFor()
-    self.query, self.scan, self.list, self.pending, self.retryAt = self.search:GetText(), nil, nil, nil, 0
-    self.failed = nil
-    self.owner.page = 1
-    self:refresh()
-end
-
-function Board:readCatalogue()
-    local view, clock = self.owner, self.owner.core.platform:time()
-    if not clock then
-        return
-    end
-    local guild, roster = view.core.guild, view.core.roster
-    local revision = view.service.catalogueRevision
-    if guild ~= self.guild then
-        self.guild, self.scan, self.list, self.professions, self.retryAt = guild, nil, nil, nil, 0
-        self.pending, self.failed = nil, nil
-    end
-    if
-        not self.scan
-        and clock >= (self.retryAt or 0)
-        and (not self.list or self.revision ~= revision or self.roster ~= roster or (self.pending or 0) > 0)
-    then
-        self.scan = Catalog.start(view.service, self.query or "", self.guid, {
-            profession = self.profession,
-            combine = self.combine,
-        })
-        self.revision, self.nextStep = revision, clock
-        self.roster = roster
-        self.catalog:SetScript("OnUpdate", function()
-            if self:readCatalogue() then
-                self:refresh()
-            end
-        end)
-    end
-    if not self.scan or clock < self.nextStep then
-        return
-    end
-    self.nextStep = clock + 0.04
-    local ok, rows, pending, professions = coroutine.resume(self.scan)
-    if not ok or coroutine.status(self.scan) == "dead" then
-        self.scan, self.retryAt, self.failed = nil, clock + 6, not ok
-        self.catalog:SetScript("OnUpdate", nil)
-        if ok then
-            self.list, self.pending, self.professions = rows, pending, professions
-        elseif addon.DebugLog then
-            addon.DebugLog.capture(rows, true)
-        end
-        return true
-    end
-end
-
--- Orders of the current filter. "Per me" gathers what the player can take
+-- Orders of the current filter. "Da fare" gathers what the player can take
 -- (compatible public orders), personal orders addressed to them and their
 -- open work as artisan.
-local function boardOrders(view)
-    local service, core, filter = view.service, view.core, view.filter
-    local audit = filter == "audit" and view:canViewAudit()
-    if filter == "audit" and not audit then
-        filter, view.filter = "forMe", "forMe"
-    end
+function Board:orders()
+    local view = self.owner
+    local service, core = view.service, view.core
+    local audits = view:canViewAudit()
     local now, own = core.platform:serverTime(), core.character
     local profile = core.profiles:localProfile(own)
-    local rows, total, compatible, forMe = {}, 0, 0, 0
+    local lists = { forMe = {}, mine = {}, all = {}, audit = {} }
+    self.matching = {}
+    local open = 0
     for _, row in ipairs(service:list()) do
-        if (audit and not row.target) or Order.boardVisible(row, own, now) then
-            local state = Order.state(row, now)
-            local claim = service:publicClaim(row, now)
+        if audits and not row.target then
+            lists.audit[#lists.audit + 1] = row
+        end
+        if Order.boardVisible(row, own, now) then
             local matching = profile
                 and row.owner ~= own
-                and state == "open"
-                and not claim
+                and Order.state(row, now) == "open"
+                and not service:publicClaim(row, now)
                 and service:eligible(own, row, profile)
-            local mine = matching
-                or (row.target == own and row.owner ~= own)
-                or (row.assignee == own and Order.open(row, now))
-            total = total + 1
-            compatible = compatible + (matching and 1 or 0)
-            forMe = forMe + (mine and 1 or 0)
-            if
-                filter == "all"
-                or (filter == "mine" and row.owner == own)
-                or (filter == "forMe" and mine)
-                or (audit and not row.target)
-            then
-                rows[#rows + 1] = { entry = row, matching = matching }
+            self.matching[row] = matching or nil
+            open = open + (Order.open(row, now) and 1 or 0)
+            lists.all[#lists.all + 1] = row
+            if row.owner == own then
+                lists.mine[#lists.mine + 1] = row
+            elseif matching or row.target == own or (row.assignee == own and Order.open(row, now)) then
+                lists.forMe[#lists.forMe + 1] = row
             end
         end
     end
-    return rows, total, compatible, forMe
+    return lists, open, audits
+end
+
+function Board:toTop()
+    self.table.scroll:SetVerticalScroll(0)
+    self.register.scroll:SetVerticalScroll(0)
+end
+
+local function counted(caption, count)
+    return count > 0 and L.craftCounted:format(caption, count) or caption
+end
+
+-- The professions the player takes orders for, by name.
+function Board:registrations()
+    local core, service = self.owner.core, self.owner.service
+    local profile = core.profiles:localProfile(core.character)
+    local names = {}
+    for _, skill in ipairs(profile and profile.professions and profile.professions.values or {}) do
+        if service:registered(core.character, skill.id) then
+            names[#names + 1] = display(skill.name)
+        end
+    end
+    return names
+end
+
+function Board:drawTotals(open)
+    local view = self.owner
+    local artisans = 0
+    for guid in pairs(view.core.roster.members) do
+        artisans = artisans + (view.service:isArtisan(guid) and 1 or 0)
+    end
+    local parts = { L.craftArtisans[artisans == 1 and 1 or 2]:format(artisans) }
+    local recipes = view.catalog:known()
+    if recipes and recipes > 0 then
+        parts[#parts + 1] = L.craftRecipes[recipes == 1 and 1 or 2]:format(recipes)
+    end
+    parts[#parts + 1] = L.craftOpenOrders[open == 1 and 1 or 2]:format(open)
+    Theme.setText(self.totals, table.concat(parts, " · "))
 end
 
 function Board:refresh()
     local view = self.owner
-    local isBoard, choosing = view.screen == "board", view.screen == "choose"
-    if not (isBoard or choosing or view.screen == "catalog") then
+    local lists, open, audits = self:orders()
+    local names = self:registrations()
+    local artisan = #names > 0
+    local items = {}
+    -- Only who takes orders has something to make.
+    local makes = artisan or #lists.forMe > 0
+    if makes then
+        items[1] = { "forMe", counted(L.craftForMe, #lists.forMe) }
+    end
+    items[#items + 1] = { "mine", counted(L.craftMineShort, #lists.mine) }
+    items[#items + 1] = { "all", L.craftAllShort }
+    if audits then
+        items[#items + 1] = { "audit", L.craftAuditShort }
+    end
+    if view.filter == "audit" and not audits or view.filter == "forMe" and not makes then
+        view.filter = makes and "forMe" or "mine"
+    end
+    local filter = view.filter
+    self.filters:set(items)
+    self.filters:select(filter)
+    self:drawTotals(open)
+
+    local caption = artisan and L.craftProfile or L.craftRegister
+    self.profile:SetText(caption)
+    Theme.setText(self.profile.label, caption)
+    self.profile:SetWidth(math.ceil(Theme.textWidth(self.profile.label, 8)) + 28)
+    Theme.setText(self.who, artisan and L.craftYouMake:format(table.concat(names, ", ")) or L.craftKnowOne)
+    local spare = (self.width or 700) - self.filters:GetWidth() - self.profile:GetWidth() - 28
+    self.who:SetShown(spare >= Theme.textWidth(self.who, 8))
+
+    local rows = lists[filter]
+    local register = filter == "audit"
+    self.strip:SetShown(not makes and not register)
+    for _, list in ipairs({ self.table, self.register }) do
+        local shown = list == (register and self.register or self.table) and #rows > 0
+        list.frame:SetShown(shown)
+        list.frame:ClearAllPoints()
+        list.frame:SetPoint("TOPLEFT", 0, -bandHeight - 52)
+        list.frame:SetPoint("BOTTOMRIGHT", 0, self.strip:IsShown() and stripHeight + 30 or 20)
+    end
+    self.empty:SetPoint("BOTTOMRIGHT", -16, self.strip:IsShown() and stripHeight + 30 or 20)
+    self.empty:say(
+        #rows == 0 and (L.craftEmptyFilters[filter] or L.craftEmpty) or nil,
+        filter ~= "audit" and L.craftEmptyHint or nil
+    )
+    self.now = view.core.platform:serverTime()
+    if register then
+        self.register:set(rows)
         return
     end
-    self.filters:SetShown(isBoard)
-    self.create:SetShown(isBoard)
-    self.catalog:SetShown(not isBoard)
-    local side = isBoard and view.wide
-    local crumbed = self:crumbed()
-    local line = crumbed and -38 or 0
-    self.crumb:SetShown(crumbed)
-    self.professionFilter:SetPoint("TOPLEFT", 0, line - 4)
-    self.search:SetPoint("TOPLEFT", 182, line)
-    self.search:SetPoint("TOPRIGHT", -96, line)
-    self.searchButton:SetPoint("TOPRIGHT", 0, line)
-    local listTop = self:listTop()
-    self.listPanel:ClearAllPoints()
-    self.listPanel:SetPoint("TOPLEFT", 0, -listTop)
-    self.listPanel:SetPoint("BOTTOMRIGHT", side and -(sideWidth + sizes.gap) or 0, 22)
-    self.listWidth = (self.width or 600) - (side and sideWidth + sizes.gap or 0)
-    local rows, empty
-    local now = view.core.platform:serverTime()
-    if isBoard then
-        local total, compatible, forMe
-        rows, total, compatible, forMe = boardOrders(view)
-        local items = {
-            { "forMe", forMe > 0 and L.craftForMeCount:format(forMe) or L.craftForMe },
-            { "all", L.craftAllShort },
-            { "mine", L.craftMineShort },
-        }
-        if view:canViewAudit() then
-            items[#items + 1] = { "audit", L.craftAuditShort }
-        end
-        self.filters:set(items)
-        self.filters:select(view.filter)
-        self.summary = total > 0 and L.craftBoardStatus:format(total, compatible) or nil
-        empty = #rows == 0 and L.craftEmpty or nil
-        self.loader:set(nil)
-    else
-        self:readCatalogue()
-        rows = self.list or {}
-        if addon.DebugLog and #rows > 0 then
-            local capture = view.core.platform.api.ViperiumTestReport
-            if capture and capture ~= self.loggedCatalogue then
-                self.loggedCatalogue = capture
-                addon.DebugLog.event("craft_catalogue_ready")
-            end
-        end
-        local loading = #rows == 0 and (self.scan or (self.pending or 0) > 0)
-        self.loader:set(loading and L.craftMissing or nil)
-        Picker.caption(
-            self.professionFilter,
-            self.professions and self.professions[self.profession] or L.craftAnyProfession
-        )
-        local place = choosing and L.craftChooseRecipe
-            or self.guid and display(view:name(self.guid))
-            or L.craftCatalogCount:format(#rows)
-        Theme.setText(self.crumb.place, place)
-        if #rows == 0 and not loading then
-            empty = self.failed and L.craftReadFailed
-                or self.query ~= "" and L.craftNoRecipe
-                or self.profession and L.craftNoRecipe
-                or L.craftNoArtisanRecipe
-        end
-    end
-    self.empty:say(empty, isBoard and L.craftEmptyHint or nil)
-    if side and #rows == 0 then
-        -- Nothing to preview: the list takes the whole page.
-        self.listPanel:SetPoint("BOTTOMRIGHT", 0, 22)
-        self.listWidth = self.width or 600
-    end
-    local pageCount = math.max(1, math.ceil(#rows / self.capacity))
-    view.page = math.max(1, math.min(view.page, pageCount))
-    for _, control in ipairs({ self.pageText, self.previous, self.next }) do
-        control:SetShown(pageCount > 1)
-    end
-    self.previous:SetEnabled(view.page > 1)
-    self.previous:SetAlpha(view.page > 1 and 1 or 0.4)
-    self.next:SetEnabled(view.page < pageCount)
-    self.next:SetAlpha(view.page < pageCount and 1 or 0.4)
-    Theme.setText(self.pageText, ("%d / %d"):format(view.page, pageCount))
-    local previewed
-    for index, row in ipairs(self.rows) do
-        local listing = index <= self.capacity and rows[(view.page - 1) * self.capacity + index]
-        row:SetShown(not not listing)
-        if listing then
-            local entry = isBoard and listing.entry or listing
-            row.entry = entry
-            local selected = false
-            if isBoard then
-                selected = side and self.previewKey == entry.owner .. ":" .. entry.id
-                if selected then
-                    previewed = entry
-                end
-                self:drawOrder(row, entry, listing.matching, now)
-            else
-                self:drawRecipe(row, entry, choosing)
-            end
-            Theme.stripeRow(row, index)
-            Theme.markRow(row, selected)
-        end
-    end
-    if side and not previewed then
-        local first = rows[(view.page - 1) * self.capacity + 1]
-        previewed = first and first.entry
-        if previewed then
-            self.previewKey = previewed.owner .. ":" .. previewed.id
-            Theme.markRow(self.rows[1], true)
-        end
-    end
-    self.previewed = side and previewed or nil
-    self.side:SetShown(side and previewed ~= nil)
-    if self.previewed then
-        self:drawSide(self.previewed, now)
-    end
-end
-
-function Board:drawOrder(row, entry, matching, now)
-    local view = self.owner
-    row.seal:Show()
-    row.lead:Hide()
-    local color = Theme.setItemSlot(row.item, entry.item ~= 0 and entry.item or nil, entry.variant)
-    row.item:SetShown(row.item.itemLink ~= nil)
-    row.title:SetPoint("TOPLEFT", row.item:IsShown() and 82 or 54, -11)
-    row.title:SetWidth(0)
-    Theme.setText(row.title, display(view:orderTitle(entry)))
-    Theme.setText(row.quantity, entry.service and "" or L.craftQuantityShort:format(entry.quantity))
-    row.quantity:Show()
-    row.title:SetTextColor(unpack(entry.service and Theme.qualityColor(4) or color))
-    local own = view.core.character
-    local subtitle = entry.owner == own and L.craftAsRequester
-        or entry.assignee == own and L.craftAsArtisan
-        or display(view:name(entry.owner))
-    Theme.setText(row.subtitle, subtitle)
-    local style, caption = Board.stateChip(view, entry, now)
-    Theme.setChip(row.chips[1], style, caption)
-    row.chips[1]:Show()
-    row.chips[2]:SetShown(matching == true)
-    if matching then
-        Theme.setChip(row.chips[2], "green", L.craftCanMake)
-    end
-    row.status:Hide()
-    local right = 12 + row.chips[1]:GetWidth() + (matching and row.chips[2]:GetWidth() + 6 or 0) + 10
-    local room = (self.listWidth or 500) - right - (row.item:IsShown() and 82 or 54) - 36
-    row.title:SetWidth(math.max(40, math.min(room, math.ceil(Theme.textWidth(row.title, 8)) + 2)))
-    row.subtitle:SetPoint("RIGHT", -right, 0)
-end
-
-function Board:drawRecipe(row, entry, choosing)
-    row.seal:Hide()
-    row.item:Hide()
-    row.lead:Show()
-    local color = Theme.setItemSlot(row.lead, entry.item, entry.variant)
-    row.title:SetPoint("TOPLEFT", 54, -11)
-    row.quantity:Hide()
-    row.title:SetWidth(math.max(40, (self.listWidth or 500) - 54 - 150))
-    Theme.setText(row.title, display(addon.GameNames.recipe(entry.name)))
-    row.title:SetTextColor(unpack(entry.service and Theme.qualityColor(4) or color))
-    local subtitle = entry.service and (entry.professionName .. " · " .. L.craftServiceLabel)
-        or entry.professionName
-    Theme.setText(row.subtitle, display(subtitle))
-    for _, chip in ipairs(row.chips) do
-        chip:Hide()
-    end
-    local status = choosing
-            and not self.guid
-            and (entry.count == 1 and L.craftOneArtisan or L.craftArtisanCount:format(entry.count))
-        or entry.member
-    row.status:Show()
-    Theme.setText(row.status, display(status or ""))
-    row.subtitle:SetPoint("RIGHT", -150, 0)
-end
-
-function Board:drawSide(order, now)
-    local view = self.owner
-    local color = Theme.setItemSlot(self.sideItem, order.item ~= 0 and order.item or nil, order.variant)
-    Theme.setText(self.sideName, display(view:orderTitle(order)))
-    self.sideName:SetTextColor(unpack(order.service and Theme.qualityColor(4) or color))
-    local owner = display(view:name(order.owner))
-    Theme.setText(self.sideMeta, order.service and owner or L.craftQuantityBy:format(order.quantity, owner))
-    local state = Order.state(order, now)
-    local reached = steps[order.status] or steps[state] or 1
-    for index, segment in ipairs(self.segments) do
-        segment:SetColorTexture(unpack(index <= reached and colors.goldTitle or Theme.hex("#3A463F")))
-    end
-    local _, chip = Board.stateChip(view, order, now)
-    local line = chip
-    if Order.open(order, now) then
-        line = L.craftStateDue:format(chip, view:remaining(Order.workUntil(order) - now))
-    end
-    Theme.setText(self.sideState, line)
-    local materials = order.materials
-    self.sideMaterialsCaption:SetShown(#materials > 0)
-    local promised = 0
-    for index, slot in ipairs(self.sideMaterials) do
-        local material = materials[index]
-        slot:SetShown(material ~= nil)
-        if material then
-            Theme.setItemSlot(slot, material.item)
-            promised = promised + material.promised
-        end
-    end
-    self.sideProvider:SetShown(#materials > 0)
-    -- Who brings the materials reads on the icons' line where there is room.
-    local shown = math.min(#materials, #self.sideMaterials)
-    self.sideProvider:ClearAllPoints()
-    if shown <= 3 then
-        self.sideProvider:SetPoint("LEFT", self.sideMaterials[1], "LEFT", shown * 32 + 6, 0)
-        self.sideProvider:SetPoint("RIGHT", self.side.body, "RIGHT")
-    else
-        self.sideProvider:SetPoint("TOPLEFT", 0, -150)
-        self.sideProvider:SetPoint("TOPRIGHT", 0, -150)
-    end
     Theme.setText(
-        self.sideProvider,
-        promised > 0 and L.craftMaterialsFrom:format(owner) or L.craftMaterialsArtisan
+        self.table.captions.who,
+        filter == "forMe" and L.craftFactRequester
+            or filter == "mine" and L.craftFactArtisan
+            or L.craftColumnBoth
     )
+    self.table:set(rows, function(order)
+        return self.opened == key(order)
+    end)
+end
+
+function Board:drawTitle(row, order)
+    local view = self.owner
+    local color = Theme.setItemSlot(row.item, order.item ~= 0 and order.item or nil, order.variant)
+    local title = display(view:orderTitle(order))
+    if not order.service and order.quantity > 1 then
+        title = L.craftOrderQuantity:format(title, order.quantity)
+    end
+    row:put("item", title, order.service and Theme.qualityColor(4) or color)
+end
+
+-- The other side of an order: the artisan of what the player asked, else who
+-- asked for it.
+local function party(view, order)
+    if order.owner ~= view.core.character then
+        return display(view:name(order.owner)), colors.text
+    elseif order.assignee then
+        return display(view:name(order.assignee)), colors.text
+    elseif order.target then
+        return display(view:name(order.target)), colors.muted
+    end
+    return L.craftAnybody, colors.muted
+end
+
+function Board:drawOrder(row, order)
+    local view, now = self.owner, self.now
+    self:drawTitle(row, order)
+    row:put("who", party(view, order))
+    local materials, ready = Board.materialState(order)
+    row:put("materials", materials, ready and colors.mint or colors.secondary)
+    local style, caption = Board.stateChip(view, order, now)
+    if order.assignee == view.core.character and (style == "sky" or style == "red") then
+        caption = L.craftYours:format(caption)
+    elseif self.matching[order] and view.filter ~= "forMe" then
+        caption, style = L.craftCanMake, "green"
+    end
+    row:put("state", caption, stateColors[style])
+    row:put("due", Order.open(order, now) and view:remaining(Order.workUntil(order) - now) or "")
+end
+
+function Board:drawRecord(row, order)
+    local view = self.owner
+    self:drawTitle(row, order)
+    row:put("artisan", order.assignee and display(view:name(order.assignee)) or L.craftNobody)
+    row:put("owner", display(view:name(order.owner)))
+    local style, caption = Board.stateChip(view, order, self.now)
+    row:put("state", caption, stateColors[style])
+    row:put("at", date(L.craftDateFormat, order.created))
+end
+
+--- What the player can do from the open row, the first the next step.
+function Board:actions(order)
+    local view = self.owner
+    local own, now = view.core.character, self.now
+    local list = {}
     local step = view:nextStep(order)
-    self.sideStep = step
-    self.sidePrimary:SetShown(step ~= nil)
     if step then
-        Theme.setText(self.sidePrimary.label, step.caption)
-        self.sidePrimary:SetText(step.caption)
+        list[1] = {
+            step.caption,
+            function()
+                view:runStep(order, step, true)
+            end,
+        }
+    end
+    local other = order.owner == own and order.assignee or order.owner
+    if other and other ~= own and view.core.platform.api.ChatFrameUtil then
+        list[#list + 1] = {
+            L.craftWriteTo:format(display(view:name(other))),
+            function()
+                view:contactParty(order)
+            end,
+        }
+    end
+    if order.owner == own and Order.open(order, now) then
+        list[#list + 1] = {
+            L.craftActionNames.extend,
+            function()
+                view:run("extend", Order.defaultDuration, order)
+            end,
+        }
+    end
+    for _, action in ipairs((view:otherActions(order, step and step.action))) do
+        if action == "cancel" or action == "release" then
+            list[#list + 1] = {
+                view:actionName(order, action),
+                function()
+                    self:askBefore(order, action)
+                end,
+            }
+        end
+    end
+    list[#list + 1] = {
+        L.craftWholeOrder,
+        function()
+            view:selectOrder(order)
+        end,
+    }
+    return list, step ~= nil
+end
+
+function Board:askBefore(order, action)
+    local view = self.owner
+    local caption = view:actionName(order, action)
+    self.confirm:ask({
+        title = display(view:orderTitle(order)),
+        text = L.craftAsk[action],
+        actions = {
+            {
+                caption,
+                "red",
+                function()
+                    view:run(action, nil, order)
+                end,
+            },
+        },
+    })
+end
+
+function Board:materialRow(index)
+    local row = self.materials[index]
+    if not row then
+        row = CreateFrame("Frame", nil, self.detail)
+        row:SetHeight(21)
+        row.count = line(row, "body", colors.text)
+        row.count:SetPoint("RIGHT")
+        row.name = line(row, "body", colors.text)
+        row.name:SetPoint("LEFT")
+        row.name:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
+        self.materials[index] = row
+    end
+    return row
+end
+
+function Board:fact(index)
+    local row = self.facts[index]
+    if not row then
+        row = CreateFrame("Frame", nil, self.detail)
+        row:SetHeight(21)
+        row.key = line(row, "body", colors.muted)
+        row.key:SetPoint("LEFT")
+        row.value = line(row, "body", colors.text)
+        row.value:SetPoint("RIGHT")
+        row.value:SetPoint("LEFT", row.key, "RIGHT", 8, 0)
+        row.value:SetJustifyH("RIGHT")
+        self.facts[index] = row
+    end
+    return row
+end
+
+--- Fills what an open row shows and returns its height.
+function Board:drawDetail(order, width)
+    local view = self.owner
+    local left, gap, top = 60, 28, 4
+    local actionsAt = width - buttonWidth - 14
+    local column = math.floor((actionsAt - left - 2 * gap) / 2)
+    local factsAt = left + column + gap
+
+    -- The materials: what arrived once taken, what is promised before.
+    local y = top
+    self.materialsTitle:ClearAllPoints()
+    self.materialsTitle:SetPoint("TOPLEFT", left, -y)
+    y = y + 26
+    for index, material in ipairs(order.materials) do
+        local row = self:materialRow(index)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", left, -y)
+        row:SetWidth(column)
+        local have = order.assignee and material.received or material.promised
+        Theme.setText(row.name, display(view:itemName(material.item)))
+        Theme.setText(row.count, L.goalsOf:format(have, material.needed))
+        row.count:SetTextColor(unpack(have >= material.needed and colors.mint or colors.text))
+        row:Show()
+        y = y + 21
+    end
+    for index = #order.materials + 1, #self.materials do
+        self.materials[index]:Hide()
+    end
+    local owner = display(view:name(order.owner))
+    local promised = 0
+    for _, material in ipairs(order.materials) do
+        promised = promised + material.promised
+    end
+    self.materialsNote:SetWidth(column)
+    self.materialsNote:ClearAllPoints()
+    self.materialsNote:SetPoint("TOPLEFT", left, -y - 3)
+    Theme.setText(
+        self.materialsNote,
+        #order.materials == 0 and L.craftMaterialsUnlisted
+            or promised == 0 and L.craftMaterialsByMaker
+            or order.owner == view.core.character and L.craftMaterialsByYou
+            or L.craftMaterialsByOwner:format(owner)
+    )
+    y = y + 3 + (self.materialsNote:GetStringHeight() or 14)
+
+    local at = top
+    self.factsTitle:ClearAllPoints()
+    self.factsTitle:SetPoint("TOPLEFT", factsAt, -at)
+    at = at + 26
+    local facts = {
+        { L.craftCreateMethod, order.service and L.craftServiceMethod or L.craftMethods[order.method] },
+        { L.craftColumnKind, order.target and L.craftPersonal or L.craftPublic },
+    }
+    if self.owner.filter == "all" and order.assignee and order.owner ~= view.core.character then
+        facts[#facts + 1] = { L.craftFactArtisan, display(view:name(order.assignee)) }
+    end
+    for index, fact in ipairs(facts) do
+        local row = self:fact(index)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", factsAt, -at)
+        row:SetWidth(column)
+        Theme.setText(row.key, fact[1])
+        Theme.setText(row.value, fact[2])
+        row:Show()
+        at = at + 21
+    end
+    for index = #facts + 1, #self.facts do
+        self.facts[index]:Hide()
+    end
+    self.notes:SetShown(order.notes ~= "")
+    if order.notes ~= "" then
+        self.notes:SetWidth(column)
+        self.notes:ClearAllPoints()
+        self.notes:SetPoint("TOPLEFT", factsAt, -at - 4)
+        Theme.setText(self.notes, L.craftQuoted:format(display(order.notes)))
+        at = at + 4 + (self.notes:GetStringHeight() or 16)
+    end
+
+    local actions, primary = self:actions(order)
+    local down, used = top, primary and 1 or 2
+    for _, action in ipairs(actions) do
+        local control = self.buttons[used]
+        if control then
+            control:SetText(action[1])
+            Theme.setText(control.label, action[1])
+            control.run = action[2]
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", actionsAt, -down)
+            control:Show()
+            down, used = down + buttonHeight + 6, used + 1
+        end
+    end
+    if not primary then
+        self.buttons[1]:Hide()
+    end
+    for index = used, #self.buttons do
+        self.buttons[index]:Hide()
+    end
+    return math.ceil(math.max(y, at, down)) + 14
+end
+
+function Board:resize(width)
+    self.width = width
+    if self.pane:IsShown() and self.owner.core:verified() then
+        self:refresh()
     end
 end
 
-function Board:preview(order)
-    self.previewKey = order.owner .. ":" .. order.id
+--- Opens an order in its row, or closes the open one.
+function Board:toggle(order)
+    local id = key(order)
+    self.opened = self.opened ~= id and id or nil
     self:refresh()
+    self.table:reveal()
+end
+
+--- Shows an order chosen elsewhere, in the list that holds it.
+function Board:preview(order)
+    local view = self.owner
+    local lists = self:orders()
+    self.opened = key(order)
+    if view.filter ~= "mine" then
+        view.filter = "forMe"
+    end
+    local held = false
+    for _, row in ipairs(lists[view.filter]) do
+        held = held or key(row) == self.opened
+    end
+    if not held then
+        view.filter = "all"
+    end
+    self:refresh()
+    self.table:reveal()
 end

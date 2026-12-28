@@ -267,6 +267,7 @@ LoadingView.lua
 Widgets.lua
 Art.lua
 PageParts.lua
+ListTable.lua
 Facts.lua
 GroupParts.lua
 NoticeCard.lua
@@ -283,9 +284,11 @@ ProfileView.lua
 MembersView.lua
 AdminView.lua
 CraftingBoardView.lua
+CraftingCatalogView.lua
 CraftingView.lua
 CraftingFormView.lua
 CraftingDetailView.lua
+CraftingProfileView.lua
 ComparisonPresentation.lua
 UpgradeComparisonView.lua
 SourceMapView.lua

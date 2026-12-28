@@ -12,7 +12,11 @@ local function knownProfession(profile, profession)
     return false
 end
 
-local function betterSource(a, b)
+-- The recipe of another artisan first: nobody orders from themselves.
+local function betterSource(a, b, own)
+    if (a.guid == own) ~= (b.guid == own) then
+        return b.guid == own
+    end
     local scoredA = (a.output.materials and 1 or 0) + (a.output.requirementsKnown and 1 or 0)
     local scoredB = (b.output.materials and 1 or 0) + (b.output.requirementsKnown and 1 or 0)
     if scoredA ~= scoredB then
@@ -21,11 +25,14 @@ local function betterSource(a, b)
     return (a.observedAt or 0) > (b.observedAt or 0)
 end
 
+--- options.combine gives one row for each recipe with its `makers`, without the
+--- player's own unless options.own.
 function Catalog.search(self, query, guid, step, options)
     local core = self.core
     local Names = addon.NameCatalog
     local filter = options and options.profession
     local combine = options and options.combine
+    local others = combine and not options.own
     query = addon.trim(query)
     local item = Order.item(query)
     if not item and query ~= "" and core.platform then
@@ -37,7 +44,7 @@ function Catalog.search(self, query, guid, step, options)
     for _, member in ipairs(core:visibleMembers() or {}) do
         if
             (not guid or guid == member.guid)
-            and (not combine or member.guid ~= core.character)
+            and (not others or member.guid ~= core.character)
             and self:isArtisan(member.guid)
         then
             local profile = core.profiles:memberProfile(member.guid)
@@ -89,11 +96,13 @@ function Catalog.search(self, query, guid, step, options)
                                     local index = duplicates[key]
                                     local previous = index and rows[index]
                                     row.count = previous and previous.count + 1 or 1
+                                    row.makers = previous and previous.makers or {}
+                                    row.makers[row.count] = { guid = member.guid, name = member.target }
                                     if not previous then
                                         index = #rows + 1
                                         duplicates[key] = index
                                         rows[index] = row
-                                    elseif betterSource(row, previous) then
+                                    elseif betterSource(row, previous, core.character) then
                                         rows[index] = row
                                     else
                                         previous.count = row.count

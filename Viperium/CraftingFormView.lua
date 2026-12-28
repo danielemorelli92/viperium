@@ -1,12 +1,12 @@
 -- New order form, material editor and recipe detail of the crafting view.
 local _, addon = ...
 local L, Order, Theme = addon.L, addon.Order, addon.Theme
-local colors, sizes = Theme.colors, Theme.sizes
+local colors = Theme.colors
 local display = addon.Widgets.display
 local Names, Picker = addon.NameCatalog, addon.NamePicker
 local View = addon.CraftingView
 local ui = View.ui
-local materialHeight, sideMin, sideMax = 66, 230, 340
+local materialHeight, twoColumns = 46, 760
 
 function View:openForm(row, personal)
     if not addon.pageAvailable("crafting") then
@@ -51,7 +51,7 @@ end
 
 function View:chooseRecipe(returnTo)
     self.recipeReturn = returnTo
-    self.board:reset(returnTo == "create" and self.target or nil, true)
+    self.catalog:reset(returnTo == "create" and self.target or nil)
     self:show("choose")
 end
 
@@ -177,20 +177,14 @@ function View:saveMaterial()
 end
 
 function View:buildMaterials(parent)
-    local crumb = ui.breadcrumb(parent, function()
-        self.materialEditItem = nil
-        self:show("create")
-    end)
-    Theme.setLink(crumb.back, L.craftCrumbNewOrder)
-    crumb.place:SetText(L.craftCreateMaterials)
-    local panel = Theme.panel(parent, L.craftCreateMaterials)
-    panel:SetPoint("TOPLEFT", 0, -40)
+    local panel = Theme.part(parent, L.craftCreateMaterials)
+    panel:SetPoint("TOPLEFT")
     panel:SetPoint("BOTTOMRIGHT", 0, 22)
     local body = panel.body
     local add = Theme.link(panel.header, L.craftAddMaterial, function()
         self:addMaterial()
     end)
-    add:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    add:SetPoint("RIGHT")
     self.materialEmpty = ui.text(body, "body", colors.muted)
     self.materialEmpty:SetPoint("TOPLEFT", 0, -2)
     self.materialEmpty:SetText(L.craftNoMaterials)
@@ -246,8 +240,8 @@ end
 -- A - [n] + stepper around a numeric field.
 local function stepper(parent)
     local box = CreateFrame("Frame", nil, parent)
-    box:SetSize(120, 34)
-    Theme.outline(box, Theme.hex("#6B5A36"), 1, 0, "OVERLAY")
+    box:SetSize(120, 32)
+    Theme.outline(box, colors.wellEdge, 1, 0, "OVERLAY")
     local field = Theme.textField(box, 52, "", 5)
     field:SetNumeric(true)
     field:SetPoint("TOPLEFT", 34, 0)
@@ -257,11 +251,11 @@ local function stepper(parent)
         local value = (tonumber(field:GetText()) or 0) + delta
         field:SetText(tostring(math.max(1, math.min(Order.maxQuantity, value))))
     end
-    local minus = Theme.button(box, "-", 34, 34, function()
+    local minus = Theme.button(box, "-", 34, 32, function()
         step(-1)
     end, true)
     minus:SetPoint("LEFT")
-    local plus = Theme.button(box, "+", 34, 34, function()
+    local plus = Theme.button(box, "+", 34, 32, function()
         step(1)
     end, true)
     plus:SetPoint("RIGHT")
@@ -274,84 +268,102 @@ local function stepper(parent)
     return box
 end
 
+-- One line of the form: its name on the left, its control beside.
+local function field(parent, name, height)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(height or 46)
+    row.name = ui.text(row, "body", colors.muted)
+    row.name:SetPoint("TOPLEFT", 0, -15)
+    row.name:SetText(name)
+    row.rule = Theme.line(row, "BOTTOM", colors.divider)
+    return row
+end
+
+local fieldLeft = 118
+
 function View:buildDraft(pane)
-    local crumb = ui.breadcrumb(pane, function()
-        self:show("board")
-    end)
-    crumb.place:SetText(L.craftNew)
-    self.draftCrumb = crumb
-    local details = Theme.panel(pane, L.craftOrderCard)
-    details:SetPoint("TOPLEFT", 0, -40)
-    local options = Theme.panel(pane, L.craftCreateMaterials)
-    options:SetPoint("TOPRIGHT", 0, -40)
-    options:SetPoint("BOTTOMRIGHT", 0, 22)
+    local scroll = addon.Widgets.scrollFrame(pane)
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -14, 20)
+    self.draftScroll = scroll
+    local details = CreateFrame("Frame", nil, scroll.content)
+    local options = Theme.part(scroll.content, L.craftCreateMaterials)
     self.draftDetails, self.draftOptions = details, options
-    local body = details.body
 
-    self.whatCaption = ui.caption(body, L.craftWhatCaption)
-    self.itemChoice = Theme.button(body, "", 200, 40, function()
+    -- The recipe: what is asked and how many can make it.
+    local card = CreateFrame("Frame", nil, details)
+    card:SetPoint("TOPLEFT")
+    card:SetPoint("TOPRIGHT")
+    card:SetHeight(82)
+    Theme.rectangle(card, colors.surface):SetAllPoints()
+    card.slot = Theme.itemSlot(card, 54)
+    card.slot:SetPoint("LEFT", 14, 0)
+    self.itemChange = Theme.actionButton(card, "secondary", L.craftChange, 90, function()
         self:chooseRecipe("create")
-    end)
-    self.itemChoice.fill:SetColorTexture(unpack(colors.content))
-    self.itemChoice.edge:Hide()
-    self.itemChoice.lip:Hide()
-    Theme.outline(self.itemChoice, Theme.hex("#6B5A36"))
-    self.itemChoice.slot = Theme.itemSlot(self.itemChoice, 26)
-    self.itemChoice.slot:SetPoint("LEFT", 8, 0)
-    self.itemChoice.label:ClearAllPoints()
-    self.itemChoice.label:SetPoint("LEFT", 42, 0)
-    self.itemChoice.label:SetPoint("RIGHT", -150, 0)
-    Theme.buttonFont(self.itemChoice, "body")
-    self.itemChange = ui.text(self.itemChoice, "meta", colors.secondary)
-    self.itemChange:SetPoint("RIGHT", -10, 0)
-    self.itemChange:SetText(L.craftChange)
-    self.itemSkill = ui.text(self.itemChoice, "meta", colors.muted)
-    self.itemSkill:SetPoint("RIGHT", self.itemChange, "LEFT", -12, 0)
-    self.itemSkill:SetJustifyH("RIGHT")
-    self.itemSkill:SetWordWrap(false)
-    self.createScope = ui.text(body, "meta", colors.successText)
+    end, 32)
+    self.itemChange:SetPoint("RIGHT", -14, 0)
+    card.name = ui.text(card, "bar", colors.text)
+    card.name:SetPoint("TOPLEFT", 82, -16)
+    card.name:SetPoint("RIGHT", self.itemChange, "LEFT", -10, 0)
+    card.name:SetWordWrap(false)
+    self.createScope = ui.text(card, "meta", colors.muted)
+    self.createScope:SetPoint("TOPLEFT", 82, -46)
+    self.createScope:SetPoint("RIGHT", self.itemChange, "LEFT", -10, 0)
     self.createScope:SetWordWrap(false)
+    self.recipeCard = card
 
-    self.quantityBox = stepper(body)
+    local rows = {
+        field(details, L.craftCreateQty),
+        field(details, L.craftAskWho),
+        field(details, L.craftCreateMethod),
+        field(details, L.craftCreateDuration),
+        field(details, L.craftCreateNotes, 60),
+    }
+    rows[5].rule:Hide()
+    self.draftFields = rows
+    self.quantityBox = stepper(rows[1])
+    self.quantityBox:SetPoint("TOPLEFT", fieldLeft, -7)
     self.inputs = {
         quantity = self.quantityBox.field,
-        notes = Theme.textField(body, 200, L.craftNotesHint, 100),
+        notes = Theme.textField(rows[5], 200, L.craftNotesHint, 100),
     }
+    self.inputs.notes:SetPoint("TOPLEFT", fieldLeft, -10)
+    self.inputs.notes:SetPoint("RIGHT")
+    self.inputs.notes:SetHeight(34)
     if self.inputs.notes.SetMaxBytes then
         self.inputs.notes:SetMaxBytes(100)
     end
     self.inputs.quantity:HookScript("OnTextChanged", function()
         self:scaleMaterials()
         if self.screen == "create" then
-            self:refreshDraftMaterials()
+            self:layoutDraft(self.width or 600)
         end
     end)
-    self.quantityCaption = ui.caption(body, L.craftCreateQty)
-    self.scopeCaption = ui.caption(body, L.craftAskWho)
-    self.scopeChoice = Theme.segmentedBar(body, 32, function(key)
+    self.scopeChoice = Theme.segmentedBar(rows[2], 32, function(key)
         if key == "guild" then
             self.target = nil
             self:refresh()
         else
-            local rows = self:suppliers()
+            local suppliers = self:suppliers()
             self.picker:open(L.craftAskWho, function(query)
-                return Names.results(rows, query)
+                return Names.results(suppliers, query)
             end, function(row)
                 self.target = row.id
                 self:refresh()
             end)
         end
     end)
-    self.methodCaption = ui.caption(body, L.craftCreateMethod)
-    self.methodChoice = Theme.segmentedBar(body, 32, function(key)
+    self.scopeChoice:SetPoint("TOPLEFT", fieldLeft, -7)
+    self.methodChoice = Theme.segmentedBar(rows[3], 32, function(key)
         if not self.formService then
             self.method = key
             self:refresh()
         end
     end)
-    self.durationCaption = ui.caption(body, L.craftCreateDuration)
+    self.methodChoice:SetPoint("TOPLEFT", fieldLeft, -7)
     self.durationButton = Picker.dropdown(
-        body,
+        rows[4],
         L.craftDurations[Order.defaultDuration],
         130,
         0,
@@ -367,24 +379,50 @@ function View:buildDraft(pane)
             end
         end
     )
-    self.notesCaption = ui.caption(body, L.craftCreateNotes)
+    self.durationButton:ClearAllPoints()
+    self.durationButton:SetPoint("TOPLEFT", fieldLeft, -8)
+    self.durationButton:SetSize(140, 30)
 
-    -- Materials column.
+    -- The materials: how many are needed and how many the player brings.
     local add = Theme.link(options.header, L.craftAddShort, function()
         self:addMaterial()
     end)
-    add:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    add:SetPoint("RIGHT")
     options.count:ClearAllPoints()
-    options.count:SetPoint("RIGHT", add, "LEFT", -10, 0)
-    local mbody = options.body
+    options.count:SetPoint("RIGHT", add, "LEFT", -14, 0)
+    local body = options.body
+    self.materialHeads = {
+        ui.text(body, "meta", colors.muted),
+        ui.text(body, "meta", colors.muted),
+        ui.text(body, "meta", colors.muted),
+    }
+    for index, text in ipairs({ L.craftColumnMaterial, L.craftColumnNeeded, L.craftIProvide }) do
+        self.materialHeads[index]:SetText(text)
+    end
+    self.materialHeads[1]:SetPoint("TOPLEFT")
+    self.materialHeads[2]:SetPoint("TOPRIGHT", -112, 0)
+    self.materialHeads[3]:SetPoint("TOPRIGHT")
     self.draftRows = {}
     for index = 1, Order.maxMaterials do
-        local row = CreateFrame("Frame", nil, mbody)
-        row:SetHeight(materialHeight - 4)
+        local row = CreateFrame("Frame", nil, body)
+        row:SetHeight(materialHeight)
         Theme.line(row, "BOTTOM", colors.divider)
         row.slot = Theme.itemSlot(row, 28)
-        row.slot:SetPoint("TOPLEFT", 0, -2)
-        row.name = Theme.button(row, "", 100, 18, function()
+        row.slot:SetPoint("LEFT")
+        row.mine = Theme.stepper(row, function(delta)
+            local material = self.formMaterials[index]
+            if material then
+                material.promised = math.max(0, math.min(material.needed, material.promised + delta))
+                self.materialsModified = true
+                self:refresh()
+            end
+        end, 96)
+        row.mine:SetPoint("RIGHT")
+        row.count = ui.text(row, "body", colors.text)
+        row.count:SetPoint("RIGHT", row.mine, "LEFT", -16, 0)
+        row.count:SetJustifyH("RIGHT")
+        row.count:SetWidth(40)
+        row.name = Theme.button(row, "", 100, 20, function()
             self:editMaterial(index)
         end)
         row.name.fill:SetColorTexture(0, 0, 0, 0)
@@ -393,214 +431,160 @@ function View:buildDraft(pane)
         row.name.label:ClearAllPoints()
         row.name.label:SetPoint("LEFT")
         row.name.label:SetPoint("RIGHT")
-        row.name:SetPoint("TOPLEFT", 36, -1)
-        row.name:SetPoint("TOPRIGHT", -40, -1)
-        row.have = ui.text(row, "meta", colors.successText)
-        row.have:SetPoint("TOPLEFT", 36, -19)
-        row.have:SetPoint("TOPRIGHT", -40, -19)
+        row.name.label:SetJustifyH("LEFT")
+        Theme.buttonFont(row.name, "body")
+        row.name:SetPoint("TOPLEFT", 38, -5)
+        row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+        row.have = ui.text(row, "meta", colors.muted)
+        row.have:SetPoint("TOPLEFT", 38, -26)
+        row.have:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
         row.have:SetWordWrap(false)
-        row.count = ui.text(row, "body", colors.text)
-        row.count:SetPoint("TOPRIGHT", 0, -4)
-        row.count:SetJustifyH("RIGHT")
-        row.provider = Theme.segmentedBar(row, 26, function(key)
-            local material = self.formMaterials[index]
-            if material then
-                material.promised = key == "me" and material.needed or 0
-                self.materialsModified = true
-                self:refresh()
-            end
-        end)
-        row.provider:SetPoint("BOTTOMLEFT", 0, 6)
-        row.provider:set({ { "me", L.craftIProvide }, { "artisan", L.craftArtisanProvides } })
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * materialHeight)
-        row:SetPoint("TOPRIGHT", 0, -(index - 1) * materialHeight)
+        row:SetPoint("TOPLEFT", 0, -20 - (index - 1) * materialHeight)
+        row:SetPoint("TOPRIGHT", 0, -20 - (index - 1) * materialHeight)
         self.draftRows[index] = row
     end
-    self.materialChoice = ui.text(mbody, "body", colors.muted)
-    self.materialChoice:SetPoint("TOPLEFT", 0, -2)
+    self.materialChoice = ui.text(body, "body", colors.muted)
+    self.materialChoice:SetPoint("TOPLEFT")
     self.materialChoice:SetText(L.craftNoMaterials)
-    self.materialStatus = ui.text(mbody, "meta", colors.goldTitle)
-    self.materialStatus:SetPoint("BOTTOMLEFT", 0, 50)
-    self.materialStatus:SetPoint("BOTTOMRIGHT", 0, 50)
+    self.materialStatus = ui.text(body, "meta", colors.muted)
     self.materialStatus:SetWordWrap(true)
-    local submit = Theme.actionButton(mbody, "primary", L.craftCreateSubmit, 130, function()
+    self.draftSubmit = Theme.actionButton(pane, "primary", L.craftCreateSubmit, 140, function()
         self:submit()
-    end)
-    local back = Theme.actionButton(mbody, "secondary", L.craftCancelForm, 100, function()
+    end, 34)
+    self.draftBack = Theme.actionButton(pane, "secondary", L.craftCancelForm, 100, function()
         self:show("board")
+    end, 34)
+    scroll:HookScript("OnSizeChanged", function()
+        if pane:IsVisible() then
+            self:layoutDraft(self.width or 600)
+        end
     end)
-    self.draftSubmit, self.draftBack = submit, back
-    -- On a narrow page one panel shows at a time: these links switch.
-    self.draftToMaterials = Theme.link(details.header, L.craftMaterialsLink, function()
-        self.draftPanel = "materials"
-        self:refresh()
-    end)
-    self.draftToMaterials:SetPoint("RIGHT", -sizes.panelPadding, 0)
-    self.draftToOrder = Theme.link(options.header, L.craftOrderBack, function()
-        self.draftPanel = nil
-        self:refresh()
-    end)
-    self.draftToOrder:SetPoint("LEFT", options.title, "RIGHT", 12, 0)
 end
 
--- Two field columns when the form is wide enough, one otherwise.
+-- The order beside its materials, or one above the other on a narrow page,
+-- where the buttons stay in sight below.
 function View:layoutDraft(width)
-    if not self.draftDetails then
+    if not self.draftDetails or not self.formMaterials then
         return
     end
-    local side = math.max(sideMin, math.min(sideMax, math.floor(width * 0.36)))
-    -- Too narrow for both columns: the order and its materials take turns.
-    local narrow = width - side - sizes.gap < 440
-    local materials = narrow and self.draftPanel == "materials"
-    self.draftDetails:SetShown(not materials)
-    self.draftOptions:SetShown(not narrow or materials)
-    self.draftToMaterials:SetShown(narrow)
-    self.draftToOrder:SetShown(materials)
-    -- Narrow: the buttons move up to the crumb row and the notes go to the
-    -- materials panel, so the order panel fits the minimum window.
-    local actions = narrow and self.draftCrumb or self.draftOptions.body
-    for _, control in ipairs({ self.draftSubmit, self.draftBack }) do
-        control:SetParent(actions)
-        control:ClearAllPoints()
-        control:SetHeight(narrow and 30 or sizes.button)
+    local wide = width >= twoColumns
+    self.draftNarrow = not wide
+    self.draftScroll:SetPoint("BOTTOMRIGHT", -14, wide and 20 or 62)
+    local room = width - 14
+    self.draftScroll.content:SetWidth(room)
+    local left = wide and math.floor((room - 36) * 0.55) or room
+    local y = 82 + 6
+    for _, row in ipairs(self.draftFields) do
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetWidth(left)
+        y = y + row:GetHeight()
     end
-    self.draftSubmit:SetPoint(narrow and "RIGHT" or "BOTTOMRIGHT")
-    self.draftBack:SetPoint("RIGHT", self.draftSubmit, "LEFT", -8, 0)
-    self.draftNarrow = narrow
-    self.materialStatus:ClearAllPoints()
-    self.materialStatus:SetPoint("BOTTOMLEFT", 0, narrow and 60 or 50)
-    self.materialStatus:SetPoint("BOTTOMRIGHT", 0, narrow and 60 or 50)
-    local notesParent = narrow and self.draftOptions.body or self.draftDetails.body
-    self.notesCaption:SetParent(notesParent)
-    self.inputs.notes:SetParent(notesParent)
-    self.draftOptions:SetWidth(narrow and width or side)
     self.draftDetails:ClearAllPoints()
-    self.draftDetails:SetPoint("TOPLEFT", 0, -40)
-    self.draftDetails:SetPoint("BOTTOMRIGHT", narrow and 0 or -(side + sizes.gap), 22)
-    local inner = (narrow and width or width - side - sizes.gap) - 2 * sizes.panelPadding
-    self.draftDetails.body:SetWidth(inner)
-    local two = inner >= 400
-    local half = two and math.floor((inner - 16) / 2) or inner
-    self.whatCaption:ClearAllPoints()
-    self.whatCaption:SetPoint("TOPLEFT", 0, 0)
-    self.itemChoice:ClearAllPoints()
-    self.itemChoice:SetPoint("TOPLEFT", 0, -16)
-    self.itemChoice:SetWidth(inner)
-    self.createScope:ClearAllPoints()
-    self.createScope:SetPoint("TOPLEFT", 0, -62)
-    self.createScope:SetWidth(inner)
-    local fields = {
-        { self.quantityCaption, self.quantityBox },
-        { self.scopeCaption, self.scopeChoice },
-        { self.methodCaption, self.methodChoice },
-        { self.durationCaption, self.durationButton },
-    }
-    local y = -84
-    for index, field in ipairs(fields) do
-        local column = two and (index - 1) % 2 or 0
-        -- The second column starts after the first field, never under it.
-        local left = fields[index - column][2]
-        local x = column * math.max(half + 16, math.ceil(left:GetWidth() or 0) + 16)
-        if column == 1 then
-            x = math.min(x, inner - math.ceil(field[2]:GetWidth() or 0))
-        end
-        field[1]:ClearAllPoints()
-        field[1]:SetPoint("TOPLEFT", x, y)
-        field[2]:ClearAllPoints()
-        field[2]:SetPoint("TOPLEFT", x, y - 16)
-        if not two or column == 1 then
-            y = y - 58
-        end
-    end
-    self.durationButton:SetSize(130, 30)
-    self.notesCaption:ClearAllPoints()
-    self.inputs.notes:ClearAllPoints()
-    if narrow then
-        self.inputs.notes:SetPoint("BOTTOMLEFT", 0, 0)
-        self.inputs.notes:SetPoint("BOTTOMRIGHT", 0, 0)
-        self.inputs.notes:SetHeight(34)
-        self.notesCaption:SetPoint("BOTTOMLEFT", self.inputs.notes, "TOPLEFT", 0, 4)
+    self.draftDetails:SetPoint("TOPLEFT")
+    self.draftDetails:SetSize(left, y)
+    local materials = self:refreshDraftMaterials() + Theme.sizes.partHeader + Theme.sizes.partGap
+    self.draftOptions:ClearAllPoints()
+    self.draftOptions:SetPoint("TOPLEFT", wide and left + 36 or 0, wide and 0 or -y - 12)
+    self.draftOptions:SetSize(wide and room - left - 36 or room, materials)
+    self.draftSubmit:ClearAllPoints()
+    self.draftBack:ClearAllPoints()
+    if wide then
+        self.draftSubmit:SetParent(self.draftScroll.content)
+        self.draftBack:SetParent(self.draftScroll.content)
+        self.draftSubmit:SetPoint("TOPLEFT", self.draftOptions, "BOTTOMLEFT", 0, -20)
+        self.draftBack:SetPoint("LEFT", self.draftSubmit, "RIGHT", 8, 0)
+        addon.Widgets.fitScroll(self.draftScroll, math.max(y, materials + 60))
     else
-        self.notesCaption:SetPoint("TOPLEFT", 0, y)
-        self.inputs.notes:SetPoint("TOPLEFT", 0, y - 16)
-        self.inputs.notes:SetSize(inner, 34)
+        self.draftSubmit:SetParent(self.groups.create)
+        self.draftBack:SetParent(self.groups.create)
+        self.draftSubmit:SetPoint("BOTTOMRIGHT", 0, 20)
+        self.draftBack:SetPoint("RIGHT", self.draftSubmit, "LEFT", -8, 0)
+        addon.Widgets.fitScroll(self.draftScroll, y + 12 + materials)
     end
-    self.draftCompact = not two
 end
 
+-- What the player brings is checked against the bags; the rest is on the
+-- artisan. Returns the height of the list.
 function View:refreshDraftMaterials()
     local count = #self.formMaterials
     self.materialChoice:SetShown(count == 0)
+    for _, head in ipairs(self.materialHeads) do
+        head:SetShown(count > 0)
+    end
     local quantity = tonumber(self.inputs.quantity:GetText()) or 1
     self.draftOptions.count:SetText(
         self.formService and "" or quantity == 1 and L.craftOneCraft or L.craftCraftCount:format(quantity)
     )
-    local panelHeight = (self.draftOptions:GetHeight() or 300) - sizes.panelHeader - 2 * sizes.panelPadding
-    local reserved = self.draftNarrow and 104 or 50
-    local fit = math.max(1, math.floor((panelHeight - reserved) / materialHeight))
     local api, platform = self.core.platform.api, self.core.platform
     local readCount = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
+    local left = 0
     for index, row in ipairs(self.draftRows) do
-        local material = index <= fit and self.formMaterials[index]
-        row:SetShown(not not material)
+        local material = self.formMaterials[index]
+        row:SetShown(material ~= nil)
         if material then
             local color = Theme.setItemSlot(row.slot, material.item)
             local name = display(self:itemName(material.item))
             row.name:SetText(name)
             Theme.setText(row.name.label, name)
             row.name.label:SetTextColor(unpack(color))
-            Theme.setText(row.count, ("×%d"):format(material.needed))
-            local mine = material.promised > 0
-            local have = mine and platform:read(readCount, material.item, false)
-            have = type(have) == "number" and have or nil
-            local line, tone
-            if not mine then
-                line, tone = L.craftArtisanCovers, colors.muted
-            elseif have and have >= material.needed then
-                line, tone = L.craftHaveAll:format(have), colors.successText
-            elseif have then
-                line, tone = L.craftHaveSome:format(have, material.needed - have), colors.goldTitle
-            else
-                line, tone =
-                    L.craftMaterialDraftShort:format(material.promised, material.needed), colors.muted
+            Theme.setText(row.count, tostring(material.needed))
+            Theme.setStepper(row.mine, material.promised, 0, material.needed)
+            left = left + material.needed - material.promised
+            local have = platform:read(readCount, material.item, false)
+            local line, tone = "", colors.muted
+            if material.promised == 0 then
+                line = L.craftArtisanCovers
+            elseif type(have) == "number" and have >= material.promised then
+                line, tone = L.craftHaveAll:format(have), colors.mint
+            elseif type(have) == "number" then
+                line, tone = L.craftHaveSome:format(have, material.promised - have), colors.goldTitle
             end
             Theme.setText(row.have, line)
             row.have:SetTextColor(unpack(tone))
-            row.provider:select(mine and "me" or "artisan")
         end
     end
-    self.materialStatus:SetText(self.partialMaterials and L.craftPartialMaterials or "")
+    local y = count == 0 and 26 or 20 + count * materialHeight + 10
+    local notes = {}
+    if left > 0 then
+        notes[1] = L.craftLeftToArtisan
+    end
+    if self.partialMaterials then
+        notes[#notes + 1] = L.craftPartialMaterials
+    end
+    self.materialStatus:ClearAllPoints()
+    self.materialStatus:SetPoint("TOPLEFT", 0, -y)
+    self.materialStatus:SetPoint("RIGHT")
+    self.materialStatus:SetText(table.concat(notes, "\n"))
+    return y + (#notes > 0 and (self.materialStatus:GetStringHeight() or 16) or 0)
 end
 
 function View:refreshCreate()
-    local color = colors.muted
+    local card, color = self.recipeCard, colors.muted
     if self.formRecipeName then
-        color = Theme.setItemSlot(self.itemChoice.slot, self.formItem, nil)
+        color = Theme.setItemSlot(card.slot, self.formItem, nil)
         if self.formService then
             color = Theme.qualityColor(4)
         end
     else
-        Theme.setItemSlot(self.itemChoice.slot, nil)
+        Theme.setItemSlot(card.slot, nil)
     end
-    local name = display(self.formRecipeName or L.craftChooseRecipe)
-    self.itemChoice:SetText(name)
-    Theme.setText(self.itemChoice.label, name)
-    self.itemChoice.label:SetTextColor(unpack(color))
-    Theme.setText(
-        self.itemSkill,
-        display(self.formProfessionName or "") .. (self.formService and (" · " .. L.craftServiceLabel) or "")
-    )
+    Theme.setText(card.name, display(self.formRecipeName or L.craftChooseRecipe))
+    card.name:SetTextColor(unpack(color))
     local suppliers = self:suppliers()
     local online = 0
     for _, row in ipairs(suppliers) do
         online = online + (row.online and 1 or 0)
     end
-    local scope = #suppliers == 0 and L.craftNoSuppliers or L.craftSuppliers:format(#suppliers, online)
+    local scope = #suppliers == 0 and L.craftNoSuppliers
+        or L.craftSuppliers[#suppliers == 1 and 1 or 2]:format(#suppliers, online)
     if self.target then
         scope = L.craftTarget:format(display(self:name(self.target)))
     end
+    if self.formProfessionName then
+        scope = display(self.formProfessionName) .. " · " .. scope
+    end
     Theme.setText(self.createScope, scope)
-    self.createScope:SetTextColor(unpack(#suppliers > 0 and colors.successText or colors.muted))
     self.scopeChoice:set({ { "guild", L.craftWholeGuild }, { "one", L.craftOneArtisanChoice } })
     self.scopeChoice:select(self.target and "one" or "guild")
     if self.formService then
@@ -611,9 +595,7 @@ function View:refreshCreate()
         self.methodChoice:select(self.method)
     end
     Picker.caption(self.durationButton, L.craftDurations[self.duration])
-    -- The segmented controls now have their widths: place the columns.
     self:layoutDraft(self.width or 600)
-    self:refreshDraftMaterials()
 end
 
 function View:refreshMaterials()
@@ -640,13 +622,8 @@ function View:refreshMaterials()
 end
 
 function View:buildRecipe(recipe)
-    local crumb = ui.breadcrumb(recipe, function()
-        self:show("catalog", self.recipeListPage)
-    end)
-    Theme.setLink(crumb.back, L.craftCrumbCatalog)
-    self.recipeCrumb = crumb
-    local panel = Theme.panel(recipe, "")
-    panel:SetPoint("TOPLEFT", 0, -40)
+    local panel = Theme.part(recipe, "")
+    panel:SetPoint("TOPLEFT")
     panel:SetPoint("BOTTOMRIGHT", 0, 64)
     self.recipePanel = panel
     self.recipeItem = Theme.itemSlot(panel.body, 44)
@@ -668,7 +645,7 @@ function View:buildRecipe(recipe)
         self.page = self.page % self.recipePages + 1
         self:refresh()
     end)
-    self.recipeNext:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    self.recipeNext:SetPoint("RIGHT")
     self.recipePublic = Theme.actionButton(recipe, "primary", L.craftNew, 150, function()
         self:openForm(self.selectedRecipe)
     end)
@@ -685,7 +662,6 @@ end
 
 function View:refreshRecipe()
     local row = self.selectedRecipe
-    Theme.setText(self.recipeCrumb.place, display(addon.GameNames.recipe(row.name)))
     self.recipePanel.title:SetText(display(row.professionName))
     local color = Theme.setItemSlot(self.recipeItem, row.item, row.variant)
     Theme.setText(self.recipeName, display(addon.GameNames.recipe(row.name)))

@@ -155,6 +155,8 @@ Theme.sizes = {
     gap = 14,
     panelPadding = 12,
     panelHeader = 34,
+    partHeader = 30, -- a part of a page has a title and no box
+    partGap = 8,
     row = 34,
     tableHeader = 30,
     button = 36,
@@ -362,6 +364,29 @@ function Theme.panel(parent, title)
     body:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, sizes.panelPadding)
     panel.header, panel.title, panel.count, panel.body = header, caption, count, body
     return panel
+end
+
+--- A part of a page: a gold title over a thin line, without a box. It has the
+--- fields of a panel; its body reaches the edges and starts below the title.
+function Theme.part(parent, title)
+    local part = CreateFrame("Frame", nil, parent)
+    local header = CreateFrame("Frame", nil, part)
+    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    header:SetHeight(sizes.partHeader)
+    Theme.line(header, "BOTTOM", colors.divider)
+    local caption = Theme.text(header, "bar", colors.goldTitle)
+    caption:SetPoint("LEFT")
+    caption:SetWordWrap(false)
+    caption:SetText(title or "")
+    local count = Theme.text(header, "body", colors.muted)
+    count:SetPoint("RIGHT")
+    count:SetJustifyH("RIGHT")
+    local body = CreateFrame("Frame", nil, part)
+    body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -sizes.partGap)
+    body:SetPoint("BOTTOMRIGHT")
+    part.header, part.title, part.count, part.body = header, caption, count, body
+    return part
 end
 
 -- Chips: dark fill, solid border, light text.
