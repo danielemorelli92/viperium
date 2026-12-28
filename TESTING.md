@@ -963,7 +963,8 @@ Opening the window again (NOT RUN):
 
 1. In Sunken Temple or Alcaz Prison a button with a gate is beside the minimap one. Close the window with the X, press the button: it comes back where the group is. Press it again: it closes. Outside the button is gone.
 2. While searching for companions the two buttons do not cover each other, also after dragging the main one around the minimap.
-3. On the page of either dungeon press **Apri Seguimi**. On another dungeon the button is not there.
+3. Inside, open the page of that dungeon and press **Apri Seguimi**. Outside, or on another dungeon, the button is not there.
+4. Go out by the portal, with the hearthstone and by dying: window and minimap button go within a second. Go in again: the window is open, also if it was closed before.
 
 ## Names and map of the class quests (owner, 2026-12-27)
 

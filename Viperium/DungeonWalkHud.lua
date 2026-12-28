@@ -461,7 +461,6 @@ function Hud:refresh()
     local plan, collapsed = Walk.plan(self.run, self.room), self:saved().collapsed == true
     self.plan = plan
     hideAll(card)
-    card.close.tooltip = self.trial and texts.closeTrial or texts.close
     card.collapse.tooltip = collapsed and texts.expand or texts.collapse
     if card.collapse.icon then
         card.collapse.icon:SetRotation(collapsed and 0 or math.pi)
@@ -609,10 +608,17 @@ function Hud:arrive(key, room)
     end
 end
 
---- Every half second: a place that stays without a name is no passage. The
---- time of a fight does not count.
+--- Every half second. Going in or out may be told before the client knows the
+--- new place: it is read again. And a place that stays without a name is no
+--- passage; the time of a fight does not count.
 function Hud:pass()
-    if not self.run or self.trial or self.room ~= "" then
+    if
+        self.pending and self.core:ready()
+        or addon.DungeonLootModel.current(self.core.platform) ~= self.inside
+    then
+        self:look()
+    end
+    if not self.run or self.room ~= "" then
         return
     end
     local now, before = self:now(), self.run.at or 0
@@ -650,7 +656,7 @@ end
 --- Shows that button inside a dungeon with a way to follow, next to the one of
 --- the group search while there is one.
 function Hud:besideMinimap()
-    local wanted = self.run ~= nil and not self.trial and self.ui.minimap ~= nil
+    local wanted = self.run ~= nil and self.inside == self.key and self.ui.minimap ~= nil
     if not wanted then
         if self.minimap then
             self.minimap:Hide()
@@ -682,9 +688,10 @@ end
 function Hud:look()
     local platform = self.core.platform
     self.pending = not self.core:ready() or nil
-    local key = not self.pending and addon.DungeonLootModel.current(platform)
+    self.inside = addon.DungeonLootModel.current(platform)
+    local key = not self.pending and self.inside
     if not Walk.data(key) then
-        if self.key and not self.trial then
+        if self.key then
             self:leave()
         elseif not self.key and not self.pending then
             -- Outside after a reload: the next way in is through the portal.
@@ -695,28 +702,26 @@ function Hud:look()
         end
         return
     end
-    self.trial = nil
     local room = platform:read(platform.api.GetSubZoneText)
     self:arrive(key, type(room) == "string" and room or "")
 end
 
---- Opens it by hand: from the guide, outside the dungeon too.
+--- Whether the group is in that dungeon and it has a way to follow: only there
+--- the pages offer the window.
+function Hud.offered(platform, key)
+    return Walk.data(key) ~= nil and addon.DungeonLootModel.current(platform) == key
+end
+
+--- Opens it again after closing it, inside that dungeon only.
 function Hud:open(key)
     self:look()
-    if self.key ~= key then
-        self.trial = true
-        self:arrive(key, "")
+    if self.key == key then
+        self.dismissed = nil
+        self:refresh()
     end
-    self.dismissed = nil
-    self:refresh()
 end
 
 function Hud:dismiss()
-    if self.trial then
-        self.trial = nil
-        self:leave()
-        return
-    end
     self.dismissed = true
     self.card:Hide()
 end
@@ -729,7 +734,7 @@ function Hud:update()
 end
 
 function Hud:pulled(id, name)
-    if not self.run or self.trial then
+    if not self.run then
         return
     end
     local step, boss = Walk.encounter(self.key, id, name)
@@ -741,7 +746,7 @@ function Hud:pulled(id, name)
 end
 
 function Hud:ended(id, name, won)
-    if not self.run or self.trial then
+    if not self.run then
         return
     end
     local step, boss = Walk.encounter(self.key, id, name)
@@ -756,7 +761,7 @@ end
 --- of those that are not an encounter for the client.
 function Hud:looted()
     local platform = self.core.platform
-    if not self.run or self.trial then
+    if not self.run then
         return
     end
     local slots, found = platform:read(platform.api.GetNumLootItems), false

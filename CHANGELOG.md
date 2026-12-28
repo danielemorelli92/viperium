@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
+
 ## 3.24.4
 
 - **Missioni** of a dungeon (new button on the page of a dungeon): the quests in the order they are done, with rewards, how much they improve you and what each waits for. **Portami alla prossima** opens the map on the next one to take.
