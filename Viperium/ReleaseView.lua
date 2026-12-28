@@ -282,6 +282,12 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
             end)
             return self.dungeonWalkPreference
         end, L.dungeonWalk.preferenceHint)
+        row(L.dungeonShare.preference, function(line)
+            self.dungeonSharePreference = Theme.toggle(line, function(checked)
+                core.settings.dungeonShare = checked and true or false
+            end)
+            return self.dungeonSharePreference
+        end, L.dungeonShare.preferenceHint)
     end
 
     section(L.optionsVersion)
@@ -367,6 +373,9 @@ function View:refresh()
     end
     if self.dungeonWalkPreference then
         self.dungeonWalkPreference:SetChecked(settings.dungeonWalk ~= false)
+    end
+    if self.dungeonSharePreference then
+        self.dungeonSharePreference:SetChecked(settings.dungeonShare ~= false)
     end
     local ready = core:ready()
     self.layout:SetShown(ready)

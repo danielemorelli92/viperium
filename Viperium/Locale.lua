@@ -3923,6 +3923,15 @@ addon.L = {
         optionHint = "Quelli su cui hai scelto Non mostrare più",
         optionReset = "Mostra di nuovo",
     },
+    dungeonShare = {
+        title = "Missioni da condividere",
+        to = "Manca a: %s",
+        share = "Condividi",
+        sent = "Inviata",
+        close = "Chiudi. Torna solo se entra qualcun altro o prendi una missione nuova.",
+        preference = "Missioni da condividere nei dungeon",
+        preferenceHint = "Avvisa se un compagno può ricevere da te una missione di quel dungeon",
+    },
     dungeonWalk = {
         open = "Apri Seguimi",
         preference = "Seguimi nei dungeon",
@@ -5707,6 +5716,10 @@ addon.L = {
         entrance = {
             "Davanti a un dungeon con la chiave",
             "Il riquadro che appare appena fuori quando hai premuto Portami qui: prima Scholomance, poi The Drowned City.",
+        },
+        dungeonShare = {
+            "Missioni da condividere nel dungeon",
+            "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",
         },
         dungeonWalkLong = {
             "Seguimi in un dungeon lungo",

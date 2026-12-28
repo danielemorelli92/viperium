@@ -1687,6 +1687,16 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Two doors of Stratholme, one button each**; where two ways are as good (Blackrock Mountain, Barrow Deeps) the nearest is taken without asking.
 - Rehearsal in Diagnostica › Prove: "Davanti a un dungeon con la chiave".
 
+## Quests to share in the dungeon (owner request, 2026-12-28)
+
+- Owner: check and tell which quests of the dungeon one is in can be shared with one person or more. One companion is enough for a quest to be listed.
+- **A window of its own**, not part of Seguimi: it matters for a moment, also in the dungeons and for the players without Seguimi.
+- **The addon shares, on a click only.** This replaces "does not share it" of the page of a dungeon quest: a list with no button would send the player to look for each quest in the journal.
+- **Only quests done in the dungeon**, by the data or by their section in the journal; the other wings of the same instance count. A prequest done outside is left out.
+- **Who already finished the quest cannot be told apart**: the client answers only for who has it now. Level, class and race are checked where known. Each member is proposed once for each quest: 30 seconds after the click, or once the window is closed, that pair is not shown again until `/reload`. A new member or a new quest brings the window back.
+- **Party only.** In a raid group the members of one's own party are read.
+- Rehearsal in Diagnostica › Prove: "Missioni da condividere nel dungeon". Simulated tests and previews only: **NOT RUN** on Forever.
+
 ## Search outside the guild (owner request, 2026-12-28)
 
 - Owner: fill the places left once the guild has been asked, after a look at "LFG - How It Should Be" and "LFG Forever". Rules and pictures were approved the same day before development; the rules are in SPECIFICATION.md.

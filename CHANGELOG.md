@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Missioni da condividere**: inside a dungeon a small window lists the quests of that dungeon in your journal that at least one companion does not have, with the names and **Condividi**. It does not come up during a fight. The game does not say who already finished a quest, so nobody is proposed twice after you share it or close the window. It can be turned off in Opzioni (not tried in the game yet).
+
 ## 3.34.0
 
 - **Names in English without QuestIT**: statistics, classes, builds, professions, slots, factions, places and events are in Italian only with QuestIT active, in the guides and in every page. Without it, or with it in English, they are as in the game: Stamina, Bear, Trinket. After changing QuestIT's settings, `/reload` (not tried in the game yet).
