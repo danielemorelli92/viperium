@@ -71,6 +71,8 @@ WalkMaraudon.lua
 WalkLowerBlackrockSpire.lua
 GuideShapersTerrace.lua
 WalkShapersTerrace.lua
+GuideUpperBlackrockSpire.lua
+WalkUpperBlackrockSpire.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua
