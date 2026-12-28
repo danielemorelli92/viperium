@@ -42,6 +42,7 @@ impl Computer {
             Method::Get => authorized!(self.agent.get(url)).call(),
             Method::Put => authorized!(self.agent.put(url)).send_empty(),
             Method::Post(body) => authorized!(self.agent.post(url)).send_json(body),
+            Method::Form(fields) => authorized!(self.agent.post(url)).send_form(fields.iter().map(|(name, value)| (*name, value.as_str()))),
             Method::Patch(body) => authorized!(self.agent.patch(url)).send_json(body),
         }
     }
@@ -137,6 +138,7 @@ mod vault {
         let name = match name {
             Secret::Webhook => "discord-webhook",
             Secret::Bot => "discord-bot",
+            Secret::Account => "discord-account",
         };
         keyring::Entry::new("Viperium", name)
     }
@@ -190,4 +192,22 @@ pub fn starts_with_windows(name: &str) -> bool {
         let _ = name;
         true
     }
+}
+
+/// Opens an address in the browser. `explorer.exe`, enough for a plain address,
+/// may take one with parameters for a folder.
+pub fn browse(address: &str) -> Result<()> {
+    #[cfg(windows)]
+    {
+        use windows::core::{w, HSTRING};
+        use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+        let opened = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
+        // Values up to 32 are errors.
+        if opened.0 as usize <= 32 {
+            return Err("Windows non apre il browser".into());
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = address;
+    Ok(())
 }

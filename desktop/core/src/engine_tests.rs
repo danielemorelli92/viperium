@@ -25,6 +25,7 @@ impl System for Fake {
             Method::Post(_) => "POST",
             Method::Patch(_) => "PATCH",
             Method::Put => "PUT",
+            Method::Form(_) => "FORM",
         };
         let mut world = self.0.borrow_mut();
         let line = format!("{verb} {url}");
@@ -460,4 +461,100 @@ fn a_feature_taken_out_leaves_nothing_behind() {
     engine.tick();
     assert!(!data.exists());
     assert!(!fs::read_to_string(&file).unwrap().contains("tolta"));
+}
+
+const SERVER: &str = "223456789012345678";
+const TOKEN: &str = r#"{"access_token":"a1","refresh_token":"r1","expires_in":604800}"#;
+
+fn grant() -> Command {
+    Command::SignIn(Grant { code: "c".into(), verifier: "v".into(), redirect: "http://127.0.0.1:47631/discord".into() })
+}
+
+fn member(nick: &str) -> String {
+    format!(r#"{{"nick":"{nick}","user":{{"username":"alba.x","global_name":"Alba R"}}}}"#)
+}
+
+/// An installed addon and a player who has just given the access.
+fn signed_in() -> Bench {
+    let mut bench = started();
+    bench.engine.server = SERVER.into();
+    bench.engine.settings.server = SERVER.into();
+    bench.reply("/oauth2/token", 200, TOKEN);
+    bench.reply("/member", 200, &member("Alba"));
+    bench.engine.command(Command::Waiting(true)).unwrap();
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::Waiting);
+    bench.engine.command(grant()).unwrap();
+    bench
+}
+
+#[test]
+fn the_access_with_discord_gives_the_name_to_the_addon() {
+    let mut bench = signed_in();
+    assert_eq!(bench.engine.view().discord_me, Some(DiscordMe { state: Access::In, name: "Alba".into() }));
+    assert!(bench.data().contains("me = { at = "), "{}", bench.data());
+    let saved = fs::read_to_string(bench.root.path().join("app/memoria.json")).unwrap();
+    assert!(!saved.contains("a1") && !saved.contains("r1"));
+
+    // A name changed on Discord arrives alone; without network the old one stays.
+    bench.reply("/member", 200, &member("Alba la rossa"));
+    bench.later(1801);
+    assert!(bench.data().contains("name = \"Alba la rossa\""));
+    bench.reply("/member", 500, "");
+    bench.later(1801);
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::In);
+
+    // Who leaves the server loses the name, and gets it back with the server.
+    bench.reply("/member", 404, "{}");
+    bench.later(1801);
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::Stranger);
+    assert!(bench.data().contains("name = \"\" }"));
+    bench.reply("/member", 200, &member("Alba"));
+    bench.later(1801);
+
+    bench.requests();
+    bench.engine.command(Command::SignOut).unwrap();
+    assert!(bench.requests().iter().any(|line| line.ends_with("/oauth2/token/revoke")));
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::Out);
+    assert!(bench.world.borrow().secrets.is_empty());
+    assert!(bench.data().contains("name = \"\" }"));
+}
+
+#[test]
+fn an_access_that_ends_asks_for_a_new_one_and_keeps_the_name() {
+    let mut bench = signed_in();
+    // Near its end the token is renewed, and the new one is kept.
+    bench.reply("/oauth2/token", 200, &TOKEN.replace("r1", "r2"));
+    bench.later(7 * 86_400 - 3600);
+    assert!(bench.world.borrow().secrets[&Secret::Account].contains("r2"));
+    bench.reply("/member", 401, "");
+    bench.reply("/oauth2/token", 400, "{}");
+    bench.later(1801);
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::Out);
+    assert!(bench.data().contains("name = \"Alba\""));
+    // The start of the app gives the name before any network.
+    let engine = Engine::new(Box::new(Fake(bench.world.clone())), bench.root.path().join("app"), "", "", "0.1.0").unwrap();
+    assert_eq!(engine.feed.me.unwrap().name, "Alba");
+}
+
+#[test]
+fn a_refused_access_changes_nothing() {
+    let mut bench = started();
+    bench.engine.settings.server = SERVER.into();
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::Out);
+    bench.reply("/oauth2/token", 400, "{}");
+    assert!(bench.engine.command(grant()).unwrap_err().contains("riprova"));
+    assert_eq!(bench.engine.view().discord_me.unwrap().state, Access::Out);
+    bench.engine.settings.server.clear();
+    assert_eq!(bench.engine.view().discord_me, None);
+}
+
+#[test]
+fn the_name_is_the_one_that_the_list_shows() {
+    let mut bench = signed_in();
+    let widget = r#"{"id":"1","name":"G","members":[{"id":"0","username":"Alba R"}]}"#;
+    bench.reply("/widget.json", 200, widget);
+    bench.toggle("discord", true);
+    bench.later(5);
+    bench.later(1801);
+    assert_eq!(bench.engine.view().discord_me.unwrap().name, "Alba R");
 }

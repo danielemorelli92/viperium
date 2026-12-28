@@ -4,13 +4,14 @@ local Codec = { prefix = "VIPERIUMDS1", maxParts = 8 }
 local Service = {}
 Service.__index = Service
 addon.Discord = Service
-Service.prefix = Codec.prefix
+Service.prefix, Service.codec = Codec.prefix, Codec
 
 -- Members with the desktop companion share what it read with the online guild:
 --   P  who is on Discord, kept for the session
 --   L  the Discord name of the sender, to recognize the character
 --   M  the other characters of the sender's player, who have the same name
 --   A  the Discord answers to an event, from an officer
+--   U  the last list is still true (DiscordLive.lua, with the live reading)
 -- The addon administrator alone sends, and the others accept only from there:
 --   K  the invite to the guild's Discord (D) or Telegram (T), empty when removed
 local bodyLimit = Codec.maxParts * Wire.partSize
@@ -94,7 +95,7 @@ function Codec.answers(key, row)
 end
 
 function Codec.unpack(body, at)
-    local kind, moment, rest = body:match("^([PLMAK])|(%d+)|(.*)$")
+    local kind, moment, rest = body:match("^([PLMAKU])|(%d+)|(.*)$")
     moment = Wire.number(moment)
     if not moment or moment < 1 or moment > at + 120 then
         return nil
@@ -110,6 +111,9 @@ function Codec.unpack(body, at)
             end
         end
         return #alts <= Service.altLimit and { kind = kind, at = moment, alts = alts } or nil
+    elseif kind == "U" then
+        local base = Wire.number(rest)
+        return base and { kind = kind, at = moment, base = base } or nil
     elseif kind == "K" then
         local channel, code = rest:match("^([DT])|(.*)$")
         if channel and (code == "" or Links.valid(channel, code)) then
@@ -162,6 +166,7 @@ function Service:reset()
     self.transport, self.received, self.shareAt = nil, nil, nil
     self.shared, self.nextProbe, self.nextReply = nil, nil, nil
     self.linksAt, self.linksJoins, self.inherited = nil, nil, nil
+    self.answerAt, self.asked, self.nameAt = nil, nil, nil
 end
 
 --- What the app of this PC wrote, read once for each session.
@@ -171,6 +176,7 @@ function Service:own(at)
         self.read = {
             app = type(source) == "table",
             presence = Desktop.presence(source, at),
+            me = Desktop.me(source, at),
             answers = Desktop.answers(source, at),
         }
     end
@@ -494,8 +500,10 @@ function Service:acceptSnapshot(row, actor)
         if self.received and self.received.at >= row.at then
             return false
         end
-        self.received = row
+        self.received, self.answerAt = row, nil
         return true
+    elseif row.kind == "U" then
+        return self:confirm(row)
     end
     local data = self:data(true)
     if row.kind == "L" then
@@ -553,7 +561,7 @@ function Service:share(at)
     end
     local presence = own.presence
     if presence and at - presence.at <= Service.lifetime and self:presence(at) == presence then
-        transport:enqueue(Wire.frames(Codec.presence(presence), Codec.maxParts), nil, "presence")
+        self:spread(at, true)
     end
     if not self:mayAnswer(self.core.character) then
         return
@@ -633,6 +641,14 @@ function Service:tick(now, allowed)
         if core:transportReady() then
             self.linksJoins, self.linksAt = core.sync.joins, now + Service.linkPause
             self:shareLinks()
+        end
+    end
+    local at = self.shared and core.platform:serverTime()
+    if at then
+        self:keepCurrent(now, at)
+        if not self:own(at).named and now >= (self.nameAt or 0) then
+            self.nameAt = now + 5
+            self:own(at).named = self:applyName(at)
         end
     end
     return self.transport:tick(now, allowed)

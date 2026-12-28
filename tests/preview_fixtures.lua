@@ -991,6 +991,15 @@ function Fixtures.views(ui, client)
         ui.announcements:closeForm()
     end
     page("gilda-discord", "discord")
+    page("gilda-discord-dall-app", "discord", {
+        function()
+            local discord = ui.core.discord
+            discord:own(ui.core.platform:serverTime()).me = { at = 1, name = "Muzio" }
+        end,
+    })
+    list[#list].after = function()
+        ui.core.discord:own(ui.core.platform:serverTime()).me = nil
+    end
     page("gilda-discord-seleziona", "discord", { "Zoé" })
     page("gilda-discord-di-un-altro", "discord", { "Cate" })
     page("gilda-discord-da-scegliere", "discord", { "Togli la scelta" })

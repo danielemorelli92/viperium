@@ -9,6 +9,8 @@ local View = {}
 View.__index = View
 addon.DiscordView = View
 
+-- How long the header tells what the button did.
+local answerTime = 20
 local cardHeight, cardGap, stackWidth, nameHeight = 134, 24, 560, 50
 
 --- `openLink` shows the invite of a channel; `manages` tells whether the player
@@ -104,20 +106,19 @@ function View:buildPeople(pane)
     self.people = part
     self.when = part.count
     Theme.font(self.when, "meta")
-    self.reload = Theme.actionButton(part.header, "secondary", L.discordReload, 150, function()
-        local api = self.core.platform.api
-        if type(api.ReloadUI) == "function" then
-            api.ReloadUI()
-        end
+    self.update = Theme.actionButton(part.header, "secondary", L.discordUpdate, 100, function()
+        self.answer = self.core.discord:update()
+        self.answerUntil = (self.core.platform:time() or 0) + answerTime
+        self:refresh()
     end, 26)
-    self.reload:SetPoint("RIGHT", 0, 2)
-    self.reload:SetWidth(math.ceil(Theme.textWidth(self.reload.label, 7)) + 24)
-    self.reload:HookScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.discordReload, self.how)
+    self.update:SetPoint("RIGHT", 0, 2)
+    self.update:SetWidth(math.ceil(Theme.textWidth(self.update.label, 7)) + 24)
+    self.update:HookScript("OnEnter", function(control)
+        Theme.showTooltip(control, L.discordUpdate, self.how)
     end)
-    self.reload:HookScript("OnLeave", Theme.hideTooltip)
+    self.update:HookScript("OnLeave", Theme.hideTooltip)
     self.when:ClearAllPoints()
-    self.when:SetPoint("RIGHT", self.reload, "LEFT", -12, -1)
+    self.when:SetPoint("RIGHT", self.update, "LEFT", -12, -1)
     self.when:SetPoint("LEFT", part.title, "RIGHT", 12, -1)
     self.when:SetWordWrap(false)
     -- The name of the player on Discord, with what the chosen one can do.
@@ -176,6 +177,10 @@ function View:setName(name)
 end
 
 function View:selectName(name)
+    -- The access with Discord decides the name.
+    if self.core.discord:fromApp() then
+        return
+    end
     self.message = nil
     self.selected = name ~= self.selected and name or nil
     self:refresh()
@@ -201,12 +206,19 @@ function View:refreshName(ready, lines)
         status = L.discordNameTakenBy:format(display(taken.target or ""))
     elseif free then
         status = L.discordNameSelected:format(display(selected))
+    elseif ready and service.refused then
+        local other = service:takenBy(service.refused)
+        status = other and L.discordNameAppTaken:format(display(service.refused), display(other.target or ""))
+            or status
+    end
+    if ready and service:fromApp() then
+        status = L.discordNameApp
     elseif not status then
         status = own ~= "" and L.discordNameKept or #lines > 0 and L.discordNameHint or L.discordNameAbsent
     end
     Theme.setText(self.status, status)
     self.choose:SetShown(free == true)
-    self.remove:SetShown(own ~= "" and not selected)
+    self.remove:SetShown(own ~= "" and not selected and not service:fromApp())
 end
 
 --- One line for each channel and each person, channels in the server's order.
@@ -227,6 +239,19 @@ function View.lines(presence)
     return lines
 end
 
+--- When the list was read, or for a while what the button did.
+function View:headline(presence, at)
+    local service = self.core.discord
+    local now = self.core.platform:time() or 0
+    if self.answer and now < self.answerUntil then
+        -- A request to the guild is answered later.
+        local answer = self.answer == "discordListAsked" and service:request() or self.answer
+        return L[answer]
+    end
+    self.answer = nil
+    return presence and L.discordWhen:format(presence.online, addon.CalendarDate.ago(presence.at, at)) or ""
+end
+
 function View:refresh()
     local core, service = self.core, self.core.discord
     local at = core.platform:serverTime()
@@ -236,10 +261,7 @@ function View:refresh()
     end
     local presence = ready and service:presence(at) or nil
     local lines = View.lines(presence)
-    Theme.setText(
-        self.when,
-        presence and L.discordWhen:format(presence.online, addon.CalendarDate.formatRome(presence.at)) or ""
-    )
+    Theme.setText(self.when, self:headline(presence, at))
     local app = ready and service:own(at).app
     self.how = app and L.discordHowApp or L.discordHowNoApp
     self.empty:say(

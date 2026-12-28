@@ -3,6 +3,7 @@
 
 use crate::engine::Feature;
 
+pub mod account;
 pub mod answers;
 pub mod discord;
 pub mod publish;
@@ -19,6 +20,8 @@ pub fn all(server: &str) -> Vec<Box<dyn Feature>> {
     let mut features: Vec<Box<dyn Feature>> = vec![
         Box::new(updates::Updates::default()),
         Box::new(discord::Discord { server: server.to_string() }),
+        // After the list, whose names it compares.
+        Box::new(account::Account { server: server.to_string(), grant: None }),
         Box::new(reminders::Reminders),
     ];
     if OFFICERS {

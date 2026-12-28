@@ -57,6 +57,14 @@ function Desktop.presence(source, at)
     }
 end
 
+--- The player's own name after the access with Discord: { at, name }, with an
+--- empty name once the access is taken away.
+function Desktop.me(source, at)
+    local row = root(source).me
+    local text = type(row) == "table" and (row.name == "" and "" or name(row.name))
+    return text and moment(row.at, at) and { at = moment(row.at, at), name = text } or nil
+end
+
 --- The answers given on Discord by event key: { at, rows = { { name, account, state } } }.
 function Desktop.answers(source, at)
     local result, data = {}, root(source).answers

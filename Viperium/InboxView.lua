@@ -38,17 +38,6 @@ local function styleChoice(parent, caption, items, onSelect)
     return block
 end
 
-local function ago(at, now)
-    local minutes = math.max(0, math.floor((now - at) / 60))
-    if minutes < 1 then
-        return L.noticeNow
-    elseif minutes < 60 then
-        return L.noticeMinutesAgo:format(minutes)
-    end
-    local _, _, _, hour, minute = Date.parts(Date.toRome(at))
-    return ("%d:%02d"):format(hour, minute)
-end
-
 -- "Oggi", "Ieri", else the weekday with its date.
 local function dayName(at, now)
     local civil = Date.toRome(at)
@@ -410,7 +399,7 @@ function View:drawNotice(row, entry)
         notice.read and colors.secondary or colors.text,
         detail and category .. " · " .. detail:gsub("%s*\n%s*", " · ") or category
     )
-    row:put("when", type(notice.at) == "number" and ago(notice.at, self.now) or "")
+    row:put("when", type(notice.at) == "number" and Date.ago(notice.at, self.now) or "")
 end
 
 function View:refresh(markRead)
