@@ -664,6 +664,162 @@ return function(addon, test, equal)
         equal(Walk.plan(state, "Chamber of Battle").step, nil)
     end)
 
+    -- Kills the steps of a dungeon one after the other from a room, and returns
+    -- the order in which the window proposes them.
+    local function order(dungeon, rooms)
+        local state, list = Walk.run({}, dungeon, 1000), {}
+        for _ = 1, 20 do
+            local room = rooms[#list + 1] or rooms[#rooms]
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room)
+            if not plan.step then
+                return table.concat(list, " ")
+            end
+            list[#list + 1] = plan.step.id
+            for _, boss in ipairs(plan.step.bosses) do
+                Walk.kill(state, plan.step, boss[1], 1000)
+            end
+        end
+    end
+
+    test("Wailing Caverns ends with the escort from the entrance", function()
+        local gully, chasm, crag = "Screaming Gully", "Winding Chasm", "Crag of the Everliving"
+        equal(
+            order("wailingCaverns", { "", "Pit of Fangs", gully, chasm, crag, crag, "", "Dreamer's Rock" }),
+            "anacondra cobrahn pythas skum serpentis verdan naralex mutanus"
+        )
+        local state = Walk.run({}, "wailingCaverns", 1000)
+        equal(at(state, chasm), "pythas", "the group chose the other wing first")
+        equal(at(state, crag), "anacondra", "the tunnel below the Crag proves nothing")
+        local step, boss = Walk.encounter("wailingCaverns", 592)
+        Walk.kill(state, step, boss[1], 1000)
+        equal(select(2, at(state, "Dreamer's Rock")).step.id, "skum")
+    end)
+
+    test("The Deadmines passes the doors by the rooms beyond them", function()
+        equal(
+            order("deadmines", { "", "Mast Room", "Goblin Foundry", "", "Ironclad Cove" }),
+            "rhahkzor sneed gilnid cannon smite greenskin vancleef"
+        )
+        local state = Walk.run({}, "deadmines", 1000)
+        Walk.reach(state, "Ironclad Cove", 1000)
+        equal(at(state, "Ironclad Cove"), "smite")
+    end)
+
+    test("Shadowfang Keep and Razorfen Kraul go by the kills alone", function()
+        equal(
+            order("shadowfangKeep", { "" }),
+            "rethilgore adamant razorclaw silverlaine springvale odo fenrus nandos arugal"
+        )
+        equal(order("razorfenKraul", { "" }), "jargba aggem ramtusk roogug agathelos charlga willix")
+        local state = Walk.run({}, "shadowfangKeep", 1000)
+        local step, boss = Walk.encounter("shadowfangKeep", 2751)
+        Walk.kill(state, step, boss[1], 1000)
+        local plan = Walk.plan(state, "")
+        equal(plan.step.id, "razorclaw", "who took the stairs may still go back to the kitchen")
+    end)
+
+    -- Checks what each room shows after the kills before it: { encounters..., }
+    -- then { room, step, level, whether it is the strategy }.
+    local function follow(dungeon, stages)
+        local state = Walk.run({}, dungeon, 1000)
+        for _, stage in ipairs(stages) do
+            if type(stage) == "number" then
+                local step, boss = Walk.encounter(dungeon, stage)
+                Walk.kill(state, step, boss[1], 1000)
+            else
+                local plan = Walk.plan(state, stage[1])
+                equal(plan.step and plan.step.id, stage[2], stage[1])
+                if plan.step then
+                    local floors = plan.step.floors
+                    equal(floors and floors[stage[1]] or plan.step.level, stage[3], stage[2])
+                    equal(plan.strategy, stage[4] == true, stage[2])
+                    assert(plan.strategy or plan.way, stage[2])
+                end
+            end
+        end
+    end
+
+    test("Hall of Thanes goes around by the cave to Plunder", function()
+        follow("hallOfThanes", {
+            { "", "faldrim", "hall" },
+            { "Anvilmar's Rest", "faldrim", "hall", true },
+            3493,
+            { "Anvilmar's Rest", "magmatus", "hall" },
+            { "Dark Iron Ingress", "magmatus", "hall", true },
+            3495,
+            { "Dark Iron Ingress", "plunder", "hall" },
+            { "The Hall of Thanes", "plunder", "hall" },
+            { "", "plunder", "hall", true },
+            3494,
+            { "", "durgen", "hall" },
+            { "Reliquary of Kings", "durgen", "hall", true },
+            3496,
+            { "Reliquary of Kings" },
+        })
+    end)
+
+    test("Ruins of Lordaeron goes around the palace, Viktor also last", function()
+        follow("ruinsOfLordaeron", {
+            { "", "witherfang", "ruins" },
+            { "King's Alley", "witherfang", "ruins", true },
+            3353,
+            { "King's Alley", "baron", "ruins" },
+            3355,
+            { "Lordamere Overlook", "viktor", "ruins" },
+            { "Market Street", "abandoned", "ruins", true },
+            3357,
+            { "Market Street", "bjork", "ruins" },
+            3412,
+            { "Lordaeron Graveyard", "rathmael", "ruins", true },
+            3354,
+            { "Lordaeron Graveyard", "viktor", "ruins" },
+            3411,
+            { "Lordamere Overlook" },
+        })
+    end)
+
+    test("Excavation Site leaves Highland Horror aside", function()
+        follow("excavationWetlands", {
+            { "", "saltspine", "wetlands" },
+            { "Lost Marsh", "saltspine", "wetlands", true },
+            3480,
+            { "Lost Marsh", "shadetooth", "wetlands" },
+            { "Stalker's Thicket", "shadetooth", "wetlands", true },
+            3481,
+            { "Lost Dig Site", "guardian", "wetlands" },
+            { "Site of the Guardian", "guardian", "wetlands", true },
+            3482,
+            { "Site of the Guardian" },
+        })
+    end)
+
+    test("In the City of Dalaran the room puts its boss in front", function()
+        follow("cityOfDalaran", {
+            { "Sewer", "atrexis", "sewers" },
+            { "The Underbelly", "atrexis", "sewers", true },
+            3311,
+            { "The Underbelly", "anomaly", "sewers" },
+            { "Dalaran", "anomaly", "city" },
+            { "Path of Renewal", "enigma", "city", true },
+            3301,
+            { "Magus Commerce Exchange", "sentinel", "city", true },
+            3302,
+            3298,
+            { "The Violet Hold", "devourer", "city", true },
+            { "Runeweaver Square", "ancient", "city", true },
+            3300,
+            { "Cantrips & Crows", "ancient", "sewers" },
+            3299,
+            { "The Violet Citadel", "shade", "city" },
+            3303,
+            { "Dalaran" },
+        })
+        local state = Walk.run({}, "cityOfDalaran", 1000)
+        local plan = Walk.plan(state, "", { [96987] = "on" })
+        equal(plan.total, 8, "the tome is a step for who has its quest")
+    end)
+
     test("Stratholme goes by one side, by the other or by both", function()
         local hall = "stratholme"
         local state = Walk.run({}, hall, 1000)
@@ -1277,5 +1433,150 @@ return function(addon, test, equal)
         id, plan = enter("The Rootspire")
         equal(id, "council")
         equal(plan.total, 3)
+    end)
+
+    -- A run without quests: the step in front in a room, and the kills.
+    local function group(dungeon)
+        local state = Walk.run({}, dungeon, 1000)
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room, {})
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(dungeon, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        return enter, dead, state
+    end
+
+    test("The Drowned City asks for the two pearls until the barrier is behind", function()
+        local enter, dead, state = group("drownedCity")
+        equal(enter("Sunken Hollow"), "zulalai")
+        dead(3474)
+        equal(enter("Flooded Shrine"), "vartaka")
+        equal(enter("Altar of the Serpent"), "dreadrise", "in any order")
+        dead(3475)
+        equal(enter("Deep Archives"), "pearlSouth")
+        equal(enter("Ataal'Byzal"), "elemental")
+        equal(enter("Eternal Amphitheater"), "marrow")
+        assert(state.done.pearlSouth and state.done.pearlNorth)
+        dead(3478)
+        equal(enter("Eternal Amphitheater"), "dreadrise", "still to be done")
+        local id, plan = enter("Abyssal Dais")
+        equal(id, "minloth")
+        equal(plan.strategy, true)
+    end)
+
+    test("Gnomeregan keeps Grubbis in front on the ledge over the Hall of Gears", function()
+        local enter, dead, state = group("gnomeregan")
+        local id, plan = enter("The Hall of Gears")
+        equal(id, "grubbis")
+        assert(plan.way)
+        dead(2769)
+        assert(state.skipped.grubbis, "nobody climbs back")
+        equal(enter("The Hall of Gears"), "electrocutioner")
+        dead(2770)
+        equal(enter("Launch Bay"), "pummeler")
+        dead(2771)
+        id, plan = enter("Engineering Labs")
+        equal(id, "thermaplugg")
+        equal(plan.step.floors[plan.room], "bay", "down the elevator first")
+        id, plan = enter("Tinkers' Court")
+        equal(id, "thermaplugg")
+        equal(plan.strategy, true)
+        dead(2772)
+        equal(enter("Tinkers' Court"), nil)
+    end)
+
+    test("Blackfathom Deeps goes by the kills, then by the rooms of the temple", function()
+        local enter, dead = group("blackfathomDeeps")
+        local id, plan = enter("The Pool of Ask'ar")
+        equal(id, "ghamoora")
+        equal(plan.strategy, true)
+        dead(2697)
+        equal(enter("The Pool of Ask'ar"), "sarevess")
+        dead(2699)
+        dead(2704)
+        equal(enter(""), "lorgus")
+        dead(2710)
+        id, plan = enter("Moonshrine Ruins")
+        equal(id, "kelris")
+        equal(#plan.asides, 2)
+        equal(enter("The Forgotten Pool"), "serrakis")
+        dead(2766)
+        equal(enter("Moonshrine Sanctum"), "braziers")
+        equal(enter("Aku'mai's Lair"), "akumai")
+    end)
+
+    test("Razorfen Downs goes from the gong to the top of the spiral", function()
+        local enter, dead = group("razorfenDowns")
+        equal(enter("The Caller's Chamber"), "tutenkash")
+        dead(2780)
+        local id, plan = enter("The Murder Pens")
+        equal(id, "mordresh")
+        equal(plan.asides[1].id, "plaguemaw")
+        dead(2782)
+        equal(enter("Spiral of Thorns"), "glutton")
+        dead(2784)
+        id, plan = enter("Spiral of Thorns")
+        equal(id, "amnennar")
+        assert(plan.way)
+        dead(2785)
+        equal(enter("Spiral of Thorns"), nil)
+    end)
+
+    test("The small dungeons go boss by boss, with their detours aside", function()
+        local state
+        local function shown(room, id)
+            local plan = Walk.plan(state, room, {})
+            equal(plan.step and plan.step.id, id)
+            return plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(state.key, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        state = Walk.run({}, "ragefireChasm", 1000)
+        equal(shown("Cleft of Shadow", "oggleflint").total, 4)
+        dead(2733)
+        shown("", "bazzalan")
+        dead(2734)
+        dead(2735)
+        shown("", nil)
+
+        state = Walk.run({}, "stockade", 1000)
+        dead(2756)
+        equal(shown("", "dextren").asides[1].id, "bruegal")
+        dead(2759)
+        dead(2757)
+        dead(2758)
+        equal(shown("", "bazil").total, 5)
+
+        state = Walk.run({}, "scarletLibrary", 1000)
+        assert(shown("Huntsman's Cloister", "loksey").way)
+        dead(446)
+        assert(shown("Gallery of Treasures", "doan").way)
+        dead(447)
+        shown("Athenaeum", "key")
+
+        state = Walk.run({}, "scarletGraveyard", 1000)
+        equal(shown("Chamber of Atonement", "vishas").strategy, true)
+        dead(444)
+        equal(shown("Forlorn Cloister", "thalnos").asides[1].id, "rares")
+        equal(shown("Honor's Tomb", "thalnos").strategy, true)
+        dead(445)
+        shown("Honor's Tomb", nil)
+
+        state = Walk.run({}, "scarletArmory", 1000)
+        assert(shown("Footman's Armory", "herod").way)
+        equal(shown("Hall of Champions", "herod").strategy, true)
+
+        state = Walk.run({}, "scarletCathedral", 1000)
+        equal(shown("Chapel Gardens", "mograine").asides[1].id, "fairbanks")
+        dead(450)
+        assert(state.done[3977], "one encounter for both")
+        shown("Crusader's Chapel", nil)
     end)
 end

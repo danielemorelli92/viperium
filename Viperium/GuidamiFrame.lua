@@ -16,7 +16,7 @@ local Guide = {}
 addon.GuidamiFrame = Guide
 
 local HEADER, PAD, ICON = Window.header, 12, 36
-Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 560 }
+Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 480 }
 Guide.defaultWidth, Guide.defaultHeight = 290, 420
 local MAX_LINES = 6
 local BUTTON_GAP = 6

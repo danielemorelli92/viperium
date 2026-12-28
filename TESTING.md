@@ -1038,3 +1038,10 @@ Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the prev
 2. Guidami on a step with a merchant or a trainer: the header shows the picture of the profession, a small map shows the zone with the gold dot on the spot, only **Portami qui** is gold. Make the window lower from the corner: the map goes and the written zone comes back.
 3. Seguimi in a dungeon: one piece of the bar for each step, the floors are tabs, all the actions stand in one row and the signs say their name under the pointer. In a fight only the strategy is left.
 4. Reduce both windows to one line and move them: they come back in the same place after `/reload`.
+
+## Seguimi in Ragefire, the Stockade and the Scarlet Monastery, trial (NOT RUN)
+
+1. Enter each wing of the Scarlet Monastery through its portal: Seguimi opens at once with the name of that wing. If it stays closed in the first hall, it opens in the first named room (Chamber of Atonement, Huntsman's Cloister, Training Grounds, Chapel Gardens). Note which of the two.
+2. In the Library, after Doan: the step of the Scarlet Key passes by itself when the key is in the bags.
+3. In the Cathedral, Mograine and Whitemane close together, only at the end of the fight.
+4. In Ragefire and the Stockade the steps pass with the death of each boss, in any order.

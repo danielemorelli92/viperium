@@ -2,9 +2,20 @@
 
 ## Unreleased
 
-- **Seguimi of the professions**: a step to craft shows what the page shows, where the recipe is learned and what one takes, instead of the title alone. First Aid, Cooking and Fishing say which manual to buy or which quest to do for the next rank. The recipes of Pexmit say where he roams.
 - **New look of the windows that follow you**: Guidami, Seguimi in a dungeon and the arrow share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
 - **Guidami** shows the exact place of a merchant or a trainer on a small map of the zone, in place of its written name (not tried in the game yet).
+
+## 3.25.2
+
+- **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".
+- Razorfen Kraul: Roogug stands past Overlord Ramtusk in Forever, not near the entrance. Corrected in the guide of the dungeon and in the Warrior quest.
+- **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (trial, not tried in the game yet): every boss in order on new maps, the pearls and the braziers as steps of their own, the rares and the optional bosses as detours, and what each step gives to your quests.
+- The pages of The Drowned City, The Coldbringer's Eye and An Unholy Alliance say where the four tablets, the eye and Ambassador Malcin are.
+- **Seguimi** in Ragefire Chasm, the Stockade and the four wings of the Scarlet Monastery (trial, not tried in the game yet): every boss in order, the rares and Fairbanks as detours, the Scarlet Key, and what each step gives to your quests. The guides of the six have a map.
+- The addon tells the four wings of the Scarlet Monastery apart, by the name of the room or the portal you went in through: the loot and the guide open on the right one.
+- **Seguimi** in the City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes (trial, not tried in the game yet): every boss on a map, where each hidden one is woken and what each step gives to your quests. In Dalaran the bosses of the city go in any order; Lyn the Ignored and Highland Horror are optional.
+- Guide of the City of Dalaran: Mana Devourer is in the city, not in the sewers. Quests: where to find The Founding of Dalaran, Edward Heartweaver and the Abominable Head.
+- **Seguimi of the professions**: a step to craft shows what the page shows, where the recipe is learned and what one takes, instead of the title alone. First Aid, Cooking and Fishing say which manual to buy or which quest to do for the next rank. The recipes of Pexmit say where he roams.
 - **Le mie professioni**: when the step needs the profession window, the card has a button that opens it.
 
 ## 3.25.1

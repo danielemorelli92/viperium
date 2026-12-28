@@ -688,7 +688,7 @@ if arg[2] == "guidami-overlay" then
     card.grip.scripts.OnMouseDown(card.grip, "LeftButton")
     assert(card.sizing)
     card.grip.scripts.OnMouseUp(card.grip)
-    assert(not card.sizing and saved.width == 460 and saved.height == 560 and card.width == 460)
+    assert(not card.sizing and saved.width == 460 and saved.height == 480 and card.width == 460)
     -- Collapse to one line and back.
     local full = card.shownHeight
     addon.GuidamiFrame.toggleCollapsed(card)
