@@ -293,7 +293,7 @@ addon.DungeonWalkData.blackrockDepths = {
             bosses = { { 9056, 234, name = "Fineous Darkvire" } },
             rooms = { crafting },
             way = {
-                "Spalti dell'arena, ponte, Domicile",
+                "Anello sopra l'arena, ponte, Domicile",
                 [block] = "Passa dall'arena, cancello ovest",
                 [law] = "Passa dall'arena, cancello ovest",
                 [ring] = "Esci a ovest, sali, anello fino a est",
@@ -315,7 +315,7 @@ addon.DungeonWalkData.blackrockDepths = {
                 [road] = { 340, 393, 386, 380, 414, 346, 450, 317, 488, 284, 606, 170, 632, 140 },
             },
             quests = { { 3802, "raccogliete Ironfel dal corpo" } },
-            tip = "Uccidete prima i costrutti lungo la rampa.",
+            tip = "Nella Hall of Crafting uccidete prima tutti i Warbringer Construct (golem), poi tirate Fineous.",
         },
         {
             id = "vault",
@@ -489,7 +489,7 @@ addon.DungeonWalkData.blackrockDepths = {
             },
             path = { { 366, 552, 366, 476, 364, 434 }, [workshop] = { 366, 490, 364, 434 } },
             quests = { { 4063, "la sua testa e 10 Elemental Core dai golem" } },
-            tip = "Se lo tirate prima, chiama tutti i golem rimasti.",
+            tip = "Uccidete prima i golem dell'officina: quando lo attaccate chiama tutti quelli rimasti.",
         },
         {
             id = "phalanx",

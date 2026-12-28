@@ -287,7 +287,7 @@ add("blackrockDepths", {
         },
         {
             "2 · La strada per la chiave",
-            "Vinta l'arena, uscite dal cancello ovest. Subito a destra una rampa sale agli spalti: giratevi attorno fino al corridoio a est.",
+            "Vinta l'arena, uscite dal cancello ovest. Subito a destra una rampa sale all'anello degli spettatori: seguitelo fino al corridoio a est.",
             "Al bivio il ponte a sinistra porta al Domicile, a destra c'è lo Shrine of Thaurissan.",
             "Attraversate il Domicile, scendete dalla rampa nell'angolo in fondo e prendete la porta più a destra: è la Hall of Crafting, con Fineous Darkvire.",
             "Tornate allo Shrine. Dietro Loregrain, chi ha la missione mette Ironfel sul monumento e riceve la Shadowforge Key.",
