@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** in Blackrock Depths: the advice at Fineous Darkvire names the enemies to kill first (Warbringer Construct) and the room they are in; the one for Golem Lord Argelmach is clearer too.
+
 ## 3.36.0
 
 - **Missioni da condividere** no longer names companions who already have the quest, finished it or cannot take it, as seen in the game: the client cannot be trusted on the journal of the others. Now each Viperium tells the guildmates of its own party which quests of the dungeon its character can take, and only those names appear. Who is not in the guild, or has an older version, is never named (not tried in the game yet).
