@@ -480,6 +480,14 @@ Stratholme (read on 2026-12-28, `GuideStratholme` and `WalkStratholme`; nothing 
 - The 45 minutes of Dead Man's Plea start at the gate of The Gauntlet (Warcraft Tavern). The 10 Plagued Flesh Sample are from there and from the same package; the addon said 20.
 - Doubtful: whether the gate from Festival Lane to the undead side is open without the Key to the City. Icy Veins and Warcraft Tavern put Barthilas, who has the key, just past it; the package says that it is locked. The window says what opens it.
 
+Dire Maul East, West and North (read on 2026-12-28, `GuideDireMaul` and `WalkDireMaul`; nothing tried in the game):
+
+- Encounter IDs, relative places, ways and the doors in Feralas (`DungeonLootModel`, `portals`): [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above. Only facts; the schemes are ours, north up.
+- Steps: the Warcraft Tavern pages of [East](https://www.warcrafttavern.com/forever/guides/dire-maul-east/), [West](https://www.warcrafttavern.com/forever/guides/dire-maul-west/) and [North](https://www.warcrafttavern.com/forever/guides/dire-maul-north/) with their quest pages, Icy Veins for Forever ([West](https://www.icy-veins.com/wow-forever/dire-maul-west-guide), [North](https://www.icy-veins.com/wow-forever/dire-maul-north-guide)) and Classic, the Wowhead Classic strategies, games.gg and almarsguides. Many rest on Classic data: medium certainty.
+- Tribute run: one more reward for each boss left alive, and the subzone names: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Dire_Maul_Tribute). Whether Forever gives those names in the game is unknown.
+- The start of the tribute: Wowhead and games.gg go along the north wall past Kreeg asleep, Forever Dungeon Routes on the south side of the courtyard. The guide follows the first two.
+- The place of the Athenaeum door in the north wing is not drawn: no source gives it exactly.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.

@@ -9,6 +9,10 @@
 - The guides of Uldaman and Krol'dok Stronghold have seven new maps.
 - **Seguimi in Blackmaw Hold** (trial, not tried in the game yet): every boss, or straight to Varrox with the jump from the ledge. It says when you have the quest for his head, and what your own quests need at each step: the two totems, the root caps, the claws and the tusks.
 - The guide of Blackmaw Hold has four new maps, from the valley to the hole behind the Behemoth, with the rares and the steps of each fight.
+- **Seguimi in Dire Maul** (trial, not tried in the game yet), all three wings. East: the whole wing or the jump from the entrance. West: the five pylons, Immol'thar and the prince, with the Dreadsteed ritual for who has its quest. North: the tribute run, step by step, or every boss.
+- The three wings are one dungeon for the game: the addon tells them apart by the door you come in from. If it takes the wrong one, **Apri Seguimi** on the page of the right wing sets it.
+- The guides of the three wings have nine drawings with the real layout.
+- Elven Legends (Dire Maul): the page names the right remains and shows the map of the place.
 
 ## 3.25.0
 

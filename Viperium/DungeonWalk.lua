@@ -103,6 +103,11 @@ function Walk.questIDs(key)
     return list
 end
 
+--- Whether a saved run may still be going on.
+function Walk.fresh(run, now)
+    return type(run.key) == "string" and type(run.at) == "number" and now - run.at <= Walk.keep
+end
+
 --- The run saved in `record` (the character's private data), or a new one.
 --- A run is { key, at, done = { [creature] = time }, trail }.
 function Walk.run(record, key, now)

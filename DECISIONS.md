@@ -1686,3 +1686,10 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - Read as valid for every step with an exact place: merchants, trainers, quest givers. A step that names only a zone keeps **Mappa**. Both use `WorldMap.open`, the one way to lead to a place.
 - `ProfessionAdvice.located` adds the spot of a merchant to a place that has only its map; it never moves somebody to another map.
 - When the captions do not fit on one row, **Torna alla guida** goes below.
+
+## The three wings of Dire Maul in the window that follows the group (2026-12-28)
+
+- The client gives one instance for the three wings and names hardly any room, so the room alone cannot tell them apart as in Blackrock Spire. In order: the nearest door seen just before coming in, the room name if there is one, a boss of another wing, the wing of a saved run. **Apri Seguimi** on the page of a wing always wins: the player knows better.
+- **East** asks between the whole wing and the jump, **North** between the tribute and every boss; **West** has one way, because every pylon is needed.
+- The guide pages and the window share the same maps (`addon.DireMaulMaps`), drawn once.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

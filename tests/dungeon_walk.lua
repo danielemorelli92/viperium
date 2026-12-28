@@ -1014,4 +1014,105 @@ return function(addon, test, equal)
         Walk.kill(state, plan.step, "jump", 1000)
         equal(Walk.plan(state, "Blackmaw Hold", {}).step.id, "behemoth")
     end)
+
+    -- One wing of Dire Maul: `shown` is the step in front, `dead` ends a fight.
+    local function maul(wing, route)
+        local state, active = Walk.run({}, wing, 1000), {}
+        if route then
+            Walk.choose(state, route)
+        end
+        local function shown(id)
+            local plan = Walk.plan(state, "", active)
+            equal(plan.step and plan.step.id, id)
+            assert(id == nil or plan.way and not plan.strategy, "the map, no room has a name")
+            return plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(wing, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local function done(id)
+            local step = shown(id).step
+            for _, boss in ipairs(step.bosses) do
+                Walk.kill(state, step, boss[1], 1000)
+            end
+        end
+        return shown, dead, done, active, state
+    end
+
+    test("Dire Maul East: the whole way, or the jump without Pusillin", function()
+        local shown, dead, done = maul("direMaulEast", "all")
+        equal(shown("pusillin").total, 6)
+        dead(2792)
+        shown("lethtendris")
+        dead(345)
+        shown("hydrospawn")
+        dead(344)
+        shown("zevrim")
+        dead(343)
+        done("ironbark")
+        equal(shown("alzzin").asides[1].id, "isalien")
+        dead(346)
+        shown(nil)
+        shown, dead, done = maul("direMaulEast", "jump")
+        done("jump")
+        shown("below")
+        dead(344)
+        dead(343)
+        done("ironbark")
+        dead(346)
+        equal(shown(nil).total, 5)
+    end)
+
+    test("Dire Maul West: the pylons by hand, all proved by Immol'thar", function()
+        local shown, dead, done, active, state = maul("direMaulWest")
+        done("pylon1")
+        shown("tendris")
+        dead(350)
+        equal(shown("kalendris").asides[1].id, "tsuzee")
+        dead(348)
+        done("pylon2")
+        dead(347)
+        done("pylon3")
+        shown("pylons")
+        dead(349)
+        assert(state.done.pylon4 and state.done.pylon5)
+        shown("prince")
+        active[7631] = "on"
+        shown("dreadsteed")
+        dead(2793)
+        active[7703] = "on"
+        equal(#Walk.quests(shown("prince").step, active), 1)
+        dead(361)
+        shown(nil)
+    end)
+
+    test("Dire Maul North: the tribute leaves the guards alive, the other way does not", function()
+        local shown, dead, done, active = maul("direMaulNorth", "tribute")
+        equal(shown("sneak").asides[1].id, "library")
+        done("sneak")
+        active[7481] = "on"
+        done("library")
+        for _, id in ipairs({ "key", "trap", "tannin", "suit", "disguise" }) do
+            done(id)
+        end
+        shown("king")
+        dead(368)
+        done("tribute")
+        shown(nil)
+        shown, dead, done, active = maul("direMaulNorth", "all")
+        for index, id in ipairs({ "moldar", "kreeg", "fengus" }) do
+            shown(id)
+            dead(361 + index)
+        end
+        done("courtyard")
+        equal(shown("slipkik").asides[1].id, "knot")
+        dead(365)
+        active[5525] = "ready"
+        done("knot")
+        dead(366)
+        shown("chorush")
+        dead(368)
+        shown(nil)
+    end)
 end

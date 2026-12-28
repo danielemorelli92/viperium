@@ -81,6 +81,8 @@ GuideKroldokStronghold.lua
 WalkKroldokStronghold.lua
 GuideBlackmawHold.lua
 WalkBlackmawHold.lua
+GuideDireMaul.lua
+WalkDireMaul.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua
