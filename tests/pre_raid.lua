@@ -214,3 +214,80 @@ test("pre-raid: a weapon the member never trained still counts", function()
     equal(result.slot, "MainHandSlot")
     assert(result.delta > 0)
 end)
+
+local function road(worn, places, fitted)
+    local list, counts = addon.GearRoad.read("warriorFury", worn, function(id)
+        return places[id]
+    end, fitted)
+    local bySlot = {}
+    for _, stop in ipairs(list) do
+        bySlot[stop.slot] = stop
+    end
+    return list, counts, bySlot
+end
+
+test("gear road: each place has its state, and a better piece counts as reached", function()
+    local head, neck = PreRaid.piece("warriorFury", "HeadSlot"), PreRaid.raidPiece("warriorFury", "NeckSlot")
+    local chest = PreRaid.piece("warriorFury", "ChestSlot")
+    local list, counts, at = road(
+        { HeadSlot = head, NeckSlot = neck, ChestSlot = 3 },
+        { [head] = "worn", [neck] = "worn" },
+        { beaten = { [chest] = true } }
+    )
+    equal(at.HeadSlot.state, "pre")
+    equal(at.NeckSlot.state, "raid")
+    equal(at.ChestSlot.state, "pre")
+    equal(at.LegsSlot.state, "missing")
+    equal(counts.raid + counts.pre + counts.missing, #list)
+    -- The steps: only what is left is the next one.
+    local steps = addon.GearRoad.steps(at.HeadSlot)
+    equal(steps[1].owned, "worn")
+    equal(steps[2].next, true)
+    steps = addon.GearRoad.steps(at.ChestSlot)
+    equal(#steps, 1)
+    equal(steps[1].kind, "raid")
+    equal(addon.GearRoad.steps(at.LegsSlot)[1].next, true)
+end)
+
+test("gear road: a ring worn in the other place keeps it", function()
+    local first = PreRaid.piece("warriorFury", "Finger0Slot")
+    local second = PreRaid.piece("warriorFury", "Finger1Slot")
+    local _, _, at = road({ Finger0Slot = second, Finger1Slot = 1 }, { [second] = "worn" })
+    equal(at.Finger0Slot.pre, second)
+    equal(at.Finger1Slot.pre, first)
+    equal(at.Finger0Slot.state, "pre")
+    equal(at.Finger1Slot.state, "missing")
+end)
+
+test("gear road: every piece of the raids is found in its raid", function()
+    local world = World.new()
+    local player = world:player("Road", 1)
+    player.classID, player.level = 1, 60
+    local core = world:connect(player)
+    world:step(4)
+    local outside, wheres = {}, {}
+    local function where(id)
+        wheres[id] = wheres[id] or addon.GearRoad.where(core, id, true)
+        return wheres[id]
+    end
+    for build in pairs(Data.raid) do
+        local list = addon.GearRoad.read(build, {}, function() end)
+        for _, stop in ipairs(list) do
+            if stop.raid and stop.raid ~= stop.pre and not where(stop.raid).raid then
+                outside[stop.raid] = true
+            end
+        end
+        local places, seen = addon.GearRoad.places(list, where), 0
+        equal(#places, 4)
+        for index = 2, 4 do
+            seen = seen + #places[index].stops
+        end
+        assert(seen > 0, build)
+        assert(addon.GearRoad.first(list), build)
+    end
+    -- What no raid drops: quests, a recipe, reputations and pieces of the other list.
+    for id in pairs(outside) do
+        local way = where(id).way
+        assert(way and way.kind ~= "world", id)
+    end
+end)

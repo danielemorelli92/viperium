@@ -3,17 +3,16 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
 local Squads, Date = addon.Squads, addon.CalendarDate
 
--- Gilda › Obiettivi: the next raid of the guild and how far the equipment of
--- its squad is from the best one available before the raids. Everybody sees the
--- own pieces to improve and the totals; member by member is for the officers.
+-- Gilda › Obiettivi, two tabs. Equipaggiamento is the own road to the best
+-- pieces with the raids (GearRoadView). Raid e gilda is the next raid and how
+-- far the equipment of its squad is from the best one available before the
+-- raids: everybody sees the totals, member by member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
 
 local heroHeight, rowHeight, lineHeight, memberHeight = 116, 54, 34, 30
-local gap, iconSize = 36, 38
--- The pieces to improve on the page; the rest is in Equipaggiamento.
-local pieceLimit = 6
+local gap, tabsHeight = 36, 32
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -54,8 +53,8 @@ local function meter(parent, height)
     return bar
 end
 
---- go = { guide(raid), equipment(), piece(id), event(key), plan(raid),
---- members() }.
+--- go = { guide(raid), equipment(), piece(id), enter(dungeon), event(key),
+--- plan(raid), members() }.
 function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
@@ -64,16 +63,21 @@ function View.new(core, frame, heading, go)
         core = core,
         pane = pane,
         go = go,
-        pieces = {},
         totals = {},
         goals = {},
         members = {},
     }, View)
     self.squads = Squads.of(core)
+    self.tabs = Theme.segmentedBar(pane, tabsHeight, function(tab)
+        self:open(tab)
+    end)
+    self.tabs:SetPoint("TOPLEFT")
+    self.tabs:set({ { "gear", L.goalsTabs.gear }, { "guild", L.goalsTabs.guild } })
+    self.road = addon.GearRoadView.new(core, pane, self.tabs, go)
     self:buildHero()
     self.scroll = Widgets.scrollFrame(pane)
     self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", 0, -heroHeight - 14)
+    self.scroll:SetPoint("TOPLEFT", 0, -tabsHeight - 14 - heroHeight - 14)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
     self.squadTitle = title(content, L.goalsSquad)
@@ -82,16 +86,6 @@ function View.new(core, frame, heading, go)
         self.squadCounts[index] = line(content, "body", color)
     end
     self.squadBar = meter(content, 12)
-    self.ownTitle = title(content, L.goalsOwn)
-    self.ownCount = line(content, "body", colors.goldTitle)
-    self.ownBuild = line(content, "meta", colors.muted)
-    self.ownBar = meter(content, 8)
-    self.ownNote = Theme.text(content, "body", colors.secondary)
-    self.ownNote:SetWordWrap(true)
-    self.all = Theme.actionButton(content, "secondary", L.goalsAll, 170, function()
-        go.equipment()
-    end, 28)
-    self.all:SetWidth(math.ceil(Theme.textWidth(self.all.label, 7)) + 32)
     self.totalTitle = title(content, L.goalsTotal)
     self.roles = {}
     for index = 1, 3 do
@@ -107,7 +101,7 @@ function View.new(core, frame, heading, go)
     self.detailHint = line(content, "body", colors.muted)
     self.detailHint:SetText(L.goalsDetailsHint)
     self.scroll:HookScript("OnSizeChanged", function()
-        if pane:IsVisible() then
+        if self.scroll:IsVisible() then
             self:arrange()
         end
     end)
@@ -116,19 +110,22 @@ function View.new(core, frame, heading, go)
         local now = core.platform:time() or 0
         if now >= (self.nextRead or 0) then
             self.nextRead = now + 0.1
-            if self.squads:advance(self.team and self.team.guids or self.alone, now) then
+            if
+                self.squads:advance(self.tab == "guild" and self.team and self.team.guids or self.alone, now)
+            then
                 self:refresh()
             end
         end
     end)
     self.alone = { core.character }
+    self:open("gear")
     return self
 end
 
 function View:buildHero()
     local band = addon.PageParts.band(self.pane, self.core, heroHeight, 0.62)
-    band:SetPoint("TOPLEFT")
-    band:SetPoint("TOPRIGHT")
+    band:SetPoint("TOPLEFT", 0, -tabsHeight - 14)
+    band:SetPoint("TOPRIGHT", 0, -tabsHeight - 14)
     self.band = band
     local top = band.top
     self.kicker = line(top, "body", colors.mint)
@@ -160,89 +157,26 @@ local function moment(start)
     return L.goalsMoment:format(L.goalsWeekdays[weekday], day, L.calendarMonths[month]:lower(), hour, minute)
 end
 
---- The raid on the page: the one chosen below, else the next in the calendar.
-function View:choose(raid)
-    self.wanted = raid
-    self.scroll:SetVerticalScroll(0)
+--- Shows one of the two tabs, "gear" or "guild".
+function View:open(tab)
+    self.tab = tab
+    self.tabs:select(tab)
+    self.road:SetShown(tab == "gear")
+    self.band:SetShown(tab == "guild")
+    self.scroll:SetShown(tab == "guild")
     self:refresh()
+end
+
+--- Opens the page on a raid of the squad ("onyxiasLair"), or on the own road
+--- ("gear"). Without a target the tab stays, back on the next raid.
+function View:choose(target)
+    self.wanted = target ~= "gear" and target or nil
+    self.scroll:SetVerticalScroll(0)
+    self:open(target == "gear" and "gear" or target and "guild" or self.tab)
 end
 
 local function slotName(slot)
     return L.goalsSlots[slot] or L.equipmentSlots[slot]
-end
-
-local function itemName(self, id)
-    return display(addon.NameCatalog.itemName(self.core.platform, id) or L.pickerUnknownItem)
-end
-
-function View:piece(index)
-    local row = self.pieces[index]
-    if row then
-        return row
-    end
-    row = CreateFrame("Frame", nil, self.scroll.content)
-    row:SetHeight(rowHeight)
-    Theme.line(row, "BOTTOM", colors.divider)
-    row.icon = Theme.itemSlot(row, iconSize)
-    row.icon:SetPoint("LEFT", 0, 0)
-    row.icon.compareTooltip = true
-    row.name = line(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", iconSize + 12, -8)
-    row.meta = line(row, "meta", colors.secondary)
-    row.meta:SetPoint("TOPLEFT", iconSize + 12, -30)
-    row.action = Theme.actionButton(row, "secondary", L.helpGuide, 128, function()
-        self.go.piece(row.entry.id)
-    end, 28)
-    row.action:SetPoint("RIGHT")
-    row.gain = line(row, "body", colors.mint)
-    row.gain:SetPoint("RIGHT", row.action, "LEFT", -12, 0)
-    row.gain:SetJustifyH("RIGHT")
-    row.gain:SetWidth(62)
-    row.name:SetPoint("RIGHT", row.gain, "LEFT", -8, 0)
-    row.meta:SetPoint("RIGHT", row.gain, "LEFT", -8, 0)
-    self.pieces[index] = row
-    return row
-end
-
--- Where a piece of the list comes from, and whether its guide has steps.
-local function placeOf(core, id)
-    local way = addon.ItemSteps.ways(core, id)[1]
-    if way then
-        return addon.EquipmentChoices.place(core, id, way), true
-    end
-    return L.goalsPlaces[addon.PreRaidData.places[id]] or "", false
-end
-
-function View:drawOwn()
-    local core = self.core
-    local known = self.squads:fit(core.character)
-    local fit = known.state == "read" and known.fit or nil
-    local count = fit and math.min(pieceLimit, #fit.gaps) or 0
-    self.own, self.pieceCount = fit, count
-    for index = 1, count do
-        local miss, row = fit.gaps[index], self:piece(index)
-        row.entry = miss
-        Theme.setItemSlot(row.icon, miss.id)
-        local name = itemName(self, miss.id)
-        if miss.second then
-            name = L.goalsPair:format(name, itemName(self, miss.second))
-        end
-        Theme.setText(row.name, L.goalsPiece:format(slotName(miss.slot), name))
-        local place, guided = placeOf(core, miss.id)
-        local instead = miss.worn and L.equipmentInstead:format(itemName(self, miss.worn)) or L.goalsNothing
-        Theme.setText(row.meta, place ~= "" and place or instead)
-        Theme.setText(row.gain, addon.ComparisonPresentation.percent(miss.percent) or "")
-        row.action:SetShown(guided)
-    end
-    for index, row in ipairs(self.pieces) do
-        row:SetShown(index <= count)
-    end
-    Theme.setText(self.ownCount, fit and L.goalsPercent:format(fit.percent) or "")
-    Theme.setText(self.ownBuild, fit and L.goalsBuild:format(addon.PreRaid.buildName(fit.build)) or "")
-    Theme.setText(
-        self.ownNote,
-        not fit and L.goalsOwnState[known.state] or count == 0 and L.goalsOwnDone or ""
-    )
 end
 
 function View:total(index)
@@ -468,66 +402,47 @@ function View:arrange()
         y = y + 60
     end
     -- Two columns side by side, or one under the other in a narrow window.
-    local wide = width >= 760
-    local left = wide and math.floor((width - gap) * 0.55) or width
-    local right = wide and width - gap - left or width
-    put(self.ownTitle, 0, y)
-    self.ownCount:ClearAllPoints()
-    self.ownCount:SetPoint("LEFT", self.ownTitle, "RIGHT", 12, -1)
-    self.ownBuild:ClearAllPoints()
-    self.ownBuild:SetPoint("LEFT", self.ownCount, "RIGHT", 12, 0)
-    local bottom = y + 30
-    self.ownBar:SetShown(self.own ~= nil)
-    if self.own then
-        put(self.ownBar, 0, bottom)
-        self.ownBar:set(left, { 0, self.own.percent / 100 })
-        bottom = bottom + 16
-    end
-    for index = 1, self.pieceCount do
-        put(self.pieces[index], 0, bottom, left)
-        bottom = bottom + rowHeight
-    end
-    self.ownNote:SetShown(self.pieceCount == 0)
-    if self.pieceCount == 0 then
-        put(self.ownNote, 0, bottom, left)
-        bottom = bottom + math.ceil(self.ownNote:GetStringHeight() or 20)
-    end
-    put(self.all, 0, bottom + 10)
-    bottom = bottom + 38
-    local side, x = wide and y or bottom + 22, wide and left + gap or 0
     if team then
+        local wide = width >= 760 and self.slotCount > 0
+        local left = wide and math.floor((width - gap) * 0.6) or width
+        local bottom = y
         self.totalTitle:SetShown(self.slotCount > 0)
         if self.slotCount > 0 then
-            put(self.totalTitle, x, side)
-            side = side + 30
+            put(self.totalTitle, 0, y)
+            bottom = y + 30
         end
         for index = 1, self.slotCount do
             local row = self.totals[index]
-            put(row, x, side, right)
-            local name = math.min(210, math.floor(right * 0.46))
+            put(row, 0, bottom, left)
+            local name = math.min(210, math.floor(left * 0.46))
             row.name:SetWidth(name)
             row.count:SetWidth(64)
             row.bar:ClearAllPoints()
             row.bar:SetPoint("LEFT", name + 8, 0)
-            local share = row.entry.count / row.entry.total
-            row.bar:set(math.max(20, right - name - 88), { 0, share })
-            side = side + lineHeight
+            row.bar:set(math.max(20, left - name - 88), { 0, row.entry.count / row.entry.total })
+            bottom = bottom + lineHeight
         end
+        local x, right = wide and left + gap or 0, wide and width - gap - left or width
+        local side = wide and y + 4 or bottom + 8
         local at = x
         for _, text in ipairs(self.roles) do
-            put(text, at, side + 8)
-            at = at + math.ceil(Theme.textWidth(text, 7)) + 22
+            local size = math.ceil(Theme.textWidth(text, 7))
+            if at > x and at + size > x + right then
+                at, side = x, side + 24
+            end
+            put(text, at, side)
+            at = at + size + 22
         end
-        side = side + 38
+        side = side + 32
         put(self.shared, x, side, right)
         side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
         self.noSquad:Hide()
+        y = math.max(bottom, side) + 20
     else
         self.totalTitle:Hide()
-        put(self.noSquad, x, side + 2, right)
-        side = side + math.ceil(self.noSquad:GetStringHeight() or 40) + 12
+        put(self.noSquad, 0, y + 2, width)
+        y = y + math.ceil(self.noSquad:GetStringHeight() or 40) + 26
     end
-    y = math.max(bottom, side) + 20
     if self.memberCount > 0 then
         put(self.detailTitle, 0, y)
         self.detailHint:ClearAllPoints()
@@ -576,6 +491,10 @@ function View:refresh()
     if not at then
         return
     end
+    if self.tab == "gear" then
+        self.road:refresh(self.squads:fit(core.character))
+        return
+    end
     local upcoming = self.squads:upcoming(at)
     self.officer = core.policy:displayModerates() and true or false
     self.raid = self.wanted or upcoming[1] and upcoming[1].raid or Squads.order[1]
@@ -610,7 +529,6 @@ function View:refresh()
         Theme.setText(self.main, L.goalsPlan)
     end
     self.main:SetShown(entry ~= nil or core.calendar:canCreate("raid", core.character, true))
-    self:drawOwn()
     self:drawTeam(at)
     self:drawMembers()
     self:drawOthers(upcoming)
