@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.
+- **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
+- Fishing and Cooking together: a recipe to buy leads to its merchant, no longer to the water where the fish is caught.
 
 ## 3.25.0
 
