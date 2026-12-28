@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Seguimi in Stratholme** (trial, not tried in the game yet): the window asks for the side first (I viventi, I non morti or Tutto), then goes boss by boss with the way on three new maps: the city, the bastion and the undead side. It reminds you of your quests, of the keys and of what to clear before each gate. The guide of the dungeon has the same maps.
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
 
 ## 3.24.4

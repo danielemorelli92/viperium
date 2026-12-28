@@ -45,7 +45,10 @@ return function(addon, test, equal)
                     end
                 end
                 for _, quest in ipairs(step.quests or {}) do
-                    assert(addon.DungeonCatalogue.quest(quest[1]), quest[1])
+                    assert(
+                        addon.DungeonCatalogue.quest(quest[1]) or addon.DungeonData.steps[quest[1]],
+                        quest[1]
+                    )
                     assert(#quest[2] <= 60, quest[2])
                 end
                 for _, id in ipairs(step.needs or {}) do
@@ -505,5 +508,65 @@ return function(addon, test, equal)
         Walk.go(state, step)
         Walk.skip(state, step, 1000)
         equal(enter("The Lyceum"), "braziers")
+    end)
+
+    test("Stratholme goes by one side, by the other or by both", function()
+        local hall = "stratholme"
+        local state = Walk.run({}, hall, 1000)
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room, {})
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(hall, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        equal(#select(2, enter("King's Square")).choose, 3)
+        Walk.choose(state, "living")
+        local id, plan = enter("King's Square")
+        equal(id, "timmy")
+        equal(#plan.asides, 3)
+        equal(plan.total, 5)
+        equal(enter("The Hall of Lights"), "malor", "past Timmy")
+        dead(476)
+        equal(enter("The Hoard"), "willey")
+        dead(475)
+        equal(enter("The Scarlet Bastion"), "galford", "Timmy does not come back")
+        dead(477)
+        dead(478)
+        equal(enter("The Crimson Throne"), nil)
+        Walk.choose(state, "all")
+        equal(enter("Festival Lane"), "key")
+        equal(enter("Elders' Square"), "key")
+        dead(482)
+        equal(enter("Elders' Square"), "aurius")
+        equal(enter("The Gauntlet"), "aurius")
+        state.done.aurius = 1000
+        equal(enter("The Gauntlet"), "nerubenkan")
+        dead(480)
+        dead(479)
+        equal(enter("Slaughter Square"), "ramstein", "the square is open: Maleki is dead")
+        dead(483)
+        id, plan = enter("Slaughter Square")
+        equal(id, "rivendare")
+        equal(plan.way ~= nil, true)
+        equal(select(2, enter("The Slaughter House")).strategy, true)
+        dead(484)
+        equal(enter("The Slaughter House"), nil)
+        state = Walk.run({}, hall, 1000)
+        Walk.choose(state, "undead")
+        for _, fight in ipairs({
+            { "nerubenkan", 480 },
+            { "anastari", 479 },
+            { "maleki", 481 },
+            { "barthilas", 482 },
+        }) do
+            equal(enter("The Gauntlet"), fight[1])
+            dead(fight[2])
+        end
+        equal(enter("The Gauntlet"), "ramstein")
+        equal(Walk.encounter(hall, 2799).id, "skul", "a rare one has its strategy")
     end)
 end

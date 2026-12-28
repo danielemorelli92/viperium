@@ -439,6 +439,13 @@ Alcaz Prison (read on 2026-12-28, `GuideAlcazPrison` and `WalkAlcazPrison`; noth
 - The addon puts Katerina at the crossing before the round hall, Warcraft Tavern and [Method](https://www.method.gg/wow-forever/full-quest-guide-for-alcaz-prison-in-wow-forever-how-to-get-and-complete-all-quests) in the room with Commander Folkar: the guide follows them. Mason Connery's cell in the last hall, on the left coming in, is from [WoW-Pro](https://www.wow-pro.com/alcaz-prison-guide-wow-forever/) alone: medium certainty.
 - Fights: spell IDs from [Wowhead](https://www.wowhead.com/forever/guide/alcaz-prison-dungeon-overview-location-rewards); tactics also from [Icy Veins](https://www.icy-veins.com/wow-forever/alcaz-prison-guide), Method and Warcraft Tavern. That the dragon resists fire is from [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-alcaz-prison-guide/) and wowhandbook.com; the icon of the hounds' disease is our choice.
 
+Stratholme (read on 2026-12-28, `GuideStratholme` and `WalkStratholme`; nothing tried in the game):
+
+- Room names, encounter IDs, relative places of bosses, gates and ziggurats: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the package pinned under Alcaz Prison. No code, text or drawing was copied; the schemes are ours, north at the top, with the undead side stretched. The turns through the bastion follow its points: high certainty for the places, medium for the captions.
+- Keys, postboxes, Aurius, the order of the undead side and what follows Ramstein: Warcraft Tavern, [living side](https://www.warcrafttavern.com/forever/guides/stratholme-living/) and [undead side](https://www.warcrafttavern.com/forever/guides/stratholme-undead/), with their quest pages ([living](https://www.warcrafttavern.com/forever/guides/stratholme-living-quests/), [undead](https://www.warcrafttavern.com/forever/guides/stratholme-undead-quests/)); compared with Icy Veins ([living](https://www.icy-veins.com/wow-forever/stratholme-live-guide), [undead](https://www.icy-veins.com/wow-forever/stratholme-undead-guide)). The living page of Warcraft Tavern says it is based on Classic.
+- The 45 minutes of Dead Man's Plea start at the gate of The Gauntlet (Warcraft Tavern). The 10 Plagued Flesh Sample are from there and from the same package; the addon said 20.
+- Doubtful: whether the gate from Festival Lane to the undead side is open without the Key to the City. Icy Veins and Warcraft Tavern put Barthilas, who has the key, just past it; the package says that it is locked. The window says what opens it.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.

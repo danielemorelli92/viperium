@@ -3415,6 +3415,31 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "stratholme"
+    local function city(name, room, route, steps, action)
+        moment("stratholme-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("stratholme", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    city("scelta", "King's Square", nil, 0)
+    city("timmy", "King's Square", "living", 0, diary({ [5214] = "on", [5243] = "on" }))
+    city("malor", "The Scarlet Bastion", "living", 1, diary({ [5122] = "on" }))
+    city("willey", "The Hall of Lights", "living", 2)
+    city("balnazzar", "The Scarlet Bastion", "living", 4)
+    city("barthilas", "Festival Lane", "all", 5)
+    city("aurius", "Alonsus Chapel", "all", 6)
+    city("cappella", "Elders' Square", "all", 5)
+    city("nerubenkan", "Elders' Square", "undead", 0, diary({ [8945] = "on", [5213] = "on" }))
+    city("maleki", "The Gauntlet", "undead", 2)
+    city("ramstein", "Slaughter Square", "undead", 4, diary({ [6163] = "on" }))
+    city("rivendare", "Slaughter Square", "undead", 5, diary({ [5125] = "ready" }))
     return list
 end
 
