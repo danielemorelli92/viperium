@@ -57,6 +57,7 @@ local pages = {
     "collection",
     "worldEvents",
     "activities",
+    "dungeonQuests",
     "rewardRecipeMaterials",
     "reputations",
     "goals",
@@ -177,6 +178,8 @@ local function makeView(self, page)
         local view = addon.ActivitiesView.new(core, window, window.anchor, nowhere())
         view.rehearsal = true
         return view
+    elseif page == "dungeonQuests" then
+        return addon.DungeonQuestsView.new(core, window, window.anchor, nowhere())
     elseif page == "announcements" then
         return addon.AnnouncementsView.new(core, window, window.anchor)
     elseif page == "worldEvents" then
@@ -217,6 +220,7 @@ local openers = {
     groups = "select",
     calendar = "openEvent",
     goals = "choose",
+    dungeonQuests = "open",
 }
 
 --- Shows a page of the invented guild, optionally on one of its records.

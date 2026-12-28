@@ -93,7 +93,7 @@ function View:describe(key)
         local plan = row.plan or addon.DungeonPlan.with(nil, row)
         local quests = plan.total + #plan.found
         if quests > 0 then
-            parts[1] = quests == 1 and L.dungeonOneQuest or L.dungeonQuests:format(quests)
+            parts[1] = quests == 1 and L.dungeonOneQuest or L.dungeonQuestTotal:format(quests)
         end
     end
     local better = #self.upgrades:best(key, row)

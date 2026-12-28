@@ -366,6 +366,8 @@ DungeonHead.lua
 ActivitiesView.lua
 DungeonLootView.lua
 DungeonGuideView.lua
+DungeonQuests.lua
+DungeonQuestsView.lua
 TalentTrees.lua
 RotationPlayer.lua
 GuidePictures.lua

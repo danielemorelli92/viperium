@@ -806,6 +806,7 @@ Fixtures.pageViewNames = {
     activities = "ActivitiesView",
     dungeonLoot = "DungeonLootView",
     dungeonGuide = "DungeonGuideView",
+    dungeonQuests = "DungeonQuestsView",
     classGuide = "ClassGuideView",
     groups = "GroupsView",
     calendar = "CalendarView",
@@ -1491,6 +1492,75 @@ function Fixtures.views(ui, client)
                 assert(ui.dungeonGuide.chosen.name == name, "no guide of " .. name)
             end
         end
+    end
+    -- The quests of a dungeon and the page of one.
+    local journal
+    local function restoreJournal()
+        if journal then
+            ui.core.platform.api.C_QuestLog, journal = journal, nil
+        end
+    end
+    -- The journal with some quests taken: { [id] = "active" or "ready" }.
+    local function questPage(key, id, taken, offset)
+        return function()
+            restoreJournal()
+            local api = ui.core.platform.api
+            journal = api.C_QuestLog
+            api.C_QuestLog = setmetatable({
+                IsQuestFlaggedCompleted = function(quest)
+                    return quest == 7028
+                end,
+                IsOnQuest = function(quest)
+                    return taken ~= nil and taken[quest] ~= nil
+                end,
+                ReadyForTurnIn = function(quest)
+                    return taken ~= nil and taken[quest] == "ready"
+                end,
+                GetQuestObjectives = function(quest)
+                    return quest == 7068
+                            and {
+                                { text = "Shadowshard Fragment: 4/10", numFulfilled = 4, numRequired = 10 },
+                            }
+                        or quest == 1048 and {
+                            {
+                                text = "Houndmaster Loksey slain: 1/1",
+                                numFulfilled = 1,
+                                numRequired = 1,
+                                finished = true,
+                            },
+                            { text = "Herod slain: 0/1", numFulfilled = 0, numRequired = 1 },
+                        }
+                        or { { text = "Amulet of Union: 0/1", numFulfilled = 0, numRequired = 1 } }
+                end,
+            }, { __index = journal })
+            ui:navigate("dungeonQuests", nil, { key = key, quest = id })
+            local view = ui.dungeonQuests
+            for _ = 1, 20 do
+                view:refresh()
+            end
+            view:draw()
+            view.scroll:SetVerticalScroll(offset or 0)
+        end
+    end
+    local taken = { [7067] = "active", [7068] = "active", [7029] = "ready", [1048] = "active" }
+    for _, case in ipairs({
+        { "", "maraudon", nil, taken },
+        { "-lungo", "blackrockDepths" },
+        { "-khan", "maraudon", 7067, taken },
+        { "-khan-schema", "maraudon", 7067, taken, 420 },
+        { "-raccolta", "maraudon", 7068, taken },
+        { "-consegna", "maraudon", 7029, taken },
+        { "-boss", "scarletLibrary", 1048, taken },
+        { "-prequest", "blackrockDepths", 4003 },
+        { "-statue", "sunkenTemple", 3447 },
+        { "-prequest-fuori", "maraudon", 93404 },
+    }) do
+        list[#list + 1] = {
+            name = "avventure-missioni" .. case[1],
+            page = "dungeonQuests",
+            open = questPage(case[2], case[3], case[4], case[5]),
+            after = restoreJournal,
+        }
     end
     page("avventure-guida", "dungeonGuide", { guide("maraudon") })
     page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })

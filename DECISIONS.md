@@ -1640,6 +1640,18 @@ It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me
 - Still open: rules of the Bottega, a cap on the Scaglie of artisans, notes inside an order, whether the menu opens wide the first time.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Page of a dungeon quest (owner request, 2026-12-28)
+
+The owner asked for a page for each dungeon quest, as DungeonJournal has or better, and approved the development on the two pictures shown to him: every quest with the data at hand, steps and drawings starting from the long dungeons.
+
+- **A list and a page.** The list keeps the order of `DungeonPlan`, so it never disagrees with the page of the dungeon.
+- **Steps, not prose.** Our texts are short lines written for the addon, not the text of the game or of another addon. Names stay as the game writes them.
+- **An objective belongs to the step that names it.** The order of the client's objectives is not trusted. What matches no step is listed apart under "Nel diario", so a count is never put on the wrong step.
+- **The maps are those of the dungeon guides.** One drawing to correct, not two. A quest has a drawing of its own only where the guide has none (`DungeonQuestDrawings`).
+- **Experience only where it is known**: nothing is written for the others. What the client says wins.
+- **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
+- Rehearsal in Diagnostica › Prove: "Una missione di dungeon".
+
 ## Search outside the guild (owner request, 2026-12-28)
 
 - Owner: fill the places left once the guild has been asked, after a look at "LFG - How It Should Be" and "LFG Forever". Rules and pictures were approved the same day before development; the rules are in SPECIFICATION.md.

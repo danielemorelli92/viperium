@@ -412,6 +412,8 @@ local function makeLine(details, panel)
     button:SetScript("OnClick", function(self)
         if self.toggle then
             details:expand(self.toggle)
+        elseif self.page then
+            details.openQuest(self.page)
         elseif platform:inCombat() then
             return
         elseif self.quest then
@@ -421,7 +423,9 @@ local function makeLine(details, panel)
         end
     end)
     button:HookScript("OnEnter", function(self)
-        local hint = self.quest and L.activityOpenQuest or self.place and L.activityOpenMap
+        local hint = self.page and L.dungeonQuestHint
+            or self.quest and L.activityOpenQuest
+            or self.place and L.activityOpenMap
         if hint and GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(hint)
@@ -613,8 +617,13 @@ function Details:arrange(width)
                 or nil
             control.place = entry.place and addon.WorldMap.available(platform) and entry.place or nil
             control.toggle = entry.toggle
+            control.page = self.openQuest and self.row.dungeonKey and entry.questID or nil
             control:EnableMouse(
-                entry.item ~= nil or control.quest ~= nil or control.place ~= nil or control.toggle ~= nil
+                entry.item ~= nil
+                    or control.quest ~= nil
+                    or control.place ~= nil
+                    or control.toggle ~= nil
+                    or control.page ~= nil
             )
             control.tint:SetShown(entry.heading == true)
             control.guide:SetShown(control.place ~= nil)

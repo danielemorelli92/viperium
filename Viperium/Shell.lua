@@ -45,7 +45,7 @@ local navigation = {
         icon = "dungeon",
         guild = true,
         pages = { "dungeonLoot", "rewardAccess" },
-        inner = { "activities", "dungeonGuide" },
+        inner = { "activities", "dungeonGuide", "dungeonQuests" },
         opensFirst = true,
         -- Inside a dungeon the menu opens that one.
         start = function(ui)

@@ -352,6 +352,14 @@ assert(adventures.details.strip.title:GetText() == runtime.L.planBefore)
 assert(adventures.details.panels[1].title:GetText() == runtime.L.planPrequests)
 list.rehearsal:finish(true)
 
+list:start("dungeonQuest")
+local quests = list.rehearsal.window.views.dungeonQuests
+assert(quests.quest == 7067 and quests.detail:IsShown() and not quests.list:IsShown())
+assert(quests.steps.next == 2 and #quests.with == 1 and #quests.without == 1)
+quests:choose(nil)
+assert(quests.list:IsShown() and #quests.rows > 6)
+list.rehearsal:finish(true)
+
 -- Reputazioni stays behind its panel for the time of the rehearsal.
 list:start("reputationsLoading")
 local reputations = list.rehearsal.window.views.reputations

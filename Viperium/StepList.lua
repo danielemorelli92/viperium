@@ -2,8 +2,8 @@ local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 -- The numbered steps of a guide: those behind are green and marked done, the
--- next one stands out with what to do now, the others wait. The dungeon keys
--- and the guide of a piece of equipment draw it.
+-- next one stands out with what to do now, the others wait. The dungeon keys,
+-- the guide of a piece of equipment and a dungeon quest draw it.
 local List = {}
 List.__index = List
 addon.StepList = List
@@ -40,6 +40,29 @@ local function newRow(parent)
     return row
 end
 
+-- The small button on the right of a row; the width it takes.
+local function placeSide(row, side, right)
+    if side and not row.side then
+        row.side = Theme.actionButton(row, "secondary", "", 70, function(own)
+            if own.action then
+                own.action()
+            end
+        end, 24)
+    end
+    if row.side then
+        row.side:SetShown(side ~= nil)
+    end
+    if not side then
+        return 0
+    end
+    Theme.setText(row.side.label, side[1])
+    row.side.action = side[2]
+    row.side:SetWidth(math.max(70, math.ceil(Theme.textWidth(row.side.label, 7)) + 24))
+    row.side:ClearAllPoints()
+    row.side:SetPoint("TOPRIGHT", -right, -gap)
+    return row.side:GetWidth() + 12
+end
+
 local function rowButton(row, index)
     local button = row.buttons[index]
     if not button then
@@ -55,7 +78,8 @@ end
 
 --- Draws the steps from `top` in a column `width` wide; the height reached.
 --- step = { title, meta, state = "done" | "current" | "todo", note, buttons =
---- { { caption, action, disabled = } } }. The next step is `chosen`, or the first one not
+--- { { caption, action, disabled = } }, side = { caption, action } for a small
+--- button on the right }. The next step is `chosen`, or the first one not
 --- done.
 function List:draw(steps, width, left, top, chosen)
     local y, next = top, chosen
@@ -82,8 +106,10 @@ function List:draw(steps, width, left, top, chosen)
             Theme.setText(row.state, note)
             row.state:SetTextColor(unpack(done and colors.successText or colors.goldTitle))
             row.state:ClearAllPoints()
-            row.state:SetPoint("TOPRIGHT", -(ahead and 14 or 2), -gap - 2)
-            local taken = note ~= "" and math.ceil(Theme.textWidth(row.state, 6)) + 12 or 0
+            local edge = ahead and 14 or 2
+            local taken = placeSide(row, step.side, edge)
+            row.state:SetPoint("TOPRIGHT", -(edge + taken), -gap - 2)
+            taken = taken + (note ~= "" and math.ceil(Theme.textWidth(row.state, 6)) + 12 or 0)
             local room = math.max(60, width - inset * 2 - textLeft - taken)
             row.title:ClearAllPoints()
             row.title:SetPoint("TOPLEFT", inset + textLeft, -gap)
@@ -96,7 +122,7 @@ function List:draw(steps, width, left, top, chosen)
             if step.meta then
                 row.meta:ClearAllPoints()
                 row.meta:SetPoint("TOPLEFT", inset + textLeft, -height - 3)
-                row.meta:SetWidth(math.max(60, width - inset * 2 - textLeft))
+                row.meta:SetWidth(step.side and room or math.max(60, width - inset * 2 - textLeft))
                 height = height + 3 + math.ceil(row.meta:GetStringHeight() or 14)
             end
             local buttons, x = step.buttons or {}, inset + textLeft

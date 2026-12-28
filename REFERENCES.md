@@ -439,6 +439,16 @@ Alcaz Prison (read on 2026-12-28, `GuideAlcazPrison` and `WalkAlcazPrison`; noth
 - The addon puts Katerina at the crossing before the round hall, Warcraft Tavern and [Method](https://www.method.gg/wow-forever/full-quest-guide-for-alcaz-prison-in-wow-forever-how-to-get-and-complete-all-quests) in the room with Commander Folkar: the guide follows them. Mason Connery's cell in the last hall, on the left coming in, is from [WoW-Pro](https://www.wow-pro.com/alcaz-prison-guide-wow-forever/) alone: medium certainty.
 - Fights: spell IDs from [Wowhead](https://www.wowhead.com/forever/guide/alcaz-prison-dungeon-overview-location-rewards); tactics also from [Icy Veins](https://www.icy-veins.com/wow-forever/alcaz-prison-guide), Method and Warcraft Tavern. That the dragon resists fire is from [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-alcaz-prison-guide/) and wowhandbook.com; the icon of the hounds' disease is our choice.
 
+## Dungeon quests (read on 2026-12-28)
+
+`DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
+
+- Objectives, who drops or holds the items, givers, levels and experience: [QuestieDB](https://www.curseforge.com/wow/addons/questiedb/files/10609295) 1.1.17 for Forever (GPL-3), the archive pinned under "Where quests are taken, done and handed in". Only facts were taken. The experience received by players wins over the published table; 69 of the 382 quests and prequests have none. Regenerate with `scripts/generate_dungeon_quest_facts.py --reference PATH_TO_ARCHIVE`.
+- The Khans of Maraudon and their places: [Icy Veins](https://www.icy-veins.com/wow-forever/maraudon-quests). The drawing shows the order, not distances.
+- Where things are inside the Classic dungeons and the warnings: general knowledge of Classic, not confirmed on Forever. To check first when a member reports a wrong step.
+- `C_QuestLog.IsUnitOnQuest(unit, questID)` and `C_QuestLog.IsPushableQuest(questID)`: signatures of the [Warcraft Wiki](https://warcraft.wiki.gg/wiki/World_of_Warcraft_API), not verified on Forever. Without an answer the page leaves the party out.
+- DungeonJournal, named by the owner: the idea of a page for each quest. No code, text or picture was read or copied.
+
 ## Search outside the guild (read on 2026-12-28)
 
 - [LFG - How It Should Be](https://www.curseforge.com/wow/addons/lfg-how-it-should-be) 1.9.24 and [LFG Forever](https://www.curseforge.com/wow/addons/lfg-forever) 2.9.0: what a player expects from the page (filters, zone, notes, messages, groups that miss a role, a pause between contacts) and which calls the client takes from an addon. Ideas only; no code, text or drawing was copied.

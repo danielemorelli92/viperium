@@ -1,0 +1,176 @@
+-- The quests of the dungeons: their guides, their steps and their list.
+return function(addon, test, equal)
+    local Quests, Plan, Catalogue = addon.DungeonQuests, addon.DungeonPlan, addon.DungeonCatalogue
+    local Data, Diagram = addon.DungeonData, addon.DungeonGuideDiagram
+
+    -- A client with this journal: { [id] = "done" | "ready" | "active" }.
+    local function client(journal, objectives, api)
+        api = api or {}
+        api.C_QuestLog = {
+            IsQuestFlaggedCompleted = function(id)
+                return journal[id] == "done"
+            end,
+            IsOnQuest = function(id)
+                return journal[id] == "active" or journal[id] == "ready"
+            end,
+            ReadyForTurnIn = function(id)
+                return journal[id] == "ready"
+            end,
+            GetQuestObjectives = function(id)
+                return objectives and objectives[id] or { { text = "?" } }
+            end,
+            IsUnitOnQuest = api.IsUnitOnQuest,
+            IsPushableQuest = api.IsPushableQuest,
+        }
+        return {
+            api = api,
+            plain = function(_, value)
+                return value
+            end,
+            read = function(_, method, ...)
+                return method and method(...)
+            end,
+        }
+    end
+    local who = { level = 50, faction = "Horde", class = 11, race = 6 }
+    local function steps(key, id, journal, objectives)
+        local platform = client(journal, objectives)
+        local list, left = Quests.steps(platform, assert(Plan.quest(platform, key, who, id)))
+        local states = {}
+        for index, step in ipairs(list) do
+            assert(step.title ~= "" and not (step.title .. (step.meta or "")):find("[*~|]"), step.title)
+            states[index] = step.kind .. (step.state == "done" and "+" or "-")
+        end
+        return table.concat(states, " "), list, left
+    end
+
+    test("every Horde quest done in a dungeon has a guide that reads well", function()
+        for id, quest in pairs(Data.quests) do
+            if quest.objective and quest.faction ~= "Alliance" then
+                local guide = assert(Quests.guide(id), quest.name .. " " .. id)
+                assert(#guide.work > 0 or guide.take or guide.finish, id)
+                assert(addon.DungeonQuestFacts[id], id)
+            end
+        end
+        for id, text in pairs(addon.DungeonQuestGuides) do
+            assert(Data.quests[id] and Data.quests[id].objective, id)
+            -- Every encounter between stars exists, and leads to its guide.
+            for name in text:gmatch("%*(.-)%*") do
+                assert(Quests.boss(Data.quests[id].dungeons, name), id .. " " .. name)
+            end
+            for field in text:gmatch("[^|]+") do
+                assert(#field <= 170, id .. " " .. field)
+            end
+            for _, part in ipairs(Quests.guide(id).parts) do
+                local parts = addon.DungeonGuide.get(part.key).parts
+                assert(parts and parts[part.index] and parts[part.index].draw, id)
+            end
+        end
+    end)
+
+    test("the drawings of the quests use known names and light their encounters", function()
+        for id, drawing in pairs(addon.DungeonQuestDrawings) do
+            assert(addon.DungeonQuestGuides[id] and Diagram.known("ground", drawing.ground), id)
+            for _, row in ipairs(drawing.shapes) do
+                assert(Diagram.known("shape", row[1]) and Diagram.known("tint", row[6]), id)
+            end
+            for _, row in ipairs(drawing.tokens) do
+                assert(Diagram.known("glyph", row[1]) or Diagram.known("token", row[1]), id)
+            end
+        end
+        local drawings = Quests.drawings(4003)
+        equal(#drawings, 1)
+        assert(drawings[1].drawing.focus and drawings[1].drawing.height, "focus")
+        equal(Quests.drawings(3447)[1].drawing.focus, nil)
+        equal(#Quests.drawings(1), 0)
+        for id in pairs(addon.DungeonQuestGuides) do
+            assert(#Quests.drawings(id) <= 3, id)
+        end
+    end)
+
+    test("the steps follow the journal from the giver to the hand-in", function()
+        equal((steps("maraudon", 7068, {})), "take- work- hand-")
+        local text, list, left = steps("maraudon", 7068, { [7068] = "active" }, {
+            [7068] = {
+                { text = "Shadowshard Fragment: 4/10", numFulfilled = 4, numRequired = 10, finished = false },
+            },
+        })
+        equal(text, "take+ work- hand-")
+        equal(list[2].note, addon.L.dungeonQuestCount:format(4, 10))
+        equal(#left, 0)
+        equal((steps("maraudon", 7068, { [7068] = "ready" })), "take+ work+ hand-")
+        equal((steps("maraudon", 7068, { [7068] = "done" })), "take+ work+ hand+")
+    end)
+
+    test("an objective belongs to the step that names it, in any order", function()
+        local text, _, left = steps("scarletLibrary", 1048, { [1048] = "active" }, {
+            [1048] = {
+                { text = "Herod slain: 1/1", numFulfilled = 1, numRequired = 1, finished = true },
+                { text = "Houndmaster Loksey slain: 0/1", numFulfilled = 0, numRequired = 1 },
+                { text = "Something else: 0/1", numFulfilled = 0, numRequired = 1 },
+            },
+        })
+        equal(text, "take+ work- work+ work- work- hand-")
+        equal(#left, 1)
+    end)
+
+    test("the prequests come first and a long chain folds", function()
+        local text, list = steps("maraudon", 93404, {})
+        assert(text:find("^before%- before%- before%- before%- take%-"), text)
+        assert(list[1].quest and not list[4].quest and list[4].meta)
+        -- A prequest opens its own steps, from what the client says.
+        text = steps("maraudon", 92914, { [92914] = "active" }, {
+            [92914] = { { text = "Pylon: 0/3", numFulfilled = 0, numRequired = 3 } },
+        })
+        equal(text, "take+ work- hand-")
+        equal(Plan.quest(client({}), "maraudon", who, 1), nil)
+    end)
+
+    test("the list keeps the order of the plan and says what each quest waits for", function()
+        local platform = client({ [7067] = "active", [7029] = "ready" })
+        local rows, quests = Quests.rows(platform, Plan.with(Plan.build(platform, "maraudon", who), {}))
+        equal(rows[1].heading, addon.L.dungeonQuestSections.deliver)
+        equal(rows[2].id, 7029)
+        local seen = {}
+        for _, row in ipairs(quests) do
+            assert(not seen[row.id], row.id)
+            seen[row.id] = row
+            assert(row.title ~= "" and row.state and row.about ~= "", row.id)
+        end
+        equal(seen[7067].tone, "active")
+        equal(seen[93404].tone, "waiting")
+        assert(seen[93404].entry.first and #seen[93404].rewards > 0)
+        for _, entry in ipairs(Catalogue.journal()) do
+            Quests.rows(platform, Plan.with(Plan.build(platform, entry.key, who), {}))
+        end
+    end)
+
+    test("the party is told only where the client answers", function()
+        local api = {
+            IsInGroup = function()
+                return true
+            end,
+            UnitExists = function(unit)
+                return unit ~= "party4"
+            end,
+            UnitName = function(unit)
+                return "Prova " .. unit:sub(-1)
+            end,
+            IsUnitOnQuest = function(unit)
+                return unit == "party2"
+            end,
+            IsPushableQuest = function()
+                return true
+            end,
+        }
+        local with, without = Quests.party(client({}, nil, api), 7067)
+        equal(table.concat(with, ","), "Prova 2")
+        equal(#without, 2)
+        assert(Quests.shareable(client({}, nil, api), { id = 7067, stage = "active" }))
+        assert(not Quests.shareable(client({}, nil, api), { id = 7067 }))
+        api.IsUnitOnQuest = nil
+        equal(Quests.party(client({}, nil, api), 7067), nil)
+        api.IsInGroup = nil
+        equal(Quests.party(client({}, nil, api), 7067), nil)
+    end)
+end

@@ -20,6 +20,7 @@ local pageViews = {
     activities = addon.ActivitiesView,
     dungeonGuide = addon.DungeonGuideView,
     dungeonLoot = addon.DungeonLootView,
+    dungeonQuests = addon.DungeonQuestsView,
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
     worldEvents = addon.WorldEventView,
@@ -55,6 +56,9 @@ local function dungeonPages(ui)
         end,
         loot = function(key, group, item)
             ui:navigate("dungeonLoot", nil, { key = key, group = group, item = item })
+        end,
+        quests = function(key, quest)
+            ui:navigate("dungeonQuests", nil, { key = key, quest = quest })
         end,
         group = function(activity)
             ui:navigate("groups")
@@ -297,7 +301,12 @@ local function buildPage(ui, name)
             end
         end
         return page
-    elseif name == "activities" or name == "dungeonLoot" or name == "dungeonGuide" then
+    elseif
+        name == "activities"
+        or name == "dungeonLoot"
+        or name == "dungeonGuide"
+        or name == "dungeonQuests"
+    then
         return view.new(core, frame, heading, dungeonPages(ui))
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading)
@@ -2145,6 +2154,8 @@ function UI:navigate(page, card, target)
         self.rewardRecipeMaterials:showSkill(target.id)
     elseif (page == "dungeonLoot" or page == "dungeonGuide") and target then
         self[page]:open(target.key, target.group, target.item)
+    elseif page == "dungeonQuests" and target then
+        self.dungeonQuests:open(target.key, target.quest)
     elseif page == "classGuide" and target then
         self.classGuide:openQuest(target)
     elseif page == "collection" then

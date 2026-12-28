@@ -109,7 +109,8 @@ local function shape(region, name, color, flipped)
 end
 
 -- A drawing: { ground, height, shapes, tokens, boss, bossY }. Positions are
--- fractions of it; sizes are units on a drawing 530 wide.
+-- fractions of it; sizes are units on a drawing 530 wide. `focus` ({ [id] =
+-- true }) leaves the other encounters faint.
 -- Shapes: { kind, x, y, width, height, color, flipped }; "wall" is a plain
 -- rectangle, with its opacity in place of `flipped`.
 -- Tokens: { kind, x, y, glyph shown beside it }. The kind is a role, a glyph
@@ -326,6 +327,7 @@ function Diagram:drawBoss(platform, group, x, y, size, title, choose)
     token:EnableMouse(choose ~= nil)
     Theme.setText(token.label, title or "")
     self:place(token, x, y)
+    return token
 end
 
 --- Draws a scene on a width; returns its height. `group` is the encounter in
@@ -353,6 +355,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
         local kind = row[1]
         if type(kind) == "number" then
             self:drawBoss(platform, resolve(kind), row[2], row[3], small and 32 or 44, row.text, choose)
+                :SetAlpha(drawing.focus and not drawing.focus[kind] and 0.4 or 1)
         else
             local look = tokens[kind] or { kind, tints[row.color] or colors.gold }
             local token = self:take("token", small and 26 or 36, newToken)
@@ -377,7 +380,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
         end
     end
     if drawing.boss then
-        self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, small and 44 or 62)
+        self:drawBoss(platform, group, drawing.boss, drawing.bossY or 0.5, small and 44 or 62):SetAlpha(1)
     end
     for key, pool in pairs(self.pools) do
         for index = (self.used[key] or 0) + 1, #pool do
