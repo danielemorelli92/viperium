@@ -4,6 +4,7 @@
 
 - **Seguimi** in Blackrock Depths: the advice at Fineous Darkvire names the enemies to kill first (Warbringer Construct) and the room they are in; the one for Golem Lord Argelmach is clearer too.
 - **Seguimi** in Blackrock Depths: the Shadowforge Lock no longer comes in front when you cross the East Garrison after the arena. It shuts the giant door of the Dark Iron Highway for good, so Lord Incendius and Bael'Gar come first and a line in the garrison warns about the wheel. If the wheel was already used, the step of Bael'Gar shows the other way: the gates on the left of the entrance, with the Shadowforge Key (not tried in the game yet).
+- **Seguimi** in Stratholme: in the hall of Balnazzar the window asks for Archivist Galford first, because The Archivist has to be handed in before Balnazzar dies: only then does he drop the head (not tried in the game yet).
 
 ## 3.36.0
 

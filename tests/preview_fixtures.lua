@@ -3486,6 +3486,11 @@ function Fixtures.views(ui, client)
         Fixtures.context.addon.DungeonWalk.go(walk.run, walk.plan.asides[1])
         walk:update()
     end)
+    key = "stratholme"
+    moment("stratholme-trono", "", 0, function()
+        walk:choose("living")
+        walk:arrive("stratholme", "The Crimson Throne")
+    end)
     key = "blackrockDepths"
     local function depths(name, room, route, steps, action)
         moment("roccianera-" .. name, "", 0, function()
