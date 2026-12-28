@@ -2242,6 +2242,22 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.25.1",
+            lines = {
+                "Seguimi nei Raid: The Barrow Deeps, Onyxia's Lair e Hyjal Summit.",
+                "Seguimi in Dire Maul, Zul'Farrak, Uldaman, Krol'dok Stronghold e Blackmaw Hold.",
+            },
+        },
+        {
+            version = "3.25.0",
+            lines = {
+                "Seguimi in Stratholme, Upper Blackrock Spire e Shaper's Terrace, una tappa alla volta.",
+                "Seguimi: i boss a più fasi hanno i pulsanti «Fase 1, 2, 3», con dove stare e a cosa fare attenzione.",
+                "Impostazioni: puoi spegnere l'apertura di Seguimi all'entrata dei dungeon.",
+                "Guidami: «Portami qui» ti porta dal venditore o dal maestro del passo.",
+            },
+        },
+        {
             version = "3.24.9",
             lines = {
                 "Seguimi in Maraudon: scegli il lato da cui entri, poi va una tappa alla volta.",
@@ -3807,6 +3823,7 @@ addon.L = {
         fight = "IN COMBATTIMENTO",
         over = "FINITO",
         overTitle = "Dungeon completato",
+        raidOver = "Raid completato",
         routeOver = "Percorso completato",
         aside = "Facoltativo · %s",
         asideTip = "Ti porta lì. Poi riprendi da dove eri.",

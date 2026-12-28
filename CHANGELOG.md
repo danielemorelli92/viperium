@@ -2,13 +2,40 @@
 
 ## Unreleased
 
-- **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.
-- **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
-- **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
 - **Seguimi of the professions**: a step to craft shows what the page shows, where the recipe is learned and what one takes, instead of the title alone. First Aid, Cooking and Fishing say which manual to buy or which quest to do for the next rank. The recipes of Pexmit say where he roams.
 - **New look of the windows that follow you**: Guidami, Seguimi in a dungeon and the arrow share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
 - **Le mie professioni**: when the step needs the profession window, the card has a button that opens it.
+
+## 3.25.1
+
+- **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.
+- The guide of Zul'Farrak has two new maps, the ring of the city and the pyramid.
+- **Seguimi in Uldaman** (trial, not tried in the game yet): everything from the main entrance, from the back entrance to Archaedas, or only Annora. It says when to join the staff and where to use it, which altar to touch, and where the gems of the necklace are.
+- **Seguimi in Krol'dok Stronghold** (trial, not tried in the game yet): everything, or straight to Overlord Mugg through the Krol'dok Gate for who has the Compound Key. The game names no room there: the window goes on with the kills or with **Fatto**.
+- The guides of Uldaman and Krol'dok Stronghold have seven new maps.
+- **Seguimi in Blackmaw Hold** (trial, not tried in the game yet): every boss, or straight to Varrox with the jump from the ledge. It says when you have the quest for his head, and what your own quests need at each step: the two totems, the root caps, the claws and the tusks.
+- The guide of Blackmaw Hold has four new maps, from the valley to the hole behind the Behemoth, with the rares and the steps of each fight.
+- **Seguimi in Dire Maul** (trial, not tried in the game yet), all three wings. East: the whole wing or the jump from the entrance. West: the five pylons, Immol'thar and the prince, with the Dreadsteed ritual for who has its quest. North: the tribute run, step by step, or every boss.
+- The three wings are one dungeon for the game: the addon tells them apart by the door you come in from. If it takes the wrong one, **Apri Seguimi** on the page of the right wing sets it.
+- The guides of the three wings have nine drawings with the real layout.
+- Elven Legends (Dire Maul): the page names the right remains and shows the map of the place.
+- **Seguimi in The Barrow Deeps** (trial, not tried in the game yet): it asks which side you came in from and leads to the five free bosses in the shortest order; any of them can be picked from Tappe. With the Brooch of the Wardens, a third way leads from the door of the prison to Umbrinoth, with the revival of Sonya as a step.
+- **Seguimi in Onyxia's Lair** (trial, not tried in the game yet): the tunnel with the four Warders, then where everyone goes in the lair. The game names no room there: the first step is ticked by hand.
+- The guides of the two Raids have new maps with the real layout. The tunnel of Onyxia comes into the lair from the south; Amethrax is reached only from the north.
+- **Seguimi in Hyjal Summit** (trial, not tried in the game yet): choose which of the three wings to begin with, or only the last three bosses. Going into another wing puts that one in front, and what is dead stays dead when you change your mind. Four new maps with the real layout, also in the guide.
+- At the end of a Raid **Seguimi** says "Raid completato".
+
+## 3.25.0
+
+- **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.
+- **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
 - Fishing and Cooking together: a recipe to buy leads to its merchant, no longer to the water where the fish is caught.
+- **Seguimi** in Upper Blackrock Spire: five steps from the seven runes to General Drakkisath, along the wall of the Rookery without touching the eggs. Solakar, Goraluk and Lord Valthalak are detours; the Darkstone Tablet and the eggs become steps for who has their quests. Not tried in the game yet.
+- The guide of Upper Blackrock Spire has three new maps with the real layout, one for each floor.
+- **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
+- **Seguimi in Stratholme** (trial, not tried in the game yet): the window asks for the side first (I viventi, I non morti or Tutto), then goes boss by boss with the way on three new maps: the city, the bastion and the undead side. It reminds you of your quests, of the keys and of what to clear before each gate. The guide of the dungeon has the same maps.
+- **Seguimi in Shaper's Terrace** (trial, not tried in the game yet): straight to Nanaya or every boss. It says which panel takes which crystals, what to do in the tar for the quests, and offers the other bosses as detours.
+- The guide of Shaper's Terrace has a map of the crater and the way in six parts.
 
 ## 3.24.9
 
