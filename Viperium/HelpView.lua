@@ -10,8 +10,8 @@ local View = {}
 View.__index = View
 addon.HelpView = View
 
-local rowHeight, receiveHeight = 54, 56
-local slot, gap = 38, 14
+local rowHeight, headHeight, boxHeight = 48, 20, 132
+local slot, needSlot, gap = 32, 24, 14
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -19,17 +19,44 @@ local function line(parent, style, color)
     return text
 end
 
+-- A title; pointing at it says what the list goes by.
 local function heading(parent, title, hint)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetHeight(26)
+    frame:EnableMouse(true)
     frame.title = line(frame, "bar", colors.goldTitle)
     frame.title:SetPoint("LEFT")
     frame.title:SetText(title)
-    frame.hint = line(frame, "body", colors.muted)
-    frame.hint:SetPoint("LEFT", frame.title, "RIGHT", 12, -1)
-    frame.hint:SetPoint("RIGHT")
-    frame.hint:SetText(hint)
+    frame:SetScript("OnEnter", function()
+        Theme.showTooltip(frame, title, hint)
+    end)
+    frame:SetScript("OnLeave", Theme.hideTooltip)
     return frame
+end
+
+-- What stands for an empty list: a sign, two or three words, and the way on
+-- when there is one.
+local function box(parent, icon, onClick)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetHeight(boxHeight)
+    Theme.rectangle(frame, colors.surface):SetAllPoints()
+    frame.icon = Theme.icon(frame, icon, 36)
+    frame.text = line(frame, "body", colors.secondary)
+    frame.text:SetPoint("TOP", frame.icon, "BOTTOM", 0, -8)
+    if onClick then
+        frame.action = Theme.actionButton(frame, "secondary", L.helpProfessions, 120, onClick, 28)
+        frame.action:SetPoint("TOP", frame.text, "BOTTOM", 0, -8)
+    end
+    return frame
+end
+
+local function setBox(frame, text, action)
+    Theme.setText(frame.text, text)
+    frame.icon:ClearAllPoints()
+    frame.icon:SetPoint("TOP", 0, action and -16 or -34)
+    if frame.action then
+        frame.action:SetShown(action or false)
+    end
 end
 
 local function base(parent, height)
@@ -56,18 +83,18 @@ function View.new(core, parent, go)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
     self.giveTitle = heading(content, L.helpGive, L.helpGiveHint)
-    for index, text in ipairs({ L.helpWho, L.helpMisses, L.helpCan, L.helpNeeds }) do
-        self.heads[index] = line(content, "meta", colors.muted)
-        self.heads[index]:SetText(text)
-    end
-    self.empty = Theme.text(content, "body", colors.secondary)
-    self.empty:SetWordWrap(true)
-    self.rule = Theme.text(content, "meta", colors.muted)
-    self.rule:SetWordWrap(true)
-    self.rule:SetText(L.helpRule)
     self.getTitle = heading(content, L.helpGet, L.helpGetHint)
-    self.getEmpty = Theme.text(content, "body", colors.secondary)
-    self.getEmpty:SetWordWrap(true)
+    local function caption(text)
+        local head = line(content, "meta", colors.muted)
+        head:SetText(text)
+        return head
+    end
+    for index, text in ipairs({ L.helpWho, L.helpWhat, L.helpNeeds }) do
+        self.heads[index] = caption(text)
+    end
+    self.getHeads = { caption(L.helpSlot), caption(L.helpAlone), caption(L.helpGuild) }
+    self.empty = box(content, "groups", go.professions)
+    self.getEmpty = box(content, "crafting")
     self.scroll:HookScript("OnSizeChanged", function()
         if frame:IsVisible() then
             self:arrange()
@@ -85,6 +112,19 @@ function View.new(core, parent, go)
     return self
 end
 
+-- An item with its name and a few words under it.
+local function piece(parent)
+    local part = CreateFrame("Frame", nil, parent)
+    part:SetHeight(rowHeight)
+    part.item = Theme.itemSlot(part, slot)
+    part.item:SetPoint("LEFT")
+    part.sign = Theme.icon(part, "quest", 26)
+    part.sign:SetPoint("LEFT", 3, 0)
+    part.name = line(part, "body", colors.text)
+    part.under = line(part, "meta", colors.muted)
+    return part
+end
+
 function View:giveRow(index)
     local row = self.rows[index]
     if row then
@@ -93,16 +133,15 @@ function View:giveRow(index)
     row = base(self.scroll.content, rowHeight)
     row.name = line(row, "panel", colors.text)
     row.class = line(row, "meta", colors.muted)
-    row.misses = line(row, "body", colors.text)
-    row.item = Theme.itemSlot(row, 32)
-    row.can = line(row, "body", colors.text)
+    row.what = piece(row)
+    row.what.name:SetPoint("TOPLEFT", slot + 10, -7)
+    row.what.name:SetPoint("RIGHT")
+    row.what.under:SetPoint("TOPLEFT", slot + 10, -26)
+    row.what.under:SetPoint("RIGHT")
+    -- What is still to find: a green sign, or the material and how much.
+    row.check = Theme.icon(row, "check", 14, colors.successText)
+    row.need = Theme.itemSlot(row, needSlot)
     row.needs = line(row, "body", colors.secondary)
-    for _, text in ipairs({ row.misses, row.can, row.needs }) do
-        text:SetWordWrap(true)
-        if text.SetMaxLines then
-            text:SetMaxLines(2)
-        end
-    end
     row.action = Theme.actionButton(row, "secondary", "", 96, function()
         self:act(row.entry)
     end, 28)
@@ -116,30 +155,33 @@ function View:receiveRow(index)
     if row then
         return row
     end
-    row = base(self.scroll.content, receiveHeight)
-    local function side(onClick)
-        local part = CreateFrame("Frame", nil, row)
-        part:SetHeight(receiveHeight)
-        part.item = Theme.itemSlot(part, slot)
-        part.item:SetPoint("LEFT")
+    row = base(self.scroll.content, rowHeight)
+    row.place = line(row, "body", colors.text)
+    row.place:SetPoint("LEFT")
+    local function side(caption, onClick)
+        local part = piece(row)
         part.item.compareTooltip = true
-        part.kicker = line(part, "meta", colors.muted)
-        part.kicker:SetPoint("TOPLEFT", slot + 10, -9)
-        part.name = line(part, "body", colors.text)
-        part.name:SetPoint("TOPLEFT", slot + 10, -28)
-        part.action = Theme.actionButton(part, "secondary", "", 104, onClick, 28)
+        part.sign:Hide()
+        part.action = Theme.actionButton(part, "secondary", caption, 76, onClick, 28)
         part.action:SetPoint("RIGHT")
         part.gain = line(part, "panel", colors.mint)
-        part.gain:SetPoint("RIGHT", part.action, "LEFT", -12, 0)
+        part.gain:SetPoint("RIGHT", part.action, "LEFT", -10, 0)
         part.gain:SetJustifyH("RIGHT")
-        part.kicker:SetPoint("RIGHT", part.gain, "LEFT", -8, 0)
+        part.name:SetPoint("TOPLEFT", slot + 10, -7)
         part.name:SetPoint("RIGHT", part.gain, "LEFT", -8, 0)
+        part.under:SetPoint("TOPLEFT", slot + 10, -26)
+        part.under:SetPoint("RIGHT", part.gain, "LEFT", -8, 0)
         return part
     end
-    row.alone = side(function()
+    row.alone = side(L.helpOpen, function()
         self.go.upgrades(row.entry.alone and row.entry.alone.id)
     end)
-    row.guild = side(function()
+    -- No list of Equipaggiamento yet, or nothing for this place: a way to look.
+    row.none = Theme.actionButton(row, "secondary", L.helpSearch, 76, function()
+        self.go.upgrades()
+    end, 28)
+    row.none:SetPoint("RIGHT", row.alone, "RIGHT")
+    row.guild = side(L.helpOrder, function()
         self.go.order(row.entry.offer)
     end)
     self.receives[index] = row
@@ -163,43 +205,34 @@ local function slotNames(slots)
     return table.concat(names, ", ")
 end
 
---- The three texts of a row: what the member misses, what the player can do
---- and what the player still has to find ("ready" when nothing).
+--- What a row says: what the member needs, a few words under it, and what the
+--- player still has to find: { text, ready, item }.
 function View:describe(entry)
-    local misses, can, needs, ready
     if entry.kind == "help" then
-        misses = display(self.core.groups:label(entry.row))
-        can = L.helpJoin
-        needs, ready = L.helpNothing, true
+        return display(self.core.groups:label(entry.row)), L.helpJoin, { text = L.helpReady, ready = true }
     elseif entry.kind == "recipe" then
-        misses = L.helpWants:format(self:itemName(entry.item))
-        can = entry.bank and L.helpCopyBank or L.helpCopyBags
-        needs, ready = L.helpNothing, true
+        local text = entry.bank and L.helpBank or L.helpReady
+        return self:itemName(entry.item), L.helpWants, { text = text, ready = true }
     elseif entry.kind == "enchant" then
-        misses = (entry.count == 1 and L.helpBareEnchantOne or L.helpBareEnchants):format(entry.count)
-        can = L.helpEnchant:format(slotNames(entry.slots))
-        needs = L.helpEnchantNeeds
-    else
-        if entry.kind == "kit" then
-            misses = (entry.count == 1 and L.helpBareKitOne or L.helpBareKits):format(entry.count)
-            can = L.helpTimes:format(self:itemName(entry.item), entry.count)
-        else
-            local place = L.equipmentSlots[entry.slot]
-            misses = entry.kind == "gear" and L.helpEmpty:format(place) or L.helpOld:format(place)
-            can = self:itemName(entry.item)
-        end
-        local materials = entry.materials
-        if not materials then
-            needs = L.helpMaterials
-        elseif materials.state == "all" then
-            needs, ready = L.helpAllMaterials, true
-        elseif materials.others > 0 then
-            needs = L.helpMissingMany:format(materials.count, self:itemName(materials.id), materials.others)
-        else
-            needs = L.helpMissing:format(materials.count, self:itemName(materials.id))
-        end
+        return slotNames(entry.slots), L.helpEnchant, { text = L.helpAgree }
     end
-    return misses, can, needs, ready
+    local name, under = self:itemName(entry.item), L.helpKit
+    if entry.kind == "kit" then
+        name = L.helpTimes:format(name, entry.count)
+    else
+        under = (entry.kind == "gear" and L.helpEmpty or L.helpOld):format(L.equipmentSlots[entry.slot])
+    end
+    local materials = entry.materials
+    if not materials then
+        return name, under, { text = L.helpAgree }
+    elseif materials.state == "all" then
+        return name, under, { text = L.helpReady, ready = true }
+    end
+    local text = L.helpCount:format(materials.count)
+    if materials.others > 0 then
+        text = text .. "  " .. L.helpOthers:format(materials.others)
+    end
+    return name, under, { text = text, item = materials.id }
 end
 
 local captions = { help = L.helpAnswer, recipe = L.helpOffer }
@@ -237,15 +270,24 @@ function View:drawGive(row, entry)
                 )
             or ""
     )
-    local misses, can, needs, ready = self:describe(entry)
-    Theme.setText(row.misses, misses)
-    Theme.setText(row.can, can)
-    Theme.setText(row.needs, needs)
-    row.needs:SetTextColor(unpack(ready and colors.successText or colors.secondary))
-    row.item:SetShown(entry.item ~= nil)
+    local what, under, needs = self:describe(entry)
+    Theme.setText(row.what.name, what)
+    Theme.setText(row.what.under, under)
+    row.what.item:SetShown(entry.item ~= nil)
+    row.what.sign:SetShown(entry.item == nil)
     if entry.item then
-        Theme.setItemSlot(row.item, entry.item)
+        Theme.setItemSlot(row.what.item, entry.item)
+    else
+        Theme.setIcon(row.what.sign, entry.kind == "help" and "quest" or "crafting")
     end
+    row.check:SetShown(needs.ready == true)
+    row.need:SetShown(needs.item ~= nil)
+    if needs.item then
+        Theme.setItemSlot(row.need, needs.item)
+    end
+    Theme.setText(row.needs, needs.text)
+    row.needs:SetTextColor(unpack(needs.ready and colors.successText or colors.secondary))
+    row.needsLeft = needs.item and needSlot + 8 or needs.ready and 20 or 0
     Theme.setText(row.action, captions[entry.kind] or L.helpPropose)
     row.action:SetShown(captions[entry.kind] ~= nil or addon.GroupParts.canWhisper(self.core))
     row.action:SetEnabled(captions[entry.kind] ~= nil or entry.online)
@@ -254,29 +296,28 @@ end
 
 function View:drawReceive(row, entry)
     row.entry = entry
-    local place = L.equipmentSlots[entry.slot]
-    local function gain(value)
-        return addon.EquipmentBoard.points(value)
+    local function draw(part, id, link, under, gain)
+        Theme.setItemSlot(part.item, id, link)
+        Theme.setText(part.name, self:itemName(id))
+        Theme.setText(part.under, under or "")
+        Theme.setText(part.gain, addon.EquipmentBoard.points(gain))
     end
+    Theme.setText(row.place, addon.EquipmentBoard.slotName(self.core, entry.slot))
     local alone, offer = entry.alone, entry.offer
-    row.alone.item:SetShown(alone ~= nil)
-    row.alone.gain:SetShown(alone ~= nil)
-    Theme.setText(row.alone.kicker, L.helpAlone:format(place))
+    row.alone:SetShown(alone ~= nil)
+    row.none:SetShown(alone == nil)
     if alone then
-        Theme.setItemSlot(row.alone.item, alone.id, alone.link)
-        local name = self:itemName(alone.id)
-        Theme.setText(row.alone.name, alone.place ~= "" and L.helpPlace:format(name, alone.place) or name)
-        Theme.setText(row.alone.gain, gain(alone.value))
-    else
-        Theme.setText(row.alone.name, L.helpAloneNone)
+        draw(row.alone, alone.id, alone.link, alone.place, alone.value)
     end
-    row.alone.name:SetTextColor(unpack(alone and colors.text or colors.muted))
-    Theme.setText(row.alone.action, alone and L.helpGuide or L.helpSearch)
-    Theme.setItemSlot(row.guild.item, offer.item, offer.comparison.item.link)
-    Theme.setText(row.guild.kicker, L.equipmentMakes:format(self:memberName(offer)))
-    Theme.setText(row.guild.name, self:itemName(offer.item))
-    Theme.setText(row.guild.gain, gain(offer.comparison.delta))
-    Theme.setText(row.guild.action, L.helpOrder)
+    draw(row.guild, offer.item, offer.comparison.item.link, self:memberName(offer), offer.comparison.delta)
+end
+
+local function headings(heads, shown, left, top)
+    for index, head in ipairs(heads) do
+        head:SetShown(shown)
+        head:ClearAllPoints()
+        head:SetPoint("TOPLEFT", left[index], -top)
+    end
 end
 
 function View:arrange()
@@ -286,69 +327,73 @@ function View:arrange()
     end
     local content = self.scroll.content
     content:SetWidth(width)
+    local gives, gets = self.giveCount or 0, self.getCount or 0
     local top = 0
-    local function put(control, height, space)
+    local function put(control, left, size)
         control:ClearAllPoints()
-        control:SetPoint("TOPLEFT", 0, -top)
-        control:SetWidth(width)
-        top = top + (height or control:GetStringHeight() or 18) + (space or 0)
+        control:SetPoint("TOPLEFT", left or 0, -top)
+        control:SetWidth(size or width)
     end
-    put(self.giveTitle, 30, 4)
-    local count = self.giveCount or 0
-    -- Narrow windows leave out the last column, which the button repeats.
-    local wide = width >= 760
-    local who, action = 150, 96 + gap
-    local room = width - who - action
-    local first = math.floor(room * (wide and 0.32 or 0.44))
-    local second = wide and math.floor(room * 0.4) or room - first
-    local left = { 0, who, who + first, who + first + second }
-    local size = { who - gap, first - gap, second - gap, room - first - second - gap }
-    for index, head in ipairs(self.heads) do
-        head:SetShown(count > 0 and (index < 4 or wide))
-        head:ClearAllPoints()
-        head:SetPoint("TOPLEFT", content, "TOPLEFT", left[index], -top)
-        head:SetWidth(math.max(1, size[index]))
+    self.empty:SetShown(gives == 0)
+    self.getEmpty:SetShown(gets == 0)
+    local half = math.floor((width - 20) / 2)
+    if gives == 0 and gets == 0 then
+        -- Two empty lists stand side by side.
+        headings(self.heads, false, { 0, 0, 0 }, 0)
+        headings(self.getHeads, false, { 0, 0, 0 }, 0)
+        put(self.giveTitle, 0, half)
+        put(self.getTitle, half + 20, half)
+        top = 32
+        put(self.empty, 0, half)
+        put(self.getEmpty, half + 20, half)
+        Widgets.fitScroll(self.scroll, top + boxHeight + 8)
+        return
     end
-    top = top + (count > 0 and 22 or 0)
-    for index, row in ipairs(self.rows) do
-        if index <= count then
-            put(row, rowHeight)
-            row.name:SetPoint("TOPLEFT", 0, -8)
-            row.name:SetWidth(size[1])
-            row.class:SetPoint("TOPLEFT", 0, -30)
-            row.class:SetWidth(size[1])
-            row.misses:SetPoint("LEFT", left[2], 0)
-            row.misses:SetWidth(size[2])
-            row.item:SetPoint("LEFT", left[3], 0)
-            local icon = row.item:IsShown() and 42 or 0
-            row.can:SetPoint("LEFT", left[3] + icon, 0)
-            row.can:SetWidth(size[3] - icon)
-            row.needs:SetShown(wide)
-            row.needs:SetPoint("LEFT", left[4], 0)
-            row.needs:SetWidth(math.max(1, size[4]))
-        end
+    put(self.giveTitle)
+    top = top + 32
+    local who, needs, action = 150, 116, 96 + gap
+    local what = width - who - needs - action
+    headings(self.heads, gives > 0, { 0, who, who + what }, top)
+    top = top + (gives > 0 and headHeight or 0)
+    for index = 1, gives do
+        local row = self.rows[index]
+        put(row)
+        top = top + rowHeight
+        row.name:SetPoint("TOPLEFT", 0, -6)
+        row.name:SetWidth(who - gap)
+        row.class:SetPoint("TOPLEFT", 0, -26)
+        row.class:SetWidth(who - gap)
+        row.what:SetPoint("LEFT", who, 0)
+        row.what:SetWidth(what - gap)
+        row.check:SetPoint("LEFT", who + what, 0)
+        row.need:SetPoint("LEFT", who + what, 0)
+        row.needs:SetPoint("LEFT", who + what + row.needsLeft, 0)
+        row.needs:SetWidth(math.max(1, needs - row.needsLeft))
     end
-    top = top + 8
-    self.empty:SetShown(count == 0)
-    if count == 0 then
-        put(self.empty, nil, 6)
+    if gives == 0 then
+        put(self.empty)
+        top = top + boxHeight
     end
-    put(self.rule, nil, 24)
-    put(self.getTitle, 30, 4)
-    local offers = self.getCount or 0
-    local half = math.floor((width - 28) / 2)
-    for index, row in ipairs(self.receives) do
-        if index <= offers then
-            put(row, receiveHeight)
-            row.alone:SetPoint("LEFT")
-            row.alone:SetWidth(half)
-            row.guild:SetPoint("RIGHT")
-            row.guild:SetWidth(half)
-        end
+    top = top + 22
+    put(self.getTitle)
+    top = top + 32
+    local place = 92
+    local side = math.floor((width - place - 24) / 2)
+    headings(self.getHeads, gets > 0, { 0, place, place + side + 24 }, top)
+    top = top + (gets > 0 and headHeight or 0)
+    for index = 1, gets do
+        local row = self.receives[index]
+        put(row)
+        top = top + rowHeight
+        row.place:SetWidth(place - 8)
+        row.alone:SetPoint("LEFT", place, 0)
+        row.alone:SetWidth(side)
+        row.guild:SetPoint("LEFT", place + side + 24, 0)
+        row.guild:SetWidth(side)
     end
-    self.getEmpty:SetShown(offers == 0)
-    if offers == 0 then
-        put(self.getEmpty, nil, 6)
+    if gets == 0 then
+        put(self.getEmpty)
+        top = top + boxHeight
     end
     Widgets.fitScroll(self.scroll, top + 8)
 end
@@ -384,9 +429,11 @@ function View:refresh()
     for index, row in ipairs(self.rows) do
         row:SetShown(index <= #rows)
     end
-    Theme.setText(
+    local learned = working or self.service.recipes
+    setBox(
         self.empty,
-        working and L.helpReading or self.service.recipes and L.helpNobody or L.helpNoSkill
+        working and L.helpReading or learned and L.helpNobody or L.helpNoSkill,
+        not learned and self.go.professions ~= nil
     )
     local offers = Matches.receive(self.service.offers, self:alone())
     self.getCount = #offers
@@ -396,7 +443,7 @@ function View:refresh()
     for index, row in ipairs(self.receives) do
         row:SetShown(index <= #offers)
     end
-    Theme.setText(self.getEmpty, working and L.helpReading or L.helpNoOffer)
+    setBox(self.getEmpty, working and L.helpReading or L.helpNobody)
     self:arrange()
 end
 

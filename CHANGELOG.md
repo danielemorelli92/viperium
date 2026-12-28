@@ -9,6 +9,7 @@
 - A guildmate who wants to join keeps the place. The guild sees **Esterno** and the role on a taken place, never the name. When the group is full the search in the guild ends and the window offers to remove the listing.
 - The search window shows the five places as portraits with class and role.
 - New rehearsal in Diagnostica › Prove: **Ricerca fuori gilda**, with invented players, groups and messages.
+- **Chi puoi aiutare** has less text: who, what they need and what you still have to find, as icons and one or two words. An empty list is a sign with "Nessuno per ora"; without recipes read there is a button to Professioni.
 
 ## 3.24.2
 
