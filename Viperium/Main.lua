@@ -98,7 +98,7 @@ local function initialize(loadedName)
     end
     ui = addon.UI.new(core)
     addon.WorldMap.pointer = ui.pointer
-    addon.DungeonEntrance.active = ui.entrance
+    addon.WorldMap.entrance = ui.entrance
     core.onReleaseBlocked = suspend
     core.onReleaseRestored = function()
         ui.releaseRestored()
@@ -512,6 +512,7 @@ local handlers = {
         rewardAccessChanged()
         equipmentQuestLogChanged()
         core.activities:invalidate()
+        dungeonWalk("owned")
     end,
     QUESTLINE_UPDATE = function()
         core.activities:invalidate()

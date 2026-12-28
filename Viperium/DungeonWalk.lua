@@ -26,6 +26,83 @@ local function contains(list, value)
     return false
 end
 
+--- The way chosen for a run, in a dungeon that has more than one.
+function Walk.route(run)
+    for _, route in ipairs(Walk.data(run.key).routes or {}) do
+        if route.id == run.route then
+            return route
+        end
+    end
+end
+
+local function wanted(step, active)
+    for _, quest in ipairs(step.quests or {}) do
+        if active and active[quest[1]] then
+            return true
+        end
+    end
+    return false
+end
+
+--- The steps of a run in order, each with whether it is a detour: { step,
+--- optional }. Those of the way chosen; one with `needs` only with one of those
+--- quests. A detour with a quest of the player's is a step like the others.
+--- `active` is { [quest] = "on" or "ready" }.
+function Walk.steps(run, active)
+    local data, route, list = Walk.data(run.key), Walk.route(run), {}
+    if data.routes and not route then
+        return list
+    end
+    for _, step in ipairs(data.steps) do
+        local needed = not step.needs
+        for _, quest in ipairs(step.needs or {}) do
+            needed = needed or active ~= nil and active[quest] ~= nil
+        end
+        if needed and (not route or contains(route.steps, step.id)) then
+            local detour = step.optional or route and contains(route.detours, step.id)
+            list[#list + 1] = { step = step, optional = detour and not wanted(step, active) or false }
+        end
+    end
+    return list
+end
+
+--- What a step gives to the quests of the player: captions. A quest already
+--- complete shows only where it is handed in (its third field).
+function Walk.quests(step, active)
+    local list = {}
+    for _, quest in ipairs(step.quests or {}) do
+        local state = active and active[quest[1]]
+        if state == "on" or state and quest[3] then
+            list[#list + 1] = quest[2]
+        end
+    end
+    return list
+end
+
+--- Every quest that a dungeon's steps speak of.
+function Walk.questIDs(key)
+    local list, seen = {}, {}
+    local function add(id)
+        if not seen[id] then
+            seen[id], list[#list + 1] = true, id
+        end
+    end
+    for _, step in ipairs(Walk.data(key).steps) do
+        for _, quest in ipairs(step.quests or {}) do
+            add(quest[1])
+        end
+        for _, id in ipairs(step.needs or {}) do
+            add(id)
+        end
+    end
+    for _, route in ipairs(Walk.data(key).routes or {}) do
+        if route.quest then
+            add(route.quest)
+        end
+    end
+    return list
+end
+
 --- The run saved in `record` (the character's private data), or a new one.
 --- A run is { key, at, done = { [creature] = time }, trail }.
 function Walk.run(record, key, now)
@@ -42,6 +119,9 @@ function Walk.run(record, key, now)
         record.dungeonWalk = run
     end
     run.at = now
+    if run.route and not Walk.route(run) then
+        run.route = nil
+    end
     for _, field in ipairs({ "trail", "skipped" }) do
         if type(run[field]) ~= "table" then
             run[field] = {}
@@ -62,6 +142,11 @@ end
 function Walk.kill(run, step, creature, now)
     run.done[creature] = run.done[creature] or now
     run.stay = step.stay or run.stay
+    if Walk.finished(run, step) then
+        for _, id in ipairs(step.leaves or {}) do
+            run.skipped[id] = run.skipped[id] or now
+        end
+    end
     for _, id in ipairs(step.proves or {}) do
         for _, other in ipairs(Walk.data(run.key).steps) do
             if other.id == id then
@@ -71,6 +156,36 @@ function Walk.kill(run, step, creature, now)
             end
         end
     end
+end
+
+--- A room beyond a step proves that it is over: the bridge is open, the
+--- braziers are lit.
+function Walk.reach(run, room, now, active)
+    for _, entry in ipairs(Walk.steps(run, active)) do
+        local step = entry.step
+        if contains(step.over, room) and not Walk.finished(run, step) then
+            for _, boss in ipairs(step.bosses) do
+                Walk.kill(run, step, boss[1], now)
+            end
+        end
+    end
+end
+
+--- Chooses the way; the kills stay.
+function Walk.choose(run, id)
+    run.route, run.target = id, nil
+end
+
+--- Puts a step in front whatever the room, until it is over. One that was over
+--- or passed over is open again.
+function Walk.go(run, step)
+    if Walk.finished(run, step) then
+        for _, boss in ipairs(step.bosses) do
+            run.done[boss[1]] = nil
+        end
+    end
+    run.skipped[step.id] = nil
+    run.target = step.id
 end
 
 --- The step and the boss of an encounter, by its ID or its name.
@@ -106,7 +221,7 @@ function Walk.pull(run, id, name, now)
     local died = boss and run.done[boss[1]]
     if died and now - died >= Walk.again then
         run.done, run.trail, run.skipped = {}, {}, {}
-        run.base, run.seen, run.stay = nil, nil, nil
+        run.base, run.seen, run.stay, run.target = nil, nil, nil, nil
         return true
     end
     return false
@@ -178,6 +293,7 @@ end
 --- Passes over a step that is not needed.
 function Walk.skip(run, step, now)
     run.skipped[step.id] = now
+    run.target = run.target ~= step.id and run.target or nil
 end
 
 local function atEntrance(run, step, room)
@@ -195,30 +311,42 @@ end
 ---   strategy  whether to show the strategy of the boss instead of the map
 ---   asides    the detours open now
 ---   done, total  the steps, detours left out
-function Walk.plan(run, room)
+---   choose    the ways to choose from, when none is chosen yet
+---   steps     all of them (Walk.steps)
+---   optional  whether the step in front is a detour
+function Walk.plan(run, room, active)
     local place, below = Walk.place(run, room)
     local plan, here = { done = 0, total = 0, asides = {}, strategy = false, room = place }, nil
-    local first
+    local first, target
     room = place
-    for _, step in ipairs(Walk.data(run.key).steps) do
+    plan.steps = Walk.steps(run, active)
+    plan.choose = Walk.data(run.key).routes and not Walk.route(run) and Walk.data(run.key).routes or nil
+    for _, entry in ipairs(plan.steps) do
+        local step, optional = entry.step, entry.optional
         local finished = Walk.finished(run, step)
-        if not step.optional then
+        if not optional and (finished or not run.skipped[step.id]) then
             plan.total = plan.total + 1
             plan.done = plan.done + (finished and 1 or 0)
         end
         if not finished and not run.skipped[step.id] then
+            if step.id == run.target then
+                target = step
+            end
             if contains(step.rooms, room) then
                 here = here or step
             end
-            if step.first then
+            if step.first and optional then
                 first = step
-            elseif not step.optional then
+            elseif not optional then
                 plan.step = plan.step or step
             end
         end
     end
+    if target then
+        here = contains(target.rooms, room) and target or nil
+    end
     -- A detour that comes first is proposed until the rest has begun.
-    plan.step = here or next(run.done) == nil and first or plan.step
+    plan.step = target or here or next(run.done) == nil and first or plan.step
     local step = plan.step
     if not step then
         return plan
@@ -242,8 +370,11 @@ function Walk.plan(run, room)
         plan.way = nil
     end
     plan.below = below and not step.list
-    for _, other in ipairs(Walk.data(run.key).steps) do
-        if contains(other.during, step.id) and open(run, other.id) then
+    for _, entry in ipairs(plan.steps) do
+        local other = entry.step
+        if other == step then
+            plan.optional = entry.optional
+        elseif entry.optional and contains(other.during, step.id) and open(run, other.id) then
             plan.asides[#plan.asides + 1] = other
         end
     end

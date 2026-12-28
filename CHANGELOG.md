@@ -6,6 +6,23 @@
 - **Outside the door** a small card says what it takes to get in, only after Portami qui and only where something is needed: the key, whether you have it, how to do without and how to get it. **Non mostrare più** hides it for that dungeon; Opzioni › **Mostra di nuovo** brings all of them back.
 - **Portami all’ingresso** of the dungeon quests and **Ingresso** in the pages of the keys use the same way.
 
+## 3.24.9
+
+- **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
+- **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
+- **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
+- Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
+
+## 3.24.8
+
+- **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.
+- The guide of Scholomance has five new maps, from the portal to the two floors of the crypt.
+- **Equipaggiamento**: when only one better ring or trinket can be had, the stronger of the two you wear says to keep it and names the place where the better one is.
+- **Dungeon** and **Raid** are never translated, in every text of the addon.
+- **Seguimi in Blackrock Depths** (trial, not tried in the game yet): the window first asks what you want to do, the arena, the Shadowforge Key, the emperor or everything, and says when you have the key or its quest. Then it leads one step at a time, with the things to do that are not a boss: the monument, the Shadowforge Lock, the tavern door, the two braziers.
+- In every dungeon with Seguimi: **Tappe** lists all the steps and a click goes to any of them; the detours can be clicked; under the map stands what your own quests need there. A detour with one of your quests becomes a step like the others.
+- The guide of Blackrock Depths has five new maps with the real layout; the arena, the garrisons and the way to the Shrine were drawn wrong.
+
 ## 3.24.7
 
 - **The page of a dungeon quest** shows the map of the zone where you take it, with a numbered mark on who gives it, right under the steps. With prequests it also marks where the next one is done; when the quest is finished, who takes it back. A click opens the game's map.

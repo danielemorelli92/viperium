@@ -648,7 +648,7 @@ local protection = {
         { spells.wall, "Emergenza", "60% di danni in meno per 12 secondi, ogni 4 minuti.", from = 28 },
     },
     layouts = {
-        { "Incursione", text = "103-0505000500-050032120331021351" },
+        { "Raid", text = "103-0505000500-050032120331021351" },
         { "Dungeon", text = "04-05050005-050530120301021351" },
     },
     why = {

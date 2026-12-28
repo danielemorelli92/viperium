@@ -474,6 +474,39 @@ add("notices", "entrance", function(stage)
     end)
 end)
 
+-- Blackrock Depths: the choice of the way, the list of the steps, a detour.
+add("notices", "dungeonWalkLong", function(stage)
+    local walk, key = stage.ui.dungeonWalk, "blackrockDepths"
+    local function at(seconds, action)
+        stage:after(seconds, action)
+    end
+    walk:arrive(key, "Detention Block")
+    at(6, function()
+        walk:choose("emperor")
+    end)
+    at(12, function()
+        walk:arrive(key, "East Garrison")
+    end)
+    at(18, function()
+        walk.listing = true
+        walk:refresh()
+    end)
+    at(24, function()
+        walk.listing = nil
+        walk:arrive(key, "The Manufactory")
+    end)
+    at(30, function()
+        walk:pulled(237)
+    end)
+    at(35, function()
+        walk:ended(237, nil, true)
+        walk:arrive(key, "The Grim Guzzler")
+    end)
+    at(50, function()
+        walk:leave()
+    end)
+end)
+
 add("notices", "pointer", function(stage)
     stage.message = texts.pointer
     stage.ui.pointer:rehearse(texts.place)

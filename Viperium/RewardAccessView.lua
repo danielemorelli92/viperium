@@ -52,7 +52,7 @@ function View.new(core, frame, heading)
     side.text:SetWordWrap(true)
     side.text:SetSpacing(3)
     side.map = Theme.actionButton(side, "secondary", L.accessShowMap, 158, function()
-        local service = addon.DungeonEntrance.active
+        local service = addon.WorldMap.entrance
         if not (service and service:lead(self.entrance.key)) then
             self:openPlace(self.entrance)
         end

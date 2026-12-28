@@ -252,6 +252,7 @@ local wanted = {
     pointer = { "pointer" },
     entrance = { "entrance" },
     dungeonWalk = { "walk" },
+    dungeonWalkLong = { "walk" },
     dungeonNeeded = { "alert" },
     dungeon = { "alert" },
     battleground = { "alert" },
@@ -430,6 +431,39 @@ do
         walk:finish()
     end
     assert(walk.plan.step == nil and card.way:IsShown() and not card.peek:IsShown())
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
+-- A long dungeon: the way is chosen first, the list and the detours go to a step.
+do
+    local walk = ui.dungeonWalk
+    local card, key = walk.card, "blackrockDepths"
+    local function press(control)
+        control:GetScript("OnClick")(control)
+    end
+    walk:record().dungeonWalk = nil
+    walk:arrive(key, "Detention Block")
+    assert(card.routes[4]:IsShown() and not card.map.pane:IsShown())
+    walk:pulled(228)
+    assert(card.abilities[1]:IsShown(), "a fight before the choice")
+    walk:ended(228, nil, false)
+    press(card.routes[3])
+    assert(walk.plan.step.id == "lock" and card.map.pane:IsShown() and not card.routes[1]:IsShown())
+    press(card.list)
+    assert(card.steps[11]:IsShown() and not card.map.pane:IsShown())
+    press(card.steps[4])
+    assert(walk.plan.step.id == "phalanx" and card.asides[2]:IsShown())
+    press(card.asides[1])
+    assert(walk.plan.step.id == "ribbly" and card.map.pane:IsShown())
+    walk:finish()
+    assert(walk.plan.step.id == "lock", "back to where it was")
+    walk:pulled(230)
+    assert(card.map.pane:IsShown(), "a fight without a strategy keeps the map")
+    walk:ended(230, nil, true)
+    press(card.list)
+    press(card.change)
+    assert(card.routes[1]:IsShown() and walk.run.done[9543])
     walk:leave()
     walk:record().dungeonWalk = nil
 end
