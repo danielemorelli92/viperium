@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: ViperiumDB
 ## Notes: I dati del gioco usati da Viperium
-## Version: 3.24.8
+## Version: 3.24.9
 ## Group: Viperium
 ## IconTexture: Interface\AddOns\ViperiumDB\Database.tga
 ## X-Viperium-Project: ViperiumDB
@@ -64,6 +64,9 @@ GuideBlackrockDepths.lua
 WalkBlackrockDepths.lua
 GuideScholomance.lua
 WalkScholomance.lua
+GuideMaraudon.lua
+WalkMaraudon.lua
+WalkLowerBlackrockSpire.lua
 GuideZulfarrak.lua
 WalkZulfarrak.lua
 GuideOnyxiasLair.lua

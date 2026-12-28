@@ -5,6 +5,13 @@
 - **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.
 - The guide of Zul'Farrak has two new maps, the ring of the city and the pyramid.
 
+## 3.24.9
+
+- **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
+- **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
+- **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
+- Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
+
 ## 3.24.8
 
 - **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.
