@@ -2,14 +2,15 @@ local _, addon = ...
 -- The way through Alcaz Prison for the window that follows the group. Format
 -- in WalkSunkenTemple.lua; the maps are those of the guide.
 --
--- The client names only the floor below, "Maximum Security". A place without a
--- name is the floor of the entrance, or the stairs: up there the steps follow
--- the kills, and the window never knows that the group has arrived.
+-- The client names only the floor below, "Maximum Security", and perhaps not all
+-- of it. Elsewhere the room is "Alcaz Prison" (seen in the game on 2026-12-28):
+-- the steps follow the kills, and the window never knows that the group has
+-- arrived.
 local maximum = "Maximum Security"
 local parts = addon.DungeonGuideContent.entries.alcazPrison.parts
 
 -- A map without the marks that belong to one part of the guide.
-local function map(drawing, count)
+local function map(drawing, count, room)
     local shapes = {}
     for index = 1, count or #drawing.shapes do
         shapes[index] = drawing.shapes[index]
@@ -20,6 +21,7 @@ local function map(drawing, count)
         shapes = shapes,
         tokens = drawing.tokens,
         rooms = {},
+        room = room,
     }
 end
 
@@ -67,6 +69,7 @@ addon.DungeonWalkData.alcazPrison = {
             floors = below,
             bosses = { { 257016, 3418, name = "Katerina the Cleaner" } },
             rooms = { maximum },
+            stay = maximum,
             way = {
                 "A destra entrando, poi giù a sinistra",
                 [maximum] = "Apri con le chiavi di Wrex",
@@ -83,6 +86,7 @@ addon.DungeonWalkData.alcazPrison = {
             floors = below,
             bosses = { { 255702, 3409, name = "Blazeroar" } },
             rooms = { maximum },
+            stay = maximum,
             way = {
                 "A destra entrando, poi giù a sinistra",
                 [maximum] = "Parla con Folkar, poi sala in fondo",
@@ -114,5 +118,9 @@ addon.DungeonWalkData.alcazPrison = {
             },
         },
     },
-    levels = { upper = map(parts[1].draw, #parts[1].draw.shapes - 4), lower = map(parts[2].draw) },
+    floors = { { "upper", "Piano di sopra" }, { "lower", "Piano di sotto" } },
+    levels = {
+        upper = map(parts[1].draw, #parts[1].draw.shapes - 4),
+        lower = map(parts[2].draw, nil, maximum),
+    },
 }

@@ -3237,6 +3237,13 @@ function Fixtures.views(ui, client)
         walk:saved().collapsed = true
         walk:refresh()
     end)
+    moment("ingresso-piani", "", 0, function()
+        walk.floor = "pit"
+        walk:refresh()
+    end)
+    moment("arrivo-mappa", "Lair of the Chosen", 2, function()
+        walk:preview()
+    end)
     key = "alcazPrison"
     local below = "Maximum Security"
     moment("alcaz-entrata", "", 0)
@@ -3244,6 +3251,11 @@ function Fixtures.views(ui, client)
         walk:preview()
     end)
     moment("alcaz-wrex", "", 1)
+    moment("alcaz-altro-piano", "Alcaz Prison", 1, function()
+        walk.floor = "lower"
+        walk:refresh()
+    end)
+    moment("alcaz-senza-nome", "Alcaz Prison", 3)
     moment("alcaz-scale", "", 2)
     moment("alcaz-katerina", below, 2)
     moment("alcaz-zarla", below, 3)

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Seguimi** in a dungeon is easy to open again after closing it: a button beside the minimap one, shown only inside Sunken Temple and Alcaz Prison, and **Apri Seguimi** on the page of the dungeon, not only in its guide.
+- **Seguimi** in a dungeon: the floors are under the map, each with a click, and a click on any boss shows how to fight it. On arrival at a boss **Torna alla mappa** brings the map back.
+- Alcaz Prison: after Katerina the window stays on the floor below, also where the game does not name it.
 
 ## 3.24.3
 

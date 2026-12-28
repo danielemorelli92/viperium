@@ -8,7 +8,9 @@ local _, addon = ...
 --
 -- The words are captions of a few words: the drawings do the explaining.
 --
--- Data: { entrance, landings, known, steps, levels, ending }. `ending` is what is
+-- Data: { entrance, landings, known, steps, levels, floors, ending }.
+-- `floors` are the levels to choose from under the map, { level, name }; a level
+-- has `room` when that room stands for all of it. `ending` is what is
 -- left to do when every step is over.
 -- Step: { id, title, level, bosses, rooms, near, way, path, ... }
 --   bosses   { creature ID, encounter IDs...; name } in the order to fight them
@@ -20,6 +22,8 @@ local _, addon = ...
 --            and `near` a room without a caption shows the strategy
 --   path     the way on the map of the level from each room: x, y, x, y...
 --   signs    more shapes on that map for a room; [1] for everywhere else
+--   stay     the room of its floor: after the kill the group is still there, also
+--            where the client gives another name
 --   floors   the level to show instead, for the rooms that are on another floor
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
@@ -199,6 +203,11 @@ addon.DungeonWalkData = {
                 way = { "In fondo al corridoio, a sinistra" },
                 path = { { 0.5, 0.46, 0.5, 0.86, 0.68, 0.86 } },
             },
+        },
+        floors = {
+            { "basement", "Sotto" },
+            { "ring", "Anello" },
+            { "pit", "Draghi" },
         },
         levels = {
             basement = {

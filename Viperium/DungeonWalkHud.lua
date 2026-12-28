@@ -149,7 +149,7 @@ local function build(self)
     card.aside:SetWordWrap(true)
     card.divider = Theme.rectangle(card, colors.divider, "ARTWORK")
     card.divider:SetHeight(1)
-    card.abilities = {}
+    card.abilities, card.floors = {}, {}
     card.back = button(card, texts.back, texts.backTip, function()
         self:back()
     end)
@@ -272,23 +272,52 @@ function Hud:draw(drawing, y, group, choose)
     return height + 8
 end
 
+local function currentFloor(plan)
+    local step = plan.step
+    return step.floors and step.floors[plan.room] or step.level
+end
+
+-- Whether a click on a boss of the map marks it as dead.
+local function ticks(step, creature)
+    for _, boss in ipairs(step.list and step.bosses or {}) do
+        if boss[1] == creature then
+            return true
+        end
+    end
+    return false
+end
+
+-- Whether the map shown has a way: of another floor, only the one of the boss.
+function Hud:wayHere(plan)
+    local step = plan.step
+    return not self.floor
+        or self.floor == currentFloor(plan)
+        or step.floors ~= nil and self.floor == (step.stay and step.floors[step.stay] or step.level)
+end
+
 -- The map of a level: the room in green, the way from it, the boss of the step
 -- with a gold ring, the dead ones faded. In the entrance hall, its doors.
 function Hud:drawMap(plan, y)
     local step, data = plan.step, Walk.data(self.key)
-    if plan.door then
+    if plan.door and not self.floor then
         return self:draw(hall(data.entrance, plan.door, plan.from), y)
     end
-    local level = data.levels[step.floors and step.floors[plan.room] or step.level]
+    local floor = currentFloor(plan)
+    local level, room = data.levels[self.floor or floor], plan.room
+    if self.floor and self.floor ~= floor then
+        room = level.room
+    end
     local shapes, tokens, tied = copy(level.shapes), {}, {}
     local here = level.rooms[plan.room]
     if here then
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
     local paths, signs = step.path or {}, step.signs or {}
-    dots(shapes, paths[plan.room] or paths[1] or {}, level.height)
-    for _, sign in ipairs(signs[plan.room] or signs[1] or {}) do
-        shapes[#shapes + 1] = sign
+    if self:wayHere(plan) then
+        dots(shapes, paths[room or 1] or paths[1] or {}, level.height)
+        for _, sign in ipairs(signs[room or 1] or signs[1] or {}) do
+            shapes[#shapes + 1] = sign
+        end
     end
     local wanted = {}
     for _, boss in ipairs(not step.list and step.bosses or {}) do
@@ -305,14 +334,20 @@ function Hud:drawMap(plan, y)
         { ground = level.ground, height = level.height, shapes = shapes, tokens = tokens },
         y,
         nil,
-        step.list and function(group)
-            self:tick({ group.id })
-        end or nil
+        function(group)
+            if ticks(step, group.id) then
+                self:tick({ group.id })
+            elseif Guide.boss(self.key, group.id) then
+                self.view = group.id
+                self:refresh()
+            end
+        end
     )
     for _, pool in pairs(self.card.map.pools) do
         for _, token in ipairs(pool) do
             local id = token.group and (tied[token.group.id] or token.group.id)
             token:SetAlpha(id and self.run.done[id] and 0.3 or 1)
+            token.hint = id and not ticks(step, token.group.id) and texts.bossTip or nil
         end
     end
     return height
@@ -377,8 +412,10 @@ local function hideAll(card)
     }) do
         region:Hide()
     end
-    for _, row in ipairs(card.abilities) do
-        row:Hide()
+    for _, list in ipairs({ card.abilities, card.floors }) do
+        for _, region in ipairs(list) do
+            region:Hide()
+        end
     end
 end
 
@@ -391,6 +428,29 @@ local function placeButtons(y, shown)
         control:Show()
     end
     return y + 22
+end
+
+-- The floors of the dungeon, the one on the map in evidence.
+function Hud:floorButtons(plan, y)
+    local card, shown = self.card, {}
+    local list = Walk.data(self.key).floors or {}
+    local current = plan.door and "hall" or currentFloor(plan)
+    for index = plan.door and 0 or 1, #list do
+        local id, slot = index == 0 and "hall" or list[index][1], #shown + 1
+        local control = card.floors[slot]
+        if not control then
+            control = button(card, "", texts.floorTip, function() end)
+            card.floors[slot] = control
+        end
+        Theme.setText(control.label, index == 0 and texts.hall or list[index][2])
+        Theme.styleButton(control, (self.floor or current) == id and "primary" or "secondary", true)
+        control:SetScript("OnClick", function()
+            self.floor = id ~= current and id or nil
+            self:refresh()
+        end)
+        shown[slot] = control
+    end
+    return #shown > 1 and placeButtons(y, shown) + 8 or y
 end
 
 function Hud:refresh()
@@ -411,13 +471,16 @@ function Hud:refresh()
     Theme.setProgress(card.bar, plan.total > 0 and plan.done / plan.total or 0, WIDTH - 2)
 
     local step, fight = plan.step, self.fight
-    local boss = fight or plan.boss
+    if self.viewStep ~= step then
+        self.viewStep, self.view, self.floor = step, nil, nil
+    end
+    -- What was asked for: the strategy of a boss, or the map on arrival.
+    local asked = step and not fight and type(self.view) == "number" and { self.view }
+    local boss = fight or asked or plan.boss
     local group = boss and self:group(boss[1])
-    -- The strategy of a boss not reached yet, asked for with the button.
-    local ahead = step and not fight and plan.way and boss and not step.list and not plan.below
+    local strategy = step and (fight ~= nil or asked or plan.strategy and self.view ~= "map")
+    local ahead = step and not fight and (strategy or boss and not step.list and not plan.below)
     ahead = ahead and Guide.boss(self.key, boss[1]) ~= nil
-    local peeking = ahead and self.peeked == boss[1]
-    local strategy = step and (fight ~= nil or plan.strategy or peeking)
     local y = HEADER + 12
     if collapsed then
         -- One line: the name of the boss in a fight or on arrival, else the way.
@@ -433,7 +496,7 @@ function Hud:refresh()
     end
     local kind = not step and texts.over
         or fight and texts.fight
-        or peeking and texts.ahead
+        or asked and texts.ahead
         or step.list and plan.arrived and texts.kill
         or plan.way and (step.optional and texts.optional or texts.go)
         or texts.here
@@ -442,7 +505,9 @@ function Hud:refresh()
     card.kind:SetTextColor(
         unpack(fight and colors.danger or kind == texts.optional and colors.sky or colors.goldTitle)
     )
-    Theme.setText(card.room, self.room)
+    -- Where the client names no room it may give the name of the dungeon.
+    local named = self.room ~= addon.DungeonCatalogue.name(self.core.platform, self.key)
+    Theme.setText(card.room, named and self.room or "")
     card.room:ClearAllPoints()
     card.room:SetPoint("TOPRIGHT", -PAD, -y)
     card.room:SetWidth(WIDTH - 2 * PAD - 134)
@@ -463,11 +528,16 @@ function Hud:refresh()
         local ending = Walk.data(self.key).ending
         y = y + (ending and write(card.way, ending, y) + 8 or 6)
     elseif not fight then
-        if plan.way and not peeking then
-            y = y + write(card.way, plan.way, y) + 8
+        local way = self:wayHere(plan) and plan.way
+        if way and self.floor and step.floors then
+            way = step.way[Walk.data(self.key).levels[self.floor].room or 1] or step.way[1]
+        end
+        if way and not asked then
+            y = y + write(card.way, way, y) + 8
         end
         if not strategy then
             y = y + self:drawMap(plan, y)
+            y = self:floorButtons(plan, y)
         end
     end
     if strategy then
@@ -476,7 +546,7 @@ function Hud:refresh()
         y = self:strategy(boss, y)
     end
     if ahead then
-        Theme.setText(card.peek.label, peeking and texts.map or texts.peek)
+        Theme.setText(card.peek.label, strategy and texts.map or texts.peek)
         y = placeButtons(y, { card.peek }) + 8
     end
     if not fight and #plan.asides > 0 then
@@ -525,6 +595,10 @@ function Hud:arrive(key, room)
     if entered then
         self.key, self.dismissed, self.fight = key, nil, nil
         addon.BossPortrait.stock(self.core, key)
+    end
+    if self.room ~= (room or "") then
+        self.floor = nil
+        self.view = self.view ~= "map" and self.view or nil
     end
     self.room = room or ""
     self.run = Walk.run(self:record(), key, self:now())
@@ -715,10 +789,14 @@ function Hud:finish()
     end
 end
 
---- Shows the strategy of the boss ahead in place of the map, or the map again.
+--- Shows the strategy of the next boss in place of the map, or the map again.
 function Hud:preview()
-    local boss = self.plan.boss
-    self.peeked = boss and self.peeked ~= boss[1] and boss[1] or nil
+    local plan = self.plan
+    if type(self.view) == "number" or plan.strategy and self.view ~= "map" then
+        self.view = "map"
+    else
+        self.view = not plan.strategy and plan.boss and plan.boss[1] or nil
+    end
     self:refresh()
 end
 
@@ -757,6 +835,6 @@ function Hud:back()
 end
 
 function Hud:openGuide()
-    local boss = self.plan.boss
+    local boss = type(self.view) == "number" and { self.view } or self.plan.boss
     self.ui:openFromOutside("dungeonGuide", { key = self.key, group = boss and self:group(boss[1]) })
 end

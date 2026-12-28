@@ -254,7 +254,7 @@ local function newBoss(parent, size)
         end
     end)
     token:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, control.title)
+        Theme.showTooltip(control, control.title, control.hint and { control.hint })
     end)
     token:SetScript("OnLeave", Theme.hideTooltip)
     return token
@@ -321,7 +321,7 @@ end
 function Diagram:drawBoss(platform, group, x, y, size, title, choose)
     local token = self:take("boss", size, newBoss)
     addon.BossPortrait.set(token, platform, group)
-    token.group, token.choose = group, choose
+    token.group, token.choose, token.hint = group, choose, nil
     token.title = addon.Widgets.display(addon.DungeonCatalogue.sourceName(group))
     token:EnableMouse(choose ~= nil)
     Theme.setText(token.label, title or "")

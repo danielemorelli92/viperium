@@ -403,6 +403,16 @@ do
     assert(card.abilities[1]:IsShown() and card.face:IsShown() and not card.way:IsShown())
     card.peek:Click()
     assert(card.way:IsShown() and not card.abilities[1]:IsShown())
+    -- The other floor and its bosses can be looked at from anywhere.
+    card.floors[2]:Click()
+    assert(walk.floor == "lower" and card.map.pane:IsShown())
+    walk.view = 257016
+    walk:refresh()
+    assert(card.title:GetText() == "Katerina the Cleaner" and card.abilities[1]:IsShown())
+    card.peek:Click()
+    assert(walk.floor == "lower" and card.map.pane:IsShown())
+    card.floors[1]:Click()
+    assert(walk.floor == nil)
     card.peek:Click()
     walk:finish()
     assert(card.way:IsShown() and not card.abilities[1]:IsShown(), "the next boss starts from the map")
