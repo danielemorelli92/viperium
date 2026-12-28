@@ -98,6 +98,7 @@ local function initialize(loadedName)
     end
     ui = addon.UI.new(core)
     addon.WorldMap.pointer = ui.pointer
+    addon.DungeonEntrance.active = ui.entrance
     core.onReleaseBlocked = suspend
     core.onReleaseRestored = function()
         ui.releaseRestored()

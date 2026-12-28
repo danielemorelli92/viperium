@@ -3771,6 +3771,24 @@ addon.L = {
     dungeonGuide = "Guida ai dungeon",
     dungeonQuests = "Missioni dei dungeon",
     dungeonGuideOpen = "Guida",
+    entrance = {
+        go = "Portami qui",
+        goTip = "Apre la mappa e segue la strada fino all'entrata",
+        flight = "Volo più vicino",
+        needs = "Serve",
+        title = "Per entrare: %s",
+        carried = "Ce l'hai",
+        missing = "Non ce l'hai",
+        without = "In alternativa",
+        get = "Si ottiene",
+        how = "Come ottenerla",
+        known = "Non mostrare più",
+        knownTip = "Non appare più davanti a questo dungeon. Si riattiva da Opzioni.",
+        close = "Chiudi per questa volta",
+        option = "Riquadri nascosti davanti ai dungeon",
+        optionHint = "Quelli su cui hai scelto Non mostrare più",
+        optionReset = "Mostra di nuovo",
+    },
     dungeonWalk = {
         open = "Apri Seguimi",
         minimap = "Seguimi nel dungeon",
@@ -5505,6 +5523,10 @@ addon.L = {
         dungeonWalk = {
             "Seguimi in un dungeon",
             "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti.",
+        },
+        entrance = {
+            "Davanti a un dungeon con la chiave",
+            "Il riquadro che appare appena fuori quando hai premuto Portami qui: prima Scholomance, poi The Drowned City.",
         },
         pointer = {
             "Freccia verso un posto",

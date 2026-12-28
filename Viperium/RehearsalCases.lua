@@ -463,6 +463,17 @@ add("notices", "dungeonWalk", function(stage)
     end)
 end)
 
+add("notices", "entrance", function(stage)
+    local entrance = stage.ui.entrance
+    entrance:show("scholomance")
+    stage:after(15, function()
+        entrance:show("drownedCity")
+    end)
+    stage:after(30, function()
+        entrance.card:close()
+    end)
+end)
+
 add("notices", "pointer", function(stage)
     stage.message = texts.pointer
     stage.ui.pointer:rehearse(texts.place)

@@ -1006,6 +1006,19 @@ Automated: `tests/dungeon_quests.lua`, `tests/rehearsals.lua` and the previews `
 8. A quest to take: under the steps there is the map of its zone, complete also where you have never been, with the mark on who gives it. A click opens the game's map there. Take the quest: the map goes away; finish it: it comes back on who takes it back.
 9. In Blackrock Depths, **What Is Going On?**: Commander Gor'shak is "dentro il dungeon" in every step, and the mark is at the entrance in Searing Gorge.
 
+## The way to a dungeon (2026-12-28)
+
+Automated: `tests/dungeon_entrance.lua`, the rehearsal "Davanti a un dungeon con la chiave" and the previews `entrata-*` and `avventure-dungeon-due-entrate`. On Forever: **NOT RUN**.
+
+1. Dungeon › a dungeon › **Portami qui**: the map opens on the entrance and the arrow points there. At the portal, report the dungeon if the arrow ends more than about 30 yards away.
+2. Blackrock Depths from Thorium Point and Blackrock Spire from Flame Crest: the arrow goes to the nearest side of the mountain, then to the portal.
+3. Scholomance or City of Dalaran: the card appears just outside, says whether you have the key and goes away inside. Without Portami qui it never appears. In Zul'Farrak it never appears.
+4. **Non mostrare più**: gone for that dungeon also on another character; Opzioni › **Mostra di nuovo** brings it back.
+5. Close the arrow, or choose another place on a map button: the card does not appear at the door.
+6. `/reload` on the way: the arrow comes back.
+7. Gnomeregan: the first stop is Scooty in Booty Bay; after the transporter the arrow points to the dungeon.
+8. Stratholme: check the place of **Entrata di servizio**, the least certain of all.
+
 ## Search outside the guild (2026-12-28)
 
 Automated: `tests/outside.lua`, the rehearsal "Ricerca fuori gilda" and the preview lint. On Forever: **NOT RUN**.

@@ -52,7 +52,10 @@ function View.new(core, frame, heading)
     side.text:SetWordWrap(true)
     side.text:SetSpacing(3)
     side.map = Theme.actionButton(side, "secondary", L.accessShowMap, 158, function()
-        self:openPlace(self.entrance)
+        local service = addon.DungeonEntrance.active
+        if not (service and service:lead(self.entrance.key)) then
+            self:openPlace(self.entrance)
+        end
     end, 30)
     pane:HookScript("OnSizeChanged", function()
         self:refresh(true)
@@ -276,6 +279,7 @@ function View:showTarget()
         addRoute(items, route, target)
         local entrance = target ~= "barrow"
             and {
+                key = target == "ubrs" and "upperBlackrockSpire" or "scholomance",
                 place = target == "ubrs" and L.accessPlaces.blackrock or L.accessPlaces.caerDarrow,
                 map = target == "ubrs" and 1428 or 1422,
             }
