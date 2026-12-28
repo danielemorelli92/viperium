@@ -5,7 +5,9 @@
 -- the layout. Run through scripts/preview.sh (renders PNGs) or with
 -- --lint (the scripts/check.sh test against tests/preview_allowlist.txt).
 --
---   lua tests/preview.lua [--out DIR] [--lint] [--update-allowlist] [view ...]
+--   lua tests/preview.lua [--out DIR] [--lint] [--part 1/4] [--update-allowlist] [view ...]
+-- `--part i/n` visits only the i-th of n blocks of views, so that n runs share
+-- the work; views that go on from the one before stay together.
 bit = require("bit")
 
 local args = { views = {} }
@@ -15,6 +17,10 @@ do
         local value = arg[index]
         if value == "--out" then
             args.out = arg[index + 1]
+            index = index + 1
+        elseif value == "--part" then
+            args.part, args.parts = arg[index + 1]:match("^(%d+)/(%d+)$")
+            args.part, args.parts = tonumber(args.part), tonumber(args.parts)
             index = index + 1
         elseif value == "--lint" then
             args.lint = true
@@ -279,12 +285,15 @@ for _, message in ipairs(client.errors) do
     findings[#findings + 1] = "login | error | "
         .. message:match("^[^\n]*"):gsub("^.-([%w_]+%.lua:%d+:)", "%1")
 end
+local visited = {}
 ui:show()
 client.settle()
 for _, size in ipairs(sizes) do
-    for _, view in ipairs(views) do
+    for index, view in ipairs(views) do
         local name = view.name .. size[1]
-        if next(wanted) == nil or wanted[name] or wanted[view.name] then
+        local mine = not args.part or math.ceil(index * args.parts / #views) == args.part
+        if mine and (next(wanted) == nil or wanted[name] or wanted[view.name]) then
+            visited[name] = true
             ui.preferredWidth, ui.preferredHeight = size[2], size[3]
             ui:applyWindowBounds()
             client.errors = {}
@@ -349,7 +358,7 @@ for _, size in ipairs(sizes) do
 end
 
 -- Every profession at every rank has a step, on the page and in Guidami.
-if args.lint then
+if args.lint and (args.part or 1) == 1 then
     for _, finding in ipairs(fixtures.sweep(ui)) do
         findings[#findings + 1] = finding
     end
@@ -392,7 +401,7 @@ elseif args.lint then
     local file = io.open(allowlistPath, "r")
     if file then
         for line in file:lines() do
-            if line ~= "" and not line:match("^#") then
+            if line ~= "" and not line:match("^#") and visited[line:match("^(.-) | ")] then
                 allowed[line] = true
             end
         end
