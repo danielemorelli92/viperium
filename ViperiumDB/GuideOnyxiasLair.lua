@@ -34,7 +34,7 @@ local function landed(cracks)
 end
 
 add("onyxiasLair", {
-    about = "Un'incursione da 40 con un solo boss. Per entrare ognuno deve avere la Drakefire Amulet. L'ingresso è nella Wyrmbog, a Dustwallow Marsh. Contano le posizioni e la pazienza di chi fa danni, più dell'equipaggiamento.",
+    about = "Un raid da 40 con un solo boss. Per entrare ognuno deve avere la Drakefire Amulet. L'ingresso è nella Wyrmbog, a Dustwallow Marsh. Contano le posizioni e la pazienza di chi fa danni, più dell'equipaggiamento.",
     parts = {
         {
             "Dal portale alla tana",

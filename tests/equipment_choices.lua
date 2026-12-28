@@ -147,6 +147,45 @@ test("equipment choices: the stronger ring is judged by the second best choice",
     model = Choices.build(core, { first }, worn, {}, nil, worth)
     equal(model.bySlot.Finger0Slot.level, "fine")
     equal(model.bySlot.Finger0Slot.better, nil)
+    equal(model.bySlot.Finger0Slot.keeps, "Finger1Slot")
+end)
+
+test("equipment choices: the owner's two healing trinkets, one with a value and one without", function()
+    local core = connected(11)
+    local context = addon.Upgrade.context(
+        { classID = 11, level = 54 },
+        { combat = { role = "HEALER" } },
+        nil,
+        false,
+        "HEALER"
+    )
+    local function worth(...)
+        local stats = {}
+        for _, line in ipairs({ ... }) do
+            local state, values = addon.ItemEffects.read(line, { trigger = "onEquip", level = 50 })
+            assert(state ~= "unknown", line)
+            for stat, value in pairs(values) do
+                stats[stat] = (stats[stat] or 0) + value
+            end
+        end
+        return addon.Upgrade.itemScore({ stats = stats }, "Trinket0Slot", context)
+    end
+    local jewel = worth(
+        "Equip: Improves your chance to get a critical strike by 0.5%.",
+        "Equip: Increases damage and healing done by magical spells and effects by up to 8. This effect is tripled in Forest and Grassland areas."
+    )
+    local seed = worth(
+        "Equip: Chance to embed a seed into enemy humanoids, beasts, or dragonkin hit by your abilities or spells. If the creature is slain within 30 seconds of the seed being embedded, a Healing Blossom will grow from its corpse."
+    )
+    equal(jewel > 8 and seed == 0, true)
+    local worn = { Trinket0Slot = { id = 1 }, Trinket1Slot = { id = 2 } }
+    local model = Choices.build(core, {
+        entry("Trinket1Slot", 33, vendor, { worn = seed }),
+        entry("Trinket1Slot", 18, vendor, { worn = seed }),
+    }, worn, {}, nil, { Trinket0Slot = jewel, Trinket1Slot = seed })
+    equal(model.bySlot.Trinket0Slot.better, "Trinket1Slot")
+    equal(model.bySlot.Trinket0Slot.quality, jewel / 18)
+    equal(model.fine, 0)
 end)
 
 test("equipment choices: a dungeon counts one piece for each slot", function()

@@ -3,7 +3,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model, Loot = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonLoot
 local Picker, Portrait, Head = addon.DungeonPickerView, addon.BossPortrait, addon.DungeonHead
--- Dungeon › Dungeon e incursioni: the illustrated list with a search over all
+-- Dungeon › Dungeon e Raid: the illustrated list with a search over all
 -- their loot. For a dungeon, what each boss or other source drops; the
 -- comparison with the worn item shows only for the item selected.
 local View = {}

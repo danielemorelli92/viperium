@@ -458,6 +458,21 @@ Krol'dok Stronghold (read on 2026-12-28, `GuideKroldokStronghold` and `WalkKrold
 - The two doors of the Compound Key, behind Zarmok and the Krol'dok Gate on the path to the left of Tunk: [Destructoid](https://www.destructoid.com/how-to-get-the-compound-key-in-wow-forever-and-kroldok-stronghold-quests-order/?rp=4&rw=w&src=recirc) and [wow-boost](https://wow-boost.com/guides/wow-forever-kroldok-compound-key), both from Wowhead: medium certainty. The place of the gate on the map is our reading. Whether one key is enough for the group is not known.
 - Kroog in the house to the left of Mugg's and the Centurions that start Toof: [Icy Veins](https://www.icy-veins.com/wow-forever/kroldok-stronghold-guide).
 
+Maraudon (read on 2026-12-28, `GuideMaraudon` and `WalkMaraudon`; nothing tried in the game):
+
+- Rooms, encounter IDs (422 to 429), places of the bosses, ways and jumps: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (the package named above). Only names, IDs and relative places; no code, text or drawing was copied. The two maps are our schemes: in the game the way to Gizlock passes over the others.
+- Turns of the last part: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/maraudon-inner-wing-dungeon-guide) (first ramp, down to Gizlock; second ramp and bridge, right Landslide, left Theradras) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/maraudon/), which also gives the swim from Rotgrip to Gizlock. They agree with the points of the addon. That the drop is one way: [Method](https://www.method.gg/wow-forever/dungeons/maraudon).
+- Quests: [Icy Veins](https://www.icy-veins.com/wow-forever/maraudon-quests) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/maraudon-quests/). The vial of Rot and Regret is filled in the water of Rotgrip (one says a geyser there). Veng is on the way to Razorlash for Icy Veins, beside the pool of Noxxion for the addon.
+- Uncertain: whether the place of Celebras and the inner tunnels have a room name. The addon puts them outside every named room, [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Maraudon_(original)) lists Celebras under Poison Falls.
+
+Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tried in the game):
+
+- Room names, encounter IDs, floors and the place of each boss and quest object: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above, whose route names aetherflask.com as its source. Only names, IDs and relative places; no code, text or drawing was copied. The schemes are ours, north up.
+- Order of the bosses: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/lower-blackrock-spire/) and [Icy Veins](https://www.icy-veins.com/wow-forever/lower-blackrock-spire-guide) (Omokk, Vosh'gajin, Voone down the ramp, Smolderweb, Urok, Zigris, Halycon and Gizrul, Wyrmthalak). Forever Dungeon Routes goes to Halycon before Zigris: they are at the two ends of one corridor, so the room decides.
+- Forever Dungeon Routes puts Voone on two floors; the map of the game and the Sixth Tablet beside him say the lower one. Medium certainty. Bijou changes place.
+- Turns in the captions are ours, read from the route on the floor plans: medium certainty.
+- Upper and Lower share instance 229, and "Hordemar City" is a room name of both (`DungeonLootModel.current`): the same archive.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
