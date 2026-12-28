@@ -383,6 +383,36 @@ ability:GetScript("OnEnter")(ability)
 ability:GetScript("OnLeave")(ability)
 ui.dungeonWalk:leave()
 
+-- The entrance hall after the ring of the statues: the corridors come back by
+-- themselves, without another change of room.
+do
+    local walk, clock = ui.dungeonWalk, 5000
+    local now = walk.now
+    walk.now = function()
+        return clock
+    end
+    walk:record().dungeonWalk = nil
+    walk:arrive("sunkenTemple", "Hall of Serpents")
+    walk:arrive("sunkenTemple", "")
+    walk:pass()
+    assert(walk.plan.room == "Hall of Serpents")
+    local platform = walk.core.platform
+    local fighting = platform.inCombat
+    platform.inCombat = function()
+        return true
+    end
+    clock = clock + 100
+    walk:pass()
+    assert(walk.plan.room == "Hall of Serpents", "a fight in a passage")
+    platform.inCombat = fighting
+    clock = clock + 50
+    walk:pass()
+    assert(walk.plan.room == "" and walk.plan.door == 3)
+    walk:leave()
+    walk:record().dungeonWalk = nil
+    walk.now = now
+end
+
 -- Without a guild there is nothing to stand on.
 local roster = core.roster
 core.roster = nil
