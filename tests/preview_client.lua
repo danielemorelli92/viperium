@@ -1984,7 +1984,7 @@ function Client.new(options)
             local clip
             while frame do
                 if
-                    frame._kind == "ScrollFrame"
+                    (frame._kind == "ScrollFrame" or frame._clips)
                     and region ~= frame.ScrollBar
                     and not isDescendant(region, frame.ScrollBar)
                 then
@@ -2239,7 +2239,6 @@ function Client.new(options)
         "SetScale",
         "SetIgnoreParentAlpha",
         "SetIgnoreParentScale",
-        "SetClipsChildren",
         "CloseMenu",
         "SetMinMaxValues",
         "SetValue",
@@ -2257,6 +2256,9 @@ function Client.new(options)
         if not Region[method] then
             Region[method] = function() end
         end
+    end
+    function Region:SetClipsChildren(on)
+        self._clips = on
     end
     function Region.IsOwned()
         return false

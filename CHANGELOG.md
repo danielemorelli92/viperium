@@ -4,6 +4,7 @@
 
 - **Seguimi of the professions**: a step to craft shows what the page shows, where the recipe is learned and what one takes, instead of the title alone. First Aid, Cooking and Fishing say which manual to buy or which quest to do for the next rank. The recipes of Pexmit say where he roams.
 - **New look of the windows that follow you**: Guidami, Seguimi in a dungeon and the arrow share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
+- **Guidami** shows the exact place of a merchant or a trainer on a small map of the zone, in place of its written name (not tried in the game yet).
 - **Le mie professioni**: when the step needs the profession window, the card has a button that opens it.
 
 ## 3.25.1

@@ -127,6 +127,52 @@ function Window.placeStep(card, top, bottom, color)
     card.strip:SetColorTexture(unpack(color or colors.gold))
 end
 
+--- The place of the step on the picture of its zone: a band as wide as the
+--- window, cut around the point, with the name of the zone in the corner.
+function Window.addMap(card)
+    local band = CreateFrame("Frame", nil, card)
+    band:SetClipsChildren(true)
+    band.canvas = CreateFrame("Frame", nil, band)
+    band.tiles = {}
+    band.marks = CreateFrame("Frame", nil, band)
+    band.marks:SetAllPoints()
+    Theme.outline(band.marks, colors.dividerStrong)
+    band.halo = Theme.disc(band.marks, 18, colors.backdrop, "ARTWORK", 1)
+    band.dot = Theme.disc(band.marks, 12, colors.goldBright, "ARTWORK", 2)
+    local shade = band.marks:CreateTexture(nil, "ARTWORK")
+    shade:SetPoint("BOTTOMLEFT")
+    shade:SetPoint("BOTTOMRIGHT")
+    shade:SetHeight(24)
+    local dark = colors.railSolid
+    Theme.gradient(shade, { dark[1], dark[2], dark[3], 0.9 }, { dark[1], dark[2], dark[3], 0 })
+    band.zone = Theme.text(band.marks, "meta", colors.goldBright)
+    band.zone:SetPoint("BOTTOMLEFT", 7, 5)
+    band:Hide()
+    card.band = band
+    return band
+end
+
+--- Draws it for `place` { map, x, y }; false when the client has no picture.
+function Window.drawMap(card, platform, place, zone, width, height)
+    local band = card.band
+    local down = width * 2 / 3
+    band:SetSize(width, height)
+    band.canvas:SetSize(width, down)
+    if not addon.MapArt.paint(platform, place.map, band.canvas, band.tiles, width, down, "BACKGROUND") then
+        return false
+    end
+    local x, y = place.x / 100 * width, place.y / 100 * down
+    local top = math.max(0, math.min(down - height, y - height / 2))
+    band.canvas:ClearAllPoints()
+    band.canvas:SetPoint("TOPLEFT", band, "TOPLEFT", 0, top)
+    for _, mark in ipairs({ band.halo, band.dot }) do
+        mark:ClearAllPoints()
+        mark:SetPoint("CENTER", band.marks, "TOPLEFT", x, top - y)
+    end
+    Theme.setText(band.zone, zone or "")
+    return true
+end
+
 --- One row of tabs, for floors and phases: the chosen one is green with a gold
 --- line, so that gold stays the color of the main action.
 function Window.styleTab(control, selected)

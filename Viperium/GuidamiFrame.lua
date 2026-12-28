@@ -16,10 +16,11 @@ local Guide = {}
 addon.GuidamiFrame = Guide
 
 local HEADER, PAD, ICON = Window.header, 12, 36
-Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 440 }
-Guide.defaultWidth, Guide.defaultHeight = 290, 330
+Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 560 }
+Guide.defaultWidth, Guide.defaultHeight = 290, 420
 local MAX_LINES = 6
 local BUTTON_GAP = 6
+local MAP = 104
 local ROW, DETAIL_ROW, ROW_ICON = 24, 34, 20
 -- The colour of the kind of step; gold for the ones not listed.
 local tones = { gather = "successText", skinning_skillup = "successText", purchase = "sky" }
@@ -158,6 +159,7 @@ function Guide.create(ui, actions)
     })
     card.rank = card.count
     Window.addStep(card)
+    Window.addMap(card)
 
     -- The current step.
     card.kind = Theme.text(card, "label", Theme.colors.success)
@@ -363,6 +365,7 @@ end
 -- Hides everything below the title.
 local function hideDetails(card)
     for _, region in ipairs({
+        card.band,
         card.goal,
         card.linesTitle,
         card.linesMore,
@@ -407,6 +410,25 @@ local function measureFacts(card, facts, inner)
     return names, heights, all > 0 and all + 4 or 0
 end
 
+-- The exact place of the step on its zone, when the client draws it.
+local function drawPlace(card, state, inner)
+    local map = state.map
+    if not (map and map.map and map.x and map.y) then
+        return false
+    end
+    return Window.drawMap(card, card.ui.core.platform, map, state.place, inner, MAP)
+end
+
+local function withoutZone(facts)
+    local result = {}
+    for _, fact in ipairs(facts) do
+        if type(fact) ~= "table" or fact[1] ~= L.guidamiFacts.zone then
+            result[#result + 1] = fact
+        end
+    end
+    return result
+end
+
 local function fillLine(card, index, line)
     local row = lineRow(card, index)
     addon.Widgets.setItem(row, line.id)
@@ -426,7 +448,7 @@ local function fillLine(card, index, line)
 end
 
 -- Lays out the content inside the current width; returns the height used.
--- Sections that do not fit the saved height drop in order: the step after,
+-- Sections that do not fit the saved height drop in order: the map, the step after,
 -- the last materials, the facts, then all the materials.
 function Guide.arrange(card, maximum)
     local width = card:GetWidth()
@@ -499,6 +521,12 @@ function Guide.arrange(card, maximum)
     local rows = buttonRows(buttons, inner)
     local actionsHeight = #rows > 0 and #rows * (26 + BUTTON_GAP) + 2 or 0
     local goalHeight = state.goal and 22 + 8 or 0
+    -- The map says the zone: the row with its name goes.
+    local mapHeight = drawPlace(card, state, inner) and MAP + 8 or 0
+    local allFacts = facts
+    if mapHeight > 0 then
+        facts = withoutZone(facts)
+    end
     local names, factHeights, factsHeight = measureFacts(card, facts, inner)
     local nextLeft = PAD + math.ceil(Theme.textWidth(card.nextTag)) + 10
     local nextText = nextLeft + (card.nextTexture and 22 or 0)
@@ -517,8 +545,12 @@ function Guide.arrange(card, maximum)
         return height
     end
     local function tooTall()
-        return y + goalHeight + linesHeight() + factsHeight + nextHeight + actionsHeight + PAD
+        return y + mapHeight + goalHeight + linesHeight() + factsHeight + nextHeight + actionsHeight + PAD
             > (maximum or math.huge)
+    end
+    if mapHeight > 0 and tooTall() then
+        mapHeight, facts = 0, allFacts
+        names, factHeights, factsHeight = measureFacts(card, facts, inner)
     end
     if tooTall() then
         nextHeight = 0
@@ -574,6 +606,12 @@ function Guide.arrange(card, maximum)
             y = y + factHeights[index]
         end
         y = y + 4
+    end
+    if mapHeight > 0 then
+        card.band:ClearAllPoints()
+        card.band:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -y)
+        card.band:Show()
+        y = y + mapHeight
     end
     if nextHeight > 0 then
         card.divider:ClearAllPoints()

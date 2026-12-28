@@ -1533,6 +1533,7 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 - Owner: "Aggiorniamo la grafica della guida dinamica in tutto l'addon migliorando dove possibile". He saw the images before and after and chose to put the new look in the trial.
 - `GuideWindow.lua` holds the parts for Guidami, Seguimi in a dungeon and the arrow: the header with the picture of the place or the profession, the progress (a piece for each step), the ground of the step with a strip in the color of its kind, one row of actions. A new window uses them.
 - **Gold is the main action only**: floors and phases are tabs, green when chosen. Back, skip and the full guide are signs with a tooltip, so that the actions fit in one row.
+- Owner, the same day: "nell'addon cerca di non mettere troppo testo quando sarebbe più chiaro aggiungendo delle immagini". Guidami draws an exact place on the map of its zone (`GuideWindow.drawMap`) and drops the written zone. In a low window the map goes first and the name comes back.
 
 ## One look for every guide (owner request, 2026-12-26)
 
