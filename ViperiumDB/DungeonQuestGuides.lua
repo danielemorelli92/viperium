@@ -261,16 +261,16 @@ addon.DungeonQuestGuides = {
     [1491] = "Raccogli 6 Wailing Essence~Dagli Ectoplasm",
     [6981] = "+Sconfiggi *Mutanus the Devourer* e prendi The Glowing Shard~Cliccalo per iniziare|Parla con Sputtervalve a Ratchet~Ti dice a chi portarlo",
     -- Zul'Farrak
-    [2768] = "Libera Sergeant Bly e difendi la scalinata~Le gabbie in cima alla piramide|Prendi la Divino-matic Rod~Parla con *Sergeant Bly* alla fine: bisogna sconfiggerlo",
-    [2770] = "Suona il gong con il Mallet of Zul'Farrak|Sconfiggi *Gahz'rilla*~Gahz'rilla's Electrified Scale|!Serve il martello: uno nel gruppo basta.",
-    [2846] = "Sconfiggi *Hydromancer Velratha*~Tiara of the Deep: è vicino alla piscina",
-    [2865] = "Raccogli 5 Uncracked Scarab Shell~Dagli Scarab",
-    [2936] = "Leggi la Tablet of Theka~Nella zona di Theka the Martyr",
+    [2768] = "Libera Sergeant Bly e difendi la scalinata~Le gabbie in cima alla piramide|Prendi la Divino-matic Rod~Parla con *Sergeant Bly* alla fine: bisogna sconfiggerlo|#zulfarrak:2",
+    [2770] = "Suona il gong con il Mallet of Zul'Farrak|Sconfiggi *Gahz'rilla*~Gahz'rilla's Electrified Scale|!Serve il martello: uno nel gruppo basta.|#zulfarrak:1",
+    [2846] = "Sconfiggi *Hydromancer Velratha*~Tiara of the Deep: è vicino alla piscina|#zulfarrak:1",
+    [2865] = "Raccogli 5 Uncracked Scarab Shell~Dagli Scarab|#zulfarrak:1",
+    [2936] = "Leggi la Tablet of Theka~Nella zona di Theka the Martyr|#zulfarrak:1",
     [3042] = "Raccogli 20 Troll Temper~Lo lasciano quasi tutti i troll",
-    [3527] = "Sconfiggi *Theka the Martyr*~First Mosh'aru Tablet|Sconfiggi *Hydromancer Velratha*~Second Mosh'aru Tablet",
+    [3527] = "Sconfiggi *Theka the Martyr*~First Mosh'aru Tablet|Sconfiggi *Hydromancer Velratha*~Second Mosh'aru Tablet|#zulfarrak:1",
     [80411] = "Prendi il Talisman of Kazdor~Nello Spellbound War Chest|!Va fatta da soli.",
     [82084] = "Raccogli la Pristine Owlbeast Quill~Dagli Owlbeast di The Hinterlands|Raccogli la Zukk'ash Resin~Dagli Zukk'ash di Feralas|Raccogli il Farraki Papyrus~A Zul'Farrak: zombie e tombe basse",
-    [96775] = "Sconfiggi *Witch Doctor Zum'rah* e prendi la testa~Zum'rah's Head",
+    [96775] = "Sconfiggi *Witch Doctor Zum'rah* e prendi la testa~Zum'rah's Head|#zulfarrak:1",
 }
 
 -- Drawings made for one quest, in the format of DungeonGuideDiagram.

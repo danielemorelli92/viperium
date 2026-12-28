@@ -506,4 +506,43 @@ return function(addon, test, equal)
         Walk.skip(state, step, 1000)
         equal(enter("The Lyceum"), "braziers")
     end)
+
+    test("Zul'Farrak goes on by the kills, without rooms", function()
+        local city = "zulfarrak"
+        local state = Walk.run({}, city, 1000)
+        Walk.choose(state, "chief")
+        local active = {}
+        local function front()
+            local plan = Walk.plan(state, "Zul'Farrak", active)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(city, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local id, plan = front()
+        equal(id, "theka")
+        equal(plan.total, 6)
+        equal(#plan.asides, 1, "Antu'sul")
+        dead(596)
+        dead(597)
+        equal(front(), "cages")
+        dead(598)
+        equal(front(), "stairs", "the cages were opened")
+        dead(599)
+        equal(front(), "weegli")
+        active[2768] = "on"
+        state.done.weegli = 1000
+        equal(front(), "bly", "with his quest")
+        active[2768] = nil
+        id, plan = front()
+        equal(id, "ukorz")
+        equal(#plan.asides, 3)
+        dead(600)
+        id, plan = front()
+        equal(id, nil)
+        equal(plan.done, plan.total)
+        Walk.choose(state, "all")
+        equal(front(), "antusul")
+    end)
 end

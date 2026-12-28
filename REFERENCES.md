@@ -462,3 +462,10 @@ Blackrock Depths (read on 2026-12-28, `GuideBlackrockDepths` and `WalkBlackrockD
 - Way of the emperor: [Wowhead, Shadowforge City](https://www.wowhead.com/classic/cn/guide/blackrock-depths-shadowforge-city-dungeon-strategy-wow-classic), [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/blackrock-depths/) and [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Blackrock_Depths_Regions). That the lock closes the gates of the Highway is from the wiki alone, which calls its page outdated: medium certainty. The exact place of the garrison door is our reading of the plan: medium certainty.
 - Braziers north-east and south-east, torches of 5 minutes: [Icy Veins](https://www.icy-veins.com/wow-forever/blackrock-depths-guide). The kegs of Hurley: the sources place them differently, so the text gives no side.
 - The bosses' tactics are those of the earlier guide.
+
+Zul'Farrak (read on 2026-12-28, `GuideZulfarrak` and `WalkZulfarrak`; nothing tried in the game):
+
+- Encounter IDs, the relative place of each boss, the ways between them and that no room has a name: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`). Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.
+- The ring: right of the plaza Theka, Antu'sul and Zum'rah, left the pool, both to the pyramid: [Icy Veins, Classic](https://icy-veins.com/wow-classic/zul-farrak-dungeon-guide). Weegli before Bly: the same page, [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/zulfarrak-guide) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/zulfarrak/). High certainty.
+- Executioner's key, the cave of Antu'sul, the tablet on Theka's terrace: [WoW-Pro](https://wow-pro.com/?p=751).
+- Sources differ on who dies first at the foot of the stairs: Nekrum (Icy Veins, Wowhead, wow.gg) or Sezz'ziz (WoW-Pro). The guide says Nekrum. They also differ on Dustwraith, near the pool or between the graveyard and the stairs: the maps leave him out.
