@@ -4,6 +4,13 @@
 
 - **Seguimi in Stratholme** (trial, not tried in the game yet): the window asks for the side first (I viventi, I non morti or Tutto), then goes boss by boss with the way on three new maps: the city, the bastion and the undead side. It reminds you of your quests, of the keys and of what to clear before each gate. The guide of the dungeon has the same maps.
 
+## 3.24.9
+
+- **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
+- **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
+- **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
+- Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
+
 ## 3.24.8
 
 - **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.
