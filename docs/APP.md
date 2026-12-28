@@ -6,7 +6,7 @@ L'app installa Viperium e lo tiene aggiornato. Resta vicino all'orologio e non d
 
 1. Scarica [Viperium-Installer.exe](https://github.com/danielemorelli92/viperium/releases/latest/download/Viperium-Installer.exe) e aprilo.
 2. Windows può mostrare «PC protetto da Windows» con **Editore sconosciuto**. Succede perché l'app non ha un certificato a pagamento. Se l'hai scaricata dal link qui sopra, premi **Ulteriori informazioni**, poi **Esegui comunque**.
-3. L'app cerca da sola World of Warcraft Forever. Se non lo trova, ti chiede la cartella «World of Warcraft».
+3. L'app cerca World of Warcraft Forever in tutti i dischi. Se non lo trova, ti chiede la cartella «World of Warcraft»: puoi indicare anche solo il disco, per esempio `D:\`.
 4. Premi **Installa**. Se avevi già Viperium, i tuoi dati restano.
 5. Chiudi pure la finestra. L'app parte con il PC, senza aprire finestre. Per riaprirla fai clic sulla sua icona vicino all'orologio.
 
@@ -21,7 +21,7 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 
-Le pagine sono quattro: **Panoramica**, con novità, chi è in vocale, prossimo evento e gli aggiornamenti automatici: se sono spenti, un solo interruttore li attiva per addon e app, poi ognuno ha il suo; **Discord**; **Eventi**; **Opzioni**.
+Le pagine sono quattro: **Panoramica**, con novità, chi è in vocale, prossimo evento, le versioni di prova e gli aggiornamenti automatici: se sono spenti, un solo interruttore li attiva per addon e app, poi ognuno ha il suo; **Discord**; **Eventi**; **Opzioni**.
 
 I pulsanti **Server Discord** e **Gruppo Telegram** aprono i due canali. Se Muzio cambia o toglie un invito in gioco, l'app lo segue.
 

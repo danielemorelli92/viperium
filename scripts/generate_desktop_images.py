@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw the icons and the pictures of the app for PC, in desktop/ui/img.
+"""Draw the icons of the app for PC, in desktop/ui/img.
 
 The icons have the shapes, the gold and the emerald of the addon's own icons
-(generate_interface_icons.py); the pictures are cut from textures of the addon.
+(generate_interface_icons.py). generate_desktop_scenes.py renders the pictures.
 Needs the preinstalled Playwright Chromium through Node. Usage:
 
     python3 scripts/generate_desktop_images.py
@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from generate_interface_icons import ART, ROOT, RUNTIME, SCREENSHOT, both, circle, page, path, poly, rect
+from generate_interface_icons import ART, ROOT, SCREENSHOT, both, circle, page, path, poly, rect
 from PIL import Image
 
 IMAGES = ROOT / "desktop" / "ui" / "img"
@@ -69,13 +69,6 @@ ICONS = [
     "overview", "voice", "calendar", "options", "chat", "plane", "refresh", "flask", "folder", "power", "monitor",
     "bin", "notifications",
 ]
-# Texture of the addon, part of it, size and name of the picture.
-PICTURES = [
-    ("GuildFire", (250, 0, 850, 128), (1200, 256), "camp"),
-    ("EventTrophy", (250, 0, 850, 128), (1200, 256), "trophy"),
-    ("CoverShapersTerrace", (250, 0, 850, 128), (1200, 256), "portal"),
-    ("CoverShapersTerrace", (568, 0, 788, 128), (1100, 640), "portal-wide"),
-]
 
 
 def main():
@@ -92,9 +85,6 @@ def main():
         x, y = index % 8 * 256, index // 8 * 256
         icon = sheet.crop((x, y, x + 256, y + 256)).resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA")
         icon.save(IMAGES / f"{name}.png", optimize=True)
-    for texture, part, size, name in PICTURES:
-        picture = Image.open(RUNTIME / f"{texture}.tga").convert("RGB").crop(part).resize(size, Image.LANCZOS)
-        picture.save(IMAGES / f"{name}.jpg", quality=86, optimize=True)
 
 
 if __name__ == "__main__":

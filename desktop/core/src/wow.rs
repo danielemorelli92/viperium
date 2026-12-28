@@ -1,10 +1,14 @@
 //! Where the Forever client keeps its files.
 
 use crate::{io, Result};
+use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const CLIENT: &str = "_forever_";
+/// How deep and how long to look for the game, such as in D:\\Giochi\\Blizzard\\World of Warcraft.
+const DEEPEST: usize = 3;
+const MOST_FOLDERS: usize = 20_000;
 
 /// The `_forever_` folder of an installation.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,7 +32,36 @@ impl Client {
         }
     }
 
-    /// The first installation among the folders given and the usual places.
+    /// The client in a folder that the user points to: the one of the game, one
+    /// inside it, or one that holds it, such as a whole disk.
+    pub fn near(path: &Path) -> Option<Client> {
+        path.ancestors().take(4).find_map(Client::open).or_else(|| Client::search(vec![path.to_path_buf()]))
+    }
+
+    /// Looks into the folders, the nearest ones first.
+    fn search(from: Vec<PathBuf>) -> Option<Client> {
+        let mut waiting: VecDeque<(PathBuf, usize)> = from.into_iter().map(|path| (path, 0)).collect();
+        for _ in 0..MOST_FOLDERS {
+            let (path, depth) = waiting.pop_front()?;
+            if let Some(client) = Client::open(&path) {
+                return Some(client);
+            }
+            let Some(entries) = (depth < DEEPEST).then(|| fs::read_dir(&path).ok()).flatten() else {
+                continue;
+            };
+            // Links are not folders here, so the search cannot turn in circles.
+            for entry in entries.flatten().filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir())) {
+                let name = entry.file_name().to_string_lossy().to_lowercase();
+                if !name.starts_with('$') && name != "windows" {
+                    waiting.push_back((entry.path(), depth + 1));
+                }
+            }
+        }
+        None
+    }
+
+    /// The first installation among the folders given, the usual places and then
+    /// every disk.
     pub fn find(hints: &[PathBuf]) -> Option<Client> {
         // The game registers the folder of one client: the others are beside it.
         let known = hints.iter().find_map(|hint| hint.ancestors().take(3).find_map(Client::open));
@@ -36,7 +69,7 @@ impl Client {
             return known;
         }
         let places = ["Program Files (x86)", "Program Files", "Games", "Giochi", "Blizzard", ""];
-        ('C'..='Z').find_map(|drive| {
+        let usual = ('C'..='Z').find_map(|drive| {
             places.iter().find_map(|place| {
                 let mut path = PathBuf::from(format!("{drive}:\\"));
                 if !place.is_empty() {
@@ -44,7 +77,8 @@ impl Client {
                 }
                 Client::open(&path.join("World of Warcraft"))
             })
-        })
+        });
+        usual.or_else(|| Client::search(('C'..='Z').map(|drive| PathBuf::from(format!("{drive}:\\"))).collect()))
     }
 
     pub fn addons(&self) -> PathBuf {
@@ -133,6 +167,14 @@ mod tests {
         assert_eq!(Client::open(&forever), Some(client.clone()));
         let retail = root.path().join("_retail_");
         assert_eq!(Client::find(&[retail]), Some(client.clone()));
+        // A disk with the game some folders down, and a folder inside the game.
+        let disk = tempfile::tempdir().unwrap();
+        let deep = disk.path().join("Giochi/Blizzard/World of Warcraft/_forever_");
+        fs::create_dir_all(deep.join("Interface")).unwrap();
+        fs::create_dir_all(disk.path().join("Foto/2026")).unwrap();
+        assert_eq!(Client::near(disk.path()), Some(Client { root: deep.clone() }));
+        assert_eq!(Client::near(&deep.join("Interface")), Some(Client { root: deep }));
+        assert_eq!(Client::near(&disk.path().join("Foto")), None);
         let files = client.saved_variables().unwrap();
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].0, "123#1");

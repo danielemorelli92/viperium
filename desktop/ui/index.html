@@ -28,8 +28,10 @@
     <button class="main" id="install">Installa</button>
   </div>
   <div id="missing">
-    <p>Non trovo il gioco. Indicami la cartella «World of Warcraft».</p>
+    <p>Ho cercato in tutti i dischi, ma non trovo il gioco. Indicami la cartella «World of Warcraft».</p>
+    <p class="example"><img src="img/folder.png" alt=""> D:\Giochi\World of Warcraft</p>
     <button class="main" data-do="choose_folder">Scegli la cartella</button>
+    <p class="muted small">Non sai dov'è? In Battle.net premi l'ingranaggio accanto a «Gioca» e apri la cartella del gioco.</p>
   </div>
   <p class="muted small">L'addon si aggiorna da solo. Puoi cambiare tutto dopo.</p>
 </main>
@@ -84,6 +86,11 @@
         <img src="img/refresh.png" alt="">
         <span><b>Aggiorna tutto automaticamente</b><small>Installa le nuove versioni: l'addon anche mentre giochi, l'app quando chiudi la finestra</small></span>
         <input type="checkbox" role="switch" aria-label="Aggiorna tutto automaticamente">
+      </label>
+      <label class="row framed slim">
+        <img src="img/flask.png" alt="">
+        <span><b>Versioni di prova</b><small>Ricevi le novità prima degli altri, con qualche difetto</small></span>
+        <input type="checkbox" role="switch" data-option="trials" aria-label="Versioni di prova">
       </label>
       <div class="columns">
         <section id="news">
