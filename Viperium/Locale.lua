@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.7",
+            lines = {
+                "Missioni dei dungeon: la pagina mostra la mappa della zona dove prendere la missione.",
+                "Se chi dà la missione è dentro un dungeon lo dice, e «Portami all'ingresso» apre la mappa sull'entrata.",
+            },
+        },
+        {
             version = "3.24.6",
             lines = {
                 "I titoli usano un carattere più leggibile in tutto l'addon.",

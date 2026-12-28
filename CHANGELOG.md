@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.24.7
+
 - **The page of a dungeon quest** shows the map of the zone where you take it, with a numbered mark on who gives it, right under the steps. With prequests it also marks where the next one is done; when the quest is finished, who takes it back. A click opens the game's map.
 - Who stands inside a dungeon is written "dentro il dungeon" in every step, no longer in the zone outside; the button is **Portami all’ingresso**.
 
