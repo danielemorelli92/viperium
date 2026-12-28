@@ -98,7 +98,7 @@ local soloRotation = {
         charge = { spells.charge, gain = 18 },
         rend = { spells.rend, cost = 10, lasts = 21 },
         overpower = { spells.overpower, cost = 5, cooldown = 5 },
-        slam = { spells.slam, cost = 15, cast = 1 },
+        slam = { spells.slam, cost = 15, cast = 1, cooldown = 15 },
         mortal = { spells.mortal, cost = 30, cooldown = 6 },
         hamstring = { spells.hamstring, cost = 10, lasts = 15 },
         execute = { spells.execute, cost = 15 },
@@ -654,9 +654,9 @@ local protection = {
     why = {
         { 23922, "Il colpo che fa più minaccia." },
         { 1310317, "Charge anche da Defensive Stance." },
-        { 12317, "Più ti colpiscono, più danni fai: ottimo sui gruppi." },
+        { 12317, "Quando ti colpiscono fai più danni, fino al 25% dopo un critico: ottimo sui gruppi." },
         { 1310316, "Rabbia quando schivi o pari." },
-        { 16538, "10% di danni in più con lo scudo: più minaccia." },
+        { 16538, "10% di danni fisici in più con lo scudo: più minaccia." },
     },
     statNotes = {
         stamina = "La base di tutto: dà tempo al guaritore.",
@@ -729,7 +729,7 @@ local pvpArmsBuild = {
         {
             spells.spear,
             "Contro gli scudi",
-            "Doppio danno sugli scudi magici e su chi è a cavallo.",
+            "Doppio danno su chi è a cavallo o ha uno scudo che assorbe i colpi fisici.",
             from = 25,
         },
         { spells.retaliation, "Difesa", "Rimanda i colpi di chi hai davanti per 15 secondi.", from = 20 },

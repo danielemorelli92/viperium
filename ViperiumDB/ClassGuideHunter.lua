@@ -193,7 +193,7 @@ local pvpSniper = {
         sniper = { spells.sniper, cast = 4, cooldown = 15 },
         rapid = { spells.rapid, instant = true, lasts = 15, cooldown = 180 },
         aimed = { spells.aimed, cast = 2, cooldown = 6 },
-        arcane = { spells.arcane, cooldown = 6 },
+        arcane = { spells.arcane, cooldown = 4.5 },
         concussive = { spells.concussive, lasts = 4, cooldown = 12 },
         scatter = { spells.scatter, cooldown = 30 },
         freeze = { spells.freeze, cooldown = 30 },
@@ -460,10 +460,20 @@ local marksman = {
     },
     spells = {
         { spells.aimed, "Colpo principale", "2 secondi di lancio, ogni 6.", from = 20 },
-        { spells.sniper, "Apertura", "4 secondi di lancio, fino a 45 metri.", from = 40 },
+        {
+            spells.sniper,
+            "Apertura",
+            "4 secondi di lancio, fino a 45 metri. Ogni 15 secondi, con qualsiasi grado.",
+            from = 40,
+        },
         { spells.arcane, "Nell’attesa", "Istantaneo, anche in movimento.", from = 6 },
         { spells.rapid, "Momento migliore", "40% più veloce per 15 secondi.", from = 26 },
-        { spells.volley, "Quattro nemici o più", "Pioggia di frecce per 6 secondi.", from = 40 },
+        {
+            spells.volley,
+            "Quattro nemici o più",
+            "6 secondi di frecce, ogni 30. Il centro deve vedere i nemici: niente muri in mezzo.",
+            from = 40,
+        },
     },
     layouts = { { "Al 60", text = "502-0053552501520051-5" } },
     why = {
@@ -543,7 +553,12 @@ local melee = {
     spells = {
         { spells.raptor, "Colpo principale", "Ogni 6 secondi." },
         { spells.mongoose, "Quando si accende", "Ogni 5 secondi, se si illumina.", from = 16 },
-        { spells.kick, "Colpo e corsa", "30% più veloce per 3 secondi.", from = 30 },
+        {
+            spells.kick,
+            "Colpo e corsa",
+            "30% più veloce per 3 secondi. Divide l’attesa con Aimed Shot e Multi-Shot.",
+            from = 30,
+        },
         { spells.immolation, "Un nemico", "Brucia per 15 secondi.", from = 16 },
         { spells.explosive, "Due nemici o più", "Prende il posto di Immolation Trap.", from = 34 },
     },
@@ -708,7 +723,7 @@ local pvpSurvival = {
         { spells.frost, "Zona lenta", "10 metri intorno per 30 secondi.", from = 28 },
         { spells.freeze, "Controllo", "Un nemico congelato. I colpi lo liberano.", from = 20 },
         { spells.clip, "Rallentamento", "60% più lento per 10 secondi.", from = 12 },
-        { spells.kick, "Fuga", "Colpisci e corri più veloce.", from = 30 },
+        { spells.kick, "Fuga", "Colpisci e corri più veloce. Divide l’attesa con Aimed Shot.", from = 30 },
         { spells.deterrence, "Difesa", "Schivi e pari il 25% in più per 10 secondi.", from = 20 },
     },
     layouts = {
@@ -778,7 +793,7 @@ local pvpPack = {
         hawk = { spells.hawk, lasts = 18, cooldown = 6 },
         serpent = { spells.serpent, lasts = 15 },
         wrath = { spells.wrath, instant = true, lasts = 18, cooldown = 120 },
-        rapid = { spells.rapid, instant = true, cooldown = 180 },
+        rapid = { spells.rapid, instant = true, cooldown = 300 },
         aimed = { spells.aimed, cast = 2, cooldown = 6 },
         arcane = { spells.arcane, cooldown = 6 },
         intimidation = { spells.intimidation, instant = true, cooldown = 60 },

@@ -146,7 +146,7 @@ local demonologyRotation = {
         corruption = { spells.corruption, cast = 1.6, lasts = 18 },
         searing = { spells.searing, cast = 1.5, lasts = 10 },
         bolt = { spells.bolt, cast = 2.5 },
-        soulFire = { spells.soulFire, cast = 3.6, cooldown = 6 },
+        soulFire = { spells.soulFire, cast = 2.4, cooldown = 6 },
         tap = { spells.tap },
     },
     steps = {
@@ -234,7 +234,7 @@ local pvpDemonology = {
         tongues = { spells.tongues, lasts = 30 },
         agony = { spells.agony, lasts = 24 },
         corruption = { spells.corruption, lasts = 18 },
-        lock = { spells.lock, instant = true, cooldown = 24 },
+        lock = { spells.lock, instant = true, cooldown = 18 },
         coil = { spells.coil, cooldown = 120 },
         fear = { spells.fear, cast = 1.5 },
         bolt = { spells.bolt, cast = 2.5 },
@@ -550,7 +550,7 @@ local demonology = {
             "Searing Pain quando il tank ha poca minaccia.",
             "Dimezzata, ma c’è ancora: aspetta qualche secondo.",
         },
-        { spells.soulFire, "Soul Fire a vita piena.", "6 secondi e un frammento: aspetta il 35%." },
+        { spells.soulFire, "Soul Fire a vita piena.", "4 secondi e un frammento: aspetta il 35%." },
     },
 }
 local destruction = {
@@ -575,7 +575,7 @@ local destruction = {
         { spells.immolate, "15 secondi", "Un secondo e mezzo di lancio." },
         { spells.incinerate, "Colpo principale", "2 secondi con i talenti.", from = 40 },
         { spells.conflagrate, "Ogni 10 secondi", "Istantaneo.", from = 25 },
-        { spells.burn, "Ogni 15 secondi", "Istantaneo. Usa un frammento.", from = 20 },
+        { spells.burn, "Ogni 15 secondi", "Istantaneo. Con il talento ridà il frammento.", from = 20 },
         { spells.rain, "Molti nemici", "8 secondi fermo.", from = 20 },
     },
     layouts = { { "Al 60", text = "2550002013--0050355103101351" } },
@@ -624,7 +624,7 @@ local destruction = {
     },
     mistakes = {
         { spells.conflagrate, "Conflagrate senza Immolate.", "Non parte: prima Immolate." },
-        { spells.burn, "Finire i frammenti con Shadowburn.", "Tienine almeno due per il demone." },
+        { spells.burn, "Arrivare senza frammenti.", "Shadowburn lo ridà, ma per lanciarlo ne serve uno." },
         { spells.incinerate, "Incinerate su chi è immune al fuoco.", "Usa Shadow Bolt." },
     },
 }
@@ -874,7 +874,7 @@ local pvpDestructionBuild = {
     why = {
         { 426316, "Conflagrate non spegne più Immolate." },
         { 17959, "I critici fanno il doppio." },
-        { 18119, "Conflagrate rallenta: utile contro chi porta la bandiera." },
+        { 18119, "Con Soul Link: Conflagrate rallenta, utile contro chi porta la bandiera." },
         { 19028, "Con Soul Link: parte dei danni va al demone." },
         { 1225220, "Danno: prendi il 10% di danni in meno." },
         { 412758, "Danno: più forte su chi brucia." },

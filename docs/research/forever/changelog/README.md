@@ -1,6 +1,6 @@
 # Cronologia delle modifiche di WoW Forever
 
-Verifica al 19 dicembre 2026. Data del post, data nominale del cambiamento, ora di diffusione regionale e build del client sono campi distinti. Non dedurre quale hotfix abbia causato un nuovo numero di build.
+Verifica al 28 dicembre 2026. Data del post, data nominale del cambiamento, ora di diffusione regionale e build del client sono campi distinti. Non dedurre quale hotfix abbia causato un nuovo numero di build.
 
 - [Beta, lancio e PTR](pre-release-and-ptr.md): documentazione non live e tappe ufficiali.
 - [Novembre 2026](2026-11-live.md) e [dicembre 2026](2026-12-live.md): **25 date di hotfix** elencate nella raccolta ufficiale EU dal 5 novembre al 18 dicembre, più la conferma separata di distribuzione del 12 novembre. Ogni data rimanda alle note originali complete.

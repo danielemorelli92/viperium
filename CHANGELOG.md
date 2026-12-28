@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Class guides aligned with the game** up to the hotfixes of 23 December: Holy Shock is a main heal of the Holy Paladin, Power Infusion always works on the Priest too and strengthens the shields, a new priority for the Fire Mage, the Bear keeps using Lacerate, the Sniper Shot and Volley cooldowns of the Hunter, and wrong costs and durations in the rotations of Rogue, Warlock, Shaman, Warrior and Hunter.
+- Raids: how many players each ability hits in Hyjal Summit after 16 December, and the five minutes of Well of Sorrow.
+- Stratholme: Dathrohan changes at 40%. Blackmaw Hold: Purge no longer removes the buffs of the players. Alcaz Prison: Mason also takes the key at the entrance.
+
 ## 3.25.2
 
 - **Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep and Razorfen Kraul** (trial, not tried in the game yet): every boss in order on eight new maps, with the things to do that are not a boss: the Disciple of Naralex, the cannon, Deathstalker Adamant, Willix. The rares are optional rows. In the last two the game names no room: the window goes on with the kills and with "Fatto".

@@ -85,9 +85,9 @@ local soloRotation = {
     points = { maximum = 5, name = "combo" },
     track = { "slice" },
     spells = {
-        ambush = { spells.ambush, cost = 60, points = 1 },
+        ambush = { spells.ambush, cost = 50, points = 1 },
         sinister = { spells.sinister, cost = 40, points = 1 },
-        slice = { spells.slice, cost = 25, lasts = 21, finish = true },
+        slice = { spells.slice, cost = 25, lasts = 18, finish = true },
         evis = { spells.evis, cost = 35, finish = true },
         gouge = { spells.gouge, cost = 45, points = 1, cooldown = 10 },
     },
@@ -112,8 +112,9 @@ local combatRotation = {
     points = { maximum = 5, name = "combo" },
     track = { "slice", "rupture", "flurry" },
     spells = {
-        flurry = { spells.flurry, instant = true, lasts = 15, cooldown = 120 },
+        flurry = { spells.flurry, cost = 25, instant = true, lasts = 15, cooldown = 120 },
         rush = { spells.rush, instant = true, cooldown = 300 },
+        first = { spells.sinister, cost = 20, points = 1 },
         sinister = { spells.sinister, cost = 40, points = 1 },
         shank = { spells.shank, cost = 5, gain = 40, points = 1, cooldown = 8 },
         slice = { spells.slice, cost = 15, lasts = 26, finish = true },
@@ -121,7 +122,11 @@ local combatRotation = {
         evis = { spells.evis, cost = 20, finish = true },
     },
     steps = {
-        { "sinister", "Punti combo, subito.", phase = "Apertura" },
+        {
+            "first",
+            "Punti combo, subito. Con l’energia piena il primo colpo costa meno.",
+            phase = "Apertura",
+        },
         { "sinister", "Due punti: continua." },
         { "shank", "Shank costa 5 e ridà 40 energia. Non può mancare." },
         { "sinister", "Quattro punti: è ora." },
@@ -155,7 +160,7 @@ local assassinationRotation = {
     points = { maximum = 5, name = "combo" },
     track = { "slice", "rupture", "shank" },
     spells = {
-        garrote = { spells.garrote, cost = 50, points = 1 },
+        garrote = { spells.garrote, cost = 30, points = 1 },
         mutilate = { spells.mutilate, cost = 60, points = 2 },
         slice = { spells.slice, cost = 15, lasts = 26, finish = true },
         shank = { spells.shank, cost = 5, gain = 25, points = 1, lasts = 6, cooldown = 10 },
@@ -205,7 +210,7 @@ local subtletyRotation = {
         { "garrote", "Garrote, da qualsiasi lato con i talenti: quattro punti." },
         { "mark", "Death Mark: per 6 secondi mette da parte il danno che fai…", phase = "Death Mark" },
         { "shank", "…quindi colpisci più che puoi. Shank: due punti, e il prossimo finale costa meno." },
-        { "ghostly", "Ghostly Strike: fa più danno di Hemorrhage." },
+        { "ghostly", "Ghostly Strike: per 7 secondi puoi usare Garrote senza nasconderti." },
         { "hemo", "Hemorrhage: Rupture e Garrote fanno il 40% in più." },
         {
             "rupture",
@@ -234,8 +239,8 @@ local pvpControl = {
     points = { maximum = 5, name = "combo" },
     track = { "cheap", "gouge", "kidney" },
     spells = {
-        cheap = { spells.cheap, cost = 40, points = 3, lasts = 4 },
-        hemo = { spells.hemo, cost = 30, points = 1 },
+        cheap = { spells.cheap, cost = 30, points = 3, lasts = 4 },
+        hemo = { spells.hemo, cost = 35, points = 1 },
         gouge = { spells.gouge, cost = 45, points = 1, lasts = 5.5, cooldown = 10 },
         kidney = { spells.kidney, cost = 25, lasts = 6, cooldown = 20, finish = true },
         ghostly = { spells.ghostly, cost = 40, points = 1, cooldown = 20 },
@@ -591,7 +596,7 @@ local subtlety = {
         { spells.shank, "Due punti", "Ogni 10 secondi, e ridà energia.", from = 24 },
         { spells.mark, "Finale principale", "Raccoglie il danno di 6 secondi e lo ripete.", from = 40 },
         { spells.rupture, "Finale", "Nel segno il suo danno conta il doppio.", from = 20 },
-        { spells.ghostly, "Punto extra", "Con un pugnale fa molto più danno.", from = 25 },
+        { spells.ghostly, "Punto extra", "Per 7 secondi puoi usare Garrote senza nasconderti.", from = 25 },
     },
     layouts = { { "Al 60", text = "005303012-320001-025210231321101151" } },
     why = {
@@ -753,7 +758,7 @@ local pvpAssassination = {
     },
     spells = {
         { spells.mutilate, "Danno", "Due armi insieme, alle spalle o davanti.", from = 40 },
-        { spells.kidney, "Stordimento", "Chi è stordito prende il 10% di danno in più.", from = 30 },
+        { spells.kidney, "Stordimento", "Chi è stordito prende da te il 10% di danno in più.", from = 30 },
         { spells.blind, "Uscita", "Per aspettare che torni l’energia.", from = 34 },
         { spells.sprint, "Fuga", "Con i talenti toglie i rallentamenti.", from = 10 },
         { spells.vanish, "Fuga", "Toglie anche il gelo e le radici.", from = 22 },
@@ -827,11 +832,11 @@ local pvpBrawl = {
     points = { maximum = 5, name = "combo" },
     track = { "cheap", "kidney", "flurry" },
     spells = {
-        cheap = { spells.cheap, cost = 40, points = 2, lasts = 4 },
+        cheap = { spells.cheap, cost = 50, points = 2, lasts = 4 },
         sinister = { spells.sinister, cost = 40, points = 1 },
         kidney = { spells.kidney, cost = 25, lasts = 6, cooldown = 20, finish = true },
         rush = { spells.rush, instant = true, gain = 60, cooldown = 300 },
-        flurry = { spells.flurry, instant = true, lasts = 15, cooldown = 120 },
+        flurry = { spells.flurry, cost = 25, instant = true, lasts = 15, cooldown = 120 },
         riposte = { spells.riposte, cost = 10, cooldown = 6 },
         cold = { spells.cold, instant = true, cooldown = 180 },
         evis = { spells.evis, cost = 35, finish = true },

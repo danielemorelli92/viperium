@@ -91,7 +91,7 @@ add("alcazPrison", {
             "Morta Blazeroar, clicca il Perfumed Note a terra: chiude la missione di Folkar e ne apre un'altra.",
             "Nella stessa sala, in una cella, parla con Mason Connery e prendi The Man in the Iron Chains.",
             "Risalendo passa da Folkar. In cima alle scale vai sempre dritto: è la sala di The Questioner.",
-            "Prendi da lui la Ornate Shackle Key e riportala a Mason. Consegnate tutti insieme: dopo il primo, Mason sparisce.",
+            "Prendi da lui la Ornate Shackle Key e riportala a Mason. È già sparito? Lo trovi all'ingresso del dungeon.",
             draw = upper({ "fall", 0.79, 0.53, 40, 40, "safe" }),
         },
     },
@@ -328,7 +328,7 @@ add("alcazPrison", {
             steps = {
                 "Tira le guardie una alla volta verso le scale.",
                 "Rimasto solo, uccidilo tenendo un'interruzione per Drain Life.",
-                "Prendi la Ornate Shackle Key e riportala a Mason Connery, tutti insieme.",
+                "Prendi la Ornate Shackle Key e riportala a Mason Connery: è nella cella, poi all'ingresso del dungeon.",
             },
             mistakes = {
                 "Ucciderlo prima di avere The Man in the Iron Chains: la missione è persa per quel giro.",

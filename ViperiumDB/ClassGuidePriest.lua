@@ -143,7 +143,7 @@ local disciplineRotation = {
         { "greater", "Greater Heal, se hai il tempo di finirla." },
         { "shield", "Un altro scudo: ora puoi darne uno a chi vuoi." },
         { "flash", "Flash Heal su chi scende in fretta." },
-        { "infusion", "Danni a tutti: Power Infusion.", phase = "Danni a tutti" },
+        { "infusion", "Danni a tutti: Power Infusion. Rinforza cure e scudi.", phase = "Danni a tutti" },
         { "focus", "Inner Focus: la prossima cura non costa nulla." },
         { "prayer", "Prayer of Healing sul gruppo più ferito." },
         { "penance", "Penance sul tank, di nuovo pronta.", phase = "Riparti" },
@@ -225,7 +225,7 @@ local pvpDiscipline = {
         { "flash", "Flash Heal finché non è al sicuro." },
         { "renew", "Renew, e passa a un altro." },
         { "infusion", "In tre su uno: Power Infusion.", phase = "Emergenza" },
-        { "shield", "Assorbe i colpi mentre lanci." },
+        { "shield", "Con Power Infusion assorbe di più." },
         { "penance", "Penance appena torna." },
         { "scream", "Vengono da te: Psychic Scream e allontanati.", phase = "Se attaccano te" },
         { "shield", "Scudo su di te, poi continua a curare." },
@@ -384,7 +384,11 @@ local shadow = {
     rules = {
         { spells.pain, "Rinnova solo alla fine", "Dura 24 secondi con i talenti." },
         { spells.flay, "Mind Flay fino in fondo", "Ogni colpo fa più male del precedente." },
-        { spells.death, "Attento a Shadow Word: Death", "Se il nemico non muore, perdi vita tu." },
+        {
+            spells.death,
+            "Attento a Shadow Word: Death",
+            "Se il nemico non muore, perdi il 30% della tua vita.",
+        },
     },
     spells = {
         { spells.pain, "Danno continuo", "Anche su più nemici.", from = 4 },
@@ -462,23 +466,28 @@ local discipline = {
     },
     rules = {
         { spells.shield, "Lo scudo si dà prima", "Dopo un colpo è già tardi. Poi 15 secondi di attesa." },
-        { spells.penance, "Penance ogni 12 secondi", "È la cura più veloce che hai." },
-        { spells.infusion, "Power Infusion a chi fa danni", "Se nessuno rischia, dalla a un Mago." },
+        { spells.penance, "Penance ogni 12 secondi", "La più veloce, la più forte, e costa poco." },
+        { spells.infusion, "Power Infusion a chi fa danni", "Vale sempre anche per te: dalla a un Mago." },
     },
     spells = {
         { spells.shield, "Protezione", "Con Soul Warding uno dopo l’altro.", from = 6 },
         { spells.penance, "Cura principale", "Più colpi in 2 secondi.", from = 30 },
         { spells.greater, "Cura forte", "Quando sai che il danno arriva.", from = 40 },
         { spells.flash, "Cura veloce", "Costa tanto: solo quando serve.", from = 20 },
-        { spells.infusion, "Aiuto", "20% di danni e cure in più per 15 secondi.", from = 40 },
+        {
+            spells.infusion,
+            "Aiuto",
+            "Tu e un compagno: 20% di danni e cure in più per 15 secondi.",
+            from = 40,
+        },
     },
     layouts = { { "Al 60", text = "005005031330011531-335020030301" } },
     why = {
         { 402174, "La cura che definisce questa build." },
-        { 402000, "Scudi senza attesa e molto meno cari." },
+        { 402000, "Scudi senza attesa, e costano il 60% in meno." },
         { 431622, "Le cure critiche lasciano uno scudo." },
         { 14521, "Metà del mana torna anche mentre lanci." },
-        { 10060, "Per te o per un compagno." },
+        { 10060, "Per te e per un compagno, insieme. Vale anche per gli scudi." },
     },
     statNotes = {
         healing = "Ogni cura e ogni scudo rende di più.",
@@ -687,7 +696,11 @@ local pvpShadowBuild = {
     versus = versusShadow,
     kit = { trinket, free, healing, mana },
     mistakes = {
-        { spells.death, "Shadow Word: Death con poca vita.", "Se non lo uccide, il danno torna a te." },
+        {
+            spells.death,
+            "Shadow Word: Death con poca vita.",
+            "Se non lo uccide, perdi il 30% della tua vita.",
+        },
         {
             spells.scream,
             "Danni nel tempo e poi contare sulla fuga.",
