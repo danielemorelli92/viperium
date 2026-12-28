@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.27.0",
+            lines = {
+                "Nuovo aspetto per Seguimi, Guidami e la freccia: immagine in alto, passo in evidenza, meno pulsanti.",
+                "Guidami mostra su una piccola mappa dove si trova il mercante o il maestro.",
+            },
+        },
+        {
             version = "3.26.1",
             lines = {
                 "Equipaggiamento: «Bis raid» segna i pezzi migliori dei raid aperti, accanto a «Bis pre-raid».",
