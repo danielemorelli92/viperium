@@ -68,7 +68,9 @@ GuideMaraudon.lua
 WalkMaraudon.lua
 WalkLowerBlackrockSpire.lua
 GuideOnyxiasLair.lua
+WalkOnyxiasLair.lua
 GuideBarrowDeeps.lua
+WalkBarrowDeeps.lua
 GuideHyjalSummit.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua
