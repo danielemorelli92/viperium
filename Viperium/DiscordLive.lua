@@ -192,7 +192,7 @@ function Service:applyName(at)
     end
     local data, own = self:data(true), self:ownName()
     if me.name == "" then
-        -- Only what the app gave: a name chosen by hand stays.
+        -- Only what this PC gave: the app of another one may still have the access.
         if
             type(data.app) == "table"
             and data.app.name == own
@@ -208,16 +208,9 @@ function Service:applyName(at)
     if status == "unavailable" then
         return false
     end
-    self.refused = status == "discordNameTaken" and me.name or nil
+    self.refused = status == "taken" and me.name or nil
     if not self.refused then
         data.app = { name = me.name }
     end
     return true
-end
-
---- Whether the name of this player comes from the access with Discord.
-function Service:fromApp()
-    local at = self.core.platform:serverTime()
-    local me = at and self:own(at).me
-    return me ~= nil and me.name ~= "" and me.name == self:ownName()
 end

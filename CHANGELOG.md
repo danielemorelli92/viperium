@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Gilda › Discord e Telegram**: **Sono io** is gone. Your name on Discord comes only from **Accedi con Discord** in the app for PC. Names chosen by hand before count no more, on every client that updates: who has not signed in with the app is no longer recognized in the list.
+
 ## 3.31.0
 
 - The window **Novità** is wider than tall and its notes scroll inside it: with many skipped versions it no longer grows past the screen. The cross and **Ho capito** are always in sight; Escape or a click beside the window closes it too (not tried in the game yet).

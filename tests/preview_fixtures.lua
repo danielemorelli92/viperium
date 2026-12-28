@@ -991,18 +991,11 @@ function Fixtures.views(ui, client)
         ui.announcements:closeForm()
     end
     page("gilda-discord", "discord")
-    page("gilda-discord-dall-app", "discord", {
+    page("gilda-discord-senza-accesso", "discord", {
         function()
-            local discord = ui.core.discord
-            discord:own(ui.core.platform:serverTime()).me = { at = 1, name = "Muzio" }
+            ui.core.discord:setName("")
         end,
     })
-    list[#list].after = function()
-        ui.core.discord:own(ui.core.platform:serverTime()).me = nil
-    end
-    page("gilda-discord-seleziona", "discord", { "Zoé" })
-    page("gilda-discord-di-un-altro", "discord", { "Cate" })
-    page("gilda-discord-da-scegliere", "discord", { "Togli la scelta" })
     list[#list].after = function()
         ui.core.discord:setName("Muzio")
     end
@@ -4376,8 +4369,8 @@ function Fixtures.populate(context, core, tick)
         end
     end
     table.sort(others)
-    shared.names[core.character] = { name = "Muzio", at = at }
-    shared.names[others[1]] = { name = "Cate", at = at }
+    shared.identities[core.character] = { name = "Muzio", at = at }
+    shared.identities[others[1]] = { name = "Cate", at = at }
     core.discord:setLink("D", "https://discord.gg/esempio")
     core.discord:setLink("T", "https://t.me/+EsempioDiInvito")
     for _, row in ipairs(core.calendar:list(at, at + 30 * 86400)) do

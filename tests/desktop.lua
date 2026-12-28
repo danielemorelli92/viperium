@@ -62,7 +62,7 @@ test("one member with the app shows Discord to the whole guild", function()
     local at = a.platform:serverTime()
     a.platform.api.ViperiumDesktop = presence(at)
     world:step(4)
-    equal(b.discord:setName("Alba, la rossa"), "discordNameSaved")
+    equal(b.discord:setName("Alba, la rossa"), nil)
     world:step(60)
     at = b.platform:serverTime()
     local row = b.discord:presence(at)
@@ -75,12 +75,11 @@ test("one member with the app shows Discord to the whole guild", function()
     equal(a.discord:inVoice(first.guid), false)
     equal(#addon.DiscordView.lines(row), 5)
     -- The name of another member is refused.
-    equal(a.discord:setName("alba, la rossa"), "discordNameTaken")
+    equal(a.discord:setName("alba, la rossa"), "taken")
     -- Declared before knowing it, by two players: neither is believed.
-    a.guild.discord.names[first.guid] = { name = "Alba, la rossa", at = at }
+    a.guild.discord.identities[first.guid] = { name = "Alba, la rossa", at = at }
     equal(a.discord:member("Alba, la rossa"), nil)
     equal(a.discord:inVoice(second.guid), false)
-    equal(a.discord:setName("|cffff0000x"), "discordNameInvalid")
     equal(b.discord:presence(at + Discord.lifetime + 60), nil)
 end)
 
@@ -93,7 +92,7 @@ test("the Discord name chosen on a character is the same for all of its player's
     local a = world:connect(main)
     local db = a.db
     world:step(30)
-    equal(a.discord:setName("Dan"), "discordNameSaved")
+    equal(a.discord:setName("Dan"), nil)
     world:step(30)
     equal(watcher.discord:member("Dan").guid, main.guid)
 
@@ -105,7 +104,7 @@ test("the Discord name chosen on a character is the same for all of its player's
     equal(b.discord:ownName(), "Dan")
     equal(b.discord:member("Dan").guid, alt.guid)
     equal(b.discord:takenBy("Dan"), nil)
-    equal(watcher.guild.discord.names[alt.guid].name, "Dan")
+    equal(watcher.guild.discord.identities[alt.guid].name, "Dan")
     equal(watcher.discord:member("Dan").guid, main.guid)
 
     -- Back on the main one, both are known and the one online is shown.
@@ -124,30 +123,30 @@ test("the Discord name chosen on a character is the same for all of its player's
     equal(watcher.discord:member("Dan").guid, alt.guid)
 
     -- A change or a removal counts at once for the characters that are away.
-    equal(b.discord:setName("Dan il cuoco"), "discordNameSaved")
+    equal(b.discord:setName("Dan il cuoco"), nil)
     world:step(30)
-    equal(watcher.guild.discord.names[main.guid].name, "Dan il cuoco")
+    equal(watcher.guild.discord.identities[main.guid].name, "Dan il cuoco")
     equal(watcher.discord:member("Dan"), nil)
 
     -- Somebody else who claims the name and our characters gains nothing.
     local thief = world:connect(late)
     world:step(30)
     thief.guild.discord = {
-        names = { [late.guid] = { name = "Dan il cuoco", at = thief.platform:serverTime() } },
+        identities = { [late.guid] = { name = "Dan il cuoco", at = thief.platform:serverTime() } },
         answers = {},
     }
     thief.guild.members[main.guid], thief.guild.members[alt.guid] = true, true
     thief.discord.transport:enqueue(thief.discord:namePackets(), nil, "name")
     world:step(30)
-    equal(watcher.guild.discord.names[late.guid].name, "Dan il cuoco")
+    equal(watcher.guild.discord.identities[late.guid].name, "Dan il cuoco")
     equal(watcher.discord:samePlayer(late.guid, main.guid), false)
     equal(watcher.discord:member("Dan il cuoco").guid, alt.guid)
 
-    equal(b.discord:setName(""), "discordNameRemoved")
+    equal(b.discord:setName(""), nil)
     world:step(30)
-    equal(watcher.guild.discord.names[main.guid].name, "")
+    equal(watcher.guild.discord.identities[main.guid].name, "")
     equal(watcher.guild.discord.alts[alt.guid], nil)
-    equal(b.guild.discord.names[main.guid].name, "")
+    equal(b.guild.discord.identities[main.guid].name, "")
 end)
 
 test("a crowded Discord server still fits the guild channel", function()
@@ -452,10 +451,14 @@ test("the name of the access with Discord reaches all the characters", function(
     equal(Desktop.me({ format = 1, me = { at = 5, name = "|cffff0000x" } }, 100), nil)
     equal(Desktop.me({ format = 1, me = { name = "x" } }, 100), nil)
     local app = copies(a, me("Alba", at))
-    a.discord:setName("Scelto a mano")
+    -- Names chosen by hand in the old versions count no more, here and in the guild.
+    world:step(4)
+    a.guild.discord = { names = { [main.guid] = { name = "Scelto a mano", at = at } }, answers = {} }
+    equal(a.discord:ownName(), "")
+    equal(a.guild.discord.names, nil)
+    equal(Discord.codec.unpack(("L|%d|Beta"):format(at), at), nil)
     world:step(60)
     equal(a.discord:ownName(), "Alba")
-    equal(a.discord:fromApp(), true)
     equal(b.discord:member("Alba").guid, main.guid)
 
     -- Changed on Discord, then taken away with "Scollega".
@@ -469,15 +472,14 @@ test("the name of the access with Discord reaches all the characters", function(
     a.discord:update()
     world:step(30)
     equal(a.discord:ownName(), "")
-    equal(a.discord:fromApp(), false)
 
-    -- A name chosen by hand afterwards is not the app's to remove.
-    a.discord:setName("Scelto a mano")
+    -- The name of the access on another PC is not this one's to remove.
+    a.discord:setName("Altro PC")
     world:step(60)
     app.source = me("", at + 200)
     a.discord:update()
     world:step(30)
-    equal(a.discord:ownName(), "Scelto a mano")
+    equal(a.discord:ownName(), "Altro PC")
 
     -- The name of another member is refused and told.
     b.discord:setName("Beta")
@@ -485,7 +487,7 @@ test("the name of the access with Discord reaches all the characters", function(
     app.source = me("Beta", at + 300)
     a.discord:update()
     world:step(30)
-    equal(a.discord:ownName(), "Scelto a mano")
+    equal(a.discord:ownName(), "Altro PC")
     equal(a.discord.refused, "Beta")
     equal(b.discord:member("Beta").guid, other.guid)
 end)

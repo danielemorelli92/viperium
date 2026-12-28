@@ -1465,6 +1465,8 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 
 ## The own Discord name from the list (owner request, 2026-12-26)
 
+Replaced on 2026-12-28 by "Only the access with Discord gives the name".
+
 - Owner: instead of typing the name, select one of those online and say "that is me"; all the alts inherit it. The text field is gone. Who is not in the list chooses when they are; a name chosen earlier stays.
 - **Which characters are one player's**: those that logged in with the addon in this guild from the same saved data (`guild.members`, account-wide). The game gives no other evidence, so characters of a second game account choose for themselves. The last choice made on any of them counts for all, also for a character created later, from its first login.
 - **In guild**: record `M` lists the other characters of the sender. Two characters are one player only when each names the other. Of the characters that have a name, one is believed only if all the others name it: a stranger who claims a name together with its owner's characters is not believed, and the owner still is. A new alt is shown to the others once a character that they already know has been online again. Earlier versions ignore `M`.
@@ -1725,9 +1727,16 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **No secret**: the source is public, so the app is a public client with PKCE. It asks for `identify` and `guilds.members.read` only and never for the email. The token stays in the Windows Credential Manager.
 - **The name, not the identity, reaches the addon.** An addon cannot prove to the others what a file on its PC says: who edits it by hand can still claim a name. The rules for a name claimed twice stay as they were.
 - The app gives the name that the public list shows (nickname on the server, display name or user name), because the list has no usable identifiers.
-- An expired access keeps the name in the game and asks to sign in again; "Scollega" removes it. A name chosen by hand is never removed by the app, but the access replaces it.
+- An expired access keeps the name in the game and asks to sign in again; "Scollega" removes it. Since 3.32 no name is chosen by hand ("Only the access with Discord gives the name").
 - **How the list arrives without `/reload`**: the game reads the file of an addon when it loads it, and one marked LoadOnDemand can wait. The app keeps 40 small copies current; each loads once in a session. Supersedes "Nothing else passes, by game rule" of "Desktop companion" for this direction only. Screen capture, sounds and key presses stay rejected.
 - **The app creates the copies**, not the package: who has no app has no extra addons in the list, and an older addon does not ask for them.
 - **Blizzard's rules** (read 2026-12-28): the UI Add-On Development Policy has nothing against it. The EULA forbids in general to modify the game or to read its data with unauthorized software; read literally it also covers what the app already did. The owner was told and chose to go on.
 - **Traffic**: the first client that finds the list ten minutes old loads a copy and tells the guild. An unchanged list costs one message. A useless copy, with the app closed, doubles the wait up to an hour.
 - Simulated tests, offline previews and builds only: **NOT RUN** on Forever nor against Discord.
+
+## Only the access with Discord gives the name (owner request, 2026-12-28)
+
+- Owner: with the access in the app, "Sono io" in the game is redundant and less safe. The page no longer lets anyone pick a name; without one it says to sign in from the app.
+- **Names chosen by hand are dropped**, here and in the guild: they cannot be told from the others, so the names now have a record of their own (`I`, saved in `identities`). `L` and the saved `names` are ignored. Who signed in with the app has the name again at the next login.
+- Cost accepted: a member without the app, or with an addon older than 3.32, is in the list but not matched to a character.
+- An addon still cannot prove what a file on its PC says: this removes the easy way to claim a name, not every way.

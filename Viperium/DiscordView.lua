@@ -121,27 +121,19 @@ function View:buildPeople(pane)
     self.when:SetPoint("RIGHT", self.update, "LEFT", -12, -1)
     self.when:SetPoint("LEFT", part.title, "RIGHT", 12, -1)
     self.when:SetWordWrap(false)
-    -- The name of the player on Discord, with what the chosen one can do.
+    -- The name of the player on Discord, from the access in the app.
     local own = CreateFrame("Frame", nil, part.body)
     own:SetPoint("TOPLEFT")
     own:SetPoint("TOPRIGHT")
     own:SetHeight(nameHeight - 8)
     Theme.rectangle(own, colors.surface):SetAllPoints()
-    self.choose = Theme.actionButton(own, "primary", L.discordNameChoose, 100, function()
-        self:setName(self.selected)
-    end, 28)
-    self.choose:SetPoint("RIGHT", -8, 0)
-    self.remove = Theme.actionButton(own, "secondary", L.discordNameRemove, 130, function()
-        self:setName("")
-    end, 28)
-    self.remove:SetPoint("RIGHT", -8, 0)
     self.name = Theme.text(own, "body", colors.text)
     self.name:SetPoint("TOPLEFT", 12, -5)
-    self.name:SetPoint("RIGHT", -150, 0)
+    self.name:SetPoint("RIGHT", -12, 0)
     self.name:SetWordWrap(false)
     self.status = Theme.text(own, "meta", colors.muted)
     self.status:SetPoint("TOPLEFT", 12, -23)
-    self.status:SetPoint("RIGHT", -150, 0)
+    self.status:SetPoint("RIGHT", -12, 0)
     self.status:SetWordWrap(false)
     self.table = addon.ListTable.new(part.body, {
         columns = {
@@ -158,67 +150,23 @@ function View:buildPeople(pane)
         draw = function(row, line)
             self:drawPerson(row, line)
         end,
-        onClick = function(line)
-            self:selectName(line.name)
-        end,
     })
     self.table.frame:SetPoint("TOPLEFT", 0, -nameHeight)
     self.table.frame:SetPoint("BOTTOMRIGHT")
     self.empty = addon.PageParts.notice(self.table.frame, "groups", 0)
 end
 
-function View:setName(name)
-    if not name then
-        return
-    end
-    self.message = L[self.core.discord:setName(name)]
-    self.selected = nil
-    self:refresh()
-end
-
-function View:selectName(name)
-    -- The access with Discord decides the name.
-    if self.core.discord:fromApp() then
-        return
-    end
-    self.message = nil
-    self.selected = name ~= self.selected and name or nil
-    self:refresh()
-end
-
---- The player's own name, and what the selected one can do.
-function View:refreshName(ready, lines)
+--- The player's own name, or how to have it.
+function View:refreshName(ready)
     local service = self.core.discord
-    local listed = false
-    for _, line in ipairs(lines) do
-        listed = listed or line.name ~= nil and line.name == self.selected
-    end
-    if not listed then
-        self.selected = nil
-    end
     local own = ready and service:ownName() or ""
-    local selected = ready and self.selected or nil
-    local taken = selected and service:takenBy(selected)
-    local free = selected and not taken and not service:isOwn(selected)
+    local other = ready and service.refused and service:takenBy(service.refused)
     Theme.setText(self.name, own ~= "" and L.discordOwnName:format(display(own)) or L.discordNameNone)
-    local status = self.message
-    if taken then
-        status = L.discordNameTakenBy:format(display(taken.target or ""))
-    elseif free then
-        status = L.discordNameSelected:format(display(selected))
-    elseif ready and service.refused then
-        local other = service:takenBy(service.refused)
-        status = other and L.discordNameAppTaken:format(display(service.refused), display(other.target or ""))
-            or status
-    end
-    if ready and service:fromApp() then
-        status = L.discordNameApp
-    elseif not status then
-        status = own ~= "" and L.discordNameKept or #lines > 0 and L.discordNameHint or L.discordNameAbsent
+    local status = own ~= "" and L.discordNameApp or L.discordNameHint
+    if other then
+        status = L.discordNameAppTaken:format(display(service.refused), display(other.target or ""))
     end
     Theme.setText(self.status, status)
-    self.choose:SetShown(free == true)
-    self.remove:SetShown(own ~= "" and not selected and not service:fromApp())
 end
 
 --- One line for each channel and each person, channels in the server's order.
@@ -268,7 +216,7 @@ function View:refresh()
         #lines == 0 and (presence and L.discordNobody or L.discordEmpty) or nil,
         L.discordEmptyHint
     )
-    self:refreshName(ready, lines)
+    self:refreshName(ready)
     local width = math.floor(self.pane:GetWidth() or 0)
     self.people:SetPoint("TOPLEFT", 0, -self:refreshLinks(ready, width))
     self.table:set(lines)
@@ -284,7 +232,4 @@ function View:drawPerson(row, line)
     Theme.setRoundAvatar(row.avatar, line.name, color)
     row:put("name", display(line.name))
     row:put("member", member and display(member.target or "") or "", color)
-    if line.name == self.selected then
-        row.fill:SetColorTexture(unpack(colors.surface))
-    end
 end
