@@ -316,7 +316,8 @@ local function stepState(self, selected, profile, faction, level, evidence)
         state.action, state.kind, state.title = kind, kinds[kind] or kinds.next, title
         state.place = zoneOf(map)
         if addon.isInteger(map, 1, 100000) then
-            local exact = source and source.map == map and source or {}
+            local exact = source and source.map == map and source or { map = map, npc = npc }
+            exact = addon.ProfessionAdvice.located(exact)
             state.map = {
                 map = map,
                 x = exact.x,
@@ -329,10 +330,12 @@ local function stepState(self, selected, profile, faction, level, evidence)
     local lesson = result and result.learn
     local pending = shared and (shared.state == "verifyRecipe" or shared.state == "learn") and shared.stage
     if pending then
+        -- The map of the stage is where to fish: the merchant can be elsewhere.
+        local seller = addon.ProfessionAdvice.merchant(pending.vendor)
         to(
             "trainer",
             step.learn:format(addon.Widgets.display(Names.recipe(pending.batch.name))),
-            pending.map,
+            seller and seller.map or pending.map,
             pending.vendor
         )
         state.kind = L.guidamiKinds.learn
