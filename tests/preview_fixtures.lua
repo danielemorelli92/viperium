@@ -3063,6 +3063,23 @@ function Fixtures.views(ui, client)
     helm("guidami-posta", { [8343] = 30 }, hides, nil, nil, { [8172] = 60, [8167] = 200 })
     helm("guidami-venditore", { [8172] = 60, [8167] = 200 }, hides, nil, 4291)
     derived("guidami", closeShell(), reset, window)
+    -- With the picture of the zone, as the client gives it.
+    local artLayers
+    derived("guidami-mappa", function()
+        local maps = core.platform.api.C_Map
+        artLayers = { maps.GetMapArtLayers, maps.GetMapArtLayerTextures }
+        maps.GetMapArtLayers = function()
+            return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } }
+        end
+        maps.GetMapArtLayerTextures = function()
+            return { 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112 }
+        end
+        closeShell()()
+    end, function()
+        local maps = core.platform.api.C_Map
+        maps.GetMapArtLayers, maps.GetMapArtLayerTextures = artLayers[1], artLayers[2]
+        reset()
+    end, window)
     derived("guidami-impara", function()
         toLearn()
         core.private:record().recipeCosts = { [10548] = 4500 }

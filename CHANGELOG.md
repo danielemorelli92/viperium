@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **New look of the windows that follow you**: Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
+- **Guidami** shows the exact place of a merchant or a trainer on a small map of the zone, in place of its written name (not tried in the game yet).
+
 ## 3.26.1
 
 - **Equipaggiamento**: the best pieces from the open raids (Onyxia's Lair, Hyjal Summit, The Barrow Deeps) are marked **Bis raid**, beside **Bis pre-raid**; **Bis** alone is a piece no open raid improves. Every build has its own two lists.
