@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Differenze** corrected with the first export from the game. The data now has every person who gives or takes back a quest (Camp Mojache in Orgrimmar, Thunder Bluff and Undercity; Report to Danitha in Undercity too), every merchant of 745 recipes, a drop of Tinkerer Gizlock and 62 kinds of creatures that can be skinned, mostly neutral ones, which "Dove farmare" did not have.
+- The map of a quest leads to the person in the zone where you are, when several give it.
+- **Differenze** no longer tells what is not one: people who walk, places inside a cave where the game names the continent, the loot of two bosses of one fight, plans that fall from most bosses, rare veins on the places of the others. What a new version corrects leaves the list by itself, gathering places too. The page names the places, and the exported text says what is wrong, who the data has and which creature was skinned (not tried in the game yet).
+
 ## 3.31.0
 
 - App for PC 0.3.3: new 3D pictures; the switch of the trials is also in Panoramica; the app looks for the game in the folders of every disk, and accepts a whole disk when chosen by hand.

@@ -162,11 +162,12 @@ function Navigation.questPlace(platform, id, start, finish, work)
     local stage = Navigation.questStage(platform, id)
     local places = addon.QuestPlaces
     if not stage then
-        return start and start.x and start or places.start(id) or start, nil
+        return places.here(platform, id, "start") or start and start.x and start or places.start(id) or start,
+            nil
     end
     local place = marked(platform, id)
     if stage == "ready" then
-        local known = places.finish(id) or finish
+        local known = places.here(platform, id, "finish") or places.finish(id) or finish
         if place and known and known.map == place.map then
             place.npc = known.npc
         end

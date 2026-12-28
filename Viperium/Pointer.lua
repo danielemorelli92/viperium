@@ -121,6 +121,27 @@ function Pointer.worldPoint(platform, map, x, y)
     end)
 end
 
+--- The same place on another map, in hundredths; nil when the client does not
+--- say or the two are on different continents. It can fall outside the map.
+function Pointer.onMap(platform, map, x, y, other)
+    local point = Pointer.worldPoint(platform, map, x, y)
+    local first = point and Pointer.worldPoint(platform, other, 0, 0)
+    local last = first and Pointer.worldPoint(platform, other, 100, 100)
+    if not last or point.continent ~= first.continent then
+        return nil
+    end
+    for _, corner in ipairs({ point, first, last }) do
+        if type(corner.north) ~= "number" or type(corner.west) ~= "number" then
+            return nil
+        end
+    end
+    local wide, tall = first.west - last.west, first.north - last.north
+    if wide <= 0 or tall <= 0 then
+        return nil
+    end
+    return (first.west - point.west) / wide * 100, (first.north - point.north) / tall * 100
+end
+
 -- Where the player stands and looks; nil in the instances, where the client
 -- does not say.
 function Pointer.playerPoint(platform)

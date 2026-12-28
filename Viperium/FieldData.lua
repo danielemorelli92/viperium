@@ -32,6 +32,7 @@ Field.memberSpots = 300 -- new gathering places one member tells the guild
 -- take it for an unnamed creature and leave it out, so they still get the rest.
 local SPOT, GRID = 90000000, 128
 local DAY = 86400
+local CONTINENT = 2 -- Enum.UIMapType.Continent; the world is below it
 local MAX = 4000000000
 local maxAuthors, maxQueue = 200, 240
 local NEUTRAL, WORST = 4, 8
@@ -260,6 +261,30 @@ local function standing(platform, map)
 end
 Field.standing = standing
 
+--- The player's zone and place in it, as shares of the map. In some caves the
+--- client names the whole continent: then it is the zone under the player.
+function Field.whereabouts(platform)
+    local maps = platform.api.C_Map
+    local map = maps and platform:read(maps.GetBestMapForUnit, "player")
+    if not addon.isInteger(map, 1, 1000000) then
+        return nil
+    end
+    local x, y = standing(platform, map)
+    local info = x and platform:read(maps.GetMapInfo, map)
+    local kind = type(info) == "table" and platform:plain(info.mapType)
+    if type(kind) == "number" and kind <= CONTINENT then
+        local under = platform:read(maps.GetMapInfoAtPosition, map, x, y)
+        local zone = type(under) == "table" and platform:plain(under.mapID)
+        if addon.isInteger(zone, 1, 1000000) and zone ~= map then
+            local left, top = addon.Pointer.onMap(platform, map, x * 100, y * 100, zone)
+            if left and left >= 0 and left < 100 and top >= 0 and top < 100 then
+                return zone, left / 100, top / 100
+            end
+        end
+    end
+    return map, x, y
+end
+
 --- The NPC the player is talking to, remembered with its name and place, and
 --- how it sees the character: { npc, reaction }.
 function Field:speaker()
@@ -269,10 +294,8 @@ function Field:speaker()
     local stance = platform:read(api.UnitReaction, "npc", "player")
     stance = addon.isInteger(stance, NEUTRAL, WORST) and stance or WORST
     local name = entry and platform:read(api.UnitName, "npc")
-    local maps = api.C_Map
-    local map = maps and platform:read(maps.GetBestMapForUnit, "player")
-    if entry and validName(name) and addon.isInteger(map, 1, 1000000) then
-        local x, y = standing(platform, map)
+    local map, x, y = Field.whereabouts(platform)
+    if entry and validName(name) and map then
         x, y = math.floor((x or 0) * 1000 + 0.5), math.floor((y or 0) * 1000 + 0.5)
         local own = self:own()
         local known = own and find(own, "N", { entry })
@@ -341,7 +364,7 @@ function Field:loot(fromItem)
     if fromItem ~= false or not now or not core:ready() or platform:read(api.IsFishingLoot) == true then
         return
     end
-    local slots, map = platform:read(api.GetNumLootItems), core.competitions:zone()
+    local slots, map = platform:read(api.GetNumLootItems), Field.whereabouts(platform)
     if not map or not addon.isInteger(slots, 1, 24) or platform:read(api.IsInInstance) == true then
         return
     end
@@ -410,7 +433,7 @@ end
 --- goes to the guild once. Returns true when the loot has been dealt with.
 function Field:place(item, map, skinned, rank)
     local skill = addon.GatheringAdvisor.skillOf(item)
-    local own, x, y = self:own(), standing(self.core.platform, map)
+    local own, _, x, y = self:own(), Field.whereabouts(self.core.platform)
     -- The other things in the same window (stone, gems, scales) have no place.
     if not own or not x or not skill or (skill == 393) ~= (skinned == 1) then
         return false
@@ -418,7 +441,7 @@ function Field:place(item, map, skinned, rank)
     if
         (own.spots or 0) < Field.memberSpots
         and (skinned == 0 or rank > 0)
-        and not addon.GatheringAdvisor.known(map, item, skinned == 1, x, y, self)
+        and not addon.GatheringAdvisor.known(map, item, skinned == 1, x, y, self, rank)
     then
         local cell = math.floor(x * GRID) * GRID + math.floor(y * GRID)
         if self:write("M", { item, map, SPOT + cell, 1, rank, rank, skinned }) then
