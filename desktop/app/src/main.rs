@@ -20,7 +20,7 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
-use viperium_desktop_core::links::Channel;
+use viperium_desktop_core::links::{self, Channel};
 use viperium_desktop_core::Result;
 
 /// The public key of the packages, given by the release workflow.
@@ -112,7 +112,7 @@ enum Action {
     Replace,
     /// The page of the Store with the updates.
     OpenStore,
-    /// The guild's Discord or Telegram, in the browser or in their own app.
+    /// The guild's Discord, in its program where there is one, or Telegram.
     OpenLink { channel: Channel },
     SignIn,
     CancelSignIn,
@@ -207,7 +207,12 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         // The window names the channel only: the address comes from the engine.
         Action::OpenLink { channel } => {
             let address = shared.view.lock().unwrap().as_ref().and_then(|view| view.links.get(&channel).cloned());
-            store::open(&address.ok_or("Questo canale non c'è più")?)?;
+            let address = address.ok_or("Questo canale non c'è più")?;
+            let program = links::in_program(&address).filter(|_| system::has_discord());
+            // The browser when Discord is not there or does not open.
+            if !program.is_some_and(|program| system::browse(&program).is_ok()) {
+                store::open(&address)?;
+            }
         }
         Action::ChooseFolder => {
             let folder = app.dialog().file().set_title("Scegli la cartella di World of Warcraft").blocking_pick_folder();

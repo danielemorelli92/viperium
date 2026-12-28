@@ -8,6 +8,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
 use viperium_desktop_core::engine::{Method, Reply, Secret, System};
+#[cfg(windows)]
+use viperium_desktop_core::links;
 use viperium_desktop_core::Result;
 
 const AGENT: &str = concat!("DiscordBot (viperium-desktop, ", env!("CARGO_PKG_VERSION"), ")");
@@ -194,7 +196,21 @@ pub fn starts_with_windows(name: &str) -> bool {
     }
 }
 
-/// Opens an address in the browser. `explorer.exe`, enough for a plain address,
+/// Whether the Discord program is on the PC and opens its own addresses. The
+/// entry of Windows can outlive it, so its file must be there too.
+pub fn has_discord() -> bool {
+    #[cfg(windows)]
+    {
+        winreg::RegKey::predef(winreg::enums::HKEY_CLASSES_ROOT)
+            .open_subkey(r"discord\shell\open\command")
+            .and_then(|key| key.get_value::<String, _>(""))
+            .is_ok_and(|command| links::program(&command).is_some_and(|program| PathBuf::from(program).is_file()))
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+/// Opens an address with its own program, the browser for a site. `explorer.exe`, enough for a plain address,
 /// may take one with parameters for a folder.
 pub fn browse(address: &str) -> Result<()> {
     #[cfg(windows)]
@@ -204,7 +220,7 @@ pub fn browse(address: &str) -> Result<()> {
         let opened = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL) };
         // Values up to 32 are errors.
         if opened.0 as usize <= 32 {
-            return Err("Windows non apre il browser".into());
+            return Err("Windows non apre la pagina".into());
         }
     }
     #[cfg(not(windows))]

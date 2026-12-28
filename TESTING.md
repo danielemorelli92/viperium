@@ -1069,3 +1069,4 @@ Automated: `tests/desktop.lua` (reading of the copies, traffic, requests, the na
 4. A second member without the app sees the same list, and **Aggiorna** there says "Chiedo ai membri online…", then "Elenco aggiornato".
 5. In the app, Discord › **Accedi con Discord**: the browser opens, then the window says "Tu sei …". Within ten minutes, or after **Aggiorna**, the page in the game shows that name with "Dal tuo accesso con Discord".
 6. **Scollega** takes the name away in the same way.
+7. In the app, **Entra nel server** opens the invite in the Discord program, open or closed before the click, with no page of the browser. On a PC without Discord it opens the browser.

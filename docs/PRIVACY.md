@@ -19,7 +19,7 @@ Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per 
 | Chi è su Discord | Discord | La richiesta dell'elenco pubblico (widget) del server della gilda. Discord vede l'indirizzo IP. |
 | Accedi con Discord | Discord | La richiesta del tuo profilo (nome utente e nome mostrato) e della tua iscrizione al server della gilda. Niente email, messaggi, amici o altri server. |
 
-I pulsanti Discord e Telegram aprono l'invito della gilda nel browser: l'app non manda altro.
+I pulsanti Discord e Telegram aprono l'invito della gilda nel programma di Discord, se c'è, o nel browser: l'app non manda altro.
 
 Le regole di questi servizi sono nelle informative di [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) e [Discord](https://discord.com/privacy).
 
@@ -62,7 +62,7 @@ Viperium is a free PC app that installs and updates the Viperium addon for World
 | Who is on Discord | Discord | The request for the public list (widget) of the guild's server. Discord sees the IP address. |
 | Sign in with Discord ("Accedi con Discord") | Discord | The request for your profile (user name and display name) and for your membership of the guild's server. No email, messages, friends or other servers. |
 
-The Discord and Telegram buttons open the guild's invite in the browser: the app sends nothing else.
+The Discord and Telegram buttons open the guild's invite in the Discord program, if there is one, or in the browser: the app sends nothing else.
 
 These services follow their own policies: [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Discord](https://discord.com/privacy).
 
