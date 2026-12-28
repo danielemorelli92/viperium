@@ -2242,6 +2242,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.3",
+            lines = {
+                "Cerca compagni: se in gilda restano posti liberi, cerca anche fuori con il Cerca gruppo del gioco (dungeon da cinque).",
+                "Trovi giocatori e gruppi, con filtri, messaggi, inviti e annuncio. Tutto parte da un tuo clic.",
+                "Chi puoi aiutare: icone e poche parole al posto delle frasi.",
+            },
+        },
+        {
             version = "3.24.2",
             lines = {
                 "Alcaz Prison: Seguimi ti mostra la strada, un boss alla volta, e la guida è completa.",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.24.3
+
 - **Cerca compagni outside the guild** (trial, not tried in the game yet), for the five-man dungeons. The guild is asked first; **Cerca fuori gilda** comes in front after ten minutes, or at once when no guildmate online has the right level. Only who started the search can use it, alone or leading the party.
 - The search has its own page: the five places on top, the guild on the left, who is listed in the game's group finder on the right. **Giocatori** shows who can take a free place, the ones near the dungeon first; **Gruppi** shows the groups that miss your role and have room for all of you.
 - Filters for class, level, style and language. **Scrivi**, **Invita** and **Chiedi posto** always start from a click, with two seconds between one contact and the next. The conversations stay in the page, with the reply and the invite.
