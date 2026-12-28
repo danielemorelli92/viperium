@@ -603,6 +603,29 @@ function Groups:acceptInterest(key, revision, active, sender)
     return true
 end
 
+--- Places of each search held by people outside the guild, by role, as the
+--- author tells them. No name or character ever travels.
+function Groups:outsiders()
+    local guild = self.core.guild
+    if type(guild.signalOutsiders) ~= "table" then
+        guild.signalOutsiders = {}
+    end
+    return guild.signalOutsiders
+end
+
+function Groups:acceptOutsiders(key, revision, seats, sender)
+    local row = self:get(key)
+    if not row or row.copy or row.kind ~= "dungeon" or row.owner ~= sender then
+        return false
+    end
+    local data = self:outsiders()
+    if data[key] and revision <= data[key].revision then
+        return false
+    end
+    data[key] = { revision = revision, T = seats.T, H = seats.H, D = seats.D }
+    return true
+end
+
 function Groups:acceptInterestRoles(key, revision, roles, sender)
     local entry = (self:interests()[key] or {})[sender]
     if not entry or not entry.active or entry.revision ~= revision then
@@ -725,6 +748,16 @@ function Groups:people(key)
         return a.name < b.name or (a.name == b.name and a.guid < b.guid)
     end)
     table.insert(people, 1, person(row.owner, row.roles))
+    -- Then who holds a place without having answered: the party and outsiders.
+    if row.kind == "dungeon" and not row.copy and self.core.outside then
+        local listed = {}
+        for _, entry in ipairs(people) do
+            listed[entry.guid] = true
+        end
+        for _, extra in ipairs(self.core.outside:extras(key, row, listed)) do
+            people[#people + 1] = extra
+        end
+    end
     return people
 end
 
@@ -788,6 +821,13 @@ function Groups:recover(recipient, now, at)
             self.transport:enqueue({ Codec.moderation(row.owner, row.id, row.moderatedAt) }, recipient)
         end
     end
+    for key, seats in pairs(self:outsiders()) do
+        local row = self:get(key)
+        if row and row.owner == self.core.character then
+            local packet = Codec.outsiders(row.owner, row.id, seats.revision, seats)
+            self.transport:enqueue({ packet }, recipient)
+        end
+    end
     for key, entries in pairs(self:interests()) do
         local row, interest = self:get(key), entries[self.core.character]
         if row and interest then
@@ -846,6 +886,11 @@ function Groups:maintain(at)
             self:interests()[key] = nil
         elseif row.owner == me then
             self:announceInterest(key, row, entries, at)
+        end
+    end
+    for key in pairs(self:outsiders()) do
+        if not Model.active(data and data[key], at) then
+            self:outsiders()[key] = nil
         end
     end
     if not data or not next(data) then
@@ -922,6 +967,11 @@ function Groups:receive(message, channel, sender, now)
         local key, revision, roles = Codec.decodeInterestRoles(message)
         if key and self:ready() then
             self:acceptInterestRoles(key, revision, roles, sender)
+        end
+    elseif type(message) == "string" and message:sub(1, 2) == "X|" then
+        local key, revision, seats = Codec.decodeOutsiders(message)
+        if key and self:ready() then
+            self:acceptOutsiders(key, revision, seats, sender)
         end
     elseif type(message) == "string" and message:sub(1, 2) == "M|" then
         local key, moderatedAt = Codec.decodeModeration(message)

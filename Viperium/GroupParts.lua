@@ -199,6 +199,114 @@ function Parts.slots(parent, size)
     return strip
 end
 
+--- The localized name of a class by its id, or nil.
+function Parts.className(core, classID)
+    local info = core.platform.api.C_CreatureInfo
+    local row = info and classID and core.platform:read(info.GetClassInfo, classID)
+    local name = type(row) == "table" and core.platform:plain(row.className)
+    return addon.Profile.validText(name, 70) and Widgets.display(name) or nil
+end
+
+-- A free place has a ring of small beads instead of the solid one.
+local beads = 16
+
+--- A place of a group as a round picture: the class of who holds it with the
+--- role at its corner, or the role still missing inside a ring of beads.
+--- token:set(person, role, waiting) and token:vacant(role) draw it.
+function Parts.medallion(parent, size)
+    local token = Theme.roundAvatar(parent, size)
+    token.dot:Hide()
+    token.dotEdge:Hide()
+    token.halo = Theme.disc(token, size + 6, colors.mint, "BACKGROUND", 0)
+    token.halo:SetPoint("CENTER")
+    token.halo:SetAlpha(0.5)
+    token.core = Theme.disc(token, math.floor(size * 0.62), colors.frame, "ARTWORK", 1)
+    token.core:SetPoint("CENTER")
+    token.well = Theme.disc(token, math.floor(size * 0.62) - 3, colors.selected, "ARTWORK", 2)
+    token.well:SetPoint("CENTER")
+    token.beads = {}
+    for index = 1, beads do
+        local angle = 2 * math.pi * index / beads
+        local bead = Theme.disc(token, math.max(2, math.floor(size / 14)), colors.goldTitle, "ARTWORK", 1)
+        local reach = size / 2 - 1
+        bead:SetPoint("CENTER", math.cos(angle) * reach, math.sin(angle) * reach)
+        token.beads[index] = bead
+    end
+    token.role = token:CreateTexture(nil, "OVERLAY", nil, 1)
+    token.role:SetSize(math.floor(size * 0.46), math.floor(size * 0.46))
+    token.role:SetPoint("CENTER")
+    -- Over the class picture, at the lower right.
+    local corner = CreateFrame("Frame", nil, token)
+    local small = math.max(12, math.floor(size * 0.42))
+    corner:SetSize(small, small)
+    corner:SetPoint("CENTER", token, "BOTTOMRIGHT", -math.floor(size * 0.13), math.floor(size * 0.13))
+    corner:SetFrameLevel((token:GetFrameLevel() or 1) + 2)
+    Theme.disc(corner, small, colors.gold, "BORDER", 0):SetPoint("CENTER")
+    Theme.disc(corner, small - 2, colors.content, "BORDER", 1):SetPoint("CENTER")
+    corner.icon = corner:CreateTexture(nil, "ARTWORK")
+    corner.icon:SetSize(small - 3, small - 3)
+    corner.icon:SetPoint("CENTER")
+    token.corner = corner
+    token:EnableMouse(true)
+    token:SetScript("OnEnter", function(self)
+        if self.title then
+            Theme.showTooltip(self, self.title, self.lines)
+        end
+    end)
+    token:SetScript("OnLeave", Theme.hideTooltip)
+
+    local function taken(shown)
+        token.ring:SetShown(shown)
+        token.initial:SetShown(shown)
+        token.core:SetShown(not shown)
+        token.well:SetShown(not shown)
+        for _, bead in ipairs(token.beads) do
+            bead:SetShown(not shown)
+        end
+        if shown then
+            hideRole(token.role)
+        end
+    end
+    function token.set(_, person, role, waiting)
+        taken(true)
+        local classID = person.classID or person.member and person.member.classID
+        Theme.setRoundAvatar(token, person.name, Theme.classColor(classID))
+        Art.setPortrait(token, classID)
+        token.ring:SetVertexColor(unpack(waiting and colors.mint or colors.gold))
+        token.halo:SetShown(waiting == true)
+        corner:SetShown(role ~= nil)
+        if role then
+            Parts.roleIcon(corner.icon, role)
+        end
+        token.title = Widgets.display(person.name or L.none)
+        token.lines = role and { L.calendarRoles[role] } or nil
+    end
+    function token.vacant(_, role)
+        taken(false)
+        if token.portrait then
+            token.portrait:Hide()
+        end
+        token.halo:Hide()
+        corner:Hide()
+        token.well:SetVertexColor(unpack(Parts.roleColors[role]))
+        token.well:SetAlpha(0.35)
+        Parts.roleIcon(token.role, role)
+        showRole(token.role)
+        token.title, token.lines = L.calendarRoles[role], { L.groupsPlace }
+    end
+    return token
+end
+
+--- The five places in order, as { role, person } with person nil when free.
+function Parts.seated(seats)
+    local rows, taken = {}, { T = 0, H = 0, D = 0 }
+    for index, role in ipairs(Parts.places) do
+        taken[role] = taken[role] + 1
+        rows[index] = { role = role, person = seats[role][taken[role]] }
+    end
+    return rows
+end
+
 --- One interested member: role, name, and the author's next steps.
 --- `brief` leaves the class out, for the narrow search window.
 function Parts.personRow(parent, core, done, brief)
@@ -232,10 +340,15 @@ function Parts.personRow(parent, core, done, brief)
             Parts.roleIcon(row.icon, shown)
             showRole(row.icon)
         end
-        Theme.setText(row.name, Parts.author(person.member, person.own, brief))
+        Theme.setText(
+            row.name,
+            person.outsider and Widgets.display(person.name) or Parts.author(person.member, person.own, brief)
+        )
         row.name:SetAlpha(person.online and 1 or 0.55)
-        local reachable = actions and not person.own
-        local grouped = reachable and core.platform:inOwnGroup(person.guid) or false
+        local reachable = actions and not person.own and not person.outsider
+        local grouped = reachable and core.platform:inOwnGroup(person.guid)
+            or actions and person.outsider
+            or false
         row.grouped:SetShown(grouped)
         row.invite:SetShown(reachable and not grouped and person.online and Parts.canInvite(core) or false)
         row.whisper:ClearAllPoints()

@@ -193,6 +193,7 @@ DataWatch.lua
 SignalModel.lua
 SignalWire.lua
 SignalReader.lua
+OutsideModel.lua
 ActivityReader.lua
 QuestPlaces.lua
 SpecialQuests.lua
@@ -234,6 +235,7 @@ SignalCopies.lua
 GroupNeeds.lua
 GroupQuests.lua
 Groups.lua
+OutsideSearch.lua
 Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
@@ -306,6 +308,7 @@ Squads.lua
 GuildRuns.lua
 GuildBoard.lua
 HelpView.lua
+OutsideView.lua
 GroupsView.lua
 GoalsView.lua
 GuildBoardView.lua
@@ -375,6 +378,7 @@ GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua
 DungeonWalkHud.lua
+RehearsalFinder.lua
 Rehearsal.lua
 RehearsalCases.lua
 RehearsalWindow.lua

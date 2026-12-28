@@ -56,14 +56,26 @@ end
 -- The client as the sandbox sees it: every read works, nothing leaves it.
 local function sandboxPlatform(core, sandbox)
     local real = core.platform
-    local api = setmetatable({
+    local overrides = {
         ChatFrameUtil = { SendTell = nothingSent },
         C_PartyInfo = { InviteUnit = nothingSent },
         SendChatMessage = nothingSent,
-    }, { __index = real.api })
+        LFGVanilla_ToggleFrame = nothingSent,
+    }
+    -- The invented party and the invented group finder.
+    for name, read in pairs(sandbox.finder:party(real.api)) do
+        overrides[name] = read
+    end
+    overrides.C_LFGList = sandbox.finder:list(real.api.C_LFGList)
+    local api = setmetatable(overrides, { __index = real.api })
     api.C_ChatInfo = setmetatable({
         SendAddonMessage = function() end,
-        SendChatMessage = function() end,
+        SendChatMessage = function(_, _, _, name)
+            nothingSent()
+            if sandbox.invented.reply then
+                sandbox.invented.reply(name)
+            end
+        end,
         RegisterAddonMessagePrefix = function() end,
     }, { __index = real.api.C_ChatInfo })
     local platform = addon.Platform.new(api)
@@ -81,6 +93,11 @@ local function sandboxPlatform(core, sandbox)
         return false, "rehearsalNothingSent"
     end
     function platform.inOwnGroup(_, guid)
+        for _, member in ipairs(sandbox.invented.party or {}) do
+            if guid ~= nil and guid == member.guid then
+                return true
+            end
+        end
         return guid ~= nil and guid == sandbox.grouped
     end
     function platform.inCombat()
@@ -155,6 +172,13 @@ function Rehearsal.new(core)
         end,
     })
     self.core = sandbox
+    self.invented = {}
+    self.finder = addon.RehearsalFinder.new(self.invented, function(...)
+        self.ui:outsideEvent(...)
+        if self.window and self.window.views and self.window.views.groups then
+            self.window.views.groups:refresh()
+        end
+    end)
     sandbox.platform = sandboxPlatform(core, self)
     function sandbox.ready()
         return sandbox.roster ~= nil
@@ -177,6 +201,7 @@ function Rehearsal.new(core)
     sandbox.discord = setmetatable({ touch = function() end }, { __index = core.discord })
     sandbox.policy = addon.GuildPolicy.new(sandbox)
     sandbox.groups = addon.Groups.new(sandbox)
+    sandbox.outside = addon.OutsideSearch.new(sandbox)
     sandbox.calendar = addon.Calendar.new(sandbox)
     sandbox.competitions = addon.Competitions.new(sandbox)
     sandbox.awardLog = addon.AwardLog.new(sandbox)
@@ -212,6 +237,14 @@ local services = { "groups", "calendar", "competitions", "announcements" }
 -- back.
 local LEAD, PAUSE = 2, 4
 
+--- What the invented group finder and party show from now on.
+function Rehearsal:invent(scene)
+    for _, field in ipairs({ "listings", "party", "reply" }) do
+        self.invented[field] = scene[field]
+    end
+    self.finder.entry = scene.entry
+end
+
 --- Empties the sandbox: a fresh guild with `count` invented members.
 function Rehearsal:reset(count)
     local core, real = self.core, self.real
@@ -242,6 +275,8 @@ function Rehearsal:reset(count)
         core[name]:start(self.startedAt)
     end
     core.awardLog:reset()
+    core.outside:reset()
+    self:invent({})
     -- A case may show what only the officers see.
     core.policy.displayModerates = nil
     local needs = core.groups.needs
@@ -285,6 +320,8 @@ function Rehearsal:clear()
     for _, name in ipairs(services) do
         core[name]:reset()
     end
+    core.outside:reset()
+    self:invent({})
     return removed
 end
 

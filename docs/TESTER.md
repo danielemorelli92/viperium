@@ -83,6 +83,7 @@ Un pacchetto senza l'hash della gilda resta chiuso e lo dice nella finestra: chi
 | 10. Ricerca compagni | A cerca compagni per un dungeon dove B ha una missione nel diario. B è del livello giusto. | A sente un suono e vede il tasto sulla minimappa e il riquadro «Cerchi compagni». A B arriva la scheda «Questo dungeon ti serve» con il nome della missione. Un terzo gildano senza niente da fare lì riceve l'avviso normale. |
 | 11. Risposta | B sceglie il ruolo e preme **Mi interessa**. A preme **Invita** nel riquadro. | A riceve un solo avviso con il ruolo di B, il posto si riempie e il numero sul tasto sale. L'invito di gioco arriva a B. |
 | 12. Fine | A nasconde il riquadro, lo riapre dal tasto, poi preme **Ferma la ricerca**. | Nascondere non ferma la ricerca. Dopo lo stop il tasto sparisce e la ricerca sparisce anche per B. |
+| 13. Fuori gilda | A avvia una ricerca per un dungeon, apre **Dettagli** e preme **Cerca fuori gilda**, poi **Pubblica il gruppo**. | Compaiono i giocatori e i gruppi che il Cerca gruppo del gioco mostra per lo stesso dungeon, senza gildani. L’annuncio compare nel gioco; se il gioco lo rifiuta, il tasto apre la sua finestra: scrivi quale delle due è successa. B vede «Esterno» al posto di chi non è in gilda. Alla fine **Togli l’annuncio**. |
 
 **Riporta:** un rapporto per client per tutta la sessione.
 

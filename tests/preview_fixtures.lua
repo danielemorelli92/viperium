@@ -3321,6 +3321,146 @@ function Fixtures.views(ui, client)
     end, function()
         search(false)
     end)
+    -- The search outside the guild: the page in the window, with the invented
+    -- finder of the rehearsals, and the last two states of the small window.
+    local outsideTexts = Fixtures.context.addon.L.rehearsalTexts
+    local function finder(joined, listings)
+        local api, outside = core.platform.api, core.outside
+        local kept = {}
+        local party = {}
+        local Finder = Fixtures.context.addon.RehearsalFinder
+        local source = { party = party, listings = listings }
+        local invented = Finder.new(source, function(...)
+            ui:outsideEvent(...)
+        end)
+        for name, read in pairs(invented:party(api)) do
+            kept[name] = rawget(api, name) or false
+            rawset(api, name, read)
+        end
+        kept.C_LFGList = api.C_LFGList
+        api.C_LFGList = invented:list(api.C_LFGList)
+        outside:reset()
+        for index, person in ipairs(core.groups:people(key)) do
+            if index > 1 and index <= joined + 1 then
+                party[#party + 1] = { guid = person.guid, name = person.name, role = "NONE" }
+            end
+        end
+        outside.members = nil
+        return source,
+            function()
+                for name, read in pairs(kept) do
+                    rawset(api, name, read or nil)
+                end
+                outside:reset()
+            end
+    end
+    local function listed(name, class, role, level, area, note)
+        return {
+            name = name,
+            class = class,
+            roles = { [role] = true },
+            level = level,
+            area = area,
+            comment = note,
+        }
+    end
+    local notes = outsideTexts.outsideNotes
+    local function outsiders()
+        local function group(name, class, area, note, counts, party)
+            local row = listed(name, class, "healer", 59, area, note)
+            row.counts, row.members = counts, party
+            party[1].name, party[1].level, party[1].area = name, 59, area
+            return row
+        end
+        return {
+            listed("Kaelis Thorne", "MAGE", "dps", 58, "Blackrock Depths", notes[1]),
+            listed("Rokhan Vale", "HUNTER", "dps", 56, "Orgrimmar", notes[2]),
+            listed("Mirel Ashdown", "WARLOCK", "dps", 60, "Undercity"),
+            listed("Tarn Mossmane", "DRUID", "dps", 55, "Thunder Bluff"),
+            listed("Oren Dusk", "PRIEST", "healer", 60, "Orgrimmar", notes[3]),
+            group("Harlan Reed", "PALADIN", nil, notes[4], { TANK = 0, HEALER = 1, DAMAGER = 3 }, {
+                { class = "PALADIN", role = "HEALER" },
+                { class = "MAGE", role = "DAMAGER" },
+                { class = "ROGUE", role = "DAMAGER" },
+                { class = "HUNTER", role = "DAMAGER" },
+            }),
+            group("Sefa Windmere", "DRUID", nil, notes[5], { TANK = 0, HEALER = 1, DAMAGER = 2 }, {
+                { class = "DRUID", role = "HEALER" },
+                { class = "WARLOCK", role = "DAMAGER" },
+                { class = "WARRIOR", role = "DAMAGER" },
+            }),
+        }
+    end
+    local function outsidePage(name, joined, step)
+        local restore
+        list[#list + 1] = {
+            name = name,
+            page = "groups",
+            open = function()
+                search(true)
+                local _, undo = finder(joined, outsiders())
+                restore = undo
+                ui.groupHud:toggle(false)
+                ui:navigate("groups", nil, key)
+                core.outside:search(key)
+                step(ui.groups.outside, core.outside)
+                ui.groups:refresh()
+                client.settle()
+            end,
+            after = function()
+                restore()
+                core.groups:withdraw(key)
+                core.guild.signals[key], key = nil, nil
+                ui.groups:open()
+                ui.groupHud:tick()
+                client.settle()
+            end,
+        }
+    end
+    outsidePage("fuori-gilda", 1, function() end)
+    outsidePage("fuori-gilda-gruppi", 0, function(view, service)
+        view.tab, service.offer = "groups", 1
+        service:heard(outsideTexts.outsideFirst, "Oren Dusk")
+        local chat = service.chats[1]
+        service:say(chat, "Sì, vieni pure.")
+        service:heard(outsideTexts.outsideReply, "Oren Dusk")
+        view:openChat(chat)
+    end)
+    outsidePage("fuori-gilda-annuncio", 1, function(view)
+        view.publishing = true
+    end)
+    for _, name in ipairs({ "gruppo-riquadro-fuori", "gruppo-riquadro-pieno" }) do
+        local undo
+        floating(name, function()
+            return ui.groupHud.card
+        end, function()
+            search(true)
+            local source, restore = finder(2)
+            undo = restore
+            if name == "gruppo-riquadro-pieno" then
+                core.outside:tick(core.platform:serverTime())
+                for index = 1, 2 do
+                    table.insert(source.party, {
+                        guid = "Player-9-0000000" .. index,
+                        name = index == 1 and "Kaelis Thorne" or "Rokhan Vale",
+                        class = index == 1 and "MAGE" or "HUNTER",
+                        role = "DAMAGER",
+                    })
+                end
+                core.outside.members = nil
+                core.outside:observe("LFG_LIST_ACTIVE_ENTRY_UPDATE")
+                core.platform.api.C_LFGList.CreateListing({})
+                core.outside:tick(core.platform:serverTime())
+            end
+            ui.groupHud:tick()
+        end)
+        local entry = list[#list]
+        local after = entry.after
+        function entry.after()
+            undo()
+            after()
+        end
+    end
     -- The board of a guild where nobody is searching.
     local groups = core.groups
     list[#list + 1] = {
@@ -4223,6 +4363,42 @@ function Fixtures.views(ui, client)
         scene("prova-gilda-vuota-" .. page, "emptyGuild", page)
     end
     scene("prova-registro", "awardLog")
+    scene("prova-fuori-gilda", "outsidePlayers")
+    -- Its other states: groups, a conversation, the listing to publish.
+    local function outside(name, step)
+        scene(name, "outsidePlayers")
+        local entry = list[#list]
+        local show = entry.open
+        function entry.open()
+            show()
+            local owner = ui.diagnostics.rehearsals.rehearsal.window.views.groups
+            step(owner.outside, owner)
+            owner:refresh()
+            client.settle()
+        end
+    end
+    outside("prova-fuori-gilda-prima", function(view)
+        view.service.searched, view.service.listings = nil, {}
+    end)
+    outside("prova-fuori-gilda-gruppi", function(view)
+        view.tab, view.side = "groups", "outside"
+        view.service.offer = 1
+        local rehearsal = ui.diagnostics.rehearsals.rehearsal
+        rehearsal:invent({ listings = rehearsal.invented.listings })
+        view.service.members = nil
+    end)
+    outside("prova-fuori-gilda-messaggi", function(view)
+        local chat = view.service.chats[1]
+        view.service:say(
+            chat,
+            "Sì, vieni pure. Partiamo tra cinque minuti, il tempo di arrivare all’ingresso."
+        )
+        view.service:heard("Perfetto, arrivo.", chat.name)
+        view:openChat(chat)
+    end)
+    outside("prova-fuori-gilda-annuncio", function(view)
+        view.publishing = true
+    end)
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
     scene("prova-collezione-pezzi", "collection")
