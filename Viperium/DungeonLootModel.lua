@@ -205,7 +205,7 @@ function Model.shelves(level)
     return shelves
 end
 
--- Two dungeons in one instance: Upper Blackrock Spire opens from the halls of the
+-- Dungeons in one instance. Upper Blackrock Spire opens from the halls of the
 -- lower one and the client gives both the same map. A room of its own tells the
 -- part; elsewhere ("Hordemar City" is in both) the last answer stands.
 local shared = {
@@ -228,8 +228,45 @@ local shared = {
             ["Spire Throne"] = "upperBlackrockSpire",
         },
     },
+    -- The four wings of the Scarlet Monastery. Their first halls have no name: there
+    -- the portal the character went through tells the wing, or the map if the client
+    -- gives one. With no sign at all the answer waits for a room.
+    [189] = {
+        rooms = {
+            ["Chamber of Atonement"] = "scarletGraveyard",
+            ["Forlorn Cloister"] = "scarletGraveyard",
+            ["Honor's Tomb"] = "scarletGraveyard",
+            ["Huntsman's Cloister"] = "scarletLibrary",
+            ["Gallery of Treasures"] = "scarletLibrary",
+            ["Athenaeum"] = "scarletLibrary",
+            ["Training Grounds"] = "scarletArmory",
+            ["Footman's Armory"] = "scarletArmory",
+            ["Crusader's Armory"] = "scarletArmory",
+            ["Hall of Champions"] = "scarletArmory",
+            ["Chapel Gardens"] = "scarletCathedral",
+            ["Crusader's Chapel"] = "scarletCathedral",
+        },
+        maps = {
+            [302] = "scarletGraveyard",
+            [303] = "scarletLibrary",
+            [304] = "scarletArmory",
+            [305] = "scarletCathedral",
+        },
+        -- On the map of the zone, with its size in yards.
+        portals = {
+            map = 1420,
+            width = 4518.75,
+            height = 3012.5,
+            { "scarletGraveyard", 0.848, 0.3031 },
+            { "scarletCathedral", 0.8529, 0.3028 },
+            { "scarletArmory", 0.857, 0.3185 },
+            { "scarletLibrary", 0.8538, 0.3246 },
+        },
+    },
 }
-local part
+-- Yards from a portal within which the character is going through it.
+local NEAR = 15
+local part, door
 
 local function wing(platform, map)
     local instance = map and shared[map]
@@ -243,7 +280,32 @@ local function wing(platform, map)
         room = ok and platform:plain(room)
         part = type(room) == "string" and instance.rooms[room] or part
     end
+    if not part and instance.maps then
+        local maps = platform.api.C_Map
+        part = instance.maps[maps and platform:read(maps.GetBestMapForUnit, "player")] or door
+    end
     return part or instance.first
+end
+
+--- PLAYER_LEAVING_WORLD: the portal the character stands in, for an instance that
+--- does not say which of its dungeons it is.
+function Model.leaving(platform)
+    door = nil
+    for _, instance in pairs(shared) do
+        local portals = instance.portals
+        local x, y
+        if portals then
+            x, y = addon.FieldData.standing(platform, portals.map)
+        end
+        local nearest = NEAR
+        for _, portal in ipairs(x and portals or {}) do
+            local across, down = (x - portal[2]) * portals.width, (y - portal[3]) * portals.height
+            local away = math.sqrt(across * across + down * down)
+            if away <= nearest then
+                door, nearest = portal[1], away
+            end
+        end
+    end
 end
 
 -- The dungeon the character is in, or nil.

@@ -190,4 +190,51 @@ return function(addon, test, equal)
         map = 229
         equal(Model.current(platform), "lowerBlackrockSpire", "a new way in")
     end)
+
+    test("The Scarlet Monastery is the wing of the room, of the map or of the portal", function()
+        local map, room, zone, at = 189, "", nil, nil
+        local platform = addon.Platform.new({
+            GetInstanceInfo = function()
+                return "Scarlet Monastery", "party", 1, "", 5, 0, false, map
+            end,
+            GetSubZoneText = function()
+                return room
+            end,
+            C_Map = {
+                GetBestMapForUnit = function()
+                    return zone
+                end,
+                GetPlayerMapPosition = function(id)
+                    equal(id, 1420)
+                    return at
+                        and {
+                            GetXY = function()
+                                return at[1], at[2]
+                            end,
+                        }
+                end,
+            },
+        })
+        local function enter(x, y)
+            map, room, zone, at = 0, "", nil, x and { x, y }
+            equal(Model.current(platform), nil)
+            Model.leaving(platform)
+            map = 189
+            return Model.current(platform)
+        end
+        equal(enter(), nil, "no sign yet")
+        room = "Huntsman's Cloister"
+        equal(Model.current(platform), "scarletLibrary")
+        room = ""
+        equal(Model.current(platform), "scarletLibrary")
+        equal(enter(0.848, 0.303), "scarletGraveyard")
+        equal(enter(0.8529, 0.303), "scarletCathedral")
+        equal(enter(0.857, 0.3186), "scarletArmory")
+        room = "Athenaeum"
+        equal(Model.current(platform), "scarletLibrary", "a room is the surer sign")
+        equal(enter(0.6, 0.5), nil, "far from every portal")
+        zone = 305
+        equal(Model.current(platform), "scarletCathedral")
+        enter()
+    end)
 end

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi** in Ragefire Chasm, the Stockade and the four wings of the Scarlet Monastery (trial, not tried in the game yet): every boss in order, the rares and Fairbanks as detours, the Scarlet Key, and what each step gives to your quests. The guides of the six have a map.
+- The addon tells the four wings of the Scarlet Monastery apart, by the name of the room or the portal you went in through: the loot and the guide open on the right one.
+
 ## 3.24.9
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.

@@ -660,4 +660,57 @@ return function(addon, test, equal)
         dead(275)
         equal(Walk.plan(state, "Chamber of Battle").step, nil)
     end)
+
+    test("The small dungeons go boss by boss, with their detours aside", function()
+        local state
+        local function shown(room, id)
+            local plan = Walk.plan(state, room, {})
+            equal(plan.step and plan.step.id, id)
+            return plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(state.key, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        state = Walk.run({}, "ragefireChasm", 1000)
+        equal(shown("Cleft of Shadow", "oggleflint").total, 4)
+        dead(2733)
+        shown("", "bazzalan")
+        dead(2734)
+        dead(2735)
+        shown("", nil)
+
+        state = Walk.run({}, "stockade", 1000)
+        dead(2756)
+        equal(shown("", "dextren").asides[1].id, "bruegal")
+        dead(2759)
+        dead(2757)
+        dead(2758)
+        equal(shown("", "bazil").total, 5)
+
+        state = Walk.run({}, "scarletLibrary", 1000)
+        assert(shown("Huntsman's Cloister", "loksey").way)
+        dead(446)
+        assert(shown("Gallery of Treasures", "doan").way)
+        dead(447)
+        shown("Athenaeum", "key")
+
+        state = Walk.run({}, "scarletGraveyard", 1000)
+        equal(shown("Chamber of Atonement", "vishas").strategy, true)
+        dead(444)
+        equal(shown("Forlorn Cloister", "thalnos").asides[1].id, "rares")
+        equal(shown("Honor's Tomb", "thalnos").strategy, true)
+        dead(445)
+        shown("Honor's Tomb", nil)
+
+        state = Walk.run({}, "scarletArmory", 1000)
+        assert(shown("Footman's Armory", "herod").way)
+        equal(shown("Hall of Champions", "herod").strategy, true)
+
+        state = Walk.run({}, "scarletCathedral", 1000)
+        equal(shown("Chapel Gardens", "mograine").asides[1].id, "fairbanks")
+        dead(450)
+        assert(state.done[3977], "one encounter for both")
+        shown("Crusader's Chapel", nil)
+    end)
 end

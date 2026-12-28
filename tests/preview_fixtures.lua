@@ -1577,6 +1577,16 @@ function Fixtures.views(ui, client)
     end
     page("avventure-guida", "dungeonGuide", { guide("maraudon") })
     page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })
+    for _, small in ipairs({
+        "ragefireChasm",
+        "stockade",
+        "scarletGraveyard",
+        "scarletLibrary",
+        "scarletArmory",
+        "scarletCathedral",
+    }) do
+        page("avventure-guida-" .. small, "dungeonGuide", { guide(small) })
+    end
     page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
     page("avventure-guida-ruoli", "dungeonGuide", {
         guide("maraudon", "Princess Theradras"),
@@ -3354,6 +3364,27 @@ function Fixtures.views(ui, client)
     moment("alcaz-ritorno", below, 4)
     moment("alcaz-questioner", "", 4)
     moment("alcaz-finito", "", 5)
+    for _, case in ipairs({
+        { "ragefire", "ragefireChasm", { "Cleft of Shadow", "", "", "" } },
+        { "stockade", "stockade", { "", "", "", "", "", "" } },
+        {
+            "cimitero",
+            "scarletGraveyard",
+            { "", "Forlorn Cloister" },
+        },
+        { "biblioteca", "scarletLibrary", { "Huntsman's Cloister", "Huntsman's Cloister", "Athenaeum" } },
+        { "armeria", "scarletArmory", { "Training Grounds", "" } },
+        { "cattedrale", "scarletCathedral", { "Chapel Gardens" } },
+    }) do
+        key = case[2]
+        for index, room in ipairs(case[3]) do
+            moment(case[1] .. "-" .. index, room, index - 1)
+        end
+    end
+    moment("cattedrale-segreta", "Crusader's Chapel", 0, function()
+        Fixtures.context.addon.DungeonWalk.go(walk.run, walk.plan.asides[1])
+        walk:update()
+    end)
     key = "blackrockDepths"
     local function depths(name, room, route, steps, action)
         moment("roccianera-" .. name, "", 0, function()
