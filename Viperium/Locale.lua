@@ -2254,6 +2254,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.37.0",
+            lines = {
+                "Blackrock Depths: il meccanismo della Garrison non compare più prima di Incendius e Bael'Gar, perché chiude la loro strada per sempre. Se l'hai già usato, la guida mostra l'altra via per Bael'Gar.",
+                "Blackrock Depths: i consigli su Fineous e Argelmach dicono con il loro nome quali nemici uccidere prima.",
+                "Stratholme: nella sala di Balnazzar la guida ricorda prima Galford, che serve per la missione.",
+            },
+        },
+        {
             version = "3.36.0",
             lines = {
                 "Missioni da condividere: compare solo chi può davvero prenderle. Serve la 3.36 anche ai compagni.",
