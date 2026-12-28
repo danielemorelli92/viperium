@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.4",
+            lines = {
+                "Dungeon: il pulsante «Missioni» mostra le missioni nell'ordine in cui conviene farle, con le ricompense.",
+                "Ogni missione di dungeon ha la sua pagina: i passi, dove andare, i conteggi del diario e chi nel gruppo ce l'ha.",
+            },
+        },
+        {
             version = "3.24.3",
             lines = {
                 "Cerca compagni: se in gilda restano posti liberi, cerca anche fuori con il Cerca gruppo del gioco (dungeon da cinque).",
