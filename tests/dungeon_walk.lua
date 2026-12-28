@@ -506,4 +506,65 @@ return function(addon, test, equal)
         Walk.skip(state, step, 1000)
         equal(enter("The Lyceum"), "braziers")
     end)
+
+    test("Shaper's Terrace follows the four panels and offers the rest", function()
+        local crater = "shapersTerrace"
+        local active = {}
+        local function start(route)
+            local state = Walk.run({}, crater, 1000)
+            Walk.choose(state, route)
+            return state,
+                function(room)
+                    Walk.reach(state, room, 1000)
+                    local plan = Walk.plan(state, room, active)
+                    Walk.note(state, room, plan.step and plan.step.id)
+                    return plan.step and plan.step.id, plan
+                end,
+                function(id)
+                    local step, boss = Walk.encounter(crater, id)
+                    Walk.kill(state, step, boss[1], 1000)
+                end
+        end
+        local plains = "The Verdant Plains"
+        local _, enter, dead = start("nanaya")
+        local id, plan = enter(plains)
+        equal(id, "cinder")
+        equal(plan.total, 6)
+        equal(plan.asides[1].id, "titanosaur")
+        id, plan = enter("Ruby Spring")
+        equal(id, "cinder")
+        equal(plan.strategy, true)
+        equal(enter("Watcher's Overlook"), "snowtalon", "in any order")
+        dead(3503)
+        dead(3597)
+        id, plan = enter("Walk of Communion")
+        equal(id, "vitrix")
+        assert(plan.way, "to the cave")
+        dead(3600)
+        id, plan = enter("Walk of Communion")
+        equal(id, "venomridge", "the two raptors are a detour")
+        equal(plan.asides[1].id, "hunters")
+        dead(3501)
+        equal(enter("Botanical Grounds"), "bolt")
+        dead(3505)
+        active[95926], active[97049] = "on", "on"
+        equal(enter(plains), "fragment")
+        equal(enter("Pillar of Assimilation"), "nanaya")
+        active[95926], active[97049] = nil, nil
+        dead(3502)
+        id, plan = enter("Pillar of Assimilation")
+        equal(id, nil)
+        equal(plan.done, plan.total)
+        _, enter, dead = start("all")
+        dead(3503)
+        equal(enter(plains), "titanosaur")
+        for _, encounter in ipairs({ 3498, 3597, 3600, 3499 }) do
+            dead(encounter)
+        end
+        equal(enter(plains), "matriarch")
+        dead(3507)
+        id, plan = enter("Shaper's Plateau")
+        equal(id, "thunderhoof")
+        equal(plan.asides[1].id, "kingop")
+    end)
 end

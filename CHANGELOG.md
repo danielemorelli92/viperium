@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi in Shaper's Terrace** (trial, not tried in the game yet): straight to Nanaya or every boss. It says which panel takes which crystals, what to do in the tar for the quests, and offers the other bosses as detours.
+- The guide of Shaper's Terrace has a map of the crater and the way in six parts.
 - **Seguimi in Blackrock Depths** (trial, not tried in the game yet): the window first asks what you want to do, the arena, the Shadowforge Key, the emperor or everything, and says when you have the key or its quest. Then it leads one step at a time, with the things to do that are not a boss: the monument, the Shadowforge Lock, the tavern door, the two braziers.
 - In every dungeon with Seguimi: **Tappe** lists all the steps and a click goes to any of them; the detours can be clicked; under the map stands what your own quests need there. A detour with one of your quests becomes a step like the others.
 - The guide of Blackrock Depths has five new maps with the real layout; the arena, the garrisons and the way to the Shrine were drawn wrong.

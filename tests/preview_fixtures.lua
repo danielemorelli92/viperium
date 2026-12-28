@@ -1634,6 +1634,8 @@ function Fixtures.views(ui, client)
             drawing(index),
         })
     end
+    page("avventure-guida-cratere", "dungeonGuide", { guide("shapersTerrace"), drawing(1) })
+    page("avventure-guida-cratere-lago", "dungeonGuide", { guide("shapersTerrace"), drawing(4) })
     page("avventure-guida-scholomance", "dungeonGuide", { guide("scholomance"), drawing(2) })
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
@@ -3415,6 +3417,39 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "shapersTerrace"
+    local function terrace(name, room, route, dead, action)
+        moment("cratere-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("shapersTerrace", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    local plains, walked = "The Verdant Plains", "Walk of Communion"
+    terrace("scelta", plains, nil, {})
+    terrace("entrata", plains, "nanaya", {}, diary({ [95928] = "on" }))
+    terrace("cinder", "Ruby Spring", "nanaya", {})
+    terrace("snowtalon", plains, "nanaya", { 3503 })
+    terrace("vitrix", walked, "nanaya", { 3503, 3597 })
+    terrace("dopo-vitrix", walked, "nanaya", { 3503, 3597, 3600 })
+    terrace("lago", "Shaper's Plateau", "all", { 3503, 3498, 3597, 3600, 3499, 3507 })
+    terrace(
+        "catrame",
+        plains,
+        "all",
+        { 3503, 3498, 3597, 3600, 3499, 3507, 3500, 3501, 3505 },
+        diary({ [95926] = "on" })
+    )
+    terrace("nanaya", plains, "nanaya", { 3503, 3597, 3600, 3501, 3505 })
+    terrace("scontro", "Pillar of Assimilation", "nanaya", { 3503, 3597, 3600, 3501, 3505 }, function()
+        walk:pulled(3502)
+    end)
+    terrace("finito", "Pillar of Assimilation", "nanaya", { 3503, 3597, 3600, 3501, 3505, 3502 })
     return list
 end
 
