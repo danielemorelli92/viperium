@@ -76,6 +76,7 @@ local navigation = {
         guild = true,
         pages = { "crafting", "crafting#catalog", "crafting#registration" },
     },
+    { key = "goals", section = "guild", icon = "competitions", guild = true, pages = { "goals" } },
     {
         key = "events",
         section = "guild",

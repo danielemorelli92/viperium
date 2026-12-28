@@ -869,6 +869,22 @@ function View:openForm(record)
     end
 end
 
+--- A new raid event with its name and place already written, for the squad
+--- of Obiettivi.
+function View:planRaid(key)
+    if not self.service:canCreate("raid", self.core.character, true) then
+        return
+    end
+    self:openForm()
+    if self.screen == "form" then
+        local name = addon.DungeonCatalogue.name(self.core.platform, key) or ""
+        self.form:chooseKind("raid")
+        self.form.fields.title:SetText(name)
+        self.form.fields.location:SetText(name)
+        self:refresh()
+    end
+end
+
 function View:returnFromForm()
     if self.form.record and self.key then
         self:openEvent(self.key)

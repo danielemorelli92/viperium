@@ -3708,6 +3708,7 @@ do
             names.discoveries,
             names.help,
             names.crafting,
+            names.goals,
             names.events,
             names.guild,
         }, ",")

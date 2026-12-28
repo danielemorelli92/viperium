@@ -198,6 +198,11 @@ function Guides:automatic()
             end
         end
     end
+    -- A raid the player signed up to comes before any advice.
+    local at = self.core.platform:serverTime()
+    for _, entry in ipairs(at and addon.Squads.of(self.core):joined(at) or {}) do
+        add(Guides.id("raid", entry.raid))
+    end
     for _, section in ipairs({ "reputations", "professions", "gear" }) do
         for _, row in ipairs(rows) do
             if row.section == section then
@@ -410,6 +415,35 @@ function readers.dungeon(self, key)
     }
 end
 
+-- The preparation for a raid of the guild, while it is in the calendar.
+function readers.raid(self, key)
+    local core = self.core
+    local squads, at = addon.Squads.of(core), core.platform:serverTime()
+    local planned
+    for _, entry in ipairs(at and squads:upcoming(at) or {}) do
+        planned = planned or entry.raid == key
+    end
+    if not planned then
+        return nil
+    end
+    local guide = {
+        title = display(addon.DungeonCatalogue.name(core.platform, key) or ""),
+        subject = Art.dungeonSubject(key),
+        page = "goals",
+        target = key,
+        done = 0,
+        total = 0,
+    }
+    for _, task in ipairs(squads:preparation(key)) do
+        guide.total = guide.total + 1
+        guide.done = guide.done + (task.done and 1 or 0)
+        guide.next = guide.next or not task.done and L.goalsNext[task.key] or nil
+    end
+    guide.count = L.goalsOwnCount:format(guide.done, guide.total)
+    guide.finished = guide.done == guide.total
+    return guide
+end
+
 function readers.item(self, id)
     local Steps = addon.ItemSteps
     if not addon.Profile.id(id) then
@@ -476,6 +510,9 @@ function Guides:others()
     local at = self.core.platform:serverTime()
     for _, event in ipairs(addon.WorldEvents.active(at)) do
         add(Guides.id("holiday", event.key), 3)
+    end
+    for _, entry in ipairs(at and addon.Squads.of(self.core):upcoming(at) or {}) do
+        add(Guides.id("raid", entry.raid), 3)
     end
     local statuses, context = addon.ReputationGuide.read(self.core)
     for _, status in ipairs(statuses or {}) do

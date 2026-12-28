@@ -1579,6 +1579,64 @@ function Fixtures.views(ui, client)
         end,
     })
     page("aiuto-chi-puoi-aiutare-vuoto", "groups", { "Chi puoi aiutare" })
+    -- The next raid with who signed up and what each one answered.
+    local function squad(officer)
+        return function()
+            local addon, core = Fixtures.context.addon, ui.core
+            local at, me = core.platform:serverTime(), core.character
+            local event = {
+                id = ("c"):rep(16),
+                owner = me,
+                actor = me,
+                kind = "raid",
+                title = "Onyxia's Lair",
+                location = "Onyxia's Lair",
+                description = "",
+                created = at - 90000,
+                changed = at - 90000,
+                revision = 1,
+                start = at + 4 * 86400,
+                cutoff = at + 4 * 86400,
+                duration = 180,
+                capacity = 20,
+                minimum = 0,
+                maximum = 0,
+                tanks = 2,
+                healers = 5,
+                damage = 13,
+                cancelled = false,
+            }
+            local record, index = { current = event, responses = {}, decisions = {} }, 0
+            for _, member in ipairs(core.roster.namedMembers) do
+                index = index + 1
+                record.responses[member.guid] = {
+                    actor = member.guid,
+                    status = "C",
+                    role = index == 1 and "T" or index == 2 and "H" or "D",
+                    at = at - 3600 + index,
+                    revision = 1,
+                }
+                if member.guid ~= me then
+                    local profile = addon.Store.remoteProfile(core.guild, member.guid, true)
+                    profile.combat = profile.combat or { observedAt = at }
+                    profile.combat.readiness = { onyxiasLair = index == 2 and 15 or index == 3 and 11 or 3 }
+                end
+            end
+            local key = addon.CalendarEvent.key(me, event.id)
+            core.calendar:data(true)[key] = record
+            local policy = core.policy
+            policy.displayModerates = function()
+                return officer
+            end
+            ui.goals:refresh()
+            ui.goals.refresh = function() end
+            policy.displayModerates = nil
+            core.calendar:data(true)[key] = nil
+        end
+    end
+    page("obiettivi", "goals")
+    page("obiettivi-squadra", "goals", { squad(false) })
+    page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
     page("avventure-gruppi", "groups")
     local function scholomance()
         for _, entry in ipairs(ui.core.groups:list("dungeon", ui.core.platform:serverTime())) do

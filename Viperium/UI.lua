@@ -14,6 +14,7 @@ local pageViews = {
     recipeExchange = addon.RecipeExchangeView,
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
+    goals = addon.GoalsView,
     activities = addon.ActivitiesView,
     dungeonGuide = addon.DungeonGuideView,
     dungeonLoot = addon.DungeonLootView,
@@ -167,6 +168,33 @@ local function buildPage(ui, name)
                 ui:navigate(page, "recommendation", source)
             end
         end, true, guidePages(ui))
+    elseif name == "goals" then
+        return view.new(core, frame, heading, {
+            guide = function(key)
+                ui:navigate("dungeonGuide", nil, { key = key })
+            end,
+            access = function(key)
+                ui:navigate("rewardAccess", nil, key)
+            end,
+            equipment = function()
+                ui:navigate("upgrades")
+            end,
+            order = function()
+                ui:navigate("crafting")
+            end,
+            members = function()
+                ui:navigate("members")
+            end,
+            event = function(key)
+                ui:navigate("calendar", nil, key)
+            end,
+            plan = function(key)
+                ui:navigate("calendar")
+                if ui.page == "calendar" then
+                    ui.calendar:planRaid(key)
+                end
+            end,
+        })
     elseif name == "groups" then
         return view.new(core, frame, heading, {
             upgrades = function(id)
@@ -1990,6 +2018,9 @@ function UI:navigate(page, card, target)
         self.core.groups:touch()
     end
     if (not card and not target) or self.page ~= page then
+        if page == "goals" and self.page == page and self.goals then
+            self.goals:choose(nil)
+        end
         return
     end
     if (page == "activities" or page == "rewardExperience") and target then
@@ -2010,6 +2041,8 @@ function UI:navigate(page, card, target)
         end
     elseif page == "worldEvents" and target then
         self.worldEvents:open(target)
+    elseif page == "goals" then
+        self.goals:choose(target)
     elseif page == "calendar" and target then
         self.calendar:openEvent(target)
     elseif page == "competitions" and target then

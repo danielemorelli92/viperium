@@ -106,6 +106,11 @@ end
 -- Earlier versions refuse a profile with an unknown record, but skip an
 -- unknown skill line: they read the one role of the B record.
 local rolesLine = 4294967295
+-- The same for the four yes/no answers of a raid squad: one line for each raid
+-- the member signed up to, below the line of the roles.
+local function readinessLine(index)
+    return rolesLine - index
+end
 
 function Codec.encode(profile, owners, offset, link)
     offset = offset or 0
@@ -129,6 +134,12 @@ function Codec.encode(profile, owners, offset, link)
             local declared = Profile.declaredRoles(combat)
             if #Profile.rolesOf(declared) > 1 then
                 add("W", rolesLine, declared, 7, combat.observedAt, "roles")
+            end
+            for index, key in ipairs(Profile.readinessRaids) do
+                local mask = combat.readiness and combat.readiness[key]
+                if addon.isInteger(mask, 0, 15) then
+                    add("W", readinessLine(index), mask, 15, combat.observedAt, "raid")
+                end
             end
             if combat.primary then
                 add("S", combat.primary)
@@ -259,6 +270,12 @@ local function readWeapon(result, fields)
     local at, name = number(fields[5], 1, combat and combat.observedAt or 0), label(fields[6], 96)
     if combat and id == rolesLine then
         combat.preferredRoles = combat.preferred and addon.isInteger(rank, 1, 7) and rank or nil
+        return true
+    end
+    if combat and id and id < rolesLine and id >= readinessLine(#Profile.readinessRaids) then
+        combat.readiness = combat.readiness or {}
+        combat.readiness[Profile.readinessRaids[rolesLine - id]] = addon.isInteger(rank, 0, 15) and rank
+            or nil
         return true
     end
     if combat and id and not Profile.weaponSkills[id] then
