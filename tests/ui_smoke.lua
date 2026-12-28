@@ -223,6 +223,7 @@ local function makeWidget()
         texture.parent, texture.layer, texture.isRegion = self, layer, true
         return texture
     end
+    widget.CreateLine = widget.CreateTexture
     widget.CreateFontString = function(self)
         local font = makeWidget()
         font.parent, font.isRegion = self, true

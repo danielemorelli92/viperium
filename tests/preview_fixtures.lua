@@ -1653,7 +1653,7 @@ function Fixtures.views(ui, client)
         guide("barrowDeeps", "Sonya Darkhallow"),
         drawing(2),
     })
-    for index, name in ipairs({ "prigioni", "roccianera", "strada", "taverna", "trono" }) do
+    for index, name in ipairs({ "prigioni", "roccianera", "strada", "garrison", "taverna", "trono" }) do
         page("avventure-guida-" .. (index == 2 and name or "roccianera-" .. name), "dungeonGuide", {
             guide("blackrockDepths"),
             drawing(index),

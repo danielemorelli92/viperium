@@ -293,7 +293,7 @@ function Hud:group(creature)
 end
 
 -- A dotted line through points x, y, x, y... of a drawing.
-local function dots(shapes, path, height)
+local function dots(shapes, path, height, color)
     local gap, left = 24, 0
     for index = 1, #path - 3, 2 do
         local x, y = path[index], path[index + 1]
@@ -301,7 +301,8 @@ local function dots(shapes, path, height)
         local length = math.sqrt((dx * UNITS) ^ 2 + (dy * height) ^ 2)
         while left <= length do
             local part = length > 0 and left / length or 0
-            shapes[#shapes + 1] = { "wall", x + dx * part, y + dy * part, 11, 11, colors.successText, 1 }
+            shapes[#shapes + 1] =
+                { "wall", x + dx * part, y + dy * part, 11, 11, color or colors.successText, 1 }
             left = left + gap
         end
         left = left - length
@@ -393,7 +394,7 @@ function Hud:drawMap(plan, y)
     end
     local paths, signs = step.path or {}, step.signs or {}
     if self:wayHere(plan) then
-        dots(shapes, paths[room or 1] or paths[1] or {}, level.height)
+        dots(shapes, paths[room or 1] or paths[1] or {}, level.height, level.plan and colors.goldBright)
         for _, sign in ipairs(signs[room or 1] or signs[1] or {}) do
             shapes[#shapes + 1] = sign
         end
@@ -410,7 +411,14 @@ function Hud:drawMap(plan, y)
         tied[token[1]] = token.with
     end
     local height = self:draw(
-        { ground = level.ground, height = level.height, shapes = shapes, tokens = tokens },
+        {
+            ground = level.ground,
+            height = level.height,
+            plan = level.plan,
+            room = plan.room,
+            shapes = shapes,
+            tokens = tokens,
+        },
         y,
         nil,
         function(group)

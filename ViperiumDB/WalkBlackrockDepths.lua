@@ -17,22 +17,84 @@ local chamber, foundry, tomb = "Chamber of Enchantment", "Mold Foundry", "Summon
 local bridge, lyceum = "The Molten Bridge", "The Lyceum"
 local hall, seat = "The Iron Hall", "The Imperial Seat"
 
-local function map(drawing, rooms, room)
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = drawing.shapes,
-        tokens = drawing.tokens,
-        rooms = rooms,
-        room = room,
-    }
+-- The ways are in pixels of the floor, as the maps; each belongs to the map of its
+-- room (`floors`) or of the step.
+local path = addon.DungeonPlans.path
+
+local function map(drawing, room)
+    return setmetatable({ rooms = {}, room = room }, { __index = drawing })
 end
 
 -- From the portal through the two gates to the door of the garrison.
-local gates = { 0.12, 0.5, 0.2, 0.5, 0.2, 0.23, 0.48, 0.23, 0.48, 0.4, 0.61, 0.36 }
+local gates = {
+    330,
+    524,
+    344,
+    519,
+    360,
+    512,
+    364,
+    500,
+    357,
+    480,
+    353,
+    455,
+    356,
+    434,
+    372,
+    432,
+    396,
+    440,
+    424,
+    462,
+    444,
+    452,
+    455,
+    430,
+}
 
 -- From the big room to the south entrance of the arena.
-local toRing = { 0.5, 0.49, 0.62, 0.42, 0.74, 0.44, 0.79, 0.36 }
+local toRing = { 440, 490, 484, 484, 514, 478, 513, 446 }
+
+-- From the arena over the battlements and the bridge to the Domicile.
+local toDomicile = {
+    446,
+    599,
+    458,
+    606,
+    465,
+    626,
+    484,
+    641,
+    503,
+    644,
+    524,
+    641,
+    543,
+    630,
+    556,
+    612,
+    567,
+    604,
+    566,
+    550,
+    563,
+    498,
+    556,
+    470,
+}
+-- And from there to the stairs down to Fineous.
+local toStairs = { 556, 470, 548, 448, 555, 429, 574, 427, 590, 412, 598, 401, 630, 399, 646, 392 }
+
+local function join(...)
+    local result = {}
+    for _, points in ipairs({ ... }) do
+        for _, value in ipairs(points) do
+            result[#result + 1] = value
+        end
+    end
+    return result
+end
 
 addon.DungeonWalkData.blackrockDepths = {
     known = {
@@ -142,7 +204,30 @@ addon.DungeonWalkData.blackrockDepths = {
             level = "prison",
             bosses = { { 9018, 227, name = "High Interrogator Gerstahn" } },
             way = { "A destra, poi dritto fra le celle" },
-            path = { { 0.12, 0.5, 0.48, 0.5, 0.48, 0.76 } },
+            path = {
+                {
+                    330,
+                    524,
+                    344,
+                    519,
+                    366,
+                    512,
+                    416,
+                    504,
+                    446,
+                    505,
+                    455,
+                    524,
+                    457,
+                    547,
+                    462,
+                    562,
+                    467,
+                    582,
+                    474,
+                    612,
+                },
+            },
             quests = { { 4081, "15 Guardsman, 10 Warden e 5 Footman: sono qui" } },
         },
         {
@@ -152,11 +237,13 @@ addon.DungeonWalkData.blackrockDepths = {
             needs = { 3981, 3982, 4001 },
             bosses = { { "prisoners" } },
             way = { "Aprite le celle: chiave di Gerstahn" },
-            path = { { 0.54, 0.8, 0.66, 0.84, 0.72, 0.76, 0.7, 0.68 } },
+            path = {
+                { 477, 618, 482, 650, 507, 637, 521, 607, 519, 580, 500, 581, 519, 580, 515, 562, 524, 547 },
+            },
             signs = {
                 {
-                    { "ring", 0.7, 0.67, 62, 62, "gold" },
-                    { "ring", 0.7, 0.84, 62, 62, "gold" },
+                    { "ring", 526, 546, 62, 62, "gold" },
+                    { "ring", 498, 581, 62, 62, "gold" },
                 },
             },
             tip = "Prima Gor'shak: arrivano le guardie. Poi Kharan: ascolta tutto il racconto.",
@@ -172,7 +259,7 @@ addon.DungeonWalkData.blackrockDepths = {
                 { 9025, 228, name = "Lord Roccor" },
             },
             way = { "Il corridoio attorno all'arena" },
-            path = { { 0.5, 0.49, 0.62, 0.42, 0.63, 0.22, 0.72, 0.1, 0.88, 0.1, 0.96, 0.28, 0.93, 0.42 } },
+            path = { { 440, 490, 484, 484, 520, 479, 548, 468, 564, 447, 567, 420, 556, 394, 534, 377 } },
             tip = "Roccor fa la ronda: aspettatelo in un punto già ripulito.",
         },
         {
@@ -188,14 +275,14 @@ addon.DungeonWalkData.blackrockDepths = {
                 "Dalla sala grande a est, entrata a sud",
                 [ring] = "Tutti dentro, poi sulla grata al centro",
             },
-            path = { toRing, [ring] = { 0.5, 0.46, 0.13, 0.46 } },
+            path = { toRing, [ring] = { 470, 598, 503, 594 } },
             tip = "Entrate tutti prima di iniziare: i cancelli si chiudono. Due ondate, poi un campione a caso.",
         },
         {
             id = "fineous",
             title = "Fineous Darkvire",
             level = "city",
-            floors = { [road] = "highway", [block] = "prison", [law] = "prison" },
+            floors = { [road] = "highway", [crafting] = "highway", [block] = "prison", [law] = "prison" },
             bosses = { { 9056, 234, name = "Fineous Darkvire" } },
             rooms = { crafting },
             way = {
@@ -210,32 +297,14 @@ addon.DungeonWalkData.blackrockDepths = {
                 [road] = "In fondo alla strada, oltre Incendius",
             },
             path = {
+                join(toDomicile, toStairs),
                 [block] = toRing,
                 [law] = toRing,
-                {
-                    0.1,
-                    0.69,
-                    0.28,
-                    0.69,
-                    0.36,
-                    0.56,
-                    0.45,
-                    0.69,
-                    0.63,
-                    0.69,
-                    0.63,
-                    0.42,
-                    0.53,
-                    0.38,
-                    0.53,
-                    0.13,
-                    0.88,
-                    0.12,
-                },
-                [shrine] = { 0.52, 0.9, 0.63, 0.9, 0.63, 0.42, 0.53, 0.38, 0.53, 0.13, 0.88, 0.12 },
-                [domicile] = { 0.6, 0.42, 0.53, 0.38, 0.53, 0.13, 0.88, 0.12 },
-                [town] = { 0.53, 0.13, 0.88, 0.12 },
-                [road] = { 0.3, 0.6, 0.51, 0.6, 0.51, 0.4, 0.9, 0.4, 0.9, 0.2 },
+                [crafting] = { 654, 201, 664, 180, 662, 162, 638, 142 },
+                [shrine] = join({ 562, 630, 567, 604, 566, 550, 563, 498 }, toStairs),
+                [domicile] = toStairs,
+                [town] = { 574, 427, 590, 412, 598, 401, 630, 399, 646, 392 },
+                [road] = { 340, 393, 386, 380, 414, 346, 450, 317, 488, 284, 606, 170, 632, 140 },
             },
             quests = { { 3802, "raccogliete Ironfel dal corpo" } },
             tip = "Uccidete prima i costrutti lungo la rampa.",
@@ -249,7 +318,7 @@ addon.DungeonWalkData.blackrockDepths = {
             bosses = { { 9041, 233, name = "Warder Stilgiss" } },
             rooms = { vault },
             way = { "Da Shadowforge City, prima di Fineous" },
-            path = { { 0.6, 0.12, 0.75, 0.12, 0.75, 0.36, 0.84, 0.36 } },
+            path = { { 555, 429, 570, 430, 580, 440, 602, 440 } },
             quests = { { 4123, "aprite i 12 Relic Coffer, poi la cassaforte" } },
         },
         {
@@ -269,10 +338,35 @@ addon.DungeonWalkData.blackrockDepths = {
                 [road] = "Risali dalla Hall of Crafting",
             },
             path = {
-                { 0.88, 0.12, 0.53, 0.13, 0.53, 0.38, 0.63, 0.42, 0.63, 0.9, 0.33, 0.9 },
-                [shrine] = { 0.63, 0.9, 0.33, 0.9 },
-                [domicile] = { 0.6, 0.42, 0.63, 0.45, 0.63, 0.9, 0.33, 0.9 },
-                [road] = { 0.68, 0.4, 0.9, 0.4, 0.9, 0.2 },
+                {
+                    646,
+                    392,
+                    630,
+                    399,
+                    598,
+                    401,
+                    590,
+                    412,
+                    574,
+                    427,
+                    555,
+                    429,
+                    548,
+                    448,
+                    556,
+                    470,
+                    563,
+                    498,
+                    567,
+                    604,
+                    562,
+                    624,
+                    536,
+                    646,
+                },
+                [shrine] = { 566, 580, 567, 604, 562, 624, 536, 646 },
+                [domicile] = { 556, 470, 563, 498, 567, 604, 562, 624, 536, 646 },
+                [road] = { 566, 207, 606, 170, 634, 136, 664, 164, 654, 201 },
             },
             quests = { { 3802, "mettete Ironfel sul monumento: ecco la chiave", true } },
         },
@@ -290,11 +384,11 @@ addon.DungeonWalkData.blackrockDepths = {
                 [road] = "In fondo alla strada, a est",
             },
             path = {
-                { 0.9, 0.18, 0.9, 0.4, 0.72, 0.4 },
-                [shrine] = { 0.63, 0.9, 0.63, 0.42, 0.53, 0.38, 0.53, 0.13, 0.88, 0.12 },
-                [domicile] = { 0.6, 0.42, 0.53, 0.38, 0.53, 0.13, 0.88, 0.12 },
-                [town] = { 0.53, 0.13, 0.88, 0.12 },
-                [road] = { 0.3, 0.6, 0.51, 0.6, 0.51, 0.4, 0.66, 0.4 },
+                { 634, 138, 606, 170, 568, 205 },
+                [shrine] = join({ 562, 630, 567, 604, 566, 550, 563, 498 }, toStairs),
+                [domicile] = toStairs,
+                [town] = { 574, 427, 590, 412, 598, 401, 630, 399, 646, 392 },
+                [road] = { 340, 393, 386, 380, 414, 346, 450, 317, 488, 284, 562, 211 },
             },
             quests = { { 3907, "prendi la Tablet of Kurniya" } },
             tip = "Spinge via: combattete lontano dal bordo della piattaforma.",
@@ -305,7 +399,7 @@ addon.DungeonWalkData.blackrockDepths = {
             level = "highway",
             bosses = { { 9016, 235, name = "Bael'Gar" } },
             way = { "Giù per la strada, in fondo a ovest" },
-            path = { { 0.66, 0.4, 0.51, 0.4, 0.51, 0.6, 0.12, 0.6 } },
+            path = { { 562, 211, 488, 284, 450, 317, 414, 346, 386, 380, 340, 393, 300, 376, 258, 352 } },
             quests = {
                 { 4024, "usa la Molt sui suoi resti, prima che spariscano" },
                 { 4082, "10 Medic, 10 Soldier e 10 Officer: sulla strada" },
@@ -327,9 +421,9 @@ addon.DungeonWalkData.blackrockDepths = {
             },
             path = {
                 gates,
-                [ring] = { 0.4, 0.46, 0.13, 0.46 },
-                [road] = { 0.14, 0.6, 0.3, 0.6, 0.3, 0.82 },
-                [east] = { 0.6, 0.86, 0.4, 0.86 },
+                [ring] = { 503, 594, 446, 599 },
+                [road] = { 262, 350, 300, 376, 340, 393, 352, 400, 356, 436 },
+                [east] = { 470, 599, 440, 600, 418, 594 },
             },
             tip = "La ruota chiude i cancelli della Highway: Bael'Gar e Incendius vanno fatti prima.",
         },
@@ -344,8 +438,33 @@ addon.DungeonWalkData.blackrockDepths = {
                 [west] = "Scale a sinistra. Svuotate prima la sala",
             },
             path = {
-                { 0.4, 0.86, 0.6, 0.86, 0.6, 0.6, 0.18, 0.6, 0.14, 0.7 },
-                [west] = { 0.14, 0.62, 0.14, 0.7 },
+                {
+                    416,
+                    592,
+                    440,
+                    600,
+                    449,
+                    577,
+                    465,
+                    574,
+                    478,
+                    546,
+                    470,
+                    528,
+                    446,
+                    502,
+                    423,
+                    489,
+                    388,
+                    506,
+                    386,
+                    530,
+                    366,
+                    534,
+                    366,
+                    552,
+                },
+                [west] = { 386, 526, 366, 534, 366, 552 },
             },
             tip = "Chiama rinforzi: tenete per lui le abilità forti.",
         },
@@ -360,10 +479,7 @@ addon.DungeonWalkData.blackrockDepths = {
                 "Risali e prendi le scale a destra",
                 [workshop] = "Svuotate l'officina, poi in fondo a nord",
             },
-            path = {
-                { 0.14, 0.7, 0.14, 0.18 },
-                [workshop] = { 0.14, 0.4, 0.14, 0.18 },
-            },
+            path = { { 366, 552, 366, 476, 364, 434 }, [workshop] = { 366, 490, 364, 434 } },
             quests = { { 4063, "la sua testa e 10 Elemental Core dai golem" } },
             tip = "Se lo tirate prima, chiama tutti i golem rimasti.",
         },
@@ -371,6 +487,7 @@ addon.DungeonWalkData.blackrockDepths = {
             id = "phalanx",
             title = "La porta della taverna",
             level = "garrison",
+            floors = { [tavern] = "tavern" },
             bosses = { { 9502, 239, name = "Phalanx" } },
             rooms = { tavern },
             over = { chamber, foundry, tomb },
@@ -379,8 +496,8 @@ addon.DungeonWalkData.blackrockDepths = {
                 [tavern] = "Da Plugger 6 boccali, poi a Rocknot",
             },
             path = {
-                { 0.14, 0.38, 0.56, 0.38 },
-                [tavern] = { 0.63, 0.42, 0.74, 0.34, 0.9, 0.26 },
+                { 366, 476, 408, 458, 436, 446, 474, 434, 492, 430 },
+                [tavern] = { 456, 440, 476, 436, 498, 432, 524, 416 },
             },
             quests = { { 4201, "consegna a Mistress Nagmara: apre anche la porta", true } },
             tip = "Sono i Dark Iron Ale Mug, due alla volta. Non colpite i clienti: si rivolta tutto il bar.",
@@ -389,29 +506,37 @@ addon.DungeonWalkData.blackrockDepths = {
             id = "ribbly",
             title = "Ribbly Screwspigot",
             level = "garrison",
+            floors = { [tavern] = "tavern" },
             aside = "Ribbly Screwspigot",
             during = { "phalanx" },
             bosses = { { 9543, 240, name = "Ribbly Screwspigot" } },
             way = { "Nella taverna: parlagli per iniziare" },
-            path = { { 0.56, 0.38, 0.7, 0.24 } },
+            path = {
+                { 366, 476, 408, 458, 436, 446, 474, 434, 492, 430 },
+                [tavern] = { 456, 440, 476, 434, 494, 424 },
+            },
             quests = { { 4136, "prendi la testa di Ribbly" } },
         },
         {
             id = "hurley",
             title = "Hurley Blackbreath",
             level = "garrison",
+            floors = { [tavern] = "tavern" },
             aside = "Hurley Blackbreath",
             during = { "phalanx" },
             bosses = { { 9537, 238, name = "Hurley Blackbreath" } },
             way = { "Rompete i 3 barili nella dispensa" },
-            path = { { 0.56, 0.38, 0.78, 0.46 } },
+            path = {
+                { 366, 476, 408, 458, 436, 446, 474, 434, 492, 430 },
+                [tavern] = { 456, 440, 476, 434, 506, 440 },
+            },
             quests = { { 4134, "prendi la Lost Thunderbrew Recipe" } },
         },
         {
             id = "flamelash",
             title = "Ambassador Flamelash",
             level = "throne",
-            floors = { [tavern] = "garrison" },
+            floors = { [tavern] = "tavern" },
             leaves = { "ribbly", "hurley" },
             bosses = { { 9156, 242, name = "Ambassador Flamelash" } },
             rooms = { chamber },
@@ -419,7 +544,10 @@ addon.DungeonWalkData.blackrockDepths = {
                 "Porta sul retro, poi a sinistra e giù",
                 [tavern] = "Esci dalla porta sul retro",
             },
-            path = { { 0.24, 0.84, 0.24, 0.72 }, [tavern] = { 0.74, 0.34, 0.92, 0.26 } },
+            path = {
+                { 536, 404, 540, 378, 532, 368, 512, 351, 524, 334, 539, 324 },
+                [tavern] = { 480, 436, 510, 430, 526, 415, 540, 410 },
+            },
         },
         {
             id = "seven",
@@ -429,7 +557,9 @@ addon.DungeonWalkData.blackrockDepths = {
             rooms = { tomb },
             over = { lyceum, hall, seat },
             way = { "Oltre la Mold Foundry, nella tomba" },
-            path = { { 0.2, 0.66, 0.09, 0.66, 0.09, 0.2, 0.18, 0.2 } },
+            path = {
+                { 541, 322, 526, 306, 482, 264, 471, 240, 473, 222, 490, 208, 498, 206, 512, 186, 535, 166 },
+            },
             quests = { { 4083, "lo Spectral Chalice è in questa sala", true } },
         },
         {
@@ -445,9 +575,9 @@ addon.DungeonWalkData.blackrockDepths = {
                 [lyceum] = "2 torce dai Flame Keeper, poi i bracieri",
             },
             path = {
-                { 0.28, 0.22, 0.45, 0.24 },
-                [bridge] = { 0.46, 0.68, 0.36, 0.68, 0.36, 0.24, 0.45, 0.24 },
-                [lyceum] = { 0.4, 0.24, 0.52, 0.24, 0.6, 0.14 },
+                { 540, 164, 574, 152, 604, 130, 624, 112 },
+                [bridge] = { 654, 233, 612, 182, 592, 160, 604, 130, 624, 112 },
+                [lyceum] = { 620, 114, 664, 80, 712, 54 },
             },
             tip = "I nani tornano finché i bracieri sono spenti. Una torcia dura 5 minuti.",
         },
@@ -459,7 +589,7 @@ addon.DungeonWalkData.blackrockDepths = {
             rooms = { hall },
             over = { seat },
             way = { "La porta in fondo al Lyceum, a est" },
-            path = { { 0.6, 0.24, 0.72, 0.24 } },
+            path = { { 664, 79, 748, 77, 800, 77 } },
             quests = { { 97197, "prendi il Fragment of the Firelands" } },
         },
         {
@@ -469,7 +599,7 @@ addon.DungeonWalkData.blackrockDepths = {
             bosses = { { 9019, 2790, 245, name = "Emperor Dagran Thaurissan" } },
             rooms = { seat },
             way = { "Oltre Magmus, la sala del trono" },
-            path = { { 0.8, 0.24, 0.88, 0.24 } },
+            path = { { 808, 77, 858, 77, 884, 74 } },
             quests = { { 4003, "Moira deve restare viva. Poi parlale", true } },
         },
     },
@@ -478,34 +608,29 @@ addon.DungeonWalkData.blackrockDepths = {
         { "city", "Città" },
         { "highway", "Highway" },
         { "garrison", "Garrison" },
+        { "tavern", "Taverna" },
         { "throne", "Trono" },
     },
     levels = {
-        prison = map(maps.prison, {}, block),
-        arena = map(maps.arena, {}, ring),
-        highway = map(maps.highway, { [road] = { 0.29, 0.6, 270, 80 } }, road),
-        city = map(maps.city, {
-            [ring] = { 0.36, 0.69, 160, 160 },
-            [east] = { 0.1, 0.69, 80, 80 },
-            [shrine] = { 0.46, 0.9, 220, 90 },
-            [domicile] = { 0.58, 0.4, 160, 110 },
-            [vault] = { 0.86, 0.36, 106, 106 },
-            [crafting] = { 0.9, 0.12, 106, 106 },
-        }),
-        garrison = map(maps.garrison, {
-            [east] = { 0.5, 0.86, 190, 80 },
-            [west] = { 0.14, 0.72, 120, 160 },
-            [workshop] = { 0.14, 0.3, 140, 200 },
-            [tavern] = { 0.76, 0.32, 240, 240 },
-        }),
-        throne = map(maps.throne, {
-            [chamber] = { 0.24, 0.66, 100, 100 },
-            [foundry] = { 0.09, 0.42, 80, 160 },
-            [tomb] = { 0.24, 0.2, 120, 110 },
-            [bridge] = { 0.42, 0.66, 120, 90 },
-            [lyceum] = { 0.53, 0.24, 200, 190 },
-            [hall] = { 0.745, 0.24, 110, 90 },
-            [seat] = { 0.89, 0.3, 110, 180 },
-        }),
+        prison = map(maps.prison, block),
+        arena = map(maps.arena, ring),
+        highway = map(maps.highway, road),
+        city = map(maps.city),
+        garrison = map(maps.garrison),
+        tavern = map(maps.tavern, tavern),
+        throne = map(maps.throne),
     },
 }
+
+local data = addon.DungeonWalkData.blackrockDepths
+for _, step in ipairs(data.steps) do
+    local own = data.levels[step.level]
+    for room, points in pairs(step.path) do
+        step.path[room] = path(step.floors and data.levels[step.floors[room]] or own, points)
+    end
+    for _, signs in pairs(step.signs or {}) do
+        for _, sign in ipairs(signs) do
+            sign[2], sign[3] = unpack(path(own, { sign[2], sign[3] }))
+        end
+    end
+end

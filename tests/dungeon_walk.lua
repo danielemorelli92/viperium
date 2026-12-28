@@ -110,6 +110,11 @@ return function(addon, test, equal)
                 )
             end
             for _, level in pairs(data.levels) do
+                for _, stroke in ipairs(level.plan or {}) do
+                    assert(#stroke.points >= 2 and #stroke.points % 2 == 0 and stroke.width > 0, name)
+                    assert(not stroke.room or known[stroke.room], stroke.room)
+                    assert(not stroke.tint or Diagram.known("tint", stroke.tint), stroke.tint)
+                end
                 assert(Diagram.known("ground", level.ground))
                 for room in pairs(level.rooms) do
                     assert(known[room], room)

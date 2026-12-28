@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** and the guide of Blackrock Depths: the maps are drawn again on the real plan of the dungeon. Still simple drawings, but roads, bends, rooms and distances are the true ones, north at the top. The room where you are is lit, the way to go is a light dotted line, and The Grim Guzzler has its own map (not tried in the game yet).
+
 ## 3.34.0
 
 - **Names in English without QuestIT**: statistics, classes, builds, professions, slots, factions, places and events are in Italian only with QuestIT active, in the guides and in every page. Without it, or with it in English, they are as in the game: Stamina, Bear, Trinket. After changing QuestIT's settings, `/reload` (not tried in the game yet).

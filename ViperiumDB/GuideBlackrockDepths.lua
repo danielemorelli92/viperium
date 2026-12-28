@@ -2,173 +2,265 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Blackrock Depths. Format in GuideSunkenTemple.lua.
--- The maps keep the north at the top, as the map of the game does: the portal is
--- at the bottom left of the first one. WalkBlackrockDepths.lua uses the same five
--- maps, and the ring with its champions.
+-- The maps are floor plans in the pixels of the client's own two maps, uiMapID 242
+-- (portal, prison, highway, Fineous) and 243 (from the arena to the throne), so
+-- roads and distances are the real ones; north is at the top. The format is in
+-- GuideContents.lua. WalkBlackrockDepths.lua uses the same maps, and the arena and
+-- the tavern as well.
+local drawing = addon.DungeonPlans.drawing
 
-local prison = {
-    ground = "stone",
-    height = 440,
-    shapes = {
-        { "wall", 0.27, 0.5, 230, 30, "path" },
-        { "wall", 0.2, 0.35, 30, 150, "path" },
-        { "wall", 0.34, 0.23, 170, 28, "path" },
-        { "wall", 0.48, 0.34, 28, 130, "path" },
-        { "area", 0.5, 0.49, 120, 100, "stone" },
-        { "corridor", 0.8, 0.28, 196, 196, "stone" },
-        { "wall", 0.63, 0.42, 90, 28, "path" },
-        { "area", 0.8, 0.28, 104, 104, "gold" },
-        { "corridor", 0.5, 0.8, 250, 170, "stone" },
-        { "wall", 0.5, 0.75, 50, 90, "stone", 0.6 },
+local block, law, ring = "Detention Block", "Halls of the Law", "Ring of the Law"
+local highwayRoom, crafting = "Dark Iron Highway", "Hall of Crafting"
+local east, west, shrine = "East Garrison", "West Garrison", "Shrine of Thaurissan"
+local domicile, town, vault = "The Domicile", "Shadowforge City", "The Black Vault"
+local workshop, guzzler, chamber = "The Manufactory", "The Grim Guzzler", "Chamber of Enchantment"
+local foundry, tomb, bridge = "Mold Foundry", "Summoners' Tomb", "The Molten Bridge"
+local lyceum, ironHall, seat = "The Lyceum", "The Iron Hall", "The Imperial Seat"
+
+local prison = drawing({ 296, 360, 296, 304 }, "stone", {
+    { 42, 327, 512, 327, 610, room = block },
+    { 14, 344, 519, 366, 514, room = block },
+    { 22, 367, 500, 367, 548, room = block },
+    { 18, 366, 506, 357, 480, 353, 455, 356, 430, 350, 400, room = block },
+    { 34, 270, 362, 306, 384, 345, 395, 386, 380, 412, 350, room = highwayRoom },
+    { 15, 361, 430, 396, 440, 424, 462, room = block },
+    { 62, 410, 492, 484, 486, room = block },
+    { 15, 370, 507, 416, 504, room = block },
+    { 15, ring = { 514, 426, 54 }, room = law },
+    { 74, 510, 430, tint = "hall" },
+    { 9, 515, 477, 514, 458, room = law },
+    {
+        16,
+        429,
+        520,
+        424,
+        552,
+        419,
+        590,
+        430,
+        627,
+        455,
+        640,
+        482,
+        650,
+        507,
+        637,
+        521,
+        607,
+        520,
+        582,
+        511,
+        556,
+        492,
+        536,
+        474,
+        516,
+        room = block,
     },
-    tokens = {
-        { "door", 0.08, 0.48, text = "Entrata" },
-        { "door", 0.2, 0.2, text = "Cancello" },
-        { "door", 0.59, 0.25, text = "Garrison", task = "lock" },
-        { 9018, 0.5, 0.79, text = "Gerstahn" },
-        { "watch", 0.7, 0.67, text = "Kharan" },
-        { "watch", 0.7, 0.84, text = "Gor'shak" },
-        { "melee", 0.8, 0.26, text = "Ring of Law", color = "danger", task = "arena" },
-        { 9319, 0.9, 0.1, text = "Grebmar" },
-        { 9025, 0.93, 0.42, text = "Roccor" },
-    },
+    { 8, 454, 518, 456, 540, room = block },
+    { 29, 457, 547, room = block },
+    { 7, 460, 558, 466, 580, 473, 606, room = block },
+    { 13, 471, 569, 485, 567, room = block },
+    { 11, 447, 579, 461, 577, room = block },
+    { 14, 474, 590, 491, 587, room = block },
+    { 13, 450, 598, 466, 595, room = block },
+    { 24, 464, 617, 490, 614, room = block },
+    { 7, 479, 626, 482, 644, room = block },
+    { 9, 493, 581, 504, 580, room = block },
+    { 5, 503, 580, 516, 578, room = block },
+    { 9, 517, 546, 527, 546, room = block },
+    { 7, 453, 428, 468, 428, room = law },
+}, {
+    { "door", 327, 520, text = "Entrata" },
+    { "door", 354, 462, text = "Cancelli" },
+    { "door", 455, 424, text = "Garrison", task = "lock" },
+    { 9018, 477, 615, text = "Gerstahn" },
+    { "watch", 526, 546, text = "Kharan" },
+    { "watch", 498, 581, text = "Gor'shak" },
+    { "melee", 512, 428, text = "Arena", color = "danger", task = "arena" },
+    { 9319, 530, 380, text = "Grebmar" },
+    { 9025, 562, 445, text = "Roccor" },
+})
+
+-- The way around the arena, its garrison and the corridor to the Shrine.
+local law2 = {
+    { 13, ring = { 503, 594, 31 }, room = ring },
+    { 50, 503, 594, tint = "hall" },
+    { 23, 439, 576, 439, 626, room = east },
+    { 24, 416, 588, 416, 622, room = east },
+    { 8, 449, 599, 470, 599, room = east },
+    { 8, 536, 597, 566, 597, room = ring },
 }
 
 -- The six champions: one of them comes, by lot.
-local arena = {
-    ground = "stone",
-    height = 330,
-    shapes = {
-        { "corridor", 0.5, 0.46, 300, 280, "stone" },
-        { "area", 0.5, 0.46, 90, 90, "gold" },
-        { "wall", 0.13, 0.46, 90, 30, "path" },
-    },
-    tokens = {
-        { "watch", 0.5, 0.44, text = "Grata", color = "danger", task = "arena" },
-        { "door", 0.07, 0.44, text = "Garrison" },
-        { 9027, 0.32, 0.2, text = "Gorosh" },
-        { 9028, 0.5, 0.12, text = "Grizzle" },
-        { 9029, 0.68, 0.2, text = "Eviscerator" },
-        { 9030, 0.32, 0.7, text = "Ok'thor" },
-        { 9031, 0.5, 0.78, text = "Anub'shiah" },
-        { 9032, 0.68, 0.7, text = "Hedrum" },
-    },
-}
+local arena = drawing({ 424, 536, 158, 116 }, "stone", law2, {
+    { "watch", 503, 592, text = "Grata", color = "danger", task = "arena" },
+    { "door", 446, 598, text = "Garrison" },
+    { 9027, 482, 572, text = "Gorosh" },
+    { 9028, 503, 560, text = "Grizzle" },
+    { 9029, 526, 572, text = "Eviscerator" },
+    { 9030, 480, 612, text = "Ok'thor" },
+    { 9031, 503, 625, text = "Anub'shiah" },
+    { 9032, 527, 612, text = "Hedrum" },
+})
 
-local highway = {
-    ground = "lava",
-    height = 330,
-    shapes = {
-        { "wall", 0.29, 0.6, 250, 34, "path" },
-        { "wall", 0.3, 0.76, 30, 90, "path" },
-        { "wall", 0.51, 0.5, 34, 100, "path" },
-        { "wall", 0.7, 0.4, 230, 34, "path" },
-        { "wall", 0.9, 0.28, 34, 120, "path" },
-        { "wall", 0.78, 0.16, 170, 34, "path" },
-        { "area", 0.68, 0.4, 120, 120, "fire" },
-        { "area", 0.9, 0.16, 96, 96, "stone" },
-    },
-    tokens = {
-        { 9016, 0.09, 0.58, text = "Bael'Gar" },
-        { "door", 0.3, 0.87, text = "Prigioni" },
-        { 9017, 0.68, 0.39, text = "Incendius" },
-        { 9056, 0.9, 0.15, text = "Fineous" },
-        { "stairs", 0.62, 0.13, text = "Città" },
-    },
-}
+local highway = drawing({ 196, 104, 510, 372 }, "stone", {
+    { 84, 566, 207, tint = "lava" },
+    { 40, 243, 322, 258, 364, room = highwayRoom },
+    { 28, 262, 350, 300, 376, 340, 393, 386, 380, 414, 346, 450, 317, 488, 284, room = highwayRoom },
+    { 19, 482, 290, 540, 232, room = highwayRoom },
+    { 12, 536, 236, 606, 170, room = highwayRoom },
+    { 36, 566, 207, room = highwayRoom },
+    { 18, 350, 392, 354, 430, 357, 476, room = highwayRoom },
+    { 15, 361, 430, 396, 440, 424, 462, 470, 480, room = block },
+    { 17, 604, 172, 618, 156, 634, 134, 664, 164, 678, 186, room = crafting },
+    { 13, 616, 128, 634, 140, 652, 126, room = crafting },
+    { 13, 646, 206, 664, 196, 690, 180, room = crafting },
+}, {
+    { 9016, 254, 351, text = "Bael'Gar" },
+    { "door", 356, 440, text = "Cancelli" },
+    { 9017, 565, 207, text = "Incendius" },
+    { 9056, 635, 138, text = "Fineous" },
+    { "stairs", 654, 201, text = "Su in città" },
+})
 
-local city = {
-    ground = "stone",
-    height = 500,
-    shapes = {
-        { "wall", 0.2, 0.69, 110, 30, "path" },
-        { "corridor", 0.36, 0.69, 150, 150, "stone" },
-        { "wall", 0.56, 0.69, 90, 30, "path" },
-        { "wall", 0.63, 0.66, 30, 280, "path" },
-        { "wall", 0.48, 0.9, 200, 34, "path" },
-        { "area", 0.58, 0.4, 150, 90, "stone" },
-        { "wall", 0.53, 0.27, 28, 90, "path" },
-        { "corridor", 0.53, 0.13, 130, 110, "stone" },
-        { "wall", 0.74, 0.12, 170, 28, "path" },
-        { "wall", 0.75, 0.24, 28, 130, "path" },
-        { "area", 0.86, 0.36, 96, 96, "stone" },
-        { "area", 0.9, 0.12, 96, 96, "stone" },
+local cityPlan = {
+    { 34, 564, 400, tint = "lava" },
+    {
+        8,
+        450,
+        603,
+        458,
+        607,
+        465,
+        626,
+        484,
+        641,
+        503,
+        644,
+        524,
+        641,
+        543,
+        630,
+        556,
+        612,
+        566,
+        606,
+        room = ring,
     },
-    tokens = {
-        { "door", 0.1, 0.67, text = "Garrison" },
-        { "melee", 0.36, 0.68, text = "Arena" },
-        { 9024, 0.55, 0.88, text = "Loregrain" },
-        { "watch", 0.3, 0.89, text = "Monumento", task = "monument" },
-        { "stairs", 0.53, 0.39, text = "Domicile" },
-        { 9041, 0.86, 0.35, text = "Stilgiss" },
-        { 9056, 0.9, 0.11, text = "Fineous" },
-    },
+    { 12, 567, 625, 567, 560, 563, 486, room = shrine },
+    { 13, 567, 616, 562, 630, 544, 648, room = shrine },
+    { 38, 538, 457, 571, 480, room = domicile },
+    { 22, 546, 450, 554, 430, room = domicile },
+    { 19, ring = { 564, 400, 28 }, room = town },
+    { 11, 598, 401, 630, 399, 648, 390, room = town },
+    { 11, 645, 385, 657, 408, room = town },
+    { 6, 570, 430, 580, 440, 592, 440, room = vault },
+    { 19, 594, 436, 607, 442, room = vault },
+    { 13, 607, 455, 619, 452, room = vault },
 }
+local cityStrokes = {}
+for _, list in ipairs({ law2, cityPlan }) do
+    for _, stroke in ipairs(list) do
+        cityStrokes[#cityStrokes + 1] = stroke
+    end
+end
+local city = drawing({ 398, 358, 294, 316 }, "stone", cityStrokes, {
+    { "door", 440, 600, text = "Garrison" },
+    { "melee", 503, 592, text = "Arena" },
+    { 9024, 562, 622, text = "Loregrain" },
+    { "watch", 534, 648, text = "Monumento", task = "monument" },
+    { "door", 552, 466, text = "Domicile" },
+    { 9041, 604, 441, text = "Stilgiss" },
+    { "stairs", 648, 392, text = "Giù: Fineous", task = 9056 },
+})
 
-local garrison = {
-    ground = "stone",
-    height = 430,
-    shapes = {
-        { "wall", 0.49, 0.86, 150, 34, "path" },
-        { "wall", 0.6, 0.74, 30, 130, "path" },
-        { "wall", 0.36, 0.6, 270, 30, "path" },
-        { "wall", 0.14, 0.45, 30, 280, "path" },
-        { "area", 0.14, 0.72, 110, 150, "stone" },
-        { "area", 0.14, 0.38, 130, 100, "stone" },
-        { "area", 0.14, 0.13, 90, 90, "stone" },
-        { "wall", 0.4, 0.38, 180, 30, "path" },
-        { "area", 0.76, 0.32, 230, 230, "gold" },
-    },
-    tokens = {
-        { "watch", 0.36, 0.84, text = "Meccanismo", task = "lock" },
-        { "melee", 0.64, 0.88, text = "Arena" },
-        { 9033, 0.14, 0.77, text = "Angerforge" },
-        { 8983, 0.14, 0.12, text = "Argelmach" },
-        { 9499, 0.63, 0.4, text = "Plugger" },
-        { 9543, 0.74, 0.2, text = "Ribbly" },
-        { 9537, 0.82, 0.47, text = "Hurley" },
-        { 9502, 0.92, 0.23, text = "Phalanx" },
-    },
-}
+local garrison = drawing({ 322, 366, 252, 296 }, "stone", {
+    { 13, ring = { 503, 594, 31 }, room = ring },
+    { 50, 503, 594, tint = "hall" },
+    { 23, 439, 576, 439, 626, room = east },
+    { 24, 416, 588, 416, 622, room = east },
+    { 8, 449, 599, 470, 599, room = east },
+    { 9, 449, 577, 465, 574, 478, 546, 470, 528, 446, 502, 423, 489, 388, 506, 386, 522, room = east },
+    { 24, 340, 530, 391, 530, room = west },
+    { 26, 348, 552, 384, 552, room = west },
+    { 9, 366, 520, 366, 492, room = west },
+    { 38, 340, 477, 391, 477, room = workshop },
+    { 24, 388, 473, 410, 466, room = workshop },
+    { 11, 365, 460, 365, 442, room = workshop },
+    { 29, 364, 431, room = workshop },
+    { 10, 402, 459, 436, 446, 474, 434, room = workshop },
+    { 42, 480, 440, 522, 418, room = guzzler },
+    { 23, 464, 402, 490, 389, room = guzzler },
+    { 9, 478, 404, 484, 420, room = guzzler },
+    { 13, 502, 385, 508, 406, room = guzzler },
+}, {
+    { "watch", 416, 591, text = "Meccanismo", task = "lock" },
+    { "melee", 503, 592, text = "Arena" },
+    { 9033, 366, 554, text = "Angerforge" },
+    { 8983, 364, 431, text = "Argelmach" },
+    { "door", 497, 428, text = "Taverna", task = 9502 },
+})
 
-local throne = {
-    ground = "lava",
-    height = 400,
-    shapes = {
-        { "wall", 0.24, 0.8, 30, 90, "path" },
-        { "area", 0.24, 0.66, 90, 90, "fire" },
-        { "wall", 0.16, 0.66, 100, 28, "path" },
-        { "wall", 0.09, 0.43, 34, 210, "path" },
-        { "wall", 0.18, 0.2, 110, 30, "path" },
-        { "area", 0.24, 0.2, 110, 100, "stone" },
-        { "wall", 0.34, 0.24, 80, 28, "path" },
-        { "wall", 0.36, 0.46, 24, 180, "path" },
-        { "wall", 0.42, 0.68, 80, 24, "path" },
-        { "wall", 0.52, 0.24, 180, 170, "stone", 0.45 },
-        { "wall", 0.77, 0.24, 160, 40, "path" },
-        { "area", 0.89, 0.3, 100, 170, "gold" },
-    },
-    tokens = {
-        { "door", 0.24, 0.89, text = "Taverna" },
-        { 9156, 0.24, 0.65, text = "Flamelash" },
-        { 8923, 0.09, 0.42, text = "Panzor" },
-        { 9034, 0.22, 0.19, text = "The Seven" },
-        { "flame", 0.62, 0.1, text = "", color = "fire", task = "braziers" },
-        { "flame", 0.62, 0.35, text = "Bracieri", color = "fire", task = "braziers" },
-        { 9938, 0.745, 0.22, text = "Magmus" },
-        { 9019, 0.89, 0.2, text = "Imperatore" },
-        { 8929, 0.89, 0.42, text = "Moira" },
-        { "watch", 0.48, 0.67, text = "Black Forge" },
-    },
-}
+local tavern = drawing({ 446, 364, 122, 104 }, "stone", {
+    { 34, 564, 400, tint = "lava" },
+    { 19, ring = { 564, 400, 28 }, room = town },
+    { 10, 436, 446, 474, 434, room = workshop },
+    { 42, 480, 440, 522, 418, room = guzzler },
+    { 23, 464, 402, 490, 389, room = guzzler },
+    { 9, 478, 404, 484, 420, room = guzzler },
+    { 13, 502, 385, 508, 406, room = guzzler },
+    { 8, 526, 414, 538, 412, room = guzzler },
+}, {
+    { "door", 459, 440, text = "Officina" },
+    { 9499, 478, 439, text = "Plugger" },
+    { 9543, 497, 420, text = "Ribbly" },
+    { 9537, 511, 442, text = "Hurley" },
+    { 9502, 528, 414, text = "Phalanx" },
+})
 
--- Before the walks are read: the ring is not a part of the guide.
+local throne = drawing({ 446, 12, 506, 446 }, "stone", {
+    { 150, 592, 238, tint = "lava" },
+    { 34, 564, 400, tint = "lava" },
+    { 19, ring = { 564, 400, 28 }, room = town },
+    { 9, 540, 378, 532, 368, 512, 351, 524, 334, room = town },
+    { 42, 480, 440, 522, 418, room = guzzler },
+    { 40, 541, 322, room = chamber },
+    { 11, 526, 306, 482, 264, room = foundry },
+    { 20, 480, 258, 471, 240, 473, 222, 490, 208, room = foundry },
+    { 14, 482, 262, 511, 244, 511, 222, 492, 208, room = foundry },
+    { 13, 498, 206, 514, 184, room = foundry },
+    { 30, 508, 172, 568, 154, room = tomb },
+    { 11, 526, 198, 538, 166, room = tomb },
+    { 11, 552, 190, 546, 124, room = tomb },
+    { 11, 576, 184, 562, 128, room = tomb },
+    { 13, 574, 152, 604, 130, room = lyceum },
+    { 112, 610, 84, 732, 84, room = lyceum },
+    { 46, 588, 79, 749, 79, room = lyceum },
+    { 21, 748, 77, 858, 77, room = ironHall },
+    { 40, 860, 78, 936, 78, room = seat },
+    { 10, 590, 158, 612, 182, 656, 236, room = bridge },
+}, {
+    { "door", 508, 422, text = "Taverna" },
+    { 9156, 541, 322, text = "Flamelash" },
+    { 8923, 477, 232, text = "Panzor" },
+    { 9034, 537, 163, text = "The Seven" },
+    { "flame", 718, 48, text = "", color = "fire", task = "braziers" },
+    { "flame", 718, 108, text = "Bracieri", color = "fire", task = "braziers" },
+    { 9938, 796, 77, text = "Magmus" },
+    { 9019, 880, 58, text = "Imperatore" },
+    { 8929, 926, 94, text = "Moira" },
+    { "door", 656, 236, text = "Black Forge" },
+})
+
+-- Before the walks are read: the arena alone is not a part of the guide.
 addon.BlackrockDepthsMaps = {
     prison = prison,
     arena = arena,
     highway = highway,
     city = city,
     garrison = garrison,
+    tavern = tavern,
     throne = throne,
 }
 
@@ -230,15 +322,20 @@ add("blackrockDepths", {
             draw = highway,
         },
         {
-            "4 · Guarnigioni, officina e taverna",
+            "4 · Guarnigioni e officina",
             "Nella East Garrison salite la scala a ovest e girate lo Shadowforge Lock: si apre la via per la West Garrison e si chiudono i cancelli della Highway.",
             "Nella West Garrison le scale a sinistra scendono da Angerforge, quelle a destra vanno nell'officina di Argelmach.",
-            "Il ponte a est dell'officina porta al Grim Guzzler. I clienti sono neutrali: niente attacchi ad area.",
-            "Comprate sei Dark Iron Ale Mug da Plugger e dateli a Private Rocknot, due alla volta: Phalanx si sveglia e la porta sul retro si apre.",
+            "Il ponte a est dell'officina porta alla taverna.",
             draw = garrison,
         },
         {
-            "5 · Verso l'imperatore",
+            "5 · Grim Guzzler, la taverna",
+            "I clienti sono neutrali: niente attacchi ad area.",
+            "Comprate sei Dark Iron Ale Mug da Plugger e dateli a Private Rocknot, due alla volta: Phalanx si sveglia e la porta sul retro si apre.",
+            draw = tavern,
+        },
+        {
+            "6 · Verso l'imperatore",
             "Dal retro della taverna si scende da Flamelash. Dopo la Mold Foundry, dove a volte c'è Panzor, si arriva alla Summoners' Tomb con The Seven.",
             "Uscendo dalla tomba, a sinistra c'è il Lyceum, a destra la Black Forge.",
             "Nel Lyceum i nani non finiscono mai. Solo due Shadowforge Flame Keeper su quattro hanno la torcia: cercate loro e accendete i due bracieri, a nord-est e a sud-est.",
