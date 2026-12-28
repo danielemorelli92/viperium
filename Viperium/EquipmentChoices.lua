@@ -1,0 +1,352 @@
+local _, addon = ...
+local display = addon.Widgets.display
+-- The few choices Equipaggiamento shows for each worn piece: how hard each one
+-- is to get, in which order they come and which dungeons hold more than one.
+-- It only sorts what the scan already compared.
+local Choices = {}
+addon.EquipmentChoices = Choices
+
+Choices.limit = 5
+-- What the scan hands over for a slot, before the choice.
+Choices.pool = 14
+-- The worn pieces in the order of the character sheet.
+Choices.slots = {
+    "HeadSlot",
+    "NeckSlot",
+    "ShoulderSlot",
+    "BackSlot",
+    "ChestSlot",
+    "WristSlot",
+    "HandsSlot",
+    "WaistSlot",
+    "LegsSlot",
+    "FeetSlot",
+    "Finger0Slot",
+    "Finger1Slot",
+    "Trinket0Slot",
+    "Trinket1Slot",
+    "MainHandSlot",
+    "SecondaryHandSlot",
+    "RangedSlot",
+}
+-- From this share of the whole worn score a piece is worth a trip.
+Choices.much = 2
+
+-- A small gain at hand comes before a slightly larger one that takes weeks.
+local weights = { now = 1, short = 0.9, long = 0.6, guild = 0.75 }
+local order = { now = 1, short = 2, long = 3, guild = 4 }
+local BOUND = 1
+
+--- Whether the piece can be bought from other players.
+function Choices.tradable(id)
+    local entry = addon.ItemSources.read(id)
+    return entry ~= nil and entry.bind ~= BOUND
+end
+
+--- The effort of one source: "now" (at hand, one errand), "short" (an
+--- evening), "long" (days) or "guild" (somebody of the guild makes it).
+function Choices.effort(core, id, kind, data)
+    data = type(data) == "table" and data or {}
+    if kind == "bags" or kind == "bank" or kind == "vendor" then
+        return "now"
+    elseif kind == "guild" or kind == "artisan" then
+        return "guild"
+    elseif kind == "dungeon" then
+        local instance = addon.DungeonData.instances[data.dungeon]
+        return instance and instance.raid and "long" or "short"
+    elseif kind == "quest" then
+        if data.questID then
+            local _, count = addon.ItemSources.nextQuest(core.platform, data.questID)
+            return count > 3 and "long" or count > 0 and "short" or "now"
+        end
+        return data.state == "ready" and "now" or "short"
+    elseif kind == "recipe" or kind == "craft" then
+        local craft = data.letter and addon.ItemSources.craft(core, id, data)
+        if craft and craft.state == "yes" then
+            return "now"
+        end
+        return Choices.tradable(id) and "guild" or "long"
+    elseif kind == "reputation" then
+        return data.state == "ready" and "now" or "long"
+    elseif kind == "world" then
+        return Choices.tradable(id) and "short" or "long"
+    elseif kind == "event" then
+        return "short"
+    end
+    return "long"
+end
+
+local function member(action)
+    return action.offer and action.offer.member or action.gearListing and action.member
+end
+
+--- Every way to get the piece of a row, the easiest first: { kind, effort,
+--- data, who, choice }.
+function Choices.ways(core, entry)
+    local result = entry.comparisonResult or entry.comparison
+    local id = result and result.item and result.item.id
+    local ways, seen = {}, {}
+    local function add(kind, data, action, choice)
+        -- An advised dungeon says only its name: the catalogue knows the boss.
+        if kind == "dungeon" and type(data) == "table" and data.dungeon and not data.key then
+            data = addon.RewardEquipmentReader.dungeonSources(data.dungeon, id, "unknown")[1] or data
+        end
+        local who = action and member(action)
+        local dungeon = type(data) == "table" and data.dungeon
+        local key = tostring(kind) .. ":" .. tostring(who or dungeon or type(data) == "table" and data.key)
+        if not kind or seen[key] then
+            return
+        end
+        seen[key] = true
+        ways[#ways + 1] = {
+            kind = kind,
+            effort = Choices.effort(core, id, kind, data),
+            data = data,
+            who = who,
+            choice = choice,
+            order = #ways,
+        }
+    end
+    for _, route in ipairs(entry.pilotSources or {}) do
+        add(route.kind, route.data)
+    end
+    for _, choice in ipairs(entry.sourceChoices or {}) do
+        local action, kind = choice.action, choice.route.kind
+        if member(action) then
+            add(kind, nil, action, choice)
+        elseif #ways == 0 then
+            local known
+            for _, evidence in ipairs(choice.route.evidence or {}) do
+                known = known or evidence.data
+            end
+            add(kind, known or { dungeon = action.source and action.source.dungeonKey }, action, choice)
+        end
+    end
+    if #ways == 0 then
+        local kind = entry.offer and "artisan" or entry.gearListing and "guild" or entry.kind
+        add(kind or entry.source and entry.source.kind or "bags", {
+            dungeon = entry.source and entry.source.dungeonKey,
+            questID = entry.source and entry.source.kind == "quest" and entry.source.id or nil,
+            name = entry.source and entry.source.name,
+        }, entry)
+    end
+    table.sort(ways, function(a, b)
+        if order[a.effort] ~= order[b.effort] then
+            return order[a.effort] < order[b.effort]
+        end
+        return a.order < b.order
+    end)
+    return ways
+end
+
+--- Where a piece comes from in a few words.
+function Choices.place(core, id, way)
+    local L, data = addon.L, type(way.data) == "table" and way.data or {}
+    if way.who then
+        return (way.kind == "guild" and L.equipmentOffers or L.equipmentMakes):format(display(way.who))
+    end
+    if data.dungeon then
+        return display(addon.DungeonCatalogue.name(core.platform, data.dungeon) or data.name or "")
+    end
+    local text = addon.ItemSources.brief(core, id, data)
+    if text and text ~= "" then
+        return text
+    end
+    return data.name and display(addon.GameNames.source(data)) or L.upgradePilotSourceKinds[way.kind] or ""
+end
+
+local function filterOf(ways)
+    local filters = { all = true }
+    for _, way in ipairs(ways) do
+        if way.kind == "dungeon" then
+            filters.dungeon = true
+        elseif way.kind == "quest" then
+            filters.quest = true
+        elseif way.effort == "guild" then
+            filters.guild = true
+        elseif way.kind == "world" and way.effort ~= "long" then
+            filters.auction = true
+        end
+    end
+    return filters
+end
+
+--- An entry of the scan as a choice of the page.
+function Choices.read(core, entry)
+    local cached = entry.cached
+    if cached then
+        return {
+            entry = entry,
+            id = cached.id,
+            link = cached.link,
+            slot = cached.slotKey,
+            value = cached.value,
+            percent = cached.percent,
+            effort = cached.effort,
+            place = cached.place,
+            ways = {},
+            filters = { all = true },
+            dungeon = cached.dungeon,
+        }
+    end
+    local result = entry.comparisonResult or entry.comparison
+    if type(result) ~= "table" or type(result.item) ~= "table" then
+        return nil
+    end
+    local value = result.contractVersion and result.deltaRaw or result.delta
+    if type(value) ~= "number" or value ~= value or value <= 0 then
+        return nil
+    end
+    local ways = Choices.ways(core, entry)
+    local first = ways[1]
+    local dungeon
+    for _, way in ipairs(ways) do
+        dungeon = dungeon or type(way.data) == "table" and way.data.dungeon or nil
+    end
+    return {
+        entry = entry,
+        result = result,
+        id = result.item.id,
+        link = result.item.link,
+        slot = addon.ComparisonPresentation.metric(result) == "capacity" and "bags" or result.slot,
+        value = value,
+        percent = result.gainPercent,
+        effort = first and first.effort or "long",
+        place = first and Choices.place(core, result.item.id, first) or "",
+        ways = ways,
+        filters = filterOf(ways),
+        dungeon = dungeon,
+    }
+end
+
+local function score(choice)
+    return choice.value * (weights[choice.effort] or 0.6)
+end
+
+--- The choices worth showing: what one gets alone comes first, the best one of
+--- the guild comes second and is never left out.
+function Choices.pick(list, limit)
+    local alone, guild = {}, {}
+    for _, choice in ipairs(list) do
+        table.insert(choice.effort == "guild" and guild or alone, choice)
+    end
+    local function best(a, b)
+        local first, second = score(a), score(b)
+        if first ~= second then
+            return first > second
+        end
+        return a.id < b.id
+    end
+    table.sort(alone, best)
+    table.sort(guild, best)
+    local picked, offer = {}, table.remove(guild, 1)
+    for _, choice in ipairs(alone) do
+        if #picked == 1 and offer then
+            picked[2], offer = offer, nil
+        end
+        picked[#picked + 1] = choice
+    end
+    picked[#picked + 1] = offer
+    for _, choice in ipairs(guild) do
+        picked[#picked + 1] = choice
+    end
+    for index = #picked, (limit or Choices.limit) + 1, -1 do
+        picked[index] = nil
+    end
+    return picked
+end
+
+--- The page: { slots = { { slot, worn, choices, much } }, bySlot, much,
+--- little, fine, dungeons }. `rows` are the rows of the scan, `worn` the worn
+--- equipment by slot, `states` what the scan says of a slot without gains.
+function Choices.build(core, rows, worn, states)
+    local pools, seen = {}, {}
+    for _, entry in ipairs(rows) do
+        local choice = not entry.section and Choices.read(core, entry)
+        if choice and choice.slot then
+            local key = choice.slot .. ":" .. tostring(choice.link or choice.id)
+            if not seen[key] then
+                seen[key] = true
+                pools[choice.slot] = pools[choice.slot] or {}
+                table.insert(pools[choice.slot], choice)
+            end
+        end
+    end
+    local model = { slots = {}, bySlot = {}, much = 0, little = 0, fine = 0 }
+    local slots = {}
+    for _, slot in ipairs(Choices.slots) do
+        slots[#slots + 1] = slot
+    end
+    if pools.bags then
+        slots[#slots + 1] = "bags"
+    end
+    for _, slot in ipairs(slots) do
+        local piece = worn[slot]
+        local row = { slot = slot, worn = piece, all = pools[slot] or {}, state = states and states[slot] }
+        row.choices = Choices.pick(row.all)
+        if row.choices[1] then
+            local gain = 0
+            for _, choice in ipairs(row.choices) do
+                gain = math.max(gain, choice.percent or 0)
+            end
+            row.level = (gain >= Choices.much or not piece) and "much" or "little"
+            model[row.level] = model[row.level] + 1
+        elseif piece and row.state ~= "rewardComparisonIncomplete" then
+            row.level = "fine"
+            model.fine = model.fine + 1
+        end
+        model.slots[#model.slots + 1] = row
+        model.bySlot[slot] = row
+    end
+    model.dungeons = Choices.dungeons(model)
+    return model
+end
+
+--- The dungeons with the most pieces, one for each slot.
+function Choices.dungeons(model)
+    local groups, list = {}, {}
+    for _, row in ipairs(model.slots) do
+        for _, choice in ipairs(row.all) do
+            for _, way in
+                ipairs(#choice.ways > 0 and choice.ways or { { data = { dungeon = choice.dungeon } } })
+            do
+                local key = type(way.data) == "table" and way.data.dungeon
+                if key then
+                    local group = groups[key]
+                    if not group then
+                        group = { key = key, bySlot = {}, items = {}, gain = 0 }
+                        groups[key], list[#list + 1] = group, group
+                    end
+                    local known = group.bySlot[row.slot]
+                    if not known or choice.value > known.value then
+                        group.gain = group.gain + choice.value - (known and known.value or 0)
+                        group.bySlot[row.slot] = choice
+                    end
+                end
+            end
+        end
+    end
+    local kept = {}
+    for _, group in ipairs(list) do
+        local seen = {}
+        for _, row in ipairs(model.slots) do
+            local choice = group.bySlot[row.slot]
+            if choice and not seen[choice.id] then
+                seen[choice.id] = true
+                group.items[#group.items + 1] = choice
+            end
+        end
+        if #group.items > 1 then
+            kept[#kept + 1] = group
+        end
+    end
+    table.sort(kept, function(a, b)
+        if #a.items ~= #b.items then
+            return #a.items > #b.items
+        elseif a.gain ~= b.gain then
+            return a.gain > b.gain
+        end
+        return a.key < b.key
+    end)
+    return kept
+end

@@ -49,7 +49,7 @@ local function line(lines, value)
 end
 
 -- A stat delta without trailing zeros: +7, +0.5.
-local function delta(value)
+function Detail.delta(value)
     local formatted = P.number(value, 2, true)
     if formatted:find("%.") then
         formatted = formatted:gsub("0+$", ""):gsub("%.$", "")
@@ -58,7 +58,7 @@ local function delta(value)
 end
 
 -- What changes: the stat deltas, largest first.
-local function statChanges(result)
+function Detail.statChanges(result)
     local rows = {}
     for key, change in pairs(result.changes or {}) do
         if L.upgradeStats[key] and type(change.delta) == "number" and change.delta ~= 0 then
@@ -622,8 +622,8 @@ function Detail:signature(entry, saved, callbacks)
             .. tostring(P.percent(role.percent))
             .. tostring(role.mode)
     end
-    for _, change in ipairs(statChanges(result)) do
-        parts[#parts + 1] = tostring(change.label) .. "=" .. delta(change.value)
+    for _, change in ipairs(Detail.statChanges(result)) do
+        parts[#parts + 1] = tostring(change.label) .. "=" .. Detail.delta(change.value)
     end
     for _, listed in ipairs((sourceRoutes(saved, result, link))) do
         local heading, body = routeText(listed.route, nil, listed.actionMatches)
@@ -776,11 +776,11 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     for index = shownRoles + 1, #self.roleRows do
         self.roleRows[index].frame:Hide()
     end
-    local changes = statChanges(result)
+    local changes = Detail.statChanges(result)
     for index, change in ipairs(changes) do
         local row = self:statRow(index)
         Theme.setText(row.label, change.label)
-        row.value:SetText(delta(change.value))
+        row.value:SetText(Detail.delta(change.value))
         row.value:SetTextColor(unpack(change.value < 0 and Theme.hex("#F2A08F") or colors.mint))
         row.frame:Show()
     end

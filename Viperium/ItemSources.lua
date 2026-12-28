@@ -728,3 +728,18 @@ function Sources.open(core, result, map)
     end
     return addon.WorldMap.open(core.platform, place.map, place.x, place.y, place.label)
 end
+
+-- What the step guide of a piece reads besides the facts above (ItemSteps).
+Sources.zoneName, Sources.fact, Sources.withName = zoneName, fact, withName
+Sources.merchant, Sources.drops, Sources.dropName = merchant, drops, dropName
+Sources.makers, Sources.questName, Sources.creatureName = makers, questName, creatureName
+Sources.levels = levels
+
+--- How often a boss of the dungeon catalogue leaves the piece, in hundredths of
+--- a percent; nil when nobody measured it.
+function Sources.dungeonChance(id, source)
+    local npc = source.key and source.key:match(":(%d+)$")
+    local chance = npc and ("," .. (line("dungeons", id) or "")):match("," .. npc .. ":(%d+)")
+    chance = tonumber(chance)
+    return chance and chance > 0 and chance or nil
+end

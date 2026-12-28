@@ -58,6 +58,8 @@ function View.new(core, frame, heading, go)
     self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 100, function()
         go.loot(self.key)
     end)
+    self.follow = addon.FollowButton.new(text, core, 30)
+    self.follow:SetPoint("TOPRIGHT", -16, -16)
     for _, control in ipairs({ self.group, self.map, self.lootButton }) do
         control:SetWidth(math.max(90, math.ceil(Theme.textWidth(control.label, 7)) + 30))
     end
@@ -317,6 +319,7 @@ function View:show(row, snapshot, loading)
     end
     self.group:SetShown(row.activity ~= nil)
     self.lootButton:SetShown(self.key ~= nil)
+    addon.FollowButton.set(self.follow, self.key and addon.Guides.id("dungeon", self.key) or nil)
     self.map:SetShown(
         self.entry ~= nil
                 and self.entry.zone ~= nil

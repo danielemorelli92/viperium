@@ -54,6 +54,8 @@ local function activeHands(ctx)
     local equipment = assert(ctx.activeControl(r.L.upgrades))
     equipment.scripts.OnClick(equipment)
     assert(view and ctx.shown(view.pane))
+    -- The rows below are those of the full list.
+    view:showLists()
     local core, service = view.core, view.core.upgrades
     local loadout, measure, resolve, record =
         service.loadout, service.measure, service.resolve, core.private.record
@@ -753,6 +755,7 @@ local function activeHands(ctx)
         -- Esperienza shares the Progressione group: its tab leads back.
         local questBack = assert(ctx.activeControl(r.L.upgrades))
         questBack.scripts.OnClick(questBack)
+        view:showLists()
         assert(ctx.shown(view.pane))
         equal(view.pilotKind, "quest")
         view.openSource, r.RewardExperienceView.refresh = interceptQuest, refreshQuest
@@ -1144,6 +1147,7 @@ local function activeHands(ctx)
     local equipmentTab = assert(ctx.activeControl(r.L.navigationNames.equipment))
     equipmentTab.scripts.OnClick(equipmentTab)
     assert(ctx.shown(view.pane))
+    view:showLists()
     equal(view.pilotKind, "dungeon")
     openDungeonChoices()
     core.activities:invalidate()

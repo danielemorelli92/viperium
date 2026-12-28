@@ -410,6 +410,25 @@ function readers.dungeon(self, key)
     }
 end
 
+function readers.item(self, id)
+    local Steps = addon.ItemSteps
+    if not addon.Profile.id(id) then
+        return nil
+    end
+    local name = addon.NameCatalog.itemName(self.core.platform, id)
+    local guide = Steps.read(self.core, id)
+    return {
+        title = display(name or L.pickerUnknownItem),
+        subject = Steps.subject(self.core, id, guide.way),
+        page = "upgrades",
+        target = { guide = id },
+        done = guide.done,
+        total = guide.total,
+        finished = guide.finished,
+        next = guide.next and guide.next.title,
+    }
+end
+
 --- The summary of a guide: { id, kind, title, subject, page, target, done,
 --- total, part, count, next, finished }. Nil when it is not there now.
 function Guides:read(id)

@@ -234,7 +234,8 @@ function World:api(player)
                 if player.equipment then
                     for index, name in ipairs(addon.Profile.slots) do
                         if name == slot then
-                            return index
+                            return index,
+                                "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. name:gsub("%d?Slot$", "")
                         end
                     end
                 end

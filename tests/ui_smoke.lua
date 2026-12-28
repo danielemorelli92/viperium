@@ -1300,10 +1300,21 @@ do
     equal(count, 1)
 end
 upgrades.scripts.OnClick(upgrades)
--- The equipment page opens on "Per me" with the sub-view strip of the
--- board; its views are exercised directly below.
-assert(activeControl(runtime.L.upgradeChipCompare))
-assert(activeControl(runtime.L.upgradeChipArtisans))
+-- The equipment page opens on the worn pieces; the longer lists are one click
+-- away and the bar leads back.
+do
+    local view = mainUi.upgrades
+    assert(view:onBoard() and view.board.frame:IsShown() and view:shellPath() == nil)
+    assert(#view.boardModel.slots >= #runtime.EquipmentChoices.slots)
+    assert(not view.chips:IsShown() and not view.table:IsShown())
+    local lists = assert(activeControl(runtime.L.equipmentLists))
+    lists.scripts.OnClick(lists)
+    assert(not view.board.frame:IsShown() and view.table:IsShown() and #view:shellPath() == 2)
+    assert(activeControl(runtime.L.upgradeChipArtisans))
+    view:shellPath()[1].open()
+    assert(view:onBoard() and view.board.frame:IsShown())
+    view:showLists()
+end
 do
     local ctx = {
         runtime = runtime,
@@ -1851,6 +1862,7 @@ do
     equal(view.screen, "personal")
 end
 -- Guild gear offers open from the "In gilda" sub-view.
+mainUi.upgrades:showLists()
 local gearOffers = assert(activeControl(runtime.L.upgradeChipGuild))
 gearOffers.scripts.OnClick(gearOffers)
 assert(activeControl(runtime.L.gearOfferChoose))

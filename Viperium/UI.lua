@@ -69,6 +69,74 @@ local function dungeonPages(ui)
     }
 end
 
+-- Where the steps of a piece of equipment lead (ItemGuideView, EquipmentBoard).
+local function guidePages(ui)
+    local core = ui.core
+    local function expedition(key)
+        local snapshot = core.activities:snapshot()
+        for _, row in ipairs(snapshot and snapshot.dungeons or {}) do
+            if row.dungeonKey == key then
+                return row.activity
+            end
+        end
+    end
+    local function place(quest)
+        local start = addon.QuestPlaces.start(quest)
+        return start and start.map and start or nil
+    end
+    return {
+        -- Whether an action has somewhere to lead now.
+        can = function(name, target)
+            if name == "group" then
+                return addon.pageAvailable("groups") and expedition(target) ~= nil
+            elseif name == "quest" then
+                return place(target) ~= nil
+            elseif name == "source" then
+                return target.zone ~= nil or target.letter ~= nil
+            end
+            return true
+        end,
+        group = function(key)
+            local activity = expedition(key)
+            ui:navigate("groups")
+            if activity and ui.page == "groups" then
+                ui.groups:begin("dungeon", activity)
+            end
+        end,
+        dungeon = function(key)
+            ui:navigate("activities", nil, { dungeonKey = key })
+        end,
+        access = function(key)
+            ui:navigate("rewardAccess", nil, key)
+        end,
+        reputation = function(faction)
+            ui:navigate("reputations", nil, faction)
+        end,
+        profession = function(id)
+            ui:navigate("rewardRecipeMaterials", nil, { id = id })
+        end,
+        order = function()
+            ui:navigate("crafting")
+        end,
+        quest = function(id)
+            local start = place(id)
+            if start then
+                addon.Navigation.openQuestPlace(core.platform, id, start, nil, start.npc)
+            end
+        end,
+        map = function(target)
+            addon.WorldMap.open(core.platform, target.map, target.x, target.y, target.label)
+        end,
+        source = function(data, id)
+            local how = addon.ItemSources.describe(core, id, data)
+            if how then
+                local places = addon.ItemSources.places(how)
+                addon.ItemSources.open(core, how, not how.place and places[1] and places[1].map or nil)
+            end
+        end,
+    }
+end
+
 local function buildPage(ui, name)
     local core, frame, heading = ui.core, ui.frame, ui.contentAnchor or ui.heading
     local view = pageViews[name]
@@ -98,7 +166,7 @@ local function buildPage(ui, name)
             else
                 ui:navigate(page, "recommendation", source)
             end
-        end, true)
+        end, true, guidePages(ui))
     elseif name == "calendar" then
         return view.new(core, frame, heading, function(key)
             ui:navigate("competitions")
@@ -1884,13 +1952,8 @@ function UI:navigate(page, card, target)
             view.target, view.fresh = target, nil
         end
     end
-    if
-        page == "upgrades"
-        and not target
-        and self.upgrades
-        and (self.upgrades.screen ~= "personal" or card)
-    then
-        self.upgrades:load("personal", true)
+    if page == "upgrades" and not target and self.upgrades then
+        self.upgrades:toStart(card)
     end
     -- Without a dungeon the page is the list of them.
     if page == "dungeonLoot" and self.dungeonLoot and not target and not self.dungeonLoot.picking then
@@ -1942,6 +2005,8 @@ function UI:navigate(page, card, target)
     elseif page == "groups" then
         self.groups.kind = card == "help" and "help" or nil
         self.groups:open()
+    elseif page == "upgrades" and target and target.guide then
+        self.upgrades:openGuide(target.guide)
     elseif page == "upgrades" and target then
         self.upgrades:compare(
             target.result and target.result.item.link or target.id,

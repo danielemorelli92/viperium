@@ -22,6 +22,9 @@ return function(runtime, ui, fire)
         local tab = assert(ui.tabs.upgrades)
         tab.scripts.OnClick(tab)
         assert(ui.page == "upgrades" and ui.upgrades == view and view.screen == "personal")
+        assert(view:onBoard(), "the menu opens the worn pieces")
+        -- These checks read the rows of the full list.
+        view:showLists()
     end
     local function menu()
         local rows, titles = {}, {}

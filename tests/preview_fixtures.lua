@@ -968,10 +968,22 @@ function Fixtures.views(ui, client)
         ui.core.discord:setName("Muzio")
     end
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
-    page("progressione-equipaggiamento-offerte", "upgrades", { "In gilda" }, upgradesReady)
-    page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
-    page("progressione-equipaggiamento-ordinata", "upgrades", { "MIGLIOR OPZIONE" }, upgradesReady)
-    page("progressione-equipaggiamento-dettaglio", "upgrades", { "Collana di Gilneas" }, upgradesReady)
+    page("progressione-equipaggiamento-guida", "upgrades", { "Apri la guida" }, upgradesReady)
+    page("progressione-equipaggiamento-elenco", "upgrades", { "Altri elenchi" }, upgradesReady)
+    page("progressione-equipaggiamento-offerte", "upgrades", { "Altri elenchi", "In gilda" }, upgradesReady)
+    page("progressione-equipaggiamento-slot", "upgrades", { "Altri elenchi", "Per slot" }, upgradesReady)
+    page(
+        "progressione-equipaggiamento-ordinata",
+        "upgrades",
+        { "Altri elenchi", "MIGLIOR OPZIONE" },
+        upgradesReady
+    )
+    page(
+        "progressione-equipaggiamento-dettaglio",
+        "upgrades",
+        { "Altri elenchi", "Collana di Gilneas" },
+        upgradesReady
+    )
     -- "Come ottenerlo" for each kind of source of ItemSources, on the panel of
     -- a row of the list: item, source, the character's professions.
     for name, example in pairs({
@@ -988,6 +1000,7 @@ function Fixtures.views(ui, client)
         reputazione = { 21326, "r576:8" },
     }) do
         page("progressione-equipaggiamento-ottenere-" .. name, "upgrades", {
+            "Altri elenchi",
             "Collana di Gilneas",
             function()
                 local core, detail, addon = ui.core, ui.upgrades.itemDetail, Fixtures.context.addon
@@ -1035,15 +1048,20 @@ function Fixtures.views(ui, client)
             end
         end
     end
-    page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
+        "Altri elenchi",
         "Collana di Gilneas",
         function()
             local compare = ui.upgrades.itemDetail.compare
             compare:GetScript("OnClick")(compare)
         end,
     }, upgradesReady)
-    page("progressione-equipaggiamento-artigiani", "upgrades", { "Dagli artigiani" }, upgradesReady)
+    page(
+        "progressione-equipaggiamento-artigiani",
+        "upgrades",
+        { "Altri elenchi", "Dagli artigiani" },
+        upgradesReady
+    )
     page("progressione-attunement", "rewardAccess")
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
     page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
@@ -1666,6 +1684,7 @@ function Fixtures.views(ui, client)
             end
         end,
         chooseProfile,
+        "Altri elenchi",
         "Per slot",
         function()
             local view, headings = ui.upgrades, 0

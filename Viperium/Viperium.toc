@@ -290,6 +290,10 @@ ComparisonPresentation.lua
 UpgradeComparisonView.lua
 SourceMapView.lua
 UpgradeItemDetailView.lua
+EquipmentChoices.lua
+ItemSteps.lua
+EquipmentBoard.lua
+ItemGuideView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua

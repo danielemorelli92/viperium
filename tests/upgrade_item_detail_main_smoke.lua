@@ -2,6 +2,8 @@ return function(runtime, ui, result)
     local core, S, P, L = ui.core, runtime.UpgradeSuggestions, runtime.ComparisonPresentation, runtime.L
     local view, service = assert(ui.upgrades), core.upgrades
     assert(view.screen == "personal" and view.activeSlotPilot and view.pane:IsVisible())
+    -- The docked detail belongs to the full list.
+    view:showLists()
     assert(not view.manualSelection and result.contractVersion == 1 and not result.simulation)
     assert(runtime.Upgrade.isRecommendation(result) and service:currentPersonalResult(result))
     assert(S.activePilotCurrent(service, view.inventory) and not view.inventory.worker)

@@ -8,6 +8,7 @@ View.__index = View
 addon.UpgradeView = View
 
 local roles = { "auto", "TANK", "HEALER", "physical", "caster" }
+local personalRowCurrent, flatten
 
 local function sourceKindCaption(kind)
     return L.upgradePilotSourceKinds[kind == "artisan" and "craft" or kind]
@@ -293,7 +294,7 @@ function View:selectPersonalProfile(row)
     self:refresh()
 end
 
-function View.new(core, parent, heading, order, openSource, activeSlotPilot)
+function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     if not addon.pageAvailable("upgrades") then
         return
     end
@@ -308,16 +309,16 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         openOrder = order,
         openSource = openSource,
         activeSlotPilot = activeSlotPilot == true,
+        go = go,
     }, View)
     -- The automatic scan of the login preload, when it ran.
     self.inventory = self.activeSlotPilot and core.upgrades:takePreloadScan() or nil
     -- What the preload read is shown at once, even before its pass is over.
     self.preloadHandover = self.inventory ~= nil or nil
-    -- Sub-views of Equipaggiamento: one segmented strip, as on the board.
+    -- The longer lists behind the first look: one segmented strip.
     self.chips = Theme.segmented(pane, {
         { "personal", L.upgradeChipMine },
         { "gear", L.upgradeChipGuild },
-        { "compare", L.upgradeChipCompare },
         { "offers", L.upgradeChipArtisans },
     }, function(key)
         self:openChip(key)
@@ -338,7 +339,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.groupingLabel:SetPoint("RIGHT", self.groupingBar, "LEFT", -8, 0)
     self.groupingLabel:SetText(L.upgradeGroupBy)
     self.backButton = button(pane, L.calendarBack, 96, 0, -42, function()
-        self:load(self.screen == "recipients" and "crafts" or "personal")
+        self:goBack()
     end)
     self.backButton:Hide()
     self.gearAction = Theme.primaryButton(pane, L.gearOfferChoose, 132, function()
@@ -719,6 +720,9 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.secondary), "meta")
     self.count:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
     self.previous:SetPoint("RIGHT", self.count, "LEFT", -8, 0)
+    if self.activeSlotPilot and go then
+        self:addBoard()
+    end
     pane:HookScript("OnSizeChanged", function()
         self.layoutWidth = nil
         self:fitModeMenu()
@@ -733,6 +737,218 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         end
     end)
     return self
+end
+
+-- Out of a list or of a comparison: to the crafts for their recipients, to the
+-- list the comparison was opened from, else to the worn pieces.
+function View:goBack()
+    if self.screen == "recipients" then
+        self:load("crafts")
+    else
+        self:showBoard()
+    end
+end
+
+--- The first look at the page: the worn pieces and their best choices.
+function View:showBoard()
+    self.listOpen, self.guideID = nil, nil
+    self:load("personal")
+    self:changed()
+end
+
+--- The menu and any link lead to the worn pieces, not to the list or to the
+--- guide last open.
+function View:toStart(card)
+    local away = self.screen ~= "personal" or self.guideID ~= nil or self.board and self.listOpen
+    self.listOpen, self.guideID = nil, nil
+    if away or card then
+        self:load("personal", true)
+    end
+end
+
+--- The longer lists: every upgrade, the offers of the guild, the artisans.
+function View:showLists()
+    self.listOpen, self.guideID = true, nil
+    self:load("personal")
+    self:changed()
+end
+
+-- Tells the shell that the path of the page may be another one.
+function View:changed()
+    if self.onTab then
+        self.onTab()
+    end
+end
+
+function View:onBoard()
+    return self.board ~= nil and self.screen == "personal" and not self.listOpen
+end
+
+--- The step guide of an item, from the board or from a followed guide.
+function View:openGuide(id, choice)
+    self.listOpen = nil
+    if self.screen ~= "personal" then
+        self:load("personal", true)
+    end
+    self.guideID, self.guideChoice = id, choice
+    self:refresh()
+    self:changed()
+end
+
+--- The path of the bar: nothing on the first look, else the way back to it.
+function View:shellPath()
+    local text
+    if self.guideID and self:onBoard() then
+        text = self.guide:title()
+    elseif self.board and (self.screen ~= "personal" or self.listOpen) then
+        text = self.screen == "gear" and L.upgradeChipGuild
+            or self.screen == "offers" and L.upgradeChipArtisans
+            or self.screen == "personal" and L.upgradeChipMine
+            or self.screen == "compare" and L.upgradeComparePath
+            or L.upgradeRecipientsPath
+    end
+    return text
+        and {
+            {
+                text = L.navigationNames.equipment,
+                open = function()
+                    self:showBoard()
+                end,
+            },
+            { text = text },
+        }
+end
+
+-- The entry of a choice while it may be acted on: the source of the last list,
+-- with nothing changed since.
+local function choiceSource(choice)
+    for _, option in ipairs(choice.entry.sourceChoices or {}) do
+        local action = option.action
+        if action.offer or action.gearListing then
+            return option
+        end
+    end
+end
+
+function View:actOnChoice(choice, option)
+    self:dispatchPersonalSource(
+        choice.entry,
+        option,
+        self.personalProjection,
+        self.pilotKind,
+        self.pilotProjection
+    )
+end
+
+-- The board and the step guide with what their buttons do.
+function View:addBoard()
+    local core, go = self.core, self.go
+    self.board = addon.EquipmentBoard.new(core, self.pane, {
+        guide = function(choice)
+            self:openGuide(choice.id, choice)
+        end,
+        dungeon = go.dungeon,
+        lists = function()
+            self:showLists()
+        end,
+        current = function(choice)
+            return personalRowCurrent(self, choice.entry)
+        end,
+        action = function(choice)
+            local option = choiceSource(choice)
+            if option and choice.effort == "guild" then
+                return option.action.gearListing and L.itemStepWriteAction or L.itemStepOrderAction,
+                    function()
+                        self:actOnChoice(choice, option)
+                    end
+            end
+            local way = choice.ways[1]
+            local data = way and type(way.data) == "table" and way.data or {}
+            if data.dungeon and go.can("group", data.dungeon) then
+                return L.equipmentCompanions,
+                    function()
+                        go.group(data.dungeon)
+                    end
+            end
+            local how = way and not way.who and addon.ItemSources.describe(core, choice.id, data)
+            if how and how.place then
+                return L.howToMap,
+                    function()
+                        addon.ItemSources.open(core, how)
+                    end
+            end
+        end,
+    })
+    self.guide = addon.ItemGuideView.new(
+        core,
+        self.pane,
+        setmetatable({
+            choice = function(option, _, choice)
+                self:actOnChoice(choice, option)
+            end,
+        }, { __index = go })
+    )
+end
+
+-- The worn pieces by slot, from the last reading of the character.
+function View:wornPieces()
+    local profile = self.core.profiles and self.core.profiles:localProfile(self.core.character)
+    local worn = {}
+    for slot, row in pairs(profile and profile.equipment or {}) do
+        if type(row) == "table" and addon.Profile.id(row.id) then
+            worn[slot] = { id = row.id, link = type(row.link) == "string" and row.link or nil }
+        end
+    end
+    return worn
+end
+
+-- The board as a list with a heading for each slot, to be kept.
+local function boardPages(model)
+    local page = {}
+    for _, row in ipairs(model.slots) do
+        if row.choices[1] then
+            page[#page + 1] = { section = L.equipmentSlots[row.slot] or L.upgradeBagSlot }
+            for _, choice in ipairs(row.choices) do
+                page[#page + 1] = choice.entry
+            end
+        end
+    end
+    return { page }
+end
+
+-- The board in place of the list. The rows on it are the visible ones for
+-- everything that acts on a row.
+function View:refreshBoard()
+    local buildPending = self.core.profiles.buildTransition
+    local pages = self.snapshotPages or self:personalPilotPages(self.personalProjection)
+    local rows, states = flatten(pages or {}), {}
+    local pilot = self.personalProjection and self.personalProjection.pilot
+    for slot, group in pairs(not self.snapshotPages and type(pilot) == "table" and pilot or {}) do
+        states[slot] = type(group) == "table" and group.state or nil
+    end
+    self.visible, self.groupEntries = {}, {}
+    for _, entry in ipairs(rows) do
+        if not entry.section then
+            self.visible[#self.visible + 1] = entry
+        end
+    end
+    local working = (self.pending or 0) > 0 or buildPending and true or false
+    local key = pages
+    if
+        not self.boardModel
+        or self.boardKey ~= key
+        or self.boardStates ~= pilot
+        or self.boardWorking ~= working
+        or self.boardWorn ~= self.core.upgrades.revision
+    then
+        self.boardKey, self.boardStates, self.boardWorking = key, pilot, working
+        self.boardWorn = self.core.upgrades.revision
+        self.boardModel = addon.EquipmentChoices.build(self.core, rows, self:wornPieces(), states)
+        if not working and not self.snapshotPages and pages then
+            self:saveSnapshot(boardPages(self.boardModel))
+        end
+    end
+    self.board:draw(self.boardModel, working, self.core.platform:time() or 0)
 end
 
 function View:offerGear()
@@ -815,6 +1031,9 @@ function View:load(screen, deferRefresh)
             self.result, self.issue, self.candidate, self.effects, self.orderable = nil, nil, nil, nil, nil
         end
         self.selectedResult, self.compareSelection = nil, nil
+    end
+    if self.screen ~= screen then
+        self.guideID = nil
     end
     self.screen, self.page, self.lastRevision, self.nextRefresh = screen, 1, nil, nil
     self.picker:close()
@@ -935,7 +1154,7 @@ function View:openEntry(entry)
     end
 end
 
-local function personalRowCurrent(view, entry)
+function personalRowCurrent(view, entry)
     local result = entry and (entry.comparisonResult or entry.comparison)
     return not result
         or (result.personalRevision == nil and not view.manualSelection)
@@ -1679,7 +1898,7 @@ end
 -- character's private record under a key of everything it depends on
 -- (addon and engine version, level, worn item links, role and talents) and
 -- is shown at once while the scan runs; the scan's list replaces it.
-local snapshotLimit = 60
+local snapshotLimit = 90
 
 local function snapshotKey(core)
     local member = personalMember(core)
@@ -1998,6 +2217,7 @@ function View:personalPilotPages(saved)
         not self.pilotProjection
         or self.pilotProjection.saved ~= saved
         or self.pilotProjection.kind ~= self.pilotKind
+        or (self.pilotProjection.pooled or false) ~= self:onBoard()
         or self.pilotProjection.verificationCurrent ~= verificationCurrent
     then
         local kinds, inventoryIndex, sourceIndex = {}, {}, {}
@@ -2065,6 +2285,8 @@ function View:personalPilotPages(saved)
             self.pilotKind = nil
         end
         local kind = self.pilotKind
+        -- The board chooses among more; a list shows the best three.
+        local limit = self:onBoard() and addon.EquipmentChoices.pool or 3
         local entries, notes, covered, artisanEmitted = {}, {}, {}, {}
         local diagnostic = addon.debugBuild and saved.inventory and saved.inventory.pilotDiagnostic and {}
         for _, slot in ipairs(Suggestions.pilotSlots) do
@@ -2176,7 +2398,7 @@ function View:personalPilotPages(saved)
                     return a.order < b.order
                 end)
                 for _, candidate in ipairs(candidates) do
-                    if #options == 3 then
+                    if #options == limit then
                         break
                     elseif candidate.estimate then
                         emitEstimate(candidate.row)
@@ -2242,6 +2464,7 @@ function View:personalPilotPages(saved)
         self.pilotProjection = {
             saved = saved,
             kind = kind,
+            pooled = self:onBoard(),
             diagnostic = diagnostic,
             verificationCurrent = verificationCurrent,
             pages = (#entries > 0 or #notes > 0 or owned ~= saved.owned or acquire ~= saved.acquire)
@@ -2537,6 +2760,11 @@ function View:savedSnapshot()
                     groupKey = snapshotText(row.groupKey),
                     groupCaption = snapshotText(row.groupCaption),
                     groupKind = snapshotText(row.groupKind),
+                    slotKey = type(row.slotKey) == "string" and row.slotKey or nil,
+                    effort = L.equipmentEffort[row.effort] and row.effort or nil,
+                    place = snapshotText(row.place),
+                    percent = type(row.percent) == "number" and row.percent or nil,
+                    dungeon = addon.DungeonData.instances[row.dungeon] and row.dungeon or nil,
                 },
             }
         end
@@ -2576,6 +2804,7 @@ function View:saveSnapshot(pages)
                 if item and addon.Profile.id(item.id) and personalRowCurrent(self, entry) then
                     local name, detail, replaces, slot, gain = personalText(entry, service, nil)
                     local groupKey, groupCaption, groupKind = entrySourceGroup(entry)
+                    local choice = addon.EquipmentChoices.read(self.core, entry)
                     rows[#rows + 1] = {
                         section = snapshotText(heading),
                         id = item.id,
@@ -2589,6 +2818,11 @@ function View:saveSnapshot(pages)
                         groupKey = snapshotText(groupKey),
                         groupCaption = snapshotText(groupCaption),
                         groupKind = snapshotText(groupKind),
+                        slotKey = choice and choice.slot,
+                        effort = choice and choice.effort,
+                        place = choice and snapshotText(choice.place),
+                        percent = choice and type(choice.percent) == "number" and choice.percent or nil,
+                        dungeon = choice and choice.dungeon,
                     }
                 end
             end
@@ -2740,6 +2974,10 @@ function View:layoutToolbar()
     self.groupingLabel:SetAlpha(narrow and 0 or 1)
     if self.pilotBuildMenu then
         self.pilotBuildMenu:SetWidth(narrow and 168 or 250)
+        self.menuPlace = nil
+        if self.board then
+            self:placeBuildMenu()
+        end
         self.pilotSourceMenu:ClearAllPoints()
         self.pilotSourceMenu:SetPoint("TOPLEFT", narrow and 174 or 258, -44)
         self.pilotSourceMenu:SetWidth(narrow and 112 or 180)
@@ -2775,14 +3013,20 @@ function View:layoutTable(showActions)
         .. tostring(self.pane:GetWidth())
         .. ":"
         .. tostring(slotInDetail)
+        .. ":"
+        .. tostring(self.screen == "offers")
     self.wide = wide
+    if self.board then
+        self:placeBuildMenu()
+    end
     if self.layoutKey == key then
         return self.layout
     end
     self.layoutKey = key
     self:layoutToolbar()
     self.table:ClearAllPoints()
-    self.table:SetPoint("TOPLEFT", 0, -76)
+    -- The offers of the artisans have no controls over the list.
+    self.table:SetPoint("TOPLEFT", 0, self.screen == "offers" and -44 or -76)
     self.table:SetPoint("BOTTOMRIGHT", wide and -(detailWidth + 14) or 0, 0)
     local paneWidth = self.pane:GetWidth()
     local width = (type(paneWidth) == "number" and paneWidth > 0 and paneWidth or 560)
@@ -2933,7 +3177,7 @@ local function segmentsOf(pages)
 end
 
 -- One scrolling list out of the pages.
-local function flatten(pages)
+function flatten(pages)
     local rows = {}
     for _, segment in ipairs(segmentsOf(pages)) do
         if segment.header then
@@ -3508,51 +3752,122 @@ function View:coverList()
     local detail = self.itemDetail
     local covered = self.narrow and self.screen == "personal" and detail ~= nil and detail.pane:IsShown()
     if covered then
-        self.chips:Hide()
-        self.groupingBar:Hide()
-        self.groupingLabel:Hide()
-        self.table:Hide()
-        if self.pilotBuildMenu then
-            self.pilotBuildMenu:Hide()
-            self.pilotSourceMenu:Hide()
-        end
-        self.previous:Hide()
-        self.next:Hide()
-        self.count:Hide()
-        for _, row in ipairs(self.rows) do
-            row.control:Hide()
-            row.action:Hide()
-            row.band:Hide()
-            row.heading:Hide()
-            row.headingHit:Hide()
-            row.groupAction:Hide()
-        end
+        self:hideList()
     end
     self.covered = covered or nil
 end
 
--- The sub-view strip: Per me, In gilda (with a guild gear outbox),
--- Confronta and Dagli artigiani.
+function View:hideList()
+    self.chips:Hide()
+    self.groupingBar:Hide()
+    self.groupingLabel:Hide()
+    self.table:Hide()
+    if self.pilotBuildMenu then
+        self.pilotBuildMenu:Hide()
+        self.pilotSourceMenu:Hide()
+    end
+    self.previous:Hide()
+    self.next:Hide()
+    self.count:Hide()
+    for _, row in ipairs(self.rows) do
+        row.control:Hide()
+        row.action:Hide()
+        row.band:Hide()
+        row.heading:Hide()
+        row.headingHit:Hide()
+        row.groupAction:Hide()
+    end
+end
+
+-- The strip over the lists: every upgrade, In gilda (with a guild gear outbox)
+-- and Dagli artigiani.
 function View:openChip(key)
     if not self.core:verified() then
         return
     end
-    if key == "compare" then
-        if self.screen ~= "compare" or (self.query or "") ~= "" or self.recipient then
-            self:compare("")
-        end
-    elseif key == "gear" then
+    if key == "gear" then
         if self.core.gearOffers.outbox and self.screen ~= "gear" then
             self:load("gear")
         end
     elseif self.screen ~= key then
+        if self.board and key == "personal" then
+            self.listOpen = true
+        end
         self:load(key)
     end
+    self:changed()
+end
+
+-- The first look, or the step guide open over it.
+function View:refreshFirstLook()
+    self:hideList()
+    if self.itemDetail then
+        self.itemDetail:close()
+    end
+    self.tip:Hide()
+    self.vacant:say(nil)
+    if self.detailEmpty then
+        self.detailEmpty:Hide()
+    end
+    local guided = self.guideID ~= nil
+    self.loading:set(not guided and self.initial or nil)
+    self:placeBuildMenu()
+    if self.initial then
+        self.board.frame:Hide()
+    else
+        self:refreshBoard()
+        self.board.frame:SetShown(not guided)
+    end
+    self.pilotBuildMenu:SetShown(not guided)
+    if guided then
+        local choice = self.guideChoice
+        if not choice or not self.boardModel then
+            choice = self:choiceFor(self.guideID)
+            self.guideChoice = choice
+        end
+        self.guide:open(self.guideID, choice, self.core.platform:time() or 0)
+    else
+        self.guide:close()
+    end
+end
+
+--- The choice of the last list for an item, nil when the scan has none.
+function View:choiceFor(id)
+    for _, row in ipairs(self.boardModel and self.boardModel.slots or {}) do
+        for _, choice in ipairs(row.all) do
+            if choice.id == id and choice.result then
+                return choice
+            end
+        end
+    end
+end
+
+-- The build stands on the right of the title of the board, and over the list
+-- on the left as before.
+function View:placeBuildMenu()
+    local menu, board = self.pilotBuildMenu, self:onBoard()
+    local width = board and math.min(230, math.max(150, math.floor((self.pane:GetWidth() or 700) * 0.24)))
+        or self.narrow and 168
+        or 250
+    if self.menuPlace == tostring(board) .. width then
+        return
+    end
+    self.menuPlace = tostring(board) .. width
+    menu:ClearAllPoints()
+    if board then
+        menu:SetPoint("TOPRIGHT", 0, -4)
+        self.board.lists:ClearAllPoints()
+        self.board.lists:SetPoint("TOPRIGHT", -(width + 10), -2)
+        self.board.reserved = width + 10
+    else
+        menu:SetPoint("TOPLEFT", 0, -44)
+    end
+    menu:SetWidth(width)
 end
 
 function View:refreshChips(ready)
     local chips = self.chips
-    chips:SetShown(ready and true or false)
+    chips:SetShown(ready and self.screen ~= "compare" and not self:onBoard() or false)
     local guild = ready and self.core.gearOffers.outbox ~= nil or false
     if chips.buttons.gear:IsShown() ~= guild then
         chips.buttons.gear:SetShown(guild)
@@ -3697,6 +4012,11 @@ function View:refresh()
             listing.owner == self.core.character and L.recipeCancel or L.recipeContact
         )
     end
+    local board = ready and self:onBoard()
+    if self.board and not board then
+        self.board.frame:Hide()
+        self.guide.frame:Hide()
+    end
     if self.pilotBuildMenu then
         local caption = ready and self:manualCaption() or L.upgradeAutomaticPlain
         if
@@ -3712,7 +4032,9 @@ function View:refresh()
             self.pilotSourceMenu:Hide()
         end
     end
-    if ready and not compare then
+    if board then
+        self:refreshFirstLook()
+    elseif ready and not compare then
         self:refreshList()
     else
         if self.itemDetail then

@@ -1001,6 +1001,11 @@ local function openPersonal(session)
     local ui = session.ui()
     ui:show()
     ui:navigate("upgrades")
+    -- The checks read the rows of the full list; the worn pieces draw the
+    -- same projection.
+    if ui.upgrades and ui.upgrades.board then
+        ui.upgrades:showLists()
+    end
     session.client.settle()
     return ui.upgrades
 end
