@@ -1622,7 +1622,6 @@ function Fixtures.views(ui, client)
     page("avventure-guida-hyjal-discesa", "dungeonGuide", { guide("hyjalSummit"), drawing(3) })
     page("avventure-guida-barrow", "dungeonGuide", { guide("barrowDeeps"), drawing(1) })
     page("avventure-guida-barrow-prigione", "dungeonGuide", { guide("barrowDeeps"), drawing(2) })
-    page("avventure-guida-barrow-sonya-mappa", "dungeonGuide", { guide("barrowDeeps"), drawing(3) })
     page("avventure-guida-hyjal-kathris", "dungeonGuide", {
         guide("hyjalSummit", "Kathris the Haunted"),
         drawing(2),
@@ -1640,6 +1639,8 @@ function Fixtures.views(ui, client)
     for index, name in ipairs({ "entrata", "ossario", "aule", "sopra", "sotto" }) do
         page("avventure-guida-scholomance-" .. name, "dungeonGuide", { guide("scholomance"), drawing(index) })
     end
+    page("avventure-guida-cratere", "dungeonGuide", { guide("shapersTerrace"), drawing(1) })
+    page("avventure-guida-cratere-lago", "dungeonGuide", { guide("shapersTerrace"), drawing(4) })
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
@@ -3425,6 +3426,43 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    local function deeps(name, room, route, steps, action)
+        moment("barrow-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("barrowDeeps", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    key = "barrowDeeps"
+    deeps("scelta", "", nil, 0)
+    deeps("well", "", "north", 0)
+    deeps("khalith", "Fungi Forest", "north", 1)
+    deeps("amethrax", "Silken Hollow", "north", 2)
+    deeps("chillhowl", "Shimmering Cavern", "north", 3)
+    deeps("tangleclaw", "", "south", 0)
+    deeps("ritorno", "Lair of the Seer", "south", 1)
+    deeps("liberi-finiti", "Fungi Forest", "north", 5)
+    deeps("porta", "Shimmering Cavern", "prison", 0)
+    deeps("dellynar", "Vor'danaar Prison", "prison", 0)
+    deeps("ravus", "Enfeeblement Chamber", "prison", 2)
+    deeps("sonya", "Vor'danaar Prison", "prison", 3)
+    deeps("sonya-scontro", "Seat of the Raven", "prison", 3, function()
+        walk:pulled(3490)
+    end)
+    deeps("rianima", "Seat of the Raven", "prison", 4)
+    deeps("umbrinoth", "The Shadow Expanse", "prison", 5)
+    key = "onyxiasLair"
+    moment("onyxia-galleria", "", 0)
+    moment("onyxia-tana", "", 1)
+    moment("onyxia-scontro", "", 1, function()
+        walk:pulled(1084)
+    end)
+    moment("onyxia-finita", "", 2)
     key = "scholomance"
     local function school(name, room, route, dead, action)
         moment("scholomance-" .. name, "", 0, function()
@@ -3495,43 +3533,78 @@ function Fixtures.views(ui, client)
     moment("lbrs-arena", "", 6)
     moment("lbrs-wyrmthalak", "Chamber of Battle", 6)
     moment("lbrs-finito", "Chamber of Battle", 7)
-    local function deeps(name, room, route, steps, action)
-        moment("barrow-" .. name, "", 0, function()
+    key = "stratholme"
+    local function city(name, room, route, steps, action)
+        moment("stratholme-" .. name, "", 0, function()
             walk:choose(route)
             for _ = 1, steps do
                 walk:finish()
             end
-            walk:arrive("barrowDeeps", room)
+            walk:arrive("stratholme", room)
             if action then
                 action()
             end
         end)
     end
-    key = "barrowDeeps"
-    deeps("scelta", "", nil, 0)
-    deeps("well", "", "north", 0)
-    deeps("khalith", "Fungi Forest", "north", 1)
-    deeps("amethrax", "Silken Hollow", "north", 2)
-    deeps("chillhowl", "Shimmering Cavern", "north", 3)
-    deeps("tangleclaw", "", "south", 0)
-    deeps("ritorno", "Lair of the Seer", "south", 1)
-    deeps("liberi-finiti", "Fungi Forest", "north", 5)
-    deeps("porta", "Shimmering Cavern", "prison", 0)
-    deeps("dellynar", "Vor'danaar Prison", "prison", 0)
-    deeps("ravus", "Enfeeblement Chamber", "prison", 2)
-    deeps("sonya", "Vor'danaar Prison", "prison", 3)
-    deeps("sonya-scontro", "Seat of the Raven", "prison", 3, function()
-        walk:pulled(3490)
+    city("scelta", "King's Square", nil, 0)
+    city("timmy", "King's Square", "living", 0, diary({ [5214] = "on", [5243] = "on" }))
+    city("malor", "The Scarlet Bastion", "living", 1, diary({ [5122] = "on" }))
+    city("willey", "The Hall of Lights", "living", 2)
+    city("balnazzar", "The Scarlet Bastion", "living", 4)
+    city("barthilas", "Festival Lane", "all", 5)
+    city("aurius", "Alonsus Chapel", "all", 6)
+    city("cappella", "Elders' Square", "all", 5)
+    city("nerubenkan", "Elders' Square", "undead", 0, diary({ [8945] = "on", [5213] = "on" }))
+    city("maleki", "The Gauntlet", "undead", 2)
+    city("ramstein", "Slaughter Square", "undead", 4, diary({ [6163] = "on" }))
+    city("rivendare", "Slaughter Square", "undead", 5, diary({ [5125] = "ready" }))
+    key = "shapersTerrace"
+    local function terrace(name, room, route, dead, action)
+        moment("cratere-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("shapersTerrace", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    local plains, walked = "The Verdant Plains", "Walk of Communion"
+    terrace("scelta", plains, nil, {})
+    terrace("entrata", plains, "nanaya", {}, diary({ [95928] = "on" }))
+    terrace("cinder", "Ruby Spring", "nanaya", {})
+    terrace("snowtalon", plains, "nanaya", { 3503 })
+    terrace("vitrix", walked, "nanaya", { 3503, 3597 })
+    terrace("dopo-vitrix", walked, "nanaya", { 3503, 3597, 3600 })
+    terrace("lago", "Shaper's Plateau", "all", { 3503, 3498, 3597, 3600, 3499, 3507 })
+    terrace(
+        "catrame",
+        plains,
+        "all",
+        { 3503, 3498, 3597, 3600, 3499, 3507, 3500, 3501, 3505 },
+        diary({ [95926] = "on" })
+    )
+    terrace("nanaya", plains, "nanaya", { 3503, 3597, 3600, 3501, 3505 })
+    terrace("scontro", "Pillar of Assimilation", "nanaya", { 3503, 3597, 3600, 3501, 3505 }, function()
+        walk:pulled(3502)
     end)
-    deeps("rianima", "Seat of the Raven", "prison", 4)
-    deeps("umbrinoth", "The Shadow Expanse", "prison", 5)
-    key = "onyxiasLair"
-    moment("onyxia-galleria", "", 0)
-    moment("onyxia-tana", "", 1)
-    moment("onyxia-scontro", "", 1, function()
-        walk:pulled(1084)
-    end)
-    moment("onyxia-finita", "", 2)
+    terrace("finito", "Pillar of Assimilation", "nanaya", { 3503, 3597, 3600, 3501, 3505, 3502 })
+    key = "upperBlackrockSpire"
+    moment("ubrs-rune", "Dragonspire Hall", 0, diary({ [6569] = "on" }))
+    moment("ubrs-emberseer", "Dragonspire Hall", 1)
+    moment("ubrs-altare", "Hall of Binding", 1)
+    moment("ubrs-uova", "The Rookery", 2, diary({ [4735] = "on" }))
+    moment("ubrs-rampa", "The Rookery", 2)
+    moment("ubrs-salto", "Hall of Blackhand", 2, diary({ [4974] = "on" }))
+    moment("ubrs-arena", "Blackrock Stadium", 2)
+    moment("ubrs-goraluk", "Hall of Blackhand", 2, diary({ [5127] = "on" }))
+    moment("ubrs-beast", "Blackrock Stadium", 3)
+    moment("ubrs-furnace", "The Furnace", 3)
+    moment("ubrs-trono", "The Furnace", 4)
+    moment("ubrs-drakkisath", "Spire Throne", 4)
+    moment("ubrs-finito", "Spire Throne", 5)
     return list
 end
 

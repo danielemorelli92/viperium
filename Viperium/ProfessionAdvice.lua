@@ -16,6 +16,31 @@ local function trainerPoint(row)
     return { npc = row[1], map = row[2], x = row[3], y = row[4] }
 end
 
+local merchants
+--- The place of a recipe's merchant by name, nil when it is not known.
+function Advice.merchant(npc)
+    if not merchants then
+        merchants = {}
+        for _, row in ipairs(Data.merchants) do
+            merchants[row[1]] = row
+        end
+    end
+    local row = npc and merchants[npc]
+    return row and trainerPoint(row) or nil
+end
+
+--- `source` { map, npc, x?, y? } with the exact spot of its merchant, when it
+--- has none of its own and the merchant is known to stand on that map.
+function Advice.located(source)
+    local spot = type(source) == "table" and not source.x and not source.quest and Advice.merchant(source.npc)
+    if not spot or source.map and source.map ~= spot.map then
+        return source
+    end
+    local placed = addon.copy(source)
+    placed.map, placed.x, placed.y = spot.map, spot.x, spot.y
+    return placed
+end
+
 -- The trainer to send the player to for a cap: the one in their city (see
 -- RewardRecipeMaterials.preferredCapital) when it teaches that cap, else the
 -- documented source, with its coordinates. Books and quest givers have one

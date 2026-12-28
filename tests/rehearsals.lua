@@ -433,6 +433,34 @@ do
     walk:record().dungeonWalk = nil
 end
 
+-- With the option off the way in opens nothing; the button beside the minimap
+-- still does, and the next way in is closed again.
+do
+    local walk, key = ui.dungeonWalk, "alcazPrison"
+    local settings = ui.core.settings
+    local chosen = settings.dungeonWalk
+    walk:record().dungeonWalk = nil
+    settings.dungeonWalk = false
+    walk:arrive(key, "Maximum Security")
+    walk:pulled(3409)
+    walk:ended(3409, nil, false)
+    assert(walk.key == key and not walk.card:IsShown(), "opened with the option off")
+    walk.look = function() end
+    walk:open(key)
+    walk.look = nil
+    assert(walk.card:IsShown(), "opened by hand")
+    walk:leave()
+    walk:arrive(key, "")
+    assert(not walk.card:IsShown())
+    walk:leave()
+    settings.dungeonWalk = nil
+    walk:arrive(key, "")
+    assert(walk.card:IsShown(), "on by default")
+    walk:leave()
+    settings.dungeonWalk = chosen
+    walk:record().dungeonWalk = nil
+end
+
 -- A boss with phases: a click shows each, a new fight starts from the first.
 do
     local walk = ui.dungeonWalk

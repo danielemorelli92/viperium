@@ -45,7 +45,10 @@ return function(addon, test, equal)
                     end
                 end
                 for _, quest in ipairs(step.quests or {}) do
-                    assert(addon.DungeonCatalogue.quest(quest[1]), quest[1])
+                    assert(
+                        addon.DungeonCatalogue.quest(quest[1]) or addon.DungeonData.steps[quest[1]],
+                        quest[1]
+                    )
                     assert(#quest[2] <= 60, quest[2])
                 end
                 for _, id in ipairs(step.needs or {}) do
@@ -120,6 +123,98 @@ return function(addon, test, equal)
                 end
             end
         end
+    end)
+
+    test("The Barrow Deeps goes in the order of the entrance, then through the prison", function()
+        local deeps, state = "barrowDeeps", nil
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(deeps, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local function start(route)
+            state = Walk.run({}, deeps, 1000)
+            Walk.choose(state, route)
+        end
+        start("north")
+        for _, stop in ipairs({
+            { 3483, "well" },
+            { 3489, "khalith" },
+            { 3484, "amethrax" },
+            { 3491, "chillhowl" },
+        }) do
+            equal(enter("Shimmering Cavern"), stop[2])
+            dead(stop[1])
+        end
+        equal(enter("Lair of the Seer"), "tangleclaw")
+        dead(3486)
+        equal(enter("Lair of the Seer"), nil)
+        start("south")
+        for _, stop in ipairs({ { 3486, "tangleclaw" }, { 3491, "chillhowl" }, { 3484, "amethrax" } }) do
+            equal(enter("Blackmaw Den"), stop[2])
+            dead(stop[1])
+        end
+        local id, plan = enter("Fungi Forest")
+        equal(id, "khalith")
+        assert(plan.way)
+        id, plan = enter("Silken Hollow")
+        equal(id, "khalith")
+        equal(plan.strategy, true)
+        dead(3489)
+        equal(enter("Silken Hollow"), "well")
+        Walk.choose(state, "prison")
+        equal(enter("Shimmering Cavern"), "gate")
+        equal(enter("Vor'danaar Prison"), "dellynar", "inside, the door is open")
+        equal(enter("Prison of Desire"), "ravus", "either side first")
+        dead(3485)
+        equal(enter("Prison of Desire"), "dellynar")
+        dead(3487)
+        equal(enter("Vor'danaar Prison"), "sonya")
+        dead(3490)
+        id, plan = enter("Seat of the Raven")
+        equal(id, "revive")
+        equal(plan.strategy, false)
+        assert(plan.way)
+        id, plan = enter("Vault of Chains")
+        equal(id, "umbrinoth", "the passage is open")
+        equal(plan.strategy, true)
+        dead(3488)
+        equal(enter("Vault of Chains"), nil)
+    end)
+
+    test("Every room of the Barrow Deeps has its way and a line on the map it shows", function()
+        local data = addon.DungeonWalkData.barrowDeeps
+        local caves = { "Fungi Forest", "Silken Hollow", "Lucent Grotto", "Shimmering Cavern" }
+        caves[5], caves[6] = "Blackmaw Den", "Lair of the Seer"
+        for _, step in ipairs(data.steps) do
+            for _, room in ipairs(caves) do
+                equal((step.floors or {})[room] or step.level, "caves", step.id .. " " .. room)
+                local arrived = step.rooms and step.rooms[1] == room
+                assert(
+                    arrived or step.way[room] or step.id == "khalith" and step.way[1],
+                    step.id .. " " .. room
+                )
+                assert(arrived or step.path[room] or step.path[1], step.id .. " " .. room)
+            end
+        end
+    end)
+
+    test("Onyxia's Lair names no room: her pull is after the Warders", function()
+        local state = Walk.run({}, "onyxiasLair", 1000)
+        local plan = Walk.plan(state, "")
+        equal(plan.step.id, "warders")
+        assert(plan.way)
+        local step, boss = Walk.encounter("onyxiasLair", 1084)
+        equal(step.id, "onyxia")
+        Walk.kill(state, step, boss[1], 1000)
+        plan = Walk.plan(state, "Onyxia's Lair")
+        equal(plan.step, nil)
+        equal(plan.done, 2)
     end)
 
     test("A walk goes from step to step as the bosses die", function()
@@ -661,95 +756,169 @@ return function(addon, test, equal)
         equal(Walk.plan(state, "Chamber of Battle").step, nil)
     end)
 
-    test("The Barrow Deeps goes in the order of the entrance, then through the prison", function()
-        local deeps, state = "barrowDeeps", nil
+    test("Stratholme goes by one side, by the other or by both", function()
+        local hall = "stratholme"
+        local state = Walk.run({}, hall, 1000)
         local function enter(room)
             Walk.reach(state, room, 1000)
-            local plan = Walk.plan(state, room)
+            local plan = Walk.plan(state, room, {})
             Walk.note(state, room, plan.step and plan.step.id)
             return plan.step and plan.step.id, plan
         end
         local function dead(id)
-            local step, boss = Walk.encounter(deeps, id)
+            local step, boss = Walk.encounter(hall, id)
             Walk.kill(state, step, boss[1], 1000)
         end
-        local function start(route)
-            state = Walk.run({}, deeps, 1000)
-            Walk.choose(state, route)
-        end
-        start("north")
-        for _, stop in ipairs({
-            { 3483, "well" },
-            { 3489, "khalith" },
-            { 3484, "amethrax" },
-            { 3491, "chillhowl" },
+        equal(#select(2, enter("King's Square")).choose, 3)
+        Walk.choose(state, "living")
+        local id, plan = enter("King's Square")
+        equal(id, "timmy")
+        equal(#plan.asides, 3)
+        equal(plan.total, 5)
+        equal(enter("The Hall of Lights"), "malor", "past Timmy")
+        dead(476)
+        equal(enter("The Hoard"), "willey")
+        dead(475)
+        equal(enter("The Scarlet Bastion"), "galford", "Timmy does not come back")
+        dead(477)
+        dead(478)
+        equal(enter("The Crimson Throne"), nil)
+        Walk.choose(state, "all")
+        equal(enter("Festival Lane"), "key")
+        equal(enter("Elders' Square"), "key")
+        dead(482)
+        equal(enter("Elders' Square"), "aurius")
+        equal(enter("The Gauntlet"), "aurius")
+        state.done.aurius = 1000
+        equal(enter("The Gauntlet"), "nerubenkan")
+        dead(480)
+        dead(479)
+        equal(enter("Slaughter Square"), "ramstein", "the square is open: Maleki is dead")
+        dead(483)
+        id, plan = enter("Slaughter Square")
+        equal(id, "rivendare")
+        equal(plan.way ~= nil, true)
+        equal(select(2, enter("The Slaughter House")).strategy, true)
+        dead(484)
+        equal(enter("The Slaughter House"), nil)
+        state = Walk.run({}, hall, 1000)
+        Walk.choose(state, "undead")
+        for _, fight in ipairs({
+            { "nerubenkan", 480 },
+            { "anastari", 479 },
+            { "maleki", 481 },
+            { "barthilas", 482 },
         }) do
-            equal(enter("Shimmering Cavern"), stop[2])
-            dead(stop[1])
+            equal(enter("The Gauntlet"), fight[1])
+            dead(fight[2])
         end
-        equal(enter("Lair of the Seer"), "tangleclaw")
-        dead(3486)
-        equal(enter("Lair of the Seer"), nil)
-        start("south")
-        for _, stop in ipairs({ { 3486, "tangleclaw" }, { 3491, "chillhowl" }, { 3484, "amethrax" } }) do
-            equal(enter("Blackmaw Den"), stop[2])
-            dead(stop[1])
-        end
-        local id, plan = enter("Fungi Forest")
-        equal(id, "khalith")
-        assert(plan.way)
-        id, plan = enter("Silken Hollow")
-        equal(id, "khalith")
-        equal(plan.strategy, true)
-        dead(3489)
-        equal(enter("Silken Hollow"), "well")
-        Walk.choose(state, "prison")
-        equal(enter("Shimmering Cavern"), "gate")
-        equal(enter("Vor'danaar Prison"), "dellynar", "inside, the door is open")
-        equal(enter("Prison of Desire"), "ravus", "either side first")
-        dead(3485)
-        equal(enter("Prison of Desire"), "dellynar")
-        dead(3487)
-        equal(enter("Vor'danaar Prison"), "sonya")
-        dead(3490)
-        id, plan = enter("Seat of the Raven")
-        equal(id, "revive")
-        equal(plan.strategy, false)
-        assert(plan.way)
-        id, plan = enter("Vault of Chains")
-        equal(id, "umbrinoth", "the passage is open")
-        equal(plan.strategy, true)
-        dead(3488)
-        equal(enter("Vault of Chains"), nil)
+        equal(enter("The Gauntlet"), "ramstein")
+        equal(Walk.encounter(hall, 2799).id, "skul", "a rare one has its strategy")
     end)
 
-    test("Every room of the Barrow Deeps has its way and a line on the map it shows", function()
-        local data = addon.DungeonWalkData.barrowDeeps
-        local caves = { "Fungi Forest", "Silken Hollow", "Lucent Grotto", "Shimmering Cavern" }
-        caves[5], caves[6] = "Blackmaw Den", "Lair of the Seer"
-        for _, step in ipairs(data.steps) do
-            for _, room in ipairs(caves) do
-                equal((step.floors or {})[room] or step.level, "caves", step.id .. " " .. room)
-                local arrived = step.rooms and step.rooms[1] == room
-                assert(
-                    arrived or step.way[room] or step.id == "khalith" and step.way[1],
-                    step.id .. " " .. room
-                )
-                assert(arrived or step.path[room] or step.path[1], step.id .. " " .. room)
-            end
+    test("Shaper's Terrace follows the four panels and offers the rest", function()
+        local crater = "shapersTerrace"
+        local active = {}
+        local function start(route)
+            local state = Walk.run({}, crater, 1000)
+            Walk.choose(state, route)
+            return state,
+                function(room)
+                    Walk.reach(state, room, 1000)
+                    local plan = Walk.plan(state, room, active)
+                    Walk.note(state, room, plan.step and plan.step.id)
+                    return plan.step and plan.step.id, plan
+                end,
+                function(id)
+                    local step, boss = Walk.encounter(crater, id)
+                    Walk.kill(state, step, boss[1], 1000)
+                end
         end
+        local plains = "The Verdant Plains"
+        local _, enter, dead = start("nanaya")
+        local id, plan = enter(plains)
+        equal(id, "cinder")
+        equal(plan.total, 6)
+        equal(plan.asides[1].id, "titanosaur")
+        id, plan = enter("Ruby Spring")
+        equal(id, "cinder")
+        equal(plan.strategy, true)
+        equal(enter("Watcher's Overlook"), "snowtalon", "in any order")
+        dead(3503)
+        dead(3597)
+        id, plan = enter("Walk of Communion")
+        equal(id, "vitrix")
+        assert(plan.way, "to the cave")
+        dead(3600)
+        id, plan = enter("Walk of Communion")
+        equal(id, "venomridge", "the two raptors are a detour")
+        equal(plan.asides[1].id, "hunters")
+        dead(3501)
+        equal(enter("Botanical Grounds"), "bolt")
+        dead(3505)
+        active[95926], active[97049] = "on", "on"
+        equal(enter(plains), "fragment")
+        equal(enter("Pillar of Assimilation"), "nanaya")
+        active[95926], active[97049] = nil, nil
+        dead(3502)
+        id, plan = enter("Pillar of Assimilation")
+        equal(id, nil)
+        equal(plan.done, plan.total)
+        _, enter, dead = start("all")
+        dead(3503)
+        equal(enter(plains), "titanosaur")
+        for _, encounter in ipairs({ 3498, 3597, 3600, 3499 }) do
+            dead(encounter)
+        end
+        equal(enter(plains), "matriarch")
+        dead(3507)
+        id, plan = enter("Shaper's Plateau")
+        equal(id, "thunderhoof")
+        equal(plan.asides[1].id, "kingop")
     end)
 
-    test("Onyxia's Lair names no room: her pull is after the Warders", function()
-        local state = Walk.run({}, "onyxiasLair", 1000)
-        local plan = Walk.plan(state, "")
-        equal(plan.step.id, "warders")
-        assert(plan.way)
-        local step, boss = Walk.encounter("onyxiasLair", 1084)
-        equal(step.id, "onyxia")
-        Walk.kill(state, step, boss[1], 1000)
-        plan = Walk.plan(state, "Onyxia's Lair")
-        equal(plan.step, nil)
-        equal(plan.done, 2)
+    test("Upper Blackrock Spire goes by its rooms, one encounter for Gyth and Rend", function()
+        local spire = "upperBlackrockSpire"
+        local state, active = Walk.run({}, spire, 1000), {}
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room, active)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(spire, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local id, plan = enter("Hall of Blackhand")
+        equal(id, "runes", "the entrance hall may have this name")
+        equal(plan.total, 5)
+        equal(enter("Dragonspire Hall"), "runes")
+        equal(enter("Hall of Binding"), "emberseer", "the door is open: the runes are out")
+        dead(3062)
+        active[4768] = "on"
+        equal(enter("The Rookery"), "tablet")
+        active[4768] = nil
+        id, plan = enter("The Rookery")
+        equal(id, "rend")
+        equal(#plan.asides, 2)
+        active[5127] = "on"
+        equal(enter("Hall of Blackhand"), "goraluk")
+        active[5127] = nil
+        equal(enter("Blackrock Stadium"), "rend")
+        dead(3063)
+        assert(state.done[10339], "Gyth stands for both")
+        active[5127] = "on"
+        equal(enter("Blackrock Stadium"), "beast", "Goraluk is behind the group")
+        dead(3068)
+        id, plan = enter("The Furnace")
+        equal(id, "drakkisath")
+        equal(plan.asides[1].id, "valthalak")
+        assert(plan.way and not plan.strategy, "the way back to the throne")
+        equal(select(2, enter("Spire Throne")).strategy, true)
+        dead(3069)
+        id, plan = enter("Spire Throne")
+        equal(id, nil)
+        equal(plan.done, plan.total)
     end)
 end
