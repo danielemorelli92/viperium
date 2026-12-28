@@ -528,7 +528,7 @@ local cat = {
         { 16819, "4% di precisione. Se il tuo equipaggiamento arriva già all’8%, sposta i punti." },
     },
     statNotes = {
-        hit = "Nei dungeon del tuo livello ne basta meno: l’8% serve contro i boss delle incursioni.",
+        hit = "Nei dungeon del tuo livello ne basta meno: l’8% serve contro i boss dei raid.",
         expertise = "Toglie le schivate del nemico. Da dietro le parate non esistono.",
         weaponDps = "In Forever il danno dell’arma conta anche in forma di Gatto: guardalo per primo.",
     },
@@ -558,7 +558,7 @@ local cat = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico, i valori migliori per il Gatto. In incursione." },
+        { 13452, "Agilità e critico, i valori migliori per il Gatto. In raid." },
         { 12643, "Per mazze e bastoni: il danno dell’arma conta anche in forma." },
         { 13444, "Il mana diventa energia con Shifting Power. Nei boss lunghi." },
         { 12662, "Altro mana, in cambio di vita. Avvisa il guaritore." },
@@ -795,7 +795,7 @@ local balance = {
         { 17106, "Metà del mana continua a tornare mentre lanci." },
     },
     statNotes = {
-        hit = "Contro i boss delle incursioni gli incantesimi ne chiedono il doppio della mischia.",
+        hit = "Contro i boss dei raid gli incantesimi ne chiedono il doppio della mischia.",
         haste = "Accorcia Wrath e Starfire, che sono quasi tutto quello che lanci.",
         intellect = "Conta poco per i danni. Serve soprattutto ad avere più mana.",
     },
@@ -824,7 +824,7 @@ local balance = {
         },
     },
     kit = {
-        { 13512, "Molta potenza magica per 2 ore. In incursione." },
+        { 13512, "Molta potenza magica per 2 ore. In raid." },
         { 13454, "Potenza magica, meno cara della fiasca." },
         { 13444, "Appena puoi recuperarla tutta, nei boss lunghi." },
         { 12662, "Altro mana, in cambio di vita." },
@@ -932,7 +932,7 @@ local restoration = {
     kit = {
         { 13444, "Appena puoi recuperarla tutta." },
         { 12662, "Altro mana, in cambio di vita: non quando il gruppo prende danni." },
-        { 13511, "Molto più mana. Per gli scontri lunghi in incursione." },
+        { 13511, "Molto più mana. Per gli scontri lunghi in raid." },
     },
     mistakes = {
         { spells.rejuvenation, "Rinnovare le cure prima che finiscano.", "Aspetta: Bloom cura alla fine." },
