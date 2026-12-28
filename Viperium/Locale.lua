@@ -2242,6 +2242,21 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.7",
+            lines = {
+                "Missioni dei dungeon: la pagina mostra la mappa della zona dove prendere la missione.",
+                "Se chi dà la missione è dentro un dungeon lo dice, e «Portami all'ingresso» apre la mappa sull'entrata.",
+            },
+        },
+        {
+            version = "3.24.6",
+            lines = {
+                "I titoli usano un carattere più leggibile in tutto l'addon.",
+                "Equipaggiamento: se indossi già il pezzo migliore lo dice, con la barra piena.",
+                "Equipaggiamento: barre corrette per anelli, monili e pezzi che tieni in borse o banca.",
+            },
+        },
+        {
             version = "3.24.5",
             lines = {
                 "Seguimi nel dungeon: compare da solo quando entri e sparisce quando esci, anche dalla minimappa.",
@@ -3463,6 +3478,9 @@ addon.L = {
     dungeonQuestEmpty = "Hai già finito tutte le missioni di questo dungeon adatte al tuo personaggio.",
     dungeonQuestLead = "Portami alla prossima",
     dungeonQuestInside = "dentro il dungeon",
+    dungeonQuestInsideOf = "dentro %s",
+    dungeonQuestGate = "Portami all’ingresso",
+    dungeonQuestWhere = "Dove andare · %s",
     dungeonQuestFirst = "Prima: %s",
     dungeonQuestGain = "%s per te",
     dungeonQuestCount = "%d di %d",
@@ -4495,6 +4513,8 @@ addon.L = {
     preRaidWorn = "Indossi già il pezzo bis pre-raid della tua build.",
     equipmentFineTitle = "Qui sei già a posto",
     equipmentFineText = "Tra ciò che puoi ottenere adesso non c'è niente di meglio.",
+    equipmentStronger = "È il più forte dei due che indossi, ma c'è di meglio. Le proposte sono sotto %s: prendi prima quelle.",
+    equipmentTwoHands = "La tua arma è a due mani: questo posto resta vuoto.",
     equipmentReading = "Sto ancora leggendo gli oggetti per questo posto.",
     equipmentEmptyText = "Non ho trovato oggetti adatti a questo posto.",
     equipmentDungeons = "Dungeon con più pezzi per te",

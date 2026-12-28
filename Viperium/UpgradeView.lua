@@ -949,7 +949,13 @@ function View:refreshBoard()
     local rows, states = flatten(pages or {}), {}
     local pilot = self.personalProjection and self.personalProjection.pilot
     for slot, group in pairs(not self.snapshotPages and type(pilot) == "table" and pilot or {}) do
-        states[slot] = type(group) == "table" and group.state or nil
+        local state = type(group) == "table" and group.state or nil
+        -- A piece the client never answered for does not hide the answer of
+        -- the others once the reading is over.
+        if state == "rewardComparisonIncomplete" and group.settled and (self.pending or 0) == 0 then
+            state = "upgradePilotNoGain"
+        end
+        states[slot] = state
     end
     self.visible, self.groupEntries = {}, {}
     for _, entry in ipairs(rows) do
@@ -968,8 +974,17 @@ function View:refreshBoard()
     then
         self.boardKey, self.boardStates, self.boardWorking = key, pilot, working
         self.boardWorn = self.core.upgrades.revision
-        self.boardModel =
-            addon.EquipmentChoices.build(self.core, rows, self:wornPieces(), states, self:preRaidPieces())
+        local inventory = not self.snapshotPages
+            and self.personalProjection
+            and self.personalProjection.inventory
+        self.boardModel = addon.EquipmentChoices.build(
+            self.core,
+            rows,
+            self:wornPieces(),
+            states,
+            self:preRaidPieces(),
+            inventory and inventory.worth
+        )
         if not working and not self.snapshotPages and pages then
             self:saveSnapshot(boardPages(self.boardModel))
         end
