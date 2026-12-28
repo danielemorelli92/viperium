@@ -66,9 +66,9 @@ addon.DungeonQuestGuides = {
     [7463] = "Sconfiggi *Hydrospawn*~Hydrospawn Essence",
     [7489] = "Sconfiggi *Lethtendris*~Lethtendris's Web",
     -- Dire Maul North
-    [5518] = "Porta 4 Bolt of Runecloth, 8 Rugged Leather e 2 Rune Thread~Procuratele prima di entrare|Prendi l'Ogre Tannin~Nella cesta Ogre Tannin Basket|=Consegna a Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:1",
-    [5525] = "Trova la Gordok Shackle Key~La lasciano gli ogre dell'ala nord|=Libera Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:1",
-    [7481] = "Trova i resti di Telmius Dreamseeker~Skeletal Remains, nell'ala ovest",
+    [5518] = "Porta 4 Bolt of Runecloth, 8 Rugged Leather e 2 Rune Thread~Procuratele prima di entrare|Prendi l'Ogre Tannin~Nella cesta Ogre Tannin Basket|=Consegna a Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
+    [5525] = "Trova la Gordok Shackle Key~La lasciano gli ogre dell'ala nord|=Libera Knot Thimblejack~È dentro il dungeon, incatenato|#direMaulNorth:2",
+    [7481] = "Trova i resti di Kariel Winthalus~Skeletal Remains, nell'Athenaeum, accanto a Lorekeeper Lydros|#direMaulWest:3",
     [7498] = "+Trova il libro Garona: A Study on Stealth and Treachery~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7499] = "+Trova il libro Codex of Defense~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7500] = "+Trova il libro The Arcanist's Cookbook~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
@@ -77,7 +77,7 @@ addon.DungeonQuestGuides = {
     [7504] = "+Trova il libro Holy Bologna: What the Light Won't Tell You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7505] = "+Trova il libro Frost Shock and You~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
     [7506] = "+Trova il libro The Emerald Dream~Bottino raro dei boss di Dire Maul|Porta il libro nella biblioteca~Athenaeum, in Dire Maul",
-    [7703] = "Prendi il Gauntlet of Gordok Might~In The Prince's Chest, dopo Prince Tortheldrin, nell'ala ovest|!Captain Kromcrush deve essere vivo: si parla con lui solo dopo aver battuto il re degli ogre.|#direMaulNorth:1",
+    [7703] = "Prendi il Gauntlet of Gordok Might~In The Prince's Chest, dopo Prince Tortheldrin, nell'ala ovest|!Captain Kromcrush deve essere vivo: si parla con lui solo dopo aver battuto il re degli ogre.|#direMaulNorth:2",
     -- Dire Maul West
     [7461] = "Spegni i 5 piloni~Sconfiggi i guardiani intorno a ognuno|Sconfiggi *Immol'thar*~La barriera cade con l'ultimo pilone|Sconfiggi *Prince Tortheldrin*~Nell'Athenaeum",
     [7631] = "Leggi Mor'zul's Instructions|Sconfiggi *Immol'thar*~Il rituale si fa nella sua prigione|Evoca e sconfiggi lo Xorothian Dreadsteed|=Parla con il Dreadsteed Spirit~Compare alla fine del rituale|!Serve un gruppo: arrivano ondate di demoni.",

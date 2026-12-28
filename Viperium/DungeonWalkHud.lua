@@ -853,6 +853,9 @@ end
 --- new place: it is read again. And a place that stays without a name is no
 --- passage; the time of a fight does not count.
 function Hud:pass()
+    if not self.inside then
+        addon.DungeonLootModel.approach(self.core.platform)
+    end
     if
         self.pending and self.core:ready()
         or addon.DungeonLootModel.current(self.core.platform) ~= self.inside
@@ -929,6 +932,10 @@ end
 function Hud:look()
     local platform = self.core.platform
     self.pending = not self.core:ready() or nil
+    local before = self:record().dungeonWalk
+    if type(before) == "table" and Walk.fresh(before, self:now()) then
+        addon.DungeonLootModel.recall(platform, before.key)
+    end
     self.inside = addon.DungeonLootModel.current(platform)
     local key = not self.pending and self.inside
     if not Walk.data(key) then
@@ -950,11 +957,16 @@ end
 --- Whether the group is in that dungeon and it has a way to follow: only there
 --- the pages offer the window.
 function Hud.offered(platform, key)
-    return Walk.data(key) ~= nil and addon.DungeonLootModel.current(platform) == key
+    local current = Walk.data(key) and addon.DungeonLootModel.current(platform)
+    return current ~= nil and (current == key or addon.DungeonLootModel.together(current, key))
 end
 
---- Opens it again after closing it, inside that dungeon only.
+--- Opens it again after closing it, inside that dungeon only. Where an instance
+--- has more than one, the page the player asks from says which it is.
 function Hud:open(key)
+    if self.key ~= key and Hud.offered(self.core.platform, key) then
+        addon.DungeonLootModel.settle(key)
+    end
     self:look()
     if self.key == key then
         self.dismissed = nil
@@ -974,10 +986,25 @@ function Hud:update()
     end
 end
 
+-- A boss of another part of the same instance: the group is in that one.
+function Hud:meet(id, name)
+    if Walk.encounter(self.key, id, name) then
+        return
+    end
+    for key in pairs(addon.DungeonWalkData) do
+        if addon.DungeonLootModel.together(self.key, key) and Walk.encounter(key, id, name) then
+            addon.DungeonLootModel.settle(key)
+            self:look()
+            return
+        end
+    end
+end
+
 function Hud:pulled(id, name)
     if not self.run then
         return
     end
+    self:meet(id, name)
     local step, boss = Walk.encounter(self.key, id, name)
     if step then
         Walk.pull(self.run, id, name, self:now())
@@ -990,6 +1017,7 @@ function Hud:ended(id, name, won)
     if not self.run then
         return
     end
+    self:meet(id, name)
     local step, boss = Walk.encounter(self.key, id, name)
     self.fight = nil
     if step and won then

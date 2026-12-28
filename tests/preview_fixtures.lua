@@ -1637,6 +1637,19 @@ function Fixtures.views(ui, client)
         })
     end
     page("avventure-guida-scholomance", "dungeonGuide", { guide("scholomance"), drawing(2) })
+    for _, wing in ipairs({
+        { "direMaulEast", "quartiere", "vasca", "conservatory" },
+        { "direMaulWest", "corte", "balconi", "prigione" },
+        { "direMaulNorth", "cortile", "halls", "tributo" },
+    }) do
+        for index = 2, #wing do
+            page(
+                "avventure-guida-maul-" .. wing[index],
+                "dungeonGuide",
+                { guide(wing[1]), drawing(index - 1) }
+            )
+        end
+    end
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
@@ -3431,6 +3444,40 @@ function Fixtures.views(ui, client)
     moment("lbrs-arena", "", 6)
     moment("lbrs-wyrmthalak", "Chamber of Battle", 6)
     moment("lbrs-finito", "Chamber of Battle", 7)
+    -- Every step of the ways of Dire Maul, with the quests it speaks of.
+    for _, way in ipairs({
+        { "direMaulEast", "all" },
+        { "direMaulEast", "jump" },
+        { "direMaulWest" },
+        { "direMaulNorth", "tribute" },
+        { "direMaulNorth", "all" },
+    }) do
+        local dungeon, route = way[1], way[2]
+        local Walk = Fixtures.context.addon.DungeonWalk
+        local order = route and Walk.route({ key = dungeon, route = route }).steps or {}
+        if not route then
+            for _, step in ipairs(Walk.data(dungeon).steps) do
+                order[#order + 1] = step.id
+            end
+        end
+        key = dungeon
+        for _, id in ipairs(order) do
+            moment(dungeon .. "-" .. (route or "tutto") .. "-" .. id, "", 0, function()
+                if route then
+                    walk:choose(route)
+                end
+                for _, step in ipairs(Walk.data(dungeon).steps) do
+                    if step.id == id then
+                        Walk.go(walk.run, step)
+                        diary(step.quests and { [step.quests[1][1]] = "on" } or {})()
+                    end
+                end
+            end)
+        end
+        if route == "all" then
+            moment(dungeon .. "-scelta", "", 0)
+        end
+    end
     return list
 end
 
