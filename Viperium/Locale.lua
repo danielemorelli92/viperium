@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.26.0",
+            lines = {
+                "Dungeon e Raid: «Portami qui» ti porta fino all'entrata, con la mappa e la freccia.",
+                "Se per entrare serve qualcosa, un riquadro davanti al dungeon ti dice cosa e come averlo.",
+            },
+        },
+        {
             version = "3.25.2",
             lines = {
                 "Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep, Blackfathom Deeps, Gnomeregan e The Drowned City.",

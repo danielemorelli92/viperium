@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.26.0
+
 - **Portami qui** on the page of every dungeon and raid (it replaces Mappa): opens the map and leads to the entrance with the arrow, one stop after the other where the way is not direct (Blackrock Mountain, Dire Maul, Scarlet Monastery, the tunnel of Blackmaw Hold, Scooty's transporter for Gnomeregan). The tooltip names the nearest flight master of the Horde and what is needed. Stratholme has a second button for the service entrance. Not tried in the game yet.
 - **Outside the door** a small card says what it takes to get in, only after Portami qui and only where something is needed: the key, whether you have it, how to do without and how to get it. **Non mostrare più** hides it for that dungeon; Opzioni › **Mostra di nuovo** brings all of them back.
 - **Portami all’ingresso** of the dungeon quests and **Ingresso** in the pages of the keys use the same way.
