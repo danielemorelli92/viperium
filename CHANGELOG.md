@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.
+- The guide of Scholomance has five new maps, from the portal to the two floors of the crypt.
+
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
 
 ## 3.24.4
