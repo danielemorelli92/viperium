@@ -170,17 +170,16 @@ local sizes = Theme.sizes
 sizes.contentLeft = sizes.frame + sizes.railCollapsed + sizes.padX
 sizes.contentTop = sizes.frame + sizes.bar + sizes.padTop
 
--- Titles use the native serif, body text the client standard font. The
--- mockup's web sizes are scaled down a step where Friz Quadrata runs wider.
+-- One font everywhere, the client standard one: the ornate font of the client
+-- (Morpheus) was hard to read in the titles. Titles stand out by size and color.
 Theme.fonts = {
-    serif = "Fonts\\MORPHEUS.TTF",
     body = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",
 }
 Theme.textStyles = {
-    banner = { "serif", 30 },
-    bar = { "serif", 20 },
-    page = { "serif", 23 },
-    panel = { "serif", 15 },
+    banner = { "body", 27 },
+    bar = { "body", 18 },
+    page = { "body", 21 },
+    panel = { "body", 15 },
     rail = { "body", 16 },
     tab = { "body", 14 },
     body = { "body", 14 },

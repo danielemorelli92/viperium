@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the level and the experience of the dungeon quests from numeric Forever game facts."""
+"""Build the numbers of the dungeon quests and the dungeon entrances from numeric Forever game facts."""
 
 import argparse
 import json
@@ -27,6 +27,12 @@ addon.DungeonQuestFacts = {
 """
 
 
+DOORS = """
+-- The entrances, as "zone x y": QuestPlaceData puts there who is inside.
+addon.DungeonEntrances = {
+"""
+
+
 def quests():
     catalogue = json.loads((ROOT / "catalogues" / "dungeons.json").read_text(encoding="utf-8"))
     progression = json.loads((ROOT / "catalogues" / "quest_progression.json").read_text(encoding="utf-8"))
@@ -48,19 +54,28 @@ def extract(path):
     return rows
 
 
-def render(rows):
+def entrances(path):
+    """Where the characters and objects inside a dungeon stand in QuestPlaceData."""
+    reference = Reference(path)
+    spots = {(reference.zone(area), round(x, 1), round(y, 1)) for area, x, y in reference.entrances.values()}
+    return sorted(spot for spot in spots if spot[0])
+
+
+def render(rows, spots):
     lines = [
         f"    [{quest}] = {{ {level}{f', {amount}' if amount else ''} }},\n"
         for quest, (level, amount) in sorted(rows.items())
     ]
-    return HEADER + "".join(lines) + "}\n"
+    doors = [f'    ["{zone} {x:g} {y:g}"] = true,\n' for zone, x, y in spots]
+    return HEADER + "".join(lines) + "}\n" + DOORS + "".join(doors) + "}\n"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True, help="the pinned QuestieDB archive")
-    rows = extract(parser.parse_args().reference)
-    OUTPUT.write_text(render(rows), encoding="utf-8")
+    reference = parser.parse_args().reference
+    rows = extract(reference)
+    OUTPUT.write_text(render(rows, entrances(reference)), encoding="utf-8")
     print(f"{len(rows)} quests, {sum(1 for _, amount in rows.values() if amount)} with experience")
 
 

@@ -7,6 +7,20 @@
 - In every dungeon with Seguimi: **Tappe** lists all the steps and a click goes to any of them; the detours can be clicked; under the map stands what your own quests need there. A detour with one of your quests becomes a step like the others.
 - The guide of Blackrock Depths has five new maps with the real layout; the arena, the garrisons and the way to the Shrine were drawn wrong.
 
+## 3.24.7
+
+- **The page of a dungeon quest** shows the map of the zone where you take it, with a numbered mark on who gives it, right under the steps. With prequests it also marks where the next one is done; when the quest is finished, who takes it back. A click opens the game's map.
+- Who stands inside a dungeon is written "dentro il dungeon" in every step, no longer in the zone outside; the button is **Portami all’ingresso**.
+
+## 3.24.6
+
+- **Titles** use the same clear font as the text, everywhere in the addon. The ornate one was hard to read.
+- **Equipaggiamento**: a place where you already wear the best piece says so. It said that no suitable piece was found, with an empty bar, whenever the worn piece was itself in the lists of dungeons and quests.
+- The stronger of two rings or trinkets is no longer called excellent when at least two better ones can be had: it has its own bar and points to the place with the choices.
+- The bar counts from the piece you wear also when the choices are compared with one you keep in the bags or in the bank.
+- An owned piece the game does not describe in full no longer takes the place of the worn one in the comparisons.
+- An empty off hand under a two-handed weapon says why it is empty.
+
 ## 3.24.5
 
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
