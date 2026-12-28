@@ -264,7 +264,7 @@ addon.DungeonWalkData.blackrockDepths = {
             rooms = { shrine },
             way = {
                 "Torna su, passa il Domicile e il ponte",
-                [shrine] = "Loregrain, poi il monumento dietro di lui",
+                [shrine] = "Loregrain, poi il monumento alle spalle",
                 [domicile] = "Passa il ponte e vai dritto a sud",
                 [road] = "Risali dalla Hall of Crafting",
             },
@@ -283,7 +283,7 @@ addon.DungeonWalkData.blackrockDepths = {
             floors = { [shrine] = "city", [domicile] = "city", [town] = "city" },
             bosses = { { 9017, 232, name = "Lord Incendius" } },
             way = {
-                "In fondo alla Hall of Crafting, sul ponte",
+                "Giù dalla Hall of Crafting, sul ponte",
                 [shrine] = "Domicile, poi giù alla Hall of Crafting",
                 [domicile] = "Giù in città, poi Hall of Crafting",
                 [town] = "Prendi la porta più a destra",
@@ -340,7 +340,7 @@ addon.DungeonWalkData.blackrockDepths = {
             bosses = { { 9033, 236, name = "General Angerforge" } },
             rooms = { west },
             way = {
-                "Torna giù, corridoio a nord, poi a ovest",
+                "Scendi, corridoio a nord, poi a ovest",
                 [west] = "Scale a sinistra. Svuotate prima la sala",
             },
             path = {
