@@ -228,14 +228,89 @@ local shared = {
             ["Spire Throne"] = "upperBlackrockSpire",
         },
     },
+    -- The three wings of Dire Maul. Hardly a room there has a name in the
+    -- client's data, so the portal the group came through tells the wing first.
+    -- The Athenaeum joins West and North: it tells nothing.
+    [429] = {
+        first = "direMaulEast",
+        rooms = {
+            ["Warpwood Quarter"] = "direMaulEast",
+            ["The Hidden Reach"] = "direMaulEast",
+            ["The Conservatory"] = "direMaulEast",
+            ["The Shrine of Eldretharr"] = "direMaulEast",
+            ["Capital Gardens"] = "direMaulWest",
+            ["Court of the Highborne"] = "direMaulWest",
+            ["Prison of Immol'thar"] = "direMaulWest",
+            ["Gordok Commons"] = "direMaulNorth",
+            ["Halls of Destruction"] = "direMaulNorth",
+            ["Gordok's Seat"] = "direMaulNorth",
+        },
+        -- On the map of Feralas, with its size in yards.
+        portals = {
+            map = 1444,
+            width = 6950,
+            height = 4633,
+            { "direMaulEast", 0.6486, 0.2943 },
+            { "direMaulEast", 0.672, 0.3485 },
+            { "direMaulEast", 0.7651, 0.3586 },
+            { "direMaulWest", 0.6031, 0.3175 },
+            { "direMaulWest", 0.6032, 0.2968 },
+            { "direMaulNorth", 0.6292, 0.2491 },
+        },
+    },
 }
-local part
+-- The part the character is in, and the one of the portal last stood at.
+local part, door
+
+--- Notes the portal the character stands at. Outside only: inside an instance
+--- the client gives no position.
+function Model.approach(platform)
+    local maps = platform.api.C_Map
+    for _, instance in pairs(shared) do
+        local portals = instance.portals
+        local at = portals and maps and platform:read(maps.GetPlayerMapPosition, portals.map, "player")
+        local x = type(at) == "table" and platform:plain(at.x)
+        local y = type(at) == "table" and platform:plain(at.y)
+        if type(x) == "number" and type(y) == "number" then
+            door = nil
+            for _, portal in ipairs(portals) do
+                local east, south = (x - portal[2]) * portals.width, (y - portal[3]) * portals.height
+                if east * east + south * south <= 20 * 20 then
+                    door = portal[1]
+                end
+            end
+        end
+    end
+end
+
+--- Whether two dungeons are parts of one instance.
+function Model.together(one, other)
+    for _, instance in pairs(shared) do
+        local found = {}
+        for _, key in pairs(instance.rooms) do
+            found[key] = true
+        end
+        if found[one] and found[other] then
+            return true
+        end
+    end
+    return false
+end
+
+--- Says which part of the instance the character is in: a boss of it, or the
+--- player's own choice.
+function Model.settle(key)
+    part = key
+end
 
 local function wing(platform, map)
     local instance = map and shared[map]
     if not instance then
         part = nil
         return
+    end
+    if instance.portals and not part then
+        part, door = door, nil
     end
     local native = platform.api.GetSubZoneText
     if type(native) == "function" then
@@ -244,6 +319,20 @@ local function wing(platform, map)
         part = type(room) == "string" and instance.rooms[room] or part
     end
     return part or instance.first
+end
+
+--- After a reload inside: the part of the run saved before it, unless a room or
+--- a portal has told one already.
+function Model.recall(platform, key)
+    local native = platform.api.GetInstanceInfo
+    if part or door or type(native) ~= "function" then
+        return
+    end
+    local ok, _, _, _, _, _, _, _, map = pcall(native)
+    local instance = ok and shared[platform:plain(map) or 0]
+    if instance and instance.portals and Model.together(instance.first, key) then
+        part = key
+    end
 end
 
 -- The dungeon the character is in, or nil.

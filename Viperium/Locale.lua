@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.25.1",
+            lines = {
+                "Seguimi nei Raid: The Barrow Deeps, Onyxia's Lair e Hyjal Summit.",
+                "Seguimi in Dire Maul, Zul'Farrak, Uldaman, Krol'dok Stronghold e Blackmaw Hold.",
+            },
+        },
+        {
             version = "3.25.0",
             lines = {
                 "Seguimi in Stratholme, Upper Blackrock Spire e Shaper's Terrace, una tappa alla volta.",
@@ -3816,6 +3823,7 @@ addon.L = {
         fight = "IN COMBATTIMENTO",
         over = "FINITO",
         overTitle = "Dungeon completato",
+        raidOver = "Raid completato",
         routeOver = "Percorso completato",
         aside = "Facoltativo · %s",
         asideTip = "Ti porta lì. Poi riprendi da dove eri.",

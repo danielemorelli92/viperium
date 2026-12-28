@@ -445,6 +445,19 @@ Scholomance (read on 2026-12-28, `GuideScholomance` and `WalkScholomance`; nothi
 - [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/scholomance-guide): Jandice, Marduk, Vectus and Ras are optional, the key comes from Rattlegore. That the students are neutral: [lfcarry](https://lfcarry.com/guides/wow-forever-scholomance) and Icy Veins, Classic.
 - Warcraft Tavern alone speaks of a torch on the south wall that opens Jandice's room; the other sources only of the stairs. The guide says the stairs.
 
+Uldaman (read on 2026-12-28, `GuideUldaman` and `WalkUldaman`; nothing tried in the game):
+
+- Layout, room names, encounter IDs, relative places of bosses, altar, back entrance, Annora, Remains of a Paladin, urn and cache: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2 (file 10659727, SHA-256 above), read as data. Facts only: no code, text or drawing was copied. The caves between the rooms have no name there. High certainty for the turns, none for the names of the rooms in the game.
+- Order and quest objects: [WoW-Pro](https://www.wow-pro.com/35-45-james-uldaman-instance-guide/) (topaz in an urn of the dwarves' room, ruby in the Shadowforge Cache of Galgann with four elite Ambushers, altar with four Stone Keepers), which corrects two lines of `DungeonQuestGuides`. The entrance hall and the paladin: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Necklace_Recovery,_Take_2). The staff: [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/uldaman-guide).
+- Annora: [Destructoid](https://www.destructoid.com/how-to-find-annora-in-wow-forever-and-uldaman-quests-guide/) gives the way from the back (north, east, south at the crossing) and that she appears once the scorpids are dead; level 35 and Enchanting 200 from [lfcarry](https://lfcarry.com/guides/wow-forever-uldaman-guide). High certainty.
+- Three players for the altar of Archaedas: lfcarry; the [wiki](https://warcraft.wiki.gg/wiki/Hall_of_the_Crafters) asks three for the doors of the temple. Medium certainty. That killing the Stone Keepers opens the way is general knowledge of Classic.
+
+Krol'dok Stronghold (read on 2026-12-28, `GuideKroldokStronghold` and `WalkKroldokStronghold`; nothing tried in the game):
+
+- Way through: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/kroldok-stronghold/) gives the turns and the gate that opens with Zarmok. It agrees with the points in Forever Dungeon Routes 1.8.2, [WoW-Pro](https://www.wow-pro.com/kroldok-stronghold-guide-wow-forever/) and [InstanceGPS](https://www.instancegps.app/r/kroldok_stronghold). High certainty. No room has a name, and Bossman Toof has no encounter.
+- The two doors of the Compound Key, behind Zarmok and the Krol'dok Gate on the path to the left of Tunk: [Destructoid](https://www.destructoid.com/how-to-get-the-compound-key-in-wow-forever-and-kroldok-stronghold-quests-order/?rp=4&rw=w&src=recirc) and [wow-boost](https://wow-boost.com/guides/wow-forever-kroldok-compound-key), both from Wowhead: medium certainty. The place of the gate on the map is our reading. Whether one key is enough for the group is not known.
+- Kroog in the house to the left of Mugg's and the Centurions that start Toof: [Icy Veins](https://www.icy-veins.com/wow-forever/kroldok-stronghold-guide).
+
 Maraudon (read on 2026-12-28, `GuideMaraudon` and `WalkMaraudon`; nothing tried in the game):
 
 - Rooms, encounter IDs (422 to 429), places of the bosses, ways and jumps: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (the package named above). Only names, IDs and relative places; no code, text or drawing was copied. The two maps are our schemes: in the game the way to Gizlock passes over the others.
@@ -466,6 +479,14 @@ Stratholme (read on 2026-12-28, `GuideStratholme` and `WalkStratholme`; nothing 
 - Keys, postboxes, Aurius, the order of the undead side and what follows Ramstein: Warcraft Tavern, [living side](https://www.warcrafttavern.com/forever/guides/stratholme-living/) and [undead side](https://www.warcrafttavern.com/forever/guides/stratholme-undead/), with their quest pages ([living](https://www.warcrafttavern.com/forever/guides/stratholme-living-quests/), [undead](https://www.warcrafttavern.com/forever/guides/stratholme-undead-quests/)); compared with Icy Veins ([living](https://www.icy-veins.com/wow-forever/stratholme-live-guide), [undead](https://www.icy-veins.com/wow-forever/stratholme-undead-guide)). The living page of Warcraft Tavern says it is based on Classic.
 - The 45 minutes of Dead Man's Plea start at the gate of The Gauntlet (Warcraft Tavern). The 10 Plagued Flesh Sample are from there and from the same package; the addon said 20.
 - Doubtful: whether the gate from Festival Lane to the undead side is open without the Key to the City. Icy Veins and Warcraft Tavern put Barthilas, who has the key, just past it; the package says that it is locked. The window says what opens it.
+
+Dire Maul East, West and North (read on 2026-12-28, `GuideDireMaul` and `WalkDireMaul`; nothing tried in the game):
+
+- Encounter IDs, relative places, ways and the doors in Feralas (`DungeonLootModel`, `portals`): [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above. Only facts; the schemes are ours, north up.
+- Steps: the Warcraft Tavern pages of [East](https://www.warcrafttavern.com/forever/guides/dire-maul-east/), [West](https://www.warcrafttavern.com/forever/guides/dire-maul-west/) and [North](https://www.warcrafttavern.com/forever/guides/dire-maul-north/) with their quest pages, Icy Veins for Forever ([West](https://www.icy-veins.com/wow-forever/dire-maul-west-guide), [North](https://www.icy-veins.com/wow-forever/dire-maul-north-guide)) and Classic, the Wowhead Classic strategies, games.gg and almarsguides. Many rest on Classic data: medium certainty.
+- Tribute run: one more reward for each boss left alive, and the subzone names: [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Dire_Maul_Tribute). Whether Forever gives those names in the game is unknown.
+- The start of the tribute: Wowhead and games.gg go along the north wall past Kreeg asleep, Forever Dungeon Routes on the south side of the courtyard. The guide follows the first two.
+- The place of the Athenaeum door in the north wing is not drawn: no source gives it exactly.
 
 The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (read on 2026-12-28, `WalkDrownedCity`, `WalkGnomeregan`, `WalkBlackfathomDeeps`, `WalkRazorfenDowns`; nothing tried in the game):
 
@@ -491,6 +512,21 @@ The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (read on 2026
 - [Guild LFG Forever](https://www.curseforge.com/wow/addons/guild-lfg-forever) 0.2.1: the search in the guild ends when the group is full.
 - [CreateListing](https://warcraft.wiki.gg/wiki/API_C_LFGList.CreateListing) asks for a click of the player. Only characters of the same faction and kind of realm are found: [group finder guide](https://theforeverguides.com/dungeons/group-finder/).
 
+The Barrow Deeps and Onyxia's Lair (read on 2026-12-28, `GuideBarrowDeeps`, `WalkBarrowDeeps`, `GuideOnyxiasLair`, `WalkOnyxiasLair`; nothing tried in the game):
+
+- Room names, encounter IDs (3483 to 3491, 1084), places of bosses, entrances and doors, and the passages between them: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (the package named for Alcaz Prison), whose places come from public raid logs and the client's data. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.
+- Which boss is near which entrance: [SideQuest](https://sidequest-guild.com/raid-guides/barrow-deeps/) and [wowforeverraid.com](https://wowforeverraid.com/barrow-deeps) agree with those places. High certainty. That Amethrax is reached only from the north is from the addon alone: medium certainty.
+- Order of the five free bosses: ours, the shortest round on those passages. The sources agree that it is free.
+- One Brooch is enough for the raid: [leprestore](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-barrow-deeps-raid-guide/). Reviving Sonya and "Show me the path, Priestess": SideQuest, leprestore, [games.gg](https://games.gg/world-of-warcraft/guides/world-of-warcraft-forever-barrow-deeps-raid-guide-bosses-entrances/).
+- Onyxia's Lair: the course of the tunnel, the guards that come through it and their Blast Nova 1298428 are from the same addon; four Warders, one at a time, from [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/onyxias-lair/). No source gives the place of each Warder: ours are spaced along the tunnel.
+
+Hyjal Summit (read on 2026-12-28, `GuideHyjalSummit` maps and `WalkHyjalSummit`; nothing tried in the game):
+
+- Room names, encounter IDs (3337 to 3349), places of the bosses and the ways between them: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`), from the client's own data and a public raid log. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top. They replace the maps of 2026-12-26.
+- Three free wings, ramp under Bandalar after all three: the same addon, [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/hyjal-summit/) and [wowcalc](https://wowcalc.net/en/forever/guides/raids/hyjal-summit) agree. High certainty.
+- North first, the portal to The Wild King beside Nythus, the flight near Tracker Stillwind and the three quests of Jereman: [Born to Tank](https://www.borntotank.com/dungeon-guides/hyjal-summit-raid) alone. Medium certainty; that the flight near Stillwind leads back to the crossroads is our reading of its map.
+- Uncertain: that the jump into the shaft does no harm (deep water below), what starts the flight up from the platform of Gharalis, the last stretch to Elder Minderel. Forever Dungeon Routes says so itself.
+
 Blackrock Depths (read on 2026-12-28, `GuideBlackrockDepths` and `WalkBlackrockDepths`; nothing tried in the game):
 
 - Layout, room names, encounter IDs and the relative place of each boss: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`), from the client's own data. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.
@@ -515,3 +551,17 @@ Upper Blackrock Spire (read on 2026-12-28, `GuideUpperBlackrockSpire` and `WalkU
 - The room name "Hall of Blackhand" is above the Rookery in the plan, and also the entrance hall in the [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Hall_of_Blackhand): no step goes by it alone.
 - Awbee near The Furnace, Pip Quickwit after skinning The Beast, the tablet and the eggs in the Rookery: [Conquest Capped, quests](https://conquestcapped.com/guides/wow-forever/wow-forever-blackrock-spire-quests/).
 - The bosses' tactics are those of the earlier guide.
+
+Zul'Farrak (read on 2026-12-28, `GuideZulfarrak` and `WalkZulfarrak`; nothing tried in the game):
+
+- Encounter IDs, the relative place of each boss, the ways between them and that no room has a name: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`). Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.
+- The ring: right of the plaza Theka, Antu'sul and Zum'rah, left the pool, both to the pyramid: [Icy Veins, Classic](https://icy-veins.com/wow-classic/zul-farrak-dungeon-guide). Weegli before Bly: the same page, [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/zulfarrak-guide) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/zulfarrak/). High certainty.
+- Executioner's key, the cave of Antu'sul, the tablet on Theka's terrace: [WoW-Pro](https://wow-pro.com/?p=751).
+- Sources differ on who dies first at the foot of the stairs: Nekrum (Icy Veins, Wowhead, wow.gg) or Sezz'ziz (WoW-Pro). The guide says Nekrum. They also differ on Dustwraith, near the pool or between the graveyard and the stairs: the maps leave him out.
+
+Blackmaw Hold (read on 2026-12-28, `GuideBlackmawHold` and `WalkBlackmawHold`; nothing tried in the game):
+
+- Layout, room names, encounter IDs and the relative place of each boss, of Moontouched Wanderer and of Gortek: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`), whose own notes call the stops approximate. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top. Only the valley and the grotto have room names; inside the hold there are none.
+- Way through: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/blackmaw-hold/) and [Destructoid](https://www.destructoid.com/blackmaw-hold-route-in-wow-forever-and-how-not-to-miss-a-boss/) give the same turns (left, tree trunk, south to Bramblesnap, wall on the right to Bloodmane, ramp, right, the hole). They agree with the points above: high certainty. The jump from the ledge with a slow fall is in all three. That the valley road reaches the bridge without the thicket is from Destructoid and [Mobalytics](https://mobalytics.gg/wow-forever/dungeons/blackmaw-hold-complete-dungeon-guide-uncas): medium certainty.
+- Totems of Ursol and Ursoc: Destructoid, [Warcraft Tavern, quests](https://www.warcrafttavern.com/forever/guides/blackmaw-hold-quests/) and [Icy Veins, quests](https://www.icy-veins.com/wow-forever/blackmaw-hold-quests). The place of Ursoc on the map is approximate.
+- Fights: the pages above, [Icy Veins](https://www.icy-veins.com/wow-forever/blackmaw-hold-guide), [Method](https://www.method.gg/wow-forever/dungeons/blackmaw-hold) and [wow.gg](https://wow.gg/guides/blackmaw-hold). They exchange the effects of Crimson Wrest and Nightmare Detonation: the guide follows Mobalytics and Warcraft Tavern. The place of Sabella No-Eyes is in none of them.

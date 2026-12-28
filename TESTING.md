@@ -966,6 +966,16 @@ Opening the window again (NOT RUN):
 3. Inside, open the page of that dungeon and press **Apri Seguimi**. Outside, or on another dungeon, the button is not there.
 4. Go out by the portal, with the hearthstone and by dying: window and minimap button go within a second. Go in again: the window is open, also if it was closed before.
 
+## Seguimi in Hyjal Summit (2026-12-28)
+
+Automated: `tests/dungeon_walk.lua` and the previews `dungeon-seguimi-hyjal-*`. On Forever: **NOT RUN**.
+
+1. Enter: the window asks which wing first. After Bandalar it points at the first boss of that wing; walk into another wing instead: once the game names the place, that wing is in front.
+2. **Tappe** › **Cambia percorso**: another wing first, the dead bosses keep their tick.
+3. Note where the game shows "The Rootspire", "Verdant Labyrinth", "Southern Peaks", "The Undergrove", "The Sunken Monolith", "Hyjal Caverns", "Burial Chamber", "Emerald Antechamber" and the name of the last platform. Diagnostica > Raccogli diagnostica lists them (`PROBE walk`).
+4. Check: the shaft south-east of the lake and the jump, how to go back up from Gharalis, the flight near Tracker Stillwind, the ramp under Bandalar, the portal beside Nythus.
+5. On a second evening choose **Gli ultimi tre boss**: it starts from Council of Thorns.
+
 ## Names and map of the class quests (owner, 2026-12-27)
 
 Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `missioni-classe-luoghi` and `missioni-classe-nomi`. On Forever: **NOT RUN**.
