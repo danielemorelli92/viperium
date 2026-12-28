@@ -121,7 +121,7 @@ h2 > button { margin-left: auto; font-size: 13px; }
 .warning { margin-top: 12px; padding: 8px 12px; background: #3a3018; border-left: 3px solid var(--gold); font-size: 13px; }
 
 .center { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; text-align: center; border: 1px solid var(--frame); }
-main.center { background: radial-gradient(circle at 50% 45%, #0a0f0dcc, #0a0f0d99 45%, #0a0f0d55), url(img/portal-wide.jpg) center/cover; text-shadow: 0 1px 3px #000; }
+main.center { background: radial-gradient(circle at 50% 50%, #0a0f0de0, #0a0f0db8 34%, #0a0f0d30 70%), url(img/portal-wide.jpg) center/cover; text-shadow: 0 1px 3px #000; }
 .center > p { max-width: 460px; }
 .center > div { display: flex; flex-direction: column; align-items: center; gap: 13px; }
 .center .main { font-size: 17px; padding: 9px 46px; text-shadow: none; }
