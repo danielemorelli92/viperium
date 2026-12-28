@@ -2242,6 +2242,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.25.2",
+            lines = {
+                "Seguimi in Wailing Caverns, The Deadmines, Shadowfang Keep, Blackfathom Deeps, Gnomeregan e The Drowned City.",
+                "Seguimi in Ragefire Chasm, The Stockade, Scarlet Monastery, Razorfen Kraul e Razorfen Downs.",
+                "Seguimi in City of Dalaran, Ruins of Lordaeron, Excavation Site e Hall of Thanes.",
+                "Guidami delle professioni: ogni passo è spiegato per intero, con un pulsante per aprire la professione.",
+            },
+        },
+        {
             version = "3.25.1",
             lines = {
                 "Seguimi nei Raid: The Barrow Deeps, Onyxia's Lair e Hyjal Summit.",
@@ -4547,7 +4556,7 @@ addon.L = {
     equipmentMakes = "Lo fa %s",
     equipmentOffers = "Lo offre %s",
     -- By the list the piece is in: before the raids, with them or in both.
-    bisChip = { pre = "Bis pre-raid", raid = "Bis dei raid", both = "Bis pre-raid e dei raid" },
+    bisChip = { pre = "Bis pre-raid", raid = "Bis dei raid", both = "Bis" },
     bisShort = { pre = "Bis pre-raid", raid = "Bis raid", both = "Bis" },
     bisHint = {
         pre = "Il pezzo migliore di questo posto prima dei raid, per la tua build e secondo le guide pubblicate.",
@@ -5067,6 +5076,7 @@ addon.L = {
     experienceZoneOffers = "%d da accettare",
     experienceFacts = { state = "Stato", zone = "Zona", npc = "Da" },
     experienceXP = "%s esp.",
+    professionOpen = "Apri %s",
     professionNext = {
         combined = "Pesca e cucina insieme",
         complete = "Professione al massimo",

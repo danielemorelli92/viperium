@@ -755,6 +755,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             "primary"
         )
         farm.trainerMap:Hide()
+        farm.readProfession = self:openerButton(frame)
         if addon.FarmZoneMap then
             farm.mapButtons = {}
             for index = 1, 2 do
@@ -796,7 +797,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 farm.mapButtons[slot] = button
             end
         end
-        farm.buttons = { farm.placeMapButton, farm.trainerMap }
+        farm.buttons = { farm.placeMapButton, farm.trainerMap, farm.readProfession }
         for _, button in ipairs(farm.mapButtons or {}) do
             farm.buttons[#farm.buttons + 1] = button
         end
@@ -1163,6 +1164,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     )
     self.farmDiagnostic = diagnostic
     self.guidamiState = not complete and self:guidamiStateFor(farm, skill, current, diagnostic, route) or nil
+    self:presentOpener(farm.readProfession, self.guidamiState)
     self.guidamiInputsPending = nil
     self:layout()
     if self.farmingEnabled and self.guidamiChanged then

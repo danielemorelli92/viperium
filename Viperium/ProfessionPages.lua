@@ -165,6 +165,7 @@ function View:refresh(force)
             return
         end
     end
+    self.unread = nil
     self.fresh, self.owner, self.guild, self.skill, self.recipes, self.bags =
         true, owner, core.guild, professions, recipes, bags
     self.level, self.farmLocalMap, self.capital = level, localMap, capital
@@ -315,6 +316,7 @@ function View:refresh(force)
         self.farmingPanel.frame:Hide()
     end
     self.evidence = nil
+    self.readProfession:Hide()
     self:presentPath(selected, profile, faction, level, captured)
     self:presentGuidami(selected, profile, faction, level)
 end
@@ -566,17 +568,8 @@ function View:presentPath(selected, profile, faction, level, captured)
             end
             checkFacts(facts, selected, source)
         end
-    elseif progress.state == "book" then
-        local source = progress.book
-        local title = addon.NameCatalog.itemName(platform, source.item) or Names.item(source.title)
-        facts[1] = { words.book, addon.Widgets.display(title) }
-        facts[2] = { L.guidamiFacts.vendor, Names.npc(source.npc) }
-    elseif progress.state == "quest" then
-        local source = progress.source
-        local title = addon.NameCatalog.questName(platform, source.quest)
-            or Names.quest(source.quest, source.title)
-        facts[1] = { words.quest, addon.Widgets.display(title) }
-        facts[2] = { words.from, Names.npc(source.npc) }
+    elseif progress.state == "book" or progress.state == "quest" then
+        facts = self:rankSource(progress.source)
     elseif progress.state == "trainer" then
         facts[1] = { L.guidamiFacts.trainer, Names.npc(progress.trainer) }
         local cost = core.private

@@ -205,7 +205,7 @@ function Model.shelves(level)
     return shelves
 end
 
--- Two dungeons in one instance: Upper Blackrock Spire opens from the halls of the
+-- Dungeons in one instance. Upper Blackrock Spire opens from the halls of the
 -- lower one and the client gives both the same map. A room of its own tells the
 -- part; elsewhere ("Hordemar City" is in both) the last answer stands.
 local shared = {
@@ -258,39 +258,86 @@ local shared = {
             { "direMaulNorth", 0.6292, 0.2491 },
         },
     },
+    -- The four wings of the Scarlet Monastery. Their first halls have no name: there
+    -- the portal the character went through tells the wing, or the map if the client
+    -- gives one. With no sign at all the answer waits for a room.
+    [189] = {
+        rooms = {
+            ["Chamber of Atonement"] = "scarletGraveyard",
+            ["Forlorn Cloister"] = "scarletGraveyard",
+            ["Honor's Tomb"] = "scarletGraveyard",
+            ["Huntsman's Cloister"] = "scarletLibrary",
+            ["Gallery of Treasures"] = "scarletLibrary",
+            ["Athenaeum"] = "scarletLibrary",
+            ["Training Grounds"] = "scarletArmory",
+            ["Footman's Armory"] = "scarletArmory",
+            ["Crusader's Armory"] = "scarletArmory",
+            ["Hall of Champions"] = "scarletArmory",
+            ["Chapel Gardens"] = "scarletCathedral",
+            ["Crusader's Chapel"] = "scarletCathedral",
+        },
+        maps = {
+            [302] = "scarletGraveyard",
+            [303] = "scarletLibrary",
+            [304] = "scarletArmory",
+            [305] = "scarletCathedral",
+        },
+        -- On the map of the zone, with its size in yards.
+        portals = {
+            map = 1420,
+            width = 4518.75,
+            height = 3012.5,
+            { "scarletGraveyard", 0.848, 0.3031 },
+            { "scarletCathedral", 0.8529, 0.3028 },
+            { "scarletArmory", 0.857, 0.3185 },
+            { "scarletLibrary", 0.8538, 0.3246 },
+        },
+    },
 }
+-- Yards from a portal within which the character is going through it.
+local NEAR = 20
 -- The part the character is in, and the one of the portal last stood at.
 local part, door
 
 --- Notes the portal the character stands at. Outside only: inside an instance
---- the client gives no position.
+--- the client gives no position, and the last answer stands.
 function Model.approach(platform)
-    local maps = platform.api.C_Map
+    local known, found = false, nil
     for _, instance in pairs(shared) do
-        local portals = instance.portals
-        local at = portals and maps and platform:read(maps.GetPlayerMapPosition, portals.map, "player")
-        local x = type(at) == "table" and platform:plain(at.x)
-        local y = type(at) == "table" and platform:plain(at.y)
-        if type(x) == "number" and type(y) == "number" then
-            door = nil
+        local portals, x, y = instance.portals, nil, nil
+        if portals then
+            x, y = addon.FieldData.standing(platform, portals.map)
+        end
+        if x and y then
+            local nearest = NEAR
+            known = true
             for _, portal in ipairs(portals) do
                 local east, south = (x - portal[2]) * portals.width, (y - portal[3]) * portals.height
-                if east * east + south * south <= 20 * 20 then
-                    door = portal[1]
+                local away = math.sqrt(east * east + south * south)
+                if away <= nearest then
+                    found, nearest = portal[1], away
                 end
             end
         end
     end
+    if known then
+        door = found
+    end
+end
+
+local function has(instance, key)
+    for _, other in pairs(instance.rooms) do
+        if other == key then
+            return true
+        end
+    end
+    return false
 end
 
 --- Whether two dungeons are parts of one instance.
 function Model.together(one, other)
     for _, instance in pairs(shared) do
-        local found = {}
-        for _, key in pairs(instance.rooms) do
-            found[key] = true
-        end
-        if found[one] and found[other] then
+        if has(instance, one) and has(instance, other) then
             return true
         end
     end
@@ -318,6 +365,10 @@ local function wing(platform, map)
         room = ok and platform:plain(room)
         part = type(room) == "string" and instance.rooms[room] or part
     end
+    if not part and instance.maps then
+        local maps = platform.api.C_Map
+        part = instance.maps[maps and platform:read(maps.GetBestMapForUnit, "player")]
+    end
     return part or instance.first
 end
 
@@ -330,7 +381,7 @@ function Model.recall(platform, key)
     end
     local ok, _, _, _, _, _, _, _, map = pcall(native)
     local instance = ok and shared[platform:plain(map) or 0]
-    if instance and instance.portals and Model.together(instance.first, key) then
+    if instance and instance.portals and has(instance, key) then
         part = key
     end
 end

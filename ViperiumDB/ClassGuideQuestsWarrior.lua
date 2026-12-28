@@ -239,14 +239,14 @@ addon.ClassGuideContent.addQuests(1, {
                         "Lingotti: uccidi i coboldi Windshear, livello 19-23, a Windshear Crag, nelle Stonetalon Mountains.",
                         "Azurite: uccidi gli Hillsbrad Miner, livello 26-27, nella miniera Azurelode, a Hillsbrad Foothills.",
                         "Barre di ferro: comprale alla casa d'aste o fattele fondere.",
-                        "Fiala: la lascia sempre Roogug, nel Razorfen Kraul. Dall'ingresso prendi subito a sinistra, "
-                            .. "attraversa il grande rovo e arriva in fondo.",
+                        "Fiala: la lascia sempre Roogug, nel Razorfen Kraul. Su Forever è dopo Overlord Ramtusk: "
+                            .. "passa il ponte, è a sinistra prima del secondo.",
                     },
                     items = { { 7126, 15 }, { 7127, 10 }, { 3575, 10 }, { 6841, 1 } },
                     group = "dungeon",
                     dungeon = "razorfenKraul",
                     boss = 6168,
-                    warn = "Roogug è fuori dalla strada principale: avvisa il gruppo prima di entrare, o lo salterete.",
+                    warn = "Roogug si può saltare: avvisa il gruppo prima di entrare.",
                 },
                 {
                     1848,

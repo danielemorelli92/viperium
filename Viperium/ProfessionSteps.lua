@@ -9,7 +9,7 @@ local Board = addon.ProfessionBoard
 local bagCount, destinationName, guardianOpener, itemLabel, itemRow =
     ui.bagCount, ui.destinationName, ui.guardianOpener, ui.itemLabel, ui.itemRow
 local professionArt, recipeLearned, skillRank = ui.professionArt, ui.recipeLearned, ui.skillRank
-local trainerSource, wrapped = ui.trainerSource, ui.wrapped
+local skillName, trainerSource, wrapped = ui.skillName, ui.trainerSource, ui.wrapped
 
 -- How and where to gather a material, as { text, map, zone }; nil when nothing
 -- documents a place for the Horde.
@@ -102,6 +102,24 @@ function View:batchPlan(result, skillID)
         return self.farmSource[id] == "auction"
     end)
     return result.plan
+end
+
+--- What opens a rank that no trainer teaches: the manual and who sells it, or
+--- the quest and who gives it.
+function View:rankSource(source)
+    local platform, catalog, words = self.core.platform, addon.NameCatalog, L.professionGuide
+    if source.quest then
+        local title = catalog.questName(platform, source.quest) or Names.quest(source.quest, source.title)
+        return {
+            { words.quest, addon.Widgets.display(title) },
+            { words.from, Names.npc(source.npc) },
+        }
+    end
+    local title = catalog.itemName(platform, source.item) or Names.item(source.title)
+    return {
+        { words.book, addon.Widgets.display(title) },
+        { L.guidamiFacts.vendor, Names.npc(source.npc) },
+    }
 end
 
 --- What units of an item cost in the auction house, or how to read it.
@@ -236,7 +254,7 @@ function View:addGathererFacts(facts, selected, result, waits)
         rows[1] = name
             and { L.pairMeanwhile, L.professionNext.gatherZone:format(addon.Widgets.display(name)) }
     end
-    addGroup(facts, ui.skillName(gathering), rows)
+    addGroup(facts, skillName(gathering), rows)
 end
 
 -- What is left to buy for the batch (one craft without a count) and why this
@@ -661,6 +679,7 @@ function View:presentRoute(skill, step, recipes, stock)
             local place = routes.learnAt(step, self.capital)
             if learned ~= false then
                 lines[#lines + 1] = L.rewardLeatherRouteUnobserved
+                self.unread = true
             end
             addGroup(facts, nil, routeLearning(platform, step, place, self:learningText(recipe)))
             if place then
@@ -816,6 +835,21 @@ end
 --- shows too, so that page and window always say the same. Without a state (the
 --- profession is complete, or another stage is on show) the first sentence of the
 --- page is the title.
+--- The button of the card that opens the profession: to craft, or to read the
+--- recipes when the step still depends on them.
+function View:presentOpener(button, state)
+    local trades = self.core.platform.api.C_TradeSkillUI
+    local wanted = state ~= nil
+        and state.openProfession == true
+        and type(trades) == "table"
+        and type(trades.OpenTradeSkill) == "function"
+    if wanted then
+        button.state = state
+        Theme.setText(button.label, L.professionOpen:format(skillName(self:ownSkill(state.skill))))
+    end
+    button:SetShown(wanted)
+end
+
 function View:presentStep(state, skill)
     local board, step = self.board, self.board.action
     local steps = state and state.steps or {}
