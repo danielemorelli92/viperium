@@ -420,7 +420,7 @@ addon.DungeonWalkData.stratholme = {
             during = { "anastari", "maleki" },
             bosses = { { 11121, 2795, name = "Black Guard Swordsmith" } },
             way = { "Vicino ad Anastari: progetti a terra" },
-            path = { { 0.62, 0.435, 0.77, 0.435, 0.77, 0.54 } },
+            path = { { 0.62, 0.435, 0.81, 0.435, 0.83, 0.53 } },
             tip = "Serve ai fabbri: compare toccando i progetti.",
         },
         {
