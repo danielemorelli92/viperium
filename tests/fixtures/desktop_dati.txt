@@ -20,6 +20,7 @@ events = {
 },
 },
 },
+me = { at = 970, name = "Alba" },
 suspended = {
 ["3.4.9"] = "Il calendario non si apre",
 },

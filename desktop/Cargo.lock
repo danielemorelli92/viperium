@@ -4661,10 +4661,12 @@ name = "viperium-desktop-core"
 version = "0.2.10"
 dependencies = [
  "base64 0.22.1",
+ "getrandom 0.3.4",
  "minisign",
  "minisign-verify 0.2.5",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tempfile",
  "zip 2.6.1",
 ]

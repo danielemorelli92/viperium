@@ -2,8 +2,9 @@
 //! feature is a file in `features` and a line in `features::all`; it can be
 //! removed without touching the others.
 
+use crate::account::{Account, Grant, CLIENT};
 use crate::events::{self, Export, Published};
-use crate::feed::{self, Feed};
+use crate::feed::{self, Feed, Me};
 use crate::links::{self, Channel};
 use crate::presence::valid_id;
 use crate::reminders::Announced;
@@ -32,12 +33,16 @@ pub enum Method {
     Post(serde_json::Value),
     Patch(serde_json::Value),
     Put,
+    /// Fields of a form, for the tokens of Discord.
+    Form(Vec<(&'static str, String)>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Secret {
     Webhook,
     Bot,
+    /// The access of the player with Discord.
+    Account,
 }
 
 /// What the computer offers to the features.
@@ -100,6 +105,7 @@ pub struct Memory {
     pub published: Published,
     pub announced: Announced,
     pub update: Option<Update>,
+    pub account: Option<Account>,
 }
 
 /// The last version put in place, shown with its news.
@@ -158,6 +164,24 @@ pub struct Status {
     pub text: String,
 }
 
+/// Whether the player gave the access with Discord.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Access {
+    Out,
+    /// The page of Discord is open in the browser, or the name is being read.
+    Waiting,
+    In,
+    /// The access is there, but the player is not on the server of the guild.
+    Stranger,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct DiscordMe {
+    pub state: Access,
+    pub name: String,
+}
+
 /// What the window shows.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct View {
@@ -173,6 +197,8 @@ pub struct View {
     pub update: Option<Update>,
     /// Why the installed version is suspended.
     pub suspended: Option<String>,
+    /// Who the player is on Discord; absent when the build cannot ask.
+    pub discord_me: Option<DiscordMe>,
     /// The addresses of the guild's channels.
     pub links: BTreeMap<Channel, String>,
 }
@@ -186,6 +212,10 @@ pub enum Command {
     Toggle { feature: String, on: bool },
     Options { server: String, lead: u64, only_mine: bool, trials: bool, app_updates: bool },
     SetSecret { name: Secret, value: String },
+    /// The browser opened on the page of Discord, or the user gave up.
+    Waiting(bool),
+    SignIn(Grant),
+    SignOut,
     Autostart(bool),
     /// Goes on with the settings that another copy of the app left in a folder.
     Import(PathBuf),
@@ -201,7 +231,9 @@ pub struct Engine {
     system: Box<dyn System>,
     store: PathBuf,
     key: String,
-    server_known: bool,
+    server: String,
+    /// The user is on the page of Discord.
+    waiting: bool,
     settings: Settings,
     memory: Memory,
     client: Option<Client>,
@@ -247,16 +279,19 @@ impl Engine {
                 Slot { feature, due: 0, status: Status { on, failed: false, text: String::new() } }
             })
             .collect();
+        let memory: Memory = load(&store.join("memoria.json"));
+        let me = memory.account.as_ref().map(|known| Me { at: known.changed, name: known.name.clone() });
         let mut engine = Engine {
-            memory: load(&store.join("memoria.json")),
+            memory,
             system,
             store,
             key: key.to_string(),
-            server_known: !server.is_empty(),
+            server: server.to_string(),
+            waiting: false,
             settings,
             client,
             slots,
-            feed: Feed { app: app.to_string(), ..Feed::default() },
+            feed: Feed { app: app.to_string(), me, ..Feed::default() },
             app_manifest: None,
             playing: false,
             played_at: 0,
@@ -410,7 +445,7 @@ impl Engine {
             if self.feed.is_empty() {
                 feed::remove(&client.addons())?;
             } else {
-                self.feed.save(&client.addons())?;
+                self.feed.save(&client.addons(), self.playing)?;
             }
         }
         self.unsaved = false;
@@ -460,6 +495,25 @@ impl Engine {
                 self.settings.autostart = on;
                 self.save_settings()
             }
+            Command::Waiting(on) => {
+                self.waiting = on;
+                Ok(())
+            }
+            Command::SignIn(grant) => {
+                self.waiting = false;
+                let index = self.slot(features::account::NAME)?;
+                let server = features::account::Account { server: self.server.clone(), grant: Some(grant) };
+                self.slots[index].feature = Box::new(server);
+                self.run(index)
+            }
+            Command::SignOut => {
+                self.waiting = false;
+                let index = self.slot(features::account::NAME)?;
+                let told = self.with(index, |feature, context| feature.stop(context));
+                self.system.set_secret(Secret::Account, "")?;
+                // Gone also when the folder of the game could not be written.
+                told
+            }
             Command::Uninstall { data } => self.uninstall(data),
             Command::Import(folder) => self.import(&folder),
             Command::Toggle { feature, on } => {
@@ -489,6 +543,7 @@ impl Engine {
             Command::SetSecret { name, value } => {
                 let value = match (name, value.trim()) {
                     (_, "") => String::new(),
+                    (Secret::Account, _) => return Err("L'accesso si fa dal browser".into()),
                     (Secret::Webhook, url) => events::webhook(url)?,
                     (Secret::Bot, token) => {
                         let plain = token.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b));
@@ -559,6 +614,27 @@ impl Engine {
         self.app_manifest.take()
     }
 
+    fn discord_me(&self) -> Option<DiscordMe> {
+        let server = if self.server.is_empty() { &self.settings.server } else { &self.server };
+        if CLIENT.is_empty() || !valid_id(server) {
+            return None;
+        }
+        let name = self.memory.account.as_ref().map_or("", |known| known.name.as_str());
+        let state = if self.waiting {
+            Access::Waiting
+        } else if self.system.secret(Secret::Account).is_none() {
+            Access::Out
+        } else if self.memory.account.is_none() {
+            Access::Waiting
+        } else if name.is_empty() {
+            Access::Stranger
+        } else {
+            Access::In
+        };
+        let name = if state == Access::In { name.to_string() } else { String::new() };
+        Some(DiscordMe { state, name })
+    }
+
     pub fn view(&self) -> View {
         let installed = self.installed().map(|version| version.to_string());
         View {
@@ -566,11 +642,12 @@ impl Engine {
             playing: self.playing,
             features: self.slots.iter().map(|slot| (slot.feature.name(), slot.status.clone())).collect(),
             settings: self.settings.clone(),
-            server_known: self.server_known,
+            server_known: !self.server.is_empty(),
             webhook: self.system.secret(Secret::Webhook).is_some(),
             bot: self.system.secret(Secret::Bot).is_some(),
             update: self.memory.update.clone(),
             suspended: installed.as_ref().and_then(|version| self.feed.suspended.get(version).cloned()),
+            discord_me: self.discord_me(),
             links: links::addresses(&self.calendar.links),
             installed,
         }
