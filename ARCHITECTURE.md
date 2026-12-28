@@ -212,7 +212,7 @@ The debug build includes a session-local guild role preview for the addon admini
 
 `Guides` reads any followed guide (reputation, access, profession, holiday, dungeon) into one summary for Panoramica; `GuidePicker` edits the list. `EquipmentChoices` sorts what the scan of `UpgradeSuggestions` compared, without comparing again; `EquipmentBoard` draws it, `ItemSteps` and `ItemGuideView` turn a source into steps. `DungeonHead`, `DungeonRoute` and `DungeonUpgrades` are parts of the page of a dungeon.
 
-`HelpMatches` sets shared profiles, wishes and requests against the player's recipes and materials, on the client only (`HelpView`). `Squads` reads the next raid of the calendar and the four answers of its members (`GoalsView`). `GuildRuns` records a dungeon at the death of its last boss and `GuildBoard` adds the runs and profiles up for the officers (`GuildBoardView`). `SearchIndex` reads names in batches of 100 while `SearchView` is open. Readiness and runs are optional lines of the profile packet: `Profile.readinessRaids` is in wire order, new raids go at the end.
+`HelpMatches` sets shared profiles, wishes and requests against the player's recipes and materials, on the client only (`HelpView`). `Squads` reads the next raid of the calendar and compares its members with the pre-raid list of their build (`PreRaid`, `PreRaidData`), one member at a time while the page is open (`GoalsView`). `GuildRuns` records a dungeon at the death of its last boss and `GuildBoard` adds the runs and profiles up for the officers (`GuildBoardView`). `SearchIndex` reads names in batches of 100 while `SearchView` is open. Runs are optional lines of the profile packet.
 
 ## Personal activity suggestions
 

@@ -7,15 +7,20 @@ New look and new navigation, approved by the owner on a clickable prototype. Not
 - **Menu of symbols** on the left instead of the wide bar, one line on top instead of the banner: the page takes the rest of the window. Pointing at a symbol shows its name, what it is for and its pages. A button at the bottom, also in Opzioni, widens the menu with the names.
 - Twelve entries: Equipaggiamento, Classe, Professioni, Reputazioni, Missioni, Dungeon, Scoperte, Aiuto, Artigianato, Obiettivi, Eventi, Gilda. Panoramica is the first page.
 - **Panoramica** shows the guides you follow: how far you are and what comes next. The addon picks four; you can choose others, up to eight.
-- **Equipaggiamento**: at most five choices for each piece, with the effort they take (Subito, Breve, Lungo, In gilda) and a guide in steps. What you can get alone comes first, the best the guild can make follows. It replaces "Per me". The page that compared two items is inactive.
+- **Equipaggiamento**: at most five choices for each piece, with the effort they take (Subito, Breve, Lungo, In gilda) and a guide in steps. What you can get alone comes first, the best the guild can make follows. **Bis pre-raid** marks the piece that is the best in slot before the raids for your build. It replaces "Per me". The page that compared two items is inactive.
 - **Dungeon**: one list, and a page for each dungeon with way, guide, quests and loot. **Accessi** and **Reputazioni** have cards, steps and a page for each.
 - **Missioni**, **Gare**: picture cards on top, the chosen zone or competition below.
 - **Artigianato**: orders open in their row; what can be ordered, one artisan profile and a new order on one page.
-- **Chi puoi aiutare**, new: guildmates who asked for something, or who wear something old that you can replace with your recipes and materials. Nothing is sent by itself.
-- **Obiettivi**, new: the next raid of the calendar, how ready you are and how ready the group is. Who signs up shares four yes/no answers; only officers see the names.
+- **Chi puoi aiutare**, new: guildmates who asked for something, or who wear something you can improve by much with your recipes and materials. Nothing is sent by itself.
+- **Obiettivi**, new: the next raid of the calendar and how close your equipment and the group's is to the pre-raid best in slot of each build, with the pieces that would improve it most. Officers see it by name.
 - **Quadro**, new, for officers: the state of the guild. Members share which dungeons they finished, when and with how many guildmates, never the names.
 - **Cerca**, new: items, recipes of the guild, members and pages in one search.
 - Cerca compagni, Membri, Notifiche (by day) and Opzioni (each entry explained) are redrawn too. Tables and lists have no boxes around them any more.
+
+Seguimi, Sunken Temple:
+
+- Seguimi in Sunken Temple: back in the entrance hall from the ring of the statues, or after a `/reload` there, the window shows the four corridors again. The hall has no name, and it was taken for a passage of the ring.
+- On the balconies of the six defenders and on their stairs it shows the ring of the defenders, also when you get there without crossing the ring and with Atal'alarion still alive.
 
 ## 3.23.1
 

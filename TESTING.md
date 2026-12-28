@@ -978,7 +978,7 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 3. Panoramica: change the guides followed, `/reload`, then log another character: its list is its own.
 4. Equipaggiamento: at most five choices for each piece, each with its effort. Report a choice that makes no sense, or an effort that is wrong, with the name of the piece. Open the guide of one from a quest, one from a dungeon and one from an artisan.
 5. Finish a dungeon with a guildmate who has the same version. Out of combat the officer's Quadro shows it once, with two guildmates. Report the dungeon if it is missing.
-6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees their own four checks and the total in Obiettivi; only the officer sees the names. Who withdraws disappears.
+6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees in Obiettivi their own percentage of the pre-raid best in slot, the pieces that would improve it and the average; only the officer sees the names. Report a piece that is wrong for the build, or a percentage that makes no sense. In Equipaggiamento the same pieces carry **Bis pre-raid** when they are among the choices. Who withdraws disappears.
 7. Chi puoi aiutare on an artisan: every row names a member, a piece they can use and what is needed. Report proposals that are too expensive or useless.
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
