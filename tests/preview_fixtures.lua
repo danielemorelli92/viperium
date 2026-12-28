@@ -1488,6 +1488,7 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-dungeon-lungo", "activities", { hub("blackrockDepths") })
+    page("avventure-dungeon-due-entrate", "activities", { hub("stratholme") })
     page("avventure-dungeon-incursione", "activities", { hub("onyxiasLair") })
     page("avventure-bottini-cerca", "dungeonLoot", {
         function()
@@ -4040,6 +4041,13 @@ function Fixtures.views(ui, client)
         end
         ui.pointer:show({ label = "Karolek", world = { north = 334, west = 60, continent = 1 } })
     end)
+    for name, asked in pairs({ chiave = "scholomance", sottacqua = "drownedCity", gnomeregan = "gnomeregan" }) do
+        floating("entrata-" .. name, function()
+            return ui.entrance.card.frame
+        end, function()
+            ui.entrance:show(asked)
+        end)
+    end
     floating("gruppo-riquadro", function()
         return ui.groupHud.card
     end, function()

@@ -24,7 +24,8 @@ function Window.ground(card, alpha)
 end
 
 --- The header: the handle to drag, the picture, the name and the controls.
---- `options` = { icon, move, close, closeTip, collapse, collapseTip }.
+--- `options` = { icon, move, close, closeTip } and, for a window
+--- that can be reduced to one line, { collapse, collapseTip }.
 function Window.addHeader(card, options)
     local header = CreateFrame("Button", nil, card)
     header:SetPoint("TOPLEFT", 1, -1)
@@ -57,10 +58,12 @@ function Window.addHeader(card, options)
     card.badge:SetPoint("LEFT", 9, 0)
     card.close = Theme.iconButton(header, "close", options.closeTip, 20, options.close)
     card.close:SetPoint("RIGHT", -6, 0)
-    card.collapse = Theme.iconButton(header, "down", options.collapseTip, 20, options.collapse)
-    card.collapse:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
+    if options.collapse then
+        card.collapse = Theme.iconButton(header, "down", options.collapseTip, 20, options.collapse)
+        card.collapse:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
+    end
     card.count = Theme.text(header, "body", colors.goldBright)
-    card.count:SetPoint("RIGHT", card.collapse, "LEFT", -8, 0)
+    card.count:SetPoint("RIGHT", card.collapse or card.close, "LEFT", -8, 0)
     card.count:SetJustifyH("RIGHT")
     card.heading = Theme.text(header, "rail", colors.goldTitle)
     card.heading:SetPoint("LEFT", card.badge, "RIGHT", 7, 0)

@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- **New look of the windows that follow you**: Guidami, Seguimi in a dungeon and the arrow share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
+- **New look of the windows that follow you**: Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon share one style. The header has the picture of the dungeon or of the profession, the step stands out on its own ground, the progress has a piece for each step and only the main button is gold. In a dungeon the actions take one row instead of two; **Come si affronta** is now **Strategia** (not tried in the game yet).
 - **Guidami** shows the exact place of a merchant or a trainer on a small map of the zone, in place of its written name (not tried in the game yet).
+
+## 3.26.0
+
+- **Portami qui** on the page of every dungeon and raid (it replaces Mappa): opens the map and leads to the entrance with the arrow, one stop after the other where the way is not direct (Blackrock Mountain, Dire Maul, Scarlet Monastery, the tunnel of Blackmaw Hold, Scooty's transporter for Gnomeregan). The tooltip names the nearest flight master of the Horde and what is needed. Stratholme has a second button for the service entrance. Not tried in the game yet.
+- **Outside the door** a small card says what it takes to get in, only after Portami qui and only where something is needed: the key, whether you have it, how to do without and how to get it. **Non mostrare più** hides it for that dungeon; Opzioni › **Mostra di nuovo** brings all of them back.
+- **Portami all’ingresso** of the dungeon quests and **Ingresso** in the pages of the keys use the same way.
 
 ## 3.25.2
 

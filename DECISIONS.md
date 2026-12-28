@@ -1531,7 +1531,7 @@ Owner: he is both tank and healer, and wants to choose more than one role.
 ## One look for the windows that follow step by step (owner approval, 2026-12-28)
 
 - Owner: "Aggiorniamo la grafica della guida dinamica in tutto l'addon migliorando dove possibile". He saw the images before and after and chose to put the new look in the trial.
-- `GuideWindow.lua` holds the parts for Guidami, Seguimi in a dungeon and the arrow: the header with the picture of the place or the profession, the progress (a piece for each step), the ground of the step with a strip in the color of its kind, one row of actions. A new window uses them.
+- `GuideWindow.lua` holds the parts for Guidami, Seguimi in a dungeon, the arrow and the card outside a dungeon: the header with the picture of the place or the profession, the progress (a piece for each step), the ground of the step with a strip in the color of its kind, one row of actions. A new window uses them.
 - **Gold is the main action only**: floors and phases are tabs, green when chosen. Back, skip and the full guide are signs with a tooltip, so that the actions fit in one row.
 - Owner, the same day: "nell'addon cerca di non mettere troppo testo quando sarebbe più chiaro aggiungendo delle immagini". Guidami draws an exact place on the map of its zone (`GuideWindow.drawMap`) and drops the written zone. In a low window the map goes first and the name comes back.
 
@@ -1662,6 +1662,16 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **The zone is in the page** (owner request, 2026-12-28): a quest still to take shows the map of the zone of its giver without leaving the addon, drawn by the map of the class quests. Only what comes next is marked, with the number of its step; a quest under way in the dungeon has no zone map, the drawings of the guide are enough.
 - **Inside a dungeon is not the zone outside.** `QuestPlaceData` puts who is inside at the entrance. `DungeonEntrances` recognizes those points, so the text says the dungeon and the mark says "Ingresso".
 - Rehearsal in Diagnostica › Prove: "Una missione di dungeon".
+
+## The way to a dungeon (owner request, 2026-12-28)
+
+- Owner: one button that leads to the entrance; what is needed to get in appears just outside, only if the button was used, with "Non mostrare più"; nothing at all where nothing is needed. The caption is his: "Portami qui".
+- **Seguimi stays inside.** The card outside is another window with one fact in it; it goes away on the way in.
+- **Optional keys are not mentioned** (Shadowforge Key, Workshop Key, Scepter of Celebras, Mallet of Zul'Farrak, Brooch of the Wardens): one enters without them. Who already carries their own Drakefire Amulet sees nothing.
+- **"Non mostrare più" is for one dungeon and the whole account**: it is the player who knows, not the character.
+- **The way ends** inside, after two hours, when the arrow is closed or when another place is chosen. It survives a `/reload`.
+- **Two doors of Stratholme, one button each**; where two ways are as good (Blackrock Mountain, Barrow Deeps) the nearest is taken without asking.
+- Rehearsal in Diagnostica › Prove: "Davanti a un dungeon con la chiave".
 
 ## Search outside the guild (owner request, 2026-12-28)
 

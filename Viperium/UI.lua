@@ -69,6 +69,9 @@ local function dungeonPages(ui)
         upgrade = function(id)
             ui:navigate("upgrades", nil, { id = id })
         end,
+        enter = function(key, door)
+            return ui.entrance:lead(key, door)
+        end,
         walk = function(key)
             ui.frame:Hide()
             ui.dungeonWalk:open(key)
@@ -421,6 +424,7 @@ function UI.new(core)
     local self =
         setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     self.pointer = addon.Pointer and addon.Pointer.new(self)
+    self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
     self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
@@ -1588,6 +1592,9 @@ function UI:refreshFloating()
             self.groupAlert:tick()
         end
     end
+    if self.entrance then
+        self.entrance:tick()
+    end
     if self.dungeonWalk then
         self.dungeonWalk:pass()
         self.dungeonWalk:besideMinimap()
@@ -2401,6 +2408,7 @@ function UI:suspendRelease(required)
         self.linkWindow and self.linkWindow.frame,
         self.pointer and self.pointer.card,
         self.dungeonWalk and self.dungeonWalk.card,
+        self.entrance and self.entrance.card and self.entrance.card.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
         self.raceHud and self.raceHud.card,

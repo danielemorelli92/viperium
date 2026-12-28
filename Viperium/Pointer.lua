@@ -100,7 +100,7 @@ end
 -- Where ---------------------------------------------------------------------
 
 -- The place in yards on its continent: north, west and the continent.
-local function worldPoint(platform, map, x, y)
+function Pointer.worldPoint(platform, map, x, y)
     local api = platform.api
     local maps, vector = api.C_Map, api.CreateVector2D
     if
@@ -123,7 +123,7 @@ end
 
 -- Where the player stands and looks; nil in the instances, where the client
 -- does not say.
-local function playerPoint(platform)
+function Pointer.playerPoint(platform)
     local api = platform.api
     if type(api.UnitPosition) ~= "function" or type(api.GetPlayerFacing) ~= "function" then
         return nil
@@ -257,7 +257,7 @@ function Pointer:turn()
         return
     end
     local platform = self.core.platform
-    local turn, distance = Pointer.direction(place.world, playerPoint(platform))
+    local turn, distance = Pointer.direction(place.world, Pointer.playerPoint(platform))
     if distance and distance <= Pointer.arrival then
         addon.WorldMap.dropPin(platform)
         self:clear(true)
@@ -279,7 +279,7 @@ end
 function Pointer:show(place)
     local card = self.card or build(self)
     self.target = place
-    place.world = place.world or worldPoint(self.core.platform, place.map, place.x, place.y)
+    place.world = place.world or Pointer.worldPoint(self.core.platform, place.map, place.x, place.y)
     card.ahead = nil
     Theme.setText(card.name, place.label)
     self:place()
@@ -289,7 +289,7 @@ end
 
 --- Shows the window with a place 120 yards to the north (Diagnostica › Prove).
 function Pointer:rehearse(label)
-    local player = playerPoint(self.core.platform)
+    local player = Pointer.playerPoint(self.core.platform)
     local north = player and player.north and player.north + 120
     self:show({
         label = label,
