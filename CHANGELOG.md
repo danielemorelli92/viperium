@@ -6,6 +6,8 @@
 - In every dungeon with Seguimi: **Tappe** lists all the steps and a click goes to any of them; the detours can be clicked; under the map stands what your own quests need there. A detour with one of your quests becomes a step like the others.
 - The guide of Blackrock Depths has five new maps with the real layout; the arena, the garrisons and the way to the Shrine were drawn wrong.
 
+## 3.24.5
+
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
 
 ## 3.24.4
