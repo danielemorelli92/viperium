@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
+- **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
 
 ## 3.24.8
 

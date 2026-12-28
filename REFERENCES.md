@@ -445,6 +445,13 @@ Scholomance (read on 2026-12-28, `GuideScholomance` and `WalkScholomance`; nothi
 - [Icy Veins, Forever](https://www.icy-veins.com/wow-forever/scholomance-guide): Jandice, Marduk, Vectus and Ras are optional, the key comes from Rattlegore. That the students are neutral: [lfcarry](https://lfcarry.com/guides/wow-forever-scholomance) and Icy Veins, Classic.
 - Warcraft Tavern alone speaks of a torch on the south wall that opens Jandice's room; the other sources only of the stairs. The guide says the stairs.
 
+Maraudon (read on 2026-12-28, `GuideMaraudon` and `WalkMaraudon`; nothing tried in the game):
+
+- Rooms, encounter IDs (422 to 429), places of the bosses, ways and jumps: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (the package named above). Only names, IDs and relative places; no code, text or drawing was copied. The two maps are our schemes: in the game the way to Gizlock passes over the others.
+- Turns of the last part: [Icy Veins, Classic](https://www.icy-veins.com/wow-classic/maraudon-inner-wing-dungeon-guide) (first ramp, down to Gizlock; second ramp and bridge, right Landslide, left Theradras) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/maraudon/), which also gives the swim from Rotgrip to Gizlock. They agree with the points of the addon. That the drop is one way: [Method](https://www.method.gg/wow-forever/dungeons/maraudon).
+- Quests: [Icy Veins](https://www.icy-veins.com/wow-forever/maraudon-quests) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/maraudon-quests/). The vial of Rot and Regret is filled in the water of Rotgrip (one says a geyser there). Veng is on the way to Razorlash for Icy Veins, beside the pool of Noxxion for the addon.
+- Uncertain: whether the place of Celebras and the inner tunnels have a room name. The addon puts them outside every named room, [Warcraft Wiki](https://warcraft.wiki.gg/wiki/Maraudon_(original)) lists Celebras under Poison Falls.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
