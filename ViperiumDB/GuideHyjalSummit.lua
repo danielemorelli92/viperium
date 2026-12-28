@@ -3,8 +3,103 @@ local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Hyjal Summit. Format in GuideSunkenTemple.lua.
 
+-- The maps keep the north at the top. WalkHyjalSummit.lua uses the same four.
+
+local summit = {
+    ground = "temple",
+    height = 330,
+    shapes = {
+        { "area", 0.41, 0.17, 230, 100, "water" },
+        { "wall", 0.57, 0.62, 18, 246, "water" },
+        { "wall", 0.16, 0.56, 110, 26, "path" },
+        { "wall", 0.25, 0.35, 26, 150, "path" },
+        { "wall", 0.25, 0.73, 26, 100, "path" },
+        { "wall", 0.47, 0.56, 240, 26, "path" },
+        { "wall", 0.69, 0.44, 26, 100, "path" },
+        { "wall", 0.795, 0.31, 137, 26, "path" },
+        { "wall", 0.9, 0.44, 26, 100, "path" },
+        { "area", 0.25, 0.56, 100, 100, "stone" },
+        { "area", 0.44, 0.56, 84, 84, "stone" },
+        { "corridor", 0.69, 0.56, 96, 96, "stone" },
+        { "area", 0.9, 0.56, 84, 84, "acid" },
+    },
+    tokens = {
+        { "door", 0.07, 0.54, text = "Entrata" },
+        { 249790, 0.25, 0.54, text = "Bandalar" },
+        { "stairs", 0.11, 0.27, text = "Rootspire" },
+        { 250070, 0.34, 0.13, text = "Gloomlurker" },
+        { "stairs", 0.53, 0.19, text = "Voragine" },
+        { 250076, 0.44, 0.54, text = "Decay" },
+        { 250080, 0.69, 0.54, text = "Battalion" },
+        { 257638, 0.9, 0.54, text = "Sylvestris" },
+        { "door", 0.25, 0.86, text = "Southern Peaks" },
+    },
+}
+
+local undergrove = {
+    ground = "cave",
+    height = 300,
+    shapes = {
+        { "area", 0.23, 0.32, 230, 170, "water" },
+        { "area", 0.27, 0.34, 100, 90, "stone" },
+        { "wall", 0.44, 0.34, 110, 28, "path" },
+        { "wall", 0.53, 0.5, 28, 124, "path" },
+        { "wall", 0.66, 0.69, 160, 28, "path" },
+        { "area", 0.83, 0.68, 120, 116, "stone" },
+    },
+    tokens = {
+        { "stairs", 0.09, 0.2, text = "Dal lago" },
+        { 250075, 0.27, 0.32, text = "Gharalis" },
+        { 250077, 0.83, 0.65, text = "Kathris" },
+    },
+}
+
+local peaks = {
+    ground = "stone",
+    height = 400,
+    shapes = {
+        { "wall", 0.77, 0.24, 28, 130, "path" },
+        { "wall", 0.71, 0.42, 92, 28, "path" },
+        { "area", 0.6, 0.42, 150, 120, "water" },
+        { "area", 0.6, 0.42, 92, 84, "stone" },
+        { "wall", 0.72, 0.62, 28, 130, "path" },
+        { "wall", 0.6, 0.76, 150, 28, "path" },
+        { "area", 0.43, 0.6, 110, 110, "water" },
+        { "area", 0.43, 0.8, 130, 100, "water" },
+        { "wall", 0.28, 0.88, 120, 28, "path" },
+        { "wall", 0.17, 0.76, 28, 120, "path" },
+        { "area", 0.12, 0.56, 104, 100, "stone" },
+    },
+    tokens = {
+        { "door", 0.77, 0.08, text = "Da Bandalar" },
+        { 249787, 0.6, 0.4, text = "Anara" },
+        { 253861, 0.43, 0.78, text = "Minderel" },
+        { 250074, 0.12, 0.54, text = "Stillwind" },
+    },
+}
+
+-- The last platform is far from the hall: a portal leads there.
+local rootspire = {
+    ground = "temple",
+    height = 240,
+    shapes = {
+        { "wall", 0.78, 0.36, 130, 34, "path" },
+        { "area", 0.52, 0.36, 260, 120, "stone" },
+        { "area", 0.12, 0.6, 110, 110, "acid" },
+    },
+    tokens = {
+        { "stairs", 0.87, 0.33, text = "Da Bandalar" },
+        { 250082, 0.62, 0.33, text = "Council" },
+        { 250078, 0.42, 0.33, text = "Nythus" },
+        { "door", 0.35, 0.74, text = "Portale" },
+        { 250079, 0.12, 0.56, text = "Wild King" },
+    },
+}
+
+addon.HyjalSummitMaps = { summit = summit, undergrove = undergrove, peaks = peaks, rootspire = rootspire }
+
 add("hyjalSummit", {
-    about = "Un raid da 20 con tredici boss. Dopo Bandalar si aprono tre ali, da fare nell'ordine che volete. Finite tutte e tre, si scende verso gli ultimi tre boss.",
+    about = "Un Raid da 20 con tredici boss. Dopo Bandalar si aprono tre ali, da fare nell'ordine che volete. Finite tutte e tre, si scende verso gli ultimi tre boss.",
     order = {
         249790,
         250070,
@@ -24,78 +119,33 @@ add("hyjalSummit", {
     -- rooms and roads are simplified.
     parts = {
         {
-            "1 · All'aperto",
-            "Si entra da ovest, a Mount Hyjal vicino al Summit of Eternity. Bandalar è il primo e chiude le altre strade.",
-            "A nord Old Gloomlurker, nel lago. Lì accanto una voragine scende a The Undergrove.",
-            "A est, lungo la strada, Ancient of Decay, Time-Lost Battalion oltre il fiume e Sylvestris in fondo.",
-            "A sud Anara, poi Elder Minderel oltre il lago ghiacciato e Tracker Stillwind nell'angolo più lontano.",
-            draw = {
-                ground = "temple",
-                height = 350,
-                shapes = {
-                    { "area", 0.55, 0.22, 230, 130, "water" },
-                    { "wall", 0.69, 0.5, 16, 330, "water" },
-                    { "area", 0.92, 0.48, 100, 110, "acid" },
-                    { "area", 0.24, 0.72, 280, 170, "stone" },
-                    { "wall", 0.52, 0.46, 440, 24, "path" },
-                    { "wall", 0.25, 0.6, 24, 110, "path" },
-                    { "wall", 0.5, 0.34, 24, 90, "path" },
-                },
-                tokens = {
-                    { "door", 0.08, 0.45, text = "Ingresso" },
-                    { 249790, 0.25, 0.45, text = "Bandalar" },
-                    { "stairs", 0.38, 0.45, text = "The Rootspire" },
-                    { 250070, 0.48, 0.14, text = "Gloomlurker" },
-                    { "stairs", 0.62, 0.24, text = "The Undergrove" },
-                    { 250076, 0.58, 0.45, text = "Decay" },
-                    { 250080, 0.77, 0.45, text = "Battalion" },
-                    { 257638, 0.92, 0.45, text = "Sylvestris" },
-                    { 249787, 0.36, 0.67, text = "Anara" },
-                    { 253861, 0.28, 0.87, text = "Minderel" },
-                    { 250074, 0.1, 0.78, text = "Stillwind" },
-                },
-            },
+            "1 · Il bivio, il lago e l'est",
+            "Si entra da ovest. Bandalar è il primo e chiude le altre strade. Morto lui, Jereman dà la missione The Gods of the Summit: prendetela tutti.",
+            "A nord, The Undergrove: Old Gloomlurker è nel lago. Lì accanto, a sud-est, una voragine scende nella grotta.",
+            "A est, Verdant Labyrinth: Ancient of Decay nella piazza fra le rovine, poi a nuoto oltre il fiume, dentro l'anello spezzato. Sulla riva, a sinistra, si sale da Time-Lost Battalion.",
+            "Sylvestris è in fondo a est: uscite dal cortile verso nord e giratevi attorno. Dritto, dal portone, non è confermato che si passi.",
+            draw = summit,
         },
         {
             "2 · The Undergrove",
             "La grotta sotto il lago, in gran parte sommersa: portate chi fa respirare sott'acqua.",
-            "Gharalis è a nord-ovest, su una piattaforma in mezzo all'acqua. Kathris in fondo a sud-est, nella Burial Chamber.",
-            draw = {
-                ground = "cave",
-                height = 220,
-                shapes = {
-                    { "area", 0.3, 0.42, 280, 180, "water" },
-                    { "area", 0.36, 0.42, 110, 100, "stone" },
-                    { "wall", 0.64, 0.42, 200, 24, "path" },
-                    { "wall", 0.8, 0.55, 24, 80, "path" },
-                    { "area", 0.8, 0.7, 120, 110, "stone" },
-                },
-                tokens = {
-                    { "stairs", 0.14, 0.3, text = "Dal lago" },
-                    { 250075, 0.36, 0.4, text = "Gharalis" },
-                    { 250077, 0.8, 0.68, text = "Kathris" },
-                },
-            },
+            "Gharalis è sulla piattaforma rotonda in mezzo all'acqua. Da lì una galleria scende a sud-est fino a Kathris, nella Burial Chamber.",
+            "Per risalire tornate alla piattaforma di Gharalis: da lì si vola su per la voragine.",
+            draw = undergrove,
         },
         {
-            "3 · The Rootspire",
-            "Con le tre ali finite si apre il cerchio vicino a Bandalar: si scende all'Emerald Antechamber.",
-            "Si arriva da est. Council of Thorns aspetta dove la sala si stringe, Nythus più avanti, a ovest.",
-            "Per ultimo The Wild King, sulla piattaforma rotonda del Pinnacle of the Dream.",
-            draw = {
-                ground = "temple",
-                height = 150,
-                shapes = {
-                    { "wall", 0.55, 0.42, 400, 34, "path" },
-                    { "area", 0.12, 0.42, 116, 116, "acid" },
-                },
-                tokens = {
-                    { "stairs", 0.9, 0.42, text = "Da Bandalar" },
-                    { 250082, 0.65, 0.42, text = "Council" },
-                    { 250078, 0.4, 0.42, text = "Nythus" },
-                    { 250079, 0.12, 0.42, text = "Wild King" },
-                },
-            },
+            "3 · Southern Peaks",
+            "Da Bandalar si va a sud, verso la neve. Anara è sulla piattaforma rotonda, nella vasca d'acqua bassa.",
+            "Tre ponti e la riva est del lago portano da Elder Minderel, sul campo di ghiaccio.",
+            "Da lì un sentiero gira largo a sud e sale da Tracker Stillwind, sull'altopiano a ovest.",
+            draw = peaks,
+        },
+        {
+            "4 · The Rootspire",
+            "Con le tre ali finite si apre la rampa sotto la piattaforma di Bandalar: porta alla Emerald Antechamber.",
+            "Si arriva da est: prima Council of Thorns, poi Nythus più avanti, un gradino più in basso.",
+            "Accanto a Nythus c'è Jereman con l'ultima missione, che non si può condividere. Il portale lì vicino porta da The Wild King.",
+            draw = rootspire,
         },
     },
     tips = {

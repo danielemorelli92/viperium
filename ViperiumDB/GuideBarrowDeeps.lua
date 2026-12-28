@@ -3,67 +3,118 @@ local add = addon.DungeonGuideContent.add
 
 -- Complete guide of the Barrow Deeps. Format in GuideSunkenTemple.lua.
 
+-- The bosses, doors and rooms stand where the maps of the raid put them
+-- (REFERENCES.md), north at the top; rooms and passages are simplified.
+local maps = {
+    caves = {
+        ground = "cave",
+        height = 470,
+        shapes = {
+            { "wall", 0.06, 0.16, 24, 90, "path" },
+            { "wall", 0.14, 0.25, 110, 24, "path" },
+            { "area", 0.27, 0.25, 110, 90, "acid" },
+            { "area", 0.5, 0.2, 230, 100, "acid" },
+            { "wall", 0.57, 0.15, 24, 60, "path" },
+            { "area", 0.57, 0.08, 110, 76, "stone" },
+            { "area", 0.76, 0.25, 100, 110, "path" },
+            { "wall", 0.69, 0.33, 120, 22, "path" },
+            { "wall", 0.6, 0.39, 24, 70, "path" },
+            { "area", 0.87, 0.4, 136, 100, "stone" },
+            { "wall", 0.26, 0.33, 24, 50, "path" },
+            { "wall", 0.33, 0.37, 98, 22, "path" },
+            { "wall", 0.4, 0.42, 24, 70, "path" },
+            { "wall", 0.24, 0.57, 70, 24, "path" },
+            { "area", 0.5, 0.5, 290, 96, "stone" },
+            { "area", 0.42, 0.51, 90, 60, "water" },
+            { "wall", 0.53, 0.62, 24, 80, "path" },
+            { "wall", 0.74, 0.76, 130, 24, "path" },
+            { "area", 0.59, 0.74, 140, 110, "path" },
+            { "area", 0.89, 0.78, 100, 90, "path" },
+            { "wall", 0.6, 0.88, 24, 60, "path" },
+        },
+        tokens = {
+            { "door", 0.06, 0.06, text = "Hyjal" },
+            { "door", 0.15, 0.56, text = "Winterspring" },
+            { "door", 0.62, 0.89, text = "Blackmaw Hold" },
+            { 259866, 0.27, 0.24, text = "Well of Sorrow" },
+            { 259902, 0.57, 0.07, text = "Khalith" },
+            { 259907, 0.88, 0.38, text = "Amethrax" },
+            { 259867, 0.56, 0.48, text = "Chillhowl" },
+            { 259904, 0.89, 0.76, text = "Tangleclaw" },
+            { "door", 0.72, 0.52, text = "Prigione", task = "gate" },
+        },
+    },
+    prison = {
+        ground = "temple",
+        height = 385,
+        shapes = {
+            { "wall", 0.2, 0.49, 130, 22, "path" },
+            { "area", 0.37, 0.49, 110, 150, "path" },
+            { "wall", 0.48, 0.49, 60, 22, "path" },
+            { "wall", 0.63, 0.24, 24, 90, "path" },
+            { "wall", 0.55, 0.14, 110, 24, "path" },
+            { "wall", 0.63, 0.74, 24, 90, "path" },
+            { "wall", 0.55, 0.84, 110, 24, "path" },
+            { "area", 0.63, 0.49, 156, 150, "stone" },
+            { "area", 0.41, 0.15, 104, 92, "stone" },
+            { "area", 0.41, 0.84, 104, 92, "water" },
+            { "wall", 0.84, 0.49, 100, 22, "path" },
+            { "wall", 0.92, 0.37, 24, 114, "path" },
+        },
+        tokens = {
+            { "door", 0.07, 0.47, text = "Porta" },
+            { 259911, 0.41, 0.13, text = "Del'lynar" },
+            { 259905, 0.41, 0.82, text = "Ravus e Darlissa" },
+            { "arrow", 0.92, 0.19, text = "Sonya" },
+        },
+    },
+    expanse = {
+        ground = "cave",
+        height = 340,
+        shapes = {
+            { "wall", 0.5, 0.81, 26, 80, "path" },
+            { "wall", 0.5, 0.32, 26, 80, "path" },
+            { "corridor", 0.5, 0.55, 210, 170, "path" },
+            { "area", 0.5, 0.55, 110, 100, "stone" },
+            { "area", 0.5, 0.16, 110, 90, "dark" },
+        },
+        tokens = {
+            { "door", 0.5, 0.9, text = "" },
+            { 259912, 0.5, 0.53, text = "Sonya" },
+            { 259913, 0.5, 0.14, text = "Umbrinoth" },
+        },
+    },
+}
+addon.BarrowDeepsMaps = maps
+
 add("barrowDeeps", {
     about = "Un raid da 10 con nove boss. I primi cinque si affrontano nell'ordine che volete. Gli ultimi quattro sono dietro una porta chiusa: serve la Brooch of the Wardens.",
     order = { 259867, 259904, 259902, 259866, 259907, 259911, 259905, 259912, 259913 },
-    -- The bosses stand where the maps of the raid put them (REFERENCES.md);
-    -- rooms and passages are simplified.
+    -- WalkBarrowDeeps.lua uses the same three maps.
     parts = {
         {
             "1 · Le caverne",
             "Ci sono tre ingressi: Mount Hyjal, le rovine a sud di Lake Kel'Theril in Winterspring e la sala finale di Blackmaw Hold. Ognuno porta in una zona diversa: entrate tutti dallo stesso.",
-            "Khalith è a nord, nella Silken Hollow. Well of Sorrow a ovest, nella Fungi Forest. Elder Tangleclaw a sud, nella Blackmaw Den.",
-            "Al centro la Shimmering Cavern: Chillhowl sulla pozza ghiacciata, Amethrax a est, vicino alla porta della prigione.",
-            "L'ordine è libero. Chillhowl è un buon inizio, Amethrax chiede due tank pronti a scambiarsi.",
+            "Da Hyjal il primo è Well of Sorrow, sull'altura all'inizio della Fungi Forest. Da Winterspring è Chillhowl, dritto nella Shimmering Cavern. Da Blackmaw Hold è Elder Tangleclaw, in fondo a est.",
+            "Khalith è a nord, nella Silken Hollow: si scende dalla foresta dei funghi.",
+            "Amethrax è nella sala alta a est. Ci si arriva solo da nord, dalla Lucent Grotto: da Chillhowl non si sale.",
+            "L'ordine è libero. Il giro più corto è Well of Sorrow, Khalith, Amethrax, Chillhowl, Tangleclaw, o lo stesso al contrario.",
             "Ogni boss lascia un pezzo della Brooch of the Wardens. Per montarla serve anche reputazione con The Watchers.",
-            draw = {
-                ground = "cave",
-                height = 330,
-                shapes = {
-                    { "wall", 0.43, 0.3, 24, 100, "path" },
-                    { "wall", 0.3, 0.4, 150, 24, "path" },
-                    { "wall", 0.72, 0.64, 24, 110, "path" },
-                    { "area", 0.43, 0.16, 130, 90, "path" },
-                    { "area", 0.16, 0.38, 130, 100, "acid" },
-                    { "area", 0.57, 0.49, 280, 110, "stone" },
-                    { "area", 0.43, 0.49, 90, 76, "water" },
-                    { "area", 0.72, 0.82, 130, 96, "path" },
-                },
-                tokens = {
-                    { 259902, 0.43, 0.13, text = "Khalith" },
-                    { 259866, 0.16, 0.36, text = "Well of Sorrow" },
-                    { 259867, 0.43, 0.47, text = "Chillhowl" },
-                    { 259907, 0.68, 0.47, text = "Amethrax" },
-                    { 259904, 0.72, 0.8, text = "Tangleclaw" },
-                    { "door", 0.88, 0.47, text = "Porta" },
-                },
-            },
+            draw = maps.caves,
         },
         {
-            "2 · Oltre la porta",
-            "La spilla apre Vor'danaar Prison. Del'lynar Songwood è nel ramo nord, Ravus e Darlissa in quello sud.",
-            "Poi si entra in The Shadow Expanse: Sonya Darkhallow è sulla piattaforma rotonda, il Seat of the Raven.",
-            "Riportate in vita Sonya: è lei ad aprire la porta di Umbrinoth, a nord, nella Vault of Chains.",
-            draw = {
-                ground = "cave",
-                height = 250,
-                shapes = {
-                    { "wall", 0.4, 0.44, 330, 24, "path" },
-                    { "wall", 0.36, 0.44, 24, 130, "path" },
-                    { "wall", 0.78, 0.3, 24, 100, "path" },
-                    { "area", 0.36, 0.18, 110, 84, "stone" },
-                    { "area", 0.36, 0.72, 110, 84, "stone" },
-                    { "area", 0.78, 0.6, 130, 120, "stone" },
-                    { "area", 0.78, 0.16, 110, 80, "dark" },
-                },
-                tokens = {
-                    { "door", 0.09, 0.44, text = "Porta" },
-                    { 259911, 0.36, 0.16, text = "Del'lynar" },
-                    { 259905, 0.36, 0.7, text = "Ravus" },
-                    { 259912, 0.78, 0.58, text = "Sonya" },
-                    { 259913, 0.78, 0.14, text = "Umbrinoth" },
-                },
-            },
+            "2 · Vor'danaar Prison",
+            "La porta è in fondo alla scalinata di Chillhowl. La apre la Brooch of the Wardens: basta che l'abbia uno di voi.",
+            "Oltre le celle c'è la sala grande. Del'lynar Songwood è in fondo al corridoio nord, Ravus e Darlissa in fondo a quello sud: scegliete voi da chi iniziare.",
+            "Per Sonya Darkhallow uscite dalla sala grande a est, poi a nord.",
+            draw = maps.prison,
+        },
+        {
+            "3 · The Shadow Expanse",
+            "Sonya è sulla piattaforma rotonda, il Seat of the Raven.",
+            "Quando è morta un curatore la riporta in vita, come un giocatore. Poi parlatele e scegliete «Show me the path, Priestess».",
+            "Si apre il passaggio a nord: in fondo, nella Vault of Chains, c'è Umbrinoth.",
+            draw = maps.expanse,
         },
     },
     tips = {

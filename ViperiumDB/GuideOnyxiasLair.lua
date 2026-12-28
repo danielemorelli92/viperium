@@ -33,6 +33,34 @@ local function landed(cracks)
     return { ground = "lava", height = 260, shapes = shapes, tokens = tokens, boss = 0.5, bossY = 0.45 }
 end
 
+-- North at the top: the tunnel goes down along the west side and comes into the
+-- lair from the south. WalkOnyxiasLair.lua uses the same map.
+local lair = {
+    ground = "lava",
+    height = 440,
+    shapes = {
+        { "wall", 0.15, 0.13, 90, 40, "path" },
+        { "wall", 0.24, 0.32, 40, 200, "path" },
+        { "wall", 0.32, 0.56, 120, 40, "path" },
+        { "wall", 0.4, 0.71, 40, 160, "path" },
+        { "wall", 0.55, 0.86, 200, 40, "path" },
+        { "wall", 0.72, 0.76, 60, 120, "path" },
+        { "area", 0.72, 0.38, 210, 270, "stone" },
+        { "wall", 0.72, 0.085, 150, 12, "gold" },
+    },
+    tokens = {
+        { "door", 0.08, 0.12, text = "Ingresso" },
+        { "kill", 0.24, 0.27, number = 1, text = "", color = "danger", task = "warders" },
+        { "kill", 0.24, 0.45, number = 2, text = "", color = "danger", task = "warders" },
+        { "kill", 0.4, 0.63, number = 3, text = "", color = "danger", task = "warders" },
+        { "kill", 0.5, 0.84, number = 4, text = "", color = "danger", task = "warders" },
+        { 10184, 0.72, 0.24, text = "Onyxia" },
+        { "egg", 0.52, 0.43, text = "Uova", color = "fire" },
+        { "egg", 0.92, 0.43, text = "Uova", color = "fire" },
+    },
+}
+addon.OnyxiasLairMap = lair
+
 add("onyxiasLair", {
     about = "Un raid da 40 con un solo boss. Per entrare ognuno deve avere la Drakefire Amulet. L'ingresso è nella Wyrmbog, a Dustwallow Marsh. Contano le posizioni e la pazienza di chi fa danni, più dell'equipaggiamento.",
     parts = {
@@ -42,24 +70,7 @@ add("onyxiasLair", {
             "Prima della tana dividete i compiti: tank principale, un tank per lato, chi toglie la paura.",
             "Entrate tutti insieme. Il tank corre per primo e porta Onyxia contro la parete di fondo.",
             "Il gruppo passa largo attorno alla coda e si ferma ai fianchi, lontano dalle uova sui due lati.",
-            draw = {
-                ground = "lava",
-                height = 210,
-                shapes = {
-                    { "wall", 0.29, 0.5, 280, 44, "path" },
-                    { "area", 0.74, 0.5, 200, 196, "stone" },
-                },
-                tokens = {
-                    { "door", 0.08, 0.48, text = "Ingresso" },
-                    { "kill", 0.2, 0.48, number = 1, text = "", color = "danger" },
-                    { "kill", 0.29, 0.48, number = 2, text = "Warder", color = "danger" },
-                    { "kill", 0.38, 0.48, number = 3, text = "", color = "danger" },
-                    { "kill", 0.47, 0.48, number = 4, text = "", color = "danger" },
-                    { 10184, 0.83, 0.47, text = "Onyxia" },
-                    { "egg", 0.7, 0.13, text = "Uova", color = "fire" },
-                    { "egg", 0.7, 0.77, text = "Uova", color = "fire" },
-                },
-            },
+            draw = lair,
         },
     },
     tips = {
@@ -83,7 +94,7 @@ add("onyxiasLair", {
         {
             "Onyxian Lair Guard",
             "tank",
-            "Due guardie nella seconda fase. Un tank le prende e la mischia le abbatte.",
+            "Due nella seconda fase, dalla galleria. Tank su di loro e mischia. Quando preparano Blast Nova allontanatevi 13 metri.",
             "INV_Misc_Head_Dragon_Black",
         },
     },

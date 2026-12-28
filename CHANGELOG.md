@@ -6,6 +6,25 @@
 - **Outside the door** a small card says what it takes to get in, only after Portami qui and only where something is needed: the key, whether you have it, how to do without and how to get it. **Non mostrare più** hides it for that dungeon; Opzioni › **Mostra di nuovo** brings all of them back.
 - **Portami all’ingresso** of the dungeon quests and **Ingresso** in the pages of the keys use the same way.
 
+## 3.25.1
+
+- **Seguimi in Zul'Farrak** (trial, not tried in the game yet): straight to Chief Ukorz or every boss. The game names no rooms there, so the window goes on by itself when a boss dies and with **Fatto** for the rest: the cages and Weegli's door. Antu'sul, Bly, Velratha and Gahz'rilla become steps when you have their quest.
+- The guide of Zul'Farrak has two new maps, the ring of the city and the pyramid.
+- **Seguimi in Uldaman** (trial, not tried in the game yet): everything from the main entrance, from the back entrance to Archaedas, or only Annora. It says when to join the staff and where to use it, which altar to touch, and where the gems of the necklace are.
+- **Seguimi in Krol'dok Stronghold** (trial, not tried in the game yet): everything, or straight to Overlord Mugg through the Krol'dok Gate for who has the Compound Key. The game names no room there: the window goes on with the kills or with **Fatto**.
+- The guides of Uldaman and Krol'dok Stronghold have seven new maps.
+- **Seguimi in Blackmaw Hold** (trial, not tried in the game yet): every boss, or straight to Varrox with the jump from the ledge. It says when you have the quest for his head, and what your own quests need at each step: the two totems, the root caps, the claws and the tusks.
+- The guide of Blackmaw Hold has four new maps, from the valley to the hole behind the Behemoth, with the rares and the steps of each fight.
+- **Seguimi in Dire Maul** (trial, not tried in the game yet), all three wings. East: the whole wing or the jump from the entrance. West: the five pylons, Immol'thar and the prince, with the Dreadsteed ritual for who has its quest. North: the tribute run, step by step, or every boss.
+- The three wings are one dungeon for the game: the addon tells them apart by the door you come in from. If it takes the wrong one, **Apri Seguimi** on the page of the right wing sets it.
+- The guides of the three wings have nine drawings with the real layout.
+- Elven Legends (Dire Maul): the page names the right remains and shows the map of the place.
+- **Seguimi in The Barrow Deeps** (trial, not tried in the game yet): it asks which side you came in from and leads to the five free bosses in the shortest order; any of them can be picked from Tappe. With the Brooch of the Wardens, a third way leads from the door of the prison to Umbrinoth, with the revival of Sonya as a step.
+- **Seguimi in Onyxia's Lair** (trial, not tried in the game yet): the tunnel with the four Warders, then where everyone goes in the lair. The game names no room there: the first step is ticked by hand.
+- The guides of the two Raids have new maps with the real layout. The tunnel of Onyxia comes into the lair from the south; Amethrax is reached only from the north.
+- **Seguimi in Hyjal Summit** (trial, not tried in the game yet): choose which of the three wings to begin with, or only the last three bosses. Going into another wing puts that one in front, and what is dead stays dead when you change your mind. Four new maps with the real layout, also in the guide.
+- At the end of a Raid **Seguimi** says "Raid completato".
+
 ## 3.25.0
 
 - **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.

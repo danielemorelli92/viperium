@@ -1578,6 +1578,7 @@ function Fixtures.views(ui, client)
     end
     page("avventure-guida", "dungeonGuide", { guide("maraudon") })
     page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })
+    page("avventure-guida-hyjal", "dungeonGuide", { guide("hyjalSummit") })
     page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
     page("avventure-guida-ruoli", "dungeonGuide", {
         guide("maraudon", "Princess Theradras"),
@@ -1623,6 +1624,7 @@ function Fixtures.views(ui, client)
     page("avventure-guida-hyjal-discesa", "dungeonGuide", { guide("hyjalSummit"), drawing(3) })
     page("avventure-guida-barrow", "dungeonGuide", { guide("barrowDeeps"), drawing(1) })
     page("avventure-guida-barrow-prigione", "dungeonGuide", { guide("barrowDeeps"), drawing(2) })
+    page("avventure-guida-barrow-sonya-mappa", "dungeonGuide", { guide("barrowDeeps"), drawing(3) })
     page("avventure-guida-hyjal-kathris", "dungeonGuide", {
         guide("hyjalSummit", "Kathris the Haunted"),
         drawing(2),
@@ -1637,19 +1639,48 @@ function Fixtures.views(ui, client)
             drawing(index),
         })
     end
+    for _, wing in ipairs({
+        { "direMaulEast", "quartiere", "vasca", "conservatory" },
+        { "direMaulWest", "corte", "balconi", "prigione" },
+        { "direMaulNorth", "cortile", "halls", "tributo" },
+    }) do
+        for index = 2, #wing do
+            page(
+                "avventure-guida-maul-" .. wing[index],
+                "dungeonGuide",
+                { guide(wing[1]), drawing(index - 1) }
+            )
+        end
+    end
     for index, name in ipairs({ "entrata", "ossario", "aule", "sopra", "sotto" }) do
         page("avventure-guida-scholomance-" .. name, "dungeonGuide", { guide("scholomance"), drawing(index) })
     end
     page("avventure-guida-cratere", "dungeonGuide", { guide("shapersTerrace"), drawing(1) })
     page("avventure-guida-cratere-lago", "dungeonGuide", { guide("shapersTerrace"), drawing(4) })
+    for index, name in ipairs({ "entrata", "caverne", "volta", "archaedas" }) do
+        page("avventure-guida-uldaman-" .. name, "dungeonGuide", { guide("uldaman"), drawing(index) })
+    end
+    for index, name in ipairs({ "cava", "villaggio", "cima" }) do
+        page(
+            "avventure-guida-kroldok-" .. name,
+            "dungeonGuide",
+            { guide("kroldokStronghold"), drawing(index) }
+        )
+    end
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
     })
+    for index, name in ipairs({ "valle", "grotta", "fortezza", "fondo" }) do
+        page("avventure-guida-blackmaw-" .. name, "dungeonGuide", { guide("blackmawHold"), drawing(index) })
+    end
+    page("avventure-guida-blackmaw-varrox", "dungeonGuide", { guide("blackmawHold", "Varrox Bleakhoof") })
     page("avventure-guida-alcaz", "dungeonGuide", { guide("alcazPrison"), drawing(1) })
     page("avventure-guida-alcaz-sotto", "dungeonGuide", { guide("alcazPrison"), drawing(2) })
     page("avventure-guida-alcaz-wrex", "dungeonGuide", { guide("alcazPrison", "Overseer Wrex") })
     page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
+    page("avventure-guida-zulfarrak", "dungeonGuide", { guide("zulfarrak"), drawing(1) })
+    page("avventure-guida-zulfarrak-piramide", "dungeonGuide", { guide("zulfarrak"), drawing(2) })
     page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
     page("avventure-spedizioni-guida", "dungeonGuide", {
         restoreSnapshot,
@@ -3459,6 +3490,43 @@ function Fixtures.views(ui, client)
         walk:pulled(2801)
     end)
     school("finito", "Headmaster's Study", "gandling", { 2811, 2801 })
+    key = "hyjalSummit"
+    local function hyjal(name, room, route, dead, action)
+        moment("hyjal-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("hyjalSummit", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    hyjal("scelta", "", nil, {}, diary({ [99600] = "on" }))
+    hyjal("bandalar", "", "north", {})
+    hyjal("lago", "The Rootspire", "north", { 3337 })
+    hyjal("voragine", "Hyjal Summit", "north", { 3338 })
+    hyjal("gharalis", "The Sunken Monolith", "north", { 3338 })
+    hyjal("kathris", "The Undergrove", "north", { 3338, 3345 }, diary({ [93314] = "on" }))
+    hyjal("risalita", "Burial Chamber", "north", { 3346 })
+    hyjal("decay", "Verdant Labyrinth", "east", { 3337 })
+    hyjal("battalion", "Verdant Labyrinth", "east", { 3344 })
+    hyjal("sylvestris", "Verdant Labyrinth", "east", { 3344, 3339 }, diary({ [93314] = "on" }))
+    hyjal("verso-sud", "Verdant Labyrinth", "east", { 3344, 3339, 3340, 3346 })
+    hyjal("anara", "Southern Peaks", "south", { 3337 })
+    hyjal("minderel", "Southern Peaks", "south", { 3341 })
+    hyjal("stillwind", "", "south", { 3341, 3342 })
+    hyjal("rampa", "The Rootspire", "last", {}, diary({ [93314] = "ready" }))
+    hyjal("council", "Emerald Antechamber", "last", {})
+    hyjal("nythus", "Emerald Antechamber", "last", { 3347 })
+    hyjal("portale", "Emerald Antechamber", "last", { 3348 }, diary({ [99600] = "ready" }))
+    hyjal("re", "Pinnacle of the Dream", "last", { 3348 })
+    hyjal("tappe", "Burial Chamber", "north", { 3346 }, function()
+        walk.listing = true
+        walk:refresh()
+        walk.listing = nil
+    end)
     key = "maraudon"
     local function caves(name, room, route, steps, action)
         moment("maraudon-" .. name, "", 0, function()
@@ -3569,6 +3637,186 @@ function Fixtures.views(ui, client)
     moment("ubrs-trono", "The Furnace", 4)
     moment("ubrs-drakkisath", "Spire Throne", 4)
     moment("ubrs-finito", "Spire Throne", 5)
+    key = "zulfarrak"
+    local function ruins(name, route, steps, action)
+        moment("zulfarrak-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            if action then
+                action()
+            end
+        end)
+    end
+    ruins("scelta", nil, 0)
+    ruins("theka", "all", 0, diary({ [2936] = "on", [3527] = "on", [2865] = "on", [3042] = "on" }))
+    ruins("antusul", "all", 1)
+    ruins("zumrah", "chief", 1, diary({ [96775] = "on" }))
+    ruins("gabbie", "chief", 2)
+    ruins("scalinata", "chief", 3)
+    ruins("weegli", "chief", 4)
+    ruins("bly", "chief", 5, diary({ [2768] = "on" }))
+    ruins("velratha", "all", 6)
+    ruins("gahzrilla", "all", 7, diary({ [2770] = "on" }))
+    ruins("ukorz", "chief", 5)
+    ruins("scontro", "chief", 5, function()
+        walk:pulled(600)
+    end)
+    local function trip(dungeon, prefix)
+        return function(name, room, route, dead, action)
+            key = dungeon
+            moment(prefix .. "-" .. name, "", 0, function()
+                walk:choose(route)
+                for _, id in ipairs(dead) do
+                    walk:ended(id, nil, true)
+                end
+                walk:arrive(dungeon, room)
+                if action then
+                    action()
+                end
+            end)
+        end
+    end
+    local titans = trip("uldaman", "uldaman")
+    titans("scelta", "Hall of the Keepers", nil, {}, diary({ [1956] = "on" }))
+    titans("paladino", "Hall of the Keepers", "all", {}, diary({ [2284] = "on" }))
+    titans("nani", "Hall of the Keepers", "all", {}, diary({ [2339] = "on", [2202] = "on" }))
+    titans("revelosh", "Dig Two", "all", { 548 })
+    titans("bastone", "Map Chamber", "all", { 548, 547 })
+    titans("esci", "Map Chamber", "all", { 548, 547, 549 })
+    titans("sentinel", "", "all", { 548, 547, 549 }, diary({ [1956] = "on" }))
+    titans("sentinel-arrivo", "Echomok Cavern", "back", {})
+    titans("annora", "", "annora", {})
+    titans("keeper", "Echomok Cavern", "back", { 1887 })
+    titans("verso-galgann", "Temple Hall", "back", { 1887, 551 })
+    titans("galgann", "", "back", { 1887, 551 }, diary({ [2339] = "on", [2418] = "on" }))
+    titans("grimlok", "The Stone Vault", "back", { 552 }, diary({ [2339] = "on" }))
+    titans("altare", "Hall of the Crafters", "back", { 552, 553 })
+    titans("scendi", "Hall of the Crafters", "back", { 552, 553 }, function()
+        walk:finish()
+    end)
+    titans("archaedas", "Khaz'goroth's Seat", "back", { 552, 553 })
+    titans("scontro", "Khaz'goroth's Seat", "back", { 552, 553 }, function()
+        walk:pulled(554)
+    end)
+    titans("finito", "Khaz'goroth's Seat", "back", { 552, 553, 554 })
+    local ogres = trip("kroldokStronghold", "kroldok")
+    ogres("scelta", "Krol'dok Stronghold", nil, {})
+    ogres("grox", "Krol'dok Stronghold", "all", {})
+    ogres("zarmok", "Krol'dok Stronghold", "all", { 3450 }, diary({ [94975] = "on" }))
+    ogres("ashka", "Krol'dok Stronghold", "all", { 3452 })
+    ogres("nargurk", "Krol'dok Stronghold", "all", { 3453 }, diary({ [94972] = "on" }))
+    ogres("toof", "Krol'dok Stronghold", "all", { 3449 })
+    ogres("cancello", "Krol'dok Stronghold", "key", { 3452 })
+    ogres("mugg", "Krol'dok Stronghold", "key", { 3452 }, function()
+        walk:finish()
+    end)
+    ogres("scontro", "Krol'dok Stronghold", "all", { 3449 }, function()
+        walk:pulled(3451)
+    end)
+    key = "blackmawHold"
+    local function hold(name, room, route, dead, action)
+        moment("blackmaw-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("blackmawHold", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    hold("scelta", "Blackmaw Grove", nil, {})
+    hold("impaan", "Blackmaw Grove", "all", {}, diary({ [97327] = "on" }))
+    hold("arrivo-impaan", "Defiled Peak", "all", {})
+    hold("withermaw", "Defiled Peak", "all", { 3316 })
+    hold("grotta", "Festering Grotto", "all", { 3316 }, diary({ [92069] = "on" }))
+    hold("uscita-grotta", "Festering Grotto", "all", { 3316, 3315 })
+    hold("bonesnout", "Bonesnout's Thicket", "all", { 3316, 3315 }, diary({ [92069] = "on" }))
+    hold("ponte", "Bonesnout's Thicket", "all", { 3316, 3315, 3322 })
+    hold("spirito", "Blackmaw Hold", "all", { 3316, 3315, 3322 }, diary({ [92343] = "on" }))
+    hold("bloodmane", "Blackmaw Hold", "all", { 3336 }, diary({ [92066] = "on", [97198] = "on" }))
+    hold("behemoth", "Blackmaw Hold", "all", { 3336, 3327 }, diary({ [92066] = "on" }))
+    hold("varrox", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, diary({ [92065] = "on" }))
+    hold("scontro", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, function()
+        walk:pulled(3334)
+    end)
+    hold("finito", "Blackmaw Hold", "all", { 3336, 3327, 3323, 3334 })
+    hold("corsa", "Blackmaw Grove", "varrox", {})
+    hold("salto", "Blackmaw Hold", "varrox", {})
+    -- Every step of the ways of Dire Maul, with the quests it speaks of.
+    for _, way in ipairs({
+        { "direMaulEast", "all" },
+        { "direMaulEast", "jump" },
+        { "direMaulWest" },
+        { "direMaulNorth", "tribute" },
+        { "direMaulNorth", "all" },
+    }) do
+        local dungeon, route = way[1], way[2]
+        local Walk = Fixtures.context.addon.DungeonWalk
+        local order = route and Walk.route({ key = dungeon, route = route }).steps or {}
+        if not route then
+            for _, step in ipairs(Walk.data(dungeon).steps) do
+                order[#order + 1] = step.id
+            end
+        end
+        key = dungeon
+        for _, id in ipairs(order) do
+            moment(dungeon .. "-" .. (route or "tutto") .. "-" .. id, "", 0, function()
+                if route then
+                    walk:choose(route)
+                end
+                for _, step in ipairs(Walk.data(dungeon).steps) do
+                    if step.id == id then
+                        Walk.go(walk.run, step)
+                        diary(step.quests and { [step.quests[1][1]] = "on" } or {})()
+                    end
+                end
+            end)
+        end
+        if route == "all" then
+            moment(dungeon .. "-scelta", "", 0)
+        end
+    end
+    local function deeps(name, room, route, steps, action)
+        moment("barrow-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("barrowDeeps", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    key = "barrowDeeps"
+    deeps("scelta", "", nil, 0)
+    deeps("well", "", "north", 0)
+    deeps("khalith", "Fungi Forest", "north", 1)
+    deeps("amethrax", "Silken Hollow", "north", 2)
+    deeps("chillhowl", "Shimmering Cavern", "north", 3)
+    deeps("tangleclaw", "", "south", 0)
+    deeps("ritorno", "Lair of the Seer", "south", 1)
+    deeps("liberi-finiti", "Fungi Forest", "north", 5)
+    deeps("porta", "Shimmering Cavern", "prison", 0)
+    deeps("dellynar", "Vor'danaar Prison", "prison", 0)
+    deeps("ravus", "Enfeeblement Chamber", "prison", 2)
+    deeps("sonya", "Vor'danaar Prison", "prison", 3)
+    deeps("sonya-scontro", "Seat of the Raven", "prison", 3, function()
+        walk:pulled(3490)
+    end)
+    deeps("rianima", "Seat of the Raven", "prison", 4)
+    deeps("umbrinoth", "The Shadow Expanse", "prison", 5)
+    key = "onyxiasLair"
+    moment("onyxia-galleria", "", 0)
+    moment("onyxia-tana", "", 1)
+    moment("onyxia-scontro", "", 1, function()
+        walk:pulled(1084)
+    end)
+    moment("onyxia-finita", "", 2)
     return list
 end
 
