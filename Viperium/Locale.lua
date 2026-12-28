@@ -2242,6 +2242,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.28.0",
+            lines = {
+                "App per PC: finestra nuova e più larga, con novità, chi è in vocale e prossimo evento.",
+                "Gli interruttori degli aggiornamenti automatici sono nella prima pagina dell'app.",
+            },
+        },
+        {
             version = "3.27.1",
             lines = {
                 "Guide di classe, Hyjal Summit, The Barrow Deeps, Stratholme, Blackmaw Hold e Alcaz Prison aggiornate alle modifiche del gioco di dicembre.",

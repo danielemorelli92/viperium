@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.28.0
+
 - App for PC 0.3.0: a new window, wider than tall, in the style of the addon. A menu on the left leads to Panoramica, Discord, Eventi and Opzioni. Panoramica shows the news, who is in the voice channels, the next event and the two switches of the automatic updates, with what each does. The page Discord lists who is online.
 
 ## 3.27.1
