@@ -593,10 +593,11 @@ return function(runtime, ui, fire)
         assert(clicked and view.screen == "compare" and view.result == first)
         assert(view.compareSelection == firstSelection and view.result.simulation)
         assert(not view.orderable)
-        -- The 2.31 page has no "Per me" tab: the compare screen returns
-        -- to the personal list through its back button.
-        assert(view.backButton:IsShown())
-        view.backButton.scripts.OnClick(view.backButton)
+        -- The path in the bar leads back from a comparison; the list with
+        -- its rows is one click further.
+        assert(not view.backButton:IsShown() and not view.compareButton:IsShown())
+        view:shellPath()[1].open()
+        view:showLists()
         drain()
         assert(view.screen == "personal" and view.manualSelection == firstSelection)
         assertManualIsolation()

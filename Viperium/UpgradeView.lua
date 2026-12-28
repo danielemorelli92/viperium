@@ -3924,18 +3924,25 @@ function View:refresh()
     local back = self.screen == "recipients"
         or self.screen == "crafts"
         or compare and (self.recipient ~= nil or (self.query or "") ~= "")
-    self.backButton:SetShown(ready and back or false)
+    -- The bar leads back from a comparison; choosing an item by hand is off
+    -- for now (DECISIONS.md), so the numbers start at the top.
+    local plain = compare and self.board ~= nil
+    self.backButton:SetShown(ready and back and not plain or false)
     self.compareButton:ClearAllPoints()
     self.compareButton:SetPoint("TOPLEFT", back and 104 or 0, -42)
     self.modeMenu:ClearAllPoints()
-    self.modeMenu:SetPoint("TOPLEFT", (back and 104 or 0) + 231, -44)
-    self.modeLeft = (back and 104 or 0) + 231
+    self.modeLeft = plain and 0 or (back and 104 or 0) + 231
+    self.modeMenu:SetPoint("TOPLEFT", self.modeLeft, plain and -4 or -44)
+    if self.comparisonTop ~= plain then
+        self.comparisonTop = plain
+        self.comparison.pane:SetPoint("TOPLEFT", 0, plain and -40 or -80)
+    end
     self:fitModeMenu()
     self.gearAction:SetShown(gear and self.core.gearOffers.outbox ~= nil)
     self.gearCancel:SetShown(gear and self.gearDraft ~= nil)
     Theme.setText(self.gearAction, self.gearDraft and L.gearOfferPublish or L.gearOfferChoose)
     local emptyCompare = compare and (self.query or "") == "" and not self.recipient
-    self.compareButton:SetShown(compare and not emptyCompare)
+    self.compareButton:SetShown(compare and not emptyCompare and not plain)
     self.dropArea:SetShown(emptyCompare)
     self.tip:SetShown(not compare)
     self.table:SetShown(not compare)
