@@ -719,6 +719,107 @@ return function(addon, test, equal)
         equal(plan.step.id, "razorclaw", "who took the stairs may still go back to the kitchen")
     end)
 
+    -- Checks what each room shows after the kills before it: { encounters..., }
+    -- then { room, step, level, whether it is the strategy }.
+    local function follow(dungeon, stages)
+        local state = Walk.run({}, dungeon, 1000)
+        for _, stage in ipairs(stages) do
+            if type(stage) == "number" then
+                local step, boss = Walk.encounter(dungeon, stage)
+                Walk.kill(state, step, boss[1], 1000)
+            else
+                local plan = Walk.plan(state, stage[1])
+                equal(plan.step and plan.step.id, stage[2], stage[1])
+                if plan.step then
+                    local floors = plan.step.floors
+                    equal(floors and floors[stage[1]] or plan.step.level, stage[3], stage[2])
+                    equal(plan.strategy, stage[4] == true, stage[2])
+                    assert(plan.strategy or plan.way, stage[2])
+                end
+            end
+        end
+    end
+
+    test("Hall of Thanes goes around by the cave to Plunder", function()
+        follow("hallOfThanes", {
+            { "", "faldrim", "hall" },
+            { "Anvilmar's Rest", "faldrim", "hall", true },
+            3493,
+            { "Anvilmar's Rest", "magmatus", "hall" },
+            { "Dark Iron Ingress", "magmatus", "hall", true },
+            3495,
+            { "Dark Iron Ingress", "plunder", "hall" },
+            { "The Hall of Thanes", "plunder", "hall" },
+            { "", "plunder", "hall", true },
+            3494,
+            { "", "durgen", "hall" },
+            { "Reliquary of Kings", "durgen", "hall", true },
+            3496,
+            { "Reliquary of Kings" },
+        })
+    end)
+
+    test("Ruins of Lordaeron goes around the palace, Viktor also last", function()
+        follow("ruinsOfLordaeron", {
+            { "", "witherfang", "ruins" },
+            { "King's Alley", "witherfang", "ruins", true },
+            3353,
+            { "King's Alley", "baron", "ruins" },
+            3355,
+            { "Lordamere Overlook", "viktor", "ruins" },
+            { "Market Street", "abandoned", "ruins", true },
+            3357,
+            { "Market Street", "bjork", "ruins" },
+            3412,
+            { "Lordaeron Graveyard", "rathmael", "ruins", true },
+            3354,
+            { "Lordaeron Graveyard", "viktor", "ruins" },
+            3411,
+            { "Lordamere Overlook" },
+        })
+    end)
+
+    test("Excavation Site leaves Highland Horror aside", function()
+        follow("excavationWetlands", {
+            { "", "saltspine", "wetlands" },
+            { "Lost Marsh", "saltspine", "wetlands", true },
+            3480,
+            { "Lost Marsh", "shadetooth", "wetlands" },
+            { "Stalker's Thicket", "shadetooth", "wetlands", true },
+            3481,
+            { "Lost Dig Site", "guardian", "wetlands" },
+            { "Site of the Guardian", "guardian", "wetlands", true },
+            3482,
+            { "Site of the Guardian" },
+        })
+    end)
+
+    test("In the City of Dalaran the room puts its boss in front", function()
+        follow("cityOfDalaran", {
+            { "Sewer", "atrexis", "sewers" },
+            { "The Underbelly", "atrexis", "sewers", true },
+            3311,
+            { "The Underbelly", "anomaly", "sewers" },
+            { "Dalaran", "anomaly", "city" },
+            { "Path of Renewal", "enigma", "city", true },
+            3301,
+            { "Magus Commerce Exchange", "sentinel", "city", true },
+            3302,
+            3298,
+            { "The Violet Hold", "devourer", "city", true },
+            { "Runeweaver Square", "ancient", "city", true },
+            3300,
+            { "Cantrips & Crows", "ancient", "sewers" },
+            3299,
+            { "The Violet Citadel", "shade", "city" },
+            3303,
+            { "Dalaran" },
+        })
+        local state = Walk.run({}, "cityOfDalaran", 1000)
+        local plan = Walk.plan(state, "", { [96987] = "on" })
+        equal(plan.total, 8, "the tome is a step for who has its quest")
+    end)
+
     test("Stratholme goes by one side, by the other or by both", function()
         local hall = "stratholme"
         local state = Walk.run({}, hall, 1000)

@@ -77,6 +77,10 @@ WalkDrownedCity.lua
 WalkGnomeregan.lua
 WalkBlackfathomDeeps.lua
 WalkRazorfenDowns.lua
+WalkHallOfThanes.lua
+WalkRuinsOfLordaeron.lua
+WalkExcavationSite.lua
+WalkCityOfDalaran.lua
 GuideShapersTerrace.lua
 WalkShapersTerrace.lua
 GuideUpperBlackrockSpire.lua

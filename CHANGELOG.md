@@ -8,6 +8,8 @@
 - The pages of The Drowned City, The Coldbringer's Eye and An Unholy Alliance say where the four tablets, the eye and Ambassador Malcin are.
 - **Seguimi** in Ragefire Chasm, the Stockade and the four wings of the Scarlet Monastery (trial, not tried in the game yet): every boss in order, the rares and Fairbanks as detours, the Scarlet Key, and what each step gives to your quests. The guides of the six have a map.
 - The addon tells the four wings of the Scarlet Monastery apart, by the name of the room or the portal you went in through: the loot and the guide open on the right one.
+- **Seguimi** in the City of Dalaran, Ruins of Lordaeron, Excavation Site and Hall of Thanes (trial, not tried in the game yet): every boss on a map, where each hidden one is woken and what each step gives to your quests. In Dalaran the bosses of the city go in any order; Lyn the Ignored and Highland Horror are optional.
+- Guide of the City of Dalaran: Mana Devourer is in the city, not in the sewers. Quests: where to find The Founding of Dalaran, Edward Heartweaver and the Abominable Head.
 
 ## 3.25.1
 
