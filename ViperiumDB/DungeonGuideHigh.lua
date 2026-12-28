@@ -204,8 +204,13 @@ add("lowerBlackrockSpire", {
             { 27527, "Healing Touch", "interrupt", "Interrompi ogni cura." },
             { 27530, "Hurricane", "move", "Esci dalla tempesta." },
             { 27564, "Reflection", "watch", "In forma di spirito rimanda le magie: smetti di lanciarle." },
-            { 27543, "Forma d'orso", "heal", "Colpisce molto più forte: cura il tank." },
-            { 27545, "Forma di felino", "heal", "Attacca più in fretta: tieni alta la vita del tank." },
+            { 27543, "{Forma d'orso|Bear Form}", "heal", "Colpisce molto più forte: cura il tank." },
+            {
+                27545,
+                "{Forma di felino|Cat Form}",
+                "heal",
+                "Attacca più in fretta: tieni alta la vita del tank.",
+            },
         },
     },
 })

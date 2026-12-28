@@ -16,8 +16,8 @@ local catStart = {
 local catEnd = {
     98362,
     "To Thunder Bluff",
-    "Torna da Turak Runetotem: qui impari la forma di gatto. "
-        .. "Per il ritorno c'è Bunthen Plainswind, il volo gratuito dei druidi per Thunder Bluff.",
+    "Torna da Turak Runetotem: qui impari la {forma di gatto|Cat Form}. "
+        .. "Per il ritorno c'è Bunthen Plainswind, il volo gratuito dei {druidi|Druid} per Thunder Bluff.",
     pins = { { 1450, 44.3, 45.9, "Bunthen Plainswind, volo per Thunder Bluff" } },
 }
 
@@ -78,14 +78,17 @@ addon.ClassGuideContent.addQuests(11, {
     chains = {
         {
             id = "bear",
-            name = "Forma di orso",
+            name = "{Forma di orso|Bear Form}",
             level = 10,
             group = "alone",
             icon = { spell = 5487 },
-            about = "La tua prima trasformazione: molta più armatura e vita, per resistere e per fare il tank. "
-                .. "Falla appena arrivi al 10: cambia il modo di giocare il druido.",
+            about = "La tua prima trasformazione: molta più {armatura|Armor} e vita, per resistere e per fare il tank. "
+                .. "Falla appena arrivi al 10: cambia il modo di giocare il {druido|Druid}.",
             rewards = {
-                { spell = 5487, "La forma di orso: più vita e armatura, attacchi a base di rabbia." },
+                {
+                    spell = 5487,
+                    "La {forma di orso|Bear Form}: più vita e {armatura|Armor}, attacchi a base di {rabbia|Rage}.",
+                },
                 { spell = 6807, "Il colpo dell'orso: più danno e più minaccia al prossimo attacco." },
                 { spell = 6795, "Costringe un nemico ad attaccarti." },
             },
@@ -103,10 +106,10 @@ addon.ClassGuideContent.addQuests(11, {
                         {
                             5922,
                             "Moonglade",
-                            "Usa Teleport: Moonglade, che trovi tra le magie di Equilibrio o impari da Turak. "
+                            "Usa Teleport: Moonglade, che trovi tra le magie di {Equilibrio|Balance} o impari da Turak. "
                                 .. "Entra nell'edificio davanti a te e sali: Dendrite Starblaze è al piano di sopra.",
                             where = "Teleport: Moonglade si lancia da qualsiasi punto, fuori dal combattimento.",
-                            warn = "Il teletrasporto è di sola andata. Tieni pronta la pietra del ritorno.",
+                            warn = "Il teletrasporto è di sola andata. Tieni pronta {la pietra del ritorno|la Hearthstone}.",
                         },
                         {
                             5930,
@@ -121,7 +124,7 @@ addon.ClassGuideContent.addQuests(11, {
                             5932,
                             "Back to Thunder Bluff",
                             "Torna da Turak Runetotem. Bunthen Plainswind, a sud-ovest di Nighthaven, "
-                                .. "fa volare gratis i druidi fino a Thunder Bluff.",
+                                .. "fa volare gratis i {druidi|Druid} fino a Thunder Bluff.",
                             pins = { { 1450, 44.3, 45.9, "Bunthen Plainswind, volo per Thunder Bluff" } },
                         },
                         {
@@ -179,7 +182,7 @@ addon.ClassGuideContent.addQuests(11, {
         },
         {
             id = "moonglade",
-            name = "Teletrasporto a Moonglade",
+            name = "{Teletrasporto a Moonglade|Teleport: Moonglade}",
             level = 10,
             group = "alone",
             races = skyborne,
@@ -202,10 +205,10 @@ addon.ClassGuideContent.addQuests(11, {
                 {
                     94913,
                     "Moonglade",
-                    "Usa Teleport: Moonglade, che trovi tra le magie di Equilibrio o impari da Turak. "
+                    "Usa Teleport: Moonglade, che trovi tra le magie di {Equilibrio|Balance} o impari da Turak. "
                         .. "Entra nell'edificio davanti a te e sali: Dendrite Starblaze è al piano di sopra.",
                     where = "Teleport: Moonglade si lancia da qualsiasi punto, fuori dal combattimento.",
-                    warn = "Il teletrasporto è di sola andata. Tieni pronta la pietra del ritorno.",
+                    warn = "Il teletrasporto è di sola andata. Tieni pronta {la pietra del ritorno|la Hearthstone}.",
                 },
             },
         },
@@ -216,16 +219,19 @@ addon.ClassGuideContent.addQuests(11, {
             group = "alone",
             icon = { spell = 8946 },
             about = "Insegna a togliere i veleni, da te e dai compagni. Utile in molti dungeon. "
-                .. "Se aspetti il 16 la fai insieme alla forma acquatica: i viaggi sono gli stessi.",
+                .. "Se aspetti il 16 la fai insieme alla {forma acquatica|Aquatic Form}: i viaggi sono gli stessi.",
             rewards = {
                 { spell = 8946, "Toglie un veleno da te o da un compagno." },
-                { item = 15866, "Mano secondaria: 1 Intelletto e 1 Spirito." },
+                {
+                    item = 15866,
+                    "{Mano secondaria|Off Hand}: 1 {Intelletto|Intellect} e 1 {Spirito|Spirit}.",
+                },
             },
             bring = {
                 {
                     item = 2449,
                     count = 5,
-                    "Erboristeria nelle Barrens, o all'asta. A volte la vende Hula'mahi al Crocevia.",
+                    "{Erboristeria|Herbalism} nelle Barrens, o all'asta. A volte la vende Hula'mahi {al Crocevia|a The Crossroads}.",
                 },
             },
             tips = {
@@ -243,7 +249,7 @@ addon.ClassGuideContent.addQuests(11, {
                 {
                     6127,
                     "The Principal Source",
-                    "Prendi un campione d'acqua in cima a Dreadmist Peak, a nord-ovest del Crocevia.",
+                    "Prendi un campione d'acqua in cima a Dreadmist Peak, a nord-ovest {del Crocevia|di The Crossroads}.",
                     parts = {
                         "Sali in cima: i nemici lungo la strada sono di livello 10-12.",
                         {
@@ -251,7 +257,7 @@ addon.ClassGuideContent.addQuests(11, {
                             where = "Solo con i piedi nella pozza verde in cima: accanto non basta.",
                             sign = "la boccetta diventa Filled Dreadmist Peak Sampler.",
                         },
-                        "Porta il campione a Tonga Runetotem, al Crocevia.",
+                        "Porta il campione a Tonga Runetotem, {al Crocevia|a The Crossroads}.",
                     },
                     items = { { 15843, 1 } },
                     pins = { { 1413, 48.4, 18.9, "Pozza verde, in cima" } },
@@ -260,12 +266,12 @@ addon.ClassGuideContent.addQuests(11, {
                 {
                     6128,
                     "Gathering the Cure",
-                    "Uccidi i Lost Barrens Kodo, livello 14-15, a ovest e a sud del Crocevia, finché hai 5 corni. "
+                    "Uccidi i Lost Barrens Kodo, livello 14-15, a ovest e a sud {del Crocevia|di The Crossroads}, finché hai 5 corni. "
                         .. "Aggiungi 5 Earthroot e porta tutto a Tonga.",
                     items = { { 2449, 5 }, { 15852, 5 } },
                     pins = {
                         { 1413, 42.1, 21, "Lost Barrens Kodo, a nord-ovest" },
-                        { 1413, 54.3, 44.7, "Lost Barrens Kodo, a sud del Crocevia" },
+                        { 1413, 54.3, 44.7, "Lost Barrens Kodo, a sud {del Crocevia|di The Crossroads}" },
                         { 1413, 51.4, 30.2, "Hula'mahi, a volte vende Earthroot" },
                     },
                 },
@@ -291,7 +297,7 @@ addon.ClassGuideContent.addQuests(11, {
         },
         {
             id = "aquatic",
-            name = "Forma acquatica",
+            name = "{Forma acquatica|Aquatic Form}",
             level = 16,
             group = "alone",
             icon = { spell = 1066 },
@@ -300,7 +306,7 @@ addon.ClassGuideContent.addQuests(11, {
             rewards = {
                 { spell = 1066, "Nuoti più veloce e non affoghi." },
                 { item = 263411, "Idolo: ogni trasformazione costa 40 mana in meno." },
-                { item = 16608, "Cintura di cuoio: 2 Tempra e 2 Intelletto." },
+                { item = 16608, "Cintura di cuoio: 2 {Tempra|Stamina} e 2 {Intelletto|Intellect}." },
             },
             bring = {
                 {
@@ -312,7 +318,7 @@ addon.ClassGuideContent.addQuests(11, {
             tips = {
                 "Le due metà del pendente si prendono nell'ordine che vuoi. Gli indizi degli abitanti di Moonglade "
                     .. "si possono saltare: i posti sono segnati qui.",
-                "Metti la pietra del ritorno in una città prima di partire: Silverpine e le Barrens sono lontane.",
+                "Metti {la pietra del ritorno|la Hearthstone} in una città prima di partire: Silverpine e le Barrens sono lontane.",
             },
             steps = {
                 {
@@ -379,22 +385,25 @@ addon.ClassGuideContent.addQuests(11, {
         },
         {
             id = "cat",
-            name = "Forma di gatto",
+            name = "{Forma di gatto|Cat Form}",
             level = 20,
             group = "alone",
             icon = { spell = 768 },
             about = "La forma per fare danno in mischia e muoverti invisibile: la migliore per salire di livello. "
                 .. "Falla appena arrivi al 20. Non serve un gruppo: è una prova di furtività.",
             rewards = {
-                { spell = 768, "La forma di gatto: energia, punti combo e colpi rapidi." },
+                {
+                    spell = 768,
+                    "La {forma di gatto|Cat Form}: {energia|Energy}, punti combo e colpi rapidi.",
+                },
                 { spell = 5215, "Ti muovi invisibile e scegli chi attaccare." },
                 { spell = 1082, "Il colpo che accumula punti combo." },
                 { spell = 1079, "Consuma i punti combo e fa sanguinare il nemico." },
             },
             tips = {
                 "Dopo la forma passa dall'istruttore: Shred si compra lì, già al 20, e da dietro fa molto più danno di Claw.",
-                "Se una statua non ti dà la reliquia aspetta qualche secondo e riprova: può averla appena usata un altro druido.",
-                "In compagnia di altri druidi ognuno prende le proprie reliquie, quindi potete entrare insieme.",
+                "Se una statua non ti dà la reliquia aspetta qualche secondo e riprova: può averla appena usata un altro {druido|Druid}.",
+                "In compagnia di altri {druidi|Druid} ognuno prende le proprie reliquie, quindi potete entrare insieme.",
             },
             paths = {
                 {
@@ -449,7 +458,7 @@ addon.ClassGuideContent.addQuests(11, {
             rewards = {
                 {
                     item = 219326,
-                    "Monile: a volte pianta un seme nel nemico. Se muore entro 30 secondi cresce un albero che cura.",
+                    "{Monile|Trinket}: a volte pianta un seme nel nemico. Se muore entro 30 secondi cresce un albero che cura.",
                 },
             },
             tips = {
@@ -491,7 +500,7 @@ addon.ClassGuideContent.addQuests(11, {
                             sign = "appare il Moonkin Avatar.",
                         },
                         {
-                            "Azshara: tocca lo Shrine of the Beast, poi uccidi un Child of Apa'ro in forma di gatto o orso, "
+                            "Azshara: tocca lo Shrine of the Beast, poi uccidi un Child of Apa'ro in {forma di gatto o orso|Cat Form o Bear Form}, "
                                 .. "solo con attacchi fisici, e prendi il Sacred Stag Heart.",
                             first = "Tocca il santuario prima di cacciare.",
                             where = "Vale qualsiasi Child of Apa'ro, dove lo trovi.",
@@ -526,9 +535,15 @@ addon.ClassGuideContent.addQuests(11, {
             about = "La missione di classe più ricca: tre passi a Un'Goro e uno nel Sunken Temple, "
                 .. "per tre oggetti rari adatti a ogni specializzazione.",
             rewards = {
-                { item = 22274, "Per gatto e orso: 17 Forza, 16 Agilità, 13 Tempra." },
+                {
+                    item = 22274,
+                    "{Per gatto e orso|Per Cat e Bear}: 17 {Forza|Strength}, 16 {Agilità|Agility}, 13 {Tempra|Stamina}.",
+                },
                 { item = 22272, "Per curare: fino a 44 cure in più e mana ogni 5 secondi." },
-                { item = 22458, "Per Equilibrio e cure: 60 potere magico, 1% critico." },
+                {
+                    item = 22458,
+                    "Per {Equilibrio|Balance} e cure: 60 {potere magico|Spell Power}, 1% {critico|Crit}.",
+                },
             },
             tips = {
                 "Trova prima un gruppo per il Sunken Temple: il sotterraneo con Atal'alarion spesso si salta, "
@@ -566,7 +581,7 @@ addon.ClassGuideContent.addQuests(11, {
                             where = "Su un Devilsaur qualsiasi di Un'Goro, da vicino.",
                             sign = "il diario segna il Devilsaur punto: puoi scappare subito.",
                         },
-                        "Scappa subito in forma di viaggio.",
+                        "Scappa subito in {forma di viaggio|Travel Form}.",
                     },
                     spells = { 2637, 783 },
                     items = { { 22432, 1 } },
@@ -613,14 +628,17 @@ addon.ClassGuideContent.addQuests(11, {
             level = 54,
             group = "dungeon",
             icon = { item = 18470 },
-            about = "Un libro per soli druidi che cade di rado a Dire Maul, scambiabile per un monile. "
+            about = "Un libro per soli {druidi|Druid} che cade di rado a Dire Maul, scambiabile per un {monile|Trinket}. "
                 .. "Non è legato: chi non lo trova può comprarlo all'asta.",
             rewards = {
-                { item = 18470, "Monile per chi cura: cure in più e 15 resistenza alla Natura." },
+                {
+                    item = 18470,
+                    "{Monile|Trinket} per chi cura: cure in più e 15 {resistenza alla Natura|Nature Resistance}.",
+                },
             },
             tips = {
                 "Per la biblioteca serve la Crescent Key, che si prende da Pusillin a Dire Maul East. "
-                    .. "In alternativa la apre un ladro con 295 di scasso.",
+                    .. "In alternativa la apre un {ladro|Rogue} con 295 di {scasso|Lockpicking}.",
             },
             steps = {
                 {

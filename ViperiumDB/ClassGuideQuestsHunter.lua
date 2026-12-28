@@ -53,7 +53,7 @@ addon.ClassGuideContent.addQuests(3, {
                         {
                             { 6068, 6069, 6070 },
                             "The Hunter's Path",
-                            "Un istruttore dei cacciatori ti manda da Thotar, a Razor Hill. "
+                            "Un istruttore dei {cacciatori|Hunter} ti manda da Thotar, a Razor Hill. "
                                 .. "Se sei già lì puoi saltarla: Thotar ti dà comunque la missione dopo.",
                         },
                         {
@@ -111,7 +111,7 @@ addon.ClassGuideContent.addQuests(3, {
                         {
                             { 6065, 6066, 6067 },
                             "The Hunter's Path",
-                            "Un istruttore dei cacciatori ti manda da Yaw Sharpmane, a Bloodhoof Village. "
+                            "Un istruttore dei {cacciatori|Hunter} ti manda da Yaw Sharpmane, a Bloodhoof Village. "
                                 .. "Se sei già lì puoi saltarla: Yaw ti dà comunque la missione dopo.",
                         },
                         {
@@ -227,20 +227,20 @@ addon.ClassGuideContent.addQuests(3, {
             level = 50,
             group = "alone",
             icon = { item = 19992 },
-            about = "Due cacce ad Azshara e un drago nel Sunken Temple, per due monili e una lancia: "
+            about = "Due cacce ad Azshara e un drago nel Sunken Temple, per due {monili|Trinket} e una lancia: "
                 .. "li ricevi tutti e tre. Fai le prime tre missioni da solo e arriva al dungeon con l'ultima già presa.",
             rewards = {
                 {
                     item = 19991,
-                    "Monile: 16 potenza d'attacco. Se lo usi, il colpo dopo blocca una bestia sul posto.",
+                    "{Monile|Trinket}: 16 {potenza d'attacco|Attack Power}. Se lo usi, il colpo dopo blocca una bestia sul posto.",
                 },
                 {
                     item = 19992,
-                    "Monile: 7 Agilità. Se lo usi, il Revive Pet dopo non costa mana.",
+                    "{Monile|Trinket}: 7 {Agilità|Agility}. Se lo usi, il Revive Pet dopo non costa mana.",
                 },
                 {
                     item = 20083,
-                    "Lancia a due mani: 17 Tempra e 1% di critico.",
+                    "Lancia a due mani: 17 {Tempra|Stamina} e 1% di {critico|Crit}.",
                 },
             },
             tips = {
@@ -313,12 +313,12 @@ addon.ClassGuideContent.addQuests(3, {
             level = 54,
             group = "dungeon",
             icon = { item = 18473 },
-            about = "Un libro perduto di Dire Maul da riportare alla biblioteca, in cambio di un monile con 10 Agilità. "
+            about = "Un libro perduto di Dire Maul da riportare alla biblioteca, in cambio di un {monile|Trinket} con 10 {Agilità|Agility}. "
                 .. "Il libro è raro: non cercarlo apposta, prendilo se cade o compralo all'asta.",
             rewards = {
                 {
                     item = 18473,
-                    "Monile: 10 Agilità, 15 resistenza alla Natura e 45 potenza d'attacco contro i demoni.",
+                    "{Monile|Trinket}: 10 {Agilità|Agility}, 15 {resistenza alla Natura|Nature Resistance} e 45 {potenza d'attacco|Attack Power} contro i demoni.",
                 },
             },
             bring = {
@@ -347,9 +347,9 @@ addon.ClassGuideContent.addQuests(3, {
                             .. "clicca ogni Dusty Tome che vedi.",
                         "Alla biblioteca arrivi dall'ala ovest, o da una porta chiusa dell'ala nord: "
                             .. "per entrambe serve la Crescent Key.",
-                        "Senza chiave può aprire un ladro con scasso 300 o un ingegnere con una carica esplosiva.",
+                        "Senza chiave può aprire un {ladro|Rogue} con {scasso|Lockpicking} 300 o un ingegnere con una carica esplosiva.",
                     },
-                    warn = "Mykos ritira i libri di cacciatori, paladini e stregoni: gli altri due custodi non prendono il tuo.",
+                    warn = "Mykos ritira i libri di {cacciatori|Hunter}, {paladini|Paladin} e {stregoni|Warlock}: gli altri due custodi non prendono il tuo.",
                 },
             },
         },

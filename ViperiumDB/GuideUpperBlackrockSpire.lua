@@ -165,7 +165,7 @@ add("upperBlackrockSpire", {
             "Drago cavalcato da Rend: tienilo girato. Verso il 20% Rend scende.",
             "sides",
             { 9573, "Flame Breath", "face", "Solo il tank davanti." },
-            { 20667, "Corrosive Acid Breath", "face", "Riduce l'armatura." },
+            { 20667, "Corrosive Acid Breath", "face", "Riduce l'{armatura|Armor}." },
             { 18798, "Freeze", "watch", "Congela per qualche secondo." },
             steps = {
                 "Raccogliete ogni ondata lontano dal cancello, vicino al muro.",
@@ -194,7 +194,7 @@ add("upperBlackrockSpire", {
             { 1094, "Immolate", "dispel", "Danno di fuoco nel tempo." },
         },
         [10363] = {
-            "Un cacciatore porta via Drakkisath mentre il gruppo uccide le due Elite Guard.",
+            "Un {cacciatore|Hunter} porta via Drakkisath mentre il gruppo uccide le due Elite Guard.",
             "kite",
             { 0, "Chromatic Elite Guard", "kill", "Prima le due guardie.", "INV_Misc_Head_Dragon_Bronze" },
             { 16805, "Conflagration", "watch", "Il bersaglio brucia: allontanati da lui." },
@@ -202,9 +202,9 @@ add("upperBlackrockSpire", {
             { 20569, "Cleave", "face", "Tienilo di spalle al gruppo." },
             steps = {
                 "Svuotate la sala di The Beast e la strada: il giro deve essere libero.",
-                "Un cacciatore, o un mago con Blink, colpisce Drakkisath e lo porta indietro verso la sala di The Beast.",
+                "Un {cacciatore|Hunter}, o un {mago|Mage} con Blink, colpisce Drakkisath e lo porta indietro verso la sala di The Beast.",
                 "Gli altri uccidono le due guardie, una alla volta.",
-                "Poi il cacciatore lo riporta. Il tank lo gira contro il muro, il secondo lo riprende se il primo brucia.",
+                "Poi il {cacciatore|Hunter} lo riporta. Il tank lo gira contro il muro, il secondo lo riprende se il primo brucia.",
             },
             mistakes = {
                 "Chi lo porta in giro si ferma troppo presto o troppo lontano: deve restare a portata di cura.",
@@ -221,7 +221,7 @@ add("upperBlackrockSpire", {
                             { "lane", 0.3, 0.42, 240, 50, "safe", true },
                         },
                         tokens = {
-                            { "kite", 0.12, 0.4, text = "Cacciatore", color = "safe" },
+                            { "kite", 0.12, 0.4, text = "{Cacciatore|Hunter}", color = "safe" },
                             { "healer", 0.36, 0.74 },
                             { "tank", 0.6, 0.4 },
                             { "kill", 0.74, 0.18, number = 1, text = "Guardia 1", color = "danger" },

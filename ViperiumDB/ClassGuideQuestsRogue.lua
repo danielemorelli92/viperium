@@ -54,7 +54,7 @@ addon.ClassGuideContent.addQuests(4, {
             level = 10,
             group = "alone",
             icon = { item = 7298 },
-            about = "Un buon pugnale per i primi livelli e l'ingresso tra i ladri dell'Orda. "
+            about = "Un buon pugnale per i primi livelli e l'ingresso tra i {ladri|Rogue} dell'{Orda|Horde}. "
                 .. "I nemici sono di livello 13: all'11 o al 12 è molto più facile.",
             rewards = { { item = 7298, "Pugnale: con questo Backstab e Ambush colpiscono più forte." } },
             tips = {
@@ -191,7 +191,7 @@ addon.ClassGuideContent.addQuests(4, {
             about = "Porta lo scasso a 80, che serve per la missione dei veleni del livello 20. "
                 .. "Falla tra il 18 e il 20, così le fai una dopo l'altra.",
             rewards = {
-                { item = 7676, "Dieci tazze: ognuna ridà subito 100 energia." },
+                { item = 7676, "Dieci tazze: ognuna ridà subito 100 {energia|Energy}." },
                 { item = 5060, "Gli attrezzi per aprire le serrature, gratis dalla macchina di Wrenix." },
             },
             tips = {
@@ -258,7 +258,7 @@ addon.ClassGuideContent.addQuests(4, {
             races = { 5 },
             group = "alone",
             icon = { item = 7309 },
-            about = "Due incarichi in Silverpine Forest, solo per i Non morti. "
+            about = "Due incarichi in Silverpine Forest, solo per i {Non morti|Undead}. "
                 .. "Danno circa 2.400 punti esperienza: conviene se stai già salendo di livello lì.",
             rewards = { { item = 5060, "Gli attrezzi per aprire le serrature: li dà Estelle Gendry." } },
             steps = {
@@ -298,14 +298,14 @@ addon.ClassGuideContent.addQuests(4, {
             level = 20,
             group = "alone",
             icon = { spell = spells.poisons },
-            about = "La missione più importante del Ladro: insegna a preparare i veleni per le armi. "
+            about = "La missione più importante del {Ladro|Rogue}: insegna a preparare i veleni per le armi. "
                 .. "Falla appena puoi; al 22, con Vanish, la torre è molto più facile.",
             rewards = {
                 {
                     spell = spells.poisons,
                     "Puoi preparare i veleni da mettere sulle armi: più danni in ogni combattimento.",
                 },
-                { item = 18160, "La ricetta della bevanda che ridà 100 energia." },
+                { item = 18160, "La ricetta della bevanda che ridà 100 {energia|Energy}." },
                 { item = 8095, "Cura il veleno preso nella torre." },
             },
             bring = {
@@ -390,7 +390,7 @@ addon.ClassGuideContent.addQuests(4, {
                         { 1413, 54.8, 6, "Foreman Silixiz" },
                         { 1413, 54.8, 5.6, "Gallywix, in cima alla torre" },
                     },
-                    warn = "Apri la cassetta per ultima: ti avvelena, toglie agilità e rovina lo Stealth, anche dopo la morte.",
+                    warn = "Apri la cassetta per ultima: ti avvelena, toglie {agilità|Agility} e rovina lo Stealth, anche dopo la morte.",
                     lost = "Silixiz lascia la chiave solo con Pick Pocket. Se ha le tasche vuote, uccidilo e aspetta che torni.",
                 },
                 {
@@ -427,7 +427,10 @@ addon.ClassGuideContent.addQuests(4, {
             about = "Un furto in Shadowfang Keep, da soli e in Stealth, senza combattere. "
                 .. "Apre anche la missione della spada del livello 30.",
             rewards = {
-                { item = 277210, "Anello con agilità, resistenza e colpo: resta buono per molti livelli." },
+                {
+                    item = 277210,
+                    "Anello con {agilità|Agility}, {resistenza|Stamina} e {colpo|Hit}: resta buono per molti livelli.",
+                },
             },
             bring = { powder },
             tips = {
@@ -497,7 +500,7 @@ addon.ClassGuideContent.addQuests(4, {
             level = 24,
             group = "alone",
             icon = { item = 17125 },
-            about = "La casa segreta dei ladri, sulle colline tra Hillsbrad e Alterac. "
+            about = "La casa segreta dei {ladri|Rogue}, sulle colline tra Hillsbrad e Alterac. "
                 .. "Da qui partono le missioni contro il Syndicate e quella del 45, e qui si consegnano la Azure Key e i Junkbox.",
             rewards = {
                 {
@@ -513,7 +516,7 @@ addon.ClassGuideContent.addQuests(4, {
                 {
                     6681,
                     "The Manor, Ravenholdt",
-                    "Parla con un istruttore dei ladri in una capitale per avere la Elegant Letter: leggila e parte la missione. "
+                    "Parla con un istruttore dei {ladri|Rogue} in una capitale per avere la Elegant Letter: leggila e parte la missione. "
                         .. "Poi trova il maniero.",
                     parts = {
                         "Vola a Tarren Mill e vai a est, verso le montagne sopra Durnholde Keep.",
@@ -731,7 +734,9 @@ addon.ClassGuideContent.addQuests(4, {
             icon = { item = 219343 },
             about = "Un furto in Zul'Farrak, da soli e in Stealth, per chiudere i conti con C. "
                 .. "Dà circa 22.400 punti esperienza e un mantello da Stealth.",
-            rewards = { { item = 219343, "Mantello con agilità e un livello di Stealth in più." } },
+            rewards = {
+                { item = 219343, "Mantello con {agilità|Agility} e un livello di Stealth in più." },
+            },
             bring = { powder },
             tips = {
                 "Entra nel portale già fuori dal gruppo: in gruppo il dungeon è quello normale e gli oggetti non ci sono.",
@@ -817,9 +822,9 @@ addon.ClassGuideContent.addQuests(4, {
             about = "Porta a tre pezzi di equipaggiamento molto forti, tutti insieme. "
                 .. "La parte ad Azshara si fa da soli, l'ultima serve un gruppo per Sunken Temple.",
             rewards = {
-                { item = 19984, "Maschera con potenza d'attacco e critico." },
-                { item = 20255, "Stivali con agilità e uno Stealth migliore." },
-                { item = 19982, "Mantello con agilità." },
+                { item = 19984, "Maschera con {potenza d'attacco|Attack Power} e {critico|Crit}." },
+                { item = 20255, "Stivali con {agilità|Agility} e uno Stealth migliore." },
+                { item = 19982, "Mantello con {agilità|Agility}." },
             },
             tips = {
                 "Arriva fino alla Azure Key prima di cercare il gruppo: senza la missione Morphaz non ti serve.",
@@ -829,7 +834,7 @@ addon.ClassGuideContent.addQuests(4, {
                 {
                     8233,
                     "A Simple Request",
-                    "Prendila da un istruttore dei ladri e raggiungi Lord Jorach a Ravenholdt Manor.",
+                    "Prendila da un istruttore dei {ladri|Rogue} e raggiungi Lord Jorach a Ravenholdt Manor.",
                     pins = { { 1458, 85.2, 71.6, "Miles Dexter, a Undercity" } },
                 },
                 {
@@ -884,7 +889,10 @@ addon.ClassGuideContent.addQuests(4, {
             about = "Uno scambio che si può ripetere: Heavy Junkbox rubati in cambio di un coltello da lancio "
                 .. "e reputazione con Ravenholdt.",
             rewards = {
-                { item = 20086, "Coltello da lancio con agilità, da tenere nello slot a distanza." },
+                {
+                    item = 20086,
+                    "Coltello da lancio con {agilità|Agility}, da tenere nello slot a distanza.",
+                },
             },
             tips = {
                 "Non serve aprirli. Se ne apri uno lascia dentro qualche moneta: se lo svuoti sparisce.",
@@ -906,9 +914,14 @@ addon.ClassGuideContent.addQuests(4, {
             level = 54,
             group = "dungeon",
             icon = { item = 18356 },
-            about = "Un libro di Dire Maul che si scambia con un monile. Il libro si trova per caso: "
+            about = "Un libro di Dire Maul che si scambia con un {monile|Trinket}. Il libro si trova per caso: "
                 .. "tienilo se esce, o compralo all'asta.",
-            rewards = { { item = 18465, "Monile con colpo, e potenza d'attacco contro gli umanoidi." } },
+            rewards = {
+                {
+                    item = 18465,
+                    "{Monile|Trinket} con {colpo|Hit}, e {potenza d'attacco|Attack Power} contro gli umanoidi.",
+                },
+            },
             steps = {
                 {
                     7498,

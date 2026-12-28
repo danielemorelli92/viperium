@@ -187,7 +187,7 @@ add("scholomance", {
         },
     },
     tips = {
-        "Quasi tutto è non morto: Sacro e scacciamento rendono molto.",
+        "Quasi tutto è non morto: {Sacro|Holy} e scacciamento rendono molto.",
         "Aspetta le pattuglie: le stanze sono strette e piene.",
     },
     mobs = {
@@ -195,7 +195,7 @@ add("scholomance", {
         {
             "Risen Aberration",
             "watch",
-            "Immune a quasi tutte le magie: servono colpi fisici o Sacro.",
+            "Immune a quasi tutte le magie: servono colpi fisici o {Sacro|Holy}.",
             "Spell_Shadow_AntiMagicShell",
         },
         { "Plagued Ghoul", "move", "Morendo lascia una nube di veleno: esci.", 16447 },
@@ -274,7 +274,7 @@ add("scholomance", {
                 "Chi è a distanza resta lontano: da infuriato uccide in uno o due colpi.",
                 "Dal 50% tutti i danni al massimo.",
             },
-            mistakes = { "Superare la minaccia del tank: chi ha poca armatura muore subito." },
+            mistakes = { "Superare la minaccia del tank: chi ha poca {armatura|Armor} muore subito." },
         },
         [10901] = {
             "Infetta i giocatori: chi è colpito si allontana.",
@@ -287,7 +287,7 @@ add("scholomance", {
             "Colpi frontali e spinte: girato e spalle al muro.",
             "wall",
             { 20569, "Cleave", "face", "Davanti solo il tank." },
-            { 25174, "Sundering Cleave", "tank", "Riduce molto l'armatura." },
+            { 25174, "Sundering Cleave", "tank", "Riduce molto l'{armatura|Armor}." },
             { 5568, "Trample", "range", "Danno a chi è vicino." },
         },
         [10504] = {
@@ -297,7 +297,7 @@ add("scholomance", {
             { 28340, "Unholy Aura", "range", "Danno a chi gli sta vicino." },
             { 25309, "Immolate", "dispel", "Danno di fuoco nel tempo." },
             steps = {
-                "Bloccate almeno uno dei due scheletri: un sacerdote può incatenarlo.",
+                "Bloccate almeno uno dei due scheletri: un {sacerdote|Priest} può incatenarlo.",
                 "Se sono bloccati, tutti su Alexei. Altrimenti prima loro.",
                 "Un giocatore pensa solo a togliere Veil of Shadow.",
             },

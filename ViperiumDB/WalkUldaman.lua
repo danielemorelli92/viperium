@@ -112,7 +112,7 @@ addon.DungeonWalkData.uldaman = {
         {
             id = "annora",
             name = "Solo Annora",
-            about = "Dal retro. Insegna da livello 35 e Incantamento 200.",
+            about = "Dal retro. Insegna da livello 35 e {Incantamento|Enchanting} 200.",
             steps = { "annora" },
             ending = "Se volete arrivare ad Archaedas, cambiate percorso.",
         },
@@ -182,10 +182,10 @@ addon.DungeonWalkData.uldaman = {
         },
         {
             id = "annora",
-            title = "Annora, maestra di incantamento",
+            title = "Annora, maestra di {incantamento|Enchanting}",
             level = "caves",
             floors = entryFloors,
-            aside = "Annora: incantamento",
+            aside = "Annora: {incantamento|Enchanting}",
             during = { "sentinel", "keeper" },
             bosses = { { "annora" } },
             way = join({

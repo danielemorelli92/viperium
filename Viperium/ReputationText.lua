@@ -56,14 +56,14 @@ L.reputationPageLoading = "Preparo le reputazioni…"
 L.reputationNeedSkill = "%s %d"
 L.reputationNeedLevel = "livello %d"
 L.reputationSkills = {
-    [129] = "Primo Soccorso",
-    [164] = "Forgiatura",
-    [165] = "Conciatura",
-    [171] = "Alchimia",
-    [185] = "Cucina",
-    [197] = "Sartoria",
-    [202] = "Ingegneria",
-    [333] = "Incantamento",
+    [129] = "{Primo Soccorso|First Aid}",
+    [164] = "{Forgiatura|Blacksmithing}",
+    [165] = "{Conciatura|Leatherworking}",
+    [171] = "{Alchimia|Alchemy}",
+    [185] = "{Cucina|Cooking}",
+    [197] = "{Sartoria|Tailoring}",
+    [202] = "{Ingegneria|Engineering}",
+    [333] = "{Incantamento|Enchanting}",
 }
 L.reputationBase = "Valori base: il gioco può mostrarne di diversi per bonus o aggiornamenti."
 
@@ -106,7 +106,7 @@ L.reputationGuide = {
         },
     },
     [577] = {
-        summary = "Equipaggiamento dal livello 50 e monili utili a Honored.",
+        summary = "Equipaggiamento dal livello 50 e {monili|Trinket} utili a Honored.",
         steps = {
             "Making Amends: consegna 40 Runecloth e 4 Coal, solo finché sei sotto Neutral.",
             "Fai le missioni di Everlook tra Winterspring, Feralas e Burning Steppes.",
@@ -132,7 +132,7 @@ L.reputationGuide = {
         },
     },
     [510] = {
-        summary = "Monile, cinture, stivali e spalle da Arathi Basin.",
+        summary = "{Monile|Trinket}, cinture, stivali e spalle da Arathi Basin.",
         steps = {
             "Cut Arathor Supply Lines: riporta una cassa di rifornimenti. Torna a ogni nuova fascia di livello.",
             "Gioca Arathi Basin: ogni 160 risorse valgono 10 punti, circa 120 a vittoria.",
@@ -140,7 +140,7 @@ L.reputationGuide = {
         },
     },
     [2798] = {
-        summary = "Monili, anelli, mantello e armi dalle Darkspear Islands.",
+        summary = "{Monili|Trinket}, anelli, mantello e armi dalle Darkspear Islands.",
         steps = {
             "Conflict at Darkspear Islands: consegna i primi 3 Mark of Honor. Una vittoria ne dà 3, una sconfitta 1.",
             "Continua a consegnare 3 Mark of Honor per volta.",
@@ -162,7 +162,7 @@ L.reputationGuide = {
         },
     },
     [576] = {
-        summary = "Ricette per quasi tutte le professioni e un monile a Exalted.",
+        summary = "Ricette per quasi tutte le professioni e un {monile|Trinket} a Exalted.",
         steps = {
             "Timbermaw Ally: parla con Grazle nel sud di Felwood. Non attaccare mai i Timbermaw.",
             "Fai le missioni dei Timbermaw tra Felwood, Azshara e Winterspring.",
@@ -183,14 +183,14 @@ L.reputationGuide = {
     [529] = {
         summary = "Ricette a Honored e Revered, mantelli di resistenza per i raid.",
         steps = {
-            "Argent Dawn Commission: prendi il monile al Bulwark e tienilo addosso contro i non morti.",
+            "Argent Dawn Commission: prendi il {monile|Trinket} al Bulwark e tienilo addosso contro i non morti.",
             "Elimina i non morti delle Plaguelands: 5 punti l'uno, fino a Friendly.",
             "Fai Scholomance e Stratholme: fino a Honored contano anche i nemici comuni, circa 450 punti a giro.",
             "Consegna le Scourgestone messe da parte e continua con i boss dei due dungeon.",
         },
     },
     [2747] = {
-        summary = "Borsa da 18 posti a Honored, armi a Revered, monile a Exalted.",
+        summary = "Borsa da 18 posti a Honored, armi a Revered, {monile|Trinket} a Exalted.",
         steps = {
             "Balance Through Strength: elimina 9 Deadwood Den Guardian per Brerufa.",
             "Fai le missioni degli anziani e torna da loro a ogni traguardo.",
@@ -198,10 +198,10 @@ L.reputationGuide = {
         },
     },
     [609] = {
-        summary = "Ricette con resistenza alla natura per sarti, fabbri e conciatori.",
+        summary = "Ricette con {resistenza alla natura|Nature Resistance} per sarti, fabbri e conciatori.",
         steps = {
             "Fai le missioni di Silithus: valgono circa 5.500 punti.",
-            "Scouring the Desert: raccogli il Silithyst e portalo al campo dell'Orda.",
+            "Scouring the Desert: raccogli il Silithyst e portalo al campo dell'{Orda|Horde}.",
             "Evoca i Templar dell'Abyssal Council e consegna 3 Abyssal Crest per volta a Bor Wildmane.",
             "Elimina i cultisti Twilight, 1 punto l'uno fino a Honored.",
         },
@@ -209,7 +209,7 @@ L.reputationGuide = {
     [2765] = {
         summary = "Incantamenti e munizioni a Friendly, più pezzi artigianali equipaggiabili a Revered.",
         steps = {
-            "The Staff of the Mountain: segui le missioni del Monte Hyjal da Tiala Whitemane, fino a 1.250 punti.",
+            "The Staff of the Mountain: segui le missioni del {Monte Hyjal|Mount Hyjal} da Tiala Whitemane, fino a 1.250 punti.",
             "Entra a Hyjal Summit con la gilda: ogni nemico comune vale da 10 a 50 punti fino a Friendly.",
             "Continua con i boss di Hyjal Summit, 250 punti l'uno, ogni settimana.",
         },
@@ -250,7 +250,7 @@ L.reputationGuide = {
         },
     },
     [630] = {
-        summary = "Solo per l'Orda: la cavalcatura Venomhide Ravasaur a Exalted.",
+        summary = "Solo per l'{Orda|Horde}: la cavalcatura Venomhide Ravasaur a Exalted.",
         steps = {
             "Ravasaur Provisions: porta a Mor'vek 5 Diemetradon Meat e 5 Pterrordax Meat, quante volte vuoi.",
         },

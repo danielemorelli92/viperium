@@ -109,7 +109,7 @@ add("sunkenTemple", {
         },
     },
     tips = {
-        "Servono un tank di riserva (va bene anche un druido in forma d'orso o un famiglio) per Eranikus e un modo per bloccare i compagni controllati.",
+        "Servono un tank di riserva (va bene anche un {druido|Druid} in {forma d'orso|Bear Form} o un famiglio) per Eranikus e un modo per bloccare i compagni controllati.",
         "Interrompete i sacerdoti: curano il gruppo e a vita bassa scappano verso altri nemici.",
         "Per Avatar of Hakkar porta l'Egg of Hakkar della missione The God Hakkar, oppure la Yeh'kinya's Scroll.",
     },
@@ -466,7 +466,7 @@ add("sunkenTemple", {
             steps = {
                 "Uccidi ogni draconico del piano: quelli vivi arrivano tutti insieme.",
                 "Il tank lo gira verso la parete, su un lato della sala. Mischia sul fianco, distanza lontana da muso e coda.",
-                "Un druido in forma d'orso, un guerriero o un famiglio resta secondo in minaccia.",
+                "Un {druido|Druid} in {forma d'orso|Bear Form}, un {guerriero|Warrior} o un famiglio resta secondo in minaccia.",
                 "Quando il tank dorme, la riserva prende il drago e gli altri rallentano i danni.",
             },
             mistakes = {

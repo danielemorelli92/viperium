@@ -86,7 +86,7 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.tga
-## OptionalDeps: ViperiumDB, Viperium_Dati
+## OptionalDeps: ViperiumDB, Viperium_Dati, QuestIT
 ## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -97,6 +97,7 @@ Database.lua
 Locale.lua
 ReputationText.lua
 ReputationJourneyText.lua
+Terms.lua
 DebugLog.lua
 Digest.lua
 Store.lua

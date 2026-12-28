@@ -23,7 +23,7 @@ local needs = {
         item = 7146,
         title = "The Scarlet Key",
         open = "Basta uno nel gruppo.",
-        without = "Ladro con Scassinare.",
+        without = "{Ladro|Rogue} con {Scassinare|Lockpicking}.",
         get = "Nel forziere dietro Arcanist Doan, in fondo a Scarlet Library.",
     },
     dalaran = {
@@ -38,7 +38,7 @@ local needs = {
         item = 13704,
         title = "Skeleton Key",
         open = "Basta uno nel gruppo.",
-        without = "Ladro (Scassinare 280) o Powerful Seaforium Charge.",
+        without = "{Ladro|Rogue} ({Scassinare|Lockpicking} 280) o Powerful Seaforium Charge.",
         get = "Missioni dal Bulwark, livello 55.",
         access = "scholomance",
     },
@@ -53,14 +53,14 @@ local needs = {
         item = 18249,
         title = "Crescent Key",
         open = "Basta uno nel gruppo.",
-        without = "Ladro (Scassinare 300).",
+        without = "{Ladro|Rogue} ({Scassinare|Lockpicking} 300).",
         get = "La lascia Pusillin, in Dire Maul East: parlagli e inseguilo.",
     },
     city = {
         item = 12382,
         title = "Key to the City",
         open = "Basta uno nel gruppo.",
-        without = "Ladro (Scassinare 275) o entrata principale.",
+        without = "{Ladro|Rogue} ({Scassinare|Lockpicking} 275) o entrata principale.",
         get = "La lascia Magistrate Barthilas, dentro Stratholme.",
     },
     amulet = {
@@ -75,7 +75,7 @@ local needs = {
         item = 9173,
         title = "Goblin Transponder",
         open = "Sali sul teletrasporto ai moli.",
-        without = "A piedi da Badlands e Loch Modan, terre dell'Alleanza.",
+        without = "A piedi da Badlands e Loch Modan, terre dell'{Alleanza|Alliance}.",
         get = "Da Scooty, a Booty Bay. La missione comincia da Sovik, a Orgrimmar.",
     },
     dive = {

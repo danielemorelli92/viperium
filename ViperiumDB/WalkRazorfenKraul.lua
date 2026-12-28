@@ -58,7 +58,7 @@ addon.DungeonWalkData.razorfenKraul = {
             way = { "Passa il ponte: è subito a sinistra" },
             path = { { 0.57, 0.12, 0.57, 0.42, 0.47, 0.42, 0.47, 0.6 } },
             quests = { { 1838, "prendi la fiala da Roogug" } },
-            tip = "Serve soprattutto ai Guerrieri: se non interessa a nessuno, «Fatto».",
+            tip = "Serve soprattutto ai {Guerrieri|Warrior}: se non interessa a nessuno, «Fatto».",
         },
         {
             id = "agathelos",

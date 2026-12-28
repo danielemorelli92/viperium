@@ -1770,8 +1770,8 @@ test("Diagnostica shows the defense conversions and current values in two short 
         return 21.25
     end
     local rows = addon.UpgradeReader.defenseRows(addon.Platform.new(api), addon.L)
-    equal(rows[1], "Per 100 rating: difesa 66.667 (12) · parata 9.524 (0) · blocco NA")
-    equal(rows[2], "Difesa 250+8 · schivata 21.25 · parata NA · blocco NA · liv. 50")
+    equal(rows[1], "Per 100 rating: Defense 66.667 (12) · Parry 9.524 (0) · Block NA")
+    equal(rows[2], "Defense 250+8 · Dodge 21.25 · Parry NA · Block NA · liv. 50")
 end)
 
 test("Per me column sorting reorders rows inside each group and repeats carried headings", function()

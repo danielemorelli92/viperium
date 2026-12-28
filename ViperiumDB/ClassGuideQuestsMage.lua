@@ -118,7 +118,7 @@ addon.ClassGuideContent.addQuests(8, {
                         {
                             books(79094, 79095),
                             "The Lessons of Ta'zo",
-                            "Leggi il murale di Ta'zo, vicino ai maestri dei maghi di Orgrimmar, e porta il testo a Owen Thadd, "
+                            "Leggi il murale di Ta'zo, vicino ai maestri dei {maghi|Mage} di Orgrimmar, e porta il testo a Owen Thadd, "
                                 .. "nel quartiere della magia di Undercity. Vale anche qualsiasi altro libro.",
                             items = { { 207972, 1 } },
                             pins = { { 1454, 38.7, 78.4, "Il murale di Ta'zo" } },
@@ -134,7 +134,7 @@ addon.ClassGuideContent.addQuests(8, {
             level = 10,
             group = "alone",
             icon = { item = 9513 },
-            about = "Una missione breve per la prima arma da mago. Conviene se ce l'hai di strada: "
+            about = "Una missione breve per la prima arma da {mago|Mage}. Conviene se ce l'hai di strada: "
                 .. "il premio si cambia presto.",
             rewards = {
                 {
@@ -172,7 +172,7 @@ addon.ClassGuideContent.addQuests(8, {
                         {
                             1883,
                             "Speak with Un'thuwa",
-                            "Prendila da Uthel'nay, nella Valley of Spirits di Orgrimmar, o dal maestro dei maghi "
+                            "Prendila da Uthel'nay, nella Valley of Spirits di Orgrimmar, o dal maestro dei {maghi|Mage} "
                                 .. "di Thunder Bluff. Un'Thuwa è a Sen'jin Village.",
                         },
                         {
@@ -218,10 +218,10 @@ addon.ClassGuideContent.addQuests(8, {
             level = 15,
             group = "alone",
             icon = { item = 7510 },
-            about = "Tre passi tra Undercity e Silverpine Forest per la prima vera veste da mago. "
+            about = "Tre passi tra Undercity e Silverpine Forest per la prima vera veste da {mago|Mage}. "
                 .. "Falla appena puoi: dopo qualche livello la veste è già da cambiare.",
             rewards = {
-                { item = 7510, "Una veste con 6 di Intellect: più mana e più critico." },
+                { item = 7510, "Una veste con 6 di Intellect: più mana e più {critico|Crit}." },
             },
             bring = {
                 {
@@ -237,7 +237,7 @@ addon.ClassGuideContent.addQuests(8, {
                 {
                     1959,
                     "Report to Anastasia",
-                    "Prendila da un maestro dei maghi dell'Orda, a Orgrimmar, Thunder Bluff, Sen'jin o Brill. "
+                    "Prendila da un maestro dei {maghi|Mage} dell'{Orda|Horde}, a Orgrimmar, Thunder Bluff, Sen'jin o Brill. "
                         .. "Serve solo a mandarti da Anastasia a Undercity.",
                 },
                 {
@@ -288,7 +288,7 @@ addon.ClassGuideContent.addQuests(8, {
             level = 26,
             group = "alone",
             icon = { item = 7512 },
-            about = "La seconda veste, tutta in Ashenvale con consegna al Crocevia. "
+            about = "La seconda veste, tutta in Ashenvale con consegna {al Crocevia|a The Crossroads}. "
                 .. "Si può saltare; conviene se stai già facendo missioni in quella zona.",
             rewards = {
                 { item = 7512, "La veste lunga: 6 di Stamina, Intellect e Spirit.", choice = true },
@@ -319,7 +319,7 @@ addon.ClassGuideContent.addQuests(8, {
                     1945,
                     "Laughing Sisters",
                     "Torna in Ashenvale, vicino a Raynewood Retreat, e prendi 12 ciocche dalle driadi. "
-                        .. "Poi portale a Kil'hala, il sarto troll del Crocevia.",
+                        .. "Poi portale a Kil'hala, il sarto troll {del Crocevia|di The Crossroads}.",
                     spells = { 5143 },
                     items = { { 7270, 12 } },
                     pins = { { 1440, 58.5, 57.5, "Driadi Laughing Sister" } },
@@ -341,9 +341,21 @@ addon.ClassGuideContent.addQuests(8, {
             about = "Una delle migliori bacchette per salire di livello, a scelta tra gelo, fuoco e arcano. "
                 .. "Si apre al 30, ma i nemici arrivano al 39: è più comoda verso il 36, insieme alla Library.",
             rewards = {
-                { item = 7514, "Per chi gioca Gelo: 9 danni in più alle magie di gelo.", choice = true },
-                { item = 7513, "Per chi gioca Fuoco: 9 danni in più alle magie di fuoco.", choice = true },
-                { item = 11263, "Per chi gioca Arcano: 9 danni in più alle magie arcane.", choice = true },
+                {
+                    item = 7514,
+                    "Per chi {gioca Gelo|gioca Frost}: 9 danni in più alle magie di gelo.",
+                    choice = true,
+                },
+                {
+                    item = 7513,
+                    "Per chi {gioca Fuoco|gioca Fire}: 9 danni in più alle magie di fuoco.",
+                    choice = true,
+                },
+                {
+                    item = 11263,
+                    "Per chi {gioca Arcano|gioca Arcane}: 9 danni in più alle magie arcane.",
+                    choice = true,
+                },
             },
             bring = {
                 {
@@ -360,7 +372,7 @@ addon.ClassGuideContent.addQuests(8, {
                 {
                     1947,
                     "Journey to the Marsh",
-                    "La dà un maestro dei maghi a Orgrimmar, Undercity o Thunder Bluff. "
+                    "La dà un maestro dei {maghi|Mage} a Orgrimmar, Undercity o Thunder Bluff. "
                         .. "Vola a Brackenwall Village e raggiungi la casa di Tabetha, in mezzo a Dustwallow Marsh.",
                     warn = "Attorno alla casa i nemici sono di livello 38-40: passa alla larga e non fermarti a combattere.",
                 },
@@ -461,7 +473,7 @@ addon.ClassGuideContent.addQuests(8, {
                 {
                     1953,
                     "Return to the Marsh",
-                    "La dà un maestro dei maghi a Orgrimmar, Undercity o Thunder Bluff, ma puoi anche andare "
+                    "La dà un maestro dei {maghi|Mage} a Orgrimmar, Undercity o Thunder Bluff, ma puoi anche andare "
                         .. "direttamente da Tabetha.",
                 },
                 {
@@ -570,7 +582,7 @@ addon.ClassGuideContent.addQuests(8, {
             level = 50,
             group = "dungeon",
             icon = { item = 20035 },
-            about = "La catena più importante prima del 60: un pugnale, una collana e un monile tutti insieme. "
+            about = "La catena più importante prima del 60: un pugnale, una collana e un {monile|Trinket} tutti insieme. "
                 .. "Due passi da solo in Azshara, poi Sunken Temple con il gruppo.",
             rewards = {
                 {
@@ -580,7 +592,7 @@ addon.ClassGuideContent.addQuests(8, {
                 { item = 20037, "Collana: 16 di danno magico e 6 di Intellect." },
                 {
                     item = 20036,
-                    "Monile per chi gioca Fuoco: danni di fuoco e più forza al prossimo Fire Blast.",
+                    "{Monile|Trinket} per chi gioca {Fuoco|Fire}: danni di fuoco e più forza al prossimo Fire Blast.",
                 },
             },
             tips = {
@@ -591,7 +603,7 @@ addon.ClassGuideContent.addQuests(8, {
                 {
                     8250,
                     "Magecraft",
-                    "La dà un maestro dei maghi a Orgrimmar, Undercity o Thunder Bluff. In Azshara, al bivio delle Ruins of Eldarath "
+                    "La dà un maestro dei {maghi|Mage} a Orgrimmar, Undercity o Thunder Bluff. In Azshara, al bivio delle Ruins of Eldarath "
                         .. "vai a nord fino alle rocce: Sanath Lim-yo ti teletrasporta alla torre di Archmage Xylem.",
                     pins = { { 1447, 28.1, 50.1, "Sanath Lim-yo" } },
                     warn = "Scendi dalla cavalcatura prima di parlargli, altrimenti il teletrasporto non riesce.",
@@ -640,9 +652,9 @@ addon.ClassGuideContent.addQuests(8, {
             group = "dungeon",
             icon = { item = 18468 },
             about = "Un libro raro di Dire Maul, da riportare nella sua biblioteca. Il premio serve soprattutto a chi "
-                .. "gioca Arcano: per gli altri vendere il libro può convenire di più.",
+                .. "gioca {Arcano|Arcane}: per gli altri vendere il libro può convenire di più.",
             rewards = {
-                { item = 18468, "Monile: 21 di danno arcano e 4 mana ogni 5 secondi." },
+                { item = 18468, "{Monile|Trinket}: 21 di danno arcano e 4 mana ogni 5 secondi." },
             },
             bring = {
                 {
@@ -669,7 +681,7 @@ addon.ClassGuideContent.addQuests(8, {
                     group = "dungeon",
                     dungeon = "direMaulNorth",
                     pins = { { 1444, 59.2, 45.1, "Ingresso di Dire Maul" } },
-                    warn = "Nella biblioteca ci sono più studiosi: quello del mago è Kildrath, non Lydros.",
+                    warn = "Nella biblioteca ci sono più studiosi: quello del {mago|Mage} è Kildrath, non Lydros.",
                 },
             },
         },
@@ -680,7 +692,7 @@ addon.ClassGuideContent.addQuests(8, {
             group = "dungeon",
             icon = { spell = 10140 },
             about = "Insegna l'ultimo grado di Conjure Water. Da fare appena arrivi al 60: "
-                .. "in ogni dungeon e raid tutti chiedono l'acqua al mago.",
+                .. "in ogni dungeon e raid tutti chiedono l'acqua al {mago|Mage}.",
             rewards = {
                 { spell = 10140, "Il grado 7: acqua che ridà 5048 mana, per te e per tutto il gruppo." },
             },
@@ -693,7 +705,7 @@ addon.ClassGuideContent.addQuests(8, {
             },
             tips = {
                 "Se al gruppo manca la chiave, cominciate da Dire Maul East: lì ci sono sia Pusillin sia Hydrospawn.",
-                "Un ladro con 300 di Lockpicking apre le porte anche senza chiave.",
+                "Un {ladro|Rogue} con 300 di Lockpicking apre le porte anche senza chiave.",
             },
             steps = {
                 {

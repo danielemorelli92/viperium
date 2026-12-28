@@ -105,11 +105,11 @@ local soloRotation = {
         victory = { spells.victory, cooldown = 30 },
     },
     steps = {
-        { "charge", "Charge: arrivi subito e hai già rabbia.", phase = "Entra" },
+        { "charge", "Charge: arrivi subito e hai già {rabbia|Rage}.", phase = "Entra" },
         { "rend", "Rend per primo: fa danno mentre colpisci.", phase = "Ferisci" },
         { "mortal", "Dal livello 40, Mortal Strike appena è pronto.", phase = "Colpisci" },
-        { "overpower", "Overpower quando si accende: costa solo 5 di rabbia." },
-        { "slam", "Slam con la rabbia che avanza." },
+        { "overpower", "Overpower quando si accende: costa solo 5 di {rabbia|Rage}." },
+        { "slam", "Slam con la {rabbia|Rage} che avanza." },
         { "hamstring", "Prima che scappi, Hamstring: non chiama altri nemici.", phase = "Finisci" },
         { "execute", "Sotto il 20% di vita, Execute." },
         { "victory", "Victory Rush sul prossimo: cura ed è gratis.", phase = "Riparti" },
@@ -136,19 +136,19 @@ local armsRotation = {
     steps = {
         { "charge", "Charge da Battle Stance, dopo il tank.", phase = "Apertura" },
         { "rend", "Rend: finché dura può accendere Overpower." },
-        { "rage", "Bloodrage: altra rabbia, subito." },
+        { "rage", "Bloodrage: altra {rabbia|Rage}, subito." },
         { "slam", "Slam appena è pronto: con Improved Slam non ferma i tuoi colpi.", phase = "Colpi forti" },
         { "mortal", "Mortal Strike appena è pronto." },
-        { "overpower", "Si è acceso Overpower: quasi gratis e spesso critico.", phase = "Riempi" },
-        { "spear", "Spearing Strike: fa danno e ti dà 15 di rabbia." },
-        { "heroic", "Oltre 80 di rabbia, Heroic Strike. Mai prima.", pool = 80 },
+        { "overpower", "Si è acceso Overpower: quasi gratis e spesso {critico|crit}.", phase = "Riempi" },
+        { "spear", "Spearing Strike: fa danno e ti dà 15 di {rabbia|Rage}." },
+        { "heroic", "Oltre 80 di {rabbia|Rage}, Heroic Strike. Mai prima.", pool = 80 },
         { "mortal", "Di nuovo Mortal Strike.", phase = "Ripeti" },
         { "slam", "Slam è tornato pronto: usalo." },
         { "overpower", "Overpower a ogni occasione." },
         { "rend", "Rend è finito: rimettilo.", after = "rend" },
         {
             "wish",
-            "Ultimi 15 secondi: Recklessness, ogni colpo speciale è critico.",
+            "Ultimi 15 secondi: Recklessness, ogni colpo speciale è {critico|crit}.",
             phase = "Sotto il 20%",
         },
         { "execute", "Execute al posto di Rend e Heroic Strike.", pool = 20 },
@@ -171,19 +171,19 @@ local furyRotation = {
         execute = { spells.execute, cost = 10 },
     },
     steps = {
-        { "rage", "Bloodrage poco prima: arrivi con la rabbia.", phase = "Apertura" },
+        { "rage", "Bloodrage poco prima: arrivi con la {rabbia|Rage}.", phase = "Apertura" },
         { "wish", "Death Wish: 20% di danni in più per 30 secondi." },
         { "whirl", "Whirlwind appena è pronto: viene prima di Bloodthirst.", phase = "Colpi forti" },
         { "blood", "Bloodthirst: il secondo colpo più forte." },
-        { "heroic", "Rabbia sopra 40: Heroic Strike.", pool = 40, phase = "Rabbia in più" },
+        { "heroic", "{Rabbia|Rage} sopra 40: Heroic Strike.", pool = 40, phase = "{Rabbia|Rage} in più" },
         {
             "spear",
-            "Poca rabbia? Battle Stance, Spearing Strike, e torna in Berserker Stance.",
+            "Poca {rabbia|Rage}? Battle Stance, Spearing Strike, e torna in Berserker Stance.",
         },
         { "blood", "Di nuovo Bloodthirst.", phase = "Ripeti" },
         { "whirl", "E Whirlwind: se sono pronti insieme, prima lui." },
-        { "heroic", "Heroic Strike solo con la rabbia che avanza.", pool = 40 },
-        { "blood", "Whirlwind e Bloodthirst non devono mai aspettare la rabbia." },
+        { "heroic", "Heroic Strike solo con la {rabbia|Rage} che avanza.", pool = 40 },
+        { "blood", "Whirlwind e Bloodthirst non devono mai aspettare la {rabbia|Rage}." },
         { "execute", "Execute passa davanti a Bloodthirst.", phase = "Sotto il 20%", pool = 15 },
         { "whirl", "Whirlwind resta il primo anche adesso." },
         { "execute", "E ancora Execute.", pool = 15 },
@@ -208,7 +208,7 @@ local tankRotation = {
     steps = {
         { "charge", "Con Vanguard, Charge funziona anche in Defensive Stance.", phase = "Attira" },
         { "slam", "Shield Slam: tanta minaccia subito." },
-        { "block", "Shield Block: bloccare dà rabbia e accende Revenge.", phase = "Minaccia" },
+        { "block", "Shield Block: bloccare dà {rabbia|Rage} e accende Revenge.", phase = "Minaccia" },
         { "revenge", "Revenge: costa quasi niente. Sempre il primo colpo." },
         { "clap", "Thunder Clap: il nemico attacca più piano.", phase = "Indebolisci" },
         { "demo", "Demoralizing Shout: colpisce meno forte." },
@@ -217,7 +217,12 @@ local tankRotation = {
         { "block", "Shield Block di nuovo, così Revenge torna acceso." },
         { "sunder", "Fra un colpo e l’altro Sunder Armor, fino a 5." },
         { "revenge", "Revenge, Shield Slam, poi il resto." },
-        { "heroic", "Con la rabbia che avanza, Heroic Strike.", phase = "Rabbia in più", pool = 35 },
+        {
+            "heroic",
+            "Con la {rabbia|Rage} che avanza, Heroic Strike.",
+            phase = "{Rabbia|Rage} in più",
+            pool = 35,
+        },
     },
 }
 local packRotation = {
@@ -240,12 +245,12 @@ local packRotation = {
         { "charge", "Entra per primo: tutti devono guardare te.", phase = "Raccogli" },
         { "clap", "Thunder Clap: colpisce tutti e li rallenta." },
         { "demo", "Demoralizing Shout: picchiano tutti meno forte." },
-        { "block", "Shield Block: più nemici, più rabbia.", phase = "Tieni tutti" },
+        { "block", "Shield Block: più nemici, più {rabbia|Rage}.", phase = "Tieni tutti" },
         { "revenge", "Revenge sul secondo nemico: cambia spesso bersaglio." },
         { "slam", "Shield Slam su quello che attacca il gruppo." },
         { "taunt", "Uno scappa verso il guaritore? Taunt.", phase = "Chi scappa" },
         { "clap", "Thunder Clap ogni volta che è pronto.", phase = "Ripeti" },
-        { "cleave", "Rabbia sopra 40: Cleave ne colpisce due.", pool = 40 },
+        { "cleave", "{Rabbia|Rage} sopra 40: Cleave ne colpisce due.", pool = 40 },
         { "revenge", "E ancora Revenge." },
     },
 }
@@ -279,7 +284,7 @@ local pvpArms = {
         { "slam", "Slam mentre è stordito: nessuno lo ferma." },
         { "mortal", "Mortal Strike appena torna pronto.", phase = "Finisci" },
         { "hamstring", "Rinnova Hamstring prima che finisca.", after = "hamstring" },
-        { "execute", "Sotto il 20% di vita, Execute con tutta la rabbia.", pool = 30 },
+        { "execute", "Sotto il 20% di vita, Execute con tutta la {rabbia|Rage}.", pool = 30 },
     },
 }
 local pvpDefend = {
@@ -299,7 +304,7 @@ local pvpDefend = {
     },
     steps = {
         { "block", "In mischia su di te: Shield Block.", phase = "Primi colpi" },
-        { "revenge", "Revenge a ogni blocco." },
+        { "revenge", "Revenge a ogni {blocco|Block}." },
         { "disarm", "Usa le sue abilità più forti? Disarm: 10 secondi senz’arma." },
         { "fear", "Sono in tanti: Intimidating Shout.", phase = "Se sono in tanti" },
         { "stand", "A metà vita, Last Stand.", phase = "Resisti" },
@@ -324,7 +329,7 @@ local pvpLock = {
     },
     steps = {
         { "charge", "Charge sul guaritore, con Vanguard da Defensive Stance.", phase = "Entra" },
-        { "rage", "Bloodrage: ti serve rabbia per tutto il resto." },
+        { "rage", "Bloodrage: ti serve {rabbia|Rage} per tutto il resto." },
         { "howl", "Piercing Howl: rallenta lui e chi lo aiuta." },
         { "concussion", "Concussion Blow: stordito 5 secondi.", phase = "Bloccalo" },
         { "slam", "Shield Slam insieme: può togliergli anche lo scudo magico." },
@@ -346,7 +351,7 @@ local versus = {
     { 11, "Mortal Strike contro le sue cure. Le radici sono il pericolo vero." },
 }
 local trinket = { Guide.insignia, "Per gli stordimenti e le paure lunghe." }
-local freedom = { 5634, "Prima di uno scontro con Maghi, Druidi o Ladri." }
+local freedom = { 5634, "Prima di uno scontro con {Maghi|Mage}, {Druidi|Druid} o {Ladri|Rogue}." }
 local healing = { 13446, "A un terzo di vita, prima del panico." }
 local bandage = { 14530, "Mentre il nemico è impaurito o lontano." }
 
@@ -368,7 +373,7 @@ local leveling = {
     rules = {
         { spells.mortal, "Arma lenta e nuova", "Conta più di tutto il resto dell’equipaggiamento." },
         { spells.hamstring, "Non farlo scappare", "Hamstring quando ha poca vita: non chiamerà altri." },
-        { spells.rage, "Tieni un po’ di rabbia", "Quella che resta serve per il nemico dopo." },
+        { spells.rage, "Tieni un po’ di {rabbia|Rage}", "Quella che resta serve per il nemico dopo." },
     },
     ladder = {
         { 10, spells.sunder },
@@ -414,7 +419,7 @@ local leveling = {
     },
     why = {
         { 12286, "Rend fa il 35% in più: è il primo colpo di ogni scontro." },
-        { 12834, "Ogni critico lascia una ferita che continua a fare danno." },
+        { 12834, "Ogni {critico|Crit} lascia una ferita che continua a fare danno." },
         { 12292, "Al livello 30: due nemici al prezzo di uno." },
         { 1290261, "Un vantaggio diverso per ogni arma: ascia, spada, mazza." },
         { 12294, "Al livello 40: il colpo più forte." },
@@ -430,7 +435,7 @@ local leveling = {
         { spells.overpower, "Quando si accende.", from = 12 },
         { spells.mortal, "Appena è pronto.", from = 40 },
         { spells.rend, "Se manca e il nemico vivrà ancora un po’." },
-        { spells.slam, "Con la rabbia che avanza.", from = 20 },
+        { spells.slam, "Con la {rabbia|Rage} che avanza.", from = 20 },
     },
     play = {
         { "Come entrare", draw = "charge", "Charge funziona solo fuori dal combattimento, da 8 a 25 metri." },
@@ -453,14 +458,14 @@ local leveling = {
         },
     },
     kit = {
-        { 14530, "Le bende sono la tua cura: tieni Primo Soccorso al passo." },
+        { 14530, "Le bende sono la tua cura: tieni {Primo Soccorso|First Aid} al passo." },
         { 12404, "Per lame: danni in più a ogni colpo." },
         { 13446, "Quella del tuo livello, per gli imprevisti." },
     },
     mistakes = {
         {
             spells.heroic,
-            "Usare Heroic Strike con poca rabbia.",
+            "Usare Heroic Strike con poca {rabbia|Rage}.",
             "Tienila per Overpower, Execute e Mortal Strike.",
         },
         { spells.rend, "Rend su un nemico che sta per morire.", "Execute, o risparmia per il prossimo." },
@@ -470,7 +475,7 @@ local leveling = {
 local arms = {
     id = "warriorArms",
     mode = "pve",
-    name = "Armi",
+    name = "{Armi|Arms}",
     icon = spells.mortal,
     model = "warriorArms",
     about = "Un’arma a due mani, pochi colpi ma enormi. Resti in Battle Stance e aspetti le occasioni.",
@@ -484,7 +489,7 @@ local arms = {
     rules = {
         { spells.slam, "Slam è il colpo principale", "Con il talento non ferma più i colpi normali." },
         { spells.rend, "Rend mai spento", "I colpi su chi sanguina accendono Overpower." },
-        { spells.battle, "Pochi cambi di posa", "Ogni cambio fa perdere rabbia: prima spendila." },
+        { spells.battle, "Pochi cambi di posa", "Ogni cambio fa perdere {rabbia|Rage}: prima spendila." },
     },
     spells = {
         { spells.slam, "Il colpo principale", "Ogni 10 secondi, appena è pronto.", from = 20 },
@@ -492,18 +497,23 @@ local arms = {
         {
             spells.overpower,
             "Occasione",
-            "Dopo una schivata, o grazie a Rend. Quasi sempre critico.",
+            "Dopo {una schivata|un Dodge}, o grazie a Rend. Quasi sempre {critico|crit}.",
             from = 12,
         },
-        { spells.spear, "Rabbia", "Fa danno e dà 15 di rabbia. Più forte su giganti e draghi.", from = 25 },
+        {
+            spells.spear,
+            "{Rabbia|Rage}",
+            "Fa danno e dà 15 di {rabbia|Rage}. Più forte su giganti e draghi.",
+            from = 25,
+        },
         { spells.sweep, "Più nemici", "I prossimi 5 colpi ne prendono due.", from = 30 },
     },
     layouts = { { "Al 60", text = "30303213132215201-05050005012-1" } },
     why = {
         { 12862, "Slam diventa il tuo colpo migliore." },
         { 1289682, "20% di probabilità di accendere Overpower su chi ha Rend." },
-        { 1290261, "Con l’ascia 5% di critico, con la spada un colpo in più." },
-        { 16493, "Le abilità critiche fanno più male." },
+        { 1290261, "Con l’ascia 5% di {critico|Crit}, con la spada un colpo in più." },
+        { 16493, "Le abilità {critiche|crit} fanno più male." },
         { 12317, "Quando ti colpiscono fai più danni." },
     },
     statNotes = {
@@ -518,7 +528,7 @@ local arms = {
         { spells.execute, "Sotto il 20% di vita.", from = 24 },
         { spells.rend, "Se è finito." },
         { spells.spear, "Se il resto non è pronto.", from = 25 },
-        { spells.heroic, "Solo sopra 80 di rabbia." },
+        { spells.heroic, "Solo sopra 80 di {rabbia|Rage}." },
     },
     play = {
         {
@@ -532,46 +542,56 @@ local arms = {
                 { spells.sweep, "Prima" },
                 { spells.whirl, "Berserker Stance" },
                 { spells.mortal, "Colpisce anche il secondo" },
-                { spells.cleave, "Rabbia in più" },
+                { spells.cleave, "{Rabbia|Rage} in più" },
             },
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
-        { 9206, "25 di Forza. Si somma al primo." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
+        { 9206, "25 di {Forza|Strength}. Si somma al primo." },
         { 12404, "Per asce e spade." },
-        { 13442, "Rabbia subito: all’inizio o sotto il 20%." },
+        { 13442, "{Rabbia|Rage} subito: all’inizio o sotto il 20%." },
     },
     mistakes = {
-        { spells.heroic, "Heroic Strike a ogni colpo.", "Solo quando la rabbia sta per riempirsi." },
-        { spells.berserk, "Cambiare posa con molta rabbia.", "Prima spendila, poi cambia." },
+        { spells.heroic, "Heroic Strike a ogni colpo.", "Solo quando la {rabbia|Rage} sta per riempirsi." },
+        { spells.berserk, "Cambiare posa con molta {rabbia|Rage}.", "Prima spendila, poi cambia." },
         { spells.rend, "Lasciar cadere Rend.", "Senza, Overpower si accende molto meno." },
     },
 }
 local fury = {
     id = "warriorFury",
     mode = "pve",
-    name = "Furia",
+    name = "{Furia|Fury}",
     icon = spells.blood,
     model = "warriorFury",
-    about = "Due armi, molta velocità e molta rabbia. Resti in Berserker Stance e non ti fermi mai.",
+    about = "Due armi, molta velocità e molta {rabbia|Rage}. Resti in Berserker Stance e non ti fermi mai.",
     flow = {
         { spells.whirl, "Prima" },
         { spells.blood, "Poi" },
-        { spells.heroic, "Rabbia in più" },
+        { spells.heroic, "{Rabbia|Rage} in più" },
         { spells.execute, "Sotto il 20%" },
     },
     rules = {
         { spells.whirl, "Whirlwind per primo", "Con i talenti torna pronto ogni 8 secondi." },
-        { spells.heroic, "Rabbia: né piena né vuota", "Sopra 40 usa Heroic Strike, sotto aspetta." },
-        { spells.wish, "I potenziamenti insieme", "Death Wish con le pozioni e i monili." },
+        { spells.heroic, "{Rabbia|Rage}: né piena né vuota", "Sopra 40 usa Heroic Strike, sotto aspetta." },
+        { spells.wish, "I potenziamenti insieme", "Death Wish con le pozioni e i {monili|Trinket}." },
     },
     spells = {
         { spells.whirl, "Ogni 8 secondi", "Colpisce fino a 4 nemici.", from = 36 },
-        { spells.blood, "Ogni 6 secondi", "Cresce con la potenza d’attacco.", from = 40 },
-        { spells.heroic, "Rabbia in più", "Con più nemici usa Cleave." },
+        {
+            spells.blood,
+            "Ogni 6 secondi",
+            "Cresce con {la potenza d’attacco|l’Attack Power}.",
+            from = 40,
+        },
+        { spells.heroic, "{Rabbia|Rage} in più", "Con più nemici usa Cleave." },
         { spells.wish, "Potenziamento", "20% di danni in più per 30 secondi, ogni 3 minuti.", from = 30 },
-        { spells.reck, "Potenziamento", "Solo critici per 15 secondi. Nel boss più difficile.", from = 50 },
+        {
+            spells.reck,
+            "Potenziamento",
+            "Solo {critici|crit} per 15 secondi. Nel boss più difficile.",
+            from = 50,
+        },
     },
     layouts = {
         { "Due armi", text = "30303213102-050530035122100231" },
@@ -579,10 +599,10 @@ local fury = {
     },
     why = {
         { 1310315, "Whirlwind più spesso e più forte." },
-        { 12319, "Dopo un critico colpisci il 30% più in fretta." },
-        { 23584, "Con due armi: più danni e più rabbia dalla seconda." },
+        { 12319, "Dopo un {critico|Crit} colpisci il 30% più in fretta." },
+        { 23584, "Con due armi: più danni e più {rabbia|Rage} dalla seconda." },
         { 23881, "Bloodthirst: un colpo forte ogni 6 secondi." },
-        { 12322, "Rabbia in più da ogni colpo." },
+        { 12322, "{Rabbia|Rage} in più da ogni colpo." },
     },
     statNotes = {
         weaponDps = "L’arma nella mano principale conta quasi cinque volte la seconda.",
@@ -595,7 +615,7 @@ local fury = {
         { spells.whirl, "Appena è pronto.", from = 36 },
         { spells.execute, "Sotto il 20% di vita.", from = 24 },
         { spells.blood, "Appena è pronto.", from = 40 },
-        { spells.heroic, "Sopra 40 di rabbia." },
+        { spells.heroic, "Sopra 40 di {rabbia|Rage}." },
         { spells.hamstring, "Se non hai altro: può dare colpi in più." },
     },
     play = {
@@ -610,14 +630,18 @@ local fury = {
         },
     },
     kit = {
-        { 13452, "Agilità e critico." },
-        { 9206, "25 di Forza. Si somma al primo." },
+        { 13452, "{Agilità|Agility} e {critico|Crit}." },
+        { 9206, "25 di {Forza|Strength}. Si somma al primo." },
         { 12404, "Una per ogni arma." },
-        { 13442, "Rabbia e Forza insieme a Death Wish." },
-        { 8410, "Altra Forza per un’ora." },
+        { 13442, "{Rabbia|Rage} e {Forza|Strength} insieme a Death Wish." },
+        { 8410, "Altra {Forza|Strength} per un’ora." },
     },
     mistakes = {
-        { spells.heroic, "Heroic Strike con meno di 40 di rabbia.", "Lasciala per Whirlwind e Bloodthirst." },
+        {
+            spells.heroic,
+            "Heroic Strike con meno di 40 di {rabbia|Rage}.",
+            "Lasciala per Whirlwind e Bloodthirst.",
+        },
         { spells.wish, "Tenere Death Wish per dopo.", "Usala presto: in un boss lungo torna due volte." },
         { spells.whirl, "Whirlwind accanto a nemici addormentati.", "Allontanati o usa solo Bloodthirst." },
     },
@@ -625,7 +649,7 @@ local fury = {
 local protection = {
     id = "warriorProtection",
     mode = "pve",
-    name = "Protezione",
+    name = "{Protezione|Protection}",
     icon = spells.slamShield,
     model = "warriorProtection",
     about = "Scudo e Defensive Stance. Hai un’abilità per ogni pericolo e tieni bene i boss.",
@@ -637,12 +661,22 @@ local protection = {
     },
     rules = {
         { spells.revenge, "Revenge e Shield Slam", "Prima di tutto, ogni volta che sono pronti." },
-        { spells.block, "Shield Block sempre", "Meno danni, più rabbia, più Revenge." },
+        { spells.block, "Shield Block sempre", "Meno danni, più {rabbia|Rage}, più Revenge." },
         { spells.stand, "Una difesa alla volta", "Last Stand e Shield Wall mai insieme." },
     },
     spells = {
-        { spells.slamShield, "Minaccia", "Ogni 6 secondi. Cresce con il valore di blocco.", from = 40 },
-        { spells.revenge, "Minaccia", "Dopo un blocco, una parata o una schivata.", from = 14 },
+        {
+            spells.slamShield,
+            "Minaccia",
+            "Ogni 6 secondi. Cresce con il {valore di blocco|Block Value}.",
+            from = 40,
+        },
+        {
+            spells.revenge,
+            "Minaccia",
+            "Dopo un {blocco|Block}, {una parata|un Parry} o {una schivata|un Dodge}.",
+            from = 14,
+        },
         { spells.clap, "Difesa", "Il nemico attacca più piano. Su gruppi, sempre." },
         { spells.stand, "Emergenza", "30% di vita in più per 20 secondi.", from = 20 },
         { spells.wall, "Emergenza", "60% di danni in meno per 12 secondi, ogni 4 minuti.", from = 28 },
@@ -654,24 +688,27 @@ local protection = {
     why = {
         { 23922, "Il colpo che fa più minaccia." },
         { 1310317, "Charge anche da Defensive Stance." },
-        { 12317, "Quando ti colpiscono fai più danni, fino al 25% dopo un critico: ottimo sui gruppi." },
-        { 1310316, "Rabbia quando schivi o pari." },
+        {
+            12317,
+            "Quando ti colpiscono fai più danni, fino al 25% dopo un {critico|Crit}: ottimo sui gruppi.",
+        },
+        { 1310316, "{Rabbia|Rage} quando schivi o pari." },
         { 16538, "10% di danni fisici in più con lo scudo: più minaccia." },
     },
     statNotes = {
         stamina = "La base di tutto: dà tempo al guaritore.",
-        defense = "Meno critici e meno colpi pieni dai boss.",
-        blockValue = "Meno danni a ogni blocco, e Shield Slam più forte.",
+        defense = "Meno {critici|crit} e meno colpi pieni dai boss.",
+        blockValue = "Meno danni a ogni {blocco|Block}, e Shield Slam più forte.",
     },
     rotations = { { "Contro un boss", tankRotation }, { "Tre nemici o più", packRotation } },
     priority = {
-        { spells.block, "Se Revenge è spento, o con più di 40 di rabbia.", from = 16 },
+        { spells.block, "Se Revenge è spento, o con più di 40 di {rabbia|Rage}.", from = 16 },
         { spells.clap, "Contro tre nemici o più, appena è pronto." },
         { spells.revenge, "Se è acceso.", from = 14 },
         { spells.slamShield, "Appena è pronto.", from = 40 },
         { spells.demo, "Se il nemico non ce l’ha.", from = 14 },
         { spells.sunder, "Fino a 5, poi per riempire.", from = 10 },
-        { spells.heroic, "Con la rabbia che avanza. Cleave se sono in due o più." },
+        { spells.heroic, "Con la {rabbia|Rage} che avanza. Cleave se sono in due o più." },
     },
     play = {
         { "Come tenere il nemico", draw = "turned", "Giralo di spalle al gruppo e tienilo fermo." },
@@ -691,23 +728,31 @@ local protection = {
         },
     },
     kit = {
-        { 13455, "2000 di armatura per 2 minuti." },
+        { 13455, "2000 di {armatura|Armor} per 2 minuti." },
         { 13446, "Per le emergenze." },
-        { 13452, "Più schivata e più minaccia." },
+        { 13452, "Più {schivata|Dodge} e più minaccia." },
         { 12404, "Per la tua arma: più minaccia." },
     },
     mistakes = {
         { spells.taunt, "Taunt su chi ti attacca già.", "Tienilo per chi va da un compagno." },
         { spells.wall, "Shield Wall insieme a Last Stand.", "Uno alla volta: duri il doppio." },
-        { spells.heroic, "Rabbia sempre a zero.", "Lascia sempre quella per Shield Block e Shield Slam." },
-        { spells.clap, "Dimenticare Thunder Clap sui boss.", "Rallenta i suoi colpi: vale come armatura." },
+        {
+            spells.heroic,
+            "{Rabbia|Rage} sempre a zero.",
+            "Lascia sempre quella per Shield Block e Shield Slam.",
+        },
+        {
+            spells.clap,
+            "Dimenticare Thunder Clap sui boss.",
+            "Rallenta i suoi colpi: vale come {armatura|Armor}.",
+        },
     },
 }
 local pvpArmsBuild = {
     id = "pvpArms",
     mode = "pvp",
     suits = "warriorArms",
-    name = "Armi",
+    name = "{Armi|Arms}",
     icon = spells.mortal,
     about = "Il più forte in mezzo alla mischia, con un guaritore dietro. Mortal Strike dimezza le cure sul bersaglio.",
     flow = {
@@ -720,7 +765,11 @@ local pvpArmsBuild = {
     rules = {
         { spells.mortal, "Mortal Strike mai spento", "Sul guaritore o su chi state uccidendo insieme." },
         { spells.hamstring, "Hamstring sempre", "Chi è rallentato non ti scappa." },
-        { spells.berserk, "La posa giusta", "Berserker Stance contro Stregoni e Sacerdoti: ferma la paura." },
+        {
+            spells.berserk,
+            "La posa giusta",
+            "Berserker Stance contro {Stregoni|Warlock} e {Sacerdoti|Priest}: ferma la paura.",
+        },
     },
     spells = {
         { spells.intercept, "Inseguimento", "Stordisce per 3 secondi. Da Berserker Stance.", from = 30 },
@@ -748,10 +797,10 @@ local pvpArmsBuild = {
     stats = {
         { "weaponDps", "Tutti i tuoi colpi partono da qui." },
         { "hit", "Un Hamstring mancato è un nemico che scappa." },
-        { "crit", "Impale e Deep Wounds rendono i critici molto più forti." },
-        { "strength", "Potenza d’attacco per ogni colpo." },
+        { "crit", "Impale e Deep Wounds rendono i {critici|crit} molto più forti." },
+        { "strength", "{Potenza d’attacco|Attack Power} per ogni colpo." },
         { "stamina", "Senza guaritore mettila al terzo posto." },
-        { "agility", "Un po’ di critico e di schivata." },
+        { "agility", "Un po’ di {critico|Crit} e di {schivata|Dodge}." },
     },
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpArms } },
@@ -759,7 +808,7 @@ local pvpArmsBuild = {
         { spells.mortal, "Appena è pronto.", from = 40 },
         { spells.execute, "Sotto il 20% di vita.", from = 24 },
         { spells.overpower, "Quando si accende.", from = 12 },
-        { spells.spear, "In Battle Stance: dà rabbia.", from = 25 },
+        { spells.spear, "In Battle Stance: dà {rabbia|Rage}.", from = 25 },
         { spells.hamstring, "Prima che finisca.", from = 8 },
         { spells.whirl, "In Berserker Stance, con due nemici o più.", from = 36 },
         { spells.slam, "Solo su chi è stordito o bloccato.", from = 20 },
@@ -797,17 +846,21 @@ local pvpArmsBuild = {
         },
         {
             spells.heroic,
-            "Heroic Strike con poca rabbia.",
-            "Tieni sempre 10 di rabbia per Pummel o Hamstring.",
+            "Heroic Strike con poca {rabbia|Rage}.",
+            "Tieni sempre 10 di {rabbia|Rage} per Pummel o Hamstring.",
         },
-        { spells.charge, "Inseguire da solo un Mago o un Cacciatore.", "Torna dal gruppo: lì vinci tu." },
+        {
+            spells.charge,
+            "Inseguire da solo un {Mago|Mage} o un {Cacciatore|Hunter}.",
+            "Torna dal gruppo: lì vinci tu.",
+        },
     },
 }
 local pvpProt = {
     id = "pvpWarriorProtection",
     mode = "pvp",
     suits = "warriorProtection",
-    name = "Protezione",
+    name = "{Protezione|Protection}",
     icon = spells.slamShield,
     about = "Blocchi una persona per molti secondi e resisti a lungo. Ottimo per difendere e per la bandiera.",
     flow = {
@@ -817,7 +870,7 @@ local pvpProt = {
         { spells.bash, "Zittisci" },
     },
     rules = {
-        { spells.bash, "Tieni 10 di rabbia", "Per Shield Bash, sempre, contro chi lancia." },
+        { spells.bash, "Tieni 10 di {rabbia|Rage}", "Per Shield Bash, sempre, contro chi lancia." },
         { spells.disarm, "Disarm al momento giusto", "Quando il nemico usa i suoi colpi migliori." },
         {
             spells.wall,
@@ -828,7 +881,12 @@ local pvpProt = {
     spells = {
         { spells.concussion, "Stordimento", "5 secondi, ogni 45.", from = 30 },
         { spells.bash, "Interruzione", "Con il talento zittisce per 3 secondi.", from = 12 },
-        { spells.disarm, "Difesa", "10 secondi senz’arma: Guerrieri, Ladri, Paladini.", from = 18 },
+        {
+            spells.disarm,
+            "Difesa",
+            "10 secondi senz’arma: {Guerrieri|Warrior}, {Ladri|Rogue}, {Paladini|Paladin}.",
+            from = 18,
+        },
         { spells.slamShield, "Danno", "Può togliere uno scudo magico.", from = 40 },
         { spells.wall, "Difesa", "Con i talenti torna dopo 4 minuti.", from = 28 },
     },
@@ -847,7 +905,7 @@ local pvpProt = {
         { "stamina", "La vita risponde a ogni pericolo e rende di più Last Stand." },
         { "hit", "Un Concussion Blow mancato può costare la bandiera." },
         { "blockValue", "Shield Slam cresce con lui." },
-        { "strength", "Danni e un po’ di blocco." },
+        { "strength", "Danni e un po’ di {blocco|Block}." },
         { "armor", "Ottima contro chi picchia, inutile contro gli incantesimi." },
     },
     caps = { kind = "melee", hit = 5 },
@@ -856,7 +914,7 @@ local pvpProt = {
         { spells.bash, "Sul lancio che conta.", from = 12 },
         { spells.concussion, "Se Shield Bash non è pronto.", from = 30 },
         { spells.slamShield, "Appena è pronto.", from = 40 },
-        { spells.revenge, "Dopo un blocco o una schivata.", from = 14 },
+        { spells.revenge, "Dopo un {blocco|Block} o {una schivata|un Dodge}.", from = 14 },
         { spells.execute, "Sotto il 20% di vita.", from = 24 },
     },
     play = {
@@ -886,7 +944,7 @@ local pvpProt = {
     kit = { trinket, freedom, healing, { 13455, "Prima di prendere la bandiera." }, bandage },
     mistakes = {
         { spells.wall, "Shield Wall e Last Stand insieme.", "Uno alla volta." },
-        { spells.bash, "Finire la rabbia contro chi lancia.", "Tienine sempre 10." },
+        { spells.bash, "Finire la {rabbia|Rage} contro chi lancia.", "Tienine sempre 10." },
         { spells.taunt, "Taunt sui giocatori.", "Non funziona: usa Piercing Howl." },
     },
 }
@@ -926,20 +984,20 @@ local versusFury = {
     { 1, "Vince chi colpisce più forte: disarmalo quando usa Recklessness." },
     { 2, "Il tuo Pummel vale più del danno: fermagli la prima cura. Con la bolla allontanati." },
     { 3, "Berserker Rage toglie i suoi rallentamenti. Poi Intercept e restagli addosso." },
-    { 4, "Piercing Howl e Whirlwind quando sparisce. Tieni il monile per Kidney Shot." },
+    { 4, "Piercing Howl e Whirlwind quando sparisce. Tieni il {monile|Trinket} per Kidney Shot." },
     { 5, "Berserker Rage prima del suo urlo, poi Pummel sulle cure." },
     { 7, "Pummel sulle cure. Berserker Rage ti libera da Frost Shock." },
     { 8, "Berserker Rage dopo Frost Nova. Tieni Intercept per dopo Blink." },
     { 9, "Con Death Wish e Berserker Rage non può spaventarti: attaccalo per primo." },
-    { 11, "Berserker Rage toglie le radici. Se diventa Orso, cambia bersaglio." },
+    { 11, "Berserker Rage toglie le radici. Se diventa {Orso|Bear}, cambia bersaglio." },
 }
 local pvpFuryBuild = {
     id = "pvpWarriorFury",
     mode = "pvp",
     suits = "warriorFury",
-    name = "Furia",
+    name = "{Furia|Fury}",
     icon = spells.blood,
-    about = "Il Guerriero più veloce: si libera dai rallentamenti e ignora la paura. Non dimezza le cure.",
+    about = "Il {Guerriero|Warrior} più veloce: si libera dai rallentamenti e ignora la paura. Non dimezza le cure.",
     flow = {
         { spells.charge, "Entra" },
         { spells.hamstring, "Rallenta" },
@@ -960,7 +1018,7 @@ local pvpFuryBuild = {
         {
             spells.reck,
             "Una volta a partita",
-            "15 secondi di soli critici. Torna dopo 30 minuti.",
+            "15 secondi di soli {critici|crit}. Torna dopo 30 minuti.",
             from = 50,
         },
     },
@@ -972,16 +1030,16 @@ local pvpFuryBuild = {
         { 20500, "Berserker Rage toglie radici e rallentamenti." },
         { 20504, "Intercept ogni 20 secondi." },
         { 12317, "Chi ti colpisce ti rende più forte." },
-        { 16493, "Due mani: critici più forti." },
+        { 16493, "Due mani: {critici|crit} più forti." },
         { 12962, "Due armi: stordimenti e paure più corti." },
     },
     stats = {
         { "weaponDps", "Whirlwind e i colpi normali partono da qui." },
         { "hit", "Un Pummel mancato è una cura che passa." },
-        { "strength", "Due punti di potenza d’attacco per ogni punto." },
+        { "strength", "Due punti di {potenza d’attacco|Attack Power} per ogni punto." },
         { "crit", "Doppio danno, e accende Flurry." },
         { "stamina", "In Berserker Stance prendi il 10% di danni in più." },
-        { "agility", "Un po’ di critico e di schivata." },
+        { "agility", "Un po’ di {critico|Crit} e di {schivata|Dodge}." },
     },
     caps = { kind = "melee", hit = 5 },
     rotations = { { "Uno contro uno", pvpFury } },
@@ -991,7 +1049,7 @@ local pvpFuryBuild = {
         { spells.blood, "Appena è pronto.", from = 40 },
         { spells.whirl, "Appena è pronto, meglio con due nemici.", from = 36 },
         { spells.hamstring, "Prima che finisca.", from = 8 },
-        { spells.heroic, "Solo con molta rabbia." },
+        { spells.heroic, "Solo con molta {rabbia|Rage}." },
     },
     play = {
         {
@@ -1020,7 +1078,11 @@ local pvpFuryBuild = {
     versus = versusFury,
     kit = { trinket, freedom, healing, { 2459, "Per raggiungere chi scappa." }, bandage },
     mistakes = {
-        { spells.calm, "Berserker Rage solo per la rabbia.", "Tienila: è la tua uscita dalle radici." },
+        {
+            spells.calm,
+            "Berserker Rage solo per la {rabbia|Rage}.",
+            "Tienila: è la tua uscita dalle radici.",
+        },
         { spells.wish, "Death Wish con tre nemici addosso.", "Usala quando attacchi tu, non quando scappi." },
         {
             spells.battle,

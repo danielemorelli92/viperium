@@ -351,13 +351,13 @@ add("blackrockDepths", {
             "Genera piccoli elementali: puliteli ad area.",
             "cleave",
             { 13895, "Summon Spawn of Bael'Gar", "kill", "Colpiscili tutti insieme." },
-            { 13880, "Magma Splash", "face", "Riduce l'armatura: solo il tank davanti." },
+            { 13880, "Magma Splash", "face", "Riduce l'{armatura|Armor}: solo il tank davanti." },
         },
         [9033] = {
             "Chiama rinforzi: usa tutto subito per abbatterlo in fretta.",
             "adds",
             { 0, "Rinforzi", "kill", "Colpisci ad area quando arrivano.", "Ability_Warrior_BattleShout" },
-            { 15572, "Sunder Armor", "tank", "Il tank perde armatura." },
+            { 15572, "Sunder Armor", "tank", "Il tank perde {armatura|Armor}." },
         },
         [8983] = {
             "Arriva con dei golem. State larghi.",
@@ -501,7 +501,7 @@ add("blackrockDepths", {
             { 15636, "Avatar of Flame", "tank", "Colpisce molto più forte: allontanati o usa una difesa." },
             steps = {
                 "Libera tutta la sala: chi scappa per paura non deve trovare altri nemici.",
-                "Un giocatore, meglio un ladro o un guerriero, sta fisso su Moira e interrompe ogni cura.",
+                "Un giocatore, meglio un {ladro|Rogue} o un {guerriero|Warrior}, sta fisso su Moira e interrompe ogni cura.",
                 "Il tank porta l'imperatore lontano da Moira e dal gruppo.",
                 "Con la missione della principessa uccidete solo lui: alla sua morte Moira smette di attaccare.",
             },

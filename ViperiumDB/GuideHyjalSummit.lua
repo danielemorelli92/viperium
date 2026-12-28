@@ -150,7 +150,7 @@ add("hyjalSummit", {
     },
     tips = {
         "Due tank per quasi tutti gli scontri, quattro per Council of Thorns. Quattro o cinque curatori.",
-        "Servono molti che tolgano maledizioni e veleni: maghi, druidi, sciamani e paladini, non solo i curatori.",
+        "Servono molti che tolgano maledizioni e veleni: {maghi|Mage}, {druidi|Druid}, {sciamani|Shaman} e {paladini|Paladin}, non solo i curatori.",
         "Il tank di riserva provoca il boss durante il colpo che azzera la minaccia, non dopo.",
     },
     bosses = {
@@ -853,7 +853,7 @@ add("hyjalSummit", {
                         1288561,
                         "Faerie Fire",
                         "tank",
-                        "Toglie quasi tutta l'armatura: scambiatevi ogni volta.",
+                        "Toglie quasi tutta l'{armatura|Armor}: scambiatevi ogni volta.",
                     },
                     {
                         1289916,
@@ -934,7 +934,12 @@ add("hyjalSummit", {
                 {
                     "Gelo",
                     "Un poco più larghi, mai vicino al bordo. Le trappole di gelo sono l'ancora contro il vento.",
-                    { 1288908, "Pierce Armor", "tank", "Toglie il 75% dell'armatura: scambiatevi subito." },
+                    {
+                        1288908,
+                        "Pierce Armor",
+                        "tank",
+                        "Toglie il 75% dell'{armatura|Armor}: scambiatevi subito.",
+                    },
                     {
                         1288847,
                         "Freezing Arrow",
@@ -978,13 +983,13 @@ add("hyjalSummit", {
                 1280634,
                 "Tranquility · Mave",
                 "interrupt",
-                "Cura tutto il consiglio, ogni 20 secondi. Va interrotta ogni volta: mettete lì un guerriero.",
+                "Cura tutto il consiglio, ogni 20 secondi. Va interrotta ogni volta: mettete lì un {guerriero|Warrior}.",
             },
             {
                 1289238,
                 "Tiger's Fury · Baelin",
                 "dispel",
-                "Un cacciatore pronto con Tranquilizing Shot. Prima di ogni colpo da orso il tank deve essere a vita piena.",
+                "Un {cacciatore|Hunter} pronto con Tranquilizing Shot. Prima di ogni colpo da orso il tank deve essere a vita piena.",
             },
             {
                 1289145,
@@ -1015,7 +1020,7 @@ add("hyjalSummit", {
             steps = {
                 "Ogni tank porta il suo boss nel proprio angolo. Baelin dietro un pilastro.",
                 "Curatori e distanza al centro: devono arrivare a tutti.",
-                "La mischia sta su Sendariel, con gli alberi. Un guerriero resta sempre su Mave.",
+                "La mischia sta su Sendariel, con gli alberi. Un {guerriero|Warrior} resta sempre su Mave.",
                 "Baelin e Lady Starsong hanno un curatore fisso ciascuno.",
             },
             mistakes = {
