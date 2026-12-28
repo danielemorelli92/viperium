@@ -1651,4 +1651,18 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Experience only where it is known**: nothing is written for the others. What the client says wins.
 - **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
 - Rehearsal in Diagnostica › Prove: "Una missione di dungeon".
+
+## Search outside the guild (owner request, 2026-12-28)
+
+- Owner: fill the places left once the guild has been asked, after a look at "LFG - How It Should Be" and "LFG Forever". Rules and pictures were approved the same day before development; the rules are in SPECIFICATION.md.
+- **Guild first.** The outside search never starts by itself: it is put in front after ten minutes or when nobody else in the guild fits. Interested members count as seated, so only the places really free are looked for, and an invite is refused when there are none.
+- **The game's group finder is the only source.** Chat channels are not read: it would be constant work and the names of the dungeons are localized. Nobody is found who did not list themselves.
+- **Every action is a click.** The client asks for one to search and to list a group, and no automatic invite or whisper is wanted. Two seconds between contacts, also against double clicks.
+- **Listing is an attempt.** Neither addon we read calls `CreateListing`; when the client refuses or stays silent for six seconds, the button opens the game's own window.
+- **No paid carry.** The fourth style of the game (carry) is not offered.
+- **Outsiders are never named to the guild or stored.** The author sends three counts (`X|owner|id|revision|tank|healer|damage`), taken only from the author of the search and with a growing revision. Versions without it ignore the line. Listings and conversations live in memory until `/reload`.
+- **A member the client hides is neither guild nor outsider**: nothing is told until the identity can be read.
+- **Conversations** open only for who was found, asked or invited, or for whoever writes while the group is listed. Whispers of guildmates stay in the chat. At most 20 conversations of 40 lines.
+- **Full group**: only when the last place is taken while the search is open, so a search started with a full party is not closed.
+- Only five-man dungeons for now; quests, battlegrounds and raids after the first tries.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

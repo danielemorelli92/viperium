@@ -353,3 +353,14 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `GuildRuns.lua` counts the guildmates of a group with `UnitGUID("party1..4" | "raid1..40")` against the roster when the last boss falls, and again out of combat, because the client may hide units in instances. An unreadable unit is not counted. **NOT RUN** on Forever.
 - `GuildBoard.lua` reads the start of the raid week from `C_DateAndTime.GetSecondsUntilWeeklyReset()`; without it the week starts as in the calendar page (`CalendarDate.week`). **NOT RUN** on Forever.
 - `GroupParts.lua` opens a whisper with `ChatFrameUtil.SendTell` and writes a proposal in the chat line found with `ChatFrameUtil.GetActiveWindow()`. The player reads it and sends it. **NOT RUN** on Forever.
+
+## Search outside the guild
+
+`OutsideSearch.lua` uses the game's group finder. The calls were read in the code of two addons that work on Forever (REFERENCES.md, "Search outside the guild"), except `CreateListing`. **NOT RUN** on Forever by us.
+
+- `C_LFGList.Search(2, 0, 0, languages, false, nil, { activityID })` only from a click; the answer is `LFG_LIST_SEARCH_RESULTS_RECEIVED` or `LFG_LIST_SEARCH_FAILED`. No answer within 15 seconds counts as a failure.
+- `GetFilteredSearchResults()` or `GetSearchResults()`, `GetSearchResultInfo(id)`, `GetSearchResultPlayerInfo(id, index)`, `GetSearchResultLeaderInfo(id)` and `GetSearchResultMemberCounts(id)`. Every field goes through `Platform:plain`: a secret value is a missing fact, and a listing without a readable name is left out.
+- `GetAvailableLanguageSearchFilter()` and `GetDefaultLanguageSearchFilter()` give the languages.
+- `CreateListing({ activityIDs, generalPlaystyle, newPlayerFriendly, ... })` from a click; `LFG_LIST_ACTIVE_ENTRY_UPDATE` with `HasActiveEntryInfo()` confirms it and `LFG_LIST_ENTRY_CREATION_FAILED` refuses it. `RemoveListing()` removes it. Otherwise `GroupFinderVanillaStyle_LoadUI()` and `LFGVanilla_ToggleFrame(1)` open the game's window.
+- `C_ChatInfo.SendChatMessage(text, "WHISPER", nil, name)` from a click, never while `C_ChatInfo.InChatMessagingLockdown()` is true. `CHAT_MSG_WHISPER` and `CHAT_MSG_WHISPER_INFORM` fill the conversations.
+- `party1..4` with `UnitGUID`, `GetUnitName`, `UnitClass`, `UnitLevel` and `UnitGroupRolesAssigned` tell guildmates from outsiders.

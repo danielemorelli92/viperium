@@ -710,6 +710,22 @@ for _, event in ipairs(deliveryEvents) do
     end
 end
 
+for _, event in ipairs({
+    "LFG_LIST_SEARCH_RESULTS_RECEIVED",
+    "LFG_LIST_SEARCH_FAILED",
+    "LFG_LIST_SEARCH_RESULT_UPDATED",
+    "LFG_LIST_ACTIVE_ENTRY_UPDATE",
+    "LFG_LIST_ENTRY_CREATION_FAILED",
+    "CHAT_MSG_WHISPER",
+    "CHAT_MSG_WHISPER_INFORM",
+    "GROUP_ROSTER_UPDATE",
+    "PLAYER_ROLES_ASSIGNED",
+}) do
+    handlers[event] = function(...)
+        ui:outsideEvent(...)
+    end
+end
+
 frame:RegisterEvent("ADDON_LOADED")
 -- An event unknown to the running build raises an error. Register each one
 -- separately so the remaining handlers and the event script still install.

@@ -448,3 +448,9 @@ Alcaz Prison (read on 2026-12-28, `GuideAlcazPrison` and `WalkAlcazPrison`; noth
 - Where things are inside the Classic dungeons and the warnings: general knowledge of Classic, not confirmed on Forever. To check first when a member reports a wrong step.
 - `C_QuestLog.IsUnitOnQuest(unit, questID)` and `C_QuestLog.IsPushableQuest(questID)`: signatures of the [Warcraft Wiki](https://warcraft.wiki.gg/wiki/World_of_Warcraft_API), not verified on Forever. Without an answer the page leaves the party out.
 - DungeonJournal, named by the owner: the idea of a page for each quest. No code, text or picture was read or copied.
+
+## Search outside the guild (read on 2026-12-28)
+
+- [LFG - How It Should Be](https://www.curseforge.com/wow/addons/lfg-how-it-should-be) 1.9.24 and [LFG Forever](https://www.curseforge.com/wow/addons/lfg-forever) 2.9.0: what a player expects from the page (filters, zone, notes, messages, groups that miss a role, a pause between contacts) and which calls the client takes from an addon. Ideas only; no code, text or drawing was copied.
+- [Guild LFG Forever](https://www.curseforge.com/wow/addons/guild-lfg-forever) 0.2.1: the search in the guild ends when the group is full.
+- [CreateListing](https://warcraft.wiki.gg/wiki/API_C_LFGList.CreateListing) asks for a click of the player. Only characters of the same faction and kind of realm are found: [group finder guide](https://theforeverguides.com/dungeons/group-finder/).

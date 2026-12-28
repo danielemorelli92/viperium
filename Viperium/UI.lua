@@ -256,6 +256,9 @@ local function buildPage(ui, name)
         })
     elseif name == "groups" then
         return view.new(core, frame, heading, {
+            guide = function(key)
+                ui:navigate("dungeonGuide", nil, { key = key })
+            end,
             upgrades = function(id)
                 ui:navigate("upgrades", nil, id and { guide = id })
             end,
@@ -1563,6 +1566,10 @@ end
 function UI:refreshFloating()
     if addon.GroupHud then
         self.groupHud = self.groupHud or addon.GroupHud.new(self)
+        local at = self.core:ready() and self.core.platform:serverTime()
+        if at and self.core.groups:ready() and self.core.outside:tick(at) then
+            self:refreshSearch()
+        end
         self.groupHud:tick()
         if self.groupAlert then
             self.groupAlert:tick()
@@ -1575,6 +1582,27 @@ function UI:refreshFloating()
         self.dungeonWalk:pass()
     end
     self:refreshRace()
+end
+
+--- Redraws the page of the player's own search, when it is the one open.
+function UI:refreshSearch()
+    if self.page == "groups" and self.groups and self.groups.screen == "outside" and self:onScreen() then
+        self.groups:refresh()
+    end
+end
+
+--- A client event of the search outside the guild.
+function UI:outsideEvent(event, ...)
+    local changed, wrote = self.core.outside:observe(event, ...)
+    if wrote then
+        addon.GroupParts.sound(self.core, "interest")
+    end
+    if changed then
+        self:refreshSearch()
+        if self.groupHud then
+            self.groupHud:tick()
+        end
+    end
 end
 
 -- The race window and the balance on the minimap button live outside the

@@ -6,6 +6,16 @@
 - **The page of a dungeon quest**: numbered steps from who gives it to who takes it back, the next one in evidence with its button (the map, or the guide of the boss), the counts of your journal, prequests first. On the side: rewards, experience, who in your party has it, and what is good to know. All 230 Horde quests done in a dungeon have their steps; nothing of this was tried in the game yet.
 - In the long dungeons the page shows the map of the part where the quest is done, with its bosses in evidence. The Pariah's Instructions has a drawing of its own for the five Khans.
 - Clicking a quest on the page of a dungeon opens its page; **Mappa** still opens the map.
+
+## 3.24.3
+
+- **Cerca compagni outside the guild** (trial, not tried in the game yet), for the five-man dungeons. The guild is asked first; **Cerca fuori gilda** comes in front after ten minutes, or at once when no guildmate online has the right level. Only who started the search can use it, alone or leading the party.
+- The search has its own page: the five places on top, the guild on the left, who is listed in the game's group finder on the right. **Giocatori** shows who can take a free place, the ones near the dungeon first; **Gruppi** shows the groups that miss your role and have room for all of you.
+- Filters for class, level, style and language. **Scrivi**, **Invita** and **Chiedi posto** always start from a click, with two seconds between one contact and the next. The conversations stay in the page, with the reply and the invite.
+- **Pubblica il gruppo** lists the group in the game's finder with a style: Per imparare, Tranquilla or Impegnata. If the game refuses it, the button opens the game's own window.
+- A guildmate who wants to join keeps the place. The guild sees **Esterno** and the role on a taken place, never the name. When the group is full the search in the guild ends and the window offers to remove the listing.
+- The search window shows the five places as portraits with class and role.
+- New rehearsal in Diagnostica › Prove: **Ricerca fuori gilda**, with invented players, groups and messages.
 - **Chi puoi aiutare** has less text: who, what they need and what you still have to find, as icons and one or two words. An empty list is a sign with "Nessuno per ora"; without recipes read there is a button to Professioni.
 
 ## 3.24.2

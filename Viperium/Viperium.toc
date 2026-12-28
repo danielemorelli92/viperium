@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.24.2
+## Version: 3.24.3
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -193,6 +193,7 @@ DataWatch.lua
 SignalModel.lua
 SignalWire.lua
 SignalReader.lua
+OutsideModel.lua
 ActivityReader.lua
 QuestPlaces.lua
 SpecialQuests.lua
@@ -234,6 +235,7 @@ SignalCopies.lua
 GroupNeeds.lua
 GroupQuests.lua
 Groups.lua
+OutsideSearch.lua
 Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
@@ -306,6 +308,7 @@ Squads.lua
 GuildRuns.lua
 GuildBoard.lua
 HelpView.lua
+OutsideView.lua
 GroupsView.lua
 GoalsView.lua
 GuildBoardView.lua
@@ -377,6 +380,7 @@ GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua
 DungeonWalkHud.lua
+RehearsalFinder.lua
 Rehearsal.lua
 RehearsalCases.lua
 RehearsalWindow.lua

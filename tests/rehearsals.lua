@@ -255,6 +255,7 @@ local wanted = {
     battleground = { "alert" },
     questHelp = { "alert" },
     groupSearch = { "alert", "search" },
+    outsideSearch = { "search" },
     gathering = { "gathering" },
     guildLink = { "link" },
     race = { "race", "overtaking", "toast" },
