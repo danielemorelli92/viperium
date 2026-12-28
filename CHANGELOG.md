@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.24.1
+
+First fixes from the game.
+
+- **Equipaggiamento**: between tank and healer the build is the one of the talents in play. A Druid with healing talents who had declared tank, or tank and healer, was measured as a Bear.
+- The bar under each piece says how good it is against the best you can get for that place: full and green when there is nothing better, almost empty and red when you are far behind.
+
 ## 3.24.0
 
 New look and new navigation, approved by the owner on a clickable prototype. Not tried in the game yet.

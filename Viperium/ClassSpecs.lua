@@ -268,6 +268,25 @@ local function plays(spec, role)
     return spec.mode == role
 end
 
+--- The role in play when `role`, tank or healer, does not fit the committed
+--- talents: nobody tanks with a healing tree or heals with a tank one, and a
+--- Balance Druid does not tank: it heals when it `heals`, else deals damage.
+--- Otherwise `role` stays: Fury and Feral do more than one thing, and one may
+--- deal damage with a few points in a healing tree.
+function Specs.playedRole(classID, talents, role, heals)
+    local tree = (role == "TANK" or role == "HEALER") and Specs.tree(classID, talents)
+    for _, spec in ipairs(tree and list[classID] or {}) do
+        if spec.tree == tree then
+            if spec.mode == "HEALER" or spec.mode == "TANK" then
+                return spec.mode
+            elseif classID == 11 and role == "TANK" then
+                return heals and "HEALER" or "DAMAGER"
+            end
+        end
+    end
+    return role
+end
+
 --- The specialization of a committed build, when it plays `role` (a role of
 --- the client, or a role table such as "caster"). Nil otherwise.
 function Specs.infer(classID, talents, role)

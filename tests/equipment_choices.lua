@@ -24,6 +24,8 @@ local function entry(slot, gain, route, options)
             item = { id = id, link = "item:" .. id .. ":0", name = "Piece " .. id },
             slot = slot,
             deltaRaw = gain,
+            baseline = options.worn,
+            value = options.worn and options.worn + gain,
             gainPercent = options.percent or gain / 10,
         },
         pilotSources = route and { route } or nil,
@@ -97,6 +99,29 @@ test("equipment choices: the worn pieces are counted by how much they gain", fun
     equal(model.fine, 1)
     equal(model.bySlot.FeetSlot.level, nil)
     equal(#model.slots, #Choices.slots)
+end)
+
+test("equipment choices: the bar of a slot is the worn piece against the best choice", function()
+    local core = connected(11)
+    local worn =
+        { HeadSlot = { id = 1 }, NeckSlot = { id = 2 }, BackSlot = { id = 3 }, FeetSlot = { id = 4 } }
+    local model = Choices.build(core, {
+        entry("HeadSlot", 60, vendor, { worn = 20 }),
+        entry("HeadSlot", 20, vendor, { worn = 20 }),
+        entry("NeckSlot", 5, vendor, { worn = 45 }),
+        entry("WristSlot", 30, vendor, { worn = 0 }),
+        entry("LegsSlot", 30, vendor, { worn = -10 }),
+    }, worn, { FeetSlot = "rewardComparisonIncomplete" })
+    local function quality(slot)
+        return model.bySlot[slot].quality
+    end
+    equal(quality("HeadSlot"), 0.25)
+    equal(quality("NeckSlot"), 0.9)
+    equal(quality("WristSlot"), 0)
+    equal(quality("LegsSlot"), 0)
+    -- Nothing better: full. A comparison still missing: no bar.
+    equal(quality("BackSlot"), 1)
+    equal(quality("FeetSlot"), nil)
 end)
 
 test("equipment choices: a dungeon counts one piece for each slot", function()

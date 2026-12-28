@@ -171,6 +171,16 @@ local function filterOf(ways)
     return filters
 end
 
+--- How much of a piece the worn one is worth, 0 to 1: the scores of the two
+--- for the build, or their places for a bag. Nil when it cannot be said.
+function Choices.share(result)
+    local worn, found = result.baseline, result.value
+    if type(worn) ~= "number" or type(found) ~= "number" or not (found > 0 and worn < found) then
+        return nil
+    end
+    return math.max(0, worn / found)
+end
+
 --- An entry of the scan as a choice of the page. `pieces` is the pre-raid list
 --- of the build (PreRaid.pieces): a piece of it is marked `bis`.
 function Choices.read(core, entry, pieces)
@@ -184,6 +194,7 @@ function Choices.read(core, entry, pieces)
             slot = cached.slotKey,
             value = cached.value,
             percent = cached.percent,
+            share = cached.share,
             effort = cached.effort,
             place = cached.place,
             ways = {},
@@ -214,6 +225,7 @@ function Choices.read(core, entry, pieces)
         slot = addon.ComparisonPresentation.metric(result) == "capacity" and "bags" or result.slot,
         value = value,
         percent = result.gainPercent,
+        share = Choices.share(result),
         effort = first and first.effort or "long",
         place = first and Choices.place(core, result.item.id, first) or "",
         ways = ways,
@@ -305,10 +317,16 @@ function Choices.build(core, rows, worn, states, pieces)
             for _, choice in ipairs(row.choices) do
                 gain = math.max(gain, choice.percent or 0)
             end
+            -- The worn piece against the best of the choices.
+            for _, choice in ipairs(row.choices) do
+                if choice.share then
+                    row.quality = math.min(row.quality or 1, choice.share)
+                end
+            end
             row.level = (gain >= Choices.much or not piece) and "much" or "little"
             model[row.level] = model[row.level] + 1
         elseif piece and row.state ~= "rewardComparisonIncomplete" then
-            row.level = "fine"
+            row.level, row.quality = "fine", 1
             model.fine = model.fine + 1
         end
         model.slots[#model.slots + 1] = row
