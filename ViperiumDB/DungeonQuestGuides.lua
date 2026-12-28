@@ -16,7 +16,7 @@ addon.DungeonQuestGuides = {
     [96334] = "Raccogli 8 Blood Red Bandana~Le lasciano le guardie umane, boss compresi|!Si consegna a Eitrigg, non a chi l'ha data.",
     [96337] = "Leggi la nota di Mason Connery|Cerca l'asse allentata~Loose Floorboard|=Apri il baule di Connery~Connery's Trunk",
     -- Barrow Deeps
-    [97267] = "+Trova la Unsullied Owl Statuette~Bottino dell'incursione: cliccala per iniziare|Tieni la statuetta fino alla consegna",
+    [97267] = "+Trova la Unsullied Owl Statuette~Bottino del raid: cliccala per iniziare|Tieni la statuetta fino alla consegna",
     -- Blackfathom Deeps
     [1740] = "Raccogli 3 Soran'ruk Fragment~Dai Twilight Acolyte, in Blackfathom Deeps|Raccogli 1 Large Soran'ruk Fragment~Dai Shadowfang Darksoul, in Shadowfang Keep|!Servono due dungeon.",
     [6561] = "Sconfiggi *Twilight Lord Kelris* e prendi la testa~Head of Kelris|!Si prende dentro: parla con Argent Guard Thaelrid lungo la strada.",

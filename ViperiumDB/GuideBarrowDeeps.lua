@@ -4,7 +4,7 @@ local add = addon.DungeonGuideContent.add
 -- Complete guide of the Barrow Deeps. Format in GuideSunkenTemple.lua.
 
 add("barrowDeeps", {
-    about = "Un'incursione da 10 con nove boss. I primi cinque si affrontano nell'ordine che volete. Gli ultimi quattro sono dietro una porta chiusa: serve la Brooch of the Wardens.",
+    about = "Un raid da 10 con nove boss. I primi cinque si affrontano nell'ordine che volete. Gli ultimi quattro sono dietro una porta chiusa: serve la Brooch of the Wardens.",
     order = { 259867, 259904, 259902, 259866, 259907, 259911, 259905, 259912, 259913 },
     -- The bosses stand where the maps of the raid put them (REFERENCES.md);
     -- rooms and passages are simplified.

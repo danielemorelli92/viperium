@@ -1451,7 +1451,7 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-dungeon-tutti", "dungeonLoot", { "Tutti" })
-    page("avventure-dungeon-incursioni", "dungeonLoot", { "Incursioni" })
+    page("avventure-dungeon-incursioni", "dungeonLoot", { "Raid" })
     page("avventure-dungeon-menu", "dungeonLoot", {
         maraudonLoot,
         function()
