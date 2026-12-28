@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
+
 ## 3.24.8
 
 - **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.

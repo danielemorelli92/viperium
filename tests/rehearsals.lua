@@ -433,6 +433,28 @@ do
     walk:record().dungeonWalk = nil
 end
 
+-- A boss with phases: a click shows each, a new fight starts from the first.
+do
+    local walk = ui.dungeonWalk
+    local card, key = walk.card, "alcazPrison"
+    walk:record().dungeonWalk = nil
+    walk:arrive(key, "Maximum Security")
+    walk:pulled(3409)
+    local first = card.abilities[1].title
+    assert(card.phases[2]:IsShown() and card.phase:IsShown() and not card.phases[3])
+    card.phases[2]:Click()
+    assert(card.abilities[1].title ~= first and card.phase:GetText():find("Blazeroar", 1, true))
+    walk:refresh()
+    assert(walk.phase == 2, "an update keeps the phase")
+    walk:ended(3409, nil, false)
+    walk:pulled(3409)
+    assert(card.abilities[1].title == first, "a new fight starts from the first phase")
+    walk:ended(3409, nil, true)
+    assert(not card.phases[1]:IsShown() and not card.phase:IsShown())
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
 -- A long dungeon: the way is chosen first, the list and the detours go to a step.
 do
     local walk = ui.dungeonWalk
