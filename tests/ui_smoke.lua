@@ -2081,7 +2081,8 @@ do
     missionsFilter.scripts.OnClick(missionsFilter)
     assert(missionsFilter.selected)
     newGroup.scripts.OnClick(newGroup)
-    local questingSubmit = assert(activeControl(runtime.L.signalPublish.questing))
+    local questingSubmit = assert(mainUi.groups.publishButton)
+    assert(questingSubmit:IsVisible() and questingSubmit.text == runtime.L.signalPublish.questing)
     equal(questingSubmit.kind, "primary")
     equal(questingSubmit:GetHeight(), runtime.Theme.sizes.button)
     local dungeonForm = assert(activeControl(runtime.L.signalKinds.dungeon))
@@ -2232,8 +2233,8 @@ do
     -- A level 24 character gains experience there: the goal is already on.
     local xp = assert(groupCheckbox(runtime.L.signalXp))
     equal(xp:GetChecked(), true)
-    local saveGroup = assert(activeControl(runtime.L.signalPublish.dungeon))
-    equal(saveGroup, questingSubmit)
+    local saveGroup = questingSubmit
+    assert(saveGroup:IsVisible() and saveGroup.text == runtime.L.signalPublish.dungeon)
     equal(saveGroup.point[1], "BOTTOMRIGHT")
     assert(saveGroup:GetHeight() > newGroup:GetHeight())
     saveGroup.scripts.OnClick(saveGroup)

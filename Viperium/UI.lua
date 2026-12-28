@@ -167,6 +167,24 @@ local function buildPage(ui, name)
                 ui:navigate(page, "recommendation", source)
             end
         end, true, guidePages(ui))
+    elseif name == "groups" then
+        return view.new(core, frame, heading, {
+            upgrades = function(id)
+                ui:navigate("upgrades", nil, id and { guide = id })
+            end,
+            recipe = function(row)
+                ui:navigate("recipeExchange")
+                if ui.page == "recipeExchange" then
+                    ui.recipeExchange:open(row.item, row.guid, row.wish)
+                end
+            end,
+            order = function(row)
+                ui:navigate("crafting")
+                if ui.page == "crafting" then
+                    ui.crafting:openForm(row, true)
+                end
+            end,
+        })
     elseif name == "calendar" then
         return view.new(core, frame, heading, function(key)
             ui:navigate("competitions")
@@ -1962,6 +1980,9 @@ function UI:navigate(page, card, target)
     -- The menu and any link lead to the orders, not to the tab last open.
     if page == "crafting" and self.crafting and self.crafting:shellTab() then
         self.crafting:leaveTab()
+    end
+    if page == "groups" and self.groups and self.groups:shellTab() then
+        self.groups:open()
     end
     self.page = page
     self:refresh()

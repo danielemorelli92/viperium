@@ -2726,6 +2726,30 @@ function View:listSignature(saved)
     return table.concat(parts, "\031")
 end
 
+--- The last list of the character as plain choices, for other pages: nil once
+--- the worn pieces, the build or the level changed.
+function View.savedChoices(core)
+    local record = core.private and core.private:record()
+    local saved = record and record.upgradeSnapshot
+    if type(saved) ~= "table" or type(saved.rows) ~= "table" or saved.key ~= snapshotKey(core) then
+        return nil
+    end
+    local choices = {}
+    for _, row in ipairs(saved.rows) do
+        if type(row) == "table" and addon.Profile.id(row.id) and type(row.value) == "number" then
+            choices[#choices + 1] = {
+                id = row.id,
+                link = type(row.link) == "string" and row.link or nil,
+                slot = type(row.slotKey) == "string" and row.slotKey or nil,
+                effort = L.equipmentEffort[row.effort] and row.effort or nil,
+                place = snapshotText(row.place) or "",
+                value = row.value,
+            }
+        end
+    end
+    return choices
+end
+
 function View:savedSnapshot()
     local record = self.core.private and self.core.private:record()
     local saved = record and record.upgradeSnapshot

@@ -271,6 +271,17 @@ function Parts.whisper(core, person)
     end
 end
 
+--- Opens a whisper to a member with a text the player reads, changes and
+--- sends. Without a readable chat box only the whisper opens.
+function Parts.propose(core, person, text)
+    Parts.whisper(core, person)
+    local util = core.platform.api.ChatFrameUtil
+    local box = util and core.platform:read(util.GetActiveWindow)
+    if type(box) == "table" and type(box.Insert) == "function" then
+        core.platform:read(box.Insert, box, text)
+    end
+end
+
 --- Invites an interested member. Only from a click, out of combat, with the
 --- party limits checked by Platform:inviteToParty.
 function Parts.invite(core, person)

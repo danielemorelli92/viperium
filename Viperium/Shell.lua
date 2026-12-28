@@ -62,7 +62,13 @@ local navigation = {
         -- The menu always opens the special items; Home links to a holiday.
         opensFirst = true,
     },
-    { key = "help", section = "together", icon = "groups", guild = true, pages = { "groups" } },
+    {
+        key = "help",
+        section = "together",
+        icon = "groups",
+        guild = true,
+        pages = { "groups#help", "groups" },
+    },
     {
         key = "crafting",
         section = "together",
@@ -183,7 +189,7 @@ function UI:openGroup(group)
     end
     for _, page in ipairs(group.pages) do
         if self.tabs[page].available then
-            return self:navigate(page)
+            return self:openTab(page)
         end
     end
 end

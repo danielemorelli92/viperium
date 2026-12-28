@@ -1,0 +1,186 @@
+-- Who the player can help (HelpMatches): the rules of a proposal, on members
+-- whose pieces are stubbed at the edge of the comparison service.
+local addon, World, equal, test = ...
+local Matches = addon.HelpMatches
+
+local function guild(level)
+    local world = World.new()
+    local mine, other = world:player("Artisan", 1), world:player("Friend", 2)
+    mine.classID, mine.level = 11, 60
+    other.classID, other.level = 4, level or 52
+    local core = world:connect(mine)
+    world:connect(other)
+    world:step(4)
+    local at = core.platform:serverTime()
+    local member = assert(core.roster.members[other.guid])
+    member.level = other.level
+    local remote = addon.Store.remoteProfile(core.guild, other.guid, true)
+    remote.equipment = { WristSlot = { id = false, observedAt = at } }
+    return core, member, remote, at
+end
+
+-- Items by ID: { slot, required level, quality }.
+local items = {
+    [901] = { "WristSlot", 50, 2, "INVTYPE_WRIST" },
+    [902] = { "WristSlot", 48, 3, "INVTYPE_WRIST" },
+    [903] = { "WristSlot", 30, 2, "INVTYPE_WRIST" },
+    [904] = { "WristSlot", 50, 4, "INVTYPE_WRIST" },
+    [905] = { "LegsSlot", 50, 2, "INVTYPE_LEGS" },
+}
+
+local function prepare(core, member, worn, recipes, profession)
+    local at = core.platform:serverTime()
+    local profile = addon.Store.profile(core.db, core.identity.key, core.character, true)
+    profile.professions = {
+        observedAt = at,
+        values = {
+            { slot = 1, id = profession or 165, name = "P", rank = 300, maximum = 300, observedAt = at },
+        },
+    }
+    local values = {}
+    for index, entry in ipairs(recipes) do
+        local id = type(entry) == "number" and entry
+        values[1000 + index] = {
+            name = type(entry) == "string" and entry or "Recipe " .. index,
+            observedAt = at,
+            output = {
+                item = id or nil,
+                minimum = 1,
+                maximum = 1,
+                materials = { { quantity = 4, options = { { id = 77 } } } },
+            },
+        }
+    end
+    profile.recipes = { [profession or 165] = { name = "P", values = values } }
+    local api = core.platform.api
+    api.C_Item = api.C_Item or {}
+    api.C_Item.GetItemQualityByID = function(id)
+        return items[id] and items[id][3]
+    end
+    local held = { [77] = 10 }
+    api.C_Item.GetItemCount = function(id)
+        return held[id] or 0
+    end
+    local upgrades = core.upgrades
+    upgrades.resolve = function(_, input)
+        local id = tonumber(input)
+        local row = items[id]
+        return row and { id = id, minLevel = row[2], invType = row[4], transferable = true } or nil
+    end
+    upgrades.loadout = function(_, wanted)
+        return wanted.guid == member.guid and { equipment = worn, context = {} } or nil
+    end
+    upgrades.measure = function(_, input)
+        local id = tonumber(input)
+        return { slot = items[id][1], delta = id - 890, deltaPartial = true, item = { id = id } }
+    end
+    upgrades.offersChunk = function()
+        return nil, {}, 0
+    end
+    return held
+end
+
+local function found(core)
+    local service, now = Matches.new(core), core.platform:time() or 0
+    for _ = 1, 50 do
+        if service:advance(now) then
+            break
+        end
+    end
+    assert(not service:working())
+    return service:rows(core.platform:serverTime()), service
+end
+
+local function bare(level)
+    return { minLevel = level or 50, permanentEnchant = { state = "known", value = 0 } }
+end
+
+test("help: an empty place gets the best piece the member may wear, never an epic", function()
+    local core, member = guild(52)
+    prepare(core, member, { WristSlot = false }, { 901, 902, 903, 904 })
+    local rows = found(core)
+    equal(#rows, 1)
+    equal(rows[1].kind, "gear")
+    equal(rows[1].slot, "WristSlot")
+    -- 903 is too low for a 52 and 904 is epic: the blue one wins.
+    equal(rows[1].item, 902)
+    equal(rows[1].materials.state, "all")
+end)
+
+test("help: under level 50 nothing rare is proposed", function()
+    local core, member = guild(49)
+    items[902][2] = 45
+    prepare(core, member, { WristSlot = false }, { 902 })
+    equal(#found(core), 0)
+    items[902][2] = 48
+end)
+
+test("help: a recent piece is left alone, an outgrown one is not", function()
+    local core, member = guild(52)
+    prepare(core, member, { LegsSlot = bare(45) }, { 905 })
+    equal(#found(core), 0)
+    prepare(core, member, { LegsSlot = bare(40) }, { 905 })
+    local rows = found(core)
+    equal(rows[1].kind, "old")
+    equal(rows[1].level, 40)
+end)
+
+test("help: kits and enchants fill only the pieces read without one", function()
+    local core, member = guild(52)
+    local enchanted = { minLevel = 50, permanentEnchant = { state = "known", value = 12 } }
+    local unread = { minLevel = 50, permanentEnchant = { state = "missing" } }
+    local worn = { ChestSlot = bare(), LegsSlot = bare(), HandsSlot = enchanted, FeetSlot = unread }
+    local held = prepare(core, member, worn, { 15564, 8173 })
+    local rows = found(core)
+    equal(#rows, 1)
+    equal(rows[1].kind, "kit")
+    equal(rows[1].item, 15564)
+    equal(rows[1].count, 2)
+    -- Two kits take eight of the ten pieces of leather held.
+    equal(rows[1].materials.state, "all")
+    held[77] = 5
+    rows = found(core)
+    equal(rows[1].materials.count, 3)
+    prepare(core, member, worn, { "Enchant Chest - Major Health", "Enchant Gloves - Agility" }, 333)
+    rows = found(core)
+    equal(rows[1].kind, "enchant")
+    equal(table.concat(rows[1].slots, ","), "ChestSlot")
+end)
+
+test("help: an old profile and the player's own characters are left out", function()
+    local core, member, remote, at = guild(52)
+    prepare(core, member, { WristSlot = false }, { 901 })
+    remote.equipment.WristSlot.observedAt = at - Matches.freshness - 1
+    equal(#found(core), 0)
+    remote.equipment.WristSlot.observedAt = at
+    equal(#found(core), 1)
+    addon.Store.profile(core.db, core.identity.key, member.guid, true)
+    core.guild.members[member.guid] = core.guild.members[member.guid] or true
+    equal(#found(core), 0)
+end)
+
+test("help: what was asked comes first and nobody fills the page", function()
+    local core, member = guild(52)
+    local function row(kind)
+        return { kind = kind, guid = member.guid }
+    end
+    local rows = Matches.arrange(core, { row("help") }, { row("enchant"), row("gear"), row("kit") })
+    equal(#rows, Matches.perMember)
+    equal(rows[1].kind, "help")
+    equal(rows[2].kind, "gear")
+end)
+
+test("help: one offer of the guild for each place, next to what one gets alone", function()
+    local function offer(slot, delta, item)
+        return { item = item, comparison = { slot = slot, delta = delta } }
+    end
+    local alone = { id = 5, value = 9 }
+    local rows = Matches.receive(
+        { offer("WristSlot", 4, 1), offer("WristSlot", 6, 2), offer("HandsSlot", 5, 3) },
+        { WristSlot = alone }
+    )
+    equal(#rows, 2)
+    equal(rows[1].offer.item, 2)
+    equal(rows[1].alone, alone)
+    equal(rows[2].alone, nil)
+end)

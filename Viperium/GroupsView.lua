@@ -192,7 +192,7 @@ local function suggestionCard(parent, core, onClick)
     return control
 end
 
-function View.new(core, frame, heading)
+function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -204,6 +204,7 @@ function View.new(core, frame, heading)
         screen = "board",
         page = 1,
         cards = {},
+        go = go,
     }
     local self = setmetatable(fields, View)
     self.status = label(pane, 0, 0, colors.gold)
@@ -728,6 +729,16 @@ function View:drawPeople(row, own)
         y = y + 18 + 32
     end
     return y
+end
+
+--- The tabs of the shell: who can be helped, and the board with its forms.
+function View:shellTab()
+    return self.screen == "help" and "help" or nil
+end
+
+function View:openShellTab(screen)
+    self.screen, self.key, self.message = screen or "board", nil, nil
+    self:refresh()
 end
 
 function View:open(kind)
@@ -1358,6 +1369,24 @@ function View:refresh()
             self.screen, self.key = "board", nil
         end
     end
+    local help = self.screen == "help"
+    if help and not self.help then
+        local pages = setmetatable({
+            request = function(key)
+                self:select(key)
+            end,
+        }, { __index = self.go })
+        self.help = addon.HelpView.new(self.core, self.pane, pages)
+    end
+    if self.help and (help and ready) then
+        self.help:show()
+    elseif self.help then
+        self.help:hide()
+    end
+    if self.onTab and self.wasHelp ~= help then
+        self.wasHelp = help
+        self.onTab()
+    end
     self.board:SetShown(ready and self.screen == "board" or false)
     self:showBuilt(ready and self.screen or nil)
     if not ready then
@@ -1368,7 +1397,7 @@ function View:refresh()
         self:refreshForm()
     elseif self.screen == "details" then
         self:refreshDetails(record, at)
-    else
+    elseif not help then
         self:refreshBoard(at)
     end
     local message = not ready and L.signalUnavailable or (self.message and L[self.message] or "")

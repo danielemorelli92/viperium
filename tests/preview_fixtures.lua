@@ -1523,6 +1523,62 @@ function Fixtures.views(ui, client)
         "Percorso",
         expectPage("dungeonGuide"),
     })
+    page("aiuto-chi-puoi-aiutare", "groups", {
+        "Chi puoi aiutare",
+        function()
+            local addon, guids = Fixtures.context.addon, {}
+            for _, member in ipairs(ui.core.roster.namedMembers) do
+                if member.guid ~= ui.core.character then
+                    guids[#guids + 1] = member.guid
+                end
+            end
+            local help = ui.groups.help
+            local service = help.service
+            service.advance = function()
+                return false
+            end
+            service.done, service.recipes = true, true
+            service.found = {
+                {
+                    kind = "gear",
+                    guid = guids[1],
+                    slot = "WristSlot",
+                    item = 15077,
+                    materials = { state = "all" },
+                },
+                {
+                    kind = "kit",
+                    guid = guids[2],
+                    slots = { "ChestSlot", "LegsSlot" },
+                    count = 2,
+                    item = 15564,
+                    materials = { state = "some", id = 8170, count = 8, others = 0 },
+                },
+                {
+                    kind = "old",
+                    guid = guids[2],
+                    slot = "HandsSlot",
+                    level = 34,
+                    item = 8347,
+                    materials = { state = "some", id = 4304, count = 6, others = 2 },
+                },
+                { kind = "enchant", guid = guids[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
+            }
+            local function offer(slot, delta, id, index)
+                return {
+                    guid = guids[index],
+                    item = id,
+                    comparison = { slot = slot, delta = delta, item = { link = "item:" .. id .. ":0" } },
+                }
+            end
+            service.offers = { offer("WristSlot", 14.5, 15077, 3), offer("HandsSlot", 9.9, 8347, 3) }
+            help.alone = function()
+                return { WristSlot = { id = 35, value = 19, place = addon.L.upgradePilotSourceKinds.quest } }
+            end
+            help:refresh()
+        end,
+    })
+    page("aiuto-chi-puoi-aiutare-vuoto", "groups", { "Chi puoi aiutare" })
     page("avventure-gruppi", "groups")
     local function scholomance()
         for _, entry in ipairs(ui.core.groups:list("dungeon", ui.core.platform:serverTime())) do
