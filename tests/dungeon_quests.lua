@@ -173,4 +173,53 @@ return function(addon, test, equal)
         api.IsInGroup = nil
         equal(Quests.party(client({}, nil, api), 7067), nil)
     end)
+
+    test("who stands inside a dungeon is never said to be in the zone outside", function()
+        local inside = addon.L.dungeonQuestInside
+        -- Gor'shak gives 3982 and takes 3981 back, both in Blackrock Depths.
+        local text, list = steps("blackrockDepths", 3982, { [3981] = "ready" })
+        assert(text:find("^before%- take%- .*hand%-$"), text)
+        equal(list[1].meta, "Commander Gor'shak · " .. inside)
+        equal(list[2].meta, inside)
+        equal(list[#list].meta, inside)
+        -- One mark, at the entrance, for the two steps done there.
+        local spots = Quests.spots(client({}), list)
+        equal(#spots, 1)
+        equal(spots[1].step, 1)
+        equal(spots[1].kind, "finish")
+        assert(spots[1].name:find("Blackrock Depths", 1, true), spots[1].name)
+        -- Somebody inside another dungeon is told with its name.
+        for id, quest in pairs(Data.quests) do
+            if quest.within then
+                local place = Quests.place({ id = id, within = quest.within })
+                assert(not (place and place.x) or place.inside == quest.within, id)
+            end
+        end
+    end)
+
+    test("the map shows where a quest is taken, then where it is handed in", function()
+        local platform = client({})
+        local _, list = steps("maraudon", 7067, {})
+        local spots = Quests.spots(platform, list)
+        equal(#spots, 1)
+        equal(spots[1].kind, "start")
+        equal(spots[1].map, 1443)
+        equal(spots[1].name, "Centaur Pariah")
+        -- With prequests: the first one and who gives the quest itself.
+        _, list = steps("maraudon", 93404, {})
+        spots = Quests.spots(platform, list)
+        equal(#spots, 2)
+        equal(spots[1].step, 1)
+        equal(list[spots[2].step].kind, "take")
+        -- Done in the dungeon: the drawings of the guide are enough.
+        _, list = steps("maraudon", 7067, { [7067] = "active" })
+        equal(#Quests.spots(platform, list), 0)
+        _, list = steps("maraudon", 7067, { [7067] = "ready" })
+        spots = Quests.spots(platform, list)
+        equal(#spots, 1)
+        equal(spots[1].kind, "finish")
+        equal(spots[1].step, #list)
+        _, list = steps("maraudon", 7067, { [7067] = "done" })
+        equal(#Quests.spots(platform, list), 0)
+    end)
 end

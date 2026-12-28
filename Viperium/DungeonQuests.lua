@@ -31,6 +31,52 @@ local function npcName(name)
     return name and Widgets.display(addon.GameNames.npc(name))
 end
 
+-- A point of the data with the dungeon it stands for: who is inside has the
+-- entrance as place.
+local function spot(id, place)
+    if not (place and place.map) then
+        return nil
+    end
+    local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
+    local key = ("%d %s %s"):format(place.map, tostring(place.x), tostring(place.y))
+    local inside = addon.DungeonEntrances[key] and quest and (quest.within or (quest.dungeons or {})[1])
+    return { map = place.map, x = place.x, y = place.y, npc = place.npc, inside = inside or nil }
+end
+
+--- Where a quest leads now: { map, x?, y?, npc?, inside? = dungeon }, or nil.
+--- Not taken to its giver, finished to who takes it back.
+function Quests.place(entry)
+    local place
+    if entry.stage == "ready" then
+        place = Places.finish(entry.id)
+    elseif entry.stage == "active" then
+        place = entry.map and Places.work(entry.id, entry.objectives)
+    else
+        place = Places.start(entry.id)
+        if entry.within or entry.inside then
+            place = place or { map = entry.start and entry.start.map }
+        end
+    end
+    return spot(entry.id, place)
+end
+
+local function insideText(platform, entry, key)
+    if not entry.key or key == entry.key then
+        return L.dungeonQuestInside
+    end
+    return L.dungeonQuestInsideOf:format(Widgets.display(Catalogue.name(platform, key)))
+end
+
+local function placeText(platform, entry, place, map)
+    return place and place.inside and insideText(platform, entry, place.inside) or zone(platform, map)
+end
+
+--- Who and where, for an entry of DungeonPlan: "Thrall · Orgrimmar".
+function Quests.where(platform, entry)
+    return join(npcName(entry.npc), placeText(platform, entry, Quests.place(entry), entry.map))
+end
+local placeOf = Quests.where
+
 --- The encounter called `name` in one of the dungeons, and which one.
 function Quests.boss(dungeons, name)
     for _, key in ipairs(dungeons or {}) do
@@ -227,8 +273,14 @@ local function takeStep(platform, entry, guide)
         take = {
             kind = "take",
             title = npc and L.dungeonQuestTake:format(npc) or L.dungeonQuestTakeAny,
-            meta = entry.inside and L.dungeonQuestInside or zone(platform, entry.start and entry.start.map),
+            meta = placeText(
+                platform,
+                entry,
+                spot(entry.id, Places.start(entry.id)),
+                entry.start and entry.start.map
+            ),
         }
+        take.place = not entry.stage and Quests.place(entry) or nil
     end
     take.state = entry.stage and "done" or "todo"
     return take
@@ -236,7 +288,7 @@ end
 
 local function handStep(platform, entry, guide)
     local hand = guide and guide.finish and copy(guide.finish, "hand")
-    local place = Places.finish(entry.id)
+    local place = spot(entry.id, Places.finish(entry.id))
     if not hand then
         local npc = npcName(place and place.npc)
         local same = place and entry.start and place.npc == entry.start.npc
@@ -244,9 +296,9 @@ local function handStep(platform, entry, guide)
             kind = "hand",
             title = npc and (same and L.dungeonQuestReturn or L.dungeonQuestHand):format(npc)
                 or L.dungeonQuestHandAny,
-            meta = zone(platform, place and place.map),
+            meta = placeText(platform, entry, place, place and place.map),
+            place = place,
         }
-        hand.place = place and place.map and place or nil
     end
     hand.state = entry.stage == "done" and "done" or "todo"
     return hand
@@ -254,10 +306,6 @@ end
 
 local function questName(entry)
     return Widgets.display(entry.name)
-end
-
-local function placeOf(platform, entry)
-    return join(npcName(entry.npc), zone(platform, entry.map))
 end
 
 --- The steps of a quest, the prequests first: { kind, title, meta?, state,
@@ -272,6 +320,7 @@ function Quests.steps(platform, entry)
         steps[index] = {
             kind = "before",
             quest = previous,
+            place = Quests.place(previous),
             title = text:format(questName(previous)),
             meta = join(
                 placeOf(platform, previous),
@@ -314,10 +363,47 @@ function Quests.steps(platform, entry)
         end
     end
     for _, row in ipairs(work) do
+        -- Done out in the world: the whole work has one place.
+        row.place = entry.outside and entry.stage == "active" and Quests.place(entry) or nil
         steps[#steps + 1] = row
     end
     steps[#steps + 1] = handStep(platform, entry, guide)
     return steps, left
+end
+
+local stagePlaces = { ready = "finish", active = "work" }
+local kindPlaces = { take = "start", hand = "finish", work = "work" }
+
+--- The places to show on a map: where the next step is done and, before it is
+--- taken, who gives the quest. The number is the one of the step, and two
+--- steps at one place make one mark. { kind, map, x, y, name, step }
+function Quests.spots(platform, steps)
+    local places, seen, current = {}, {}, nil
+    for index, row in ipairs(steps) do
+        local place = row.place
+        local first = row.state ~= "done" and not current
+        current = current or first and index or nil
+        if place and place.x and row.state ~= "done" and (first or row.kind == "take") then
+            local key = place.map .. " " .. place.x .. " " .. place.y
+            if not seen[key] then
+                seen[key] = true
+                places[#places + 1] = {
+                    kind = row.quest and (stagePlaces[row.quest.stage] or "start") or kindPlaces[row.kind],
+                    map = place.map,
+                    x = place.x,
+                    y = place.y,
+                    name = place.inside
+                            and L.classQuestEntrance:format(
+                                Widgets.display(Catalogue.name(platform, place.inside))
+                            )
+                        or npcName(place.npc)
+                        or row.title,
+                    step = index,
+                }
+            end
+        end
+    end
+    return places
 end
 
 --- What stands on the right of a row and under the title of the page.

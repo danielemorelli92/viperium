@@ -112,8 +112,19 @@ local function wear(state, result)
     }
 end
 
+-- Only a piece known in full takes the place of a worn one: measured against
+-- an uncertain one, every other piece of the slot would be uncertain too.
+local function verified(item)
+    local set, enchant = item.metadata and item.metadata.set, item.permanentEnchant
+    return not item.partial
+        and not item.partialStats
+        and not (set and set.state ~= "known")
+        and not (enchant and enchant.state ~= "known")
+end
+
 local function try(state, item, slot)
-    return Upgrade.trial(item, slot, state.equipment, state.context)
+    local result = verified(item) and Upgrade.trial(item, slot, state.equipment, state.context)
+    return result and not result.deltaPartial and result or nil
 end
 
 local function strongest(list, slot, context, limit)
