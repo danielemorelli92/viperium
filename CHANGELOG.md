@@ -6,6 +6,11 @@
 - Raids: how many players each ability hits in Hyjal Summit after 16 December, and the five minutes of Well of Sorrow.
 - Stratholme: Dathrohan changes at 40%. Blackmaw Hold: Purge no longer removes the buffs of the players. Alcaz Prison: Mason also takes the key at the entrance.
 
+## 3.26.1
+
+- **Equipaggiamento**: the best pieces from the open raids (Onyxia's Lair, Hyjal Summit, The Barrow Deeps) are marked **Bis raid**, beside **Bis pre-raid**; **Bis** alone is a piece no open raid improves. Every build has its own two lists.
+- The pre-raid lists are checked again on more sources. Marksmanship and Survival Hunter, Subtlety Rogue, Discipline Priest and Demonology Warlock have their own, and Elemental Shaman no longer aims at the Rogue seal.
+
 ## 3.26.0
 
 - **Portami qui** on the page of every dungeon and raid (it replaces Mappa): opens the map and leads to the entrance with the arrow, one stop after the other where the way is not direct (Blackrock Mountain, Dire Maul, Scarlet Monastery, the tunnel of Blackmaw Hold, Scooty's transporter for Gnomeregan). The tooltip names the nearest flight master of the Horde and what is needed. Stratholme has a second button for the service entrance. Not tried in the game yet.
