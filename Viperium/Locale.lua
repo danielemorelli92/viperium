@@ -2242,6 +2242,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.5",
+            lines = {
+                "Seguimi nel dungeon: compare da solo quando entri e sparisce quando esci, anche dalla minimappa.",
+            },
+        },
+        {
             version = "3.24.4",
             lines = {
                 "Dungeon: il pulsante «Missioni» mostra le missioni nell'ordine in cui conviene farle, con le ricompense.",
