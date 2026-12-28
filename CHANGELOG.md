@@ -2,8 +2,15 @@
 
 ## Unreleased
 
-- **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
+- **Guidami**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
 - Fishing and Cooking together: a recipe to buy leads to its merchant, no longer to the water where the fish is caught.
+
+## 3.24.9
+
+- **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
+- **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
+- **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
+- Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
 
 ## 3.24.8
 

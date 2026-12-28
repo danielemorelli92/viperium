@@ -1067,8 +1067,8 @@ addon.L = {
     questGuideOpen = "Apri la guida di Viperium",
     guidamiMinimap = "Guidami",
     guidamiMinimapActions = {
-        pause = { { "Clic", "metti in pausa" } },
-        resume = { { "Clic", "riprendi" } },
+        pause = { { "Clic", "metti in pausa" }, { "Clic destro", "smetti di guidarmi" } },
+        resume = { { "Clic", "riprendi" }, { "Clic destro", "smetti di guidarmi" } },
     },
     guidamiWorldMapZone = "Guidami · zona da visitare",
     farmToggleOff = "Guidami",
@@ -2241,6 +2241,14 @@ addon.L = {
     releaseUpdate = "È disponibile Viperium %s. Stai usando la versione %s.",
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
+        {
+            version = "3.24.9",
+            lines = {
+                "Seguimi in Maraudon: scegli il lato da cui entri, poi va una tappa alla volta.",
+                "Seguimi in Lower Blackrock Spire: sette tappe, da Highlord Omokk a Overlord Wyrmthalak.",
+                "Guidami: quando smetti, il pulsante sparisce dalla minimappa. Puoi smettere anche con il clic destro lì sopra.",
+            },
+        },
         {
             version = "3.24.8",
             lines = {

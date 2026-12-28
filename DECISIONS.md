@@ -1679,7 +1679,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Any order.** Being in the room of a step puts it in front; "Tappe" goes to any step by hand. No separate notion of free groups: it would do the same with more rules.
 - **Quests.** Only the player's own, read from the journal, a caption each. A detour they need stops being a detour.
 
-## Seguimi leads to the merchant (owner, 2026-12-28)
+## Guidami leads to the merchant (owner, 2026-12-28)
 
 - Owner, on a step that named a merchant with only "Percorso" below: a button that takes him there. He chose the captions **Portami qui** and **Torna alla guida** (it was "Percorso").
 - Read as valid for every step with an exact place: merchants, trainers, quest givers. A step that names only a zone keeps **Mappa**. Both use `WorldMap.open`, the one way to lead to a place.
