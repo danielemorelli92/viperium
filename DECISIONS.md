@@ -379,7 +379,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Navigation (owner choice, 21 December): the rail holds the mockup groups and each group's pages are tabs, as in the mockup; the tools sit behind the banner gear as the tabs of Impostazioni, as in the mockup's settings page. The gear opens Opzioni and the bell opens Notifiche. Visibility gates are unchanged: Diagnostica follows `pageAvailable`, Amministrazione only for the administrator, Copie condivise only with member access, and the guild groups only with member access.
 - Tesoro (the mockup's Scaglie shop, ways to earn them and their ranking) has no rail item: no feature behind it exists yet, and competition points stay in Competizioni. Superseded by "Scaglie, first version": Tesoro is a rail item with its Bottega tab.
 - No global search in the banner; searches stay inside the pages that need them.
-- Titles use the native serif (Morpheus) at the mockup sizes; body text uses the client standard font a step below the mockup's web sizes, where Friz Quadrata runs wider than the web font. The mockup's corner gems, stone grain, rail badges, character card and "Comprimi menu" are left out of this phase.
+- Titles use the native serif (Morpheus) at the mockup sizes (superseded on 2026-12-28: the owner found it hard to read, so titles use the client standard font too, a step smaller because it is wider); body text uses the client standard font a step below the mockup's web sizes, where Friz Quadrata runs wider than the web font. The mockup's corner gems, stone grain, rail badges, character card and "Comprimi menu" are left out of this phase.
 - Minimum window 724×542 keeps the old minimum content area; window sizes saved by the old shell are reset (the position is kept).
 
 ## Restyling phase 2: Home, Avventure and loading screen (ws/pa, 2026-12-21)
@@ -724,6 +724,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - An owned piece counts whatever the age of the bank visit. The hit and expertise the client reads are those of the worn pieces, so the difference is added or taken.
 - Comparisons are retired only when the best owned set of a build changes (`OwnedGear.refresh`, at most every two seconds, never in combat): ordinary loot costs a look at the list.
 - **Obiettivi** takes the role of the sign-up for the next raid: the build in play, else the second specialization, else the role alone.
+- **A place without better pieces** (owner's screenshots, 2026-12-28): the worn piece compared with itself, a lighter armor and a piece that scores lower are answers. Only a piece the client has not answered for is missing data, and once the reading is over it does not hide the answer of the others. Rings and trinkets are compared with the weaker of the two, so the stronger one is judged by the second best choice (`EquipmentChoices.build`, `Suggestions.wornWorth`). Only a piece known in full enters the owned set.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Two builds of a dual specialization (owner request, 2026-12-23)
