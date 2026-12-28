@@ -863,7 +863,7 @@ add("scenes", "raidSquad", function(stage)
     function stage.core.policy.displayModerates()
         return true
     end
-    stage:openPage("goals")
+    stage:openPage("goals", "onyxiasLair")
 end, 16)
 
 add("scenes", "guildBoard", function(stage)

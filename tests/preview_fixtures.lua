@@ -1850,14 +1850,49 @@ function Fixtures.views(ui, client)
             policy.displayModerates = function()
                 return officer
             end
-            ui.goals:refresh()
+            ui.goals:open("guild")
             ui.goals.refresh = function() end
             addon.Squads.of(core).fits = {}
             policy.displayModerates = nil
             core.calendar:data(true)[key] = nil
         end
     end
+    -- The own road at level 60: some places done, some from a raid already.
+    local function road()
+        local addon, core = Fixtures.context.addon, ui.core
+        local me = core.character
+        squadFit(1, me)
+        local fit = addon.Squads.of(core).fits[me].fit
+        fit.percent, fit.beaten = 79, {}
+        local PreRaid = addon.PreRaid
+        local worn = { ShoulderSlot = 12927, Trinket0Slot = 11815, BackSlot = 13340 }
+        for _, slot in ipairs({ "Head", "Neck", "Chest", "Hands", "Legs", "Finger1", "SecondaryHand" }) do
+            worn[slot .. "Slot"] = PreRaid.piece("warriorFury", slot .. "Slot")
+        end
+        for _, slot in ipairs({ "WristSlot", "FeetSlot" }) do
+            worn[slot] = PreRaid.raidPiece("warriorFury", slot)
+        end
+        local equipment, owned = {}, {}
+        for slot, id in pairs(worn) do
+            equipment[slot], owned[id] = { id = id }, "worn"
+        end
+        owned[19107] = "bank"
+        fit.gaps = { { slot = "ShoulderSlot", id = PreRaid.piece("warriorFury", "ShoulderSlot") } }
+        local read, api = core.profiles.localProfile, core.platform.api
+        local count = api.C_Item.GetItemCount
+        core.profiles.localProfile = function()
+            return { equipment = equipment }
+        end
+        api.C_Item.GetItemCount = function(id, bank)
+            return bank and owned[id] == "bank" and 1 or 0
+        end
+        ui.goals:open("gear")
+        ui.goals.refresh = function() end
+        core.profiles.localProfile, api.C_Item.GetItemCount = read, count
+        addon.Squads.of(core).fits = {}
+    end
     page("obiettivi", "goals")
+    page("obiettivi-strada", "goals", { road })
     page("obiettivi-squadra", "goals", { squad(false) })
     page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
     -- The board of who leads the guild, with a guild larger than the fixtures'.

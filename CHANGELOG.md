@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Obiettivi** has two tabs. **Equipaggiamento** is the road to the best pieces of your build with the open raids, in pictures: one icon for each place (best from the raids, best before them, still to find), what you can get without a raid first and then what waits in Onyxia's Lair, The Barrow Deeps and Hyjal Summit. Choose an icon to see what you wear now, the next step and the last one, with the boss and **Portami qui** or the guide. It opens before level 60 too. **Raid e gilda** keeps the next raid, its squad and the goals of the guild (not tried in the game yet).
+
 ## 3.29.0
 
 - App for PC: with both automatic updates off, Panoramica has one switch that turns on the addon and the app together; then each has its own.

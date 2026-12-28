@@ -55,6 +55,13 @@ function PreRaid.piece(build, slot)
     return id ~= 0 and id or nil
 end
 
+--- The best piece of a slot with the open raids, nil when it stays empty.
+function PreRaid.raidPiece(build, slot)
+    local list = Data.raid[build]
+    local id = list and indexOf[slot] and list[indexOf[slot]]
+    return id ~= 0 and id or nil
+end
+
 local sets = {}
 --- The best pieces of a build: { [itemID] = "pre" | "raid" | "both" }, by the
 --- list they are in: before the raids, with them or in both. Empty without a
@@ -149,10 +156,11 @@ local function fitPair(upgrades, copy, loadout, slots, targets, state)
         end
     end
     for _, id in ipairs(missing) do
-        local best, place
+        local best, place, unknown
         for index, slot in ipairs(open) do
             local result, loading = try(upgrades, copy, slot, id)
             state.pending = state.pending or loading
+            unknown = unknown or not result
             if result and result.delta > 0 and (not best or result.delta > best.delta) then
                 best, place = result, index
             end
@@ -166,6 +174,8 @@ local function fitPair(upgrades, copy, loadout, slots, targets, state)
                 worn = wornID(loadout, slot),
                 delta = best.delta,
             }
+        elseif not unknown then
+            state.beaten[id] = true
         end
     end
 end
@@ -201,13 +211,18 @@ local function fitHands(upgrades, copy, loadout, main, off, state)
             worn = wornID(loadout, changed[1].slot),
             delta = total,
         }
+    elseif changed[1] then
+        for _, change in ipairs(changed) do
+            state.beaten[change.id] = true
+        end
     end
 end
 
 --- What a loadout is missing: { build, percent, gaps, pending }. `percent` is
 --- the worn score over the one with the pieces of the list; `gaps` holds the
 --- pieces that would improve it, the largest gain first: { slot, id, second,
---- worn, delta, percent }. A worn piece better than the list is no gap.
+--- worn, delta, percent }. A worn piece better than the list is no gap: the
+--- piece of the list is then in `beaten`.
 function PreRaid.fit(upgrades, loadout)
     local build = loadout and PreRaid.of(loadout.context)
     if not build or not loadout.equipment then
@@ -215,7 +230,7 @@ function PreRaid.fit(upgrades, loadout)
     end
     local copy = bench(loadout)
     local score = addon.Upgrade.equippedScore(copy.equipment, copy.context)
-    local state = { build = build, gaps = {}, pending = loadout.pending or false }
+    local state = { build = build, gaps = {}, beaten = {}, pending = loadout.pending or false }
     for _, slot in ipairs(Data.slots) do
         local id = PreRaid.piece(build, slot)
         if id and not grouped[slot] and loadout.equipment[slot] ~= nil and wornID(loadout, slot) ~= id then
@@ -225,6 +240,8 @@ function PreRaid.fit(upgrades, loadout)
                 wear(copy, slot, result)
                 state.gaps[#state.gaps + 1] =
                     { slot = slot, id = id, worn = wornID(loadout, slot), delta = result.delta }
+            elseif result then
+                state.beaten[id] = true
             end
         end
     end

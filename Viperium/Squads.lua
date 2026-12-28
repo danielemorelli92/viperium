@@ -116,7 +116,9 @@ end
 
 local function compute(self, member, role)
     if (member.level or 0) < Squads.level then
-        return { state = "level" }
+        -- The own road shows where it leads before the last level too.
+        local own = member.guid == self.core.character and ownLoadout(self.core, member, role)
+        return { state = "level", build = own and PreRaid.of(own.context) or nil }
     end
     local loadout
     if member.guid == self.core.character then
@@ -169,6 +171,7 @@ function Squads:advance(guids, now)
             self.fits[guid] = result
             return not known
                 or known.state ~= result.state
+                or known.build ~= result.build
                 or known.pending ~= result.pending
                 or (known.fit and known.fit.percent) ~= (result.fit and result.fit.percent)
                 or #(known.fit and known.fit.gaps or {}) ~= #(result.fit and result.fit.gaps or {})

@@ -244,6 +244,9 @@ local function buildPage(ui, name)
             piece = function(id)
                 ui:navigate("upgrades", nil, { guide = id })
             end,
+            enter = function(key)
+                return ui.entrance:lead(key)
+            end,
             members = function()
                 ui:navigate("members")
             end,

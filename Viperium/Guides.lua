@@ -436,7 +436,7 @@ function readers.raid(self, key)
         title = display(addon.DungeonCatalogue.name(core.platform, key) or ""),
         subject = Art.dungeonSubject(key),
         page = "goals",
-        target = key,
+        target = "gear",
         done = fit and fit.percent or 0,
         total = fit and 100 or 0,
         count = fit and L.goalsPercent:format(fit.percent) or nil,
