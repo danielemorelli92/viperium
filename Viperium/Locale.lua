@@ -2242,6 +2242,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.25.0",
+            lines = {
+                "Seguimi in Stratholme, Upper Blackrock Spire e Shaper's Terrace, una tappa alla volta.",
+                "Seguimi: i boss a più fasi hanno i pulsanti «Fase 1, 2, 3», con dove stare e a cosa fare attenzione.",
+                "Impostazioni: puoi spegnere l'apertura di Seguimi all'entrata dei dungeon.",
+                "Guidami: «Portami qui» ti porta dal venditore o dal maestro del passo.",
+            },
+        },
+        {
             version = "3.24.9",
             lines = {
                 "Seguimi in Maraudon: scegli il lato da cui entri, poi va una tappa alla volta.",
@@ -3791,6 +3800,8 @@ addon.L = {
     dungeonGuideOpen = "Guida",
     dungeonWalk = {
         open = "Apri Seguimi",
+        preference = "Seguimi nei dungeon",
+        preferenceHint = "Si apre da solo entrando. Spento, resta il pulsante alla minimappa",
         minimap = "Seguimi nel dungeon",
         minimapShow = { { "Clic", "riapri la finestra" } },
         minimapHide = { { "Clic", "chiudi la finestra" } },
@@ -3836,6 +3847,8 @@ addon.L = {
         bossTip = "Clicca per vedere come si affronta",
         hall = "Ingresso",
         floorTip = "Mostra questo piano sulla mappa.",
+        phase = "Fase %d",
+        phaseTip = "Mostra dove stare e le abilità di questa fase.",
         again = "Ricomincia",
         guide = "Guida",
         guideTip = "Apre la guida completa di questo boss.",
@@ -5192,7 +5205,7 @@ addon.L = {
     guidamiMaterials = "MATERIALI",
     guidamiList = "DA PRENDERE",
     guidamiInMail = "NELLA POSTA",
-    guidamiMore = "altri %d nel Percorso",
+    guidamiMore = "altri %d nella guida",
     guidamiGather = "Raccogli %d × %s",
     guidamiSwap = "Ricava %d × %s",
     guidamiBuyList = "Compra dal venditore",
@@ -5208,15 +5221,17 @@ addon.L = {
     learningListed = "%s",
     guidamiMap = "Mappa",
     guidamiProfession = "Professione",
-    guidamiOpenPage = "Percorso",
+    guidamiGo = "Portami qui",
+    guidamiOpenPage = "Torna alla guida",
     guidamiCollapse = "Comprimi",
     guidamiExpand = "Espandi",
     guidamiStop = "Smetti di guidarmi",
     guidamiMove = "Trascina per spostare",
     guidamiResize = "Trascina per ridimensionare",
     guidamiMapTip = "Apri la mappa sulla destinazione",
+    guidamiGoTip = "Apri la mappa sul punto esatto e segui la freccia",
     guidamiProfessionTip = "Apri la finestra della professione",
-    guidamiOpenPageTip = "Apri il percorso completo in Viperium",
+    guidamiOpenPageTip = "Apri la guida completa in Viperium",
     -- Equipaggiamento: build menu and its notes in Diagnostica (loading and pool fix).
     upgradeAutomaticPlain = "Automatica",
     diagnosticsUpgradeBuild = "Build Equipaggiamento",

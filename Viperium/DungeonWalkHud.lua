@@ -147,7 +147,9 @@ local function build(self)
     card.map = Diagram.new(card)
     card.tip = Theme.text(card, "meta", colors.secondary)
     card.tip:SetWordWrap(true)
-    card.abilities, card.floors, card.quests = {}, {}, {}
+    card.phase = Theme.text(card, "meta", colors.goldTitle)
+    card.phase:SetWordWrap(true)
+    card.abilities, card.floors, card.quests, card.phases = {}, {}, {}, {}
     card.asides, card.routes, card.steps = {}, {}, {}
     card.back = button(card, texts.back, texts.backTip, function()
         self:back()
@@ -451,20 +453,69 @@ local function write(region, text, y, left)
     return math.max(14, math.ceil(region:GetStringHeight() or 0))
 end
 
+local function placeButtons(y, shown)
+    local width = (WIDTH - 2 * PAD - 6 * (#shown - 1)) / #shown
+    for index, control in ipairs(shown) do
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", PAD + (index - 1) * (width + 6), -y)
+        control:SetWidth(width)
+        control:Show()
+    end
+    return y + 22
+end
+
+-- The phases of a boss, the one shown in evidence, with its name below. The
+-- client does not say which one the fight is in: a click chooses it.
+function Hud:phaseButtons(phases, y)
+    local card, shown = self.card, {}
+    for index in ipairs(phases) do
+        local control = card.phases[index]
+        if not control then
+            control = button(card, texts.phase:format(index), texts.phaseTip, function()
+                self.phase = index
+                self:refresh()
+            end)
+            card.phases[index] = control
+        end
+        Theme.styleButton(control, self.phase == index and "primary" or "secondary", true)
+        shown[index] = control
+    end
+    y = placeButtons(y, shown) + 6
+    return y + write(card.phase, phases[self.phase].title, y) + 6
+end
+
+-- What to look out for in a phase: its own abilities, then those of the whole
+-- fight.
+local function phaseAbilities(guide, phase)
+    local list = copy(phase.abilities)
+    for _, ability in ipairs(guide.common) do
+        list[#list + 1] = ability
+    end
+    return list
+end
+
 function Hud:strategy(boss, y, drawn)
     local card, guide = self.card, Guide.boss(self.key, boss[1])
     if not guide then
         return y
     end
+    local abilities = guide.abilities
     if drawn then
-        local phase = guide.phases and guide.phases[1]
+        if self.phaseOf ~= boss[1] then
+            self.phaseOf, self.phase = boss[1], 1
+        end
+        local phase = guide.phases and guide.phases[self.phase]
+        if phase then
+            abilities = phaseAbilities(guide, phase)
+            y = #guide.phases > 1 and self:phaseButtons(guide.phases, y) or y
+        end
         local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
         -- Taller than on the page: the labels do not shrink with the drawing.
         drawing = setmetatable({ height = math.max(230, drawing.height or 0) }, { __index = drawing })
         y = y + self:draw(drawing, y, self:group(boss[1]))
     end
-    for index = 1, math.min(ABILITIES, #guide.abilities) do
-        local ability, row = guide.abilities[index], abilityRow(card, index)
+    for index = 1, math.min(ABILITIES, #abilities) do
+        local ability, row = abilities[index], abilityRow(card, index)
         local name, icon = Guide.spell(self.core.platform, ability)
         row.title, row.advice = Widgets.display(name), ability.advice
         Theme.setText(row.name, row.title)
@@ -491,6 +542,7 @@ local function hideAll(card)
         card.way,
         card.map.pane,
         card.tip,
+        card.phase,
         card.back,
         card.guide,
         card.done,
@@ -504,6 +556,7 @@ local function hideAll(card)
     for _, list in ipairs({
         card.abilities,
         card.floors,
+        card.phases,
         card.quests,
         card.asides,
         card.routes,
@@ -513,17 +566,6 @@ local function hideAll(card)
             region:Hide()
         end
     end
-end
-
-local function placeButtons(y, shown)
-    local width = (WIDTH - 2 * PAD - 6 * (#shown - 1)) / #shown
-    for index, control in ipairs(shown) do
-        control:ClearAllPoints()
-        control:SetPoint("TOPLEFT", PAD + (index - 1) * (width + 6), -y)
-        control:SetWidth(width)
-        control:Show()
-    end
-    return y + 22
 end
 
 -- The floors of the dungeon, the one on the map in evidence.
@@ -823,7 +865,8 @@ end
 
 -- What happens ---------------------------------------------------------------
 
---- The group is in a room of a dungeon; the window opens if it has a walk.
+--- The group is in a room of a dungeon; the window opens if it has a walk,
+--- unless the player turned that off in the options.
 function Hud:arrive(key, room)
     if not Walk.data(key) then
         self:leave()
@@ -831,7 +874,10 @@ function Hud:arrive(key, room)
     end
     local entered = self.key ~= key
     if entered then
-        self.key, self.dismissed, self.fight, self.listing = key, nil, nil, nil
+        self.key, self.fight, self.listing = key, nil, nil
+        -- With the option off it waits for the button beside the minimap.
+        local settings = self.core.settings
+        self.dismissed = settings ~= nil and settings.dungeonWalk == false or nil
         addon.BossPortrait.stock(self.core, key)
     end
     if self.room ~= (room or "") then
@@ -981,7 +1027,7 @@ function Hud:pulled(id, name)
     local step, boss = Walk.encounter(self.key, id, name)
     if step then
         Walk.pull(self.run, id, name, self:now())
-        self.fight, self.listing = boss, nil
+        self.fight, self.listing, self.phaseOf = boss, nil, nil
         self:update()
     end
 end
