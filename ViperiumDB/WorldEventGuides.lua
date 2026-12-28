@@ -612,7 +612,7 @@ add("darkmoonFaire", {
             name = "Sayge",
             blocks = {
                 {
-                    text = "Il potenziamento dura 2 ore e finisce se muori. Puoi chiederne un altro dopo 4 ore di gioco. Vale all'aperto e nei dungeon, non nelle incursioni. Scegli le risposte nell'ordine indicato.",
+                    text = "Il potenziamento dura 2 ore e finisce se muori. Puoi chiederne un altro dopo 4 ore di gioco. Vale all'aperto e nei dungeon, non nei raid. Scegli le risposte nell'ordine indicato.",
                 },
                 {
                     card = "+10% danni",
@@ -975,7 +975,7 @@ add("lunarFestival", {
                 {
                     card = "Elune's Blessing: Omen",
                     level = 40,
-                    text = "Un nemico da incursione, da fare con la gilda. A Moonglade lanciate una ventina di grappoli di razzi vicino al lago e uccidete i suoi servitori finché compare Omen. Dopo la vittoria resta qualche secondo nella luce sul suo corpo e torna da Valadar Starsong. Dà Elune's Lantern e reputazione con Cenarion Circle.",
+                    text = "Un nemico da raid, da fare con la gilda. A Moonglade lanciate una ventina di grappoli di razzi vicino al lago e uccidete i suoi servitori finché compare Omen. Dopo la vittoria resta qualche secondo nella luce sul suo corpo e torna da Valadar Starsong. Dà Elune's Lantern e reputazione con Cenarion Circle.",
                     place = { moonglade, 63.5, 62.5 },
                 },
                 {

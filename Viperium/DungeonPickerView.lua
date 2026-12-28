@@ -2,7 +2,7 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model = addon.DungeonCatalogue, addon.DungeonLootModel
--- Dungeon › Dungeon e incursioni: every dungeon under its picture, those for
+-- Dungeon › Dungeon e Raid: every dungeon under its picture, those for
 -- the character's level first.
 local Picker = {}
 Picker.__index = Picker

@@ -140,7 +140,14 @@ addon.DungeonWalkData.blackmawHold = {
                 [grotto] = throughCave,
                 [thicket] = toHold,
             },
-            signs = { { { "fall", 0.22, 0.53, 50, 50, "safe" } } },
+            signs = {
+                { { "fall", 0.22, 0.53, 50, 50, "safe" } },
+                [grove] = {},
+                [lake] = {},
+                [peak] = {},
+                [grotto] = {},
+                [thicket] = {},
+            },
             tip = "Slow Fall o Levitate su tutti prima di saltare. Atterrati, premete Fatto.",
         },
         {
@@ -246,7 +253,7 @@ addon.DungeonWalkData.blackmawHold = {
             way = { "Salta nel buco dietro il Behemoth" },
             path = { { 0.64, 0.66, 0.84, 0.66, 0.84, 0.89, 0.52, 0.89 } },
             quests = { { 92065, "prendi la testa di Varrox" } },
-            tip = "Sotto c'è acqua: la caduta non fa danni. Saltate solo quando siete tutti pronti.",
+            tip = "Si cade nell'acqua. Saltate solo quando siete tutti pronti.",
         },
     },
     floors = {

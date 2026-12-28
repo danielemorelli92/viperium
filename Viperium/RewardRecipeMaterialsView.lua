@@ -662,7 +662,11 @@ function View.new(core, frame, heading)
     end
     -- Guidami follows whatever profession the page shows.
     self.guideToggle = Theme.button(header, L.farmToggleOff, 160, 34, function()
-        self:setGuidamiActive(not self.farmingEnabled, true)
+        if self.farmingEnabled then
+            self:stopGuidami(true)
+        else
+            self:setGuidamiActive(true, true)
+        end
     end, true)
     if type(self.guideToggle.label) == "table" then
         self.guideToggle.label:SetJustifyH("CENTER")
