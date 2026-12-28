@@ -188,6 +188,24 @@ end
 -- A rich expedition would otherwise list every item of a weak slot.
 local perSlot = 2
 
+--- The best rows first, at most two per slot and build.
+function Loot.fewPerSlot(rows)
+    table.sort(rows, moreUseful)
+    local shown, counts = {}, {}
+    for _, row in ipairs(rows) do
+        local fits = false
+        for _, gain in ipairs(row.builds) do
+            local key = gain.slot .. "|" .. tostring(gain.label)
+            counts[key] = (counts[key] or 0) + 1
+            fits = fits or counts[key] <= perSlot
+        end
+        if fits then
+            shown[#shown + 1] = row
+        end
+    end
+    return shown
+end
+
 --- The items worth getting, up to two per slot and build: sure gains, then
 --- partial estimates, then gains for the companion role. `measure` answers
 --- comparison, name and problem for the active build, already made by
@@ -274,20 +292,7 @@ function Loot.useful(items, service, builds, measure, step)
             }
         end
     end
-    table.sort(rows, moreUseful)
-    local shown, counts = {}, {}
-    for _, row in ipairs(rows) do
-        local fits = false
-        for _, gain in ipairs(row.builds) do
-            local key = gain.slot .. "|" .. tostring(gain.label)
-            counts[key] = (counts[key] or 0) + 1
-            fits = fits or counts[key] <= perSlot
-        end
-        if fits then
-            shown[#shown + 1] = row
-        end
-    end
-    return shown, pending
+    return Loot.fewPerSlot(rows), pending
 end
 
 --- What to write beside the gain of a row of Loot.useful: the build it serves

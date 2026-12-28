@@ -206,6 +206,7 @@ ProfessionCosts.lua
 RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
+DungeonUpgrades.lua
 WorldGear.lua
 ItemSources.lua
 DungeonGuide.lua
@@ -337,13 +338,14 @@ ReleaseView.lua
 ReportListView.lua
 DiagnosticsView.lua
 ActivityDetails.lua
-ActivitiesView.lua
 BossPortrait.lua
-DungeonPickerView.lua
-DungeonStrip.lua
-DungeonLootView.lua
 DungeonGuideDiagram.lua
 GuideBlocks.lua
+DungeonPickerView.lua
+DungeonRoute.lua
+DungeonHead.lua
+ActivitiesView.lua
+DungeonLootView.lua
 DungeonGuideView.lua
 TalentTrees.lua
 RotationPlayer.lua

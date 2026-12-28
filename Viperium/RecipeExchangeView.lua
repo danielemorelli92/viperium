@@ -811,18 +811,31 @@ function View:appendCandidates(recipe, lines, at)
     self.candidatePage:SetShown(#self.candidates > 3)
 end
 
--- Stack the visible side buttons from the bottom of the card.
+-- Stack the visible side buttons from the bottom of the card; when it takes
+-- the whole page they go two by two and leave the height to the facts.
 local function stackButtons(self)
-    local y = 0
-    for index = #self.sideButtons, 1, -1 do
-        local control = self.sideButtons[index]
+    local shown = {}
+    for _, control in ipairs(self.sideButtons) do
         if control:IsShown() then
-            control:ClearAllPoints()
-            control:SetPoint("BOTTOMLEFT", 0, y)
-            control:SetPoint("BOTTOMRIGHT", 0, y)
-            y = y + 38
+            shown[#shown + 1] = control
         end
     end
+    local width = (self.side:GetWidth() or 0) - 24
+    local columns = width >= 420 and 2 or 1
+    local rows = math.ceil(#shown / columns)
+    for index, control in ipairs(shown) do
+        local row, column = math.floor((index - 1) / columns), (index - 1) % columns
+        local y = (rows - 1 - row) * 38
+        control:ClearAllPoints()
+        if columns == 1 then
+            control:SetPoint("BOTTOMLEFT", 0, y)
+            control:SetPoint("BOTTOMRIGHT", 0, y)
+        else
+            control:SetPoint("BOTTOMLEFT", column * (width + 8) / 2, y)
+            control:SetWidth((width - 8) / 2)
+        end
+    end
+    local y = rows * 38
     self.candidatePage:ClearAllPoints()
     self.candidatePage:SetPoint("BOTTOMLEFT", 0, y + 4)
 end
@@ -847,6 +860,9 @@ function View:refresh()
     self:fitColumns((self.pane:GetWidth() or 600) - (side and sideWidth + sizes.gap or 0))
     self.side:SetWidth(side and sideWidth or (self.pane:GetWidth() or 600))
     self.side:SetShown(detail)
+    -- Over the whole page the card also takes the room of the filters.
+    self.side:SetPoint("TOPRIGHT", 0, side and -48 or 0)
+    self.modes:SetShown(not detail or side)
     self.back:SetShown(detail and not side)
     self.detailItem:SetPoint("TOPLEFT", 0, side and 0 or -28)
     self.detailName:SetPoint("TOPLEFT", 46, side and -2 or -30)

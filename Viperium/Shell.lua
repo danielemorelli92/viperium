@@ -11,7 +11,9 @@ local Theme, colors = addon.Theme, addon.Theme.colors
 -- of the painted icons, chosen for its drawing. A page whose view holds more
 -- than one tab lists them as "page#screen": the view says which one is open
 -- with shellTab(), opens one with openShellTab(screen) and calls onTab() when
--- it changes by itself.
+-- it changes by itself. `inner` pages have no tab: they open from another page
+-- and their view gives the way back with shellPath(), a list of
+-- { text, open, menu } where menu() lists the places on the same step.
 local navigation = {
     { key = "home", label = "overview", emblem = true, pages = { "overview" } },
     { key = "equipment", section = "improve", icon = "members", guild = true, pages = { "upgrades" } },
@@ -42,7 +44,14 @@ local navigation = {
         section = "explore",
         icon = "dungeon",
         guild = true,
-        pages = { "activities", "dungeonGuide", "dungeonLoot", "rewardAccess" },
+        pages = { "dungeonLoot", "rewardAccess" },
+        inner = { "activities", "dungeonGuide" },
+        opensFirst = true,
+        -- Inside a dungeon the menu opens that one.
+        start = function(ui)
+            local key = addon.DungeonLootModel.current(ui.core.platform)
+            return key and "activities", key and { dungeonKey = key }
+        end,
     },
     {
         key = "discoveries",
@@ -103,6 +112,13 @@ for _, group in ipairs(navigation) do
     for _, key in ipairs(group.pages) do
         pageGroups[split(key)] = group
     end
+    for _, key in ipairs(group.inner or {}) do
+        pageGroups[key] = group
+    end
+end
+
+function UI:hasPage(page) -- luacheck: ignore 212
+    return pageGroups[page] ~= nil
 end
 
 -- Below this width the names would take the room of the page: the menu stays
@@ -155,8 +171,14 @@ function UI:markTabs()
 end
 
 function UI:openGroup(group)
+    if group.start and self.core:ready() then
+        local page, target = group.start(self)
+        if page then
+            return self:navigate(page, nil, target)
+        end
+    end
     local remembered = not group.opensFirst and self.groupPages[group.key]
-    if remembered and self.tabs[remembered].available then
+    if remembered and self.tabs[remembered] and self.tabs[remembered].available then
         return self:navigate(remembered)
     end
     for _, page in ipairs(group.pages) do
@@ -610,6 +632,11 @@ function UI:buildBar(frame)
             end)
         end
     end
+    self.crumbs = {}
+    for index = 1, 3 do
+        self:crumb(index):Hide()
+    end
+    self:buildPathMenu()
 end
 
 --- The bar starts after the menu, or takes the whole width without it.
@@ -789,6 +816,194 @@ function UI:refreshScaglie(memberAccess)
     end
 end
 
+-- The path of an inner page --------------------------------------------------
+
+local menuWidth, menuRowHeight = 300, 32
+
+function UI:crumb(index)
+    local crumb = self.crumbs[index]
+    if crumb then
+        return crumb
+    end
+    crumb = Theme.button(self.titleBar, "", 60, Theme.sizes.bar, function(control)
+        if control.menu then
+            self:showPathMenu(control)
+        elseif control.open then
+            control.open()
+        end
+    end)
+    crumb.edge:Hide()
+    crumb.lip:Hide()
+    crumb.fill:SetColorTexture(unpack(clear))
+    Theme.buttonFont(crumb, "bar")
+    crumb.label:SetWordWrap(false)
+    crumb.label:ClearAllPoints()
+    crumb.label:SetPoint("LEFT", 8, 0)
+    crumb.down = Theme.icon(crumb, "down", 14, colors.gold)
+    crumb.down:SetPoint("RIGHT", -7, -1)
+    crumb.separator = Theme.icon(crumb, "right", 11, colors.muted)
+    crumb.separator:SetPoint("CENTER", crumb, "LEFT", -6, 0)
+    crumb.back = Theme.icon(crumb, "left", 18, colors.gold)
+    crumb.back:SetPoint("CENTER")
+    crumb:SetScript("OnEnter", function(control)
+        if control.back:IsShown() then
+            Theme.showTooltip(control, control.text)
+        end
+    end)
+    crumb:SetScript("OnLeave", Theme.hideTooltip)
+    self.crumbs[index] = crumb
+    return crumb
+end
+
+-- Where the open page sits, each step leading back to it. When the bar is
+-- short the first step becomes an arrow, then the longest name is cut.
+function UI:layoutPath(path)
+    local bar = (self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX
+    local room = math.max(200, bar - self:barButtonsWidth() - 24)
+    local widths, sum, count = {}, 0, path and #path or 0
+    for index = 1, count do
+        local step, crumb = path[index], self:crumb(index)
+        crumb.text, crumb.open, crumb.menu = step.text, step.open, step.menu
+        crumb:SetText(step.text)
+        crumb.label:SetTextColor(unpack(index == count and colors.goldTitle or colors.railText))
+        crumb.down:SetShown(step.menu ~= nil)
+        crumb.back:Hide()
+        crumb.label:Show()
+        crumb.separator:SetShown(index > 1)
+        crumb:SetEnabled(step.open ~= nil or step.menu ~= nil)
+        widths[index] = math.ceil(Theme.textWidth(crumb.label, 11)) + 16 + (step.menu and 20 or 0)
+        sum = sum + widths[index] + (index > 1 and 12 or 0)
+    end
+    if sum > room and count > 1 then
+        sum = sum - widths[1] + 34
+        widths[1] = 34
+        self.crumbs[1].back:Show()
+        self.crumbs[1].label:Hide()
+        while sum > room do
+            local longest = 2
+            for index = 3, count do
+                longest = widths[index] > widths[longest] and index or longest
+            end
+            local cut = math.min(sum - room, math.max(8, math.floor(widths[longest] / 6)))
+            widths[longest], sum = widths[longest] - cut, sum - cut
+        end
+    end
+    local x = 10
+    for index = 1, count do
+        local crumb = self.crumbs[index]
+        crumb:SetWidth(widths[index])
+        crumb.label:SetWidth(widths[index] - 14 - (crumb.menu and 20 or 0))
+        crumb:ClearAllPoints()
+        crumb:SetPoint("LEFT", x, 0)
+        crumb:Show()
+        x = x + widths[index] + 12
+    end
+    for index = count + 1, #self.crumbs do
+        self.crumbs[index]:Hide()
+    end
+    -- The open list stays while its step does.
+    local menu = self.pathMenu
+    if not menu.owner or menu.owner.text ~= menu.under or not menu.owner:IsShown() then
+        menu.screen:Hide()
+    end
+end
+
+function UI:buildPathMenu()
+    -- A click anywhere else closes the list.
+    local window = self.titleBar:GetParent()
+    local screen = CreateFrame("Button", nil, window)
+    screen:SetAllPoints(window)
+    screen:SetFrameStrata("FULLSCREEN_DIALOG")
+    screen:SetScript("OnClick", function()
+        screen:Hide()
+    end)
+    local menu = CreateFrame("Frame", nil, screen)
+    menu:SetWidth(menuWidth)
+    menu:SetFrameLevel((screen:GetFrameLevel() or 1) + 5)
+    menu:EnableMouse(true)
+    Theme.rectangle(menu, colors.flyout):SetAllPoints()
+    Theme.outline(menu, colors.frame)
+    menu.scroll = addon.Widgets.scrollFrame(menu)
+    Theme.styleScrollBar(menu.scroll)
+    menu.rows, menu.screen = {}, screen
+    screen:Hide()
+    self.pathMenu = menu
+end
+
+--- The places on the same step of the path, under its name.
+function UI:showPathMenu(crumb)
+    local menu, places = self.pathMenu, crumb.menu()
+    -- The dungeon itself comes first when the page is one of its parts.
+    if crumb.open then
+        table.insert(
+            places,
+            1,
+            { text = L.shellPathOpen:format(crumb.text), open = crumb.open, first = true }
+        )
+    end
+    local content, chosen = menu.scroll.content, 0
+    for index, place in ipairs(places) do
+        local row = menu.rows[index]
+        if not row then
+            row = menuRow(content, function(control)
+                menu.screen:Hide()
+                control.open()
+            end)
+            row:SetHeight(menuRowHeight)
+            row.info = Theme.text(row, "meta", colors.muted)
+            row.info:SetPoint("RIGHT", -10, 0)
+            row.info:SetWordWrap(false)
+            Theme.buttonFont(row, "body")
+            row.label:SetPoint("LEFT", 14, 0)
+            row.label:SetPoint("RIGHT", row.info, "LEFT", -8, 0)
+            row:SetPoint("TOPLEFT", 0, -(index - 1) * menuRowHeight)
+            row:SetWidth(menuWidth - 28)
+            menu.rows[index] = row
+        end
+        row:SetText(place.text)
+        Theme.setText(row.info, place.info or "")
+        row.open = place.open
+        row.label:SetTextColor(
+            unpack(place.first and colors.goldTitle or place.selected and colors.selectedText or colors.text)
+        )
+        row.fill:SetColorTexture(unpack(place.selected and colors.selected or clear))
+        row:Show()
+        chosen = place.selected and index or chosen
+    end
+    for index = #places + 1, #menu.rows do
+        menu.rows[index]:Hide()
+    end
+    local height = #places * menuRowHeight
+    local visible = math.min(height, (self.frame:GetHeight() or 0) - Theme.sizes.bar - 60)
+    content:SetSize(menuWidth - 28, height)
+    menu:SetHeight(visible + 8)
+    menu.scroll:ClearAllPoints()
+    menu.scroll:SetPoint("TOPLEFT", 4, -4)
+    menu.scroll:SetPoint("BOTTOMRIGHT", -24, 4)
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", crumb, "BOTTOMLEFT", 0, 2)
+    menu.owner, menu.under = crumb, crumb.text
+    menu.screen:Show()
+    menu.scroll:SetVerticalScroll(
+        math.max(0, math.min(height - visible, chosen * menuRowHeight - visible / 2))
+    )
+end
+
+--- Tabs or path, whichever the open page has.
+function UI:refreshBar()
+    self:markTabs()
+    local view = self[self.page]
+    local path = view and view.shellPath and view:shellPath()
+    self:layoutPath(path)
+    if path then
+        self.heading:Hide()
+        self.tabStrip:Hide()
+    else
+        self:layoutTabs(self.shownTabs or {})
+    end
+    self.path = path or nil
+end
+
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
     local current = pageGroups[self.page]
     if not current or not pageVisible(self, self.page, current, memberAccess, adminVisible) then
@@ -828,11 +1043,11 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         end
     end
     self.adminWaiting = authority == nil
-    self:markTabs()
+    self.shownTabs = shownTabs
     self:layoutMenu(current, counts)
     Theme.setText(self.heading, caption(current))
     self:refreshScaglie(memberAccess)
-    self:layoutTabs(shownTabs)
+    self:refreshBar()
     selectBarButton(self.settingsButton, current.key == "tools")
     selectBarButton(self.noticeButton, self.page == "notifications")
     Theme.setBadge(self.noticeBadge, self:unreadNotices())

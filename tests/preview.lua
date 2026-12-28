@@ -287,6 +287,17 @@ for _, message in ipairs(client.errors) do
 end
 local visited = {}
 ui:show()
+-- The lists of the frame grow with the longest one opened: never a page's.
+for _, name in ipairs({ "showFlyout", "showPathMenu" }) do
+    local show = runtime.UI[name]
+    runtime.UI[name] = function(...)
+        local outer = client.tag
+        client.tag = "shell"
+        show(...)
+        client.tag = outer
+    end
+end
+
 client.settle()
 for _, size in ipairs(sizes) do
     for index, view in ipairs(views) do

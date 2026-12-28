@@ -2936,8 +2936,7 @@ do
     end
     -- Dungeon & Raid › Consigliate keeps only expeditions: no quest, zone or
     -- profession filters (owner decision B, 2026-12-22).
-    local suggested = assert(mainUi.tabs.activities)
-    suggested.scripts.OnClick(suggested)
+    mainUi:navigate("activities")
     local activitiesPane = assert(mainUi.activities).pane
     for _, widget in ipairs(widgets) do
         if widget.parent == activitiesPane and widget.scripts.OnClick and shown(widget) then
@@ -2992,7 +2991,9 @@ do
     assert(not mainUi.frame:IsShown(), "the zone map closes the window")
     mainUi:show()
     -- The expedition keeps its group action in Dungeon & Raid.
-    suggested.scripts.OnClick(suggested)
+    local expedition = mainUi.core.activities:snapshot().dungeons[1]
+    mainUi:navigate("activities", "recommendation", expedition)
+    equal(mainUi.activities.selected, expedition)
     local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
     findGroup.scripts.OnClick(findGroup)
     assert(activeControl(runtime.L.signalQuestCount:format(1)))
@@ -3038,31 +3039,32 @@ do
             end,
         },
     })
-    local frame, opened = makeWidget(), nil
-    local view = runtime.ActivitiesView.new(
-        {
-            platform = platform,
-            activities = {
-                snapshot = function()
-                    return { dungeons = { nearby }, hasDungeons = true }
-                end,
-            },
-            groups = {
-                ready = function()
-                    return true
-                end,
-            },
+    local frame, went = makeWidget(), {}
+    -- Where the pages of a dungeon send the player.
+    local go = setmetatable({}, {
+        __index = function(_, name)
+            return function(...)
+                went = { name, ... }
+            end
+        end,
+    })
+    local view = runtime.ActivitiesView.new({
+        platform = platform,
+        activities = {
+            snapshot = function()
+                return { dungeons = { nearby }, hasDungeons = true }
+            end,
         },
-        frame,
-        frame,
-        function() end,
-        function() end,
-        function(key)
-            opened = key
-        end
-    )
-    view.scroll:SetWidth(480)
+        groups = {
+            ready = function()
+                return true
+            end,
+        },
+    }, frame, frame, go)
+    view.pane:SetWidth(502)
+    runtime.DungeonCatalogue.chosen = nil
     view:refresh()
+    equal(view.key, "razorfenDowns")
     local pickup, loot = view.details.panels[1], view.details.panels[2]
     equal(pickup.title:GetText(), runtime.L.planPickup)
     equal(pickup.rows[1].sub:GetText(), runtime.L.planTake:format("Andrew Brownell"))
@@ -3104,11 +3106,40 @@ do
     Art.setPortrait(avatar, 99)
     assert(not avatar.portrait:IsShown() and avatar.initial:IsShown())
     view.lootButton.scripts.OnClick(view.lootButton)
-    equal(opened, "razorfenDowns")
+    equal(went[1], "loot")
+    equal(went[2], "razorfenDowns")
+    -- The way through: a token per boss after the route and the enemies, with
+    -- the loot the advice lists; a click opens the guide of that boss.
+    local stops, glutton = 0, nil
+    for _, cell in ipairs(view.route.cells) do
+        if cell:IsShown() then
+            stops = stops + 1
+            glutton = cell.stop.name == "Glutton" and cell or glutton
+        end
+    end
+    equal(stops, #runtime.DungeonRoute.stops("razorfenDowns"))
+    assert(shown(glutton.chip))
+    equal(glutton.chip.label:GetText(), runtime.L.dungeonRouteForYou:format(1))
+    glutton.scripts.OnClick(glutton)
+    equal(went[1], "guide")
+    equal(went[3], glutton.stop.group)
+    view.route.cells[2].scripts.OnClick(view.route.cells[2])
+    equal(went[3], "mobs")
+    -- The path leads back to the list, and across to any other dungeon.
+    local path = view:shellPath()
+    path[1].open()
+    equal(went[1], "list")
+    for _, place in ipairs(path[2].menu()) do
+        if place.text == "Maraudon" then
+            place.open()
+        end
+    end
+    equal(went[1], "dungeon")
+    equal(went[2], "maraudon")
 
     -- Bottini: bosses with portraits, the loot of the chosen one, the
     -- comparison of a selected item, the list of dungeons and the search.
-    local compared, grouped, measured, painted = nil, nil, 0, {}
+    local measured, painted = 0, {}
     local clock = 100
     platform.api.GetTime = function()
         return clock
@@ -3135,46 +3166,50 @@ do
             end,
         },
     }
-    local journal = runtime.DungeonLootView.new(core, frame, frame, function(id)
-        compared = id
-    end, function(activity)
-        grouped = activity
-    end)
+    local journal = runtime.DungeonLootView.new(core, frame, frame, go)
     journal:open("razorfenDowns")
     journal:arrange(900, 900)
     journal:refresh()
     assert(measured > 0 and measured <= 12)
     local groups = runtime.DungeonCatalogue.lootGroups("razorfenDowns").groups
     equal(journal.source, groups[1])
-    local listed = 0
-    for _, row in ipairs(journal.bossRows) do
-        if row:IsShown() then
-            listed = listed + 1
-            if row.group.name == "Glutton" then
-                row.scripts.OnClick(row)
+    -- The path lists every source; one opens on its loot.
+    local function choose(page, name)
+        local steps = page:shellPath()
+        local places = steps[#steps].menu()
+        for _, place in ipairs(places) do
+            if place.text == name then
+                place.open()
+                return #places
             end
         end
+        error("not in the path: " .. name)
     end
-    equal(listed, #groups)
+    equal(choose(journal, "Glutton"), #groups)
     equal(journal.source.name, "Glutton")
     -- A portrait waits off-screen until its model had time to load.
-    local face = journal.face
+    journal:open("uldaman")
+    local face = journal.head.face
     assert(face.texture and face.texture.parent ~= face and face.stand:IsShown())
     clock = clock + 4
     journal:refresh()
     assert(face.texture.parent == face and not face.stand:IsShown())
     equal(face.texture.display, journal.source.portrait)
-    equal(painted[journal.source.portrait], 2) -- the list and the header
+    equal(painted[journal.source.portrait], 1)
+    journal:open("razorfenDowns")
+    -- The arrows go round the sources.
     journal:chooseSource(groups[1])
-    journal:chooseSource(journal.bossRows[2].group)
+    journal.head.previous.scripts.OnClick(journal.head.previous)
+    equal(journal.source, groups[#groups])
+    journal.head.next.scripts.OnClick(journal.head.next)
+    equal(journal.source, groups[1])
+    journal.audience.buttons.all.scripts.OnClick(journal.audience.buttons.all)
+    choose(journal, "Glutton")
     clock = clock + 4
     journal:refresh()
-    journal.audience.buttons.all.scripts.OnClick(journal.audience.buttons.all)
-    for _, row in ipairs(journal.bossRows) do
-        if row.group.name == "Glutton" then
-            row.scripts.OnClick(row)
-        end
-    end
+    journal.head.switch.buttons.guide.scripts.OnClick(journal.head.switch.buttons.guide)
+    equal(went[1], "guide")
+    equal(went[3], journal.source)
     local visible
     for _, row in ipairs(journal.itemRows) do
         if row:IsShown() and row.item.id == itemID then
@@ -3195,29 +3230,45 @@ do
     visible.scripts.OnClick(visible)
     assert(journal.drawer:IsShown())
     journal.drawer.compare.scripts.OnClick(journal.drawer.compare)
-    equal(compared, itemID)
+    equal(went[1], "upgrade")
+    equal(went[2], itemID)
     journal.drawer.close.scripts.OnClick(journal.drawer.close)
     assert(not journal.drawer:IsShown())
     -- The chain is measured again until loaded; the others only once.
     for _ = 1, 10 do
         journal:refresh()
     end
-    equal(journal.values[itemID], nil)
+    equal(journal.upgrades.values[itemID], nil)
     local before = measured
     journal:refresh()
     equal(measured, before + 1)
     -- The illustrated list: the suited dungeons are compared too.
-    journal.strip.chooser.scripts.OnClick(journal.strip.chooser)
+    journal:openList()
     assert(journal.picker.pane:IsShown() and not journal.page:IsShown())
+    equal(journal:shellPath(), nil)
     before = measured
     journal:refresh()
-    assert(measured > before + 1)
+    assert(measured > before)
+    local filters = journal.picker.filters
+    equal(filters.selected, "suited")
+    local suited = #journal.picker.order
+    filters.buttons.raid.scripts.OnClick(filters.buttons.raid)
+    for _, entry in ipairs(journal.picker.order) do
+        assert(entry.raid)
+    end
+    filters.buttons.all.scripts.OnClick(filters.buttons.all)
+    assert(#journal.picker.order > suited)
     local card = journal.picker.cards[1]
     card.scripts.OnClick(card)
-    equal(journal.key, card.key)
-    assert(not journal.picker.pane:IsShown() and journal.page:IsShown())
-    -- From another dungeon the search finds the chain and opens its boss.
-    journal:open("maraudon")
+    equal(went[1], "dungeon")
+    equal(went[2], card.key)
+    -- Below every dungeon the page names the first one to come.
+    journal.picker:show(5)
+    equal(filters.selected, "all")
+    filters.buttons.suited.scripts.OnClick(filters.buttons.suited)
+    assert(#journal.picker.order == 1 and journal.picker.note:IsShown())
+    -- The search finds the chain among all dungeons and opens its boss.
+    journal:openList()
     journal.query = "abomination"
     journal:layoutPage()
     journal:rebuild(true)
@@ -3233,31 +3284,22 @@ do
         end
     end
     visible.scripts.OnClick(visible)
+    equal(went[1], "loot")
+    journal:open(went[2], went[3], went[4])
     equal(journal.key, "razorfenDowns")
     equal(journal.source.name, "Glutton")
     equal(journal.selected.id, itemID)
-    journal.strip.activity = { id = 1 }
-    journal.strip.group.scripts.OnClick(journal.strip.group)
-    equal(grouped, journal.strip.activity)
+    assert(not journal.picker.pane:IsShown() and journal.page:IsShown())
 
-    -- Guida: same dungeon as Bottini, one click per encounter.
-    local looted
-    local guide = runtime.DungeonGuideView.new(core, frame, frame, function()
-        grouped = "guide"
-    end, function(key, group)
-        looted = { key = key, group = group }
-    end)
+    -- Guida: same dungeon as the loot, one stop at a time.
+    local guide = runtime.DungeonGuideView.new(core, frame, frame, go)
     guide:arrange(900, 900)
     guide:refresh()
     equal(guide.key, "razorfenDowns")
-    equal(guide.bossName:GetText(), runtime.L.dungeonGuideOverview)
+    equal(guide.head.name:GetText(), runtime.L.dungeonGuideOverview)
     local function pick(name)
-        for _, row in ipairs(guide.rows) do
-            if row:IsShown() and row.name:GetText() == name then
-                row.scripts.OnClick(row)
-            end
-        end
-        equal(guide.bossName:GetText(), name)
+        choose(guide, name)
+        equal(guide.head.name:GetText(), name)
     end
     local function shownBlocks(name)
         local count = 0
@@ -3273,12 +3315,16 @@ do
     equal(shownBlocks("card"), 4)
     equal(shownBlocks("step"), 3)
     equal(shownBlocks("drawing"), 1)
-    guide.strip.activity = { id = 1 }
-    guide.strip.group.scripts.OnClick(guide.strip.group)
-    equal(grouped, "guide")
-    guide.strip.other.scripts.OnClick(guide.strip.other)
-    equal(looted.key, "razorfenDowns")
-    equal(looted.group.name, "Amnennar the Coldbringer")
+    guide.head.switch.buttons.loot.scripts.OnClick(guide.head.switch.buttons.loot)
+    equal(went[1], "loot")
+    equal(went[2], "razorfenDowns")
+    equal(went[3].name, "Amnennar the Coldbringer")
+    guide.head.previous.scripts.OnClick(guide.head.previous)
+    assert(guide.chosen.group ~= went[3])
+    -- A narrow page stacks what a wide one puts side by side.
+    guide:arrange(560, 700)
+    equal(shownBlocks("drawing"), 1)
+    guide:arrange(900, 900)
     -- An encounter no guide describes says so and draws nothing.
     runtime.DungeonGuide.get("zulfarrak").bosses[10081] = nil
     guide:open("zulfarrak", { index = 1 })
@@ -3314,19 +3360,18 @@ do
     end
     faces[1].scripts.OnMouseUp(faces[1], "LeftButton")
     equal(guide.chosen.group, faces[1].group)
-    guide:open("zulfarrak")
-    -- Bottini follows, and entering a dungeon opens its guide once.
-    journal:refresh()
-    equal(journal.key, "zulfarrak")
+    guide:open("uldaman", "mobs")
+    equal(guide.chosen.kind, "mobs")
+    -- A page opened without a dungeon keeps the last one seen.
+    local another = runtime.DungeonGuideView.new(core, frame, frame, go)
+    another:refresh()
+    equal(another.key, "uldaman")
+    -- Inside a dungeon the menu opens that dungeon.
     local instance = platform.api.GetInstanceInfo
     platform.api.GetInstanceInfo = function()
         return "Maraudon", "party", 1, "", 5, 0, false, 349
     end
-    guide:refresh()
-    equal(guide.key, "maraudon")
-    guide:open("uldaman")
-    guide:refresh()
-    equal(guide.key, "uldaman")
+    equal(runtime.DungeonLootModel.current(platform), "maraudon")
     platform.api.GetInstanceInfo = instance
 end
 do

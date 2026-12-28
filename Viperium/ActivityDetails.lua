@@ -273,7 +273,7 @@ local function readiness(plan)
     }
 end
 
--- Items shown before "Altri N in Bottini".
+-- Items shown before "Mostra gli altri N".
 local lootShown = 8
 local qualityColors = { [2] = Theme.hex("#4FD84A"), [3] = Theme.hex("#6FA8F5"), [4] = Theme.hex("#C07BF0") }
 
@@ -290,7 +290,7 @@ local function lootValue(item, service)
     return p.percent(item.percent) or item.delta and L.activityDetailGain:format(item.delta)
 end
 
-local function lootPanel(row, sections, service)
+local function lootPanel(row, sections, service, expanded)
     local loot = row.loot
     -- Snapshots without the full list carry the best item of each slot.
     local items = loot and (loot.useful or loot.upgrades) or {}
@@ -298,7 +298,8 @@ local function lootPanel(row, sections, service)
         or L.activityLootForYou
     local rows = section(sections, caption, "dungeon", #items > 0 and #items or nil)
     sections[#sections].column = 2
-    for index = 1, math.min(#items, lootShown) do
+    local open = expanded.loot or #items <= lootShown + 1
+    for index = 1, open and #items or lootShown do
         local item = items[index]
         local sources = {}
         for _, source in ipairs(Catalogue.sources(row.dungeonKey, item.id)) do
@@ -315,8 +316,11 @@ local function lootPanel(row, sections, service)
             soft = item.kind == "role" or item.kind == "estimate",
         }
     end
-    if #items > lootShown then
-        line(rows, L.activityLootMore:format(#items - lootShown))
+    if #items > lootShown + 1 then
+        rows[#rows + 1] = {
+            title = open and L.activityLootLess or L.activityLootMore:format(#items - lootShown),
+            toggle = "loot",
+        }
     end
     local status
     if row.lootReading or (loot and loot.pending) then
@@ -335,7 +339,7 @@ end
 
 local function dungeonSections(platform, row, sections, service, expanded)
     local plan = questPanels(platform, row, sections, expanded)
-    lootPanel(row, sections, service)
+    lootPanel(row, sections, service, expanded)
     if row.reward then
         local rewards = section(sections, L.activityDetailQuestReward, "upgrades")
         sections[#sections].column = 2
@@ -502,6 +506,9 @@ function Details:expand(key)
     self.expanded[key] = not self.expanded[key] or nil
     self:set(self.row)
     self:arrange(self.width)
+    if self.changed then
+        self.changed()
+    end
 end
 
 local headerHeight, columnGap = 30, 12

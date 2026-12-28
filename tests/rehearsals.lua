@@ -120,20 +120,23 @@ local function dump(value, seen)
     seen[value] = true
     local parts = {}
     for key, item in pairs(value) do
-        parts[#parts + 1] = tostring(key) .. "=" .. dump(item, seen)
+        if key ~= "itemReads" then
+            parts[#parts + 1] = tostring(key) .. "=" .. dump(item, seen)
+        end
     end
     seen[value] = nil
     table.sort(parts)
     return "{" .. table.concat(parts, ",") .. "}"
 end
 
--- The saved data without the names the client gave (ReadCache): real names
--- that any page would have kept.
+-- The saved data without the names and item facts the client gave
+-- (ReadCache): real ones that any page would have kept.
 local function saved()
-    local names = env.ViperiumDB["local"].readNames
-    env.ViperiumDB["local"].readNames = nil
+    local store = env.ViperiumDB["local"]
+    local names = store.readNames
+    store.readNames = nil
     local text = dump(env.ViperiumDB)
-    env.ViperiumDB["local"].readNames = names
+    store.readNames = names
     return text
 end
 
@@ -331,8 +334,10 @@ assert(professions.learning.rows[1].chip:IsShown() and #professions.learning.row
 list.rehearsal:finish(true)
 list:start("firstDungeon")
 local adventures = list.rehearsal.window.views.activities
-assert(adventures.goal.dungeonKey == "ragefireChasm" and adventures.goal.level == 5)
-assert(adventures.experience:IsShown() and not adventures.empty:IsShown())
+assert(adventures.key == "ragefireChasm" and adventures.planned.level == 5)
+local _, levels = runtime.DungeonCatalogue.forLevel(5)
+assert(adventures.subtitle:GetText():find(runtime.L.activityGoalLevels:format(levels[1] - 5), 1, true))
+assert(not adventures.empty:IsShown())
 list.rehearsal:finish(true)
 
 list:start("dungeonPlan")

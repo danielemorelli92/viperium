@@ -814,7 +814,15 @@ local function clicker(client, ui)
         return list
     end
     return function(label, hover)
-        local controls = client.controls(ui.frame)
+        -- The page before the menu: both may have an entry of that name.
+        local controls, menu = {}, {}
+        for _, control in ipairs(client.controls(ui.frame)) do
+            local list = control.group and ui.railItems[control.group.key] == control and menu or controls
+            list[#list + 1] = control
+        end
+        for _, control in ipairs(menu) do
+            controls[#controls + 1] = control
+        end
         for pass = 1, 2 do
             for _, control in ipairs(controls) do
                 if control._scripts.OnClick and control:IsEnabled() then
@@ -1204,7 +1212,7 @@ function Fixtures.views(ui, client)
     end
     local function expectSameDungeon()
         local expected = ui.activities.selected.dungeonKey
-        assert(ui.dungeonLoot.key == expected, "Bottini did not open on " .. tostring(expected))
+        assert(ui.dungeonLoot.key == expected, "the loot did not open on " .. tostring(expected))
     end
     local function recommended()
         ui:navigate("activities")
@@ -1229,6 +1237,7 @@ function Fixtures.views(ui, client)
         recommended,
         function()
             local view = ui.activities
+            view.key = "maraudon"
             local service = view.core.activities
             local function useful(id, name, slot, percent, kind, ...)
                 local builds = {}
@@ -1329,8 +1338,8 @@ function Fixtures.views(ui, client)
             { level = 50, faction = "Horde", class = 11, race = 6 }
         )
         view.details:set(view.selected)
-        view.subtitle:SetText(addon.ActivitiesView.summary(view.selected))
-        view.arrange(view.scroll, view.scroll:GetWidth())
+        view.subtitle:SetText(view:summary(view.selected))
+        view:placeLower()
     end
     local openMaraudon = list[#list].open
     local states = {
@@ -1380,13 +1389,18 @@ function Fixtures.views(ui, client)
     local function maraudonLoot()
         ui:navigate("dungeonLoot", nil, { key = "maraudon" })
     end
-    -- A small window shows the bosses without their names.
-    local function theradras()
-        for _, row in ipairs(ui.dungeonLoot.bossRows) do
-            if row:IsShown() and row.group.name == "Princess Theradras" then
-                row:Click()
+    -- The path in the bar lists the bosses.
+    local function choose(name)
+        ui:showPathMenu(ui.crumbs[#ui.path])
+        for _, row in ipairs(ui.pathMenu.rows) do
+            if row:IsShown() and row:GetText() == name then
+                return row:Click()
             end
         end
+        error("not in the path menu: " .. name)
+    end
+    local function theradras()
+        choose("Princess Theradras")
         assert(ui.dungeonLoot.source.name == "Princess Theradras")
     end
     page("avventure-bottini", "dungeonLoot", { maraudonLoot })
@@ -1403,22 +1417,43 @@ function Fixtures.views(ui, client)
             end
             local chosen
             for _, line in ipairs(view.lines) do
-                chosen = chosen or line.item and view.values[line.item.id] and line.item
+                chosen = chosen or line.item and view.upgrades.values[line.item.id] and line.item
             end
             view:select(assert(chosen or view.lines[2].item))
         end,
     })
     page("avventure-bottini-scelta", "dungeonLoot", {
-        maraudonLoot,
         function()
-            ui.dungeonLoot:showPicker(true)
             for _ = 1, 20 do
                 ui.dungeonLoot:refresh()
             end
         end,
     })
-    page("avventure-bottini-cerca", "dungeonLoot", {
+    page("avventure-dungeon-tutti", "dungeonLoot", { "Tutti" })
+    page("avventure-dungeon-incursioni", "dungeonLoot", { "Incursioni" })
+    page("avventure-dungeon-menu", "dungeonLoot", {
         maraudonLoot,
+        function()
+            ui:showPathMenu(ui.crumbs[2])
+        end,
+    })
+    page("avventure-dungeon-menu-boss", "dungeonGuide", {
+        function()
+            ui:navigate("dungeonGuide", nil, { key = "blackrockDepths" })
+            ui:showPathMenu(ui.crumbs[3])
+        end,
+    })
+    local function hub(key)
+        return function()
+            ui:navigate("activities", nil, { dungeonKey = key })
+            for _ = 1, 30 do
+                ui.activities:refresh()
+            end
+        end
+    end
+    page("avventure-dungeon-lungo", "activities", { hub("blackrockDepths") })
+    page("avventure-dungeon-incursione", "activities", { hub("onyxiasLair") })
+    page("avventure-bottini-cerca", "dungeonLoot", {
         function()
             local view = ui.dungeonLoot
             view.search:SetText("lord")
@@ -1431,13 +1466,10 @@ function Fixtures.views(ui, client)
     local function guide(key, name)
         return function()
             ui:navigate("dungeonGuide", nil, { key = key })
-            local view = ui.dungeonGuide
-            for _, row in ipairs(view.rows) do
-                if name and row:IsShown() and row.name:GetText() == name then
-                    row:Click()
-                end
+            if name then
+                choose(name)
+                assert(ui.dungeonGuide.chosen.name == name, "no guide of " .. name)
             end
-            assert(not name or view.bossName:GetText() == name, "no guide row " .. tostring(name))
         end
     end
     page("avventure-guida", "dungeonGuide", { guide("maraudon") })
@@ -1506,7 +1538,7 @@ function Fixtures.views(ui, client)
     page("avventure-spedizioni-guida", "dungeonGuide", {
         restoreSnapshot,
         recommended,
-        "Guida",
+        "Percorso",
         expectPage("dungeonGuide"),
     })
     page("avventure-gruppi", "groups")
@@ -2146,7 +2178,7 @@ function Fixtures.views(ui, client)
     local unitLevel, snapshotOf = core.platform.api.UnitLevel, core.activities.snapshot
     list[#list + 1] = {
         name = "avventure-primo-dungeon",
-        page = "activities",
+        page = "dungeonLoot",
         open = function()
             local empty = { dungeons = {}, hasDungeons = true }
             core.platform.api.UnitLevel = function()
@@ -2156,15 +2188,13 @@ function Fixtures.views(ui, client)
             core.activities.snapshot = function()
                 return empty
             end
-            ui:navigate("activities")
-            ui.activities.exactRecommendation = nil
-            ui.activities:refresh()
+            ui:navigate("dungeonLoot")
+            ui.dungeonLoot.picker:filter("suited")
             client.settle()
         end,
         after = function()
             core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
             core.roster.members[core.character].raceID = 1
-            ui.activities:refresh()
             client.settle()
         end,
     }

@@ -2,142 +2,151 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model, Loot = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonLoot
-local Picker, Portrait = addon.DungeonPickerView, addon.BossPortrait
-local Strip = addon.DungeonStrip
--- Dungeon & Raid › Bottini: a dungeon under its picture, its bosses with their
--- portraits on the left and the loot of the chosen one on the right. The
--- comparison with the worn item shows only for the item selected. Another
--- dungeon is chosen among illustrated cards; the search covers them all.
+local Picker, Portrait, Head = addon.DungeonPickerView, addon.BossPortrait, addon.DungeonHead
+-- Dungeon › Dungeon e incursioni: the illustrated list with a search over all
+-- their loot. For a dungeon, what each boss or other source drops; the
+-- comparison with the worn item shows only for the item selected.
 local View = {}
 View.__index = View
 addon.DungeonLootView = View
 
-local gap, stripHeight = 10, Strip.height
-local bossHeight, kindHeight, bossGap = 62, 26, 6
-local itemHeight, itemGap, sectionHeight = 52, 6, 26
-local headHeight, drawerHeight = 92, 114
--- Work per refresh (0.5 s): items compared, item names requested and how
--- often an item the client cannot load is tried again.
-local measuresPerRefresh, requestsPerRefresh, maximumTries = 12, 20, 20
+local itemHeight, itemGap, sectionHeight = 52, 8, 28
+local drawerHeight = 114
+-- Item names requested per refresh (0.5 s).
+local requestsPerRefresh = 20
 -- The search reads the names of the whole catalogue a batch per refresh,
 -- each at most this many times.
 local shortestSearch, namesPerRefresh, nameTries, resultLimit = 3, 100, 6, 200
-local budget = 4 -- milliseconds
 
 local softStyle, gainStyle = Theme.chipStyles.gold, Theme.chipStyles.green
 
-function View.new(core, frame, heading, openUpgrade, openGroup, openGuide)
+--- go: the navigation between the pages of a dungeon (UI.dungeonPages).
+function View.new(core, frame, heading, go)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({
         core = core,
         pane = pane,
-        openUpgrade = openUpgrade,
+        go = go,
+        upgrades = addon.DungeonUpgrades.of(core),
         mine = true,
         query = "",
         names = {},
         nameKeys = {},
         requested = {},
-        values = {},
-        tries = {},
-        bossRows = {},
-        kindLabels = {},
         itemRows = {},
         sectionRows = {},
         resultBosses = {},
         lines = {},
     }, View)
-    self:buildSearch()
     self.page = CreateFrame("Frame", nil, pane)
     self.page:SetAllPoints()
-    self.strip = Strip.new(core, self.page, L.dungeonGuideOpen, {
-        pick = function()
-            self:showPicker(true)
-        end,
-        group = openGroup,
-        other = openGuide and function()
-            openGuide(self.key, self.source)
-        end,
-    })
-    self:buildBosses()
+    self.head = Head.new(self.page, "loot", function()
+        go.guide(self.key, self.source)
+    end, function(step)
+        self:chooseSource(self:neighbour(step))
+    end)
     self:buildLoot()
     self:buildDrawer()
-    self.picker = Picker.new(pane, core.platform, function(key)
-        self:open(key)
-    end, function()
-        self:showPicker(false)
+    self.picker = Picker.new(pane, core.platform, go.dungeon, function(key)
+        return self:describe(key)
     end)
+    self:buildSearch()
     pane:HookScript("OnSizeChanged", function(_, width, height)
         self:arrange(width, height)
     end)
     return self
 end
 
--- The search field sits on the tab line, right of the tabs.
+--- The path shown in the bar; the list of dungeons is a tab of its own.
+function View:shellPath()
+    if self.picking or not self.key then
+        return nil
+    end
+    local platform = self.core.platform
+    return Head.path(platform, self.go, self.key, {
+        text = Widgets.display(Catalogue.sourceName(self.source)),
+        menu = function()
+            local rows = {}
+            for _, group in ipairs(Catalogue.lootGroups(self.key).groups) do
+                local better = self.upgrades:count(group.items)
+                rows[#rows + 1] = {
+                    text = Widgets.display(Catalogue.sourceName(group)),
+                    info = better > 0 and L.dungeonRouteForYou:format(better) or nil,
+                    selected = group == self.source,
+                    open = function()
+                        self:chooseSource(group)
+                    end,
+                }
+            end
+            return rows
+        end,
+    })
+end
+
+-- What a dungeon holds for this character: quests and upgrades.
+function View:describe(key)
+    local parts = {}
+    local row = self.advised and self.advised[key]
+    if row then
+        local plan = row.plan or addon.DungeonPlan.with(nil, row)
+        local quests = plan.total + #plan.found
+        if quests > 0 then
+            parts[1] = quests == 1 and L.dungeonOneQuest or L.dungeonQuests:format(quests)
+        end
+    end
+    local better = #self.upgrades:best(key, row)
+    if better > 0 then
+        parts[#parts + 1] = better == 1 and L.dungeonOneUpgrade or L.dungeonUpgrades:format(better)
+    end
+    return parts
+end
+
+-- The search covers every dungeon, from the list of them.
 function View:buildSearch()
-    self.search = Theme.textField(self.pane, 300, L.dungeonLootSearch, 80)
-    self.search:SetHeight(32)
+    self.search = Theme.textField(self.picker.pane, 300, L.dungeonLootSearch, 80)
+    self.search:SetHeight(34)
     if self.search.SetTextInsets then
         self.search:SetTextInsets(34, 8, 0, 0)
     end
     self.search.placeholder:ClearAllPoints()
     self.search.placeholder:SetPoint("LEFT", 34, 0)
     Theme.icon(self.search, "search", 16, colors.gold):SetPoint("LEFT", 10, 0)
-    self.search:SetPoint("BOTTOMRIGHT", self.pane, "TOPRIGHT", 0, Theme.sizes.gap + 5)
+    self.search:SetPoint("TOPRIGHT", 0, 0)
     self.search:HookScript("OnTextChanged", function(box)
         local query = addon.trim(box:GetText() or "")
         if query ~= self.query then
             self.query = query
-            self:showPicker(false)
+            self:layoutPage()
+            self:rebuild(true)
         end
     end)
-end
-
-function View:buildBosses()
-    self.bosses = Theme.plate(self.page)
-    self.bossScroll = Widgets.scrollFrame(self.bosses)
+    -- The search shows how many results it has instead of the filters.
+    self.results = Theme.text(self.picker.pane, "bar", colors.goldTitle)
+    self.results:SetPoint("TOPLEFT", 0, -7)
+    self.results:SetPoint("RIGHT", self.search, "LEFT", -12, 0)
+    self.results:SetWordWrap(false)
 end
 
 function View:buildLoot()
-    local loot = Theme.plate(self.page)
-    self.loot = loot
-    local head = CreateFrame("Frame", nil, loot)
-    head:SetPoint("TOPLEFT", 1, -1)
-    head:SetPoint("TOPRIGHT", -1, -1)
-    head:SetHeight(headHeight)
-    Theme.rectangle(head, colors.panelHeader, "BORDER"):SetAllPoints()
-    Theme.line(head, "BOTTOM", colors.frame, 1, "ARTWORK")
-    self.face = Portrait.new(head, 74)
-    self.face:SetPoint("LEFT", 14, 0)
-    self.bossName = Theme.text(head, "page", colors.goldBright)
-    self.bossName:SetWordWrap(false)
-    self.bossMeta = Theme.text(head, "meta", colors.secondary)
-    self.bossMeta:SetWordWrap(false)
-    self.audience = Theme.segmented(head, {
+    self.audience = Theme.segmented(self.head.frame, {
         { "mine", L.dungeonLootMine },
         { "all", L.dungeonLootEveryone },
     }, function(key)
         self.mine = key == "mine"
         self.audience.select(key)
         self:rebuild(true)
-    end, 32)
+    end, 34)
     self.audience.select("mine")
-    self.bossMeta:SetPoint("TOPLEFT", 104, -52)
-    self.bossMeta:SetPoint("RIGHT", self.audience, "LEFT", -10, 0)
-    self.head = head
-    -- The search shows how many results it has instead of the boss.
-    self.results = Theme.text(self.page, "page", colors.goldTitle)
-    self.results:SetPoint("TOPLEFT", 0, -4)
-    self.results:SetPoint("TOPRIGHT", 0, -4)
-    self.results:SetWordWrap(false)
-    self.list = CreateFrame("Frame", nil, loot)
+    self.loot = CreateFrame("Frame", nil, self.page)
+    self.list = CreateFrame("Frame", nil, self.loot)
     self.scroll = Widgets.scrollFrame(self.list)
     self.scroll:HookScript("OnVerticalScroll", function()
         self:draw()
     end)
     self.empty = Theme.text(self.list, "body", colors.muted)
-    self.empty:SetPoint("TOPLEFT", 14, -14)
+    self.empty:SetPoint("TOPLEFT", 0, -14)
     self.empty:SetPoint("TOPRIGHT", -14, -14)
     self.empty:SetWordWrap(true)
 end
@@ -169,7 +178,7 @@ function View:buildDrawer()
     drawer:SetFrameLevel((self.loot:GetFrameLevel() or 1) + 6)
     drawer:EnableMouse(true)
     Theme.rectangle(drawer, Theme.hex("#101815")):SetAllPoints()
-    Theme.line(drawer, "TOP", colors.frame, 2, "ARTWORK")
+    Theme.outline(drawer, colors.frame)
     drawer.item = drawerItem(drawer)
     drawer.worn = drawerItem(drawer, L.dungeonLootWorn)
     drawer.divider = Theme.line(drawer.worn, "LEFT", colors.divider, 1, "ARTWORK", -12)
@@ -179,7 +188,7 @@ function View:buildDrawer()
     drawer.close:SetPoint("TOPRIGHT", -8, -8)
     drawer.compare = Theme.actionButton(drawer, "secondary", L.dungeonLootCompare, 164, function()
         if self.selected then
-            self.openUpgrade(self.selected.id)
+            self.go.upgrade(self.selected.id)
         end
     end, 30)
     drawer.compare:SetPoint("BOTTOMRIGHT", -12, 9)
@@ -191,54 +200,68 @@ function View:buildDrawer()
     self.drawer = drawer
 end
 
-function View:member()
-    local roster = self.core.roster
-    return roster and roster.members and roster.members[self.core.character]
-end
-
 function View:searching()
-    return #addon.NameCatalog.key(self.query) >= shortestSearch
+    return self.picking == true and #addon.NameCatalog.key(self.query) >= shortestSearch
 end
 
-function View:showPicker(shown)
-    self.picking = shown
-    if shown then
-        local member = self:member()
-        self.picker:show(self.key, member and member.level, function(key)
-            return self:upgradeCount(Catalogue.equipment(key) or {})
-        end)
-    else
-        self.picker.pane:Hide()
+--- Shows the list of dungeons.
+function View:openList()
+    self.picking, self.selected = true, nil
+    local rows = {}
+    local snapshot = self.core.activities and self.core.activities:snapshot()
+    self.advised = {}
+    for _, row in ipairs(snapshot and snapshot.dungeons or {}) do
+        if row.dungeonKey and not self.advised[row.dungeonKey] then
+            self.advised[row.dungeonKey] = row
+            rows[#rows + 1] = row.dungeonKey
+        end
     end
-    self.page:SetShown(not shown)
-    if not shown then
-        self:layoutPage()
-        self:rebuild(true)
+    self.snapshot, self.queueOwner = snapshot, nil
+    self.picker:show(self.upgrades:level(), rows)
+    self:layoutPage()
+    self:rebuild()
+    self:changed()
+end
+
+-- The path in the bar follows what is on screen.
+function View:changed()
+    if self.onTab then
+        self.onTab()
     end
 end
 
---- Opens a dungeon, on a source and an item when they are given.
+--- Opens the loot of a dungeon, on a source and an item when they are given.
 function View:open(key, group, item)
     local journal = Catalogue.lootGroups(key)
     if not journal then
         return
     end
-    self.key, self.source, self.cursor = key, group or journal.groups[1], 1
+    self.key, self.source = key, group or journal.groups[1]
     Catalogue.chosen = key
     Portrait.stock(self.core, key)
-    self.strip:set(key, self:member())
-    self.search:SetText("")
-    self.query, self.selected = "", nil
-    self.bossScroll:SetVerticalScroll(0)
-    self:showPicker(false)
+    self.picking, self.selected = nil, nil
+    self.picker.pane:Hide()
+    self:layoutPage()
+    self:rebuild(true)
     if item then
         self:select(item)
     end
+    self:changed()
 end
 
 function View:chooseSource(group)
     self.source, self.selected = group, nil
     self:rebuild(true)
+    self:changed()
+end
+
+function View:neighbour(step)
+    local groups = Catalogue.lootGroups(self.key).groups
+    for index, group in ipairs(groups) do
+        if group == self.source then
+            return groups[(index + step - 1) % #groups + 1]
+        end
+    end
 end
 
 function View:itemName(id)
@@ -305,10 +328,10 @@ function View:request(id)
 end
 
 function View:rebuild(top)
-    if not self.key then
+    if not self.picking and not self.key then
         return
     end
-    local platform, member = self.core.platform, self:member()
+    local platform, member = self.core.platform, self.upgrades:member()
     local options = {
         classID = member and member.classID,
         level = member and member.level,
@@ -323,13 +346,14 @@ function View:rebuild(top)
     if self:searching() then
         self.sections, self.found = Model.search(self.query, self.key, options, resultLimit)
         self:showResults()
+    elseif self.picking then
+        return
     else
         self.sections = Model.sections(self.source, options)
     end
     if top then
         self.scroll:SetVerticalScroll(0)
     end
-    self:layoutBosses()
     self:layoutHead()
     self:layoutItems()
     self:layoutDrawer()
@@ -355,158 +379,42 @@ function View:arrange(width, height)
         return
     end
     self.width, self.height = width, height
-    self.search:SetWidth(math.max(110, math.min(300, width - 350)))
+    self.search:SetWidth(math.max(160, math.min(300, width - 380)))
     Theme.setText(self.search.placeholder, width >= 720 and L.dungeonLootSearch or L.dungeonLootSearchShort)
     self.picker:arrange(width, height)
     self:layoutPage()
     self:rebuild()
 end
 
--- Places the panels: strip, bosses and loot, or the search results alone.
+-- The list of dungeons, the results of its search or the loot of a source.
 function View:layoutPage()
     if not self.width then
         return
     end
-    local searching, wide = self:searching(), self.width >= 720
-    self.strip.frame:SetShown(not searching)
-    self.bosses:SetShown(not searching)
+    local searching = self:searching()
+    self.page:SetShown(not self.picking or searching)
+    self.picker.scroll:SetShown(not searching)
+    self.picker.filters:SetShown(not searching)
     self.results:SetShown(searching)
-    local top = searching and 40 or stripHeight + gap
-    -- A small window keeps only the portraits of the bosses.
-    local left = searching and 0 or (wide and 276 or 92)
-    self.compact, self.bossWidth = not wide, left - 28
-    self.bosses:ClearAllPoints()
-    self.bosses:SetPoint("TOPLEFT", 0, -top)
-    self.bosses:SetPoint("BOTTOMLEFT", 0, 0)
-    self.bosses:SetWidth(math.max(1, left))
+    self.head.frame:SetShown(not self.picking)
+    self.compact = self.width < 720
+    local top = searching and Picker.top or Head.height
     self.loot:ClearAllPoints()
-    self.loot:SetPoint("TOPLEFT", searching and 0 or left + gap, -top)
+    self.loot:SetPoint("TOPLEFT", 0, -top)
     self.loot:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.lootWidth = self.width - (searching and 0 or left + gap)
-    self.listWidth = self.lootWidth - 40
+    self.lootWidth, self.listWidth = self.width, self.width - 26
     self.lootHeight = self.height - top
-    self.audience:ClearAllPoints()
-    self.bossName:ClearAllPoints()
-    if wide then
-        self.audience:SetPoint("RIGHT", -12, 0)
-        self.bossName:SetPoint("TOPLEFT", 104, -24)
-        self.bossName:SetPoint("RIGHT", self.audience, "LEFT", -10, 0)
-    else
-        self.audience:SetPoint("BOTTOMLEFT", 104, 12)
-        self.bossName:SetPoint("TOPLEFT", 104, -14)
-        self.bossName:SetPoint("TOPRIGHT", -10, -14)
-    end
-    self.bossMeta:SetShown(wide)
-    self.strip:arrange(self.width)
-end
-
-function View:bossRow(index)
-    local row = self.bossRows[index]
-    if row then
-        return row
-    end
-    row = Theme.surface(self.bossScroll.content, function(control)
-        self:chooseSource(control.group)
-    end)
-    row:SetHeight(bossHeight)
-    row.edge:Hide()
-    row.lip:Hide()
-    row.edges = Theme.outline(row, colors.divider)
-    row.face = Portrait.new(row, 50)
-    row.face:SetPoint("LEFT", 8, 0)
-    row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", 68, -13)
-    row.name:SetPoint("RIGHT", -8, 0)
-    row.name:SetWordWrap(false)
-    row.info = Theme.text(row, "meta", colors.muted)
-    row.info:SetPoint("TOPLEFT", 68, -34)
-    row.info:SetWordWrap(false)
-    row:HookScript("OnEnter", function(control)
-        if self.compact then
-            Theme.showTooltip(control, control.name:GetText())
-        end
-    end)
-    row:HookScript("OnLeave", Theme.hideTooltip)
-    row.gain = Picker.upgradeChip(row)
-    row.gain:SetPoint("BOTTOMRIGHT", -8, 8)
-    row.gain:EnableMouse(true)
-    row.gain:SetScript("OnEnter", function(chip)
-        Theme.showTooltip(chip, L.dungeonLootBetterHint)
-    end)
-    row.gain:SetScript("OnLeave", Theme.hideTooltip)
-    self.bossRows[index] = row
-    return row
 end
 
 local function itemCount(count)
     return count == 1 and L.dungeonLootOneItem or L.dungeonLootItems:format(count)
 end
 
--- The upgrades known so far among some items.
-function View:upgradeCount(items)
-    local count = 0
-    for _, id in ipairs(items) do
-        count = count + (self.values[id] and 1 or 0)
-    end
-    return count
-end
-
-function View:layoutBosses()
-    if not self.key or not self.width or self:searching() then
+function View:layoutHead()
+    if self.picking or not self.width then
         return
     end
-    local y, count, labels, kind = 6, 0, 0, "boss"
-    for _, group in ipairs(Catalogue.lootGroups(self.key).groups) do
-        local groupKind = group.common and "common" or group.kind
-        if groupKind ~= kind then
-            kind = groupKind
-            labels = labels + 1
-            local label = self.kindLabels[labels]
-            if not label then
-                label = Theme.text(self.bossScroll.content, "meta", colors.goldTitle)
-                self.kindLabels[labels] = label
-            end
-            Theme.setText(label, self.compact and "" or L.dungeonLootKinds[kind])
-            label:ClearAllPoints()
-            label:SetPoint("TOPLEFT", 8, -y - 7)
-            label:Show()
-            y = y + kindHeight
-        end
-        count = count + 1
-        local row, chosen = self:bossRow(count), group == self.source
-        row.group = group
-        row:SetWidth(self.bossWidth)
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 6, -y)
-        row.fill:SetColorTexture(unpack(chosen and colors.selected or colors.surface))
-        Theme.setOutline(row.edges, chosen and colors.selectedEdge or colors.divider)
-        Portrait.set(row.face, self.core.platform, group)
-        Theme.setText(row.name, Widgets.display(Catalogue.sourceName(group)))
-        row.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
-        Theme.setText(row.info, group.rare and L.dungeonLootRare or itemCount(#group.items))
-        row.name:SetShown(not self.compact)
-        row.info:SetShown(not self.compact)
-        row.info:SetTextColor(
-            unpack(group.rare and colors.sky or chosen and colors.secondary or colors.muted)
-        )
-        Picker.setUpgrades(row.gain, self.compact and 0 or self:upgradeCount(group.items))
-        row:Show()
-        y = y + bossHeight + bossGap
-    end
-    for index = count + 1, #self.bossRows do
-        self.bossRows[index]:Hide()
-    end
-    for index = labels + 1, #self.kindLabels do
-        self.kindLabels[index]:Hide()
-    end
-    self.bossScroll.content:SetSize(self.bossWidth + 6, y)
-end
-
-function View:layoutHead()
-    local group = self.source
-    Portrait.set(self.face, self.core.platform, group)
-    Theme.setText(self.bossName, Widgets.display(Catalogue.sourceName(group)))
-    local parts, bosses = {}, 0
+    local group, parts, bosses = self.source, {}, 0
     for _, other in ipairs(Catalogue.lootGroups(self.key).groups) do
         bosses = bosses + (other.index and 1 or 0)
     end
@@ -516,11 +424,12 @@ function View:layoutHead()
     if group.rare then
         parts[#parts + 1] = L.dungeonLootRare
     end
-    local better = self:upgradeCount(group.items)
+    local better = self.upgrades:count(group.items)
     parts[#parts + 1] = better == 0 and itemCount(#group.items)
         or better == 1 and L.dungeonLootOneBetter
         or L.dungeonLootBetter:format(better)
-    Theme.setText(self.bossMeta, table.concat(parts, " · "))
+    self.head:setSource(self.core.platform, group, table.concat(parts, " · "))
+    self.head:arrange(self.width, self.audience)
 end
 
 -- Positions of every section, boss and item; only the visible ones get a
@@ -529,16 +438,16 @@ function View:layoutItems()
     if not self.sections or not self.listWidth then
         return
     end
-    local columns = self.listWidth >= 520 and 2 or 1
+    local columns = self.listWidth >= 900 and 3 or self.listWidth >= 520 and 2 or 1
     local width = math.floor((self.listWidth - (columns - 1) * itemGap) / columns)
-    local lines, y = {}, 8
+    local lines, y = {}, 2
     local function grid(rows, field, section)
         for position, value in ipairs(rows) do
             local column = (position - 1) % columns
             lines[#lines + 1] = {
                 [field] = value,
                 section = section,
-                x = 10 + column * (width + itemGap),
+                x = column * (width + itemGap),
                 y = y,
                 width = width,
                 height = itemHeight,
@@ -554,7 +463,7 @@ function View:layoutItems()
             caption = dungeon and Widgets.display(Catalogue.name(self.core.platform, dungeon.key))
                 or L.dungeonLootGroups[section.kind],
             dungeon = dungeon,
-            x = 10,
+            x = 0,
             y = y,
             width = self.listWidth,
             height = sectionHeight,
@@ -566,7 +475,7 @@ function View:layoutItems()
     end
     self.lines = lines
     self:placeList()
-    self.scroll.content:SetSize(self.listWidth + 18, math.max(1, y))
+    self.scroll.content:SetSize(self.listWidth + 4, math.max(1, y))
     local range = math.max(0, y - self.listHeight)
     if (self.scroll:GetVerticalScroll() or 0) > range then
         self.scroll:SetVerticalScroll(range)
@@ -585,15 +494,11 @@ end
 
 -- The list ends above the drawer when an item is selected.
 function View:placeList()
-    local bottom = self.selected and drawerHeight + 1 or 0
-    -- In a low window the drawer takes the place of the header.
-    local header = not self:searching() and not (self.selected and self.lootHeight < 340)
-    self.head:SetShown(header)
-    local top = header and headHeight + 1 or 0
+    local bottom = self.selected and drawerHeight + 8 or 0
     self.list:ClearAllPoints()
-    self.list:SetPoint("TOPLEFT", 0, -top)
+    self.list:SetPoint("TOPLEFT", 0, 0)
     self.list:SetPoint("BOTTOMRIGHT", 0, bottom)
-    self.listHeight = math.max(itemHeight, self.lootHeight - top - bottom - 2)
+    self.listHeight = math.max(itemHeight, self.lootHeight - bottom - 2)
 end
 
 function View:itemRow(index)
@@ -611,7 +516,7 @@ function View:itemRow(index)
                 _G.HandleModifiedItemClick(link)
             end
         elseif control.dungeon then
-            self:open(control.dungeon.key, item.group, item)
+            self.go.loot(control.dungeon.key, item.group, item)
         else
             -- A second click on the chosen card closes its drawer.
             local chosen = self.selected ~= nil and self.selected.id == item.id
@@ -655,7 +560,7 @@ function View:sectionRow(index)
         row.info:SetPoint("RIGHT", 0, 0)
         row:SetScript("OnClick", function(control)
             if control.dungeon then
-                self:open(control.dungeon.key)
+                self.go.dungeon(control.dungeon.key)
             end
         end)
         self.sectionRows[index] = row
@@ -668,7 +573,7 @@ function View:resultBoss(index)
     local row = self.resultBosses[index]
     if not row then
         row = Theme.surface(self.scroll.content, function(control)
-            self:open(control.dungeon.key, control.group)
+            self.go.loot(control.dungeon.key, control.group)
         end)
         row:SetHeight(itemHeight)
         row.edge:Hide()
@@ -775,7 +680,7 @@ function View:drawItem(row, line)
     Widgets.setItem(row, item.id)
     row.iconBack:SetColorTexture(unpack(self:showName(row.name, item.id)))
     Theme.setText(row.sub, View.detail(item, line.section.dungeon ~= nil))
-    local value = self.values[item.id]
+    local value = self.upgrades.values[item.id]
     row.gain:SetShown(value and true or false)
     if value then
         local style = soft(value) and softStyle or gainStyle
@@ -841,15 +746,15 @@ end
 -- The comparison behind the drawer: the one that made the item an upgrade,
 -- or a new one for the active build.
 function View:comparison(id)
-    local value = self.values[id]
+    local value = self.upgrades.values[id]
     if value then
         return value.comparisonResult
     end
-    local service, member = self.core.upgrades, self:member()
+    local service, member = self.core.upgrades, self.upgrades:member()
     if not service or not member then
         return nil, "upgradeNoEquipment"
     end
-    local loadout = self:currentBuilds(service, member)
+    local loadout = self.upgrades:currentBuilds(service, member)
     loadout = loadout and (loadout.loadout or loadout.active)
     if not loadout then
         return nil, "upgradeNoEquipment"
@@ -888,7 +793,7 @@ function View:layoutDrawer()
     if not result then
         drawer.item:SetWidth(self.lootWidth - 58)
     end
-    local value, x = self.values[item.id], 14
+    local value, x = self.upgrades.values[item.id], 14
     -- Without a result a small drawer spends the line on the reason.
     local compare = wearable
         and addon.pageAvailable("upgrades")
@@ -899,7 +804,7 @@ function View:layoutDrawer()
         gain = addon.ComparisonPresentation.percent(value.percent)
             or value.delta and L.activityDetailGain:format(value.delta)
         gain = gain and (self.compact and gain or L.dungeonLootForYou:format(gain))
-        local note = Loot.note(value, self.builds and self.builds.second ~= nil)
+        local note = Loot.note(value, self.upgrades.builds and self.upgrades.builds.second ~= nil)
         if value.kind == "role" then
             gain = note
         elseif note then
@@ -967,102 +872,45 @@ function View:showWorn(result)
     Theme.setText(worn.slot, slot and L.equipmentSlots[slot] or "")
 end
 
-function View:currentBuilds(service, member)
-    if not self.builds then
-        local builds = Loot.builds(service, member)
-        if builds.loadout or builds.active then
-            self.builds = builds
-        end
-    end
-    return self.builds
-end
-
--- The equipment still to compare: the open dungeon, and the suited ones
--- while the list of dungeons shows how many upgrades each holds.
+-- The equipment still to compare: the open dungeon, or the suited ones while
+-- the list of dungeons shows how many upgrades each holds.
 function View:queue()
-    local owner = self.picking and "picker" or self.key
-    if self.queueOwner ~= owner then
-        local items = {}
-        for _, id in ipairs(Catalogue.equipment(self.key) or {}) do
-            items[#items + 1] = id
-        end
-        for _, entry in ipairs(self.picking and self.picker:suited() or {}) do
-            for _, id in ipairs(Catalogue.equipment(entry.key) or {}) do
-                items[#items + 1] = id
+    if not self.picking then
+        return Catalogue.equipment(self.key) or {}
+    end
+    local suited = self.picker:suited()
+    if self.queueOwner ~= suited then
+        self.queueOwner, self.queueItems = suited, {}
+        for _, entry in ipairs(suited) do
+            -- The advice already compared its own.
+            local row = self.advised[entry.key]
+            for _, id in ipairs(not (row and row.loot) and Catalogue.equipment(entry.key) or {}) do
+                self.queueItems[#self.queueItems + 1] = id
             end
         end
-        self.queueOwner, self.queueItems, self.cursor = owner, items, 1
     end
     return self.queueItems
 end
 
--- Compares a few items per refresh. Results last until the character's
--- equipment, statistics or chosen profile change.
-function View:measure()
-    local core = self.core
-    local service, member = core.upgrades, self:member()
-    if not service or not member or (core.profiles and core.profiles.equipmentComparisonPending) then
-        return false
-    end
-    if
-        self.service ~= service
-        or self.revision ~= service.personalRevision
-        or self.profile ~= service.chosenProfile
-        or self.owner ~= core.character
-        or self.level ~= member.level
-    then
-        self.service, self.revision = service, service.personalRevision
-        self.profile = service.chosenProfile
-        self.owner, self.level = core.character, member.level
-        self.values, self.tries, self.builds, self.queueOwner = {}, {}, nil, nil
-    end
-    local items = self:queue()
-    local changed, left = false, measuresPerRefresh
-    local platform = core.platform
-    local timer = platform.api.debugprofilestop
-    local started = platform:read(timer)
-    for _ = 1, #items do
-        local id = items[self.cursor] or items[1]
-        self.cursor = self.cursor % #items + 1
-        if self.values[id] == nil then
-            local builds = self:currentBuilds(service, member)
-            if not builds then
-                return changed
-            end
-            local value, pending = Loot.value(id, service, builds)
-            local tries = (self.tries[id] or 0) + 1
-            self.tries[id] = tries
-            if value then
-                self.values[id], changed = value, true
-            elseif not pending or tries >= maximumTries then
-                self.values[id] = false
-            end
-            left = left - 1
-            local elapsed = started and platform:read(timer)
-            if left == 0 or (elapsed and elapsed - started >= budget) then
-                break
-            end
-        end
-    end
-    return changed
-end
-
 function View:refresh()
     self.requests = requestsPerRefresh
-    -- Bottini and Guida stay on the same dungeon.
-    if not self.key or (Catalogue.chosen and Catalogue.chosen ~= self.key) then
-        self:open(Catalogue.chosen or Model.start(self.core, self:member()))
+    local snapshot = self.core.activities and self.core.activities:snapshot()
+    if not self.key and not self.picking or self.picking and snapshot ~= self.snapshot then
+        self:openList()
     end
     self:arrange()
     Portrait.settle(self.core.platform)
-    local member = self:member()
-    local identity = member and ("%s:%s"):format(tostring(member.classID), tostring(member.level))
+    local member = self.upgrades:member()
+    local identity = member and ("%s:%s"):format(tostring(member.classID), tostring(self.upgrades:level()))
     if self.identity ~= identity then
         self.identity = identity
+        if self.picking then
+            self:openList()
+        end
         self:rebuild()
     end
-    local measured = self:measure()
-    if self.picking then
+    local measured = self.upgrades:measure(self:queue())
+    if self.picking and not self:searching() then
         if measured then
             self.picker:draw()
         end
@@ -1075,7 +923,6 @@ function View:refresh()
         self:showResults()
     end
     if measured then
-        self:layoutBosses()
         self:layoutHead()
         self:layoutDrawer()
         self:draw()

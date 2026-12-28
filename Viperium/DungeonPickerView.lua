@@ -2,28 +2,14 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model = addon.DungeonCatalogue, addon.DungeonLootModel
--- Dungeon & Raid › Bottini: the illustrated list of dungeons and raids.
+-- Dungeon › Dungeon e incursioni: every dungeon under its picture, those for
+-- the character's level first.
 local Picker = {}
 Picker.__index = Picker
 addon.DungeonPickerView = Picker
 
-local cardHeight, gap, headerHeight, topHeight = 104, 10, 28, 42
-
--- "+3" with the upgrade arrow, on the lists of this page.
-function Picker.upgradeChip(parent)
-    local chip = Theme.chip(parent, "green", "")
-    chip.arrow = Theme.icon(chip, "upgrades", 13, Theme.chipStyles.green[3])
-    chip.arrow:SetPoint("LEFT", 5, 0)
-    chip.label:ClearAllPoints()
-    chip.label:SetPoint("LEFT", 21, 0)
-    return chip
-end
-
-function Picker.setUpgrades(chip, count)
-    chip:SetShown(count > 0)
-    Theme.setText(chip.label, tostring(count))
-    chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 7)) + 28)
-end
+local cardHeight, gap = 132, 12
+Picker.top = 48
 
 function Picker.levels(entry)
     if entry.low == 0 then
@@ -41,22 +27,31 @@ function Picker.bosses(key)
     return count > 0 and L.dungeonLootBosses:format(count) or nil
 end
 
-function Picker.new(parent, platform, choose, close)
+--- choose(key) opens a dungeon; describe(key) returns what it holds for this
+--- character: quests and upgrades, as a list of short texts.
+function Picker.new(parent, platform, choose, describe)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetAllPoints()
     pane:Hide()
-    local self =
-        setmetatable({ pane = pane, platform = platform, choose = choose, cards = {}, headers = {} }, Picker)
-    self.title = Theme.text(pane, "page", colors.goldTitle)
-    self.title:SetPoint("TOPLEFT", 0, -4)
-    self.title:SetText(L.dungeonLootPick)
-    self.back = Theme.actionButton(pane, "secondary", "", 140, close, 32)
-    self.back:SetPoint("TOPRIGHT", 0, 0)
-    self.title:SetPoint("RIGHT", self.back, "LEFT", -10, 0)
-    self.title:SetWordWrap(false)
+    local self = setmetatable(
+        { pane = pane, platform = platform, choose = choose, describe = describe, cards = {}, order = {} },
+        Picker
+    )
+    self.filters = Theme.segmented(pane, {
+        { "suited", L.dungeonFilters.suited },
+        { "all", L.dungeonFilters.all },
+        { "raid", L.dungeonFilters.raid },
+    }, function(key)
+        self:filter(key)
+    end, 34)
+    self.filters:SetPoint("TOPLEFT")
+    self.note = Theme.text(pane, "body", colors.muted)
+    self.note:SetPoint("TOPLEFT", 0, -Picker.top - 4)
+    self.note:SetPoint("RIGHT", -22, 0)
+    self.note:SetWordWrap(true)
     self.scroll = Widgets.scrollFrame(pane)
     self.scroll:ClearAllPoints()
-    self.scroll:SetPoint("TOPLEFT", 0, -topHeight)
+    self.scroll:SetPoint("TOPLEFT", 0, -Picker.top)
     self.scroll:SetPoint("BOTTOMRIGHT", -22, 0)
     self.scroll:HookScript("OnVerticalScroll", function()
         self:draw()
@@ -72,30 +67,24 @@ function Picker:card(index)
     card = CreateFrame("Button", nil, self.scroll.content)
     card:SetHeight(cardHeight)
     card.cover = addon.Art.banner(card, self.platform, Theme.hex("#0A0F0D"), true)
-    card.cover:SetPoint("TOPLEFT", 1, -1)
-    card.cover:SetPoint("BOTTOMRIGHT", -1, 1)
+    card.cover:SetAllPoints()
     local top = CreateFrame("Frame", nil, card)
     top:SetAllPoints()
     top:SetFrameLevel((card:GetFrameLevel() or 1) + 4)
-    card.edges = Theme.outline(top, colors.frame)
-    card.name = Theme.text(top, "panel", colors.goldBright)
-    card.name:SetPoint("BOTTOMLEFT", 12, 28)
-    card.name:SetPoint("BOTTOMRIGHT", -10, 28)
+    card.edges = Theme.outline(top, colors.divider)
+    card.name = Theme.text(top, "bar", colors.goldBright)
+    card.name:SetPoint("BOTTOMLEFT", 14, 30)
+    card.name:SetPoint("BOTTOMRIGHT", -10, 30)
     card.name:SetWordWrap(false)
-    card.info = Theme.text(top, "meta", colors.railText)
-    card.info:SetPoint("BOTTOMLEFT", 12, 10)
-    card.info:SetPoint("BOTTOMRIGHT", -10, 10)
+    card.info = Theme.text(top, "body", colors.railText)
+    card.info:SetPoint("BOTTOMLEFT", 14, 12)
+    card.info:SetPoint("BOTTOMRIGHT", -10, 12)
     card.info:SetWordWrap(false)
-    card.gain = Picker.upgradeChip(top)
-    card.gain:SetPoint("TOPRIGHT", -8, -8)
-    card.hover = Theme.rectangle(top, colors.hover, "ARTWORK")
-    card.hover:SetAllPoints()
-    card.hover:Hide()
     card:SetScript("OnEnter", function()
-        card.hover:Show()
+        Theme.setOutline(card.edges, colors.goldBright)
     end)
     card:SetScript("OnLeave", function()
-        card.hover:Hide()
+        Theme.setOutline(card.edges, colors.divider)
     end)
     card:SetScript("OnClick", function()
         self.choose(card.key)
@@ -104,65 +93,84 @@ function Picker:card(index)
     return card
 end
 
---- key: the open dungeon; count(key): the known upgrades of a dungeon.
-function Picker:show(key, level, count)
-    self.key, self.level, self.count = key, level, count
-    local name = Widgets.display(Catalogue.name(self.platform, key))
-    self.back:SetText(L.dungeonLootBack:format(name))
-    self.back:SetWidth(math.min(280, math.ceil(Theme.textWidth(self.back.label, 7)) + 28))
-    self.pane:Show()
-    self.scroll:SetVerticalScroll(0)
-    self:layout()
-end
-
---- The dungeons whose loot is worth comparing first: the suited ones.
+--- The dungeons that suit the character's level.
 function Picker:suited()
     return self.shelves and self.shelves[1] or {}
 end
 
+--- recommended: dungeon keys in the order the addon advises them.
+function Picker:show(level, recommended)
+    if level ~= self.level or not self.shelves then
+        self.level, self.shelves = level, Model.shelves(level)
+        self.chosen = nil
+    end
+    local rank = {}
+    for index, key in ipairs(recommended or {}) do
+        rank[key] = rank[key] or index
+    end
+    self.rank = rank
+    self.pane:Show()
+    self:filter(self.chosen or (#self.shelves[1] > 0 and "suited" or "all"), true)
+end
+
+function Picker:filter(key, keep)
+    local shelves, order = self.shelves, {}
+    self.chosen = key
+    self.filters.select(key)
+    local wanted = key == "suited" and { 1 } or key == "raid" and { 3 } or { 1, 2, 3 }
+    for _, index in ipairs(wanted) do
+        for _, entry in ipairs(shelves[index]) do
+            order[#order + 1] = entry
+        end
+    end
+    -- The advised ones first, then by level as the catalogue has them.
+    local place = {}
+    for index, entry in ipairs(order) do
+        place[entry.key] = (key == "suited" and self.rank[entry.key] or 1000) + index / 1000
+    end
+    table.sort(order, function(a, b)
+        return place[a.key] < place[b.key]
+    end)
+    if not keep then
+        self.scroll:SetVerticalScroll(0)
+    end
+    -- Too low for all of them: the first one to come.
+    local none = #order == 0
+    if none then
+        local first, range = Catalogue.forLevel(self.level or 1)
+        for _, entry in ipairs(Catalogue.journal()) do
+            order[1] = entry.key == first and entry or order[1]
+        end
+        local name = first and Widgets.display(Catalogue.name(self.platform, first))
+        Theme.setText(self.note, first and L.dungeonNoneSuited:format(name, range[1]) or "")
+    end
+    self.note:SetShown(none)
+    self.scroll:SetPoint("TOPLEFT", 0, none and -Picker.top - 34 or -Picker.top)
+    self.order = order
+    self:layout()
+end
+
 function Picker:arrange(width, height)
-    self.width, self.height = width - 22, math.max(cardHeight, height - topHeight)
+    self.width, self.height = width - 22, math.max(cardHeight, height - Picker.top)
     if self.pane:IsShown() then
         self:layout()
     end
 end
 
 function Picker:layout()
-    if not self.width or not self.key then
+    if not self.width or not self.shelves then
         return
     end
     local columns = self.width >= 760 and 3 or 2
     local width = math.floor((self.width - (columns - 1) * gap) / columns)
-    self.shelves = Model.shelves(self.level)
     self.lines = {}
-    local y, header = 0, 0
-    for index, shelf in ipairs(self.shelves) do
-        if #shelf > 0 then
-            header = header + 1
-            local label = self.headers[header]
-            if not label then
-                label = Theme.text(self.scroll.content, "body", colors.goldTitle)
-                self.headers[header] = label
-            end
-            Theme.setText(label, L.dungeonLootShelves[index])
-            label:ClearAllPoints()
-            label:SetPoint("TOPLEFT", 0, -y - 4)
-            label:Show()
-            y = y + headerHeight
-            for position, entry in ipairs(shelf) do
-                local column = (position - 1) % columns
-                self.lines[#self.lines + 1] =
-                    { entry = entry, x = column * (width + gap), y = y, width = width }
-                if column == columns - 1 or position == #shelf then
-                    y = y + cardHeight + gap
-                end
-            end
-        end
+    for index, entry in ipairs(self.order) do
+        local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+        self.lines[index] =
+            { entry = entry, x = column * (width + gap), y = row * (cardHeight + gap), width = width }
     end
-    for index = header + 1, #self.headers do
-        self.headers[index]:Hide()
-    end
-    self.scroll.content:SetSize(self.width, math.max(1, y))
+    local rows = math.ceil(#self.order / columns)
+    self.scroll.content:SetSize(self.width, math.max(1, rows * (cardHeight + gap)))
     self:draw()
 end
 
@@ -184,13 +192,18 @@ function Picker:draw()
                 card.key = entry.key
                 card.cover:set(addon.Art.dungeonSubject(entry.key))
                 Theme.setText(card.name, Widgets.display(Catalogue.name(self.platform, entry.key)))
-                local parts = {}
-                parts[#parts + 1] = Picker.levels(entry)
-                parts[#parts + 1] = Picker.bosses(entry.key)
-                Theme.setText(card.info, table.concat(parts, " · "))
             end
-            Theme.setOutline(card.edges, entry.key == self.key and colors.goldBright or colors.frame)
-            Picker.setUpgrades(card.gain, self.count(entry.key))
+            local parts = { Picker.levels(entry) or L.dungeonLootRaid }
+            if entry.raid and entry.low > 0 then
+                parts[#parts + 1] = L.dungeonLootRaid
+            end
+            for _, text in ipairs(self.describe(entry.key)) do
+                parts[#parts + 1] = text
+            end
+            if #parts == 1 then
+                parts[2] = Picker.bosses(entry.key)
+            end
+            Theme.setText(card.info, table.concat(parts, " · "))
             card:Show()
         end
     end

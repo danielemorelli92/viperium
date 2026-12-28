@@ -38,6 +38,37 @@ local pageViews = {
     diagnostics = addon.DiagnosticsView,
 }
 
+-- The way between the list of dungeons, a dungeon and its encounters.
+local function dungeonPages(ui)
+    return {
+        list = function()
+            ui:navigate("dungeonLoot")
+        end,
+        dungeon = function(key)
+            ui:navigate("activities", nil, { dungeonKey = key })
+        end,
+        guide = function(key, group)
+            ui:navigate("dungeonGuide", nil, { key = key, group = group })
+        end,
+        loot = function(key, group, item)
+            ui:navigate("dungeonLoot", nil, { key = key, group = group, item = item })
+        end,
+        group = function(activity)
+            ui:navigate("groups")
+            if ui.page == "groups" then
+                ui.groups:begin("dungeon", activity)
+            end
+        end,
+        upgrade = function(id)
+            ui:navigate("upgrades", nil, { id = id })
+        end,
+        walk = function(key)
+            ui.frame:Hide()
+            ui.dungeonWalk:open(key)
+        end,
+    }
+end
+
 local function buildPage(ui, name)
     local core, frame, heading = ui.core, ui.frame, ui.contentAnchor or ui.heading
     local view = pageViews[name]
@@ -91,29 +122,8 @@ local function buildPage(ui, name)
             end
         end
         return page
-    elseif name == "dungeonLoot" then
-        return view.new(core, frame, heading, function(id)
-            ui:navigate("upgrades", nil, { id = id })
-        end, function(dungeon)
-            ui:navigate("groups")
-            if ui.page == "groups" then
-                ui.groups:begin("dungeon", dungeon)
-            end
-        end, function(key, group)
-            ui:navigate("dungeonGuide", nil, { key = key, group = group })
-        end)
-    elseif name == "dungeonGuide" then
-        return view.new(core, frame, heading, function(dungeon)
-            ui:navigate("groups")
-            if ui.page == "groups" then
-                ui.groups:begin("dungeon", dungeon)
-            end
-        end, function(key, group)
-            ui:navigate("dungeonLoot", nil, { key = key, group = group })
-        end, function(key)
-            ui.frame:Hide()
-            ui.dungeonWalk:open(key)
-        end)
+    elseif name == "activities" or name == "dungeonLoot" or name == "dungeonGuide" then
+        return view.new(core, frame, heading, dungeonPages(ui))
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading)
     elseif name == "rewardRecipeMaterials" then
@@ -184,31 +194,16 @@ local function buildPage(ui, name)
         end, function()
             return ui.managesLinks
         end)
-    elseif name == "activities" then
-        return view.new(core, frame, heading, function(dungeon)
-            ui:navigate("groups")
-            if ui.page == "groups" then
-                ui.groups:begin("dungeon", dungeon)
-            end
-        end, function(row, item)
-            ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
-        end, function(key)
-            ui:navigate("dungeonLoot", nil, { key = key })
-        end, function(key)
-            ui:navigate("dungeonGuide", nil, { key = key })
-        end, function()
-            ui:navigate("rewardExperience")
-        end)
     end
     return view.new(core, frame, heading)
 end
 
 local function makePage(ui, name)
     local view = buildPage(ui, name)
-    if view and view.shellTab then
+    if view and (view.shellTab or view.shellPath) then
         view.onTab = function()
-            if ui.tabs then
-                ui:markTabs()
+            if ui.tabs and ui.activeView == view then
+                ui:refreshBar()
             end
         end
     end
@@ -1891,6 +1886,10 @@ function UI:navigate(page, card, target)
     then
         self.upgrades:load("personal", true)
     end
+    -- Without a dungeon the page is the list of them.
+    if page == "dungeonLoot" and self.dungeonLoot and not target and not self.dungeonLoot.picking then
+        self.dungeonLoot:openList()
+    end
     -- The menu and any link lead to the orders, not to the tab last open.
     if page == "crafting" and self.crafting and self.crafting:shellTab() then
         self.crafting:leaveTab()
@@ -1908,7 +1907,7 @@ function UI:navigate(page, card, target)
     elseif page == "rewardRecipeMaterials" and target then
         self.rewardRecipeMaterials:showSkill(target.id)
     elseif (page == "dungeonLoot" or page == "dungeonGuide") and target then
-        self[page]:open(target.key, target.group)
+        self[page]:open(target.key, target.group, target.item)
     elseif page == "classGuide" and target then
         self.classGuide:openQuest(target)
     elseif page == "collection" and target then
@@ -1952,7 +1951,7 @@ end
 function UI:openNotice(notice)
     self:leavePreloadScreen()
     local page = addon.Notifications.page(notice.key, notice.page)
-    if not page or not addon.pageAvailable(page) or not self.tabs[page] then
+    if not page or not addon.pageAvailable(page) or not self:hasPage(page) then
         return
     end
     self:navigate(page)

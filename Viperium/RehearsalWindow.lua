@@ -160,8 +160,14 @@ local function makeView(self, page)
         return addon.ReputationView.new(core, window, window.anchor)
     elseif page == "activities" then
         -- Its buttons lead to pages of the main window.
-        local away = Rehearsal.unavailable
-        return addon.ActivitiesView.new(core, window, window.anchor, away, away, away, away, away)
+        local go = setmetatable({}, {
+            __index = function()
+                return Rehearsal.unavailable
+            end,
+        })
+        local view = addon.ActivitiesView.new(core, window, window.anchor, go)
+        view.rehearsal = true
+        return view
     elseif page == "announcements" then
         return addon.AnnouncementsView.new(core, window, window.anchor)
     elseif page == "worldEvents" then
@@ -220,6 +226,10 @@ function Rehearsal:openPage(page, key)
     if not view then
         view = makeView(self, page)
         window.views[page] = view
+    end
+    if page == "activities" then
+        -- Each scene brings its own dungeon.
+        view.key, view.target = nil, nil
     end
     for name, other in pairs(window.views) do
         other.pane:SetShown(name == page)

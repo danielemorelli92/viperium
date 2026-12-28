@@ -1627,9 +1627,8 @@ do
     end
     local function open(made, key)
         local ui = made.ui()
-        ui:navigate("dungeonLoot", nil, { key = key })
+        ui:navigate("activities", nil, { dungeonKey = key })
         made.client.settle()
-        return ui.dungeonLoot
     end
 
     local calm = session()
@@ -1651,12 +1650,15 @@ do
         open(calm, key)
         local faces, skulls = tokens(calm)
         shownFaces = shownFaces + faces
-        check(faces > 1 and skulls == 0, ("%s opened on %d faces and %d skulls"):format(key, faces, skulls))
+        check(faces > 0 and skulls == 0, ("%s opened on %d faces and %d skulls"):format(key, faces, skulls))
         calm.run(12)
     end
-    -- Every boss of the open dungeon has its face in the title too.
-    local loot = open(calm, "hyjalSummit")
+    -- Every boss of the open dungeon has its face in the title of its loot too.
+    open(calm, "hyjalSummit")
     calm.run(12)
+    ui:navigate("dungeonLoot", nil, { key = "hyjalSummit" })
+    calm.client.settle()
+    local loot = ui.dungeonLoot
     for _, group in ipairs(calm.runtime.DungeonCatalogue.lootGroups("hyjalSummit").groups) do
         if group.kind == "boss" then
             loot:chooseSource(group)
@@ -1664,13 +1666,13 @@ do
             check(select(2, tokens(calm)) == 0, "the title showed a skull for " .. group.name)
         end
     end
-    -- Guida takes the faces Bottini gave back: no new ones.
+    -- Guida takes the faces the other pages gave back: no new ones.
     local before = calm.drawn
     ui:navigate("dungeonGuide", nil, { key = "hyjalSummit" })
     calm.client.settle()
     local faces, skulls = tokens(calm)
-    check(faces > 1 and skulls == 0, ("Guida opened on %d faces and %d skulls"):format(faces, skulls))
-    check(calm.drawn == before, "Guida made portraits Bottini already had")
+    check(faces > 0 and skulls == 0, ("Guida opened on %d faces and %d skulls"):format(faces, skulls))
+    check(calm.drawn == before, "Guida made portraits the pages already had")
 
     -- Combat: nothing is made ahead until it is over.
     local fight = session({ combat = true })

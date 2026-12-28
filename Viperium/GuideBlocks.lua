@@ -10,12 +10,46 @@ addon.GuideBlocks = Blocks
 local iconSize = 36
 
 function Blocks.new(core, parent)
-    return setmetatable({ core = core, parent = parent, pools = {}, used = {}, y = 0, width = 0 }, Blocks)
+    return setmetatable(
+        { core = core, parent = parent, pools = {}, used = {}, x = 12, y = 0, width = 0 },
+        Blocks
+    )
 end
 
---- Starts a new column of this width.
-function Blocks:begin(width)
-    self.used, self.y, self.width = {}, 10, width
+--- Starts a new column of this width, 12 from the left unless told.
+function Blocks:begin(width, left)
+    self.used, self.y, self.width, self.x = {}, 10, width, left or 12
+end
+
+--- Two columns side by side, the left one taking `share` of the width; what
+--- follows starts under the longer one.
+function Blocks:split(share, gap, left, right)
+    local x, y, width = self.x, self.y, self.width
+    self.width = math.floor((width - gap) * share)
+    local column = self.width + gap
+    left()
+    local bottom = self.y
+    self.x, self.y, self.width = x + column, y, width - column
+    right()
+    self.x, self.y, self.width = x, math.max(bottom, self.y), width
+end
+
+--- The rows of a list side by side, each row as tall as its longest.
+function Blocks:grid(list, columns, gap, draw)
+    local x, width = self.x, self.width
+    self.width = math.floor((width - (columns - 1) * gap) / columns)
+    for index = 1, #list, columns do
+        local y, bottom = self.y, self.y
+        for column = 0, columns - 1 do
+            if list[index + column] then
+                self.x, self.y = x + column * (self.width + gap), y
+                draw(list[index + column])
+                bottom = math.max(bottom, self.y)
+            end
+        end
+        self.y = bottom
+    end
+    self.x, self.width = x, width
 end
 
 --- Hides what the new column left unused and sizes the parent.
@@ -25,7 +59,7 @@ function Blocks:finish()
             pool[index]:Hide()
         end
     end
-    self.parent:SetSize(self.width + 24, self.y + 6)
+    self.parent:SetSize(self.width + 2 * self.x, self.y + 6)
 end
 
 -- The body is a column of blocks; each kind keeps the widgets it made.
@@ -40,7 +74,7 @@ function Blocks:block(kind, create)
         pool[index] = block
     end
     block:ClearAllPoints()
-    block:SetPoint("TOPLEFT", 12, -self.y)
+    block:SetPoint("TOPLEFT", self.x, -self.y)
     block:Show()
     return block
 end
