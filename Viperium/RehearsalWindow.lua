@@ -61,8 +61,11 @@ local pages = {
     "reputations",
 }
 
--- The views read their size from the main window's geometry, so this one has
--- the same: a banner, a rail with the pages and the content beside it.
+-- A banner that says it is a rehearsal, a rail with the pages and the content
+-- beside it.
+local bannerHeight, railWidth = 92, 206
+local contentLeft = sizes.frame + railWidth + sizes.padX
+
 local function buildWindow(self)
     local window = CreateFrame("Frame", "ViperiumRehearsalFrame", UIParent)
     local special = _G.UISpecialFrames
@@ -79,7 +82,7 @@ local function buildWindow(self)
     local banner = CreateFrame("Frame", nil, window)
     banner:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
     banner:SetPoint("TOPRIGHT", -sizes.frame, -sizes.frame)
-    banner:SetHeight(sizes.banner)
+    banner:SetHeight(bannerHeight)
     Theme.rectangle(banner, colors.infoFill):SetAllPoints()
     banner:EnableMouse(true)
     banner:RegisterForDrag("LeftButton")
@@ -111,27 +114,21 @@ local function buildWindow(self)
     local rail = CreateFrame("Frame", nil, window)
     rail:SetPoint("TOPLEFT", banner, "BOTTOMLEFT")
     rail:SetPoint("BOTTOMLEFT", sizes.frame, sizes.frame)
-    rail:SetWidth(sizes.rail)
+    rail:SetWidth(railWidth)
     Theme.rectangle(rail, colors.rail):SetAllPoints()
     window.items = {}
     for index, page in ipairs(pages) do
-        local item = Theme.actionButton(
-            rail,
-            "secondary",
-            L[page],
-            sizes.rail - 2 * sizes.railPadding,
-            function()
-                self:openPage(page)
-            end
-        )
-        item:SetPoint("TOPLEFT", sizes.railPadding, -14 - (index - 1) * (sizes.button + sizes.railGap))
+        local item = Theme.actionButton(rail, "secondary", L[page], railWidth - 24, function()
+            self:openPage(page)
+        end)
+        item:SetPoint("TOPLEFT", 12, -14 - (index - 1) * (sizes.button + 6))
         window.items[page] = item
     end
     window.heading = Theme.text(window, "page", colors.goldTitle)
-    window.heading:SetPoint("TOPLEFT", sizes.contentLeft, -(sizes.frame + sizes.banner + sizes.padTop))
+    window.heading:SetPoint("TOPLEFT", contentLeft, -(sizes.frame + bannerHeight + sizes.padTop))
     -- Where the views hang, as under the tabs of the main window.
     window.anchor = CreateFrame("Frame", nil, window)
-    window.anchor:SetPoint("TOPLEFT", sizes.contentLeft, -(sizes.contentTop - sizes.gap - 1))
+    window.anchor:SetPoint("TOPLEFT", contentLeft, -(sizes.frame + bannerHeight + sizes.padTop + 27))
     window.anchor:SetSize(1, 1)
     window.views = {}
     -- Escape or the end of a rehearsal: nothing keeps running behind.

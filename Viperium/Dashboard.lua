@@ -1042,9 +1042,7 @@ function Dashboard:refresh(force)
     end
     local paneHeight = self.pane:GetHeight() or 0
     if paneHeight <= 1 then
-        paneHeight = (self.frame:GetHeight() or 0)
-            - (sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap)
-            - (sizes.padBottom + 26)
+        paneHeight = (self.frame:GetHeight() or 0) - sizes.contentTop - (sizes.padBottom + 26)
     end
     -- Panels with nothing to list shrink to one line and leave their room to
     -- the suggestions.

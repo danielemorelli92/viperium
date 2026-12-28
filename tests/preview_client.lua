@@ -766,8 +766,8 @@ function Client.new(options)
         return false
     end
 
-    function Region.IsMouseOver()
-        return false
+    function Region.IsMouseOver(region)
+        return client.hovered == region
     end
 
     -- Frames -----------------------------------------------------------------

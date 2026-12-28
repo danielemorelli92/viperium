@@ -41,7 +41,7 @@ local function nameOf(recipe)
     return recipe.name and Widgets.display(addon.GameNames.item(recipe.name)) or L.pickerUnknownItem
 end
 
-function View.new(core, parent, heading, openProfile)
+function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
@@ -59,19 +59,6 @@ function View.new(core, parent, heading, openProfile)
     }, View)
     self.dateText = function(at)
         return self:date(at)
-    end
-    if openProfile then
-        -- The artisan profile button of the Artigianato tab strip.
-        local profile = Theme.button(pane, L.craftMyProfile, 200, 34, openProfile, true)
-        Theme.styleButton(profile, "secondary")
-        profile.fill:SetColorTexture(unpack(Theme.hex("#241F12")))
-        profile.label:SetTextColor(unpack(Theme.chipStyles.gold[3]))
-        profile.icon = Theme.icon(profile, "members", 16, colors.gold)
-        profile.icon:SetPoint("LEFT", 12, 0)
-        profile.label:SetPoint("TOPLEFT", 32, 0)
-        profile:SetWidth(math.ceil(Theme.textWidth(profile.label, 7)) + 52)
-        profile:SetPoint("BOTTOMRIGHT", heading, "TOPRIGHT", 0, 5)
-        self.profileButton = profile
     end
     self.modes = Theme.segmentedBar(pane, 34, function(mode)
         self.mode, self.page, self.selection, self.status = mode, 1, nil, nil
@@ -850,9 +837,6 @@ function View:refresh()
     self.modes:select(self.mode)
     for _, control in pairs(self.modes.buttons) do
         control:SetEnabled(ready)
-    end
-    if self.profileButton then
-        self.profileButton:SetShown(ready)
     end
     -- On a wide page the detail is a side card next to the list; on a
     -- narrow one it replaces the list.

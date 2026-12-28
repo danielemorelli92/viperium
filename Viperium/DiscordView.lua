@@ -6,16 +6,69 @@ local L = addon.L
 local Theme, colors = addon.Theme, addon.Theme.colors
 local display = addon.Widgets.display
 local rowHeight, maxRows, sideWidth, narrowSide, wideWidth = 36, 18, 280, 210, 640
+local linksHeight = 36
 
-function View.new(core, frame, heading)
+--- `openLink` shows the invite of a channel; `manages` tells whether the player
+--- may write a missing one.
+function View.new(core, frame, heading, openLink, manages)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
     local self = setmetatable({ core = core, frame = frame, pane = pane, rows = {}, page = 1 }, View)
+    self.openLink, self.manages = openLink, manages or function() end
+    self:buildLinks(pane)
     self:buildSide(pane)
     self:buildList(pane)
     return self
+end
+
+--- The invites to Discord and Telegram, ready to copy.
+function View:buildLinks(pane)
+    self.links = {}
+    for index, channel in ipairs(addon.GuildLinks.order) do
+        local control = Theme.actionButton(pane, index == 1 and "primary" or "secondary", "", 120, function()
+            self.openLink(channel)
+        end, linksHeight)
+        control.channel = channel
+        control:HookScript("OnEnter", function()
+            local missing = not self.core.discord:link(channel)
+            Theme.showTooltip(control, L.guildLinkTitles[channel], missing and L.guildLinkMissing or nil)
+        end)
+        control:HookScript("OnLeave", function()
+            Theme.hideTooltip()
+        end)
+        self.links[index] = control
+    end
+    self.linksNote = Theme.text(pane, "body", colors.muted)
+    self.linksNote:SetWordWrap(false)
+    self.linksNote:SetText(L.guildLinkAbout)
+end
+
+--- The channels with an invite, side by side; one without shows only to the
+--- administrator, who can write it. Returns the height the line takes.
+function View:refreshLinks(ready)
+    local x, written = 0, false
+    for _, control in ipairs(self.links) do
+        local link = ready and self.core.discord:link(control.channel)
+        local shown = link ~= nil and link ~= false or ready and self.manages() == true
+        control:SetShown(shown)
+        if shown then
+            local caption = L.guildLinkNames[control.channel]
+            caption = link and caption or L.guildLinkAdd:format(caption)
+            control:SetText(caption)
+            control:SetWidth(math.ceil(Theme.textWidth(control.label, 8)) + 40)
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", x, 0)
+            x = x + control:GetWidth() + 10
+            written = written or link and true
+        end
+    end
+    self.linksNote:SetShown(written)
+    self.linksNote:ClearAllPoints()
+    self.linksNote:SetPoint("LEFT", self.pane, "TOPLEFT", x + 6, -linksHeight / 2)
+    self.linksNote:SetPoint("RIGHT", self.pane, "TOPRIGHT", 0, -linksHeight / 2)
+    return x > 0 and linksHeight + Theme.sizes.gap or 0
 end
 
 function View:buildList(pane)
@@ -195,12 +248,15 @@ function View:refresh()
         L.discordEmptyHint
     )
     self:refreshName(ready, lines)
+    local top = self:refreshLinks(ready)
+    self.list:SetPoint("TOPLEFT", 0, -top)
+    self.side:SetPoint("TOPRIGHT", 0, -top)
     local width = math.floor(self.pane:GetWidth() or 0)
     local side = width >= wideWidth and sideWidth or narrowSide
     self.side:SetWidth(side)
     -- The character gets at most half of the row, after the avatar.
     self.memberWidth = math.max(40, math.floor((width - side - Theme.sizes.gap - 68) / 2))
-    local height = math.floor(self.pane:GetHeight() or 0)
+    local height = math.floor(self.pane:GetHeight() or 0) - top
     local size =
         math.max(1, math.min(maxRows, math.floor((height - Theme.sizes.panelHeader - 2) / rowHeight)))
     local pages = math.max(1, math.ceil(#lines / size))

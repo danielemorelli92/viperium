@@ -8,7 +8,10 @@ local function openView(page, View, ctx, group)
         local rail = assert(ctx.activeControl(group))
         rail.scripts.OnClick(rail)
     end
-    local button = assert(ctx.activeControl(page))
+    -- `page` names a tab of the bar, or the menu entry of a single page.
+    local tabs = ctx.ui and ctx.ui.tabs
+    local button = tabs and tabs[page] and ctx.shown(tabs[page]) and tabs[page]
+    button = button or assert(ctx.activeControl(page))
     local refresh, view = View.refresh
     View.refresh = function(self, ...)
         view = self
@@ -1138,7 +1141,7 @@ local function activeHands(ctx)
     openedActivity:refresh()
     equal(openedActivity.selected, nil)
     activity = withDestination
-    local equipmentTab = assert(ctx.activeControl(r.L.navigationProgression))
+    local equipmentTab = assert(ctx.activeControl(r.L.navigationNames.equipment))
     equipmentTab.scripts.OnClick(equipmentTab)
     assert(ctx.shown(view.pane))
     equal(view.pilotKind, "dungeon")
@@ -1896,7 +1899,7 @@ local function accessExperience(ctx)
     onyxia = false
     step("QUEST_LOG_UPDATE")
     assert(not goal("rewardAccess"))
-    local view = openView(r.L.rewardAccess, r.RewardAccessView, ctx, r.L.navigationProgression)
+    local view = openView("rewardAccess", r.RewardAccessView, ctx, r.L.navigationNames.dungeons)
     view.dalaran.scripts.OnClick(view.dalaran)
     assert(view.target == "dalaran" and ctx.shown(view.pane))
     assert(includes(view, r.L.accessDalaranGate) and includes(view, r.L.accessDalaranGateAlternatives))
@@ -1925,7 +1928,7 @@ local function accessExperience(ctx)
     assert(not goal("rewardAccess"))
     level = 60
     step("PLAYER_LEVEL_UP")
-    assert(ctx.ui.tabs.rewardAccess.available and ctx.ui.tabs.rewardExperience.available)
+    assert(ctx.ui.tabs.rewardAccess.available and not ctx.ui.tabs.rewardExperience.available)
     env.UnitLevel, env.UnitFactionGroup, env.C_QuestLog, env.C_Item = oldLevel, oldFaction, oldLog, oldItems
     step("QUEST_LOG_UPDATE")
 end

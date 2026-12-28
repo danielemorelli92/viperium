@@ -90,7 +90,7 @@ function Board.new(view, pane)
     self.crumb = view.ui.breadcrumb(self.catalog, function()
         view:show(view.screen == "choose" and view.recipeReturn or "board")
     end)
-    self.professionFilter = Picker.dropdown(self.catalog, L.craftAnyProfession, 170, 0, -42, function(_, menu)
+    self.professionFilter = Picker.dropdown(self.catalog, L.craftAnyProfession, 170, 0, 0, function(_, menu)
         menu:CreateButton(L.craftAnyProfession, function()
             self.profession = nil
             self:searchFor()
@@ -112,8 +112,6 @@ function Board.new(view, pane)
         end
     end)
     local search = Theme.textField(self.catalog, 200, L.craftSearchHint, 150)
-    search:SetPoint("TOPLEFT", 182, -38)
-    search:SetPoint("TOPRIGHT", -96, -38)
     search:SetScript("OnEnterPressed", function(field)
         field:ClearFocus()
         self:searchFor()
@@ -123,7 +121,7 @@ function Board.new(view, pane)
         self.search:ClearFocus()
         self:searchFor()
     end, 34)
-    searchButton:SetPoint("TOPRIGHT", 0, -38)
+    self.searchButton = searchButton
 
     local list = Theme.plate(pane)
     self.listPanel = list
@@ -209,9 +207,19 @@ function Board:buildSide(pane)
     self.sidePrimary:SetPoint("BOTTOMRIGHT", 0, 30)
 end
 
+-- What can be ordered is a tab of its own; the choice of a recipe for an order
+-- and the recipes of one member say where they come from in a line on top.
+function Board:crumbed()
+    return self.owner.screen == "choose" or self.owner.screen == "catalog" and self.guid ~= nil
+end
+
+function Board:listTop()
+    return self:crumbed() and 86 or 48
+end
+
 function Board:resize(width, height)
     self.width = width
-    local listTop = self.owner.screen == "board" and 48 or 86
+    local listTop = self:listTop()
     local capacity = math.max(1, math.min(maxRows, math.floor((height - listTop - 26) / rowHeight)))
     local inner = (self.side:GetWidth() or sideWidth) - 2 * sizes.panelPadding
     for index, segment in ipairs(self.segments) do
@@ -338,7 +346,14 @@ function Board:refresh()
     self.create:SetShown(isBoard)
     self.catalog:SetShown(not isBoard)
     local side = isBoard and view.wide
-    local listTop = isBoard and 48 or 86
+    local crumbed = self:crumbed()
+    local line = crumbed and -38 or 0
+    self.crumb:SetShown(crumbed)
+    self.professionFilter:SetPoint("TOPLEFT", 0, line - 4)
+    self.search:SetPoint("TOPLEFT", 182, line)
+    self.search:SetPoint("TOPRIGHT", -96, line)
+    self.searchButton:SetPoint("TOPRIGHT", 0, line)
+    local listTop = self:listTop()
     self.listPanel:ClearAllPoints()
     self.listPanel:SetPoint("TOPLEFT", 0, -listTop)
     self.listPanel:SetPoint("BOTTOMRIGHT", side and -(sideWidth + sizes.gap) or 0, 22)

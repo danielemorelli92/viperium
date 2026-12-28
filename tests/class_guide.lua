@@ -206,7 +206,7 @@ return function(addon, test, equal)
         eachBuild(function(classID, build, where)
             assert(not ids[build.id], where)
             ids[build.id] = true
-            assert(L.classGuideModes[build.mode] and #build.name <= 16, where)
+            assert((build.mode == "pve" or build.mode == "pvp") and #build.name <= 16, where)
             text(build.about, where)
             equal(#build.rules, 3)
             assert(build.spells or build.ladder, where)

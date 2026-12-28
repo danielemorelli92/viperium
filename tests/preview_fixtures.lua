@@ -850,9 +850,9 @@ function Fixtures.views(ui, client)
             settle = ready and 40 or 0,
             ready = ready,
             open = function()
-                -- Shell: every view starts with the rail expanded.
-                if ui.railCollapsed and ui.core.settings then
-                    ui.core.settings.railCollapsed = nil
+                -- Shell: every view starts with the narrow menu.
+                if ui.core.settings.railWide then
+                    ui.core.settings.railWide = nil
                     ui:applyRail()
                 end
                 -- A fresh view per preview, so one view's state (an open
@@ -948,8 +948,22 @@ function Fixtures.views(ui, client)
         end,
     }
     page("home-personalizza", "overview", { "Personalizza" })
-    page("home-hover-rail", "overview", { "hover:Gilda" })
-    page("home-menu-compresso", "overview", { "Comprimi menu" })
+    -- The menu: the card of an entry, and the names beside the signs.
+    local function point(key)
+        return function()
+            local entry = key == "toggle" and ui.railToggle or ui.railItems[key]
+            client.hovered = entry
+            entry._scripts.OnEnter(entry)
+        end
+    end
+    local function widen()
+        ui.railToggle:Click()
+    end
+    page("menu-voce", "overview", { point("equipment") })
+    page("menu-pagine", "members", { point("guild") })
+    page("menu-largo", "overview", { widen })
+    page("menu-largo-pagine", "calendar", { widen, point("dungeons") })
+    page("menu-largo-schede", "members", { widen })
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
     page("gilda-membri-mi-serve", "members", { "Cura" })
@@ -1129,7 +1143,8 @@ function Fixtures.views(ui, client)
         "crafting",
         { "Nuovo ordine", "Tunica di seta", "?Materiali ›" }
     )
-    page("artigianato-profilo", "crafting", { "Il mio profilo artigiano" })
+    page("artigianato-catalogo", "crafting", { "Cosa si può ordinare" })
+    page("artigianato-profilo", "crafting", { "Profilo artigiano" })
     -- Ricette: the Leatherworking patterns still to learn, already read,
     -- grouped by profession rank with the character's Expert group open.
     local function missingPatterns()
@@ -3141,43 +3156,46 @@ end
 local linkViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = linkViews(ui, client)
-    local function view(name, collapsed, action)
+    local function view(name, action)
         list[#list + 1] = {
             name = name,
-            page = "overview",
+            page = "discord",
             open = function()
                 if ui.linkWindow then
                     ui.linkWindow.frame:Hide()
                 end
-                ui.core.settings.railCollapsed = collapsed or nil
-                ui:applyRail()
-                ui:navigate("overview")
+                ui:navigate("discord")
                 ui.managesLinks = false
                 if action then
                     action()
                 end
                 client.settle()
             end,
+            after = function()
+                if ui.linkWindow then
+                    ui.linkWindow.frame:Hide()
+                end
+                ui:navigate("overview")
+            end,
         }
     end
     local links
-    view("link-mancanti", false, function()
+    view("link-mancanti", function()
         local data = ui.core.discord:data()
         links, data.links = data.links, { D = { at = 1, code = "" }, T = { at = 1, code = "" } }
         ui:refresh()
     end)
-    view("link-discord", false, function()
+    view("link-discord", function()
         ui.core.discord:data().links = links or ui.core.discord:data().links
         ui:refresh()
         ui.managesLinks = false
         ui:openLink("D")
     end)
-    view("link-cambia", false, function()
+    view("link-cambia", function()
         ui.managesLinks = true
         ui:openLink("T")
         ui.linkWindow.change:Click()
     end)
-    view("link-menu-compresso", true)
     return list
 end
 

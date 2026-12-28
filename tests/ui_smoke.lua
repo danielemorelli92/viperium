@@ -73,6 +73,13 @@ local function makeWidget()
     widget.GetParent = function(self)
         return self.parent
     end
+    widget.IsMouseOver = function()
+        return false
+    end
+    widget.GetTop = function()
+        return 0
+    end
+    widget.LockHighlight, widget.UnlockHighlight = function() end, function() end
     widget.GetWidth = function(self)
         return self.width
     end
@@ -440,12 +447,18 @@ local function shown(widget)
     return true
 end
 
+-- A control of the page comes before an entry of the menu with the same name.
 local function activeControl(wanted)
+    local entry
     for _, widget in ipairs(widgets) do
         if widget.text == wanted and widget.scripts.OnClick and shown(widget) then
-            return widget
+            if not widget.group then
+                return widget
+            end
+            entry = entry or widget
         end
     end
+    return entry
 end
 
 local admin, action, adminStatus, membersTab
@@ -510,7 +523,7 @@ if runtime.LiveChecks then
 end
 -- Members is a tab of the Gilda rail group: available, shown once the group opens.
 assert(membersTab and membersTab.available and membersTab.enabled and not shown(membersTab))
-assert(activeControl(runtime.L.navigationGuild))
+assert(activeControl(runtime.L.navigationNames.guild))
 local openRosterProfile
 -- Navigation tabs sit in the tab strip; the main window is the frame below UIParent.
 local membersWindow = membersTab.parent
@@ -519,11 +532,11 @@ while membersWindow.parent and membersWindow.parent ~= env.UIParent do
 end
 -- The shell opens at 1120×720. The page fixtures below keep the content area
 -- they were written for (the 872×520 window of the 2.x shell, 44 units wider
--- and 102 taller with the new rail, banner and tabs).
+-- and 102 taller with the menu and the one-line bar).
 equal(membersWindow:GetWidth(), 1120)
 equal(membersWindow:GetHeight(), 720)
-mainUi.preferredWidth, mainUi.preferredHeight = 916, 622
-membersWindow:SetSize(916, 622)
+mainUi.preferredWidth, mainUi.preferredHeight = 770, 542
+membersWindow:SetSize(770, 542)
 local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
 do
     membersTab.scripts.OnClick(membersTab)
@@ -752,7 +765,7 @@ do
     profileText(runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)))
     local head = profileText("Elmo dell'alt").parent
     local neck = profileText(runtime.L.equipmentSlots.NeckSlot).parent
-    membersWindow:SetSize(724, 542)
+    membersWindow:SetSize(578, 542)
     tick()
     equal(head.point[2], neck.point[2])
     membersWindow:SetSize(1044, 707)
@@ -920,7 +933,7 @@ do
     equal(cell.text, "")
     openRosterProfile = function(name, tab)
         -- The Gilda rail item reopens its last tab; Members is a click away.
-        click(assert(activeControl(runtime.L.navigationGuild)))
+        click(assert(activeControl(runtime.L.navigationNames.guild)))
         if mainUi.page ~= "members" then
             click(membersTab)
         end
@@ -1581,8 +1594,9 @@ local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)
 do
-    -- The artisan profile opens from the button at the end of the tab strip.
-    local profileButton = assert(activeControl(runtime.L.craftMyProfile))
+    -- The artisan profile is a tab of Artigianato.
+    local profileButton = assert(mainUi.tabs["crafting#registration"])
+    assert(shown(profileButton))
     profileButton.scripts.OnClick(profileButton)
     local card
     for _, widget in ipairs(widgets) do
@@ -1798,7 +1812,7 @@ if runtime.LiveChecks then
     end
     assert(visibleStatus)
 end
-local recipeExchange = assert(findControl(runtime.L.navigationTabs.recipeExchange))
+local recipeExchange = assert(mainUi.tabs.recipeExchange)
 upgrades.scripts.OnClick(upgrades)
 do
     -- From the 2.18 checkpoint: a personal row opens its comparison, which
@@ -2043,7 +2057,7 @@ do
     assert(not shown(title))
     equal(#service:offlineChanges(), 0)
 end
-local groupsTab = assert(findControl(runtime.L.navigationTabs.groups))
+local groupsTab = assert(mainUi.tabs.groups)
 do
     groupsTab.scripts.OnClick(groupsTab)
     equal(runtime.L.signalKinds.questing, "Missioni in gruppo")
@@ -2428,7 +2442,7 @@ do
     end
     assert(foundHelp)
 end
-local competitionsTab = assert(findControl(runtime.L.competitions))
+local competitionsTab = assert(mainUi.tabs.competitions)
 competitionsTab.scripts.OnClick(competitionsTab)
 -- Opening a page builds its board; the other screens wait to be needed.
 assert(mainUi.competitions.board and not mainUi.competitions.form and not mainUi.competitions.history)
@@ -2567,7 +2581,12 @@ end
 checkFishingRules()
 local duplicate = assert(findControl(runtime.L.competitionDuplicate))
 duplicate.scripts.OnClick(duplicate)
-local kind = assert(activeControl(runtime.L.competitionKinds[2]))
+-- The kinds are pictures over the form.
+local function kindTile(index)
+    local tiles = mainUi.competitions.kindTiles
+    return shown(tiles) and tiles.buttons[index].control or nil
+end
+local kind = assert(kindTile(2))
 kind.scripts.OnClick(kind)
 competitionTitle:SetText("Raccolta di prova")
 lootNames[2770] = "Minerale di prova"
@@ -2630,7 +2649,7 @@ do
     assert(activeControl(runtime.L.competitionLeave))
     local edit = assert(activeControl(runtime.L.competitionEdit))
     edit.scripts.OnClick(edit)
-    equal(activeControl(runtime.L.competitionKinds[2]), nil)
+    equal(kindTile(2), nil)
     competitionTitle:SetText("Raccolta modificata")
     local save = assert(activeControl(runtime.L.competitionSaveEdit))
     save.scripts.OnClick(save)
@@ -2678,7 +2697,7 @@ do
     -- button cycles through the choices and the Honor rule is preselected.
     local copy = assert(activeControl(runtime.L.competitionDuplicate))
     copy.scripts.OnClick(copy)
-    local kindButton = assert(activeControl(runtime.L.competitionKinds[6]))
+    local kindButton = assert(kindTile(6))
     kindButton.scripts.OnClick(kindButton)
     assert(activeControl(runtime.L.competitionAnyBattleground))
     local scope = assert(activeControl(runtime.L.competitionBattlegrounds[489]))
@@ -2783,9 +2802,8 @@ do
     assert(prizeLine)
     assert(shownText(runtime.L.scaglie:upper()))
 end
--- The board: banner with title and chips, stages and standings panels. This
--- low window leaves the kicker out.
-assert(not shownText(runtime.L.tournamentKicker))
+-- The board: banner with title and chips, stages and standings panels.
+assert(shownText(runtime.L.tournamentKicker))
 assert(shownText("Torneo di collaudo"))
 assert(shownText(runtime.L.tournamentStagesDone:format(0, 0)))
 -- Another member who manages it moves its dates: the open page follows.
@@ -2847,7 +2865,7 @@ local discovery = assert(findControl(runtime.L.discover))
 assert(not discovery.visible)
 local settingsShortcut
 for _, widget in ipairs(widgets) do
-    if widget.tooltip == runtime.L.navigationSettings and shown(widget) then
+    if widget.tooltip == runtime.L.navigationNames.tools and shown(widget) then
         settingsShortcut = widget
         break
     end
@@ -2918,7 +2936,7 @@ do
     end
     -- Dungeon & Raid › Consigliate keeps only expeditions: no quest, zone or
     -- profession filters (owner decision B, 2026-12-22).
-    local suggested = assert(findControl(runtime.L.navigationTabs.activities))
+    local suggested = assert(mainUi.tabs.activities)
     suggested.scripts.OnClick(suggested)
     local activitiesPane = assert(mainUi.activities).pane
     for _, widget in ipairs(widgets) do
@@ -3423,11 +3441,13 @@ do
     choice.scripts.OnClick(choice)
     equal(animation.rotation, view.build.rotations[2][2])
     -- Against players: the build most like this one, with its own chapters.
-    view.modes.buttons.pvp.scripts.OnClick(view.modes.buttons.pvp)
+    view:openShellTab("pvp")
+    equal(view:shellTab(), "pvp")
     equal(view.build.id, "pvpCarrier")
     open("versus")
     equal(count("entry"), 9)
-    view.modes.buttons.pve.scripts.OnClick(view.modes.buttons.pve)
+    view:openShellTab()
+    equal(view:shellTab(), nil)
     equal(view.build.id, "feralBear")
     equal(view.section, "overview")
     for _, build in ipairs(Guide.get(11).builds) do
@@ -3468,9 +3488,9 @@ do
                 page.pane:SetSize(size[1], size[2])
                 page:refresh()
                 page:arrange(size[1], size[2])
-                equal(page.modes.buttons.quests ~= nil, page:hasQuests())
                 if page:hasQuests() then
-                    page.modes.buttons.quests.scripts.OnClick(page.modes.buttons.quests)
+                    page:openShellTab("quests")
+                    equal(page:shellTab(), "quests")
                     for _, row in ipairs(page.quests) do
                         for way = 1, #row.paths do
                             page:chooseQuest(row.chain.id, way)
@@ -3537,7 +3557,7 @@ do
     equal(head.title:GetText(), L.classQuestMapStep:format(3, 4))
     head.before.scripts.OnClick(head.before)
     equal(head.title:GetText(), L.classQuestMapStep:format(2, 4))
-    page.modes.buttons.pve.scripts.OnClick(page.modes.buttons.pve)
+    page:openShellTab()
     equal(page.title:GetText(), L.classGuideSections.overview[1])
     assert(not page.questCount:IsShown())
 end
@@ -3701,9 +3721,9 @@ local lead = homeSettings.focusBar.buttons.reputations
 lead.scripts.OnClick(lead)
 equal(mainUi.dashboard:layout().focus, "reputations")
 equal(homeSettings.toggles.reputations:GetChecked(), true)
--- Home has no goal shortcuts: Progressione opens from the rail.
+-- Home has no goal shortcuts: Equipaggiamento opens from the menu.
 do
-    local progression = assert(activeControl(runtime.L.navigationProgression))
+    local progression = assert(activeControl(runtime.L.navigationNames.equipment))
     progression.scripts.OnClick(progression)
     assert(shown(upgrades) and mainUi.page ~= "overview")
     overview.scripts.OnClick(overview)
@@ -3756,11 +3776,11 @@ tick()
 local narrow = visibleCards()
 assert(narrow >= 1 and narrow <= wide)
 assert(not activeControl(runtime.L.membersNext))
--- The rail lists the mockup groups that hold pages and Curiosità & Mondo; the settings group
--- has no rail item and opens from the banner gear.
+-- The menu lists one entry for each thing a member looks for; the options have
+-- no entry and open from the gear of the bar.
 assert(tournamentsTab.available and admin.available)
 do
-    local railItems = {}
+    local names, railItems = runtime.L.navigationNames, {}
     for _, widget in ipairs(widgets) do
         if widget.parent == mainUi.rail and widget.group and shown(widget) then
             railItems[#railItems + 1] = widget.text
@@ -3769,17 +3789,59 @@ do
     equal(
         table.concat(railItems, ","),
         table.concat({
-            runtime.L.navigationHome,
-            runtime.L.navigationGuild,
-            runtime.L.navigationProgression,
-            runtime.L.navigationClassGuide,
-            runtime.L.navigationCrafting,
-            runtime.L.navigationAdventures,
-            runtime.L.navigationDiscoveries,
-            runtime.L.navigationEvents,
-            runtime.L.navigationTreasury,
+            runtime.L.overview,
+            names.equipment,
+            names.class,
+            names.professions,
+            names.reputations,
+            names.quests,
+            names.dungeons,
+            names.discoveries,
+            names.help,
+            names.crafting,
+            names.events,
+            names.guild,
         }, ",")
     )
+    -- Narrow until the player asks; the names come with the wide menu, which
+    -- a small window does not have room for.
+    window:SetSize(1120, 720)
+    tick()
+    local toggle, helpItem = mainUi.railToggle, mainUi.railItems.dungeons
+    assert(mainUi.railCollapsed and not shown(helpItem.label))
+    toggle.scripts.OnClick(toggle)
+    assert(shown(helpItem.label) and mainUi.core.settings.railWide)
+    window:SetSize(724, 542)
+    tick()
+    assert(mainUi.railCollapsed and not shown(toggle) and not shown(helpItem.label))
+    window:SetSize(1120, 720)
+    tick()
+    assert(not mainUi.railCollapsed and shown(toggle))
+    toggle.scripts.OnClick(toggle)
+    assert(mainUi.railCollapsed and mainUi.core.settings.railWide == nil)
+    -- The card of an entry lists its pages and opens them.
+    helpItem.scripts.OnEnter(helpItem)
+    local flyout = mainUi.flyout
+    assert(shown(flyout) and flyout.title:GetText() == names.dungeons)
+    local last = flyout.rows[2]
+    assert(shown(last) and last.page)
+    last.scripts.OnClick(last)
+    equal(mainUi.page, last.page)
+    assert(not shown(flyout))
+    -- A page of its own has no list, and the card leaves with the mouse.
+    mainUi.railItems.equipment.scripts.OnEnter(mainUi.railItems.equipment)
+    assert(shown(flyout) and not shown(flyout.rows[1]))
+    flyout.scripts.OnUpdate(flyout, 1)
+    assert(not shown(flyout))
+    -- What can be ordered and the artisan profile are tabs of Artigianato.
+    local catalogTab = mainUi.tabs["crafting#catalog"]
+    mainUi:navigate("crafting")
+    assert(shown(catalogTab) and catalogTab.enabled)
+    catalogTab.scripts.OnClick(catalogTab)
+    equal(mainUi.crafting.screen, "catalog")
+    assert(not catalogTab.enabled and mainUi.tabs.crafting.enabled)
+    mainUi:navigate("crafting")
+    equal(mainUi.crafting.screen, "board")
     -- Tesoro: balance and Movimenti from race prizes, the shop inactive.
     local guild = mainUi.core.guild
     guild.competitionResults = guild.competitionResults or {}
@@ -3794,10 +3856,10 @@ do
         prizes = { 1240, 0, 0 },
         standings = { { rank = 1, members = { player.guid } } },
     }
-    local treasury = assert(activeControl(runtime.L.navigationTreasury))
-    treasury.scripts.OnClick(treasury)
+    -- The balance in the bar opens Gilda on Scaglie.
+    mainUi.scaglieBox.scripts.OnClick(mainUi.scaglieBox)
     equal(mainUi.page, "treasury")
-    equal(mainUi.heading:GetText(), runtime.L.navigationTreasury)
+    equal(mainUi.heading:GetText(), runtime.L.navigationNames.guild)
     assert(shownText("1.240"))
     assert(shownText("+1.240"))
     assert(shownText("Caccia nelle Paludi · 1°"))
@@ -3808,20 +3870,20 @@ do
     guild.competitionResults[prizeKey] = nil
     local gear
     for _, widget in ipairs(widgets) do
-        if widget.tooltip == runtime.L.navigationSettings then
+        if widget.tooltip == runtime.L.navigationNames.tools then
             gear = widget
         end
     end
     assert(shown(gear) and not shown(admin))
     gear.scripts.OnClick(gear)
     equal(mainUi.page, "options")
-    equal(mainUi.heading:GetText(), runtime.L.navigationSettings)
+    equal(mainUi.heading:GetText(), runtime.L.navigationNames.tools)
     assert(shown(admin) and not shown(tournamentsTab))
     admin.scripts.OnClick(admin)
     assert(admin.marker:IsShown() and not admin.enabled)
-    local events = assert(activeControl(runtime.L.navigationEvents))
+    local events = assert(activeControl(runtime.L.navigationNames.events))
     events.scripts.OnClick(events)
-    equal(mainUi.heading:GetText(), runtime.L.navigationEvents)
+    equal(mainUi.heading:GetText(), runtime.L.navigationNames.events)
     assert(shown(tournamentsTab) and not shown(admin))
     -- A rail group reopens on its last tab.
     tournamentsTab.scripts.OnClick(tournamentsTab)
@@ -3829,8 +3891,8 @@ do
     assert(overview.marker:IsShown() and not shown(mainUi.tabStrip))
     events.scripts.OnClick(events)
     equal(mainUi.page, "tournaments")
-    -- Curiosità & Mondo opens on Collezione every time; a link to a running
-    -- event still opens Eventi mondiali.
+    -- Scoperte opens on the special items every time; a link to a running
+    -- holiday still opens the holidays.
     local runningEvents = runtime.WorldEvents.active
     runtime.WorldEvents.active = function()
         return runningEvents(1798286400) -- 26 December 2026, 13:00.
@@ -3841,7 +3903,7 @@ do
     assert(shown(collectionTab) and shown(worldEventsTab))
     assert(collectionTab.point[2] < worldEventsTab.point[2], "Collezione is the first tab")
     overview.scripts.OnClick(overview)
-    local discoveries = assert(activeControl(runtime.L.navigationDiscoveries))
+    local discoveries = assert(activeControl(runtime.L.navigationNames.discoveries))
     discoveries.scripts.OnClick(discoveries)
     equal(mainUi.page, "collection")
     runtime.WorldEvents.active = runningEvents

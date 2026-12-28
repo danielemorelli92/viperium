@@ -87,12 +87,6 @@ function View.new(core, frame, heading)
     self.className:SetWordWrap(false)
     self.questCount = Theme.text(self.band.top, "body", colors.goldTitle)
     self.questCount:SetWordWrap(false)
-    self.modes = Theme.segmentedBar(self.band.top, 30, function(mode)
-        self:chooseMode(mode)
-    end)
-    -- The band is a picture: the bar needs a ground of its own.
-    Theme.rectangle(self.modes, colors.content):SetAllPoints()
-    self.modes:SetPoint("TOPRIGHT", -14, -12)
     self.buildButtons = {}
     self.list = Theme.plate(pane)
     self.listScroll = Widgets.scrollFrame(self.list)
@@ -159,7 +153,7 @@ end
 function View:chooseBuild(id)
     local build = Guide.build(self.classID, id)
     self.build, self.layout, self.rotation = build, 1, 1
-    self.modes:select(build.mode)
+    self:tabChanged()
     self.buildIcon.name, self.buildIcon.spell = build.name, build.icon
     self.buildIcon.texture:SetTexture((select(2, Guide.spell(self.core.platform, build.icon))))
     self.scroll:SetVerticalScroll(0)
@@ -175,6 +169,23 @@ function View:chooseBuild(id)
     self:layoutPanel()
 end
 
+--- The tabs of the shell: PvE, PvP and the class quests.
+function View:shellTab()
+    return self.questMode and "quests" or self.build and self.build.mode == "pvp" and "pvp" or nil
+end
+
+function View:openShellTab(screen)
+    if self.build then
+        self:chooseMode(screen or "pve")
+    end
+end
+
+function View:tabChanged()
+    if self.onTab then
+        self.onTab()
+    end
+end
+
 --- The build of the other mode most like the one on screen.
 function View:chooseMode(mode)
     if mode == "quests" then
@@ -183,7 +194,7 @@ function View:chooseMode(mode)
     local leaving = self.questMode
     self.questMode = false
     if leaving then
-        self.modes:select(mode)
+        self:tabChanged()
         self:hideQuestList()
         self.scroll:SetVerticalScroll(0)
         self:rearrange()
@@ -769,28 +780,6 @@ function View:itemInfoUpdated(id)
     end
 end
 
--- The choices on top. The race, which decides the quests, may be read later.
-function View:offerModes()
-    local quests = self:hasQuests()
-    if self.offered == quests then
-        return
-    end
-    self.offered = quests
-    local items = {}
-    for _, mode in ipairs({ "pve", "pvp" }) do
-        for _, build in ipairs(Guide.get(self.classID).builds) do
-            if build.mode == mode then
-                items[#items + 1] = { mode, L.classGuideModes[mode] }
-                break
-            end
-        end
-    end
-    if quests then
-        items[#items + 1] = { "quests", L.classGuideModes.quests }
-    end
-    self.modes:set(items)
-end
-
 function View:refresh()
     local member = self:member()
     if not member then
@@ -805,15 +794,11 @@ function View:refresh()
         self.band:show(addon.Art.addonFile(Guide.get(self.classID).cover))
         Theme.setText(self.className, L.classGuideClassNames[self.classID])
     end
-    self:offerModes()
     if not self.build or (talents and not self.settled) then
         -- The talents may be read after the page opens.
         self.settled = talents ~= nil
         local variant = profile and addon.Upgrade.resolveBuild(member, profile).variant
         self:chooseBuild(Guide.own(self.classID, variant, level).id)
-        if self.questMode then
-            self.modes:select("quests")
-        end
     elseif changed and not self.questMode then
         self:layoutPanel()
     end

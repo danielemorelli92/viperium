@@ -110,7 +110,7 @@ end
 
 function View:showQuests()
     self.questMode = true
-    self.modes:select("quests")
+    self:tabChanged()
     self:readQuests()
     self.quest = self:currentQuest() and self.quest or self:firstQuest()
     self.questZone, self.questMapStep = nil, nil

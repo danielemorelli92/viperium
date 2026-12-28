@@ -15,6 +15,10 @@ Theme.colors = {
     window = hex("#141B18", 0.99), -- stone
     header = hex("#1B2A24"),
     rail = hex("#0A0F0D", 0.75),
+    railSolid = hex("#0A0F0D"),
+    barLine = hex("#6D5A35"),
+    flyout = hex("#0D1311"),
+    tabSelected = hex("#2B5642", 0.55),
     -- Hover tints draw in the HIGHLIGHT layer, above text: keep them translucent.
     railHover = hex("#32694E", 0.30),
     content = hex("#141B18"),
@@ -141,32 +145,26 @@ Theme.sizes = {
     minimumWindow = { 724, 542 },
     maximumWindow = { 1440, 900 },
     frame = 4, -- outer gold line, dark line, 2px frame
-    banner = 92,
-    emblem = 66,
-    rail = 206,
-    railItem = 44,
-    railGap = 6,
-    railPadding = 12,
-    padTop = 18,
+    bar = 44, -- the one line on top: section, tabs and window buttons
+    rail = 206, -- the menu with names
+    railCollapsed = 60, -- the menu with signs only
+    padTop = 16,
     padX = 24,
     padBottom = 14,
     gap = 14,
     panelPadding = 12,
     panelHeader = 34,
-    title = 26,
-    tab = 38,
     row = 34,
     tableHeader = 30,
     button = 36,
     compactButton = 30,
     chip = 20,
-    bannerButton = 40,
 }
 local sizes = Theme.sizes
--- Left edge of page content, and the top of a tabbed page body, measured
+-- Left edge of page content, and the top of a page body, measured
 -- from the window corner. Views use them as fallbacks before layout.
-sizes.contentLeft = sizes.frame + sizes.rail + sizes.padX
-sizes.contentTop = sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap + sizes.tab + sizes.gap
+sizes.contentLeft = sizes.frame + sizes.railCollapsed + sizes.padX
+sizes.contentTop = sizes.frame + sizes.bar + sizes.padTop
 
 -- Titles use the native serif, body text the client standard font. The
 -- mockup's web sizes are scaled down a step where Friz Quadrata runs wider.
@@ -176,6 +174,7 @@ Theme.fonts = {
 }
 Theme.textStyles = {
     banner = { "serif", 30 },
+    bar = { "serif", 20 },
     page = { "serif", 23 },
     panel = { "serif", 15 },
     rail = { "body", 16 },
@@ -1264,7 +1263,6 @@ end
 -- dropdowns, input boxes) to the mockup's field style. Pages may call these
 -- directly; the shell also applies them to every visible control of the
 -- window (Theme.skinTree).
-sizes.railCollapsed = 64
 colors.track = hex("#0E1411")
 colors.thumb = hex("#6B5A36")
 colors.thumbEdge = hex("#C1A36A")

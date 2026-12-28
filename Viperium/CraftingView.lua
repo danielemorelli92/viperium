@@ -110,8 +110,23 @@ function View:show(screen, page)
     self:refresh()
 end
 
+--- The tabs of the shell: the orders, what can be ordered and the profile.
+--- Nil is the first one, the orders with their forms and details.
+function View:shellTab()
+    local screen = self.screen
+    local listed = screen == "catalog" or screen == "recipe" or screen == "registration"
+    return listed and (screen == "recipe" and "catalog" or screen) or nil
+end
+
+function View:openShellTab(screen)
+    if screen == "catalog" then
+        self.board:reset(nil, false)
+    end
+    self:show(screen or "board")
+end
+
 -- Back to the orders; the shell refreshes the page right after.
-function View:leaveProfile()
+function View:leaveTab()
     self.screen, self.page, self.confirmPublic = "board", 1, nil
     self.status:SetText("")
 end
@@ -180,20 +195,6 @@ end
 
 function View:build()
     local pane = self.pane
-    -- The artisan profile sits at the right end of the shell's tab strip.
-    self.profileButton = Theme.button(pane, L.craftMyProfile, 200, 34, function()
-        if self.screen ~= "registration" then
-            self:show("registration")
-        end
-    end, true)
-    Theme.styleButton(self.profileButton, "secondary")
-    self.profileButton.fill:SetColorTexture(unpack(Theme.hex("#241F12")))
-    self.profileButton.label:SetTextColor(unpack(Theme.chipStyles.gold[3]))
-    self.profileButton.icon = Theme.icon(self.profileButton, "members", 16, colors.gold)
-    self.profileButton.icon:SetPoint("LEFT", 12, 0)
-    self.profileButton.label:SetPoint("TOPLEFT", 32, 0)
-    self.profileButton:SetWidth(math.ceil(Theme.textWidth(self.profileButton.label, 7)) + 52)
-    self.profileButton:SetPoint("BOTTOMRIGHT", self.heading, "TOPRIGHT", 0, 5)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT", 0, 2)
     self.status:SetPoint("BOTTOMRIGHT", -200, 2)
@@ -420,16 +421,8 @@ function View:refresh()
     local screen = self.screen
     local board = screen == "board" or screen == "catalog" or screen == "choose"
     self.groups.board:SetShown(ready and board)
-    self.profileButton:SetShown(ready)
-    local profile = screen == "registration"
-    self.profileButton.fill:SetColorTexture(unpack(profile and colors.gold or Theme.hex("#241F12")))
-    self.profileButton.label:SetTextColor(
-        unpack(profile and Theme.hex("#1A140A") or Theme.chipStyles.gold[3])
-    )
-    self.profileButton.icon:SetVertexColor(unpack(profile and Theme.hex("#1A140A") or colors.gold))
-    if self.pageTab and self.pane:IsShown() then
-        Theme.selectTab(self.pageTab, not profile)
-        self.pageTab:SetEnabled(profile)
+    if self.onTab then
+        self.onTab()
     end
     if not ready then
         return
