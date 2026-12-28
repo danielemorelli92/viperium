@@ -4583,6 +4583,8 @@ addon.L = {
     groupsAudienceNone = "Nessuno del livello giusto è online: la vedrà chi entra",
     groupsInvite = "Invita",
     groupsInvited = "Invito mandato.",
+    groupsInGroup = "In gruppo",
+    groupsAlreadyInGroup = "È già nel tuo gruppo.",
     groupsInviteCombat = "Non puoi invitare durante un combattimento.",
     groupsInviteUnavailable = "Non puoi invitare adesso: serve essere capogruppo con un posto libero.",
     groupsXpGoal = "Fare esperienza",
@@ -5287,7 +5289,7 @@ addon.L = {
         },
         groupSearch = {
             "Cerchi un gruppo e qualcuno si propone",
-            "Compare il riquadro della tua ricerca, poi si propongono tre gildani, uno alla volta. Prova anche «Invita».",
+            "Compare il riquadro della tua ricerca, poi si propongono tre gildani, uno alla volta. Prova anche «Invita». Il terzo è già con te: al posto del pulsante c’è «In gruppo».",
         },
         gathering = {
             "Dove farmare",

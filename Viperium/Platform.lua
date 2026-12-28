@@ -180,6 +180,36 @@ function Platform:send(message, channel, target, prefix)
     return "failed"
 end
 
+--- Whether a character is in the player's own party or raid. A unit whose
+--- identity the client hides for a moment, as in a fight, keeps the last answer.
+function Platform:inOwnGroup(guid)
+    local api = self.api
+    local known = self.grouped or {}
+    self.grouped = known
+    if not guid or self:read(api.IsInGroup) == false then
+        self.grouped = {}
+        return false
+    end
+    local unit, last = "party", 4
+    if self:read(api.IsInRaid) == true then
+        unit, last = "raid", 40
+    end
+    local hidden = false
+    for index = 1, last do
+        local token = unit .. index
+        local value = self:read(api.UnitGUID, token)
+        if value == guid then
+            known[guid] = true
+            return true
+        end
+        hidden = hidden or value == nil and self:read(api.UnitExists, token) == true
+    end
+    if not hidden then
+        known[guid] = nil
+    end
+    return known[guid] == true
+end
+
 -- Invites a member. With `seats` above a party, a full party becomes a raid
 -- first: the client needs a moment, so the next click invites.
 function Platform:inviteToParty(target, seats)

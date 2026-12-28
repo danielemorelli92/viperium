@@ -692,6 +692,37 @@ test("the search window lists the own searches, who wants to join and the free p
     equal(#state.people, 1)
     equal(state.roles[b.character], "H")
     equal(state.status, addon.GroupParts.missing({ T = 0, H = 0, D = 3 }))
+    equal(state.toInvite, 1)
+    -- Once in the player's party there is nobody left to invite.
+    local api, party, exists = a.platform.api, {}, true
+    api.IsInGroup = function()
+        return next(party) ~= nil
+    end
+    api.UnitGUID = function(unit)
+        return unit == "player" and a.character or party[unit]
+    end
+    api.UnitExists = function(unit)
+        return exists and unit == "party2"
+    end
+    equal(addon.GroupHud.read(a.groups, own[1], at).toInvite, 1)
+    party.party1, party.party2 = "Player-1-0000FFFF", b.character
+    state = addon.GroupHud.read(a.groups, own[1], at)
+    equal(#state.people, 1)
+    equal(state.toInvite, 0)
+    equal(addon.GroupParts.invite(a, state.people[1]), "groupsAlreadyInGroup")
+    -- A hidden identity keeps the last answer; a free place clears it.
+    party.party2 = nil
+    equal(a.platform:inOwnGroup(b.character), true)
+    exists = false
+    equal(a.platform:inOwnGroup(b.character), false)
+    -- A raid counts too.
+    api.IsInRaid = function()
+        return true
+    end
+    party.raid23 = b.character
+    equal(a.platform:inOwnGroup(b.character), true)
+    party = {}
+    equal(a.platform:inOwnGroup(b.character), false)
     equal(a.groups:withdraw(key), "signalWithdrawn")
     equal(#a.groups:own(a.platform:serverTime()), 0)
 end)
