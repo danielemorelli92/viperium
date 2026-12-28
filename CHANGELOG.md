@@ -16,6 +16,7 @@
 - **Seguimi in The Barrow Deeps** (trial, not tried in the game yet): it asks which side you came in from and leads to the five free bosses in the shortest order; any of them can be picked from Tappe. With the Brooch of the Wardens, a third way leads from the door of the prison to Umbrinoth, with the revival of Sonya as a step.
 - **Seguimi in Onyxia's Lair** (trial, not tried in the game yet): the tunnel with the four Warders, then where everyone goes in the lair. The game names no room there: the first step is ticked by hand.
 - The guides of the two Raids have new maps with the real layout. The tunnel of Onyxia comes into the lair from the south; Amethrax is reached only from the north.
+- **Seguimi in Hyjal Summit** (trial, not tried in the game yet): choose which of the three wings to begin with, or only the last three bosses. Going into another wing puts that one in front, and what is dead stays dead when you change your mind. Four new maps with the real layout, also in the guide.
 
 ## 3.25.0
 
