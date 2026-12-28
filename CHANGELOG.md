@@ -6,6 +6,8 @@
 - Razorfen Kraul: Roogug stands past Overlord Ramtusk in Forever, not near the entrance. Corrected in the guide of the dungeon and in the Warrior quest.
 - **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs (trial, not tried in the game yet): every boss in order on new maps, the pearls and the braziers as steps of their own, the rares and the optional bosses as detours, and what each step gives to your quests.
 - The pages of The Drowned City, The Coldbringer's Eye and An Unholy Alliance say where the four tablets, the eye and Ambassador Malcin are.
+- **Seguimi** in Ragefire Chasm, the Stockade and the four wings of the Scarlet Monastery (trial, not tried in the game yet): every boss in order, the rares and Fairbanks as detours, the Scarlet Key, and what each step gives to your quests. The guides of the six have a map.
+- The addon tells the four wings of the Scarlet Monastery apart, by the name of the room or the portal you went in through: the loot and the guide open on the right one.
 
 ## 3.25.1
 

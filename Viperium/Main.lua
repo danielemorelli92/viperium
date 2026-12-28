@@ -528,6 +528,9 @@ local handlers = {
             core.activities:questChanged(id)
         end
     end,
+    PLAYER_LEAVING_WORLD = function()
+        addon.DungeonLootModel.approach(platform)
+    end,
     ZONE_CHANGED = zoneContextChanged,
     ZONE_CHANGED_INDOORS = zoneContextChanged,
     ZONE_CHANGED_NEW_AREA = function()

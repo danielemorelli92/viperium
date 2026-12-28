@@ -91,6 +91,8 @@ GuideBlackmawHold.lua
 WalkBlackmawHold.lua
 GuideDireMaul.lua
 WalkDireMaul.lua
+WalkRagefireStockade.lua
+WalkScarletMonastery.lua
 GuideOnyxiasLair.lua
 WalkOnyxiasLair.lua
 GuideBarrowDeeps.lua
