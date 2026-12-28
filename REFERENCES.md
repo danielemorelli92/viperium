@@ -439,6 +439,14 @@ Alcaz Prison (read on 2026-12-28, `GuideAlcazPrison` and `WalkAlcazPrison`; noth
 - The addon puts Katerina at the crossing before the round hall, Warcraft Tavern and [Method](https://www.method.gg/wow-forever/full-quest-guide-for-alcaz-prison-in-wow-forever-how-to-get-and-complete-all-quests) in the room with Commander Folkar: the guide follows them. Mason Connery's cell in the last hall, on the left coming in, is from [WoW-Pro](https://www.wow-pro.com/alcaz-prison-guide-wow-forever/) alone: medium certainty.
 - Fights: spell IDs from [Wowhead](https://www.wowhead.com/forever/guide/alcaz-prison-dungeon-overview-location-rewards); tactics also from [Icy Veins](https://www.icy-veins.com/wow-forever/alcaz-prison-guide), Method and Warcraft Tavern. That the dragon resists fire is from [Conquest Capped](https://conquestcapped.com/guides/wow-forever/wow-forever-alcaz-prison-guide/) and wowhandbook.com; the icon of the hounds' disease is our choice.
 
+Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tried in the game):
+
+- Room names, encounter IDs, floors and the place of each boss and quest object: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the archive above, whose route names aetherflask.com as its source. Only names, IDs and relative places; no code, text or drawing was copied. The schemes are ours, north up.
+- Order of the bosses: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/lower-blackrock-spire/) and [Icy Veins](https://www.icy-veins.com/wow-forever/lower-blackrock-spire-guide) (Omokk, Vosh'gajin, Voone down the ramp, Smolderweb, Urok, Zigris, Halycon and Gizrul, Wyrmthalak). Forever Dungeon Routes goes to Halycon before Zigris: they are at the two ends of one corridor, so the room decides.
+- Forever Dungeon Routes puts Voone on two floors; the map of the game and the Sixth Tablet beside him say the lower one. Medium certainty. Bijou changes place.
+- Turns in the captions are ours, read from the route on the floor plans: medium certainty.
+- Upper and Lower share instance 229, and "Hordemar City" is a room name of both (`DungeonLootModel.current`): the same archive.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.

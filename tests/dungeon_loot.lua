@@ -163,4 +163,31 @@ return function(addon, test, equal)
         local low = Data.instances[Model.initial(platform, 12)]
         assert(not low.raid and low.level[1] <= 14)
     end)
+
+    test("Blackrock Spire is the lower part until a room of the upper one", function()
+        local map, room = 229, ""
+        local platform = addon.Platform.new({
+            GetInstanceInfo = function()
+                return "Blackrock Spire", "party", 1, "", 5, 0, false, map
+            end,
+            GetSubZoneText = function()
+                return room
+            end,
+        })
+        for _, seen in ipairs({
+            { "", "lowerBlackrockSpire" },
+            { "Hordemar City", "lowerBlackrockSpire" },
+            { "The Rookery", "upperBlackrockSpire" },
+            { "Hordemar City", "upperBlackrockSpire" },
+            { "Blackrock Spire", "lowerBlackrockSpire" },
+            { "Spire Throne", "upperBlackrockSpire" },
+        }) do
+            room = seen[1]
+            equal(Model.current(platform), seen[2], room)
+        end
+        map, room = 0, "Hordemar City"
+        equal(Model.current(platform), nil)
+        map = 229
+        equal(Model.current(platform), "lowerBlackrockSpire", "a new way in")
+    end)
 end

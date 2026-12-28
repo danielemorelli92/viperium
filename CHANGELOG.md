@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
+- Lower and Upper Blackrock Spire are one instance for the game: the addon now tells them apart by the name of the room.
+
 ## 3.24.5
 
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.

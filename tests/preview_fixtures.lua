@@ -3415,6 +3415,20 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "lowerBlackrockSpire"
+    moment("lbrs-entrata", "Blackrock Spire", 0)
+    moment("lbrs-omokk", "Mok'Doom", 0)
+    moment("lbrs-ponte", "Mok'Doom", 1)
+    moment("lbrs-voshgajin", "Tazz'Alaor", 1)
+    moment("lbrs-voone", "Tazz'Alaor", 2)
+    moment("lbrs-verso-ragni", "Tazz'Alaor", 3)
+    moment("lbrs-ragni", "Skitterweb Tunnels", 3)
+    moment("lbrs-zigris", "Hordemar City", 4)
+    moment("lbrs-halycon", "Hordemar City", 5)
+    moment("lbrs-rampe", "Halycon's Lair", 6)
+    moment("lbrs-arena", "", 6)
+    moment("lbrs-wyrmthalak", "Chamber of Battle", 6)
+    moment("lbrs-finito", "Chamber of Battle", 7)
     return list
 end
 
