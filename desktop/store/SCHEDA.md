@@ -54,7 +54,7 @@ You do not need the game to test it:
 5. Closing the window leaves the app in the notification area. Right-click its icon and choose "Esci" to quit.
 6. "Disinstalla…" (Uninstall), in the page "Opzioni", removes the addon.
 
-The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the switch "Aggiorna l'addon da solo" of the first page.
+The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the switch "Aggiorna l'addon" of the first page.
 
 This app is a fan project, not affiliated with Blizzard Entertainment.
 

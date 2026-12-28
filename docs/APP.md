@@ -16,8 +16,8 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 
 | Funzione | All'inizio | Note |
 |---|---|---|
-| Aggiorna l'addon da solo | attiva | Installa le nuove versioni di Viperium per il gioco. Meglio lasciarla attiva. |
-| Aggiorna l'app da sola | spenta | Rinnova il programma senza chiederti nulla, quando la finestra è chiusa. Se è spenta, te lo propone alla prossima apertura. Se hai l'app del Microsoft Store non c'è: ci pensa lo Store. |
+| Aggiorna l'addon | attiva | Installa le nuove versioni di Viperium per il gioco. Meglio lasciarla attiva. |
+| Aggiorna l'app | spenta | Rinnova il programma senza chiederti nulla, quando la finestra è chiusa. Se è spenta, te lo propone alla prossima apertura. Se hai l'app del Microsoft Store non c'è: ci pensa lo Store. |
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 
