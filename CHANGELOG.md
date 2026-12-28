@@ -4,6 +4,8 @@
 
 ## 3.24.8
 
+- **Seguimi in Scholomance** (trial, not tried in the game yet): straight to Gandling or every boss. The six bosses of the crypt go in any order: the window shows the one of the room you are in. Kirtonos, Jandice, Marduk, Vectus and Ras can be reached from the optional rows. With Barov Family Fortune the four deeds are steps too.
+- The guide of Scholomance has five new maps, from the portal to the two floors of the crypt.
 - **Equipaggiamento**: when only one better ring or trinket can be had, the stronger of the two you wear says to keep it and names the place where the better one is.
 - **Dungeon** and **Raid** are never translated, in every text of the addon.
 - **Seguimi in Blackrock Depths** (trial, not tried in the game yet): the window first asks what you want to do, the arena, the Shadowforge Key, the emperor or everything, and says when you have the key or its quest. Then it leads one step at a time, with the things to do that are not a boss: the monument, the Shadowforge Lock, the tavern door, the two braziers.
