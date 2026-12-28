@@ -5,6 +5,8 @@
 - **Seguimi nei dungeon** in Impostazioni: turn it off and the window no longer opens by itself on the way into a dungeon. The button beside the minimap still opens it. On by default.
 - **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
 - **Seguimi of the professions**: **Portami qui** opens the map on the exact spot of the merchant or trainer the step names and starts the arrow. The step of a pattern from a merchant had no button at all, or one that showed only the zone. The button that opens the page is now **Torna alla guida**.
+- **Seguimi of the professions**: a step to craft shows what the page shows, where the recipe is learned and what one takes, instead of the title alone. First Aid, Cooking and Fishing say which manual to buy or which quest to do for the next rank. The recipes of Pexmit say where he roams.
+- **Le mie professioni**: when the step needs the profession window, the card has a button that opens it.
 - Fishing and Cooking together: a recipe to buy leads to its merchant, no longer to the water where the fish is caught.
 
 ## 3.24.9
