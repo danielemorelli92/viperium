@@ -396,7 +396,16 @@ do
     walk:arrive("sunkenTemple", "")
     walk:pass()
     assert(walk.plan.room == "Hall of Serpents")
-    clock = clock + 20
+    local platform = walk.core.platform
+    local fighting = platform.inCombat
+    platform.inCombat = function()
+        return true
+    end
+    clock = clock + 100
+    walk:pass()
+    assert(walk.plan.room == "Hall of Serpents", "a fight in a passage")
+    platform.inCombat = fighting
+    clock = clock + 50
     walk:pass()
     assert(walk.plan.room == "" and walk.plan.door == 3)
     walk:leave()

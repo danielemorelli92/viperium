@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Seguimi in Sunken Temple: back in the entrance hall from the ring of the statues, or after a `/reload` there, the window shows the four corridors again. The hall has no name, and it was taken for a passage of the ring.
+- On the balconies of the six defenders and on their stairs it shows the ring of the defenders, also when you get there without crossing the ring and with Atal'alarion still alive.
 
 ## 3.23.1
 

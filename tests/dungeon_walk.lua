@@ -208,6 +208,44 @@ return function(addon, test, equal)
         equal(plan.room, "Hall of Serpents", "the ring was not named before")
     end)
 
+    -- Seen in the game on 2026-12-27: up corridor 2, straight to Mijan.
+    test("The balcony of a defender is known without the ring before it", function()
+        for _, before in ipairs({ "", "Hall of Serpents" }) do
+            local state = run({}, 1000)
+            Walk.note(state, before)
+            for _, room in ipairs({ "The Pit of Sacrifice", "" }) do
+                local id, plan = at(state, room)
+                equal(id, "defenders")
+                equal(plan.room, "Hall of the Cursed")
+                equal(plan.door, nil)
+                Walk.note(state, room)
+            end
+        end
+        local state = run()
+        Walk.note(state, "Lair of the Chosen")
+        equal(select(2, at(state, "The Pit of Sacrifice")).room, "The Pit of Sacrifice", "down in the hall")
+    end)
+
+    -- The places the owner read with a command on 2026-12-27, in that order.
+    test("The seven places read in the game each show their own map", function()
+        local state = run({}, 1000)
+        for index, seen in ipairs({
+            { "", "", 3 },
+            { "The Pit of Sacrifice", "Hall of the Cursed" },
+            { "", "Hall of the Cursed" },
+            { "Hall of the Cursed", "Hall of the Cursed" },
+            { "Hall of Serpents", "Hall of Serpents" },
+            { "", "Hall of Serpents" },
+            { "The Pit of Refuse", "Hall of Serpents" },
+        }) do
+            state.at = state.at + 40
+            local _, plan = at(state, seen[1])
+            equal(plan.room, seen[2], "place " .. index)
+            equal(plan.door, seen[3], "door " .. index)
+            Walk.note(state, seen[1])
+        end
+    end)
+
     -- Seen in the game on 2026-12-27.
     test("The entrance hall is not taken for the ring left before", function()
         local state = run({}, 1000)
@@ -215,7 +253,7 @@ return function(addon, test, equal)
         state.at = 1010
         equal(select(2, at(state, "")).room, "Hall of Serpents", "a passage to a balcony")
         Walk.note(state, "")
-        state.at = 1016
+        state.at = 1046
         local id, plan = at(state, "")
         equal(id, "basement")
         equal(plan.room, "")
@@ -225,7 +263,7 @@ return function(addon, test, equal)
         Walk.note(state, "Hall of the Cursed")
         state.at = 1100
         equal(select(2, at(state, "")).room, "Hall of the Cursed", "the stairs of a defender")
-        state.at = 1200
+        state.at = 1227
         equal(select(2, at(state, "")).door, 3)
     end)
 

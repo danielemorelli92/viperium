@@ -28,8 +28,9 @@ local _, addon = ...
 --   from     other rooms where the hall is drawn: the door the group will
 --            come out of
 -- landings: balconies reached from the rooms of `ring`, over the hall `below`,
--- as long as `step` is open; `always` from wherever the group comes. A
--- place without a name is still part of the ring for `passage` seconds.
+-- as long as `step` is open. Coming from a room of `floor` the group is down in
+-- the hall. After the ring a place without a name is still part of it for
+-- `passage` seconds, fights left out.
 -- entrance: that hall as seen when coming in: its doors from the left, each
 -- with its `path` from the middle, and the portal.
 -- Level: { ground, height, shapes, tokens } as in DungeonGuideDiagram, and
@@ -65,8 +66,14 @@ addon.DungeonWalkData = {
             portal = { "door", 0.5, 0.76, text = "Entrata", path = { 0.5, 0.6 } },
         },
         landings = {
-            { ring = serpents, below = refuse, step = "basement", always = true, passage = 15 },
-            { ring = ring, below = sacrifice, step = "defenders", passage = 120 },
+            { ring = serpents, below = refuse, step = "basement", passage = 45 },
+            {
+                ring = ring,
+                below = sacrifice,
+                step = "defenders",
+                floor = { chosen, fallen, dreamer },
+                passage = 180,
+            },
         },
         known = { ring, serpents, refuse, sacrifice, chosen, fallen, dreamer },
         steps = {

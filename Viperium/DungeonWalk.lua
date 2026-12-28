@@ -119,16 +119,15 @@ local function open(run, id)
 end
 
 --- The room the group is really in. A balcony has the name of the hall below
---- it: until its step is over it belongs to the ring it is reached from. So does
---- a place without a name, but only for `passage` seconds: the stairs back to
---- the entrance hall and the hall itself have none either. The second value is
+--- it: until its step is over it belongs to its ring, unless the group comes from
+--- that floor. So does a place without a name after the ring, but only for
+--- `passage` seconds: the entrance hall has no name either. The second value is
 --- whether the hall below was named.
 function Walk.place(run, room)
     for _, landing in ipairs(Walk.data(run.key).landings or {}) do
         local passing = room == "" and run.at - (run.seen or 0) <= landing.passage
-        local near = room == landing.below or passing
-        local over = landing.always and room == landing.below
-        if (over or near and run.base == landing.ring) and open(run, landing.step) then
+        local over = room == landing.below and not contains(landing.floor, run.base)
+        if (over or passing and run.base == landing.ring) and open(run, landing.step) then
             return landing.ring, room ~= ""
         end
     end

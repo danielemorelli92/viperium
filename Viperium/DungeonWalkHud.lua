@@ -520,12 +520,17 @@ function Hud:arrive(key, room)
     end
 end
 
---- Every half second: a place that stays without a name is no passage.
+--- Every half second: a place that stays without a name is no passage. The
+--- time of a fight does not count.
 function Hud:pass()
     if not self.run or self.trial or self.room ~= "" then
         return
     end
-    self.run.at = self:now()
+    local now, before = self:now(), self.run.at or 0
+    if self.run.seen and self.core.platform:inCombat() then
+        self.run.seen = self.run.seen + math.max(0, now - before)
+    end
+    self.run.at = now
     if self.plan and self.plan.room ~= Walk.place(self.run, "") then
         self:arrive(self.key, "")
     end
