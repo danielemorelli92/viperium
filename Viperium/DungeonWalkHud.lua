@@ -716,6 +716,13 @@ function Hud:detours(plan, y)
     return y + 6
 end
 
+function Hud:overTitle()
+    if Walk.route(self.run) then
+        return texts.routeOver
+    end
+    return addon.DungeonData.instances[self.key].raid and texts.raidOver or texts.overTitle
+end
+
 function Hud:refresh()
     if not self.run then
         return
@@ -755,7 +762,7 @@ function Hud:refresh()
     if collapsed then
         -- One line: the name of the boss in a fight or on arrival, else the way.
         local line = plan.choose and not step and texts.chooseTitle
-            or not step and texts.overTitle
+            or not step and self:overTitle()
             or fight == nil and plan.way
             or group and group.name
             or step.title
@@ -801,8 +808,7 @@ function Hud:refresh()
         addon.BossPortrait.set(card.face, self.core.platform, group)
         card.face.badge:Hide()
     end
-    local overTitle = Walk.route(self.run) and texts.routeOver or texts.overTitle
-    local title = not step and overTitle or face and Widgets.display(group.name) or step.title
+    local title = not step and self:overTitle() or face and Widgets.display(group.name) or step.title
     write(card.title, title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
     y = y + (face and FACE + 8 or 20)
     if not step then
