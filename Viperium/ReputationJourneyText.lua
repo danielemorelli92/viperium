@@ -5,11 +5,10 @@ local L = addon.L
 -- ReputationJourney.lua. Names of quests, items, creatures and places stay
 -- as in the game. Written by Viperium from the facts of the public guides
 -- listed in docs/FOREVER-REPUTATIONS.md.
-L.reputationOpenGuide = "Guida completa"
-L.reputationNextStep = "Prossimo passo"
 L.reputationQuestsLeft = "Missioni: %d fatte su %d · altri %s punti"
 L.reputationQuestsAll = "Missioni: tutte fatte"
 L.reputationChapters = {
+    overview = "In breve",
     path = "Percorso",
     quests = "Missioni",
     sources = "Dove fare punti",
@@ -17,6 +16,7 @@ L.reputationChapters = {
     people = "Personaggi",
     rewards = "Ricompense",
 }
+L.reputationChaptersShort = { sources = "Punti", people = "Persone" }
 L.reputationChapterInfo = {
     path = "Tappa %d di %d",
     pathDone = "Completato",
@@ -24,9 +24,6 @@ L.reputationChapterInfo = {
     sources = "%d ripetibili",
     noSources = "Solo missioni",
     noQuests = "Solo ripetibili",
-    tips = "%d da sapere",
-    people = "%d da conoscere",
-    rewards = "%d per te su %d",
 }
 L.reputationPhaseRange = "%s › %s"
 L.reputationQuestsNow = "Missioni da fare adesso: %d"

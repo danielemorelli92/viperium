@@ -1871,7 +1871,7 @@ function UI:navigate(page, card, target)
             view.questLink = nil
         end
     end
-    if page == "rewardAccess" and (target == "onyxia" or target == "dalaran") and self.core:ready() then
+    if page == "rewardAccess" and type(target) == "string" and self.core:ready() then
         local view = self.rewardAccess or makePage(self, "rewardAccess")
         self.rewardAccess = view
         if view.target ~= target then
@@ -1912,7 +1912,7 @@ function UI:navigate(page, card, target)
         self.classGuide:openQuest(target)
     elseif page == "collection" and target then
         self.collection:showRecommendation(target)
-    elseif page == "reputations" and target then
+    elseif page == "reputations" then
         if type(target) == "table" then
             self.reputations:selectReward(target.faction, target.reward)
         else

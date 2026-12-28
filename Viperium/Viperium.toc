@@ -307,6 +307,10 @@ FishingLootView.lua
 CompetitionView.lua
 RewardEquipmentView.lua
 Navigation.lua
+PictureCard.lua
+Guides.lua
+GuidePicker.lua
+StepList.lua
 RewardAccessView.lua
 RewardExperienceView.lua
 CollectionView.lua
@@ -325,9 +329,6 @@ ProfessionPages.lua
 ProfessionStep.lua
 HomeAdvice.lua
 HomeData.lua
-PictureCard.lua
-Guides.lua
-GuidePicker.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

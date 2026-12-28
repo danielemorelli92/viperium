@@ -106,7 +106,36 @@ local core = {
         end,
     },
 }
+-- The cards on top are drawn elsewhere: here only what the page says.
+addon.Widgets = {
+    display = function(text)
+        return text
+    end,
+    scrollFrame = function()
+        local scroll = widget()
+        scroll.content = widget()
+        return scroll
+    end,
+    fitScroll = function() end,
+}
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
+addon.PictureCard = {
+    new = function(_, _, click)
+        local card = widget()
+        card.scripts.OnClick = click
+        return card
+    end,
+    set = function(card, data)
+        card.data, card.selected = data, data.selected
+    end,
+    mark = function(card, selected)
+        card.selected = selected
+    end,
+}
+assert(loadfile("Viperium/Guides.lua"))("Viperium", addon)
+assert(loadfile("Viperium/StepList.lua"))("Viperium", addon)
+addon.Guides.read = function() end
+addon.Guides.follows = function() end
 assert(loadfile("Viperium/RewardAccessView.lua"))("Viperium", addon)
 local L = addon.L
 local view = addon.RewardAccessView.new(core, widget(), widget())
@@ -114,15 +143,16 @@ local function includes(text)
     assert(view:detailText():find(text, 1, true), text)
 end
 local function click(control)
-    assert(control and control.enabled ~= false, "Barrow Deeps entry missing or disabled")
+    assert(control, "Barrow Deeps entry missing")
     control.scripts.OnClick(control)
 end
 view:refresh(true)
+view:choose("onyxia")
 includes(L.accessAmuletMissing)
 local before = reads
 click(view.barrow)
-assert(view.target == "barrow" and view.barrow.enabled == false)
-assert(view.onyxia.enabled and view.dalaran.enabled)
+assert(view.target == "barrow" and view.barrow.selected)
+assert(not view.onyxia.selected and not view.dalaran.selected)
 includes(L.accessBarrowEntrance)
 includes(L.accessBarrowFinalGate)
 includes("Thera Duskwhisper")
@@ -149,26 +179,18 @@ includes(L.accessState.ready)
 print("PASS attunement Barrow Deeps")
 
 -- One member is enough: the page never judges the character's readiness.
--- The attunements stack in one column beside the detail panel.
-assert(
-    view.dalaran.points[1][3] == 0
-        and view.scholomance.points[1][3] == -66
-        and view.barrow.points[1][3] == -264
-)
-assert(view.detail.points[1][2] == view.column)
 for _, case in ipairs({
     { view.ubrs, "ubrs", L.accessUBRSGate, L.accessUBRSAlternative },
     { view.scholomance, "scholomance", L.accessScholomanceGate, L.accessScholomanceAlternatives },
 }) do
     click(case[1])
-    assert(view.target == case[2] and case[1].enabled == false)
-    for _, control in ipairs({ view.onyxia, view.dalaran, view.barrow, view.ubrs, view.scholomance }) do
-        assert(control.enabled == (control ~= case[1]))
+    assert(view.target == case[2])
+    for _, card in ipairs({ view.onyxia, view.dalaran, view.barrow, view.ubrs, view.scholomance }) do
+        assert(card.selected == (card == case[1]))
     end
     includes(L.accessDungeonLevels)
     includes(case[3])
     includes(case[4])
-    includes(L.accessOwnKeyTitle)
     assert(not view:detailText():find(L.accessState.locked, 1, true))
     assert(not view:detailText():find(L.accessState.ready, 1, true))
     level = 1
@@ -212,9 +234,27 @@ end
 completed[838], completed[964], active[5514] = true, true, true
 local list, route = states("scholomance")
 assert(list == "done done done current todo todo todo" and route.next == 4)
+-- The next step leads to its place on the map.
+local places, opened = addon.Navigation, nil
+local maps = addon.WorldMap
+addon.Navigation = {
+    canOpenMap = function()
+        return true
+    end,
+    questPlace = function() end,
+}
+addon.WorldMap = {
+    open = function(_, map)
+        opened = map
+    end,
+}
 click(view.scholomance)
-includes(L.accessNextStop:format("Gadgetzan"))
-assert(view.calloutMap == 1446)
+assert(view.steps.next == 4)
+local onward = view.steps.rows[4].buttons[1]
+assert(onward.label:GetText() == L.accessMapOf:format("Gadgetzan"))
+onward.action()
+assert(opened == 1446)
+addon.Navigation, addon.WorldMap = places, maps
 -- The key in the bags ends the route and shows on the card.
 carried[13704] = 1
 view:refresh(true)

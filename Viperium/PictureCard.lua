@@ -34,7 +34,7 @@ function Card.new(parent, platform, click)
     card.top = top
     card.edges = Theme.outline(top, colors.divider)
     card.kind = line(top, "meta", colors.successText)
-    card.title = line(top, "bar", colors.goldBright)
+    card.title = line(top, "bar", colors.goldBright, true)
     card.info = line(top, "meta", colors.text)
     card.count = line(top, "meta", colors.railText)
     card.count:SetJustifyH("RIGHT")

@@ -235,7 +235,7 @@ function readers.reputation(self, id)
                 title = display(status.faction.name),
                 subject = { file = Art.reputationFile(id) },
                 page = "reputations",
-                target = { faction = id },
+                target = id,
                 finished = status.complete,
                 done = 0,
                 total = #phases,

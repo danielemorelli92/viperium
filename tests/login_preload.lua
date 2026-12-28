@@ -1345,13 +1345,13 @@ local function rewardNames(session, ui)
     ui:navigate("reputations")
     session.client.settle()
     local view = ui.reputations
-    view:show("rewards")
     local shown, loading = 0, 0
     for _, status in ipairs(view.rows or {}) do
         view:select(status.faction.id)
+        view:show("rewards")
         session.client.settle()
         local page = view.rewardsPage
-        check(page.mine, "the Ricompense tab did not start on Per me")
+        check(page.mine, "the Ricompense chapter did not start on Per me")
         for _, row in ipairs(page.rows) do
             if row:IsShown() then
                 shown = shown + 1
@@ -1563,7 +1563,7 @@ do
         return fourth.reputations and fourth.reputations.built
     end, 20)
     local target = fourth.reputations
-    local scroll = target.detail.scroll
+    local scroll = target.scroll
     local width, wrong = scroll.GetWidth, 2
     scroll.GetWidth = function(...)
         wrong = wrong - 1
@@ -1575,7 +1575,7 @@ do
     end, 5)
     scroll.GetWidth = nil
     check(
-        target.body:GetWidth() == math.floor(scroll:GetWidth()),
+        target.content:GetWidth() == math.floor(scroll:GetWidth()),
         "Reputazioni was shown with a size read too early"
     )
     report[#report + 1] = ("Reputazioni: made %.1fs after the window opened, shown %.1fs after the click; opened at once %.1fs, without pictures %.1fs"):format(

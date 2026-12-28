@@ -99,6 +99,15 @@ function Widgets.scrollFrame(parent)
     return scroll
 end
 
+--- Sets the height of a scrolled content; the bar shows only when it scrolls.
+function Widgets.fitScroll(scroll, height)
+    scroll.content:SetHeight(math.max(1, height))
+    local bar, room = scroll.ScrollBar, scroll:GetHeight() or 0
+    if bar and bar.SetShown and room > 0 then
+        bar:SetShown(height > room + 1)
+    end
+end
+
 function Widgets.printLine(message)
     print(addon.L.title .. " — " .. message)
 end

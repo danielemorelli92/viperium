@@ -1048,7 +1048,7 @@ function Fixtures.views(ui, client)
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
     page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
     page("progressione-attunement-scholomance", "rewardAccess", { "Scholomance" })
-    page("progressione-attunement-ubrs", "rewardAccess", { "UBRS" })
+    page("progressione-attunement-ubrs", "rewardAccess", { "Upper Blackrock Spire" })
     page("progressione-esperienza", "rewardExperience")
     page("progressione-esperienza-zona", "rewardExperience", { "Tanaris" })
     page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" })
@@ -1065,47 +1065,40 @@ function Fixtures.views(ui, client)
     page("progressione-collezione-torcia", "collection", { "Night Watchman's Torch" })
     page("progressione-collezione-catena", "collection", { "Cozy Sleeping Bag" })
     page("progressione-reputazioni", "reputations")
-    page("progressione-reputazioni-dettaglio", "reputations", { "Argent Dawn" })
-    -- The narrow page shows the chapters as icons, without a caption to click.
+    page("progressione-reputazioni-in-corso", "reputations", { "In corso" })
+    page("progressione-reputazioni-tutte", "reputations", { "Tutte e 22" })
+    page("progressione-reputazioni-dettaglio", "reputations", { "Tutte e 22", "Argent Dawn" })
+    -- The narrow page has shorter captions for some chapters.
     local function chapter(key)
         return function()
-            ui.reputations.guide:show(key)
+            ui.reputations:show(key)
             client.settle()
         end
     end
-    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold", "Guida completa" })
-    page(
-        "progressione-reputazioni-guida-missioni",
-        "reputations",
-        { "Timbermaw Hold", "Guida completa", chapter("quests") }
-    )
-    page(
-        "progressione-reputazioni-guida-punti",
-        "reputations",
-        { "Timbermaw Hold", "Guida completa", chapter("sources") }
-    )
+    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold", "Percorso" })
+    page("progressione-reputazioni-guida-missioni", "reputations", { "Timbermaw Hold", "Missioni" })
+    page("progressione-reputazioni-guida-punti", "reputations", { "Timbermaw Hold", chapter("sources") })
     page(
         "progressione-reputazioni-guida-consigli",
         "reputations",
-        { "Argent Dawn", "Guida completa", chapter("tips") }
+        { "Tutte e 22", "Argent Dawn", "Consigli" }
     )
     page(
         "progressione-reputazioni-guida-personaggi",
         "reputations",
-        { "Everlook", "Guida completa", chapter("people") }
+        { "Tutte e 22", "Everlook", chapter("people") }
     )
-    page(
-        "progressione-reputazioni-guida-ricompense",
-        "reputations",
-        { "The Defilers", "Guida completa", chapter("rewards") }
-    )
-    page("progressione-reputazioni-ricompense", "reputations", { "The Defilers", "Ricompense" })
+    page("progressione-reputazioni-ricompense", "reputations", { "Tutte e 22", "The Defilers", "Ricompense" })
     page(
         "progressione-reputazioni-ricompense-oggetto",
         "reputations",
-        { "The Defilers", "Ricompense", "Defiler's Talisman" }
+        { "Tutte e 22", "The Defilers", "Ricompense", "Defiler's Talisman" }
     )
-    page("progressione-reputazioni-ricompense-tutte", "reputations", { "Argent Dawn", "Ricompense", "Tutte" })
+    page(
+        "progressione-reputazioni-ricompense-tutte",
+        "reputations",
+        { "Tutte e 22", "Argent Dawn", "Ricompense", "Tutte" }
+    )
     page("progressione-professioni-guidami", "rewardRecipeMaterials", { "Conciatura", "Guidami" })
     page("progressione-professioni-primo-soccorso", "rewardRecipeMaterials", { "Primo soccorso" })
     page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })

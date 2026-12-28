@@ -5,7 +5,8 @@ local View = {}
 View.__index = View
 addon.RewardAccessView = View
 
-local targets = { "dalaran", "scholomance", "ubrs", "onyxia", "barrow" }
+local Card, Guides = addon.PictureCard, addon.Guides
+local targets = Guides.accesses
 local captions = {
     onyxia = "accessOnyxia",
     dalaran = "accessDalaran",
@@ -13,273 +14,189 @@ local captions = {
     ubrs = "accessUBRS",
     scholomance = "accessScholomance",
 }
--- The instance each access opens, for the cover of the detail.
-local instances = {
-    dalaran = "cityOfDalaran",
-    scholomance = "scholomance",
-    ubrs = "upperBlackrockSpire",
-    onyxia = "onyxiasLair",
-    barrow = "barrowDeeps",
-}
-local coverHeight, shortCover = 104, 56
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
-local markers = {
-    done = { "green", "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" },
-    current = { "gold" },
-    todo = { "grey" },
-}
+local cardHeight, cardGap, headHeight = 104, 12, 44
+local sideWidth, columnGap, narrow = 300, 28, 700
 
--- One access in the left column: name, a state chip and one meta line.
-local function card(parent, target, onClick)
-    local control = Theme.surface(parent, onClick)
-    control:SetHeight(58)
-    control.lip:Hide()
-    control.edges = Theme.outline(control, colors.panelEdge)
-    control.chip = Theme.chip(control, "grey", "")
-    control.chip:SetPoint("TOPRIGHT", -10, -9)
-    control.name = Theme.text(control, "body", colors.text)
-    control.name:SetPoint("TOPLEFT", 12, -11)
-    control.name:SetPoint("RIGHT", control.chip, "LEFT", -6, 0)
-    control.name:SetWordWrap(false)
-    control.name:SetText(L[captions[target]])
-    control.meta = Theme.text(control, "meta", colors.secondary)
-    control.meta:SetPoint("TOPLEFT", 12, -34)
-    control.meta:SetPoint("RIGHT", -10, 0)
-    control.meta:SetWordWrap(false)
-    control.meta:SetText(L.accessCardMeta[target])
-    return control
-end
-
+-- Dungeon › Accessi da sbloccare: a card for each key on top; below, the steps
+-- of the chosen one and what it changes for the group.
 function View.new(core, frame, heading)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", -sizes.padX, 18)
-    local self = setmetatable({ core = core, pane = pane, target = "onyxia", cards = {}, known = {} }, View)
-    local column = CreateFrame("Frame", nil, pane)
-    column:SetPoint("TOPLEFT")
-    column:SetPoint("BOTTOMLEFT")
-    column:SetWidth(270)
-    self.column = column
-    for index, target in ipairs(targets) do
-        local control = card(column, target, function()
-            self.target = target
-            self:refresh(true)
-        end)
-        control:SetPoint("TOPLEFT", 0, -(index - 1) * 66)
-        control:SetPoint("TOPRIGHT", 0, -(index - 1) * 66)
-        self.cards[target] = control
-        self[target] = control
-    end
-    local detail = Theme.panel(pane, "")
-    detail:SetPoint("TOPLEFT", column, "TOPRIGHT", sizes.gap, 0)
-    detail:SetPoint("BOTTOMRIGHT")
-    self.detail = detail
-    -- The steps scroll inside the panel when the window is short.
-    -- A picture of the instance on top of the steps.
-    local cover = addon.Art.banner(detail.body, core.platform, Theme.hex("#19261F"), true)
-    cover:SetPoint("TOPLEFT", detail.header, "BOTTOMLEFT", 0, -1)
-    cover:SetPoint("TOPRIGHT", detail.header, "BOTTOMRIGHT", 0, -1)
-    cover:SetHeight(coverHeight)
-    self.cover = cover
-    local scroll = CreateFrame("ScrollFrame", nil, detail.body, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -(coverHeight - sizes.panelPadding + 10))
-    scroll:SetPoint("BOTTOMRIGHT", -22, 0)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(300, 300)
-    scroll:SetScrollChild(content)
+    pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    local self = setmetatable({ core = core, pane = pane, target = targets[1], cards = {} }, View)
+    local scroll = addon.Widgets.scrollFrame(pane)
+    local content = scroll.content
     self.scroll, self.content = scroll, content
-    scroll:SetScript("OnSizeChanged", function(_, width)
-        if type(width) == "number" and width > 0 then
-            content:SetWidth(width)
-            if self.fresh then
-                self:refresh(true)
-            end
-        end
+    for _, target in ipairs(targets) do
+        local card = Card.new(content, core.platform, function()
+            self:choose(target)
+        end)
+        self.cards[target], self[target] = card, card
+    end
+    self.title = Theme.text(content, "bar", colors.goldTitle)
+    self.title:SetWordWrap(false)
+    self.meta = Theme.text(content, "body", colors.muted)
+    self.meta:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
+    self.meta:SetWordWrap(false)
+    self.follow = addon.FollowButton.new(content, core, 30)
+    self.steps = addon.StepList.new(content)
+    -- The group's side: levels, who can open and how else to get in.
+    local side = CreateFrame("Frame", nil, content)
+    self.side = side
+    side.title = Theme.text(side, "panel", colors.goldTitle)
+    side.title:SetPoint("TOPLEFT")
+    self.chips = { Theme.chip(side, "grey", ""), Theme.chip(side, "grey", "") }
+    side.text = Theme.text(side, "body", colors.secondary)
+    side.text:SetWordWrap(true)
+    side.text:SetSpacing(3)
+    side.map = Theme.actionButton(side, "secondary", L.accessShowMap, 158, function()
+        self:openPlace(self.entrance)
+    end, 30)
+    pane:HookScript("OnSizeChanged", function()
+        self:refresh(true)
     end)
-    -- The column narrows a little with the window, down to 216.
-    pane:SetScript("OnSizeChanged", function(_, width, height)
-        if type(height) == "number" and height > 0 then
-            -- A short window leaves more room to the steps.
-            local tall = height < 400 and shortCover or coverHeight
-            cover:SetHeight(tall)
-            scroll:SetPoint("TOPLEFT", 0, -(tall - sizes.panelPadding + 10))
-        end
-        if type(width) == "number" and width > 0 then
-            column:SetWidth(math.max(216, math.min(270, math.floor(width * 0.34))))
-        end
-    end)
-    self.chips = { Theme.chip(content, "grey", ""), Theme.chip(content, "grey", "") }
-    self.chips[1]:SetPoint("TOPLEFT")
-    self.chips[2]:SetPoint("LEFT", self.chips[1], "RIGHT", 6, 0)
-    self.stepsTitle = Theme.text(content, "label", colors.muted)
-    self.steps = {}
     return self
 end
 
-function View:step(index)
-    local step = self.steps[index]
-    if step then
-        return step
+--- Shows the way to a key.
+function View:choose(target)
+    self.target = target
+    self.scroll:SetVerticalScroll(0)
+    self:select()
+    self:showTarget()
+end
+
+function View:select()
+    for target, card in pairs(self.cards) do
+        Card.mark(card, target == self.target)
     end
-    step = CreateFrame("Frame", nil, self.content)
-    step.marker = CreateFrame("Frame", nil, step)
-    step.marker:SetSize(26, 26)
-    step.marker:SetPoint("TOPLEFT")
-    step.marker.fill = Theme.rectangle(step.marker, colors.content)
-    step.marker.fill:SetAllPoints()
-    step.marker.edges = Theme.outline(step.marker, colors.gold)
-    step.marker.label = Theme.text(step.marker, "body", colors.gold)
-    step.marker.label:SetPoint("CENTER")
-    step.text = Theme.text(step, "body", colors.text)
-    step.text:SetPoint("TOPLEFT", 38, -5)
-    step.text:SetPoint("RIGHT")
-    step.text:SetWordWrap(true)
-    step.meta = Theme.text(step, "meta", colors.muted)
-    step.meta:SetPoint("TOPLEFT", step.text, "BOTTOMLEFT", 0, -3)
-    step.meta:SetPoint("RIGHT")
-    step.meta:SetWordWrap(true)
-    self.steps[index] = step
-    return step
 end
 
--- The callout under the steps: what is missing and, where the place is
--- known, "Mostra sulla mappa" on its zone (a waypoint only for a quest in the journal).
-function View:makeCallout()
-    local callout = CreateFrame("Frame", nil, self.content)
-    Theme.rectangle(callout, { 0, 0, 0, 0.12 }):SetAllPoints()
-    callout.edges = Theme.outline(callout, Theme.hex("#9C7F48", 0.7))
-    callout.text = Theme.text(callout, "body", colors.secondary)
-    callout.button = Theme.actionButton(callout, "primary", L.accessShowMap, 158, function()
-        local map, quest = self.calloutMap, self.calloutQuest
-        if map then
-            -- The mark of a quest in the journal, else the zone of the step.
-            local zone = { map = map }
-            local place = quest and addon.Navigation.questPlace(self.core.platform, quest, zone, zone) or zone
-            addon.WorldMap.open(self.core.platform, place.map, place.x, place.y, place.npc)
-        end
-    end, Theme.sizes.compactButton)
-    self.callout = callout
-    return callout
+function View:openPlace(place)
+    if place then
+        -- The mark of a quest in the journal, else the zone of the step.
+        local zone = { map = place.map }
+        local quest, platform = place.quest, self.core.platform
+        local found = quest and addon.Navigation.questPlace(platform, quest, zone, zone) or zone
+        addon.WorldMap.open(platform, found.map, found.x, found.y, found.npc)
+    end
 end
 
--- Shows the callout at `y` and returns the height reached. In a narrow panel
--- the button goes under the text.
-function View:placeCallout(callout, y)
-    local box = self.callout or self:makeCallout()
-    local mappable = callout.map ~= nil
+function View:mapped(place)
+    return place ~= nil
+        and place.map ~= nil
         and addon.Navigation ~= nil
         and addon.Navigation.canOpenMap(self.core.platform) == true
-    local stacked = mappable and (self.content:GetWidth() or 300) < 340
-    local height = stacked and 96 or 56
-    box:ClearAllPoints()
-    box:SetPoint("TOPLEFT", 0, -y)
-    box:SetPoint("RIGHT", self.content, "RIGHT")
-    box:SetHeight(height)
-    box.text:ClearAllPoints()
-    box.button:ClearAllPoints()
-    box.text:SetWordWrap(stacked)
-    if stacked then
-        box.text:SetPoint("TOPLEFT", 14, -12)
-        box.text:SetPoint("RIGHT", -14, 0)
-        box.button:SetPoint("BOTTOMLEFT", 14, 10)
-    else
-        box.button:SetPoint("RIGHT", -14, 0)
-        box.text:SetPoint("LEFT", 14, 0)
-        box.text:SetPoint("RIGHT", mappable and box.button or box, mappable and "LEFT" or "RIGHT", -10, 0)
-    end
-    Theme.setText(box.text, callout.text)
-    self.calloutMap, self.calloutQuest = callout.map, callout.quest
-    box.button:SetShown(mappable)
-    box:Show()
-    return y + height + 8
 end
 
--- Renders the chips, the step list and the callout; info steps carry no
--- marker, a heading item starts a second section. A step shows `title` and one `meta` line when given, else `text`.
-function View:render(chips, items, callout, title)
-    local parts = {}
+-- The cards across the page, with how far each key is.
+function View:drawCards(width)
+    local columns = width >= 860 and #targets or 3
+    local wide = math.floor((width - (columns - 1) * cardGap) / columns)
+    for index, target in ipairs(targets) do
+        local card = self.cards[target]
+        local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+        local guide = Guides.of(self.core):read(Guides.id("access", target)) or {}
+        card:SetSize(wide, cardHeight)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", column * (wide + cardGap), -row * (cardHeight + cardGap))
+        Card.set(card, {
+            title = guide.title or L[captions[target]],
+            subject = guide.subject,
+            fraction = guide.fraction,
+            finished = guide.finished,
+            count = guide.finished and L.accessKeyChip
+                or (guide.total or 0) > 0 and L.guideRank:format(guide.done, guide.total)
+                or nil,
+            selected = target == self.target,
+        })
+    end
+    return math.ceil(#targets / columns) * (cardHeight + cardGap)
+end
+
+--- The steps of the chosen key. `items` holds what is true for the group
+--- (state "info") and the steps; `stop` is where the next one is done and
+--- `entrance` where the instance is.
+function View:render(chips, items, stop, entrance)
+    local width = self.width
+    local across = width >= narrow
+    local main = across and width - sideWidth - columnGap or width
+    local parts, steps, notes = {}, {}, {}
+    for _, chip in ipairs(chips) do
+        parts[#parts + 1] = chip[2]
+    end
+    for _, item in ipairs(items) do
+        parts[#parts + 1] = item.text or item.title
+        if item.meta and item.text == nil then
+            parts[#parts] = parts[#parts] .. " · " .. item.meta
+        end
+        if item.state == "info" then
+            notes[#notes + 1] = item.text
+        else
+            steps[#steps + 1] = { title = item.title or item.text, meta = item.meta, state = item.state }
+        end
+    end
+    self.text = table.concat(parts, "\n")
+    self.entrance = self:mapped(entrance) and entrance or nil
+    if stop and self:mapped(stop) then
+        for _, step in ipairs(steps) do
+            if step.state ~= "done" then
+                step.buttons = {
+                    {
+                        stop.place and L.accessMapOf:format(stop.place) or L.accessShowMap,
+                        function()
+                            self:openPlace(stop)
+                        end,
+                    },
+                }
+                break
+            end
+        end
+    end
+    local top = self.cardsHeight + 8
+    Theme.setText(self.title, self.cards[self.target].data.title)
+    self.title:ClearAllPoints()
+    self.title:SetPoint("TOPLEFT", 0, -top - 8)
+    Theme.setText(self.meta, L.accessCardMeta[self.target])
+    addon.FollowButton.set(self.follow, #steps > 0 and Guides.id("access", self.target) or nil)
+    self.follow:ClearAllPoints()
+    self.follow:SetPoint("TOPRIGHT", self.content, "TOPLEFT", main, -top - 3)
+    top = top + headHeight
+    local bottom = self.steps:draw(steps, main, 0, top)
+    local side = self.side
+    side:ClearAllPoints()
+    side:SetPoint("TOPLEFT", across and main + columnGap or 0, -(across and top or bottom + 16))
+    side:SetWidth(across and sideWidth or width)
+    Theme.setText(side.title, L.accessGroupTitle)
+    local x, y = 0, 26
     for index, chip in ipairs(self.chips) do
         local data = chips[index]
         chip:SetShown(data ~= nil)
         if data then
             Theme.setChip(chip, data[1], data[2])
-            parts[#parts + 1] = data[2]
+            chip:ClearAllPoints()
+            chip:SetPoint("TOPLEFT", x, -y)
+            x = x + (chip:GetWidth() or 60) + 6
         end
     end
-    -- The second chip wraps under the first in a narrow panel.
-    local room = self.content:GetWidth() or 300
-    local wrap = #chips > 1 and (self.chips[1]:GetWidth() or 0) + 6 + (self.chips[2]:GetWidth() or 0) > room
-    self.chips[2]:ClearAllPoints()
-    if wrap then
-        self.chips[2]:SetPoint("TOPLEFT", 0, -26)
-    else
-        self.chips[2]:SetPoint("LEFT", self.chips[1], "RIGHT", 6, 0)
+    y = y + (#chips > 0 and 30 or 0)
+    side.text:ClearAllPoints()
+    side.text:SetPoint("TOPLEFT", 0, -y)
+    side.text:SetWidth(across and sideWidth or width)
+    Theme.setText(side.text, table.concat(notes, "\n\n"))
+    y = y + (#notes > 0 and math.ceil(side.text:GetStringHeight() or 16) + 14 or 0)
+    side.map:SetShown(self.entrance ~= nil)
+    if self.entrance then
+        Theme.setText(side.map.label, L.accessEntrance:format(self.entrance.place))
+        side.map:SetWidth(math.ceil(Theme.textWidth(side.map.label, 7)) + 30)
+        side.map:ClearAllPoints()
+        side.map:SetPoint("TOPLEFT", 0, -y)
+        y = y + 40
     end
-    local chipsHeight = #chips > 0 and (wrap and 60 or 34) or 0
-    Theme.setText(self.stepsTitle, (title or L.accessSteps):upper())
-    self.stepsTitle:ClearAllPoints()
-    self.stepsTitle:SetPoint("TOPLEFT", 0, -chipsHeight)
-    local y = chipsHeight + 22
-    local number, placed = 0, false
-    for index, item in ipairs(items) do
-        local step = self:step(index)
-        local heading = item.state == "heading"
-        y = y + (heading and 6 or 0)
-        step:ClearAllPoints()
-        step:SetPoint("TOPLEFT", 0, -y)
-        step:SetPoint("RIGHT", self.content, "RIGHT")
-        local style = markers[item.state]
-        step.marker:SetShown(style ~= nil)
-        step.text:ClearAllPoints()
-        step.text:SetPoint("TOPLEFT", style and 38 or 0, style and -5 or 0)
-        step.text:SetPoint("RIGHT")
-        if style then
-            number = number + 1
-            local palette = Theme.chipStyles[style[1]]
-            step.marker.fill:SetColorTexture(unpack(item.state == "todo" and { 0, 0, 0, 0 } or palette[1]))
-            Theme.setOutline(step.marker.edges, palette[2])
-            step.marker.label:SetTextColor(unpack(palette[2]))
-            Theme.setText(step.marker.label, style[2] or tostring(number))
-        end
-        local todo = item.state == "todo"
-        step.text:SetTextColor(
-            unpack(
-                heading and colors.muted or (item.state == "info" or todo) and colors.secondary or colors.text
-            )
-        )
-        Theme.setText(step.text, heading and item.text:upper() or item.title or item.text)
-        Theme.font(step.text, heading and "label" or item.state == "info" and "meta" or "body")
-        step.meta:SetShown(item.meta ~= nil)
-        Theme.setText(step.meta, item.meta or "")
-        local textHeight = step.text:GetStringHeight() or 14
-        local metaHeight = item.meta and (step.meta:GetStringHeight() or 12) + 3 or 0
-        local height = math.max(style and 28 or 14, textHeight + metaHeight + (style and 8 or 2))
-        step:SetHeight(height)
-        step:Show()
-        y = y + height + (style and 12 or 8)
-        parts[#parts + 1] = item.text or item.title
-        if item.meta and item.text == nil then
-            parts[#parts] = parts[#parts] .. " · " .. item.meta
-        end
-        -- Under the heading, in sight without scrolling a long route.
-        if heading and callout then
-            y, placed = self:placeCallout(callout, y) + 4, true
-            parts[#parts + 1] = callout.text
-        end
-    end
-    for index = #items + 1, #self.steps do
-        self.steps[index]:Hide()
-    end
-    if callout and not placed then
-        y = self:placeCallout(callout, y + 4)
-        parts[#parts + 1] = callout.text
-    elseif self.callout and not callout then
-        self.callout:Hide()
-        self.calloutMap = nil
-    end
-    self.content:SetHeight(math.max(1, y))
-    self.text = table.concat(parts, "\n")
+    side:SetHeight(y)
+    addon.Widgets.fitScroll(self.scroll, math.max(bottom, across and top + y or bottom + 16 + y))
 end
 
 -- A guide key as a step: title and meta from accessGuideSteps.
@@ -288,10 +205,8 @@ local function guideStep(key, state)
     return { text = L[key], title = split and split[1], meta = split and split[2], state = state }
 end
 
--- The section "Come averla per te": every step of the key's route with this
--- character's progress. `notes` replaces a step's text and state (Dalaran).
+-- Every step of the key's route with this character's progress. `notes` replaces a step's text and state (Dalaran).
 local function addRoute(items, route, target, notes)
-    items[#items + 1] = { text = L.accessOwnKeyTitle, state = "heading" }
     for index, step in ipairs(route.steps) do
         local copy, note = L.accessKeyRoutes[target][index], notes and notes[index]
         local state = note and step.state ~= "done" and note.state or step.state
@@ -312,7 +227,7 @@ local function nextStop(route, target)
     local step = route.next and route.steps[route.next]
     if step and step.map then
         return {
-            text = L.accessNextStop:format(L.accessKeyRoutes[target][route.next][3]),
+            place = L.accessKeyRoutes[target][route.next][3],
             map = step.map,
             quest = step.quest,
         }
@@ -330,27 +245,18 @@ function View:refresh(force)
         return
     end
     if self.owner ~= owner or self.guild ~= core.guild then
-        self.lastDalaran, self.known = nil, {}
+        self.lastDalaran = nil
     end
     self.fresh, self.owner, self.guild = true, owner, core.guild
-    for target, control in pairs(self.cards) do
-        local selected = target == self.target
-        control.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
-        Theme.setOutline(control.edges, selected and colors.selectedEdge or colors.panelEdge)
-        control:SetEnabled(not selected)
-        local known = self.known[target]
-        control.chip:SetShown(known ~= nil or L.accessCardChip[target] ~= nil)
-        if known then
-            Theme.setChip(control.chip, known[1], known[2])
-        elseif L.accessCardChip[target] then
-            Theme.setChip(control.chip, "gold", L.accessCardChip[target])
-        end
-    end
-    Theme.setText(self.detail.title, L[captions[self.target]])
-    local subject = addon.Art.dungeonSubject(instances[self.target])
-    if not (self.cover.subject and subject and self.cover.subject.dungeonKey == subject.dungeonKey) then
-        self.cover:set(subject)
-    end
+    self.width = math.max(320, math.floor((self.pane:GetWidth() or 0) - 22))
+    self.content:SetWidth(self.width)
+    self.cardsHeight = self:drawCards(self.width)
+    self:showTarget()
+end
+
+-- Reads the chosen key and draws its steps.
+function View:showTarget()
+    local core = self.core
     if not core:verified() then
         self.lastDalaran = nil
         self:render({}, { { text = L.unavailable, state = "info" } })
@@ -366,25 +272,14 @@ function View:refresh(force)
     if shared then
         local route = addon.RewardKeys.read(core.platform, target)
         local chip = route.hasKey and { "green", L.accessKeyChip } or nil
-        self.known[target] = chip
-        if chip then
-            Theme.setChip(self.cards[target].chip, chip[1], chip[2])
-        end
         local items = { { text = shared[2], state = "info" }, { text = shared[3], state = "info" } }
         addRoute(items, route, target)
         local entrance = target ~= "barrow"
             and {
-                text = L.accessEntrance:format(
-                    target == "ubrs" and L.accessPlaces.blackrock or L.accessPlaces.caerDarrow
-                ),
+                place = target == "ubrs" and L.accessPlaces.blackrock or L.accessPlaces.caerDarrow,
                 map = target == "ubrs" and 1428 or 1422,
             }
-        self:render(
-            { { "gold", shared[1] }, chip },
-            items,
-            nextStop(route, target) or entrance,
-            L.accessGroupTitle
-        )
+        self:render({ { "gold", shared[1] }, chip }, items, nextStop(route, target), entrance or nil)
         return
     end
     if target == "dalaran" then
@@ -439,29 +334,17 @@ function View:refresh(force)
         table.insert(items, 2, { text = L.accessDalaranGateAlternatives, state = "info" })
         if #route.steps > 0 then
             addRoute(items, route, "dalaran", notes)
-        else
-            table.insert(items, 3, { text = L.accessOwnKeyTitle, state = "heading" })
         end
         local keyChip = hasKey and { "green", L.accessDalaranKeyFound }
             or {
                 data.keyCount and "grey" or "gold",
                 data.keyCount and L.accessDalaranKeyMissing or L.accessDalaranKeyUnknown,
             }
-        local chip = hasKey and { "green", L.accessKeyChip }
-            or #data.activeQuests > 0 and { "sky", L.accessInProgress }
-        self.known.dalaran = chip or nil
-        self.cards.dalaran.chip:SetShown(chip ~= nil)
-        if chip then
-            Theme.setChip(self.cards.dalaran.chip, chip[1], chip[2])
-        end
         -- Tarren Mill and Southshore, where both routes start, are in Hillsbrad.
         self:render(
             { keyChip },
             items,
-            not hasKey
-                and data.keyCount ~= nil
-                and (nextStop(route, "dalaran") or { text = L.accessMissingKey, map = 1424 }),
-            L.accessGroupTitle
+            not hasKey and data.keyCount ~= nil and (nextStop(route, "dalaran") or { map = 1424 })
         )
         return
     end
@@ -502,15 +385,10 @@ function View:refresh(force)
     elseif access.guide then
         items[#items + 1] = guideStep(access.guide, "todo")
     end
-    self.known.onyxia = chips[1]
-    Theme.setChip(self.cards.onyxia.chip, chips[1][1], chips[1][2])
-    self.cards.onyxia.chip:Show()
     -- Where the next step starts: Kargath (Badlands) or Blackrock Mountain
     -- and Morgan's Vigil (Burning Steppes). No map for the bank reminder.
     local places =
         { accessOnyxiaHordeStart = 1418, accessOnyxiaAllianceStart = 1428, accessOnyxiaHordeNext = 1428 }
-    local callout = access.amulets == 0
-        and not access.step
-        and { text = L.accessMissingAmulet, map = places[access.guide] }
+    local callout = access.amulets == 0 and not access.step and { map = places[access.guide] }
     self:render(chips, items, callout)
 end

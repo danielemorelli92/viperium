@@ -1057,9 +1057,7 @@ addon.L = {
     accessScholomance = "Scholomance",
     accessDungeonLevels = "Livello 55–60",
     accessBarrowLevel = "Livello 60",
-    accessSteps = "Passi",
     accessKeyChip = "In borsa",
-    accessInProgress = "In corso",
     accessCardMeta = {
         dalaran = "Dalaran Sewer Key · facoltativa",
         scholomance = "Skeleton Key · basta un membro",
@@ -1067,7 +1065,6 @@ addon.L = {
         onyxia = "Drakefire Amulet · catena lunga",
         barrow = "Brooch of the Wardens per i boss finali",
     },
-    accessCardChip = { scholomance = "Livello 55+", ubrs = "Livello 55+", barrow = "Livello 60" },
     accessUBRSGate = "Basta un membro del gruppo con il Seal of Ascension: apre a tutti la porta interna di Blackrock Spire.",
     accessUBRSAlternative = "Dopo l’apertura può anche lasciare il gruppo.",
     accessScholomanceGate = "Basta un membro del gruppo con la Skeleton Key: apre a tutti il cancello di Caer’Darrow.",
@@ -4074,6 +4071,11 @@ addon.L = {
     guideRunQuests = "Missioni prese: trova un gruppo",
     guideFollow = "Segui",
     guideFollowed = "Seguita",
+    guideFollowHint = "La trovi in Panoramica con il prossimo passo.",
+    guideFollowedHint = "È in Panoramica. Clicca per toglierla.",
+    guideFullHint = "Segui già %d guide: togline una da Panoramica.",
+    stepDone = "Fatto",
+    stepNext = "Prossimo passo",
     guideRemove = "Togli",
     guideReset = "Torna alla scelta iniziale",
     guidePickerTitle = "Guide in Panoramica",
@@ -4235,9 +4237,8 @@ addon.L = {
     upgradeRoleDruid = { TANK = "Orso", HEALER = "Cura", physical = "Gatto", caster = "Equilibrio" },
     -- Progressione: Professioni, Esperienza, Sblocca accesso (second restyle).
     accessShowMap = "Mostra sulla mappa",
+    accessMapOf = "Mappa: %s",
     accessStateStart = "Da iniziare",
-    accessMissingKey = "Ti manca la chiave",
-    accessMissingAmulet = "Ti manca l’amuleto",
     accessEntrance = "Ingresso: %s",
     accessStepMeta = {
         found = "In borsa",
@@ -4260,8 +4261,6 @@ addon.L = {
     },
     -- One key for the whole group first, then how to get your own.
     accessGroupTitle = "In gruppo",
-    accessOwnKeyTitle = "Come averla per te",
-    accessNextStop = "Prossima tappa: %s",
     accessHordeOnly = "I passi per ottenerla sono verificati solo per l’Orda.",
     -- By position, as addon.RewardKeys.routes: title, meta, place of the map.
     accessKeyRoutes = {
