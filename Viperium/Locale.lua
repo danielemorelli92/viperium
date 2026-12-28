@@ -2254,6 +2254,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.35.0",
+            lines = {
+                "Nei dungeon un riquadro segnala le missioni che puoi condividere con chi non le ha, con «Condividi».",
+                "Blackrock Depths: mappe ridisegnate sulla pianta vera, con strade, curve e distanze giuste. La stanza dove sei è illuminata.",
+            },
+        },
+        {
             version = "3.34.0",
             lines = {
                 "Nomi del gioco (statistiche, classi, professioni, luoghi) in inglese; in italiano solo con QuestIT attivo.",
