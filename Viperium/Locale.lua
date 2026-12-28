@@ -2242,6 +2242,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.6",
+            lines = {
+                "I titoli usano un carattere più leggibile in tutto l'addon.",
+                "Equipaggiamento: se indossi già il pezzo migliore lo dice, con la barra piena.",
+                "Equipaggiamento: barre corrette per anelli, monili e pezzi che tieni in borse o banca.",
+            },
+        },
+        {
             version = "3.24.5",
             lines = {
                 "Seguimi nel dungeon: compare da solo quando entri e sparisce quando esci, anche dalla minimappa.",
@@ -4479,6 +4487,8 @@ addon.L = {
     preRaidWorn = "Indossi già il pezzo bis pre-raid della tua build.",
     equipmentFineTitle = "Qui sei già a posto",
     equipmentFineText = "Tra ciò che puoi ottenere adesso non c'è niente di meglio.",
+    equipmentStronger = "È il più forte dei due che indossi, ma c'è di meglio. Le proposte sono sotto %s: prendi prima quelle.",
+    equipmentTwoHands = "La tua arma è a due mani: questo posto resta vuoto.",
     equipmentReading = "Sto ancora leggendo gli oggetti per questo posto.",
     equipmentEmptyText = "Non ho trovato oggetti adatti a questo posto.",
     equipmentDungeons = "Dungeon con più pezzi per te",

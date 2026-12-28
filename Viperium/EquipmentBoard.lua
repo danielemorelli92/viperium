@@ -425,6 +425,7 @@ function Board:renderChosen()
     self.noticeText:SetShown(not shown)
     if not shown then
         local reading = self.reading and row.level ~= "fine"
+        -- (`better` and `covered`: EquipmentChoices.build.)
         Theme.setText(
             self.notice,
             row.level == "fine" and L.equipmentFineTitle or slotName(self.core, row.slot)
@@ -432,6 +433,8 @@ function Board:renderChosen()
         Theme.setText(
             self.noticeText,
             row.wornBis and L.preRaidWorn
+                or row.better and L.equipmentStronger:format(slotName(self.core, row.better))
+                or row.covered and L.equipmentTwoHands
                 or row.level == "fine" and L.equipmentFineText
                 or reading and L.equipmentReading
                 or L.equipmentEmptyText
