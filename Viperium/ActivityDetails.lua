@@ -121,8 +121,7 @@ end
 
 -- What to do now for a quest, and where: take it, do it or hand it in.
 local function planText(platform, entry)
-    local where =
-        join(entry.npc and Widgets.display(addon.GameNames.npc(entry.npc)), zone(platform, entry.map))
+    local where = addon.DungeonQuests.where(platform, entry)
     local text
     if entry.stage == "ready" then
         text = where ~= "" and L.planHandIn:format(where) or L.activityTurnIn

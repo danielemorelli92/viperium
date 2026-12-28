@@ -16,7 +16,7 @@ addon.DungeonQuestGuides = {
     [96334] = "Raccogli 8 Blood Red Bandana~Le lasciano le guardie umane, boss compresi|!Si consegna a Eitrigg, non a chi l'ha data.",
     [96337] = "Leggi la nota di Mason Connery|Cerca l'asse allentata~Loose Floorboard|=Apri il baule di Connery~Connery's Trunk",
     -- Barrow Deeps
-    [97267] = "+Trova la Unsullied Owl Statuette~Bottino dell'incursione: cliccala per iniziare|Tieni la statuetta fino alla consegna",
+    [97267] = "+Trova la Unsullied Owl Statuette~Bottino del raid: cliccala per iniziare|Tieni la statuetta fino alla consegna",
     -- Blackfathom Deeps
     [1740] = "Raccogli 3 Soran'ruk Fragment~Dai Twilight Acolyte, in Blackfathom Deeps|Raccogli 1 Large Soran'ruk Fragment~Dai Shadowfang Darksoul, in Shadowfang Keep|!Servono due dungeon.",
     [6561] = "Sconfiggi *Twilight Lord Kelris* e prendi la testa~Head of Kelris|!Si prende dentro: parla con Argent Guard Thaelrid lungo la strada.",
@@ -182,9 +182,9 @@ addon.DungeonQuestGuides = {
     [5384] = "Metti il Blood of Innocents nel braciere~Sul balcone|Sconfiggi *Kirtonos the Herald*",
     [5466] = "Trova *Ras Frostwhisper* e usa il Soulbound Keepsake su di lui~Torna umano|Sconfiggilo e prendi la testa umana~Human Head of Ras Frostwhisper|!Senza il Keepsake la testa non compare: usalo prima di ucciderlo.",
     [5515] = "Sconfiggi *Jandice Barov*~Krastinov's Bag of Horrors",
-    [5529] = "Uccidi 20 Plagued Hatchling~Sono i cuccioli nella sala di Rattlegore|#scholomance:1",
+    [5529] = "Uccidi 20 Plagued Hatchling~Sono i cuccioli nella sala di Rattlegore|#scholomance:2",
     [7629] = "Porta l'Imp in a Jar nel laboratorio di alchimia|Aspetta che la pergamena sia pronta",
-    [8258] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi gli spiriti che compaiono|Sconfiggi *Death Knight Darkreaver* e prendi la testa~Darkreaver's Head|#scholomance:1",
+    [8258] = "Usa il Divination Scryer nella Great Ossuary~È la sala sotterranea di Rattlegore|Sconfiggi gli spiriti che compaiono|Sconfiggi *Death Knight Darkreaver* e prendi la testa~Darkreaver's Head|#scholomance:2",
     [8969] = "Usa il Brazier of Beckoning per evocare *Kormok*|Sconfiggilo e prendi il pezzo dell'amuleto~Left Piece of Lord Valthalak's Amulet|!Riporta a Bodley anche il braciere.",
     [9020] = "Sconfiggi *Rattlegore*~Shadowcraft Boots, a Scholomance|Sconfiggi *Baron Rivendare*~Shadowcraft Pants, a Stratholme|Sconfiggi *Cannon Master Willey*~Shadowcraft Spaulders, a Stratholme",
     [9021] = "Sconfiggi *Jandice Barov*~Dreadmist Mantle, a Scholomance|Sconfiggi *Baroness Anastari*~Dreadmist Sandals, a Stratholme|Sconfiggi *Baron Rivendare*~Dreadmist Leggings, a Stratholme",

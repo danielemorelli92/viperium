@@ -124,6 +124,70 @@ test("equipment choices: the bar of a slot is the worn piece against the best ch
     equal(quality("FeetSlot"), nil)
 end)
 
+test("equipment choices: a choice compared with an owned piece counts from the worn one", function()
+    local core = connected(11)
+    local held = entry("ChestSlot", 20, vendor, { worn = 20 })
+    local found = entry("ChestSlot", 40, vendor, { worn = 40 })
+    found.comparisonResult.equipped = { ChestSlot = { id = held.comparisonResult.item.id, held = "bank" } }
+    local model = Choices.build(core, { held, found }, { ChestSlot = { id = 1 } }, {})
+    -- Worn 20, in the bank 40, to get 80.
+    equal(model.bySlot.ChestSlot.quality, 0.25)
+end)
+
+test("equipment choices: the stronger ring is judged by the second best choice", function()
+    local core = connected(11)
+    local worn = { Finger0Slot = { id = 1 }, Finger1Slot = { id = 2 } }
+    local first = entry("Finger1Slot", 30, vendor, { worn = 10 })
+    local second = entry("Finger1Slot", 15, vendor, { worn = 10 })
+    local worth = { Finger0Slot = 20, Finger1Slot = 10 }
+    local model = Choices.build(core, { first, second }, worn, {}, nil, worth)
+    equal(model.bySlot.Finger0Slot.better, "Finger1Slot")
+    equal(model.bySlot.Finger0Slot.quality, 0.8)
+    -- One better ring takes the other place: this one is the best to keep.
+    model = Choices.build(core, { first }, worn, {}, nil, worth)
+    equal(model.bySlot.Finger0Slot.level, "fine")
+    equal(model.bySlot.Finger0Slot.better, nil)
+    equal(model.bySlot.Finger0Slot.keeps, "Finger1Slot")
+end)
+
+test("equipment choices: the owner's two healing trinkets, one with a value and one without", function()
+    local core = connected(11)
+    local context = addon.Upgrade.context(
+        { classID = 11, level = 54 },
+        { combat = { role = "HEALER" } },
+        nil,
+        false,
+        "HEALER"
+    )
+    local function worth(...)
+        local stats = {}
+        for _, line in ipairs({ ... }) do
+            local state, values = addon.ItemEffects.read(line, { trigger = "onEquip", level = 50 })
+            assert(state ~= "unknown", line)
+            for stat, value in pairs(values) do
+                stats[stat] = (stats[stat] or 0) + value
+            end
+        end
+        return addon.Upgrade.itemScore({ stats = stats }, "Trinket0Slot", context)
+    end
+    local jewel = worth(
+        "Equip: Improves your chance to get a critical strike by 0.5%.",
+        "Equip: Increases damage and healing done by magical spells and effects by up to 8. This effect is tripled in Forest and Grassland areas."
+    )
+    local seed = worth(
+        "Equip: Chance to embed a seed into enemy humanoids, beasts, or dragonkin hit by your abilities or spells. If the creature is slain within 30 seconds of the seed being embedded, a Healing Blossom will grow from its corpse."
+    )
+    equal(jewel > 8 and seed == 0, true)
+    local worn = { Trinket0Slot = { id = 1 }, Trinket1Slot = { id = 2 } }
+    local model = Choices.build(core, {
+        entry("Trinket1Slot", 33, vendor, { worn = seed }),
+        entry("Trinket1Slot", 18, vendor, { worn = seed }),
+    }, worn, {}, nil, { Trinket0Slot = jewel, Trinket1Slot = seed })
+    equal(model.bySlot.Trinket0Slot.better, "Trinket1Slot")
+    equal(model.bySlot.Trinket0Slot.quality, jewel / 18)
+    equal(model.fine, 0)
+end)
+
 test("equipment choices: a dungeon counts one piece for each slot", function()
     local core = connected(11)
     local ring = entry("Finger0Slot", 9, dungeon("maraudon"))

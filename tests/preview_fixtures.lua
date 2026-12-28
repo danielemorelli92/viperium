@@ -1451,7 +1451,7 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-dungeon-tutti", "dungeonLoot", { "Tutti" })
-    page("avventure-dungeon-incursioni", "dungeonLoot", { "Incursioni" })
+    page("avventure-dungeon-incursioni", "dungeonLoot", { "Raid" })
     page("avventure-dungeon-menu", "dungeonLoot", {
         maraudonLoot,
         function()
@@ -1564,6 +1564,8 @@ function Fixtures.views(ui, client)
         { "-boss", "scarletLibrary", 1048, taken },
         { "-prequest", "blackrockDepths", 4003 },
         { "-statue", "sunkenTemple", 3447 },
+        { "-zona", "maraudon", 7067, nil, 330 },
+        { "-dentro", "blackrockDepths", 3982, { [3981] = "ready" }, 330 },
         { "-prequest-fuori", "maraudon", 93404 },
     }) do
         list[#list + 1] = {
@@ -1634,9 +1636,11 @@ function Fixtures.views(ui, client)
             drawing(index),
         })
     end
+    for index, name in ipairs({ "entrata", "ossario", "aule", "sopra", "sotto" }) do
+        page("avventure-guida-scholomance-" .. name, "dungeonGuide", { guide("scholomance"), drawing(index) })
+    end
     page("avventure-guida-cratere", "dungeonGuide", { guide("shapersTerrace"), drawing(1) })
     page("avventure-guida-cratere-lago", "dungeonGuide", { guide("shapersTerrace"), drawing(4) })
-    page("avventure-guida-scholomance", "dungeonGuide", { guide("scholomance"), drawing(2) })
     page("avventure-guida-drakkisath", "dungeonGuide", {
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
@@ -3417,6 +3421,38 @@ function Fixtures.views(ui, client)
         walk:pulled(2790)
     end)
     depths("finito", "Dark Iron Highway", "key", 7)
+    key = "scholomance"
+    local function school(name, room, route, dead, action)
+        moment("scholomance-" .. name, "", 0, function()
+            walk:choose(route)
+            for _, id in ipairs(dead) do
+                walk:ended(id, nil, true)
+            end
+            walk:arrive("scholomance", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    local crypt = { 2811, 2808, 2802, 2803 }
+    school("scelta", "The Reliquary", nil, {})
+    school("entrata", "The Reliquary", "all", {})
+    school("atti", "The Reliquary", "gandling", {}, diary({ [5341] = "on", [5384] = "on" }))
+    school("sala", "Chamber of Summoning", "gandling", {})
+    school("rattlegore", "The Great Ossuary", "gandling", {}, diary({ [5529] = "on" }))
+    school("chiave", "The Great Ossuary", "all", { 2811 })
+    school("aula", "The Viewing Room", "all", { 2811 }, diary({ [4771] = "on" }))
+    school("ras", "The Viewing Room", "all", { 2811, 2809, 2813 })
+    school("ras-arrivo", "The Laboratory", "all", { 2811 }, diary({ [5466] = "on" }))
+    school("studio", "Headmaster's Study", "gandling", { 2811 })
+    school("krastinov", "Hall of Secrets", "gandling", { 2811, 2808 })
+    school("di-sotto", "Headmaster's Study", "gandling", crypt)
+    school("ravenian", "Barov Family Vault", "gandling", { 2811, 2808, 2802, 2803, 2806, 2807 })
+    school("gandling", "Headmaster's Study", "gandling", { 2811, 2808, 2802, 2803, 2806, 2807, 2812 })
+    school("scontro", "Headmaster's Study", "gandling", crypt, function()
+        walk:pulled(2801)
+    end)
+    school("finito", "Headmaster's Study", "gandling", { 2811, 2801 })
     key = "shapersTerrace"
     local function terrace(name, room, route, dead, action)
         moment("cratere-" .. name, "", 0, function()
