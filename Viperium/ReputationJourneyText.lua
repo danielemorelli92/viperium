@@ -887,7 +887,7 @@ L.reputationJourney = {
                 "La catena di The Staff of the Mountain e le missioni della cima valgono 1.250 punti. I nemici di Hyjal Summit fanno il resto.",
             },
             {
-                "Un'incursione a settimana",
+                "Un raid a settimana",
                 "Dopo Friendly contano solo i boss. A Revered la Rousing Seed Pod permette due pezzi artigianali invece di uno.",
             },
             { "Solo la tabarda", "A Exalted c'è solo la Guardians of Hyjal Tabard." },
@@ -906,7 +906,7 @@ L.reputationJourney = {
         tips = {
             {
                 "bag",
-                "Prima dell'incursione",
+                "Prima del raid",
                 "Work Well Done dà un pezzo di livello 61 a scelta: conviene farla prima di entrare.",
             },
             {

@@ -434,6 +434,7 @@ function Board:renderChosen()
             self.noticeText,
             row.wornBis and L.preRaidWorn
                 or row.better and L.equipmentStronger:format(slotName(self.core, row.better))
+                or row.keeps and L.equipmentStrongerKeeps:format(slotName(self.core, row.keeps))
                 or row.covered and L.equipmentTwoHands
                 or row.level == "fine" and L.equipmentFineText
                 or reading and L.equipmentReading

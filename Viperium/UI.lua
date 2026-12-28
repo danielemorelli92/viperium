@@ -576,13 +576,19 @@ function UI:refreshGuidamiMinimap(professions)
         self.positionGuidamiMinimap(guide)
         local icon = Theme.icon(guide, "crafting", 18, colors.gold)
         icon:SetPoint("CENTER", background, "CENTER")
-        guide:SetScript("OnClick", function()
+        guide:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        guide:SetScript("OnClick", function(_, mouse)
             local view = self.rewardRecipeMaterials
             if not guide:IsShown() or not view then
                 return
             end
-            local enabled = not view.farmingEnabled
+            Theme.hideTooltip()
             local onPage = self.page == "rewardRecipeMaterials" and self.frame:IsShown()
+            if mouse == "RightButton" then
+                view:stopGuidami(onPage, not onPage)
+                return
+            end
+            local enabled = not view.farmingEnabled
             local refresh = onPage or enabled and (view.guidamiInputsPending or not view.farmDiagnostic)
             view:setGuidamiActive(enabled, refresh, not onPage and not enabled)
         end)
@@ -872,7 +878,7 @@ function UI:createGuidamiObjective()
         stop = function()
             local view = self.rewardRecipeMaterials
             if view and view.farmingEnabled then
-                view:setGuidamiActive(false, false, true)
+                view:stopGuidami(false, true)
             end
         end,
         map = function()

@@ -181,7 +181,7 @@ L.reputationGuide = {
         },
     },
     [529] = {
-        summary = "Ricette a Honored e Revered, mantelli di resistenza per le incursioni.",
+        summary = "Ricette a Honored e Revered, mantelli di resistenza per i raid.",
         steps = {
             "Argent Dawn Commission: prendi il monile al Bulwark e tienilo addosso contro i non morti.",
             "Elimina i non morti delle Plaguelands: 5 punti l'uno, fino a Friendly.",
@@ -215,7 +215,7 @@ L.reputationGuide = {
         },
     },
     [2819] = {
-        summary = "Anelli da incursione per ogni ruolo e la chiave dell'ala finale.",
+        summary = "Anelli da raid per ogni ruolo e la chiave dell'ala finale.",
         steps = {
             "Entra a Barrow Deeps con la gilda: ogni nemico comune vale circa 20 punti fino a Friendly.",
             "Continua con i primi cinque boss, 700 punti l'uno. A Honored puoi forgiare il Brooch of the Wardens.",
