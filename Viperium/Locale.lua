@@ -2254,6 +2254,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.34.0",
+            lines = {
+                "Nomi del gioco (statistiche, classi, professioni, luoghi) in inglese; in italiano solo con QuestIT attivo.",
+            },
+        },
+        {
             version = "3.33.0",
             lines = {
                 "Differenze: corretti i dati dalla prima esportazione, con mercanti, missioni e creature da scuoiare.",
