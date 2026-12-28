@@ -676,8 +676,13 @@ function View:recipeReadStep(skill, route, current, recipeName)
             end
         end
         -- A merchant with a known zone gets the map button too.
-        local place = route.preview and route.preview.place
-        self.farmLearnTrainer = place and place.map and place or nil
+        local preview, wanted = route.preview or {}, route.recipe
+        local place = preview.place
+        if not place and (wanted.source == "vendor" or wanted.source == "drop") then
+            -- The step of the guide itself, not one chosen by price.
+            place = { npc = wanted.npc or preview.npc, map = preview.map }
+        end
+        self.farmLearnTrainer = place and trainerSource(place) or nil
         return L.farmLearnRecipe:format(recipeName), leatherLearningFacts(platform, route)
     end
     if recipe.gates == "gated" then
