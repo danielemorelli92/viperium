@@ -1601,3 +1601,26 @@ A guide may differ only in these points. Anything else is a defect.
 - **Balconies have the name of the hall they face** (seen in the game by the owner, 2026-12-27: "The Pit of Refuse" beside a statue). `landings` ties them to their ring while its step is open. Going out of the instance, not a reload, forgets the last room.
 - The optional first detour is proposed first, with "Salta", so that the order is the one numbered on the map.
 - **The target cannot open the strategy**: creature names and GUIDs are secret in instances.
+
+## New layout and navigation (owner request, 2026-12-28)
+
+It replaces the shell of "Restyling phase 1", the Home and its settings, "Per me" and the picture bands. Older sections keep the names of the pages of their time; docs/TESTER.md has the table from old to new.
+
+- Owner: the content was squeezed by a header of fixed height and by side bars, sometimes two. Prototype first, approved the same day; approval to develop is not approval to publish a version.
+- **Menu of symbols, narrow by default.** The owner refused a navigation that lives only in the home page, and also six generic verbs ("fa confondere"): twelve entries with concrete names. `settings.railWide` widens it; under 880 units it stays narrow.
+- **One bar.** `Shell.lua` draws the menu, the flyout and the bar. A view gives its path with `shellPath`; the sub-pages of Eventi keep their own "Indietro" line, because the way back there depends on where the player came from.
+- **No boxes around sections, tables and lists.** `Theme.panel` is a section without box, `Theme.area` an invisible frame, `Theme.dialog` the box of a true dialog, `Theme.plate` the fill of a true card.
+- **Shared parts**: `ListTable` (one table: columns that drop when narrow, rows built only in sight, a row that opens in place), `PictureCard` (dungeons, zones, competitions), `StepList` (numbered steps), `Theme.part`. A new page uses these before drawing its own.
+- **Guides followed** (`Guides`): one rule for everybody chooses four, the player edits them per character, at most eight, and can go back to the choice of the addon. The owner did not want an order such as "the next thing to do".
+- **Few choices per piece** (`EquipmentChoices`): at most five. The effort weighs on the gain (now 1, short 0.9, long 0.6, guild 0.75), so a small gain at hand comes before a slightly larger one that takes weeks. The best piece of the guild is second and never left out; what one gets alone has priority over being helped.
+- **Confronta is inactive**, not deleted: the owner finds it useless as a page of its own. "Prova un oggetto" was refused.
+- **Who can be helped** (`HelpMatches`): computed on the client of the helper from what is already shared; nothing new travels and nobody is written to. Limits against expensive gifts at low level: green for anybody, blue from level 50, never epic, within 8 levels of the member, only for an empty slot or a piece 12 levels behind. A profile older than 14 days says nothing.
+- **Squad of a raid** (`Squads`): the calendar event is the squad, so there is no second list to keep. The profile carries four yes/no answers, only for raids the member signed up for; pieces, potions and numbers stay private. The thresholds (12 pieces of item level 55, 5 potions) are ours and to be reviewed after the first raids.
+- **Finished dungeons** (`GuildRuns`): key, time and number of guildmates of the newest 16 runs of 30 days. Never names, loot or failed attempts. Two members who report the same dungeon within two minutes were together. The owner tells the guild in person, so the addon shows no notice about it.
+- **Board of the guild** (`GuildBoard`): only for who may moderate. Gear is set against members within three levels. Personal orders are left out. It lists, it does not act.
+- **Wire**: readiness and runs travel as extra `W` lines of the profile, with numbers versions without them ignore. No new message kind.
+- **One switch for artisans.** The profile of an artisan says once whether orders are welcome, instead of once for each profession.
+- **Banner pictures** of Home, Gilda, Avventure and Eventi are gone with the banner; the others are still used by the cards.
+- Rehearsals in Diagnostica › Prove cover the squad, the board and who can be helped.
+- Still open: rules of the Bottega, a cap on the Scaglie of artisans, notes inside an order, whether the menu opens wide the first time.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

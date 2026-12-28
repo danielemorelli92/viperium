@@ -347,3 +347,9 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 ## Notice cards
 
 `NoticeCard.lua` plays the first `SOUNDKIT` name the client has among `UI_BNET_TOAST`, `MAP_PING` and `IG_MAINMENU_OPTION_CHECKBOX_ON`. It moves the card with `StartMoving`, `StopMovingOrSizing` and `GetCenter`, and sizes it with `SetScale`. **NOT RUN** on Forever.
+
+## Finished dungeons, board and proposals
+
+- `GuildRuns.lua` counts the guildmates of a group with `UnitGUID("party1..4" | "raid1..40")` against the roster when the last boss falls, and again out of combat, because the client may hide units in instances. An unreadable unit is not counted. **NOT RUN** on Forever.
+- `GuildBoard.lua` reads the start of the raid week from `C_DateAndTime.GetSecondsUntilWeeklyReset()`; without it the week starts as in the calendar page (`CalendarDate.week`). **NOT RUN** on Forever.
+- `GroupParts.lua` opens a whisper with `ChatFrameUtil.SendTell` and writes a proposal in the chat line found with `ChatFrameUtil.GetActiveWindow()`. The player reads it and sends it. **NOT RUN** on Forever.

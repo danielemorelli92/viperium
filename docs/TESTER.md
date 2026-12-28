@@ -13,19 +13,25 @@ Questa guida è il punto di partenza per provare la 3.0.0 nel client. È divisa 
 
 ### Dove si trovano le pagine
 
-La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede in alto.
+Dal nuovo aspetto (dopo la 3.23.1) il menu a sinistra è di soli simboli: il mouse sopra un simbolo mostra il nome e le pagine. Il tasto in fondo lo allarga con i nomi. Le sessioni qui sotto usano ancora i nomi vecchi: questa tabella dice dove si trova ora ogni pagina.
 
-| Gruppo | Schede |
-|---|---|
-| Home | Panoramica |
-| Gilda | Membri, Annunci |
-| Progressione | Equipaggiamento, Sblocca accesso, Esperienza, Professioni |
-| Artigianato | Ordini, Ricette |
-| Dungeon & Raid | Consigliate, Guida, Bottini, Gruppi |
-| Eventi | Calendario, Competizioni, Tornei |
-| Tesoro | Bottega |
+| Voce del menu | Schede | Nome vecchio |
+|---|---|---|
+| Panoramica | | Home |
+| Equipaggiamento | | Progressione › Equipaggiamento, Per me |
+| Classe | Guida PvE, Guida PvP, Missioni di classe | Guida di classe |
+| Professioni | Le mie professioni, Ricette | Progressione › Professioni, Artigianato › Ricette |
+| Reputazioni | | Progressione › Reputazioni |
+| Missioni | | Progressione › Esperienza |
+| Dungeon | Dungeon e incursioni, Accessi da sbloccare | Dungeon & Raid › Consigliate, Guida, Bottini; Progressione › Sblocca accesso |
+| Scoperte | Oggetti speciali, Feste del gioco | Curiosità & Mondo › Collezione, Eventi mondiali |
+| Aiuto | Chi puoi aiutare, Cerca compagni | Dungeon & Raid › Gruppi |
+| Artigianato | Ordini, Cosa si può ordinare, Profilo artigiano | Artigianato › Ordini |
+| Obiettivi | | (nuova) |
+| Eventi | Calendario, Gare, Tornei | Eventi › Calendario, Competizioni, Tornei |
+| Gilda | Membri, Annunci, Scaglie, Discord e Telegram, Quadro | Gilda; Tesoro › Bottega |
 
-L'ingranaggio nel banner apre **Impostazioni**, con le schede Opzioni, Notifiche, Diagnostica, Dati di chi è offline e Amministrazione. La campanella apre direttamente **Notifiche**.
+La riga in alto a destra ha la ricerca, **Notifiche** e **Opzioni**, con le schede Generali, Avvisi, Dati e diagnostica, dati di chi è offline e Amministrazione.
 
 - **Diagnostica**: nelle build debug la vedono tutti; in produzione solo l'amministratore.
 - **Amministrazione**: la vede solo l'amministratore (Muzio).

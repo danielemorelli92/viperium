@@ -968,3 +968,18 @@ Automated: `tests/class_quests.lua`, `tests/ui_smoke.lua` and the previews `miss
 3. A quest with several steps: **Precedente** and **Successivo** change the step of the map.
 4. Compare a few places with where the enemies really are.
 5. Same step: under the shrine of Feralas, **Prima**, **Dove** and **Riuscito se** say that the effect of the shrine must be active, that the curse goes anywhere, and what to see. Follow them and note any row that is not so in game. Then look at a quest of another class with an item to use.
+
+## New layout (2026-12-28)
+
+Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of every page at the default and the minimum window size. On Forever: **NOT RUN**. The sections above keep the old page names; [docs/TESTER.md](docs/TESTER.md#dove-si-trovano-le-pagine) has the table from old to new.
+
+1. Point at each symbol of the menu: name, description and pages appear, and the pages can be clicked. The button at the bottom widens the menu; `/reload` keeps it.
+2. Open every page and tab at the default size and with the smallest window, with UI scale 1 and 0.64. Report cut or overlapping texts, and pages that feel slow to open.
+3. Panoramica: change the guides followed, `/reload`, then log another character: its list is its own.
+4. Equipaggiamento: at most five choices for each piece, each with its effort. Report a choice that makes no sense, or an effort that is wrong, with the name of the piece. Open the guide of one from a quest, one from a dungeon and one from an artisan.
+5. Finish a dungeon with a guildmate who has the same version. Out of combat the officer's Quadro shows it once, with two guildmates. Report the dungeon if it is missing.
+6. An officer creates a raid in Calendario for Onyxia's Lair. Two members sign up. Each sees their own four checks and the total in Obiettivi; only the officer sees the names. Who withdraws disappears.
+7. Chi puoi aiutare on an artisan: every row names a member, a piece they can use and what is needed. Report proposals that are too expensive or useless.
+8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
+9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
+10. Diagnostica › Prove: the rehearsals of the squad, the board and who can be helped.
