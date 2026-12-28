@@ -82,26 +82,28 @@ local prison = drawing({ 296, 360, 296, 304 }, "stone", {
     { 9025, 562, 445, text = "Roccor" },
 })
 
--- The way around the arena, its garrison and the corridor to the Shrine.
+-- The arena with the ring of the spectators above it. From the west gate of the
+-- floor a ramp climbs to the garrison and back to the ring; the ring goes on to the
+-- corridor in the east.
 local law2 = {
-    { 13, ring = { 503, 594, 31 }, room = ring },
-    { 50, 503, 594, tint = "hall" },
+    { 13, ring = { 507, 600, 31 }, room = ring },
+    { 50, 507, 600, tint = "hall" },
     { 23, 439, 576, 439, 626, room = east },
     { 24, 416, 588, 416, 622, room = east },
-    { 8, 449, 599, 470, 599, room = east },
-    { 8, 536, 597, 566, 597, room = ring },
+    { 9, 449, 601, 474, 601, room = east },
+    { 9, 540, 601, 570, 601, room = ring },
 }
 
 -- The six champions: one of them comes, by lot.
 local arena = drawing({ 424, 536, 158, 116 }, "stone", law2, {
-    { "watch", 503, 592, text = "Grata", color = "danger", task = "arena" },
+    { "watch", 507, 598, text = "Grata", color = "danger", task = "arena" },
     { "door", 446, 598, text = "Garrison" },
-    { 9027, 482, 572, text = "Gorosh" },
-    { 9028, 503, 560, text = "Grizzle" },
-    { 9029, 526, 572, text = "Eviscerator" },
-    { 9030, 480, 612, text = "Ok'thor" },
-    { 9031, 503, 625, text = "Anub'shiah" },
-    { 9032, 527, 612, text = "Hedrum" },
+    { 9027, 486, 578, text = "Gorosh" },
+    { 9028, 507, 566, text = "Grizzle" },
+    { 9029, 530, 578, text = "Eviscerator" },
+    { 9030, 484, 618, text = "Ok'thor" },
+    { 9031, 507, 631, text = "Anub'shiah" },
+    { 9032, 531, 618, text = "Hedrum" },
 })
 
 local highway = drawing({ 196, 104, 510, 372 }, "stone", {
@@ -126,30 +128,8 @@ local highway = drawing({ 196, 104, 510, 372 }, "stone", {
 
 local cityPlan = {
     { 34, 564, 400, tint = "lava" },
-    {
-        8,
-        450,
-        603,
-        458,
-        607,
-        465,
-        626,
-        484,
-        641,
-        503,
-        644,
-        524,
-        641,
-        543,
-        630,
-        556,
-        612,
-        566,
-        606,
-        room = ring,
-    },
-    { 12, 567, 625, 567, 560, 563, 486, room = shrine },
-    { 13, 567, 616, 562, 630, 544, 648, room = shrine },
+    { 13, 570, 625, 569, 560, 563, 486, room = shrine },
+    { 13, 570, 616, 565, 628, 545, 647, room = shrine },
     { 38, 538, 457, 571, 480, room = domicile },
     { 22, 546, 450, 554, 430, room = domicile },
     { 19, ring = { 564, 400, 28 }, room = town },
@@ -167,8 +147,8 @@ for _, list in ipairs({ law2, cityPlan }) do
 end
 local city = drawing({ 398, 358, 294, 316 }, "stone", cityStrokes, {
     { "door", 440, 600, text = "Garrison" },
-    { "melee", 503, 592, text = "Arena" },
-    { 9024, 562, 622, text = "Loregrain" },
+    { "melee", 507, 598, text = "Arena" },
+    { 9024, 568, 622, text = "Loregrain" },
     { "watch", 534, 648, text = "Monumento", task = "monument" },
     { "door", 552, 466, text = "Domicile" },
     { 9041, 604, 441, text = "Stilgiss" },
@@ -176,11 +156,11 @@ local city = drawing({ 398, 358, 294, 316 }, "stone", cityStrokes, {
 })
 
 local garrison = drawing({ 322, 366, 252, 296 }, "stone", {
-    { 13, ring = { 503, 594, 31 }, room = ring },
-    { 50, 503, 594, tint = "hall" },
+    { 13, ring = { 507, 600, 31 }, room = ring },
+    { 50, 507, 600, tint = "hall" },
     { 23, 439, 576, 439, 626, room = east },
     { 24, 416, 588, 416, 622, room = east },
-    { 8, 449, 599, 470, 599, room = east },
+    { 9, 449, 601, 474, 601, room = east },
     { 9, 449, 577, 465, 574, 478, 546, 470, 528, 446, 502, 423, 489, 388, 506, 386, 522, room = east },
     { 24, 340, 530, 391, 530, room = west },
     { 26, 348, 552, 384, 552, room = west },
@@ -196,7 +176,7 @@ local garrison = drawing({ 322, 366, 252, 296 }, "stone", {
     { 13, 502, 385, 508, 406, room = guzzler },
 }, {
     { "watch", 416, 591, text = "Meccanismo", task = "lock" },
-    { "melee", 503, 592, text = "Arena" },
+    { "melee", 507, 598, text = "Arena" },
     { 9033, 366, 554, text = "Angerforge" },
     { 8983, 364, 431, text = "Argelmach" },
     { "door", 497, 428, text = "Taverna", task = 9502 },
@@ -323,7 +303,7 @@ add("blackrockDepths", {
         },
         {
             "4 · Guarnigioni e officina",
-            "Nella East Garrison salite la scala a ovest e girate lo Shadowforge Lock: si apre la via per la West Garrison e si chiudono i cancelli della Highway.",
+            "Nella East Garrison usate la scala a ovest e girate lo Shadowforge Lock: si apre la via per la West Garrison e si chiudono i cancelli della Highway.",
             "Nella West Garrison le scale a sinistra scendono da Angerforge, quelle a destra vanno nell'officina di Argelmach.",
             "Il ponte a est dell'officina porta alla taverna.",
             draw = garrison,
