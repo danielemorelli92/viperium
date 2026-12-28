@@ -840,7 +840,7 @@ function Hud:arrive(key, room)
     end
     self.room = room or ""
     self.run = Walk.run(self:record(), key, self:now())
-    Walk.reach(self.run, self.room, self:now())
+    Walk.reach(self.run, self.room, self:now(), self.active)
     self.own = self:readOwn()
     local plan = Walk.plan(self.run, self.room, self.active)
     Walk.note(self.run, self.room, plan.step and plan.step.id)
@@ -1023,7 +1023,7 @@ end
 function Hud:choose(route)
     self.listing = nil
     Walk.choose(self.run, route)
-    Walk.reach(self.run, self.room, self:now())
+    Walk.reach(self.run, self.room, self:now(), self.active)
     self:update()
 end
 

@@ -136,7 +136,7 @@ addon.DungeonQuestGuides = {
     [7066] = "+Sconfiggi *Princess Theradras* e parla con Zaetar's Spirit~Compare alla sua morte|Porta il Seed of Life a Moonglade",
     [7067] = "Sconfiggi The Nameless Prophet~Amulet of Spirits: è nella grotta prima dei portali|Usa l'amuleto sui cinque Khan e prendi le gemme~Tre sono fuori dal dungeon, due dentro|Clicca una gemma per unirle~Diventano l'Amulet of Union: servono tutte e cinque|!Servono tutti e due i lati: ditelo al gruppo prima di partire.",
     [7068] = "Raccogli 10 Shadowshard Fragment~Dagli elementali Shadowshard, sulla strada viola|!Si può fare fuori dal dungeon.|#maraudon:1",
-    [93404] = "Prendi la Vial of Earth Song Water~Alla cascata Earth Song, nella parte finale|#maraudon:2",
+    [93404] = "Prendi la Vial of Earth Song Water~Nell'acqua dove nuota Rotgrip, sotto il ponte di Theradras|#maraudon:2",
     [96776] = "Prendi An'she's Radiance~Shard of Pure Light: è il cristallo dietro Landslide|#maraudon:2",
     -- Onyxia's Lair
     [7490] = "+Sconfiggi *Onyxia* e prendi la testa~Head of Onyxia: cliccala per iniziare|Porta la testa a Orgrimmar",

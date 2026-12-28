@@ -205,6 +205,47 @@ function Model.shelves(level)
     return shelves
 end
 
+-- Two dungeons in one instance: Upper Blackrock Spire opens from the halls of the
+-- lower one and the client gives both the same map. A room of its own tells the
+-- part; elsewhere ("Hordemar City" is in both) the last answer stands.
+local shared = {
+    [229] = {
+        first = "lowerBlackrockSpire",
+        rooms = {
+            ["Blackrock Spire"] = "lowerBlackrockSpire",
+            ["Mok'Doom"] = "lowerBlackrockSpire",
+            ["Tazz'Alaor"] = "lowerBlackrockSpire",
+            ["Skitterweb Tunnels"] = "lowerBlackrockSpire",
+            ["The Storehouse"] = "lowerBlackrockSpire",
+            ["Halycon's Lair"] = "lowerBlackrockSpire",
+            ["Chamber of Battle"] = "lowerBlackrockSpire",
+            ["Dragonspire Hall"] = "upperBlackrockSpire",
+            ["Hall of Binding"] = "upperBlackrockSpire",
+            ["The Rookery"] = "upperBlackrockSpire",
+            ["Hall of Blackhand"] = "upperBlackrockSpire",
+            ["Blackrock Stadium"] = "upperBlackrockSpire",
+            ["The Furnace"] = "upperBlackrockSpire",
+            ["Spire Throne"] = "upperBlackrockSpire",
+        },
+    },
+}
+local part
+
+local function wing(platform, map)
+    local instance = map and shared[map]
+    if not instance then
+        part = nil
+        return
+    end
+    local native = platform.api.GetSubZoneText
+    if type(native) == "function" then
+        local ok, room = pcall(native)
+        room = ok and platform:plain(room)
+        part = type(room) == "string" and instance.rooms[room] or part
+    end
+    return part or instance.first
+end
+
 -- The dungeon the character is in, or nil.
 function Model.current(platform)
     local native = platform.api.GetInstanceInfo
@@ -216,6 +257,7 @@ function Model.current(platform)
                 return entry.key
             end
         end
+        return wing(platform, map)
     end
 end
 
