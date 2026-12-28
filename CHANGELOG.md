@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
+
 ## 3.24.9
 
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
