@@ -1020,13 +1020,12 @@ add("scenes", "firstDungeon", function(stage)
     stage:openPage("activities")
 end)
 
--- Maraudon with prequests begun, quests to take and quests already taken,
--- whatever the player's own journal holds.
-add("scenes", "dungeonPlan", function(stage)
-    local platform = stage.core.platform
+-- A journal with prequests of Maraudon begun, quests to take and quests
+-- already taken, whatever the player's own holds.
+local function maraudonJournal()
     local done = { [92914] = true, [96010] = true }
     local taken = { [96018] = "ready", [7067] = "active", [7068] = "active", [7066] = "ready" }
-    local journal = {
+    return {
         IsQuestFlaggedCompleted = function(id)
             return done[id] == true
         end,
@@ -1036,7 +1035,22 @@ add("scenes", "dungeonPlan", function(stage)
         ReadyForTurnIn = function(id)
             return taken[id] == "ready"
         end,
+        GetQuestObjectives = function(id)
+            return id == 7068
+                    and { { text = "Shadowshard Fragment: 4/10", numFulfilled = 4, numRequired = 10 } }
+                or { { text = "Amulet of Union: 0/1", numFulfilled = 0, numRequired = 1 } }
+        end,
+        IsPushableQuest = function()
+            return true
+        end,
+        IsUnitOnQuest = function(unit)
+            return unit == "party1"
+        end,
     }
+end
+
+add("scenes", "dungeonPlan", function(stage)
+    local platform, journal = stage.core.platform, maraudonJournal()
     local reader = setmetatable(
         { api = setmetatable({ C_QuestLog = journal }, { __index = platform.api }) },
         { __index = platform }
@@ -1060,6 +1074,36 @@ add("scenes", "dungeonPlan", function(stage)
         end,
     }
     stage:openPage("activities")
+end)
+
+-- One quest of that journal, in a party where one member has it.
+add("scenes", "dungeonQuest", function(stage)
+    local core = stage.core
+    local api = core.platform.api
+    api.C_QuestLog = setmetatable(maraudonJournal(), { __index = api.C_QuestLog })
+    api.UnitLevel = function()
+        return 50
+    end
+    api.IsInGroup = function()
+        return true
+    end
+    api.IsInRaid = function()
+        return false
+    end
+    api.UnitExists = function(unit)
+        return unit == "party1" or unit == "party2"
+    end
+    api.UnitName = function(unit)
+        local member = core.roster.members[stage.guests[unit == "party1" and 1 or 2]]
+        return member and member.target
+    end
+    core.activities = {
+        snapshot = function()
+            return { dungeons = {}, hasDungeons = true }
+        end,
+    }
+    stage:openPage("dungeonQuests", "maraudon")
+    stage.window.views.dungeonQuests:choose(7067)
 end)
 
 -- The panel that covers Reputazioni until everything on it has arrived.

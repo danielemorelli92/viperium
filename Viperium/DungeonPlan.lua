@@ -377,6 +377,25 @@ function Plan.build(platform, key, who)
     return count(plan)
 end
 
+--- One quest with the prequests still to finish (`before`, first to last), or
+--- nil for a quest the catalogue does not know. A finished one has the stage
+--- "done".
+function Plan.quest(platform, key, who, id)
+    if not facts(id) then
+        return nil
+    end
+    local reading = newReading(platform, who, key)
+    local entry = reading:entry(id)
+    entry.dungeons = facts(id).dungeons
+    entry.inside, entry.before = facts(id).within ~= nil, {}
+    for _, step in ipairs(not entry.stage and reading:path(id) or {}) do
+        local before = reading:entry(step)
+        before.now = not before.minimum and (before.stage ~= nil or reading:open(step))
+        table.insert(entry.before, before)
+    end
+    return entry
+end
+
 --- The plan with the journal quests and the offers that only the client knows,
 --- as Activities lists them. Without a plan, those rows make one.
 function Plan.with(plan, row)

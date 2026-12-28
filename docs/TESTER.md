@@ -23,7 +23,7 @@ Dal nuovo aspetto (dopo la 3.23.1) il menu a sinistra è di soli simboli: il mou
 | Professioni | Le mie professioni, Ricette | Progressione › Professioni, Artigianato › Ricette |
 | Reputazioni | | Progressione › Reputazioni |
 | Missioni | | Progressione › Esperienza |
-| Dungeon | Dungeon e incursioni, Accessi da sbloccare | Dungeon & Raid › Consigliate, Guida, Bottini; Progressione › Sblocca accesso |
+| Dungeon | Dungeon e incursioni (in ogni dungeon: Guida, Bottino, Missioni), Accessi da sbloccare | Dungeon & Raid › Consigliate, Guida, Bottini; Progressione › Sblocca accesso |
 | Scoperte | Oggetti speciali, Feste del gioco | Curiosità & Mondo › Collezione, Eventi mondiali |
 | Aiuto | Chi puoi aiutare, Cerca compagni | Dungeon & Raid › Gruppi |
 | Artigianato | Ordini, Cosa si può ordinare, Profilo artigiano | Artigianato › Ordini |

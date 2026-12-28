@@ -984,3 +984,15 @@ Automated: the whole Lua suite, `tests/rehearsals.lua` and the preview lint of e
 8. Cerca: an item, a recipe, a member and a page. The first search may fill in over some seconds, without a hitch.
 9. Artigianato: a new order from one client, accepted in its row from the other, up to the delivery.
 10. Diagnostica › Prove: the rehearsals of the squad, the board and who can be helped.
+
+## Page of a dungeon quest (2026-12-28)
+
+Automated: `tests/dungeon_quests.lua`, `tests/rehearsals.lua` and the previews `avventure-missioni*`. On Forever: **NOT RUN**.
+
+1. Dungeon › a dungeon › **Missioni**: the list has the quests of your character, and finished ones are gone. **Portami alla prossima** opens the map on who gives the first one.
+2. Open a quest in your journal: the first step is done, the next one in evidence, and the counts are those of the journal. Report a count on the wrong step.
+3. Take, finish and hand in a quest with the page open: it follows within a few seconds.
+4. A step with a boss: **Guida** opens the page of that boss. The arrow back returns to the dungeon.
+5. In a party, with a member who has the quest and one who does not: "Nel tuo gruppo" names them correctly. If it never appears the client does not answer: note it.
+6. In Maraudon do The Pariah's Instructions and compare the drawing with where the five Khans are.
+7. Report every step that is wrong in game, with the name of the quest.
