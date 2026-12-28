@@ -962,20 +962,20 @@ function Fixtures.views(ui, client)
     page("gilda-membri-filtri", "members", { "Filtri" })
     page("gilda-membri-mi-serve", "members", { "Cura" })
     page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
-    page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })
+    page("gilda-membri-profilo", "members", { "Caterina Orsini" })
     page("gilda-membri-mio-profilo", "members", {
         function()
             ui.core.profiles:setPreferredRoles(3)
             ui.members:openMember(ui.core.character)
         end,
     })
-    page(
-        "gilda-membri-profilo-equipaggiamento",
-        "members",
-        { "Caterina Orsini", "?Profilo ›", "Equipaggiamento" }
-    )
-    page("gilda-membri-profilo-ricette", "members", { "Caterina Orsini", "?Profilo ›", "Ricette" })
+    page("gilda-membri-profilo-equipaggiamento", "members", { "Caterina Orsini", "Equipaggiamento" })
+    page("gilda-membri-profilo-ricette", "members", { "Caterina Orsini", "Ricette" })
     page("gilda-annunci", "announcements")
+    page("gilda-annunci-nuovo", "announcements", { "Nuovo annuncio" })
+    list[#list].after = function()
+        ui.announcements:closeForm()
+    end
     page("gilda-discord", "discord")
     page("gilda-discord-seleziona", "discord", { "Zoé" })
     page("gilda-discord-di-un-altro", "discord", { "Cate" })

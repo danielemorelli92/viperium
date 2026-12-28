@@ -421,7 +421,7 @@ function View:buildBoard()
     self.cells, self.weekdayHeaders = {}, {}
     for column, weekday in ipairs(L.calendarWeekdays) do
         local header = Theme.text(self.grid, "label", column >= 6 and hex("#C9B58A") or colors.muted)
-        header:SetText(weekday:upper())
+        header:SetText(weekday)
         self.weekdayHeaders[column] = header
     end
     for index = 1, 42 do
@@ -1200,10 +1200,7 @@ end
 function View:refreshSide(day, at, height)
     local today = Date.midnight(Date.toRome(at))
     local _, month, dayOfMonth, _, _, weekday = Date.parts(day)
-    Theme.setText(
-        self.sideKicker,
-        day == today and L.calendarTodayKicker or L.calendarWeekdays[weekday]:upper()
-    )
+    Theme.setText(self.sideKicker, day == today and L.calendarTodayKicker or L.calendarWeekdays[weekday])
     Theme.setText(
         self.sideTitle,
         L.calendarDayTitle:format(
@@ -1528,7 +1525,7 @@ function View:refreshDetail(record, at)
         fact.key:SetShown(value ~= nil)
         fact.value:SetShown(value ~= nil)
         if value then
-            Theme.setText(fact.key, value[1]:upper())
+            Theme.setText(fact.key, value[1])
             Theme.setText(fact.value, value[2])
         end
     end

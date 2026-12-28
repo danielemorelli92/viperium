@@ -32,7 +32,7 @@ local function styleChoice(parent, caption, items, onSelect)
     block:SetHeight(62)
     block.caption = Theme.text(block, "label", colors.muted)
     block.caption:SetPoint("TOPLEFT", 0, -2)
-    block.caption:SetText(caption:upper())
+    block.caption:SetText(caption)
     block.control = Theme.segmented(block, items, onSelect, 30)
     block.control:SetPoint("TOPLEFT", 0, -20)
     return block
@@ -188,10 +188,10 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     header:SetPoint("TOPRIGHT", -1, -1)
     local whenCaption = Theme.text(header, "label", colors.muted)
     whenCaption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
-    whenCaption:SetText(L.noticeWhen:upper())
+    whenCaption:SetText(L.noticeWhen)
     local modeCaption = Theme.text(header, "label", colors.muted)
     modeCaption:SetPoint("RIGHT", -sizes.panelPadding, 0)
-    modeCaption:SetText(L.noticeHow:upper())
+    modeCaption:SetText(L.noticeHow)
     local modes = { { "auto", L.noticeModesShort.auto } }
     for _, value in ipairs(Notice.modes) do
         modes[#modes + 1] = { value, L.noticeModesShort[value] }

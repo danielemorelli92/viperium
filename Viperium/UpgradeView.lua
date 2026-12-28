@@ -392,7 +392,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     self.columns = {}
     self.sort = { field = "gain", descending = true }
     for _, key in ipairs({ "best", "slot", "replaces", "gain" }) do
-        self.columns[key] = Theme.sortCaption(self.tableHeader, L.upgradeColumns[key]:upper(), function()
+        self.columns[key] = Theme.sortCaption(self.tableHeader, L.upgradeColumns[key], function()
             local sort = self.sort
             if sort.field == key then
                 sort.descending = not sort.descending

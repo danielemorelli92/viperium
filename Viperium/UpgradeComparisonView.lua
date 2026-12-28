@@ -51,7 +51,7 @@ local function card(parent, heading, count)
     local frame = CreateFrame("Frame", nil, parent)
     Theme.rectangle(frame, colors.surface):SetAllPoints()
     Theme.outline(frame, colors.panelEdge)
-    Theme.font(text(frame, "GameFontHighlightSmall", colors.muted, 11, -9), "label"):SetText(heading:upper())
+    Theme.font(text(frame, "GameFontHighlightSmall", colors.muted, 11, -9), "label"):SetText(heading)
     local rows = {}
     for index = 1, count do
         rows[index] = itemLine(frame, 29 + (index - 1) * 38)
@@ -76,11 +76,11 @@ function Comparison.new(platform, parent)
     self.versus:SetText(L.comparisonVersus)
     self.caption = Theme.text(content, "meta", colors.muted)
     self.statsTitle = Theme.text(content, "label", colors.muted)
-    self.statsTitle:SetText(L.comparisonStatsTitle:upper())
+    self.statsTitle:SetText(L.comparisonStatsTitle)
     self.statsHeader = self:statLine(true)
     self.statLines = {}
     self.verdictTitle = Theme.text(content, "label", colors.muted)
-    self.verdictTitle:SetText(L.comparisonVerdict:upper())
+    self.verdictTitle:SetText(L.comparisonVerdict)
     self.verdict = Theme.text(content, "body", colors.text)
     self.verdict:SetWordWrap(true)
     self.verdict:SetJustifyV("TOP")
@@ -222,9 +222,9 @@ function Comparison:statLine(header)
     row.delta:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
     row.delta:SetJustifyH("RIGHT")
     if header then
-        row.label:SetText(L.comparisonStatColumn:upper())
-        row.delta:SetText(L.comparisonDeltaColumn:upper())
-        row.points:SetText(L.comparisonPointsColumn:upper())
+        row.label:SetText(L.comparisonStatColumn)
+        row.delta:SetText(L.comparisonDeltaColumn)
+        row.points:SetText(L.comparisonPointsColumn)
     end
     return row
 end

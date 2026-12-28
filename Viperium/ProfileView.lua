@@ -1,24 +1,28 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Profile = addon.Profile
+local Profile, Directory = addon.Profile, addon.MemberDirectory
 local colors, display, setText = Theme.colors, Widgets.display, Theme.setText
+
+-- The profile of a member: who they are, what they wear, their professions
+-- and, behind the segments, the full lists.
 local ProfileView = {}
 ProfileView.__index = ProfileView
 addon.ProfileView = ProfileView
 
-local listPageSize = 10
-local tabs = {
-    { key = "summary", text = L.profileSummary, width = 82 },
-    { key = "equipment", text = L.profileOpenEquipment, width = 117 },
-    { key = "talents", text = L.profileTalents, width = 65 },
-    { key = "recipes", text = L.profileRecipes, width = 65 },
-    { key = "training", text = L.profileTraining, width = 100 },
+local segmentTop = 68
+local lineHeight, columnGap, splitWidth = 32, 32, 600
+local sections = {
+    { "summary", L.profileSummary },
+    { "equipment", L.profileOpenEquipment },
+    { "talents", L.profileTalents },
+    { "recipes", L.profileRecipes },
+    { "training", L.profileTraining },
 }
+-- What the row of worn pieces leaves out.
+local plainSlots = { ShirtSlot = true, TabardSlot = true }
 
-local function label(parent, font, color, x, y, right)
-    local text = Theme.label(parent, font, color)
-    text:SetPoint("TOPLEFT", x, y)
-    text:SetPoint("TOPRIGHT", -(right or x), y)
+local function line(parent, style, color)
+    local text = Theme.text(parent, style, color)
     text:SetWordWrap(false)
     return text
 end
@@ -55,79 +59,30 @@ local function provenance(saved, current, localLabel, cachedLabel, receivedLabel
     return current and localLabel or saved and saved.syncedAt and receivedLabel or cachedLabel
 end
 
-local function itemRow(parent)
-    local row = Theme.surface(parent)
-    row:SetHeight(39)
-    Widgets.itemIcon(row, 25, 9)
-    row.itemIcon:Hide()
-    row.title = label(row, "GameFontHighlight", colors.text, 42, -6, 8)
-    row.detail = label(row, "GameFontHighlightSmall", colors.muted, 42, -22, 8)
-    return row
-end
-
-local function drawRow(row, title, detail, id, link, icon)
-    local itemLink = id and (link or "item:" .. id)
-    if row.itemLink ~= itemLink or row.spellIcon ~= icon then
-        Widgets.setItem(row, id, link)
-        row.spellIcon = icon
-        if icon then
-            row.itemIcon:SetTexture(icon)
-            row.itemIcon:Show()
-        end
-    end
-    local inset = (id or icon) and 42 or 10
-    row.title:SetPoint("TOPLEFT", inset, -6)
-    row.detail:SetPoint("TOPLEFT", inset, -22)
-    setText(row.title, title)
-    setText(row.detail, detail or "")
-    row:Show()
-end
-
-function ProfileView.new(core, parent, back, openCrafting, openComparison)
-    local self = setmetatable({ core = core, section = "summary", page = 1 }, ProfileView)
+function ProfileView.new(core, parent, openCrafting, openComparison)
+    local self = setmetatable({ core = core, section = "summary" }, ProfileView)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetAllPoints()
     pane:Hide()
     self.pane = pane
-    self:buildHeader(back, openCrafting)
-    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -146)
-    scroll:SetPoint("BOTTOMRIGHT", -25, 37)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(1, 1)
-    scroll:SetScrollChild(content)
-    self.scroll, self.content = scroll, content
+    self:buildHeader(openCrafting, openComparison)
     self:buildSummary()
     self:buildList()
-    self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
-        self:advance(-1)
-    end)
-    self.previous:SetPoint("BOTTOMLEFT")
-    self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
-        self:advance(1)
-    end)
-    self.next:SetPoint("LEFT", self.previous, "RIGHT", 64, 0)
-    self.counter = Theme.label(pane, "GameFontHighlightSmall", colors.text)
-    self.counter:SetPoint("LEFT", self.previous, "RIGHT", 0, 0)
-    self.counter:SetPoint("RIGHT", self.next, "LEFT", 0, 0)
-    self.counter:SetJustifyH("CENTER")
-    self.compare = Theme.actionButton(pane, "secondary", L.upgradeCompare, 112, function()
-        if addon.pageAvailable("upgrades") and self.selected and core:verified() then
-            openComparison(self.selected.guid)
-        end
-    end, 30)
-    self.compare:SetPoint("BOTTOMRIGHT")
     return self
 end
 
-function ProfileView:buildHeader(back, openCrafting)
+function ProfileView:buildHeader(openCrafting, openComparison)
     local pane, core = self.pane, self.core
-    local backButton = Theme.link(pane, L.membersBack, back)
-    backButton:SetPoint("TOPLEFT", 0, -3)
+    self.name = line(pane, "banner", colors.text)
+    self.name:SetPoint("LEFT", pane, "TOPLEFT", 0, -16)
+    self.bio = line(pane, "body", colors.secondary)
+    self.bio:SetPoint("LEFT", pane, "TOPLEFT", 0, -46)
+    self.status = line(pane, "body", colors.mint)
+    self.status:SetPoint("LEFT", self.bio, "RIGHT", 0, 0)
     local api = core.platform.api
     local chat, party = api.ChatFrameUtil, api.C_PartyInfo
-    local function action(text, width, method, online, kind)
-        local control = Theme.actionButton(pane, kind or "secondary", text, width, function()
+    local function action(text, width, method, online)
+        return Theme.actionButton(pane, "secondary", text, width, function()
             local member = self.selected
             if
                 member
@@ -137,90 +92,114 @@ function ProfileView:buildHeader(back, openCrafting)
             then
                 core.platform:read(method, member.target)
             end
-        end, 30)
-        return control
+        end, 34)
     end
     self.canContact = chat and type(chat.SendTell) == "function"
     self.canInvite = party and type(party.InviteUnit) == "function"
-    self.invite = action(L.profileInvite, 86, party and party.InviteUnit, true)
-    self.invite:SetPoint("TOPRIGHT")
-    self.contact = action(L.profileContact, 96, chat and chat.SendTell, false, "primary")
-    self.contact:SetPoint("RIGHT", self.invite, "LEFT", -6, 0)
-    self.order = Theme.actionButton(pane, "secondary", L.craftPersonalWith, 150, function()
+    self.order = Theme.actionButton(pane, "primary", L.craftPersonalWith, 150, function()
         local member = self.selected
         if addon.pageAvailable("crafting") and member and core.crafting:hasArtisanRecipes(member.guid) then
             openCrafting(member.guid)
         end
-    end, 30)
-    self.order:SetPoint("RIGHT", self.contact, "LEFT", -6, 0)
-
-    local band = addon.PageParts.band(pane, core, 67)
-    band:SetPoint("TOPLEFT", 0, -34)
-    band:SetPoint("TOPRIGHT", 0, -34)
-    band:show(addon.Art.picture("GuildFire"))
-    self.band = band
-    local hero = band.top
-    self.avatar = Theme.roundAvatar(hero, 42)
-    self.avatar:SetPoint("LEFT", 12, 0)
-    self.name = label(hero, "GameFontNormalLarge", colors.text, 64, -13, 144)
-    Theme.font(self.name, "panel")
-    self.bio = label(hero, "GameFontHighlight", colors.railText, 64, -36, 144)
-    self.status = label(hero, "GameFontHighlight", colors.mint, 0, -14, 11)
-    self.status:SetPoint("TOPLEFT", hero, "TOPRIGHT", -139, -14)
-    self.status:SetJustifyH("RIGHT")
-    self.rank = label(hero, "GameFontHighlightSmall", colors.gold, 0, -37, 11)
-    self.rank:SetPoint("TOPLEFT", hero, "TOPRIGHT", -139, -37)
-    self.rank:SetJustifyH("RIGHT")
-    self.tabs = {}
-    local previous
-    for _, tab in ipairs(tabs) do
-        local key = tab.key
-        local control = Theme.tab(pane, tab.text, tab.width, function()
-            if key ~= self.section then
-                self:selectTab(key)
-            end
-        end)
-        if previous then
-            control:SetPoint("LEFT", previous, "RIGHT", 5, 0)
-        else
-            control:SetPoint("TOPLEFT", 0, -109)
+    end, 34)
+    self.invite = action(L.profileInvite, 86, party and party.InviteUnit, true)
+    self.contact = action(L.profileContact, 96, chat and chat.SendTell, false)
+    self.segments = Theme.segmentedBar(pane, 32, function(key)
+        if key ~= self.section then
+            self:selectTab(key)
         end
-        self.tabs[key], previous = control, control
+    end)
+    self.segments:SetPoint("TOPLEFT", 0, -segmentTop)
+    self.compare = Theme.actionButton(pane, "secondary", L.upgradeCompare, 112, function()
+        if addon.pageAvailable("upgrades") and self.selected and core:verified() then
+            openComparison(self.selected.guid)
+        end
+    end, 32)
+    self.compare:SetPoint("TOPRIGHT", 0, -segmentTop)
+end
+
+-- Places the buttons of the head from the right and gives the texts the rest.
+function ProfileView:placeHeader(width)
+    local right = 0
+    for _, control in ipairs({ self.order, self.invite, self.contact }) do
+        if control:IsShown() then
+            control:ClearAllPoints()
+            control:SetPoint("TOPRIGHT", -right, -4)
+            right = right + control:GetWidth() + 8
+        end
     end
+    local room = math.max(120, width - right - 12)
+    self.name:SetWidth(room)
+    local status = math.ceil(Theme.textWidth(self.status, 7)) + 2
+    self.bio:SetWidth(math.max(60, math.min(math.ceil(Theme.textWidth(self.bio, 7)) + 2, room - status)))
+end
+
+local function skillRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(lineHeight)
+    Theme.line(row, "BOTTOM", colors.divider)
+    row.name = line(row, "body", colors.text)
+    row.name:SetPoint("LEFT")
+    row.rank = line(row, "body", colors.secondary)
+    row.rank:SetPoint("LEFT", row.name, "RIGHT", 8, 0)
+    row.note = line(row, "meta", colors.muted)
+    row.note:SetPoint("RIGHT")
+    row.note:SetPoint("LEFT", row.rank, "RIGHT", 8, 0)
+    row.note:SetJustifyH("RIGHT")
+    return row
+end
+
+local function factRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(lineHeight)
+    Theme.line(row, "BOTTOM", colors.divider)
+    row.name = line(row, "body", colors.secondary)
+    row.name:SetPoint("LEFT")
+    row.value = line(row, "body", colors.text)
+    row.value:SetPoint("RIGHT")
+    row.value:SetPoint("LEFT", row.name, "RIGHT", 12, 0)
+    row.value:SetJustifyH("RIGHT")
+    return row
 end
 
 function ProfileView:buildSummary()
-    local summary = CreateFrame("Frame", nil, self.content)
-    summary:SetAllPoints()
-    self.summary = summary
-    local combat = Theme.plate(summary)
-    self.combat = combat
-    Theme.font(label(combat, "GameFontNormalLarge", colors.goldTitle, 11, -9), "panel")
-        :SetText(L.profileCombat)
-    self.specialization = label(combat, "GameFontHighlight", colors.text, 11, -35)
-    self.role = label(combat, "GameFontHighlight", colors.muted, 11, -55)
-    self.character = label(combat, "GameFontHighlightSmall", colors.muted, 11, -77)
-    self.received = label(combat, "GameFontHighlightSmall", colors.muted, 11, -96)
-    self.logout = label(combat, "GameFontHighlightSmall", colors.muted, 11, -114)
-    local professions = Theme.plate(summary)
-    self.professions = professions
-    Theme.font(label(professions, "GameFontNormalLarge", colors.goldTitle, 11, -9), "panel")
-        :SetText(L.profileProfessionTitle)
-    self.professionSource = label(professions, "GameFontHighlightSmall", colors.muted, 11, -34)
+    self.scroll = Widgets.scrollFrame(self.pane)
+    self.scroll:ClearAllPoints()
+    self.scroll:SetPoint("TOPLEFT", 0, -segmentTop - 46)
+    self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
+    self.summary = self.scroll
+    local content = self.scroll.content
+    self.content = content
+    self.worn = CreateFrame("Frame", nil, content)
+    self.worn:SetPoint("TOPLEFT")
+    self.wornSlots = {}
+    for _, key in ipairs(Profile.slots) do
+        if not plainSlots[key] then
+            local slot = Theme.itemSlot(self.worn, 36)
+            slot.key = key
+            slot:SetScript("OnClick", function()
+                self:selectTab("equipment")
+            end)
+            self.wornSlots[#self.wornSlots + 1] = slot
+        end
+    end
+    self.professions = Theme.part(content, L.profileProfessionTitle)
     self.professionRows = {}
-    self.professionDate = label(professions, "GameFontHighlightSmall", colors.muted, 11, -64)
-    local settings = Theme.plate(summary)
-    settings:SetHeight(72)
-    Theme.font(label(settings, "GameFontNormal", colors.goldTitle, 10, -9), "panel")
-        :SetText(L.profileCharacterSettings)
-    self.settings = settings
+    self.professionNone = Theme.text(self.professions.body, "body", colors.secondary)
+    self.professionNone:SetPoint("TOPLEFT", 0, -2)
+    self.professionNone:SetPoint("RIGHT")
+    self.professionNone:SetWordWrap(true)
+    self.facts = Theme.part(content, L.profileInShort)
+    self.factRows = {}
+    self.settings = Theme.part(content, L.profileCharacterSettings)
+    self.settings:SetHeight(72)
     self:buildCharacterSettings()
 end
 
 function ProfileView:buildCharacterSettings()
-    local core, parent = self.core, self.settings
+    local core, parent = self.core, self.settings.body
     local chooser = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
-    chooser:SetPoint("TOPLEFT", 10, -36)
+    chooser:SetPoint("TOPLEFT")
     chooser:SetHeight(22)
     chooser:SetupMenu(function(_, menu)
         local me = core.character
@@ -262,7 +241,7 @@ function ProfileView:buildCharacterSettings()
         end
     end)
     local role = CreateFrame("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
-    role:SetPoint("TOPRIGHT", -10, -36)
+    role:SetPoint("TOPRIGHT")
     role:SetHeight(22)
     role:SetupMenu(function(_, menu)
         local guid = self.selected and self.selected.guid
@@ -296,41 +275,46 @@ function ProfileView:buildCharacterSettings()
 end
 
 function ProfileView:buildList()
-    local list = CreateFrame("Frame", nil, self.content)
-    list:SetAllPoints()
+    local list = CreateFrame("Frame", nil, self.pane)
+    list:SetPoint("TOPLEFT", 0, -segmentTop - 42)
+    list:SetPoint("BOTTOMRIGHT")
     self.list = list
-    self.listTitle = label(list, "GameFontNormalLarge", colors.gold, 0, -3)
-    self.listNote = label(list, "GameFontHighlightSmall", colors.muted, 0, -27)
-    self.listNote:SetWordWrap(true)
+    self.listNote = line(list, "body", colors.text)
+    self.listNote:SetPoint("LEFT", list, "TOPLEFT", 0, -16)
+    self.listDate = line(list, "meta", colors.muted)
+    self.listDate:SetPoint("TOPLEFT", 0, -32)
+    self.listDate:SetPoint("RIGHT")
     self.vacant = addon.PageParts.notice(list, "members", 24)
-    self.listDate = label(list, "GameFontHighlightSmall", colors.muted, 0, -52)
-    local function trainingTab(mode)
-        self.trainingMode, self.page = mode, 1
-        self.scroll:SetVerticalScroll(0)
+    self.trainingModes = Theme.segmentedBar(list, 30, function(mode)
+        self.trainingMode = mode
+        self.table.scroll:SetVerticalScroll(0)
         self:render(self.selected, self.width)
-    end
-    self.trainingBuy = Theme.tab(list, L.trainingBuy, 116, function()
-        trainingTab("buy")
     end)
-    self.trainingBuy:SetPoint("TOPLEFT", 0, -49)
-    self.trainingKnown = Theme.tab(list, L.trainingKnown, 105, function()
-        trainingTab("known")
-    end)
-    self.trainingKnown:SetPoint("LEFT", self.trainingBuy, "RIGHT", 5, 0)
-    self.trainingSource = label(list, "GameFontHighlightSmall", colors.muted, 0, -83)
-    self.trainingSource:SetWordWrap(true)
-    self.rows = {}
-    for index = 1, #addon.Profile.slots do
-        self.rows[index] = itemRow(list)
-    end
+    self.trainingModes:SetPoint("TOPRIGHT")
+    self.trainingModes:set({ { "buy", L.trainingBuy }, { "known", L.trainingKnown } })
+    self.table = addon.ListTable.new(list, {
+        columns = {
+            { key = "title", share = 3 },
+            { key = "detail", share = 2, right = true, color = colors.muted },
+        },
+        headless = true,
+        rowHeight = 40,
+        lead = 44,
+        build = function(row)
+            Widgets.itemIcon(row, 28, 4)
+        end,
+        draw = function(row, entry)
+            self:drawEntry(row, entry)
+        end,
+    })
+    self.table.frame:SetPoint("BOTTOMRIGHT")
 end
 
 function ProfileView:clear()
-    if self.selected or self.section ~= "summary" then
-        self.scroll:SetVerticalScroll(0)
-    end
+    self.scroll:SetVerticalScroll(0)
+    self.table.scroll:SetVerticalScroll(0)
     self.selected, self.settingsReady = nil, nil
-    self.section, self.page = "summary", 1
+    self.section = "summary"
     self.trainingMode = nil
     self.trainingProjection = nil
     self.recipeSource, self.recipeRows = nil, nil
@@ -338,8 +322,9 @@ function ProfileView:clear()
 end
 
 function ProfileView:selectTab(section)
-    self.section, self.page = section, 1
+    self.section = section
     self.scroll:SetVerticalScroll(0)
+    self.table.scroll:SetVerticalScroll(0)
     local member = self.selected
     if member and section == "talents" and member.guid == self.core.character then
         self.core.profiles:markProfileDirty("talents")
@@ -347,38 +332,47 @@ function ProfileView:selectTab(section)
     self:render(member, self.width)
 end
 
-function ProfileView:advance(step)
-    self.page = math.max(1, math.min(self.pages, self.page + step))
-    self.scroll:SetVerticalScroll(0)
-    self:render(self.selected, self.width)
+local function partHeight(rows)
+    return Theme.sizes.partHeader + Theme.sizes.partGap + rows
 end
 
-function ProfileView:professionRow(index)
-    local row = self.professionRows[index]
-    if not row then
-        row = CreateFrame("Frame", nil, self.professions)
-        row:SetPoint("TOPLEFT", 11, -54 - (index - 1) * 28)
-        row:SetPoint("TOPRIGHT", -11, -54 - (index - 1) * 28)
-        row:SetHeight(25)
-        row.name = label(row, "GameFontHighlight", colors.text, 0, 0, 75)
-        row.rank = label(row, "GameFontHighlightSmall", colors.mint, 0, -1)
-        row.rank:SetJustifyH("RIGHT")
-        local track = Theme.rectangle(row, colors.rail)
-        track:SetPoint("BOTTOMLEFT", 0, 4)
-        track:SetPoint("BOTTOMRIGHT", 0, 4)
-        track:SetHeight(3)
-        row.fill = Theme.rectangle(row, colors.success, "ARTWORK")
-        row.fill:SetPoint("LEFT", track, "LEFT")
-        row.fill:SetHeight(3)
-        self.professionRows[index] = row
+-- The worn pieces in one row, as wide as the page allows.
+function ProfileView:renderWorn(saved, width)
+    local equipment = saved and type(saved.equipment) == "table" and saved.equipment
+    self.worn:SetShown(equipment and true or false)
+    if not equipment then
+        return 0
     end
-    return row
+    local count, gap = #self.wornSlots, 6
+    local size = math.min(40, math.floor((width + gap) / count) - gap)
+    local perRow = count
+    if size < 28 then
+        size, perRow = 36, math.floor((width + gap) / (36 + gap))
+    else
+        gap = math.min(10, math.floor((width - count * size) / (count - 1)))
+    end
+    for index, slot in ipairs(self.wornSlots) do
+        local item = equipment[slot.key]
+        local id = type(item) == "table" and Profile.id(item.id) or nil
+        slot:SetSize(size, size)
+        slot.itemIcon:SetSize(size - 2, size - 2)
+        slot:SetPoint(
+            "TOPLEFT",
+            (index - 1) % perRow * (size + gap),
+            -math.floor((index - 1) / perRow) * (size + gap)
+        )
+        Theme.setItemSlot(slot, id, id and type(item.link) == "string" and item.link or nil)
+    end
+    local height = math.ceil(count / perRow) * (size + gap) - gap
+    self.worn:SetSize(width, height)
+    return height + 16
 end
 
-function ProfileView:renderProfessions(saved, current, width)
+function ProfileView:renderProfessions(member, saved, current, width)
     local profession = saved and saved.professions
+    local body = self.professions.body
     local count = 0
-    for _, skill in ipairs(addon.MemberDirectory.professionRows(saved)) do
+    for _, skill in ipairs(Directory.professionRows(saved)) do
         if
             type(skill) == "table"
             and type(skill.name) == "string"
@@ -386,53 +380,64 @@ function ProfileView:renderProfessions(saved, current, width)
             and addon.isInteger(skill.rank, 0, skill.maximum)
         then
             count = count + 1
-            local row = self:professionRow(count)
+            local row = self.professionRows[count]
+            if not row then
+                row = skillRow(body)
+                row:SetPoint("TOPLEFT", 0, -(count - 1) * lineHeight)
+                row:SetPoint("RIGHT")
+                self.professionRows[count] = row
+            end
             local name = display(skill.name)
             local previous = skill.observedAt ~= profession.observedAt
             setText(row.name, previous and L.profilePreviousReading:format(name) or name)
+            row.name:SetWidth(math.floor(width * 0.36))
             setText(row.rank, L.profileSkillProgress:format(skill.rank, skill.maximum))
-            row.fill:SetWidth(math.max(1, (width - 22) * skill.rank / skill.maximum))
-            row.fill:SetShown(skill.rank > 0)
+            local group = type(saved.recipes) == "table" and saved.recipes[skill.id]
+            local known = 0
+            for _ in pairs(type(group) == "table" and type(group.values) == "table" and group.values or {}) do
+                known = known + 1
+            end
+            local notes = {}
+            if known > 0 then
+                notes[1] = known == 1 and L.profileOneRecipe or L.profileManyRecipes:format(known)
+            end
+            if addon.pageAvailable("crafting") and self.core.crafting:registered(member.guid, skill.id) then
+                notes[#notes + 1] = L.profileArtisan
+            end
+            setText(row.note, table.concat(notes, " · "))
             row:Show()
         end
     end
     for index = count + 1, #self.professionRows do
         self.professionRows[index]:Hide()
     end
-    local source = count > 0
-            and provenance(
-                saved,
-                current,
-                L.profileProfessions,
-                L.profileSavedProfessions,
-                L.profileReceivedProfessions
-            )
-        or profession and L.profileNoProfessions
-        or L.profileUnknown
-    setText(self.professionSource, source)
-    local stamp = profession and observedLine(self.core.platform, profession.observedAt)
-    self.professionDate:SetShown(stamp ~= nil)
-    setText(self.professionDate, stamp or "")
-    local height = 60 + count * 28 + (stamp and 12 or 0)
-    self.professionDate:SetPoint("TOPLEFT", 11, -(height - 20))
-    self.professionDate:SetPoint("TOPRIGHT", -11, -(height - 20))
-    self.professions:SetSize(width, height)
-    return height
+    self.professionNone:SetShown(count == 0)
+    setText(
+        self.professionNone,
+        profession and L.profileNoProfessions or current and L.profileUnknown or L.profileWaiting
+    )
+    return partHeight(math.max(count * lineHeight, 40))
 end
 
-function ProfileView:renderSummary(member, saved, current, width)
-    local core = self.core
+-- "In breve": one line for each thing known, nothing for the rest.
+function ProfileView:renderFacts(member, saved)
+    local core, rows = self.core, {}
+    local function add(name, value)
+        if value then
+            rows[#rows + 1] = { name, value }
+        end
+    end
     local combat = saved and saved.combat
-    local roles = addon.MemberDirectory.combatRoles(saved)
+    local roles = Directory.combatRoles(saved)
     for index, value in ipairs(roles) do
         roles[index] = L.combatRoles[value]
     end
-    local role = roles[1] and table.concat(roles, ", ")
-    setText(
-        self.specialization,
-        type(combat) == "table" and type(combat.name) == "string" and display(combat.name) or L.profileUnknown
+    add(L.profileFacts.role, roles[1] and table.concat(roles, ", "))
+    add(
+        L.profileFacts.talents,
+        type(combat) == "table" and type(combat.name) == "string" and display(combat.name) or nil
     )
-    setText(self.role, role or "")
+    add(L.profileFacts.rank, member.rankLabel and display(member.rankLabel) or L.memberRankUnknown)
     local link, main = core.profiles:characterLink(member.guid)
     if not link and saved and saved.syncedAt and type(saved.link) == "table" and core.roster then
         main = core.roster.members[saved.link.main]
@@ -440,51 +445,71 @@ function ProfileView:renderSummary(member, saved, current, width)
             link = main.guid == member.guid and "main" or "alt"
         end
     end
-    local character = link == "main" and L.profileCharacterMain
-        or link == "alt" and L.profileCharacterAlt:format(display(main.target))
-    local received = saved and observedLine(core.platform, saved.syncedAt, L.profileReceived)
-    local logout = saved
-        and member.presence == "memberStatusOffline"
-        and observedLine(core.platform, saved.lastLogoutAt, L.profileLogout)
-    local combatHeight = role and 80 or 60
-    local function fact(widget, value)
-        widget:SetPoint("TOPLEFT", 11, -(combatHeight - 2))
-        widget:SetPoint("TOPRIGHT", -11, -(combatHeight - 2))
-        widget:SetShown(not not value)
-        setText(widget, value or "")
-        if value then
-            combatHeight = combatHeight + 17
-        end
+    add(
+        L.profileFacts.character,
+        link == "main" and L.profileCharacterMain
+            or link == "alt" and L.profileCharacterAlt:format(display(main.target))
+    )
+    if member.presence == "memberStatusOffline" then
+        add(L.profileFacts.logout, saved and observedLine(core.platform, saved.lastLogoutAt, "%s"))
     end
-    fact(self.character, character)
-    fact(self.received, received)
-    fact(self.logout, logout)
+    local professions = saved and saved.professions
+    add(
+        L.profileFacts.updated,
+        saved
+            and (
+                observedLine(core.platform, saved.syncedAt, "%s")
+                or type(professions) == "table"
+                    and observedLine(core.platform, professions.observedAt, "%s")
+            )
+    )
+    for index, entry in ipairs(rows) do
+        local row = self.factRows[index]
+        if not row then
+            row = factRow(self.facts.body)
+            row:SetPoint("TOPLEFT", 0, -(index - 1) * lineHeight)
+            row:SetPoint("RIGHT")
+            self.factRows[index] = row
+        end
+        setText(row.name, entry[1])
+        setText(row.value, entry[2])
+        row:Show()
+    end
+    for index = #rows + 1, #self.factRows do
+        self.factRows[index]:Hide()
+    end
+    return partHeight(#rows * lineHeight)
+end
 
-    local split = width >= 570
-    local combatWidth = split and math.floor(width * 0.43) or width
-    local professionsWidth = split and width - combatWidth - 10 or width
-    self.combat:SetPoint("TOPLEFT", 0, 0)
-    self.combat:SetSize(combatWidth, combatHeight)
-    self.professions:SetPoint("TOPLEFT", split and combatWidth + 10 or 0, split and 0 or -combatHeight - 10)
-    local professionsHeight = self:renderProfessions(saved, current, professionsWidth)
-    local height = split and math.max(combatHeight, professionsHeight)
-        or combatHeight + professionsHeight + 10
+function ProfileView:renderSummary(member, saved, current, width)
+    self.content:SetWidth(width)
+    local top = self:renderWorn(saved, width)
+    local split = width >= splitWidth
+    local column = split and math.floor((width - columnGap) / 2) or width
+    local professions = self:renderProfessions(member, saved, current, column)
+    local facts = self:renderFacts(member, saved)
+    self.professions:SetPoint("TOPLEFT", 0, -top)
+    self.professions:SetSize(column, professions)
+    local factsTop = split and top or top + professions + 14
+    self.facts:SetPoint("TOPLEFT", split and column + columnGap or 0, -factsTop)
+    self.facts:SetSize(column, facts)
+    local height = math.max(top + professions, factsTop + facts)
     self.settings:SetShown(current and saved ~= nil)
     if current and saved then
-        self.settings:SetPoint("TOPLEFT", 0, -height - 10)
+        self.settings:SetPoint("TOPLEFT", 0, -height - 16)
         self.settings:SetWidth(width)
-        self.characterLinks:SetWidth(math.floor((width - 32) / 2))
-        self.roleOverride:SetWidth(math.floor((width - 32) / 2))
+        self.characterLinks:SetWidth(math.floor((width - 12) / 2))
+        self.roleOverride:SetWidth(math.floor((width - 12) / 2))
         if not self.settingsReady then
             self.settingsReady = true
             self.characterLinks:GenerateMenu()
             self.roleOverride:GenerateMenu()
         end
-        height = height + 82
+        height = height + 88
     else
         self.settingsReady = nil
     end
-    self.content:SetHeight(height + 2)
+    Widgets.fitScroll(self.scroll, height)
 end
 
 local function slotEntry(saved, slot)
@@ -494,7 +519,7 @@ local function slotEntry(saved, slot)
         entry.observedAt = item.observedAt
         if item.id == false then
             entry.title = L.profileEmptySlot
-        elseif addon.Profile.id(item.id) then
+        elseif Profile.id(item.id) then
             entry.item = item.id
             entry.link = type(item.link) == "string" and item.link or nil
             local title = entry.link and entry.link:match("|h%[(.-)%]|h")
@@ -505,17 +530,16 @@ local function slotEntry(saved, slot)
 end
 
 local function equipment(saved, current)
-    local title = L.profileOpenEquipment
     if not saved or type(saved.equipment) ~= "table" then
-        return title, L.profileWaiting, {}, 1
+        return L.profileWaiting, {}
     end
     local entries = {}
-    for index, slot in ipairs(addon.Profile.slots) do
+    for index, slot in ipairs(Profile.slots) do
         entries[index] = slotEntry(saved, slot)
     end
     local source =
         provenance(saved, current, L.profileEquipment, L.profileSavedEquipment, L.profileReceivedEquipment)
-    return title, source, entries, 1
+    return source, entries
 end
 
 function ProfileView:talentEntries(saved)
@@ -524,7 +548,7 @@ function ProfileView:talentEntries(saved)
     local skills = type(combat) == "table" and combat.skills
     local cache = self.talentProjection
     if cache and cache.talents == talents and cache.skills == skills then
-        return cache.note, cache.entries, cache.pages
+        return cache.note, cache.entries
     end
     local entries = {}
     local valid = type(talents) == "table"
@@ -545,7 +569,7 @@ function ProfileView:talentEntries(saved)
             end
         end
     end
-    for _, id in ipairs(addon.Profile.weaponSkillIDs) do
+    for _, id in ipairs(Profile.weaponSkillIDs) do
         local skill = type(skills) == "table" and skills[id]
         if
             type(skill) == "table"
@@ -566,10 +590,8 @@ function ProfileView:talentEntries(saved)
     elseif not valid and #entries > 0 then
         note = L.profileWeaponSkills
     end
-    local pages = math.max(1, math.ceil(#entries / listPageSize))
-    self.talentProjection =
-        { talents = talents, skills = skills, note = note, entries = entries, pages = pages }
-    return note, entries, pages
+    self.talentProjection = { talents = talents, skills = skills, note = note, entries = entries }
+    return note, entries
 end
 
 local function recipeYield(output, profession)
@@ -588,14 +610,14 @@ end
 function ProfileView:recipes(saved, current)
     local recipes = saved and saved.recipes
     if type(recipes) ~= "table" then
-        return L.profileRecipes, current and L.profileRecipesPending or L.profileWaiting, {}, 1
+        return current and L.profileRecipesPending or L.profileWaiting, {}
     end
     if self.recipeSource ~= recipes then
         local rows = {}
         for _, group in pairs(recipes) do
             if type(group) == "table" and type(group.name) == "string" and type(group.values) == "table" then
                 for id, recipe in pairs(group.values) do
-                    if addon.Profile.id(id) and type(recipe) == "table" and type(recipe.name) == "string" then
+                    if Profile.id(id) and type(recipe) == "table" and type(recipe.name) == "string" then
                         local output = type(recipe.output) == "table" and recipe.output
                         local profession = display(group.name)
                         rows[#rows + 1] = {
@@ -603,7 +625,7 @@ function ProfileView:recipes(saved, current)
                             title = display(addon.GameNames.recipe(recipe.name)),
                             profession = profession,
                             detail = recipeYield(output, profession),
-                            item = output and addon.Profile.id(output.item),
+                            item = output and Profile.id(output.item),
                             observedAt = recipe.observedAt,
                         }
                     end
@@ -621,10 +643,7 @@ function ProfileView:recipes(saved, current)
         self.recipeSource, self.recipeRows = recipes, rows
     end
     local rows = self.recipeRows
-    return L.profileRecipes,
-        L.profileRecipeCount:format(#rows),
-        rows,
-        math.max(1, math.ceil(#rows / listPageSize))
+    return L.profileRecipeCount:format(#rows), rows
 end
 
 function ProfileView:trainingEntries(progress, mode)
@@ -662,93 +681,70 @@ function ProfileView:trainingEntries(progress, mode)
     return cached
 end
 
-function ProfileView:renderList(saved, current, width, progress)
-    local title, note, entries, pages
+function ProfileView:drawEntry(row, entry)
+    local platform = self.core.platform
+    local name, icon = entry.title, entry.icon
+    if entry.talent then
+        local observed = addon.ProfileReader.talentName(platform, entry.talent)
+        name = observed and display(observed) or L.profileTalentID:format(entry.talent.entryID)
+    elseif entry.spell then
+        local spells = platform.api.C_Spell
+        local nativeName = spells and platform:read(spells.GetSpellName, entry.spell)
+        name = Profile.validText(nativeName, 160) and display(nativeName) or name
+        icon = spells and platform:read(spells.GetSpellTexture, entry.spell)
+    end
+    Widgets.setItem(row, entry.item, entry.link)
+    if icon and not entry.item then
+        row.itemIcon:SetTexture(icon)
+        row.itemIcon:Show()
+    end
+    local quality = row.itemLink and self.section == "equipment" and Theme.itemQuality(entry.item)
+    row:put("title", name, quality and Theme.qualityColor(quality) or colors.text)
+    row:put("detail", entry.detail)
+end
+
+function ProfileView:renderList(saved, current, progress)
+    local note, entries
     local training = self.section == "training"
-    local source
-    self.trainingBuy:SetShown(training)
-    self.trainingKnown:SetShown(training)
+    local lines = {}
+    self.trainingModes:SetShown(training)
     if self.section == "equipment" then
-        title, note, entries, pages = equipment(saved, current)
+        note, entries = equipment(saved, current)
     elseif self.section == "talents" then
-        title = L.profileTalents
-        note, entries, pages = self:talentEntries(saved)
+        note, entries = self:talentEntries(saved)
     elseif training then
         local mode = self.trainingMode or "buy"
-        Theme.selectTab(self.trainingBuy, mode == "buy")
-        Theme.selectTab(self.trainingKnown, mode == "known")
+        self.trainingModes:select(mode)
         local projection = self:trainingEntries(progress, mode)
-        title, note, entries = projection.title, projection.note, projection.entries
-        pages = math.max(1, math.ceil(#entries / listPageSize))
+        note, entries = projection.title, projection.entries
+        lines[1] = projection.note
         local trainer = projection.sample
         if trainer then
-            source = L.trainingTrainerSample:format(trainer.level)
-            local stamp = observedLine(self.core.platform, trainer.observedAt)
-            source = stamp and (source .. "\n" .. stamp) or source
+            lines[2] = L.trainingTrainerSample:format(trainer.level)
+            lines[3] = observedLine(self.core.platform, trainer.observedAt)
         elseif projection.estimate then
-            source = L.trainingCatalogueSample
+            lines[2] = L.trainingCatalogueSample
         elseif not current then
             local money = projection.money
-            source = observedLine(self.core.platform, type(money) == "table" and money.observedAt)
+            lines[2] = observedLine(self.core.platform, type(money) == "table" and money.observedAt)
         end
     else
-        title, note, entries, pages = self:recipes(saved, current)
+        note, entries = self:recipes(saved, current)
     end
-    self.trainingSource:SetShown(source ~= nil)
-    setText(self.trainingSource, source or "")
-    local top = training and (source and 117 or 83) or 49
-    self.page = math.min(self.page, pages)
-    local all = self.section == "equipment"
-    local start = all and 1 or (self.page - 1) * listPageSize + 1
-    local count = all and #entries or math.min(listPageSize, #entries - start + 1)
-    local columns = width >= 570 and 2 or 1
-    local size = math.floor((width - (columns - 1) * 8) / columns)
     local observedAt = 0
-    for index, row in ipairs(self.rows) do
-        local entry = index <= count and entries[start + index - 1] or nil
-        if entry then
-            row:SetWidth(size)
-            row:SetPoint(
-                "TOPLEFT",
-                (index - 1) % columns * (size + 8),
-                -top - math.floor((index - 1) / columns) * 43
-            )
-            local name, icon = entry.title, entry.icon
-            if entry.talent then
-                local talent = entry.talent
-                local observed = addon.ProfileReader.talentName(self.core.platform, talent)
-                name = observed and display(observed) or L.profileTalentID:format(talent.entryID)
-            elseif entry.spell then
-                local platform = self.core.platform
-                local spells = platform.api.C_Spell
-                local nativeName = spells and platform:read(spells.GetSpellName, entry.spell)
-                name = addon.Profile.validText(nativeName, 160) and display(nativeName) or name
-                icon = spells and platform:read(spells.GetSpellTexture, entry.spell)
-            end
-            drawRow(row, name, entry.detail, entry.item, entry.link, icon)
-            if addon.isInteger(entry.observedAt, 1, 4294967295) then
-                observedAt = math.max(observedAt, entry.observedAt)
-            end
-        else
-            row:Hide()
+    for _, entry in ipairs(entries) do
+        if addon.isInteger(entry.observedAt, 1, 4294967295) then
+            observedAt = math.max(observedAt, entry.observedAt)
         end
     end
-    local height = top + math.ceil(count / columns) * 43
-    local stamp = observedLine(self.core.platform, observedAt)
-    setText(self.listTitle, title)
+    lines[#lines + 1] = observedLine(self.core.platform, observedAt)
     -- A section with nothing in it says so in the middle of the page.
     local vacant = #entries == 0 and not training
     setText(self.listNote, vacant and "" or note)
     self.vacant:say(vacant and note or nil, not current and L.profileVacantHint or nil)
-    if vacant then
-        height = math.max(height, 200)
-    end
-    self.listDate:SetShown(stamp ~= nil)
-    setText(self.listDate, stamp or "")
-    self.listDate:SetPoint("TOPLEFT", 0, -height - 2)
-    self.listDate:SetPoint("TOPRIGHT", 0, -height - 2)
-    self.content:SetHeight(height + (stamp and 22 or 9))
-    return pages
+    setText(self.listDate, table.concat(lines, " · "))
+    self.table.frame:SetPoint("TOPLEFT", 0, -54)
+    self.table:set(entries)
 end
 
 function ProfileView:render(member, width)
@@ -757,7 +753,6 @@ function ProfileView:render(member, width)
         setText(self.name, L.membersPending)
         setText(self.bio, "")
         setText(self.status, "")
-        setText(self.rank, "")
         for _, control in ipairs({
             self.summary,
             self.list,
@@ -765,12 +760,11 @@ function ProfileView:render(member, width)
             self.invite,
             self.order,
             self.compare,
-            self.previous,
-            self.next,
-            self.counter,
+            self.segments,
         }) do
             control:Hide()
         end
+        self:placeHeader(width)
         return
     end
     local core = self.core
@@ -778,31 +772,32 @@ function ProfileView:render(member, width)
     local current = member.guid == core.character
     local progress = core.private:progression(member.guid)
     local canReadTraining = current or progress ~= nil
-    self.tabs.training:SetShown(canReadTraining)
     if not canReadTraining and self.section == "training" then
-        self.section, self.page = "summary", 1
+        self.section = "summary"
     end
+    local shown = {}
+    for _, section in ipairs(sections) do
+        if section[1] ~= "training" or canReadTraining then
+            shown[#shown + 1] = section
+        end
+    end
+    self.segments:Show()
+    self.segments:set(shown)
+    self.segments:select(self.section)
     local race = addon.RosterReader.raceName(core.platform, member)
-    local details = { L.profileLevelShort:format(member.level or L.none) }
-    if member.className then
-        details[#details + 1] = display(member.className)
-    end
+    local details = {
+        member.className
+                and L.profileClassLevel:format(display(member.className), tostring(member.level or L.none))
+            or L.profileLevelShort:format(member.level or L.none),
+    }
     if race then
         details[#details + 1] = display(race)
     end
     setText(self.name, display(member.target))
     self.name:SetTextColor(unpack(Theme.classColor(member.classID)))
-    Theme.setRoundAvatar(
-        self.avatar,
-        member.target,
-        Theme.classColor(member.classID),
-        member.presence == "memberStatusOnline"
-    )
-    addon.Art.setPortrait(self.avatar, member.classID)
-    setText(self.bio, table.concat(details, " · "))
+    setText(self.bio, table.concat(details, " · ") .. " · ")
     setText(self.status, ProfileView.memberStatus(member))
     self.status:SetTextColor(unpack(ProfileView.presenceColor(member)))
-    setText(self.rank, member.rankLabel and display(member.rankLabel) or L.memberRankUnknown)
     self.contact:SetShown(not current)
     self.contact:SetEnabled(not not self.canContact)
     self.invite:SetShown(not current)
@@ -811,33 +806,18 @@ function ProfileView:render(member, width)
         addon.pageAvailable("crafting") and not current and core.crafting:hasArtisanRecipes(member.guid)
             or false
     )
-    for key, tab in pairs(self.tabs) do
-        Theme.selectTab(tab, key == self.section)
-    end
+    self:placeHeader(width)
     local summary = self.section == "summary"
     self.summary:SetShown(summary)
     self.list:SetShown(not summary)
-    width = width - 25
-    self.content:SetWidth(width)
-    local compare = addon.pageAvailable("upgrades")
-        and self.section == "equipment"
-        and type(saved and saved.equipment) == "table"
-    self.compare:SetShown(compare)
-    local pages
+    self.compare:SetShown(
+        addon.pageAvailable("upgrades")
+            and self.section == "equipment"
+            and type(saved and saved.equipment) == "table"
+    )
     if summary then
-        self:renderSummary(member, saved, current, width)
-        pages = 1
+        self:renderSummary(member, saved, current, width - 14)
     else
-        pages = self:renderList(saved, current, width, progress)
+        self:renderList(saved, current, progress)
     end
-    self.pages = pages
-    self.scroll:SetPoint("BOTTOMRIGHT", -25, (compare or pages > 1) and 37 or 2)
-    self.previous:SetShown(pages > 1)
-    self.next:SetShown(pages > 1)
-    self.counter:SetShown(pages > 1)
-    self.previous:SetEnabled(self.page > 1)
-    self.previous:SetAlpha(self.page > 1 and 1 or 0.4)
-    self.next:SetEnabled(self.page < pages)
-    self.next:SetAlpha(self.page < pages and 1 or 0.4)
-    setText(self.counter, L.membersPage:format(self.page, pages))
 end

@@ -407,18 +407,18 @@ function View:questNow(row)
     card.go:SetShown(mapped)
     local text
     if not index then
-        Theme.setText(card.caption, L.classQuestStates.done:upper())
+        Theme.setText(card.caption, L.classQuestStates.done)
         Theme.setText(card.name, row.chain.name)
         text = L.classQuestFinished
     elseif not mapped then
         local step = row.steps[index]
-        Theme.setText(card.caption, L.classQuestLater:upper())
+        Theme.setText(card.caption, L.classQuestLater)
         Theme.setText(card.name, L.classGuideFrom:format(math.max(row.chain.level, step.level or 0)))
         text = L.classQuestLaterText:format(self:questGivers(step) or self:questName(step, state.quest))
     else
         local step = row.steps[index]
         card.quest = state.quest
-        Theme.setText(card.caption, L.classQuestNow:format(index, #row.steps):upper())
+        Theme.setText(card.caption, L.classQuestNow:format(index, #row.steps))
         Theme.setText(card.name, self:questName(step, state.quest))
         local place = addon.QuestPlaces[whereNow[state.state]](state.quest)
         local where = state.state == "offer" and self:questGivers(step) or self:questWhere(place)

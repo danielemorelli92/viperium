@@ -549,7 +549,7 @@ do
         needChips[key] = activeControl(caption)
     end
     local search = nil
-    local dropdowns, levelInputs, rows = {}, {}, {}
+    local dropdowns, levelInputs, rows = {}, {}, mainUi.members.table.rows
     local function click(control)
         assert(shown(control) and control.enabled ~= false)
         control.scripts.OnClick(control)
@@ -570,7 +570,6 @@ do
             end
         end
     end
-    local nextPage
     for _, widget in ipairs(widgets) do
         if ancestor(widget, directory) then
             if widget.kind == "EditBox" and widget.parent == directory then
@@ -579,19 +578,24 @@ do
                 levelInputs[#levelInputs + 1] = widget
             elseif widget.template == "WowStyle1DropdownTemplate" then
                 dropdowns[#dropdowns + 1] = widget
-            elseif widget.roles and widget.avatar then
-                rows[#rows + 1] = widget
-            elseif widget.tooltip == runtime.L.membersNext then
-                nextPage = widget
             end
         end
     end
+    -- Reads a cell of the list; an unused row reads as "".
+    local function cellOf(place, key)
+        return setmetatable({}, {
+            __index = function()
+                local control = rows[place]
+                return control and shown(control) and control.cells[key].text or ""
+            end,
+        })
+    end
+    local cell, levelCell, statusCell = cellOf(1, "name"), cellOf(1, "level"), cellOf(1, "place")
+    local secondCell = cellOf(2, "name")
     local row = rows[1]
-    local cell, levelCell, statusCell = row[1], row[2], row[3]
-    local secondCell = rows[2][1]
     assert(online.selected and not all.selected)
     equal(cell.text, player.name)
-    assert(not shown(rows[2]) and not shown(nextPage))
+    equal(secondCell.text, "")
     assert(not shown(dropdowns[1]))
     local function searchFor(value)
         search:SetText(value)
@@ -621,12 +625,6 @@ do
     equal(cell.text, player.name)
     equal(levelCell.text, tostring(player.level))
     assert(visibleText(directory, "Offline da 1 ora") and visibleText(directory, "Offline da 2 ore"))
-    assert(shown(nextPage) and nextPage.enabled)
-    while nextPage.enabled do
-        click(nextPage)
-    end
-    assert(cell.text:match("^Tester"))
-    assert(not nextPage.enabled)
     -- "Mi serve": a need narrows the list to the members who can help.
     assert(needChips.tank and needChips.healer and needChips.artisan)
     click(needChips.healer)
@@ -634,33 +632,15 @@ do
     equal(cell.text, "")
     click(needChips.healer)
     assert(not visibleText(directory, runtime.L.membersCanHelpCount:format(0)))
-    -- A wide page previews the chosen member in the side card.
-    membersWindow:SetSize(1044, 707)
-    tick()
-    searchFor("Tester01")
-    click(row)
-    assert(visibleText(directory, runtime.L.membersGrowth))
-    assert(visibleText(directory, runtime.L.membersOfMax:format(9, 60)))
-    assert(activeControl(runtime.L.membersProfileLink))
-    assert(activeControl(runtime.L.profileContact))
-    assert(activeControl(runtime.L.profileInvite).enabled == false)
-    searchFor("")
-    membersWindow:SetSize(savedWidth, savedHeight)
-    tick()
     click(filter)
     membersWindow:SetSize(724, 542)
     tick()
     assert(shown(dropdowns[1]))
-    local compactRows = 0
-    for _, candidate in ipairs(rows) do
-        compactRows = compactRows + (shown(candidate) and 1 or 0)
-    end
-    assert(compactRows >= 2)
+    assert(shown(rows[2]))
     local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
     membersWindow:SetSize(1044, 707)
     tick()
     assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
-    assert(shown(rows[compactRows + 1]))
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
     choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
@@ -677,7 +657,7 @@ do
     click(assert(activeControl(runtime.L.membersResetFilters)))
     -- Everyone lists online, then mobile, then offline members.
     equal(cell.text, "Tester08 Fixture")
-    equal(rows[2][1].text, "Tester01 Fixture")
+    equal(secondCell.text, "Tester01 Fixture")
     assert(all.selected)
     searchFor("")
     choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
@@ -697,8 +677,14 @@ do
     equal(cell.text, "Tester01 Fixture")
     equal(levelCell.text, "9")
     click(row)
-    local back = assert(activeControl(runtime.L.membersBack))
-    local profile = back.parent
+    local profile = mainUi.members.profileView.pane
+    assert(shown(profile))
+    -- The path in the bar leads back to the list.
+    local function goBack()
+        local path = mainUi.members:shellPath()
+        equal(path[1].text, runtime.L.members)
+        path[1].open()
+    end
     local function profileText(text)
         return assert(visibleText(profile, text), text)
     end
@@ -718,14 +704,7 @@ do
         end
         assert(control, text)
         click(control)
-        assert(control.underline:IsShown())
-    end
-    local function profileNext()
-        for _, widget in ipairs(widgets) do
-            if widget.parent == profile and widget.tooltip == runtime.L.membersNext then
-                return widget
-            end
-        end
+        assert(control.selected)
     end
     local function tooltipFor(link)
         for _, widget in ipairs(widgets) do
@@ -744,15 +723,15 @@ do
     profileTab(runtime.L.profileOpenEquipment)
     profileText(runtime.L.profileWaiting)
     assert(not activeControl(runtime.L.upgradeCompare))
-    click(back)
+    goBack()
     equal(cell.text, "Tester01 Fixture")
-    assert(row.marker:IsShown() and all.selected)
+    assert(all.selected)
     searchFor("Tester03")
     equal(levelCell.text, runtime.L.none)
     assert(statusCell.text ~= "")
     click(row)
     profileText("Estrazione")
-    profileText("45 / 75")
+    profileText("45 su 75")
     profileTab(runtime.L.profileTalents)
     profileText("Talento n. 124")
     profileText("Rango 3")
@@ -763,22 +742,12 @@ do
     profileText(runtime.L.equipmentSlots.HeadSlot)
     tooltipFor("|Hitem:24|h[Elmo dell'alt]|h")
     profileText(runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)))
-    local head = profileText("Elmo dell'alt").parent
-    local neck = profileText(runtime.L.equipmentSlots.NeckSlot).parent
-    membersWindow:SetSize(578, 542)
-    tick()
-    equal(head.point[2], neck.point[2])
-    membersWindow:SetSize(1044, 707)
-    tick()
-    assert(neck.point[2] > head.point[2])
-    membersWindow:SetSize(savedWidth, savedHeight)
-    tick()
-    click(back)
+    goBack()
     click(online)
     searchFor("LEADER")
     equal(cell.text, player.name)
     click(row)
-    profileText("Livello 31 · Guerriero · Umano")
+    profileText("Guerriero di livello 31 · Umano · ")
 
     do
         env.GetMoney = function()
@@ -805,7 +774,7 @@ do
         tick()
         profileTab(runtime.L.profileTraining)
         profileText(runtime.L.trainingBalance:format("2 oro, 30 argento, 27 rame"))
-        profileText(runtime.L.trainingCatalogueSample)
+        assert(mainUi.members.profileView.listDate.text:find(runtime.L.trainingCatalogueSample, 1, true))
         click(assert(activeControl(runtime.L.trainingKnown)))
         profileText("Urlo di battaglia")
         env.Enum.TrainerType = { General = 0 }
@@ -828,7 +797,13 @@ do
         tick()
         click(assert(activeControl(runtime.L.trainingBuy)))
         profileText("Carica")
-        profileText(runtime.L.trainingTotal:format("0 oro, 0 argento, 95 rame"))
+        assert(
+            mainUi.members.profileView.listDate.text:find(
+                runtime.L.trainingTotal:format("0 oro, 0 argento, 95 rame"),
+                1,
+                true
+            )
+        )
         fire("TRAINER_CLOSED")
         env.GetMoney, env.UnitLevel, env.C_SpellBook = nil, nil, nil
         env.C_Trainer, env.GetNumTrainerServices, env.GetTrainerServiceInfo, env.GetTrainerServiceCost =
@@ -837,9 +812,9 @@ do
     end
 
     profileText("Forgiatura")
-    profileText("10 / 75")
+    profileText("10 su 75")
     profileText("Cucina")
-    profileText("20 / 150")
+    profileText("20 su 150")
     local settings = {}
     for _, widget in ipairs(widgets) do
         if widget.template == "WowStyle1DropdownTemplate" and ancestor(widget, profile) then
@@ -874,8 +849,6 @@ do
     fire("TRADE_SKILL_CLOSE")
     profileTab(runtime.L.profileTalents)
     profileText("Primo talento")
-    local nextTalent = assert(profileNext())
-    click(nextTalent)
     profileText("Talento n. 111")
     talents.nodes[1].activeRank = 2
     fire("TRAIT_CONFIG_UPDATED", 101)
@@ -883,16 +856,16 @@ do
     tick()
     profileTab(runtime.L.profileSummary)
     profileTab(runtime.L.profileTalents)
-    equal(profileText("Primo talento").parent.detail.text, "Rango 2")
+    equal(profileText("Primo talento").parent.cells.detail.text, "Rango 2")
     profileTab(runtime.L.profileSummary)
     player.professions[9].rank = 21
     fire("SKILL_LINES_CHANGED")
     world.now = world.now + 0.5
     tick()
-    profileText("21 / 150")
+    profileText("21 su 150")
     profileTab(runtime.L.profileOpenEquipment)
     profileText("Elmo di prova")
-    equal(profileText(runtime.L.equipmentSlots.NeckSlot).parent.title.text, runtime.L.profileEmptySlot)
+    equal(profileText(runtime.L.equipmentSlots.NeckSlot).parent.cells.title.text, runtime.L.profileEmptySlot)
     player.equipment.HeadSlot = { id = 11 }
     fire("PLAYER_EQUIPMENT_CHANGED", 1, true)
     world.now = world.now + 0.5
@@ -904,8 +877,12 @@ do
     tick()
     profileText("Elmo sostitutivo")
     tooltipFor(player.equipment.HeadSlot.link)
-    equal(profileText(runtime.L.equipmentSlots.MainHandSlot).parent.title.text, runtime.L.profileEmptySlot)
-    click(back)
+    for _, entry in ipairs(mainUi.members.profileView.table.entries) do
+        if entry.detail == runtime.L.equipmentSlots.MainHandSlot then
+            equal(entry.title, runtime.L.profileEmptySlot)
+        end
+    end
+    goBack()
     equal(cell.text, player.name)
     searchFor("")
     choose(dropdowns[4], runtime.L.combatRoles.HEALER)
@@ -918,7 +895,7 @@ do
     typeLevel(levelInputs[3], "")
     choose(dropdowns[4], runtime.L.membersAllCombatRoles)
     click(needChips.healer)
-    assert(visibleText(directory, runtime.L.membersCanHelpCount:format(1)))
+    assert(visibleText(directory, runtime.L.membersCanHelpOne))
     equal(cell.text, player.name)
     click(needChips.healer)
     click(all)
@@ -2814,7 +2791,7 @@ do
         end
     end
     assert(prizeLine)
-    assert(shownText(runtime.L.scaglie:upper()))
+    assert(shownText(runtime.L.scaglie))
 end
 -- The board: banner with title and chips, stages and standings panels.
 assert(shownText(runtime.L.tournamentKicker))
@@ -2832,7 +2809,7 @@ do
     page:refresh()
     equal(page.finish, finish)
 end
-assert(shownText(runtime.L.tournamentStages:upper()))
+assert(shownText(runtime.L.tournamentStages))
 assert(shownText(runtime.L.tournamentStandings))
 local manualStage = assert(activeControl(runtime.L.tournamentManual))
 manualStage.scripts.OnClick(manualStage)
@@ -3775,9 +3752,6 @@ do
     assert(shownText("+1.240"))
     assert(shownText("Caccia nelle Paludi · 1°"))
     assert(shownText(runtime.L.treasuryInactive))
-    assert(shownText(runtime.L.treasuryComing:upper()))
-    local redeem = assert(shownText(runtime.L.treasuryRedeem))
-    equal(redeem.enabled, false)
     guild.competitionResults[prizeKey] = nil
     local gear
     for _, widget in ipairs(widgets) do
@@ -3853,7 +3827,7 @@ env.SlashCmdList.VIPERIUM("diagnosi")
 assert(discovery.visible)
 local ann = assert(findControl(runtime.L.announcements))
 ann.scripts.OnClick(ann)
-assert(findControl(runtime.L.announcementPublish).visible)
+assert(shown(mainUi.announcements.compose))
 local copies = assert(findControl(runtime.L.publicCopies))
 copies.scripts.OnClick(copies)
 assert(activeControl(runtime.L.relayRequest).visible)

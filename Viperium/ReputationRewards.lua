@@ -101,7 +101,7 @@ function Rewards.new(core, parent, top, openMap)
     self.state = Theme.text(body, "meta", colors.successText)
     self.need = Theme.text(body, "meta", colors.muted)
     self.versionsLabel = Theme.text(body, "label", colors.muted)
-    self.versionsLabel:SetText(L.reputationVersions:upper())
+    self.versionsLabel:SetText(L.reputationVersions)
     self.vendor = Theme.text(body, "meta", colors.secondary)
     self.price = Theme.text(body, "meta", colors.goldBright)
     self.map = Theme.actionButton(body, "secondary", L.reputationMap, 150, function()
@@ -179,10 +179,7 @@ function Rewards:drawList(sections, width)
         strip:Show()
         local rank = section.rank
         local earned = rank and status.known and status.rank >= rank
-        Theme.setText(
-            strip.label,
-            (rank and addon.HomeAdvice.standingName(rank) or L.reputationConsumables):upper()
-        )
+        Theme.setText(strip.label, (rank and addon.HomeAdvice.standingName(rank) or L.reputationConsumables))
         Theme.setText(strip.meta, earned and L.reputationReached or "")
         strip.meta:SetTextColor(unpack(colors.successText))
         y = y + sectionHeight

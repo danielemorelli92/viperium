@@ -65,7 +65,7 @@ function View.new(core, frame, heading, _, openUpgrade)
     self.hero = hero
     local caption = Theme.text(hero, "label", colors.muted)
     caption:SetPoint("TOPLEFT", 16, -12)
-    caption:SetText(L.experienceLevelUp:upper())
+    caption:SetText(L.experienceLevelUp)
     self.level = Theme.text(hero, "page", colors.goldBright)
     self.level:SetPoint("TOPLEFT", 16, -28)
     self.trackNext = Theme.actionButton(hero, "primary", L.experienceTrackNext, 196, function()

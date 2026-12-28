@@ -153,7 +153,8 @@ Theme.sizes = {
     padX = 24,
     padBottom = 14,
     gap = 14,
-    panelPadding = 12,
+    panelPadding = 4,
+    dialogPadding = 12,
     panelHeader = 34,
     partHeader = 30, -- a part of a page has a title and no box
     partGap = 8,
@@ -339,14 +340,16 @@ end
 function Theme.plate(parent)
     local panel = CreateFrame("Frame", nil, parent)
     Theme.rectangle(panel, colors.surface):SetAllPoints()
-    panel.edges = Theme.outline(panel, colors.panelEdge)
+    panel.edges = Theme.outline(panel, { 0, 0, 0, 0 })
     return panel
 end
 
--- A panel with a header strip and a gold bottom border, as in the mockup.
--- panel.body is inset by the panel padding below the header.
-function Theme.panel(parent, title)
-    local panel = Theme.plate(parent)
+--- A window over the page: a box with a header strip and a gold border. Its
+--- body is inset by the dialog padding below the header.
+function Theme.dialog(parent, title)
+    local panel = CreateFrame("Frame", nil, parent)
+    Theme.rectangle(panel, colors.surface):SetAllPoints()
+    panel.edges = Theme.outline(panel, colors.panelEdge)
     local header = CreateFrame("Frame", nil, panel)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -354,13 +357,36 @@ function Theme.panel(parent, title)
     Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
     Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
     local caption = Theme.text(header, "panel", colors.goldTitle)
-    caption:SetPoint("LEFT", sizes.panelPadding, 0)
+    caption:SetPoint("LEFT", sizes.dialogPadding, 0)
     caption:SetText(title or "")
     local count = Theme.text(header, "body", colors.text)
-    count:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    count:SetPoint("RIGHT", -sizes.dialogPadding, 0)
     count:SetJustifyH("RIGHT")
     local body = CreateFrame("Frame", nil, panel)
-    body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", sizes.panelPadding - 1, -sizes.panelPadding)
+    body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", sizes.dialogPadding - 1, -sizes.dialogPadding)
+    body:SetPoint("BOTTOMRIGHT", -sizes.dialogPadding, sizes.dialogPadding)
+    panel.header, panel.title, panel.count, panel.body = header, caption, count, body
+    return panel
+end
+
+--- A section of a page with a fixed place: a gold title over a thin line and
+--- its content below, without a box. panel.body is inset by the panel padding.
+function Theme.panel(parent, title)
+    local panel = CreateFrame("Frame", nil, parent)
+    local header = CreateFrame("Frame", nil, panel)
+    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    header:SetHeight(sizes.panelHeader)
+    Theme.line(header, "BOTTOM", colors.divider)
+    local caption = Theme.text(header, "bar", colors.goldTitle)
+    caption:SetPoint("LEFT")
+    caption:SetWordWrap(false)
+    caption:SetText(title or "")
+    local count = Theme.text(header, "body", colors.muted)
+    count:SetPoint("RIGHT")
+    count:SetJustifyH("RIGHT")
+    local body = CreateFrame("Frame", nil, panel)
+    body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", sizes.panelPadding, -sizes.panelPadding)
     body:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, sizes.panelPadding)
     panel.header, panel.title, panel.count, panel.body = header, caption, count, body
     return panel
@@ -604,8 +630,7 @@ end
 function Theme.tableHeader(parent)
     local header = CreateFrame("Frame", nil, parent)
     header:SetHeight(sizes.tableHeader)
-    Theme.rectangle(header, colors.panelHeader):SetAllPoints()
-    Theme.line(header, "BOTTOM", colors.frame)
+    Theme.line(header, "BOTTOM", colors.divider)
     return header
 end
 
@@ -658,8 +683,11 @@ function Theme.tableRow(parent, onClick)
     row.lip:Hide()
     row.edge:SetColorTexture(unpack(colors.divider))
     row.fill:SetColorTexture(0, 0, 0, 0)
-    row.selection = Theme.outline(row, colors.selectedEdge, 1, 0, "ARTWORK")
-    Theme.showOutline(row.selection, false)
+    row.mark = Theme.rectangle(row, colors.selectedEdge, "ARTWORK")
+    row.mark:SetPoint("TOPLEFT")
+    row.mark:SetPoint("BOTTOMLEFT")
+    row.mark:SetWidth(2)
+    row.mark:Hide()
     return row
 end
 
@@ -675,7 +703,7 @@ function Theme.selectRow(row, selected)
     row.fill:SetColorTexture(
         unpack(selected and colors.selected or row.striped and colors.stripe or { 0, 0, 0, 0 })
     )
-    Theme.showOutline(row.selection, selected)
+    row.mark:SetShown(selected)
 end
 
 -- Standard item quality and class colors; rare items and the Shaman use the
@@ -1251,16 +1279,15 @@ function Theme.toggle(parent, onToggle)
     return control
 end
 
--- A small uppercase section caption on a darker strip inside a panel.
+-- A section caption inside a panel or a list: gold on a thin line.
 function Theme.section(parent, caption)
     local strip = CreateFrame("Frame", nil, parent)
-    strip:SetHeight(26)
-    Theme.rectangle(strip, { 0.039, 0.059, 0.051, 0.35 }):SetAllPoints()
+    strip:SetHeight(28)
     Theme.line(strip, "BOTTOM", colors.divider)
-    strip.label = Theme.text(strip, "label", colors.muted)
+    strip.label = Theme.text(strip, "panel", colors.goldTitle)
     strip.label:SetPoint("LEFT", sizes.panelPadding, 0)
-    strip.label:SetText(caption and caption:upper() or "")
-    strip.meta = Theme.text(strip, "label", colors.muted)
+    strip.label:SetText(caption or "")
+    strip.meta = Theme.text(strip, "meta", colors.muted)
     strip.meta:SetPoint("LEFT", strip.label, "RIGHT", 8, 0)
     return strip
 end
@@ -1271,7 +1298,7 @@ function Theme.stat(parent, caption)
     tile:SetHeight(76)
     tile.caption = Theme.text(tile, "label", colors.muted)
     tile.caption:SetPoint("TOPLEFT", 12, -10)
-    tile.caption:SetText(caption and caption:upper() or "")
+    tile.caption:SetText(caption or "")
     tile.value = Theme.text(tile, "panel", colors.goldBright)
     Theme.font(tile.value, "page")
     tile.value:SetPoint("TOPLEFT", 12, -26)
@@ -1678,14 +1705,4 @@ end
 -- Combat role tag colors from the members board.
 Theme.roleColors = { TANK = hex("#6FA3BF"), HEALER = hex("#7FCB9E"), DAMAGER = hex("#E08A6A") }
 
--- A selected table row as on the boards: selection fill and a 3-unit gold
--- bar on the left edge instead of the full outline.
-function Theme.markRow(row, selected)
-    Theme.selectRow(row, selected)
-    if selected then
-        for side, line in pairs(row.selection) do
-            line:SetShown(side == "LEFT")
-        end
-        row.selection.LEFT:SetWidth(3)
-    end
-end
+Theme.markRow = Theme.selectRow

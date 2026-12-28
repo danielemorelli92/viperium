@@ -62,7 +62,7 @@ local function setFacts(block, list)
         if type(entry) == "table" and entry.title then
             titles = titles + 1
             local row = titleRow(block, titles)
-            fill(row.title, entry.title:upper())
+            fill(row.title, entry.title)
             fill(row.hint, entry.hint)
         else
             rows = rows + 1

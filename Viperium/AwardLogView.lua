@@ -144,7 +144,7 @@ function View:buildMoves(pane)
     self.captions = {}
     local function caption(text, right)
         local label = Theme.text(header, "label", colors.muted)
-        label:SetText(text:upper())
+        label:SetText(text)
         label:SetWordWrap(false)
         if right then
             label:SetPoint("RIGHT", -right, 0)

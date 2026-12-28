@@ -142,8 +142,8 @@ function Picker:build()
     pane:EnableMouse(true)
     local shade = Theme.rectangle(pane, { 0, 0, 0, 0.55 })
     shade:SetAllPoints()
-    local card = Theme.panel(pane, "")
-    local width = 7 * cellWidth + 6 * cellGap + 2 * Theme.sizes.panelPadding
+    local card = Theme.dialog(pane, "")
+    local width = 7 * cellWidth + 6 * cellGap + 2 * Theme.sizes.dialogPadding
     card:SetSize(width, Theme.sizes.panelHeader + 48 + 6 * (cellHeight + cellGap) + 50)
     card:SetPoint("CENTER")
     card:EnableMouse(true)
@@ -163,7 +163,7 @@ function Picker:build()
         weekday:SetPoint("TOPLEFT", (index - 1) * (cellWidth + cellGap), 0)
         weekday:SetWidth(cellWidth)
         weekday:SetJustifyH("CENTER")
-        weekday:SetText(name:upper())
+        weekday:SetText(name)
     end
     for index = 1, 42 do
         local cell = button(

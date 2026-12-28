@@ -332,7 +332,7 @@ function View:buildFilters(frame)
 end
 
 function View:buildStages(frame)
-    local stages = Theme.panel(frame, L.tournamentStages:upper())
+    local stages = Theme.panel(frame, L.tournamentStages)
     Theme.font(stages.title, "label")
     stages.title:SetTextColor(unpack(colors.muted))
     stages.header:SetHeight(sizes.tableHeader)
@@ -399,9 +399,9 @@ function View:buildStandings(frame)
     header.total = cell(header, "label", colors.muted, "RIGHT")
     header.prize = cell(header, "label", colors.muted, "RIGHT")
     header.rank:SetText("#")
-    header.name:SetText(L.tournamentMemberColumn:upper())
-    header.total:SetText(L.tournamentTotalColumn:upper())
-    header.prize:SetText(L.scaglie:upper())
+    header.name:SetText(L.tournamentMemberColumn)
+    header.total:SetText(L.tournamentTotalColumn)
+    header.prize:SetText(L.scaglie)
     header.stages = {}
     for column = 1, 6 do
         header.stages[column] = cell(header, "label", colors.muted, "CENTER")

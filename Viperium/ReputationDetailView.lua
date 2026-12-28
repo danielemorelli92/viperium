@@ -454,7 +454,7 @@ function Detail:drawSection(item, index, y, width)
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", 0, -y)
     strip:SetWidth(width)
-    Theme.setText(strip.label, item.section:upper())
+    Theme.setText(strip.label, item.section)
     Theme.setText(strip.meta, tostring(item.count))
     strip:Show()
     return y + sectionHeight + cardGap

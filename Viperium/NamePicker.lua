@@ -33,7 +33,7 @@ function Picker.new(parent, detailRows)
     pane:EnableMouse(true)
     local backdrop = Theme.rectangle(pane, Theme.colors.content)
     backdrop:SetAllPoints()
-    local card = Theme.panel(pane, "")
+    local card = Theme.dialog(pane, "")
     card:SetAllPoints()
     local body = card.body
     local self = setmetatable({ pane = pane, card = card, rows = {} }, Picker)
@@ -41,7 +41,7 @@ function Picker.new(parent, detailRows)
     local back = Theme.link(card.header, L.calendarBack, function()
         self:close()
     end)
-    back:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
+    back:SetPoint("RIGHT", -Theme.sizes.dialogPadding, 0)
     local find = Theme.actionButton(body, "primary", L.pickerSearch, 91, function()
         self:run()
     end, 30)
@@ -138,7 +138,7 @@ function Picker:refresh()
     local room = self.pane:GetHeight()
     if type(room) == "number" and room > 0 then
         local sizes = Theme.sizes
-        room = room - sizes.panelHeader - 2 * sizes.panelPadding - headerHeight - footerHeight
+        room = room - sizes.panelHeader - 2 * sizes.dialogPadding - headerHeight - footerHeight
         self.size = math.max(1, math.min(#self.rows, math.floor(room / self.rowHeight)))
     end
     local pages = math.max(1, math.ceil(#self.matches / self.size))

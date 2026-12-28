@@ -183,7 +183,7 @@ function View:refresh()
     local status = self.message or relay.status or "relayReadOnly"
     Theme.setText(self.notice, "• " .. L[status])
     self.notice:SetTextColor(unpack(statusColors[status] or colors.muted))
-    Theme.setText(self.section.label, L.relayListTitle:format(L.relayKinds[self.kind], #rows):upper())
+    Theme.setText(self.section.label, L.relayListTitle:format(L.relayKinds[self.kind], #rows))
     self.empty:say(#rows == 0 and L.relayEmpty or nil, L.relayEmptyHint)
     local selected
     for index, widget in ipairs(self.cards) do

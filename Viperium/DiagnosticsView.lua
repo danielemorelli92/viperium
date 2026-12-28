@@ -23,7 +23,7 @@ local function scrollTable(parent, columns)
         else
             caption:SetPoint("LEFT", x, 0)
         end
-        caption:SetText(column.caption:upper())
+        caption:SetText(column.caption)
         x = x + (column.width or 0) + 10
     end
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")

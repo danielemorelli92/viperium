@@ -275,7 +275,7 @@ function View:presentBanner(selected)
             bar.fraction = known and skill.rank / skill.maximum or 0
         end
     end
-    Theme.setText(self.guideCaption, (#rows > 1 and L.professionSharedPath or L.professionPath):upper())
+    Theme.setText(self.guideCaption, (#rows > 1 and L.professionSharedPath or L.professionPath))
     Theme.setText(self.guideName, table.concat(names, " + "))
 end
 

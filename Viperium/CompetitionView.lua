@@ -2351,7 +2351,7 @@ function View:refreshDetail(record, at)
             fact.key:ClearAllPoints()
             fact.key:SetPoint("TOPLEFT", 0, y)
             fact.value:SetWidth(inner)
-            Theme.setText(fact.key, value[1]:upper())
+            Theme.setText(fact.key, value[1])
             Theme.setText(fact.value, value[2])
             local lines = math.max(value[3], math.ceil((fact.value:GetStringHeight() or 0) / 18))
             y = y - 16 - 18 * math.max(1, lines) - 8
