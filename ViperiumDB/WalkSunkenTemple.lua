@@ -8,6 +8,8 @@ local _, addon = ...
 --
 -- The words are captions of a few words: the drawings do the explaining.
 --
+-- Data: { entrance, landings, known, steps, levels, ending }. `ending` is what is
+-- left to do when every step is over.
 -- Step: { id, title, level, bosses, rooms, near, way, path, ... }
 --   bosses   { creature ID, encounter IDs...; name } in the order to fight them
 --   list     the bosses are ticked by hand, by clicking them on the map
@@ -17,7 +19,8 @@ local _, addon = ...
 --   way      the caption for each room; [1] for everywhere else. In `rooms`
 --            and `near` a room without a caption shows the strategy
 --   path     the way on the map of the level from each room: x, y, x, y...
---   signs    more shapes on that map for a room
+--   signs    more shapes on that map for a room; [1] for everywhere else
+--   floors   the level to show instead, for the rooms that are on another floor
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
 --   first    optional, but proposed until a boss is dead

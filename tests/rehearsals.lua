@@ -391,6 +391,28 @@ ability:GetScript("OnEnter")(ability)
 ability:GetScript("OnLeave")(ability)
 ui.dungeonWalk:leave()
 
+-- The strategy of a boss still to reach takes the place of the map, and back.
+do
+    local walk = ui.dungeonWalk
+    local card = walk.card
+    walk:record().dungeonWalk = nil
+    walk:arrive("alcazPrison", "")
+    assert(card.map.pane:IsShown() and card.peek:IsShown() and not card.abilities[1]:IsShown())
+    card.peek:Click()
+    assert(card.abilities[1]:IsShown() and card.face:IsShown() and not card.way:IsShown())
+    card.peek:Click()
+    assert(card.way:IsShown() and not card.abilities[1]:IsShown())
+    card.peek:Click()
+    walk:finish()
+    assert(card.way:IsShown() and not card.abilities[1]:IsShown(), "the next boss starts from the map")
+    for _ = 1, 4 do
+        walk:finish()
+    end
+    assert(walk.plan.step == nil and card.way:IsShown() and not card.peek:IsShown())
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
 -- The entrance hall after the ring of the statues: the corridors come back by
 -- themselves, without another change of room.
 do

@@ -2251,6 +2251,8 @@ addon.L = {
         {
             version = "3.24.2",
             lines = {
+                "Alcaz Prison: Seguimi ti mostra la strada, un boss alla volta, e la guida è completa.",
+                "Seguimi: con «Come si affronta» vedi dove stare e le abilità prima di arrivare al boss.",
                 "Cerca compagni: chi è già nel tuo gruppo mostra «In gruppo» al posto di «Invita».",
                 "Equipaggiamento: il confronto con i pezzi in borse e banca pesa meno sul gioco.",
             },
@@ -3703,6 +3705,10 @@ addon.L = {
         doneTip = "Segna questo passo come finito e passa al prossimo.",
         back = "Indietro",
         backTip = "Riapre l'ultimo passo finito.",
+        ahead = "COME SI AFFRONTA",
+        peek = "Come si affronta",
+        peekTip = "Mostra dove stare e le abilità del prossimo boss, al posto della mappa.",
+        map = "Torna alla mappa",
         again = "Ricomincia",
         guide = "Guida",
         guideTip = "Apre la guida completa di questo boss.",

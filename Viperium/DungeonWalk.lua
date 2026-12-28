@@ -3,7 +3,7 @@ local _, addon = ...
 -- the room it stands in. The client gives no position inside an instance, so
 -- it goes by three facts: the name of the room, the fights that start and end,
 -- and what the player ticks by hand. The steps are in ViperiumDB
--- (WalkSunkenTemple.lua, with their format); DungeonWalkHud.lua shows them.
+-- (WalkSunkenTemple.lua, with their format, and the other Walk files); DungeonWalkHud.lua shows them.
 local Walk = {
     -- Seconds outside after which a run is over and the next one starts afresh.
     keep = 1800,

@@ -1553,6 +1553,9 @@ function Fixtures.views(ui, client)
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
     })
+    page("avventure-guida-alcaz", "dungeonGuide", { guide("alcazPrison"), drawing(1) })
+    page("avventure-guida-alcaz-sotto", "dungeonGuide", { guide("alcazPrison"), drawing(2) })
+    page("avventure-guida-alcaz-wrex", "dungeonGuide", { guide("alcazPrison", "Overseer Wrex") })
     page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
     page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
     page("avventure-spedizioni-guida", "dungeonGuide", {
@@ -3149,8 +3152,9 @@ end
 local walkViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = walkViews(ui, client)
-    local walk = ui.dungeonWalk
+    local walk, key = ui.dungeonWalk, "sunkenTemple"
     local function moment(name, room, steps, action)
+        local dungeon = key
         list[#list + 1] = {
             name = "dungeon-seguimi-" .. name,
             page = "dungeonGuide",
@@ -3161,11 +3165,11 @@ function Fixtures.views(ui, client)
                 if ui.frame:IsShown() then
                     ui:toggle()
                 end
-                walk:arrive("sunkenTemple", "")
+                walk:arrive(dungeon, "")
                 for _ = 1, steps do
                     walk:finish()
                 end
-                walk:arrive("sunkenTemple", room)
+                walk:arrive(dungeon, room)
                 if action then
                     action()
                 end
@@ -3218,6 +3222,22 @@ function Fixtures.views(ui, client)
         walk:saved().collapsed = true
         walk:refresh()
     end)
+    key = "alcazPrison"
+    local below = "Maximum Security"
+    moment("alcaz-entrata", "", 0)
+    moment("alcaz-boss", "", 0, function()
+        walk:preview()
+    end)
+    moment("alcaz-wrex", "", 1)
+    moment("alcaz-scale", "", 2)
+    moment("alcaz-katerina", below, 2)
+    moment("alcaz-zarla", below, 3)
+    moment("alcaz-scontro", below, 3, function()
+        walk:pulled(3409)
+    end)
+    moment("alcaz-ritorno", below, 4)
+    moment("alcaz-questioner", "", 4)
+    moment("alcaz-finito", "", 5)
     return list
 end
 

@@ -6,6 +6,10 @@
 
 - **Cerca compagni**: whoever is already in your party or raid shows **In gruppo** instead of the **Invita** button, in the search window and on the page, and no longer counts among those to invite on the minimap button. The proposal card, the member profile and the invite of an event recognise them too.
 - The best owned set of each build is worked out one build at a time, over several frames: less work in one go when bags or bank change.
+- **Seguimi in Alcaz Prison** (trial, not tried in the game yet): the window with the way through, one boss at a time. The map is drawn as seen coming in; it says where the three cells of Overseer Wrex are, where his keys are needed and to leave The Questioner for last, after Mason Connery.
+- The game names only the lower floor, Maximum Security: upstairs the window goes on when a boss dies, or with **Fatto**.
+- New button in that window, in Sunken Temple too: **Come si affronta** shows where to stand and the abilities of the next boss before you get there, **Torna alla mappa** goes back.
+- The guide of Alcaz Prison is complete: two maps, the quests to do on the way, a drawing for each hard fight and the mistakes to avoid.
 
 ## 3.24.1
 
