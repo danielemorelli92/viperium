@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.36.0
+
 - **Missioni da condividere** no longer names companions who already have the quest, finished it or cannot take it, as seen in the game: the client cannot be trusted on the journal of the others. Now each Viperium tells the guildmates of its own party which quests of the dungeon its character can take, and only those names appear. Who is not in the guild, or has an older version, is never named (not tried in the game yet).
 - **Seguimi** in Blackrock Depths: the way out of the arena is corrected. It leaves by the west gate, climbs to the garrison and goes along the ring of the spectators to the corridor in the east; the passage drawn below the arena is gone (not tried in the game yet).
 

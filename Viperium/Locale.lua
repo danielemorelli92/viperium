@@ -2254,6 +2254,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.36.0",
+            lines = {
+                "Missioni da condividere: compare solo chi può davvero prenderle. Serve la 3.36 anche ai compagni.",
+                "Blackrock Depths: corretta la strada per uscire dall'arena. Si esce a ovest, si sale alla Garrison e si segue l'anello degli spettatori fino a est.",
+            },
+        },
+        {
             version = "3.35.0",
             lines = {
                 "Nei dungeon un riquadro segnala le missioni che puoi condividere con chi non le ha, con «Condividi».",
