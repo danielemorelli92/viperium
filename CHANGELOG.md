@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Protection Paladin: neck, a ring, trinkets and shield with the raids follow a further guide; before the raids the trinket is Defender's Grip Stabilizer, easier to get.
+
+## 3.26.1
+
 - **Equipaggiamento**: the best pieces from the open raids (Onyxia's Lair, Hyjal Summit, The Barrow Deeps) are marked **Bis raid**, beside **Bis pre-raid**; **Bis** alone is a piece no open raid improves. Every build has its own two lists.
 - The pre-raid lists are checked again on more sources. Marksmanship and Survival Hunter, Subtlety Rogue, Discipline Priest and Demonology Warlock have their own, and Elemental Shaman no longer aims at the Rogue seal.
 
