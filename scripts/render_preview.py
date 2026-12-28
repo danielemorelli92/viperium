@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
     "InterfaceIcons", "SectionIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "GuideTokens", "GuideFloor",
-    "BannerHome", "BannerGuild", "BannerProgression", "BannerCrafting", "BannerAdventures", "BannerEvents", "BannerTreasury",
+    "BannerProgression", "BannerCrafting", "BannerTreasury",
 ) + tuple(sorted(path.stem for pattern in ("Cover*.tga", "Rep*.tga", "Prof*.tga", "Event*.tga", "GuildFire.tga", "Pointer.tga")
                 for path in (ROOT / "Viperium").glob(pattern)))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif

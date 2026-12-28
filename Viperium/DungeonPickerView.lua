@@ -145,7 +145,6 @@ function Picker:filter(key, keep)
         Theme.setText(self.note, first and L.dungeonNoneSuited:format(name, range[1]) or "")
     end
     self.note:SetShown(none)
-    self.scroll:SetPoint("TOPLEFT", 0, none and -Picker.top - 34 or -Picker.top)
     self.order = order
     self:layout()
 end
@@ -161,6 +160,9 @@ function Picker:layout()
     if not self.width or not self.shelves then
         return
     end
+    -- The note takes one line, two in a small window.
+    local note = self.note:IsShown() and math.max(18, math.ceil(self.note:GetStringHeight() or 0)) + 16 or 0
+    self.scroll:SetPoint("TOPLEFT", 0, -Picker.top - note)
     local columns = self.width >= 760 and 3 or 2
     local width = math.floor((self.width - (columns - 1) * gap) / columns)
     self.lines = {}
@@ -170,7 +172,12 @@ function Picker:layout()
             { entry = entry, x = column * (width + gap), y = row * (cardHeight + gap), width = width }
     end
     local rows = math.ceil(#self.order / columns)
-    self.scroll.content:SetSize(self.width, math.max(1, rows * (cardHeight + gap)))
+    local height = rows * (cardHeight + gap)
+    self.scroll.content:SetSize(self.width, math.max(1, height))
+    -- A shorter list than the one scrolled before starts from its top.
+    if (self.scroll:GetVerticalScroll() or 0) > math.max(0, height - self.height) then
+        self.scroll:SetVerticalScroll(0)
+    end
     self:draw()
 end
 

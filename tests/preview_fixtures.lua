@@ -991,7 +991,7 @@ function Fixtures.views(ui, client)
     page(
         "progressione-equipaggiamento-ordinata",
         "upgrades",
-        { "Altri elenchi", "MIGLIOR OPZIONE" },
+        { "Altri elenchi", "Miglior opzione" },
         upgradesReady
     )
     page(
