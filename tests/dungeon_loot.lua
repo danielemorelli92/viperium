@@ -164,6 +164,51 @@ return function(addon, test, equal)
         assert(not low.raid and low.level[1] <= 14)
     end)
 
+    test("Each wing of Dire Maul is known by its portal, a room, a boss or the player", function()
+        local map, x, y, room = nil, nil, nil, ""
+        local platform = addon.Platform.new({
+            GetInstanceInfo = function()
+                return "Dire Maul", "party", 1, "", 5, 0, false, map
+            end,
+            GetSubZoneText = function()
+                return room
+            end,
+            C_Map = {
+                GetPlayerMapPosition = function(zone)
+                    return zone == 1444 and x and { x = x, y = y } or nil
+                end,
+            },
+        })
+        local function enter(east, south)
+            map, x, y = nil, east, south
+            Model.approach(platform)
+            equal(Model.current(platform), nil)
+            map, x, y = 429, nil, nil
+            return Model.current(platform)
+        end
+        equal(enter(0.6032, 0.297), "direMaulWest")
+        equal(Model.current(platform), "direMaulWest", "in every room without a name")
+        equal(enter(0.6291, 0.2492), "direMaulNorth")
+        equal(enter(0.7651, 0.3587), "direMaulEast", "the back door")
+        Model.recall(platform, "direMaulWest")
+        equal(Model.current(platform), "direMaulEast", "the portal wins over an old run")
+        equal(enter(0.5, 0.5), "direMaulEast", "nothing tells: the first one")
+        Model.recall(platform, "sunkenTemple")
+        equal(Model.current(platform), "direMaulEast")
+        Model.recall(platform, "direMaulNorth")
+        equal(Model.current(platform), "direMaulNorth", "after a reload")
+        room = "Capital Gardens"
+        equal(Model.current(platform), "direMaulWest")
+        room = "The Athenaeum"
+        equal(Model.current(platform), "direMaulWest", "a room of two wings")
+        Model.settle("direMaulNorth")
+        equal(Model.current(platform), "direMaulNorth")
+        assert(Model.together("direMaulWest", "direMaulNorth"))
+        assert(not Model.together("direMaulWest", "upperBlackrockSpire"))
+        map = nil
+        equal(Model.current(platform), nil)
+    end)
+
     test("Blackrock Spire is the lower part until a room of the upper one", function()
         local map, room = 229, ""
         local platform = addon.Platform.new({
