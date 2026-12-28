@@ -1651,6 +1651,8 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **The maps are those of the dungeon guides.** One drawing to correct, not two. A quest has a drawing of its own only where the guide has none (`DungeonQuestDrawings`).
 - **Experience only where it is known**: nothing is written for the others. What the client says wins.
 - **Party**: who has the quest is shown only if the client answers `C_QuestLog.IsUnitOnQuest`; the addon says that a quest can be shared but does not share it.
+- **The zone is in the page** (owner request, 2026-12-28): a quest still to take shows the map of the zone of its giver without leaving the addon, drawn by the map of the class quests. Only what comes next is marked, with the number of its step; a quest under way in the dungeon has no zone map, the drawings of the guide are enough.
+- **Inside a dungeon is not the zone outside.** `QuestPlaceData` puts who is inside at the entrance. `DungeonEntrances` recognizes those points, so the text says the dungeon and the mark says "Ingresso".
 - Rehearsal in Diagnostica › Prove: "Una missione di dungeon".
 
 ## Search outside the guild (owner request, 2026-12-28)

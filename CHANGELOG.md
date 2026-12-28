@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The page of a dungeon quest** shows the map of the zone where you take it, with a numbered mark on who gives it, right under the steps. With prequests it also marks where the next one is done; when the quest is finished, who takes it back. A click opens the game's map.
+- Who stands inside a dungeon is written "dentro il dungeon" in every step, no longer in the zone outside; the button is **Portami all’ingresso**.
+
 ## 3.24.5
 
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.
