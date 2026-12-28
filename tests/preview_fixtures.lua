@@ -5281,6 +5281,31 @@ function Fixtures.views(ui, client)
             ui.frame.newsWindow:Hide()
         end,
     }
+    -- After many skipped versions: the notes scroll and the buttons stay.
+    list[#list + 1] = {
+        name = "home-novita-lunga",
+        page = "overview",
+        open = function()
+            local lines = {}
+            for _, entry in ipairs(Fixtures.context.addon.L.releaseChanges) do
+                for _, line in ipairs(entry.lines) do
+                    lines[#lines + 1] = line
+                end
+            end
+            if ui.frame:IsShown() then
+                ui:toggle()
+            end
+            ui.releaseNotes, ui.releaseNotesPending = lines, true
+            ui:toggle()
+            client.settle()
+        end,
+        after = function()
+            local news = ui.frame.newsWindow
+            local width, height = news.card:GetWidth(), news.card:GetHeight()
+            assert(height < width and height < ui.frame:GetHeight() and width < ui.frame:GetWidth())
+            news:Hide()
+        end,
+    }
     local order = {}
     for name in pairs(samples) do
         order[#order + 1] = name
