@@ -226,6 +226,21 @@ return function(runtime, ui)
         assert(listed(rows, "MainHandSlot")[staff.id])
         assert(#everywhere(rows, mace.id) == 0, "an untrained mace kind is suggested")
 
+        -- The worn piece is in the catalogue too: against itself there is no
+        -- comparison, and a place without better pieces is not an unread one.
+        current = {
+            equipment = { MainHandSlot = wornStaff, SecondaryHandSlot = false },
+            context = context(11, trained(136)),
+            catalogue = { MainHandSlot = { wornStaff.id } },
+        }
+        assert(scan().pilot.MainHandSlot.state == "upgradePilotNoGain")
+        current.catalogue.MainHandSlot = { wornStaff.id, weakStaff.id }
+        assert(scan().pilot.MainHandSlot.state == "upgradePilotNoGain")
+        -- A piece the client did not answer for stays unread.
+        current.catalogue.MainHandSlot = { wornStaff.id, 999999 }
+        local unread = scan().pilot.MainHandSlot
+        assert(unread.state == "rewardComparisonIncomplete" and unread.settled)
+
         -- Rings and trinkets: a candidate replaces the weaker of the pair and
         -- is listed once; the worn ring itself is skipped; a trinket whose
         -- only effect the scoring cannot value is no upgrade.

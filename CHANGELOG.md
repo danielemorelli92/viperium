@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Equipaggiamento**: a place where you already wear the best piece says so. It said that no suitable piece was found, with an empty bar, whenever the worn piece was itself in the lists of dungeons and quests.
+- The stronger of two rings or trinkets is no longer called excellent when at least two better ones can be had: it has its own bar and points to the place with the choices.
+- The bar counts from the piece you wear also when the choices are compared with one you keep in the bags or in the bank.
+- An owned piece the game does not describe in full no longer takes the place of the worn one in the comparisons.
+- An empty off hand under a two-handed weapon says why it is empty.
+
 ## 3.24.5
 
 - **Seguimi** in a dungeon exists only inside it: the window opens by itself on the way in, also if you closed it the time before, and goes away on the way out together with its minimap button. **Apri Seguimi** is on the pages of the dungeon only while you are in there.

@@ -126,6 +126,19 @@ test("owned gear: each role is compared with its own set, wherever it is", funct
     equal(Owned.best(service, worn, "role:HEALER"), worn)
 end)
 
+test("owned gear: a piece not known in full does not take the place of the worn one", function()
+    local worn = piece(1, "INVTYPE_CHEST", { spellPower = 10 })
+    local unclear = piece(2, "INVTYPE_CHEST", { spellPower = 90 }, { partial = true })
+    local unread = piece(3, "INVTYPE_CHEST", { spellPower = 80 }, {
+        metadata = { set = { state = "missing" } },
+    })
+    local clear = piece(4, "INVTYPE_CHEST", { spellPower = 40 })
+    local service, loadout = fixture({ ChestSlot = worn }, { { unclear, "bags" }, { unread, "bank" } })
+    equal(Owned.best(service, loadout("HEALER"), "role:HEALER").equipment.ChestSlot.id, 1)
+    service, loadout = fixture({ ChestSlot = worn }, { { unclear, "bags" }, { clear, "bank" } })
+    equal(Owned.best(service, loadout("HEALER"), "role:HEALER").equipment.ChestSlot.id, 4)
+end)
+
 test("owned gear: rings keep the two best, weapons count together", function()
     local function ring(id, power)
         return piece(id, "INVTYPE_FINGER", { spellPower = power }, { category = nil })

@@ -724,6 +724,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - An owned piece counts whatever the age of the bank visit. The hit and expertise the client reads are those of the worn pieces, so the difference is added or taken.
 - Comparisons are retired only when the best owned set of a build changes (`OwnedGear.refresh`, at most every two seconds, never in combat): ordinary loot costs a look at the list.
 - **Obiettivi** takes the role of the sign-up for the next raid: the build in play, else the second specialization, else the role alone.
+- **A place without better pieces** (owner's screenshots, 2026-12-28): the worn piece compared with itself, a lighter armor and a piece that scores lower are answers. Only a piece the client has not answered for is missing data, and once the reading is over it does not hide the answer of the others. Rings and trinkets are compared with the weaker of the two, so the stronger one is judged by the second best choice (`EquipmentChoices.build`, `Suggestions.wornWorth`). Only a piece known in full enters the owned set.
 - Simulated tests only: **NOT RUN** on Forever.
 
 ## Two builds of a dual specialization (owner request, 2026-12-23)
