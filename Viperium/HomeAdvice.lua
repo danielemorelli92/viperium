@@ -376,28 +376,18 @@ local builders = {
 }
 
 -- Below the cap experience leads; at the cap what the raids need does.
-local function sectionOrder(level, focus)
-    local order = level < capped and { "leveling", "professions", "gear", "extras", "reputations" }
+local function sectionOrder(level)
+    return level < capped and { "leveling", "professions", "gear", "extras", "reputations" }
         or { "gear", "reputations", "extras", "professions", "leveling" }
-    if builders[focus] then
-        for index, id in ipairs(order) do
-            if id == focus then
-                table.remove(order, index)
-                table.insert(order, 1, focus)
-                break
-            end
-        end
-    end
-    return order
 end
 
 --- Up to `limit` suggestions, one of each section in turn, so a long section
---- never hides the others; the focus section leads and fills first with two.
+--- never hides the others.
 --- Returned grouped by section. input = { platform, level, snapshot, loading,
---- skills, reputations, context, gains, focus, nextStep = function(skill) returning
+--- skills, reputations, context, gains, nextStep = function(skill) returning
 --- a ProfessionStep, hidden = { [section] = true } }
 function Advice.list(input, limit)
-    local bySection, order = {}, sectionOrder(input.level, input.focus)
+    local bySection, order = {}, sectionOrder(input.level)
     local visible = 0
     for _, id in ipairs(order) do
         local rows = {}
@@ -411,9 +401,6 @@ function Advice.list(input, limit)
         end
     end
     local result = {}
-    if input.focus and bySection[input.focus] and #bySection[input.focus] > 1 and limit > 1 then
-        result[1] = table.remove(bySection[input.focus], 1)
-    end
     local added = true
     while added and #result < limit do
         added = false

@@ -289,12 +289,7 @@ end
 render(reward, "+5.00 punti", { entry = rows[1] })
 
 -- Keep the exact same published row and snapshot across invalidation.
-local target, activityTarget
-local highlights = addon.DashboardHighlights.new(parent, function(_, _, value)
-    target = value
-end, function() end, function()
-    return revisionService
-end)
+local activityTarget
 local published = { all = { quest }, quests = { quest }, hasJournal = true }
 local activityCore = {
     platform = core.platform,
@@ -318,16 +313,6 @@ activity.scroll:SetWidth(600)
 activity:setMode("quests")
 activity.questScroll:SetWidth(220)
 local function renderPublished(expected)
-    highlights:drawActivities(700, published.all)
-    local tile = highlights.tiles[1]
-    equal(tile.benefit:GetText():find(expected, 1, true) ~= nil, true)
-    equal(tile.row, quest)
-    equal(tile.reward, legacy)
-    equal(tile.itemLink, reward.item.link)
-    equal(tile.source:GetText(), quest.name)
-    assert(tile.itemIcon:IsShown() and tile.compare:IsShown())
-    tile.compare.scripts.OnClick(tile.compare)
-    equal(target.result, reward)
     activity:refresh(true)
     equal(activity.selectedQuest, quest)
     local found
@@ -372,7 +357,6 @@ assert(revisionService:currentPersonalResult(reward))
 revisionService:dirty(true)
 assert(not revisionService:currentPersonalResult(reward))
 local staleRow = renderPublished(L.comparisonUpdating)
-assert(not highlights.tiles[1].benefit:GetText():find("+5.00", 1, true))
 local refreshed = measured(8)
 refreshed.item.link = reward.item.link
 revisionService:stampPersonalResult(refreshed, { own = true })
@@ -390,9 +374,6 @@ end
 staleRow.control.scripts.OnClick(staleRow.control)
 equal(view.result, refreshed)
 equal(comparisons, before + 1)
-view:compare(target.result.item.link, nil, nil, target.source, nil, target.result)
-equal(view.result, refreshed)
-equal(comparisons, before + 2)
 view:compare(
     activityTarget.item.comparisonResult.item.link,
     nil,
@@ -402,7 +383,7 @@ view:compare(
     activityTarget.item.comparisonResult
 )
 equal(view.result, refreshed)
-equal(comparisons, before + 3)
+equal(comparisons, before + 2)
 service.compare = compare
 noMaterialization(reward)
 noMaterialization(refreshed)

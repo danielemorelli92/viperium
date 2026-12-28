@@ -48,10 +48,6 @@ test("Home recommends a profession only when its next step suits the character",
     equal(rows[2].title, "Cooking")
     equal(rows[2].meta, "Pesca Pinnagialla · Tanaris")
     equal(rows[2].item, 4603)
-    -- The gathering picture: the material, or the map without one.
-    equal(addon.Art.adviceTile(platform, rows[2]), nil)
-    rows[2].item = nil
-    equal(addon.Art.adviceTile(platform, rows[2]).map, 1446)
 end)
 
 test("an expedition shows its open quests and the items for either build", function()
@@ -184,7 +180,7 @@ test("Home keeps the step of a profession until something changes", function()
         return step
     end
     local home = {
-        professionSteps = {},
+        steps = {},
         core = {
             platform = {
                 serverTime = function()
@@ -195,7 +191,7 @@ test("Home keeps the step of a profession until something changes", function()
     }
     local context = { level = 50, skills = { [165] = 205 } }
     local function read()
-        equal(addon.Dashboard.professionStep(home, 165, context), step)
+        equal(addon.Guides.professionStep(home, 165, context), step)
         return reads
     end
     equal(read(), 1)

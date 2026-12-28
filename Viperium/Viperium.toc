@@ -305,7 +305,6 @@ TournamentView.lua
 CompetitionRuleDraft.lua
 FishingLootView.lua
 CompetitionView.lua
-DashboardHighlights.lua
 RewardEquipmentView.lua
 Navigation.lua
 RewardAccessView.lua
@@ -326,7 +325,9 @@ ProfessionPages.lua
 ProfessionStep.lua
 HomeAdvice.lua
 HomeData.lua
-HomeSettings.lua
+PictureCard.lua
+Guides.lua
+GuidePicker.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

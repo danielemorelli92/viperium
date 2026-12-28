@@ -1657,7 +1657,7 @@ function UI:hideActiveView()
     if view then
         view.pane:Hide()
         if view == self.dashboard then
-            self.dashboard.order = nil
+            self.dashboard.drawn = nil
         end
         self.activeView = nil
     end
@@ -1752,7 +1752,7 @@ function UI:refreshPage()
         if self.activeView then
             self.activeView.pane:Hide()
             if self.activeView == self.dashboard then
-                self.dashboard.order = nil
+                self.dashboard.drawn = nil
             end
         end
         self.activeView = view
@@ -2056,7 +2056,7 @@ function UI:show()
     end
     self.frame:Show()
     if self.dashboard then
-        self.dashboard.order = nil
+        self.dashboard.drawn = nil
     end
     self:refresh()
 end

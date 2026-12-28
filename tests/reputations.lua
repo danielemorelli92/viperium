@@ -1,5 +1,5 @@
 local addon, equal, test = ...
-local L, Guide, Advice, Settings = addon.L, addon.ReputationGuide, addon.HomeAdvice, addon.HomeSettings
+local L, Guide, Advice = addon.L, addon.ReputationGuide, addon.HomeAdvice
 
 local function plan(level, standings, skills)
     return Guide.plan(standings or {}, { level = level, skills = skills or {} })
@@ -497,47 +497,39 @@ local function gainsFor(level, delta)
     return gains, context, rows
 end
 
-test(
-    "Home gives every subject one place, keeps each subject together and leads with the chosen one",
-    function()
-        local gains, context, rows = gainsFor(50)
-        local snapshot = {
-            hasProfessions = true,
-            reputationGains = gains,
-            zones = {
-                { name = "Feralas", low = 40, high = 50, readyCount = 0, active = 2 },
-                { name = "The Hinterlands", low = 42, high = 52, readyCount = 0, available = 3 },
-            },
-        }
-        local fields =
-            { snapshot = snapshot, skills = {}, reputations = rows, context = context, gains = gains }
-        local list = advice(50, fields)
-        equal(#list, 4)
-        equal(list[1].section, "leveling")
-        equal(list[2].section, "leveling")
-        equal(list[3].section, "professions")
-        equal(list[3].title, L.homeProfessionFirst)
-        equal(list[4].section, "reputations")
-        fields.focus = "reputations"
-        list = advice(50, fields)
-        equal(list[1].section, "reputations")
-        equal(list[2].section, "reputations")
-        fields.focus, fields.hidden = nil, { leveling = true }
-        for _, row in ipairs(advice(50, fields)) do
-            assert(row.section ~= "leveling")
-        end
-        -- An unread profession list must not claim that a profession is missing.
-        fields.skills, fields.hidden = nil, nil
-        for _, row in ipairs(advice(50, fields)) do
-            assert(row.section ~= "professions")
-        end
-        -- Without an item that improves the character, no reputation at all.
-        fields.gains = {}
-        for _, row in ipairs(advice(50, fields)) do
-            assert(row.section ~= "reputations")
-        end
+test("the advice gives every subject one place and keeps each subject together", function()
+    local gains, context, rows = gainsFor(50)
+    local snapshot = {
+        hasProfessions = true,
+        reputationGains = gains,
+        zones = {
+            { name = "Feralas", low = 40, high = 50, readyCount = 0, active = 2 },
+            { name = "The Hinterlands", low = 42, high = 52, readyCount = 0, available = 3 },
+        },
+    }
+    local fields = { snapshot = snapshot, skills = {}, reputations = rows, context = context, gains = gains }
+    local list = advice(50, fields)
+    equal(#list, 4)
+    equal(list[1].section, "leveling")
+    equal(list[2].section, "leveling")
+    equal(list[3].section, "professions")
+    equal(list[3].title, L.homeProfessionFirst)
+    equal(list[4].section, "reputations")
+    fields.hidden = { leveling = true }
+    for _, row in ipairs(advice(50, fields)) do
+        assert(row.section ~= "leveling")
     end
-)
+    -- An unread profession list must not claim that a profession is missing.
+    fields.skills, fields.hidden = nil, nil
+    for _, row in ipairs(advice(50, fields)) do
+        assert(row.section ~= "professions")
+    end
+    -- Without an item that improves the character, no reputation at all.
+    fields.gains = {}
+    for _, row in ipairs(advice(50, fields)) do
+        assert(row.section ~= "reputations")
+    end
+end)
 
 test("a reputation suggestion is an item: what can be taken now first, then the closest", function()
     local context = { level = 60, skills = {} }
@@ -650,16 +642,6 @@ test("reputation rewards are compared in steps and the last complete result stay
     core.character, core.roster.members.B, best = "B", {}, first
     equal(gains:current(), nil)
     equal(gains:step(rows, context), nil)
-end)
-
-test("a corrupt Home layout falls back to everything shown in automatic order", function()
-    local layout = { sections = "x", visibility = 3, hidden = false, focus = 12 }
-    for _, id in ipairs(Settings.guild) do
-        equal(Settings.shown(layout, id), true)
-    end
-    equal(Settings.lead(layout), nil)
-    Settings.show(layout, "orders", false)
-    equal(Settings.shown(layout, "orders"), false)
 end)
 
 test("a faction reading accepts only the requested, valid row", function()

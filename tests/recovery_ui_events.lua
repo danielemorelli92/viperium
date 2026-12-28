@@ -1881,10 +1881,11 @@ local function accessExperience(ctx)
         ctx.world.now = ctx.world.now + 1
         ctx.tick()
     end
-    local function goal(page)
-        for _, w in ipairs(ctx.widgets) do
-            if w.rewardGoal == page and ctx.shown(w) then
-                return w
+    -- A key already started is among the guides the addon follows by itself.
+    local function goal(key)
+        for _, card in ipairs(ctx.ui.dashboard.followed) do
+            if card.data and card.data.target == key and ctx.shown(card) then
+                return card
             end
         end
     end
@@ -1892,13 +1893,13 @@ local function accessExperience(ctx)
         return view:detailText():find(text, 1, true) ~= nil
     end
     step("QUEST_LOG_UPDATE")
-    assert(not goal("rewardAccess"))
+    assert(not goal("onyxia"))
     onyxia = true
     step("QUEST_LOG_UPDATE")
-    assert(goal("rewardAccess"))
+    assert(goal("onyxia"))
     onyxia = false
     step("QUEST_LOG_UPDATE")
-    assert(not goal("rewardAccess"))
+    assert(not goal("onyxia"))
     local view = openView("rewardAccess", r.RewardAccessView, ctx, r.L.navigationNames.dungeons)
     view.dalaran.scripts.OnClick(view.dalaran)
     assert(view.target == "dalaran" and ctx.shown(view.pane))
@@ -1925,7 +1926,7 @@ local function accessExperience(ctx)
     step("BAG_UPDATE_DELAYED")
     assert(includes(view, r.L.accessDalaranKeyUnknown) and not includes(view, r.L.accessDalaranKeyMissing))
     ctx.overview.scripts.OnClick(ctx.overview)
-    assert(not goal("rewardAccess"))
+    assert(not goal("onyxia"))
     level = 60
     step("PLAYER_LEVEL_UP")
     assert(ctx.ui.tabs.rewardAccess.available and not ctx.ui.tabs.rewardExperience.available)

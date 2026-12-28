@@ -184,8 +184,6 @@ local loadingKeys = {
     "activityReading",
     "activityLootLoading",
     "activityLootSearchLoading",
-    "dashboardLoading",
-    "dashboardRefreshing",
     "loadingGuild",
     "reputationItemLoading",
     "reputationPageLoading",

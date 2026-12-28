@@ -378,7 +378,6 @@ test("Home proposes the special quests comfortable at this level, one switch for
     equal(rows[1].section, "extras")
     equal(rows[1].page, "collection")
     equal(rows[1].item, rows[1].target.special.item)
-    equal(addon.Art.adviceTile({ api = {} }, rows[1]), nil)
     for _, row in ipairs(rows) do
         assert(row.target.suited and row.meta and row.chip)
     end

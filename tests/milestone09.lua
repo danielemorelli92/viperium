@@ -35,38 +35,6 @@ test("announcements enforce authority, converge after edit and moderation, and d
     end
 end)
 
-test("the Home layout keeps sections hidden before 3.1 and stores the switches per profile", function()
-    local Dashboard, Settings = addon.Dashboard, addon.HomeSettings
-    local previous = { manual = true, hidden = { orders = true }, visibility = { calendar = "hidden" } }
-    equal(Settings.shown(previous, "orders"), false)
-    equal(Settings.shown(previous, "events"), false)
-    equal(Settings.shown(previous, "groups"), true)
-    equal(Settings.shown(previous, "leveling"), true)
-    local values = { orders = 5, calendar = 1 }
-    for _, id in ipairs(Dashboard.rank(previous, values, 1800000000)) do
-        assert(id ~= "orders" and id ~= "calendar" and id ~= "personal")
-    end
-    Settings.show(previous, "orders", true)
-    equal(Dashboard.rank(previous, values, 1800000000)[1], "orders")
-    previous.focus = "professions"
-    equal(Settings.lead(previous), "professions")
-    Settings.show(previous, "professions", false)
-    equal(Settings.lead(previous), nil)
-    Settings.reset(previous)
-    equal(next(previous), nil)
-    local service = setmetatable({ core = { settings = {}, character = "Player-1-A" } }, Dashboard)
-    local shared, root = service:layout()
-    shared.focus = "gear"
-    root.perCharacter = true
-    local individual = service:layout()
-    equal(individual.focus, nil)
-    individual.focus = "leveling"
-    service.core.character = "Player-1-B"
-    equal(service:layout().focus, nil)
-    root.perCharacter = false
-    equal(service:layout(), shared)
-end)
-
 test("notification category overrides keep private read state and outbound policy separate", function()
     local N = addon.Notifications
     local me, other, at = "Player-1-A", "Player-1-B", 1800000000
@@ -429,19 +397,4 @@ test("a demoted author can still withdraw their own announcement", function()
     equal(b.announcements:save("", nil, own, true), "announcementRemoved")
     world:step(8)
     equal(#a.announcements:list(a.platform:serverTime()), 0)
-end)
-
-test("automatic overview weights follow the specification", function()
-    local Dashboard = addon.Dashboard
-    local weights = Dashboard.weights
-    equal(weights.action, 0.30)
-    equal(weights.frequency, 0.25)
-    equal(weights.recent, 0.20)
-    equal(weights.relevance, 0.15)
-    equal(weights.urgency, 0.10)
-    local at = 1800000000
-    local layout = { usage = { groups = { count = 20, at = at } } }
-    equal(Dashboard.rank(layout, {}, at)[1], "groups")
-    -- Something to craft for the guild leads whatever was opened most.
-    equal(Dashboard.rank(layout, { orders = 1, groups = 5 }, at)[1], "orders")
 end)

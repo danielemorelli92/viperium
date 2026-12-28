@@ -145,12 +145,6 @@ Art.professionIcons = {
     [356] = icons .. "Trade_Fishing",
     [393] = icons .. "INV_Misc_Pelt_Wolf_01",
 }
-Art.kindIcons = {
-    quest = icons .. "INV_Misc_Book_08",
-    dungeon = icons .. "INV_Misc_Key_13",
-    crafting = icons .. "INV_Hammer_20",
-    tournaments = icons .. "INV_Misc_Trophy_Argent",
-}
 
 -- The dungeon journal record for an instance, when the client has one.
 local function journal(platform, map)
@@ -333,46 +327,6 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
 
     frame:SetScript("OnSizeChanged", frame.redraw)
     return frame
-end
-
---- The picture for a Home suggestion, or nil to keep its item icon.
-function Art.adviceTile(platform, row)
-    local target = type(row.target) == "table" and row.target or {}
-    if target.special then
-        return nil -- The item is the subject, not the zone.
-    end
-    if row.gather then
-        -- Gathering shows its material, else the map of its zone.
-        if row.item then
-            return nil
-        elseif row.map then
-            return { map = row.map, glyph = row.icon }
-        end
-    end
-    if row.page == "rewardRecipeMaterials" then
-        local icon = Art.professionIcons[target.id]
-        if row.item or not icon then
-            return row.item == nil and { files = { Art.kindIcons.crafting }, glyph = row.icon } or nil
-        end
-        return { files = { icon }, glyph = row.icon }
-    end
-    if target.dungeonKey then
-        local files =
-            Art.dungeonFiles(platform, target.dungeonKey, target.activity and target.activity.mapID, "icon")
-        return {
-            files = files,
-            map = Art.instanceZone(target.dungeonKey),
-            glyph = row.icon,
-        }
-    end
-    if target.map then
-        return { map = target.map, files = nil, glyph = row.icon }
-    end
-    if row.item then
-        return nil
-    end
-    local icon = Art.kindIcons[row.icon]
-    return icon and { files = { icon }, glyph = row.icon } or nil
 end
 
 --- The banner subject for a Home suggestion: its dungeon or its zone.

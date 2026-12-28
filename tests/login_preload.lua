@@ -1319,9 +1319,12 @@ end
 -- place, in the background.
 local function homeReputations(ui)
     local count = 0
-    for _, row in ipairs(ui.dashboard and ui.dashboard.rows or {}) do
-        if row.section == "reputations" and row:IsShown() then
-            count = count + 1
+    local home = ui.dashboard or {}
+    for _, list in ipairs({ home.followed or {}, home.discovered or {} }) do
+        for _, card in ipairs(list) do
+            if card.data and card.data.page == "reputations" and card:IsShown() then
+                count = count + 1
+            end
         end
     end
     return count
@@ -1331,10 +1334,7 @@ local function openHome(session)
     local ui = session.ui()
     ui:show()
     ui:navigate("overview")
-    -- The reputations section leads, so every one of its items has room.
-    local home = ui.dashboard
-    home:layout().focus = "reputations"
-    home:refresh(true)
+    ui.dashboard:refresh(true)
     session.client.settle()
     return ui
 end

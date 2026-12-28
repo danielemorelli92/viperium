@@ -2860,7 +2860,7 @@ tournamentsTab.scripts.OnClick(tournamentsTab)
 assert(shownText("Pesca verificata"))
 local overview = assert(findControl(runtime.L.overview))
 overview.scripts.OnClick(overview)
-assert(env.ViperiumDB["local"].dashboard.shared)
+equal(env.ViperiumDB["local"].dashboard, nil)
 local discovery = assert(findControl(runtime.L.discover))
 assert(not discovery.visible)
 local settingsShortcut
@@ -2871,7 +2871,7 @@ for _, widget in ipairs(widgets) do
     end
 end
 assert(settingsShortcut).scripts.OnClick(settingsShortcut)
--- Opzioni › Personalizza opens the Home settings over Home.
+-- Opzioni › Guide da seguire opens the choice of the guides over Panoramica.
 local customize = assert(activeControl(runtime.L.optionsHomeCustomize))
 customize.scripts.OnClick(customize)
 equal(mainUi.page, "overview")
@@ -2879,15 +2879,6 @@ local homeSettings = assert(mainUi.dashboard.settings)
 assert(homeSettings.shade:IsShown())
 homeSettings.done.scripts.OnClick(homeSettings.done)
 assert(not homeSettings.shade:IsShown())
-local function displayedCards()
-    local cards = {}
-    for _, widget in ipairs(widgets) do
-        if widget.cardID and shown(widget) then
-            cards[widget.cardID] = widget
-        end
-    end
-    return cards
-end
 do
     local journal = env.C_QuestLog
     local entries = {
@@ -3606,166 +3597,48 @@ do
     equal(page.title:GetText(), L.classGuideSections.overview[1])
     assert(not page.questCount:IsShown())
 end
-local function homeToggle(section, wanted)
-    local toggle = assert(homeSettings.toggles[section])
-    if toggle:GetChecked() ~= wanted then
-        toggle.scripts.OnClick(toggle)
-    end
-end
-local function homeSuggestions()
-    local rows = {}
-    for _, widget in ipairs(widgets) do
-        if widget.section and widget.entry and shown(widget) then
-            rows[#rows + 1] = widget
-        end
-    end
-    return rows
-end
--- Home: one action row per card with something to do today.
-local initial = displayedCards()
-assert(next(initial) and not initial.online)
-for id, row in pairs(initial) do
-    assert(row.title.text and row.title.text ~= "", id)
-end
+-- Panoramica: the followed guides, what else could be followed and the guild
+-- below. The list belongs to the character and starts from the addon's choice.
 do
-    local host = makeWidget()
-    local route, changes
-    local highlights = runtime.DashboardHighlights.new(host, function(page, card, key)
-        route = { page = page, card = card, key = key }
-    end, function()
-        changes = true
-    end)
-    local now = assert(runtime.CalendarDate.parseRome("06/12/2026 20:00"))
-    local event = { page = "calendar", key = "fixture-event", title = "Serata di gilda", start = now + 7200 }
-    local rows = {
-        {
-            id = 4,
-            name = "The Drowned City",
-            kind = "dungeon",
-            quests = { {} },
-            preparation = {},
-            loot = { upgrades = { { id = 274598, name = "Arpione del Comando", delta = 14.5 } } },
-            activity = { low = 35, high = 42 },
-        },
-        {
-            id = 5,
-            name = "Provviste del campo",
-            kind = "quest",
-            xp = 850,
-            reward = { id = 4498, name = "Borsa di prova", delta = 4, metric = "capacity" },
-        },
-        { id = 6, name = "Per la gilda", kind = "quest", xp = 975 },
-        { id = 7, name = "Abilità nuova", kind = "quest", class = true, unlock = "Abilità di prova" },
-        {
-            id = 8,
-            name = "Città di Dalaran",
-            kind = "dungeon",
-            reward = { id = 6309, name = "Premio di prova", delta = 5 },
-            rewardQuest = "Nelle profondità",
-        },
-    }
-    local signals = {
-        {
-            key = "fixture-group",
-            section = "groups",
-            icon = "groups",
-            title = "Missioni",
-            subtitle = "In comune",
-        },
-    }
-    highlights:arrange(635, event, rows, nil, signals, now)
-    equal(highlights.eventWhen:GetText(), runtime.L.dashboardTodayAt:format(22, 0))
-    local first, second, third, fourth, fifth = unpack(highlights.tiles)
-    equal(first.title:GetText(), "Arpione del Comando")
-    equal(first.benefit:GetText(), runtime.L.upgradePointGain:format(14.5))
-    equal(first.category:GetText(), runtime.L.dashboardDungeonLoot)
-    equal(first.source:GetText(), "The Drowned City")
-    equal(first.width, runtime.DashboardHighlights.tileWidth)
-    equal(first.itemLink, "item:274598")
-    assert(first.itemIcon:IsShown() and first.compare:IsShown())
-    first.scripts.OnEnter(first)
-    equal(env.GameTooltip.link, first.itemLink)
-    first.scripts.OnLeave(first)
-    -- Expedition tiles stay in Dungeon & Raid.
-    first.scripts.OnClick(first)
-    equal(route.page, "activities")
-    equal(route.key.id, 4)
-    first.compare.scripts.OnClick(first.compare)
-    equal(route.page, "upgrades")
-    equal(route.key.id, 274598)
-    equal(second.benefit:GetText(), runtime.L.upgradeCapacityGain:format(4))
-    equal(second.xp:GetText(), runtime.L.activityXP:format(850))
-    equal(second.source:GetText(), "Provviste del campo")
-    assert(third:IsShown() and not fourth:IsShown())
-    equal(third.title:GetText(), runtime.L.activityXP:format(975))
-    assert(not highlights.prevItem.enabled and highlights.nextItem.enabled)
-    -- The to-do panel (event and guild requests) sits above the tiles.
-    assert(highlights.today:IsShown() and highlights.guildRows[1]:IsShown())
-    assert(highlights.recommendations.point[3] < 0)
-    local eventButton
-    for _, widget in ipairs(widgets) do
-        if widget.parent == highlights.banner and widget.text == runtime.L.dashboardOpenEvent then
-            eventButton = widget
-            break
+    local home, Guides = mainUi.dashboard, runtime.Guides
+    local guides = Guides.of(mainUi.core)
+    equal(guides:own(), nil)
+    local ubrs, onyxia = Guides.id("access", "ubrs"), Guides.id("access", "onyxia")
+    local function visible(list)
+        local count = 0
+        for _, card in ipairs(list) do
+            count = count + (shown(card) and 1 or 0)
         end
+        return count
     end
-    assert(eventButton)
-    eventButton.scripts.OnClick(eventButton)
-    equal(route.key, "fixture-event")
-    highlights.guildRows[1].scripts.OnClick(highlights.guildRows[1])
-    equal(route.key, "fixture-group")
-    highlights.nextItem.scripts.OnClick(highlights.nextItem)
-    assert(changes)
-    highlights:arrange(442, event, rows, nil, signals, now)
-    equal(first.row.id, 5)
-    equal(second.title:GetText(), runtime.L.activityXP:format(975))
-    equal(second.source:GetText(), "Per la gilda")
-    assert(not second.compare:IsShown() and not second.itemIcon:IsShown())
-    assert(not third:IsShown())
-    first.scripts.OnMouseWheel(first, -1)
-    highlights:arrange(442, event, rows, nil, signals, now)
-    equal(second.title:GetText(), "Abilità di prova")
-    equal(second.category:GetText(), runtime.L.activityClass)
-    first.scripts.OnMouseWheel(first, -1)
-    highlights:arrange(442, event, rows, nil, signals, now)
-    assert(highlights.prevItem.enabled and not highlights.nextItem.enabled)
-    equal(second.category:GetText(), runtime.L.dashboardDungeonQuest)
-    equal(second.source:GetText(), "Nelle profondità")
-    -- Quest tiles open Progressione › Esperienza (owner decision B).
-    first.scripts.OnClick(first)
-    equal(route.page, "rewardExperience")
-    equal(route.key.id, 7)
-    highlights:arrange(1000, event, rows, nil, {}, now)
-    assert(fourth:IsShown() and fifth:IsShown())
-    assert(not highlights.prevItem:IsShown() and not highlights.nextItem:IsShown())
-    highlights:arrange(442, nil, {}, "activityReading", {}, now)
-    assert(not highlights.today:IsShown() and not first:IsShown())
-    equal(highlights.loading.text:GetText(), runtime.L.activityReading)
-    assert(highlights.loading.pane:IsShown())
-    assert(highlights.loading.pane.scripts.OnUpdate)
-    highlights:arrange(442, nil, {}, "activityEmpty", {}, now)
-    assert(not highlights.loading.pane:IsShown())
-    equal(highlights.loading.pane.scripts.OnUpdate, nil)
-    assert(highlights.status:IsShown())
-    host:Hide()
+    local before = #guides:cards()
+    equal(visible(home.followed), before)
+    assert(not guides:follows(ubrs))
+    assert(guides:follow(ubrs, true) and guides:follow(onyxia, true))
+    home:refresh(true)
+    equal(#guides:own(), before + 2)
+    equal(visible(home.followed), before + 2)
+    local card = home.followed[before + 1]
+    equal(card.kind:GetText(), runtime.L.guideKinds.access)
+    equal(card.count:GetText(), runtime.L.guideStep:format(1, 5))
+    equal(card.text:GetText(), runtime.L.accessKeyRoutes.ubrs[1][1])
+    card.scripts.OnClick(card)
+    equal(mainUi.page, "rewardAccess")
+    overview.scripts.OnClick(overview)
+    -- The panel removes one and goes back to the first choice.
+    home:openSettings()
+    local remove
+    for _, row in ipairs(homeSettings.followed.rows) do
+        remove = shown(row) and row.id == ubrs and row.button or remove
+    end
+    assert(remove).scripts.OnClick(remove)
+    assert(not guides:follows(ubrs) and guides:follows(onyxia))
+    homeSettings.resetButton.scripts.OnClick(homeSettings.resetButton)
+    equal(guides:own(), nil)
+    equal(visible(home.followed), before)
+    homeSettings.done.scripts.OnClick(homeSettings.done)
+    assert(shownText(runtime.L.homeLendHand) and shownText(runtime.L.homeUpcomingEvents))
 end
--- Home always proposes something, and each section has its own switch.
-assert(#homeSuggestions() > 0)
-for _, section in ipairs(runtime.HomeSettings.guild) do
-    homeToggle(section, false)
-end
-equal(next(displayedCards()), nil)
-assert(#homeSuggestions() > 0)
-for _, section in ipairs(runtime.HomeSettings.advice) do
-    homeToggle(section, false)
-end
-equal(#homeSuggestions(), 0)
-assert(shownText(runtime.L.homeAllHidden))
--- Putting a section first turns it back on.
-local lead = homeSettings.focusBar.buttons.reputations
-lead.scripts.OnClick(lead)
-equal(mainUi.dashboard:layout().focus, "reputations")
-equal(homeSettings.toggles.reputations:GetChecked(), true)
 -- Home has no goal shortcuts: Equipaggiamento opens from the menu.
 do
     local progression = assert(activeControl(runtime.L.navigationNames.equipment))
@@ -3773,7 +3646,6 @@ do
     assert(shown(upgrades) and mainUi.page ~= "overview")
     overview.scripts.OnClick(overview)
     equal(mainUi.page, "overview")
-    equal(next(displayedCards()), nil)
 end
 do
     local ctx = {
@@ -3793,33 +3665,12 @@ do
     assert(loadfile("tests/recovery_ui_events.lua"))("access-experience")(ctx)
     overview.scripts.OnClick(overview)
 end
--- A character's own layout starts from everything shown.
-homeSettings.personal.scripts.OnClick(homeSettings.personal)
-assert(next(displayedCards()))
-homeSettings.personal.scripts.OnClick(homeSettings.personal)
-equal(next(displayedCards()), nil)
-for _, section in ipairs(runtime.HomeSettings.guild) do
-    homeToggle(section, true)
-end
-local function visibleCards()
-    local count = 0
-    for _ in pairs(displayedCards()) do
-        count = count + 1
-    end
-    return count
-end
 local window = membersWindow
 local width, height = window:GetWidth(), window:GetHeight()
 window:SetSize(916, 622)
 tick()
--- Every card shown: the action list keeps the panels their lines and the
--- page scrolls instead of paging.
-local wide = visibleCards()
-assert(wide >= 1)
 window:SetSize(724, 542)
 tick()
-local narrow = visibleCards()
-assert(narrow >= 1 and narrow <= wide)
 assert(not activeControl(runtime.L.membersNext))
 -- The menu lists one entry for each thing a member looks for; the options have
 -- no entry and open from the gear of the bar.
@@ -3956,9 +3807,6 @@ do
 end
 window:SetSize(width, height)
 tick()
-homeSettings.resetButton.scripts.OnClick(homeSettings.resetButton)
-equal(mainUi.dashboard:layout().focus, nil)
-assert(next(displayedCards()) and not displayedCards().orders)
 env.SlashCmdList.VIPERIUM("diagnosi")
 assert(discovery.visible)
 local ann = assert(findControl(runtime.L.announcements))
