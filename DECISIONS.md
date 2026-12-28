@@ -1710,3 +1710,10 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **East** asks between the whole wing and the jump, **North** between the tribute and every boss; **West** has one way, because every pylon is needed.
 - The guide pages and the window share the same maps (`addon.DireMaulMaps`), drawn once.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## New window of the app for PC (owner request, 2026-12-28)
+
+- Owner: wider than tall, in the current style of the addon, with the switches of the automatic updates in the first page and a line that says what each does. Pictures shown first, approved the same day.
+- **960 x 560**, at least 760 x 480: it fits a laptop with the screen enlarged by Windows. Four pages in a menu with names, because there is room for them.
+- Colors from `Theme.lua`, icons from the same shapes and materials as the addon, pictures cut from its textures (`scripts/generate_desktop_images.py`).
+- The page Discord shows the boxes of the sign in only when `View` carries `discord_me`.

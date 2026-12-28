@@ -268,7 +268,9 @@ fn discord_starts_off_and_leaves_nothing_behind() {
     bench.engine.command(Command::Options { server, lead: 30, only_mine: true, trials: false, app_updates: false }).unwrap();
     bench.later(1);
     assert!(bench.data().contains("Alba"));
+    assert_eq!(bench.engine.view().presence.unwrap().others, ["Alba"]);
     bench.toggle("discord", false);
+    assert_eq!(bench.engine.view().presence, None);
     assert!(!bench.file("Interface/AddOns/Viperium_Dati").exists());
 }
 
@@ -353,10 +355,13 @@ fn reminds_of_an_event_once() {
     bench.save_calendar(bench.world.borrow().now + 1500);
     bench.later(30);
     assert!(bench.world.borrow().notices.is_empty());
+    assert_eq!(bench.engine.view().next.unwrap().title, "Prova");
     bench.toggle("reminders", true);
     bench.later(30);
     bench.later(30);
     assert_eq!(bench.world.borrow().notices, ["Prova|Inizia tra 24 min"]);
+    bench.later(1500);
+    assert_eq!(bench.engine.view().next, None);
 }
 
 #[test]

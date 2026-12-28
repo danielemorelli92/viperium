@@ -43,6 +43,13 @@ pub struct Export {
     pub links: Saved,
 }
 
+impl Export {
+    /// The first event still to come.
+    pub fn next(&self, now: u64) -> Option<&Event> {
+        self.events.iter().find(|event| event.start > now && !event.cancelled)
+    }
+}
+
 /// Reads the calendar from a SavedVariables file. `None` means that this
 /// account never saved one.
 pub fn read_export(source: &[u8]) -> Result<Option<Export>> {

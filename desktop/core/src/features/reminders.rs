@@ -23,7 +23,7 @@ impl Feature for Reminders {
             let place = if event.location.is_empty() { String::new() } else { format!(" · {}", event.location) };
             context.system.notify(&event.title, &format!("Inizia tra {minutes} min{place}"));
         }
-        let next = events.iter().find(|event| event.start > context.now && !event.cancelled);
+        let next = context.calendar.next(context.now);
         let text = match next {
             Some(event) => format!("Prossimo evento: {}", event.title),
             None => "Nessun evento in programma nel calendario".into(),

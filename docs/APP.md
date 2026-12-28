@@ -16,12 +16,14 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 
 | Funzione | All'inizio | Note |
 |---|---|---|
-| Aggiornamenti automatici | attiva | Meglio lasciarla attiva. Quando esce una nuova versione dell'app, te la propone alla prossima apertura. |
-| Aggiorna l'app da sola | spenta | Installa anche le nuove versioni dell'app senza chiederti nulla, quando la finestra è chiusa. Se hai l'app del Microsoft Store non c'è: ci pensa lo Store. |
+| Aggiorna l'addon da solo | attiva | Installa le nuove versioni di Viperium per il gioco. Meglio lasciarla attiva. |
+| Aggiorna l'app da sola | spenta | Rinnova il programma senza chiederti nulla, quando la finestra è chiusa. Se è spenta, te lo propone alla prossima apertura. Se hai l'app del Microsoft Store non c'è: ci pensa lo Store. |
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 
-I pulsanti **Discord della gilda** e **Telegram della gilda** aprono i due canali. Se Muzio cambia o toglie un invito in gioco, l'app lo segue.
+Le pagine sono quattro: **Panoramica**, con novità, chi è in vocale, prossimo evento e i due interruttori degli aggiornamenti; **Discord**; **Eventi**; **Opzioni**.
+
+I pulsanti **Server Discord** e **Gruppo Telegram** aprono i due canali. Se Muzio cambia o toglie un invito in gioco, l'app lo segue.
 
 L'elenco di Discord, il calendario e gli inviti passano tra gioco e app solo quando entri, esci o scrivi `/reload`: il gioco non permette altro.
 
@@ -33,4 +35,4 @@ In *Impostazioni server › Widget* attiva il widget del server. L'app conosce g
 
 ## Disinstallare
 
-Apri l'app e premi **Disinstalla…**. Scegli se cancellare anche i dati salvati, che poi non si recuperano, e se togliere anche l'app.
+Apri l'app, vai in **Opzioni** e premi **Disinstalla…**. Scegli se cancellare anche i dati salvati, che poi non si recuperano, e se togliere anche l'app.
