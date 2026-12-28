@@ -693,8 +693,5 @@ end
 
 function Hud:openGuide()
     local boss = self.plan.boss
-    self.ui:navigate("dungeonGuide", nil, { key = self.key, group = boss and self:group(boss[1]) })
-    if not self.ui.frame:IsShown() then
-        self.ui:show()
-    end
+    self.ui:openFromOutside("dungeonGuide", { key = self.key, group = boss and self:group(boss[1]) })
 end

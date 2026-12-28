@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Cerca compagni**: whoever is already in your party or raid shows **In gruppo** instead of the **Invita** button, in the search window and on the page, and no longer counts among those to invite on the minimap button. The proposal card, the member profile and the invite of an event recognise them too.
+- The minimap button of the group search, and the race and dungeon windows, no longer give an error when they open their page before the main window was opened.
 
 ## 3.24.1
 
