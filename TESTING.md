@@ -812,15 +812,14 @@ Automated tests (`tests/desktop.lua`, the rehearsal `guildLink`, preview pages `
 4. Paste another site as the administrator: it is refused and the old link stays.
 5. Save an empty field: the button disappears for the members who are online.
 
-## The own Discord name (owner, 2026-12-26)
+## The own Discord name (owner, 2026-12-28)
 
-Automated tests (`tests/desktop.lua`, preview pages `gilda-discord*`) cover the choice, the inheritance, false claims and the layout. **NOT RUN** on Forever:
+Automated tests (`tests/desktop.lua`, preview pages `gilda-discord*`) cover the name from the app, the inheritance, false claims, the names chosen by hand in the old versions and the layout. **NOT RUN** on Forever:
 
-1. Gilda › Discord: select your name and press **Sono io**. Your character appears beside it, also on another member's client within a minute.
-2. Log in with another character of the same account: the page already has your name, and your new character is beside it.
-3. Create a character, join the guild and open the page: the same.
-4. Select the name of a member who already chose: the page says whose it is and **Sono io** is off.
-5. **Togli la scelta**: the name has no character any more, on all of yours.
+1. Without the access in the app, Gilda › Discord e Telegram says to press **Accedi con Discord** in the app. There is no **Sono io**, and a click on a name does nothing.
+2. After the access your name is there and your character appears beside it, also on another member's client within a minute.
+3. Log in with another character of the same account, also a new one: the page already has your name.
+4. A member who had pressed **Sono io** and never signed in has no character beside the name any more.
 
 ## Collezione
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Gilda › Discord e Telegram**: **Sono io** is gone. Your name on Discord comes only from **Accedi con Discord** in the app for PC. Names chosen by hand before count no more, on every client that updates: who has not signed in with the app is no longer recognized in the list.
+
 ## 3.31.0
 
 - App for PC 0.3.3: new 3D pictures; the switch of the trials is also in Panoramica; the app looks for the game in the folders of every disk, and accepts a whole disk when chosen by hand.
