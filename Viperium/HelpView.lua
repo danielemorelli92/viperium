@@ -152,7 +152,7 @@ end
 
 function View:memberName(row)
     local member = self.core.roster and self.core.roster.members[row.guid]
-    return display(member and member.name or row.member or L.none)
+    return display(member and (member.name or member.target) or row.member or L.none)
 end
 
 local function slotNames(slots)
@@ -274,11 +274,8 @@ function View:drawReceive(row, entry)
     row.alone.name:SetTextColor(unpack(alone and colors.text or colors.muted))
     Theme.setText(row.alone.action, alone and L.helpGuide or L.helpSearch)
     Theme.setItemSlot(row.guild.item, offer.item, offer.comparison.item.link)
-    Theme.setText(row.guild.kicker, L.helpInGuild)
-    Theme.setText(
-        row.guild.name,
-        L.helpPlace:format(self:itemName(offer.item), L.equipmentMakes:format(self:memberName(offer)))
-    )
+    Theme.setText(row.guild.kicker, L.equipmentMakes:format(self:memberName(offer)))
+    Theme.setText(row.guild.name, self:itemName(offer.item))
     Theme.setText(row.guild.gain, gain(offer.comparison.delta))
     Theme.setText(row.guild.action, L.helpOrder)
 end
