@@ -25,6 +25,9 @@ return function(addon, test, equal)
             end
             for _, step in ipairs(data.steps) do
                 assert(data.levels[step.level], step.id)
+                for room, level in pairs(step.floors or {}) do
+                    assert(known[room] and data.levels[level], step.id)
+                end
                 assert(not step.first or step.optional and step.door, step.id)
                 assert(not step.optional or step.aside and step.during, step.id)
                 for _, boss in ipairs(step.bosses) do
@@ -288,5 +291,38 @@ return function(addon, test, equal)
         equal(boss[1], 5712)
         equal(Walk.encounter(key, 999999, "Ragnaros"), nil)
         equal(Walk.encounter(key, nil, nil), nil)
+    end)
+
+    test("Alcaz Prison goes by the kills above and by the room below", function()
+        local prison, below = "alcazPrison", "Maximum Security"
+        local state = Walk.run({}, prison, 1000)
+        local function dead(id)
+            local step, boss = Walk.encounter(prison, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local function shown(room, id)
+            local plan = Walk.plan(state, room)
+            equal(plan.step.id, id)
+            equal(plan.door, nil)
+            equal(plan.strategy, false)
+            assert(plan.way, "the map, with the strategy behind a button")
+            return plan
+        end
+        equal(shown("", "cazass").total, 5)
+        dead(3410)
+        shown("", "wrex")
+        dead(3403)
+        shown("", "katerina")
+        equal(shown(below, "katerina").arrived, true)
+        dead(3418)
+        shown("", "blazeroar")
+        shown(below, "blazeroar")
+        dead(3409)
+        assert(shown(below, "questioner").way:find("Mason", 1, true))
+        shown("", "questioner")
+        dead(3415)
+        local plan = Walk.plan(state, "")
+        equal(plan.step, nil)
+        equal(plan.done, 5)
     end)
 end

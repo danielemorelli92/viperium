@@ -162,6 +162,9 @@ local function build(self)
     card.skip = button(card, texts.skip, texts.skipTip, function()
         self:skip()
     end)
+    card.peek = button(card, texts.peek, texts.peekTip, function()
+        self:preview()
+    end)
     card:RegisterEvent("DISPLAY_SIZE_CHANGED")
     card:RegisterEvent("UI_SCALE_CHANGED")
     card:SetScript("OnEvent", function()
@@ -276,7 +279,7 @@ function Hud:drawMap(plan, y)
     if plan.door then
         return self:draw(hall(data.entrance, plan.door, plan.from), y)
     end
-    local level = data.levels[step.level]
+    local level = data.levels[step.floors and step.floors[plan.room] or step.level]
     local shapes, tokens, tied = copy(level.shapes), {}, {}
     local here = level.rooms[plan.room]
     if here then
@@ -284,7 +287,7 @@ function Hud:drawMap(plan, y)
     end
     local paths, signs = step.path or {}, step.signs or {}
     dots(shapes, paths[plan.room] or paths[1] or {}, level.height)
-    for _, sign in ipairs(signs[plan.room] or {}) do
+    for _, sign in ipairs(signs[plan.room] or signs[1] or {}) do
         shapes[#shapes + 1] = sign
     end
     local wanted = {}
@@ -370,6 +373,7 @@ local function hideAll(card)
         card.guide,
         card.done,
         card.skip,
+        card.peek,
     }) do
         region:Hide()
     end
@@ -408,7 +412,11 @@ function Hud:refresh()
     local step, fight = plan.step, self.fight
     local boss = fight or plan.boss
     local group = boss and self:group(boss[1])
-    local strategy = step and (fight ~= nil or plan.strategy)
+    -- The strategy of a boss not reached yet, asked for with the button.
+    local ahead = step and not fight and plan.way and boss and not step.list and not plan.below
+    ahead = ahead and Guide.boss(self.key, boss[1]) ~= nil
+    local peeking = ahead and self.peeked == boss[1]
+    local strategy = step and (fight ~= nil or plan.strategy or peeking)
     local y = HEADER + 12
     if collapsed then
         -- One line: the name of the boss in a fight or on arrival, else the way.
@@ -424,6 +432,7 @@ function Hud:refresh()
     end
     local kind = not step and texts.over
         or fight and texts.fight
+        or peeking and texts.ahead
         or step.list and plan.arrived and texts.kill
         or plan.way and (step.optional and texts.optional or texts.go)
         or texts.here
@@ -450,9 +459,10 @@ function Hud:refresh()
     write(card.title, title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
     y = y + (face and FACE + 8 or 20)
     if not step then
-        y = y + 6
+        local ending = Walk.data(self.key).ending
+        y = y + (ending and write(card.way, ending, y) + 8 or 6)
     elseif not fight then
-        if plan.way then
+        if plan.way and not peeking then
             y = y + write(card.way, plan.way, y) + 8
         end
         if not strategy then
@@ -463,6 +473,10 @@ function Hud:refresh()
         y = self:strategy(boss, y, true)
     elseif step and plan.below then
         y = self:strategy(boss, y)
+    end
+    if ahead then
+        Theme.setText(card.peek.label, peeking and texts.map or texts.peek)
+        y = placeButtons(y, { card.peek }) + 8
     end
     if not fight and #plan.asides > 0 then
         card.divider:ClearAllPoints()
@@ -655,6 +669,13 @@ function Hud:finish()
         end
         self:update()
     end
+end
+
+--- Shows the strategy of the boss ahead in place of the map, or the map again.
+function Hud:preview()
+    local boss = self.plan.boss
+    self.peeked = boss and self.peeked ~= boss[1] and boss[1] or nil
+    self:refresh()
 end
 
 function Hud:skip()
