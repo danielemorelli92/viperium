@@ -44,6 +44,7 @@ local _, addon = ...
 -- is ticked by hand, by `over` or by having the item `item`; a token of the map
 -- with `task` is its place.
 -- routes: the ways to choose from, { id, name, about, steps, detours, ending }.
+-- `steps` are in the order to do them, which may differ from way to way.
 -- `detours` are the steps not needed on that way. `item` or `quest`, with
 -- `itemText` or `questText`, tell the player that a way suits him.
 -- landings: balconies reached from the rooms of `ring`, over the hall `below`,

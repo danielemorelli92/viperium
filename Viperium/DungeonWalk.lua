@@ -45,20 +45,31 @@ local function wanted(step, active)
 end
 
 --- The steps of a run in order, each with whether it is a detour: { step,
---- optional }. Those of the way chosen; one with `needs` only with one of those
---- quests. A detour with a quest of the player's is a step like the others.
+--- optional }. Those of the way chosen, in its own order; one with `needs` only
+--- with one of those quests. A detour with a quest of the player's is a step like the others.
 --- `active` is { [quest] = "on" or "ready" }.
 function Walk.steps(run, active)
     local data, route, list = Walk.data(run.key), Walk.route(run), {}
     if data.routes and not route then
         return list
     end
-    for _, step in ipairs(data.steps) do
+    local ordered = data.steps
+    if route then
+        local byID = {}
+        ordered = {}
+        for _, step in ipairs(data.steps) do
+            byID[step.id] = step
+        end
+        for index, id in ipairs(route.steps) do
+            ordered[index] = byID[id]
+        end
+    end
+    for _, step in ipairs(ordered) do
         local needed = not step.needs
         for _, quest in ipairs(step.needs or {}) do
             needed = needed or active ~= nil and active[quest] ~= nil
         end
-        if needed and (not route or contains(route.steps, step.id)) then
+        if needed then
             local detour = step.optional or route and contains(route.detours, step.id)
             list[#list + 1] = { step = step, optional = detour and not wanted(step, active) or false }
         end
