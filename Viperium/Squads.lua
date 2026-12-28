@@ -73,11 +73,57 @@ function Squads:upcoming(at)
     return rows
 end
 
-local function compute(self, member)
+-- The scales of comparison each role of an event stands for.
+local scales = {
+    T = { TANK = true, feralBear = true },
+    H = { HEALER = true },
+}
+local modes = { T = { "TANK" }, H = { "HEALER" }, D = { "physical", "caster" } }
+
+local function plays(loadout, role)
+    local scale = loadout and loadout.context and loadout.context.scale
+    if not scale then
+        return false
+    elseif scales[role] then
+        return scales[role][scale] == true
+    end
+    return not scales.T[scale] and not scales.H[scale]
+end
+
+--- The player's own equipment for a role of the raid: the best owned pieces
+--- (OwnedGear) for the build in play, for the second one, or for the role
+--- alone. Without a role, or when the class cannot play it, the build in play.
+local function ownLoadout(core, member, role)
+    local upgrades = core.upgrades
+    local loadout = upgrades:loadoutOwned(member)
+    if not role or not loadout or not loadout.context or plays(loadout, role) then
+        return loadout
+    end
+    local second = addon.DungeonLoot.second(upgrades, member, loadout)
+    if second and plays(second.loadout, role) then
+        return second.loadout
+    end
+    for _, mode in ipairs(modes[role] or {}) do
+        for _, known in ipairs(addon.UpgradeSuggestions.roleModes[member.classID] or {}) do
+            local other = known == mode and upgrades:loadoutOwned(member, mode)
+            if other and other.context and PreRaid.of(other.context) then
+                return other
+            end
+        end
+    end
+    return loadout
+end
+
+local function compute(self, member, role)
     if (member.level or 0) < Squads.level then
         return { state = "level" }
     end
-    local loadout = self.core.upgrades:loadout(member)
+    local loadout
+    if member.guid == self.core.character then
+        loadout = ownLoadout(self.core, member, role)
+    else
+        loadout = self.core.upgrades:loadout(member)
+    end
     if not loadout or not loadout.equipment or not next(loadout.equipment) then
         return { state = loadout and loadout.pending and "reading" or "profile" }
     elseif not loadout.context or not PreRaid.of(loadout.context) then
@@ -85,6 +131,13 @@ local function compute(self, member)
     end
     local fit = PreRaid.fit(self.core.upgrades, loadout)
     return { state = fit and "read" or "reading", fit = fit, pending = not fit or fit.pending }
+end
+
+--- The role the player signed up with for the next raid, nil without one.
+function Squads:ownRole()
+    local at = self.core.platform:serverTime()
+    local entry = at and self:joined(at)[1]
+    return entry and entry.record.responses[self.core.character].role or nil
 end
 
 --- The equipment of a member against the pre-raid list: { state, fit }.
@@ -98,14 +151,21 @@ end
 --- changed.
 function Squads:advance(guids, now)
     local core = self.core
+    -- The page asks several times a second: the calendar is read now and then.
+    if not self.roleAt or now >= self.roleAt + 1 or now < self.roleAt then
+        self.roleAt, self.role = now, self:ownRole()
+    end
+    local role = self.role
     for _, guid in ipairs(guids) do
         local member, known = core.roster.members[guid], self.fits[guid]
         local revision = core.upgrades.revision
+        local own = guid == core.character and role or nil
         local due = not known
+            or known.role ~= own
             or (known.revision ~= revision or known.pending) and now >= known.at + Squads.pause
         if member and due then
-            local result = compute(self, member)
-            result.revision, result.at = revision, now
+            local result = compute(self, member, own)
+            result.revision, result.at, result.role = revision, now, own
             self.fits[guid] = result
             return not known
                 or known.state ~= result.state

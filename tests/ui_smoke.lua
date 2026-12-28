@@ -3107,7 +3107,7 @@ do
         roster = { members = { fixture = member } },
         upgrades = {
             personalRevision = 1,
-            loadout = function()
+            loadoutOwned = function()
                 return { context = { scale = "caster" }, equipment = {} }
             end,
             measure = function(_, id)

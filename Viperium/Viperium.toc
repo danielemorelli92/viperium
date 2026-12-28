@@ -159,6 +159,7 @@ ItemEffects.lua
 ItemEffectValues.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua
+OwnedGear.lua
 Upgrades.lua
 GearOffers.lua
 UpgradeSuggestions.lua

@@ -514,26 +514,34 @@ test(
             end
             return result
         end
+        -- A piece still to get: what is in the bags already counts as owned.
+        local function offered(id)
+            local bags = record.bags
+            record.bags = nil
+            local result, reason = core.upgrades:compare(id, nil, nil, true)
+            record.bags = bags
+            return result, reason
+        end
         local scan = addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time())
         local before = recommended(scan)
         assert(before[11] and before[12] and before[14] and not before[13])
-        local lighter = assert(core.upgrades:compare(11, nil, nil, true))
+        local lighter = assert(offered(11))
         equal(lighter.lighterArmor, true)
         equal(lighter.outsideArmorPreference, false)
-        equal(assert(core.upgrades:compare(12, nil, nil, true)).lighterArmor, false)
+        equal(assert(offered(12)).lighterArmor, false)
         core.roster.members[core.character].level = 40
         local after =
             recommended(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()))
         -- Mail is one kind lighter than plate, leather two.
         assert(not after[11] and after[12] and after[13] and after[14])
-        local _, reason = core.upgrades:compare(11, nil, nil, true)
+        local _, reason = offered(11)
         equal(reason, "upgradeArmorMismatch")
         -- Asked by hand, the comparison still answers.
         local asked = assert(core.upgrades:compare(11))
         equal(asked.outsideArmorPreference, true)
         equal(asked.armorConditional, nil)
-        equal(assert(core.upgrades:compare(12, nil, nil, true)).lighterArmor, true)
-        equal(assert(core.upgrades:compare(13, nil, nil, true)).lighterArmor, false)
+        equal(assert(offered(12)).lighterArmor, true)
+        equal(assert(offered(13)).lighterArmor, false)
         -- A lighter piece that does not outscore the equipped one is never suggested.
         local weak = entry(15, 14, { [strength] = 2 }, { subclass = 3 })
         itemAPI(core, { [10] = worn, [11] = leather, [12] = mail, [13] = plate, [14] = cloak, [15] = weak })
@@ -551,6 +559,47 @@ test(
         equal(light, false)
     end
 )
+
+test("a piece still to get is compared with the best owned one, the bags with the worn one", function()
+    local world = World.new()
+    local player = world:player("TwoSets", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local worn = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 })
+    local better = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 12 }, { subclass = 4 })
+    local between = entry(12, 12, { ITEM_MOD_STRENGTH_SHORT = 8 }, { subclass = 4 })
+    local best = entry(13, 12, { ITEM_MOD_STRENGTH_SHORT = 20 }, { subclass = 4 })
+    itemAPI(core, { [10] = worn, [11] = better, [12] = between, [13] = best })
+    local profile, service = seed(core, 10), core.upgrades
+    local at = core.platform:serverTime()
+    local record = core.private:record()
+    assert(service:compare(12, nil, nil, true).delta > 0)
+    -- The bank was seen three days ago: what it holds is still owned.
+    record.bank =
+        { observedAt = at - 259200, containers = { { slots = { { id = 11, link = better.link } } } } }
+    equal(assert(service:compare(12, nil, nil, true)).delta < 0, true)
+    local gain = assert(service:compare(13, nil, nil, true))
+    equal(Upgrade.isRecommendation(gain), true)
+    equal(gain.equipped.ChestSlot.id, 11)
+    equal(gain.dataConfidence, assert(service:compare(13)).dataConfidence)
+    equal(
+        addon.ComparisonPresentation.replaced(gain),
+        addon.L.equipmentHeld.bank:format(addon.Widgets.display(better.name))
+    )
+    -- By hand the comparison stays with the worn piece.
+    equal(assert(service:compare(12)).equipped.ChestSlot.id, 10)
+    local scan = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time())
+    equal(#scan.rows, 1)
+    equal(scan.rows[1].id, 11)
+    equal(scan.rows[1].comparison.equipped.ChestSlot.id, 10)
+    -- The profile the guild reads keeps the worn piece only.
+    equal(profile.equipment.ChestSlot.id, 10)
+    local revision = service.personalRevision or 0
+    record.bank = nil
+    service:tick(core.platform:time() + 10)
+    equal(service.personalRevision, revision + 1)
+end)
 
 test("personal upgrades reuse private observations and deduplicate equipment across sources", function()
     local world = World.new()

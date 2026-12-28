@@ -130,3 +130,28 @@ test("squads: one member at a time, again only after a change and a pause", func
     equal(squads:advance(guids, 100 + Squads.pause), false)
     equal(calls, 2)
 end)
+
+test("squads: the own equipment is read for the role signed up with", function()
+    local core = guild()
+    local squads, me = Squads.of(core), core.character
+    equal(squads:ownRole(), nil)
+    local asked = {}
+    core.upgrades.loadoutOwned = function(_, _, mode)
+        asked[#asked + 1] = mode or "active"
+        return { equipment = {}, context = { scale = mode or "feralBear" } }
+    end
+    squads:advance({ me }, 100)
+    equal(table.concat(asked, ","), "active")
+    local record = raid(core)
+    answer(core, record, me, "H")
+    equal(squads:ownRole(), "H")
+    asked = {}
+    squads:advance({ me }, 102)
+    equal(squads.fits[me].role, "H")
+    assert(table.concat(asked, ","):find("HEALER", 1, true))
+    -- Signed up as the build in play: nothing else to look for.
+    asked = {}
+    answer(core, record, me, "T")
+    squads:advance({ me }, 104)
+    equal(table.concat(asked, ","), "active")
+end)

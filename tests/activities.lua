@@ -1403,7 +1403,7 @@ test("expedition loot lists partial gains, the companion role and the profile ch
     local selection = { owner = member.guid, classID = 11, key = "model:feralBear", name = "Orso" }
     local service = {
         chosenProfile = nil,
-        loadout = function(_, _, mode, _, _, chosen)
+        loadoutOwned = function(_, _, mode, _, _, chosen)
             return {
                 mode = chosen and "chosen" or mode,
                 equipment = {},
@@ -1577,7 +1577,7 @@ test("loot is valued for both builds of a dual specialization", function()
     local service = {
         core = { profiles = profiles },
         chosenProfile = { owner = "own", classID = 11, key = "model:feralBear", name = "Orso" },
-        loadout = function(_, _, mode, _, _, selection, build)
+        loadoutOwned = function(_, _, mode, _, _, selection, build)
             equal(selection, nil)
             return { equipment = {}, context = { scale = mode or build and scale or "feralCat" } }
         end,
@@ -1627,7 +1627,7 @@ test("loot is valued for both builds of a dual specialization", function()
     -- Two damage trees of one class are told apart by name.
     member.classID, second.combat.name, profiles.buildSnapshot.combat.name = 1, "Fury", "Arms"
     scale = "physical"
-    service.loadout = function()
+    service.loadoutOwned = function()
         return { equipment = {}, context = { scale = "physical" } }
     end
     equal(Loot.caption(Loot.builds(service, member)), "Arms e Fury")

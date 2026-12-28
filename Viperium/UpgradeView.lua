@@ -1354,8 +1354,9 @@ function View:rolePercents(result)
     local percents = {}
     self.rolePercentCache[result] = { contexts = contexts, equipment = rows.equipment, percents = percents }
     for _, role in ipairs(contexts) do
+        local equipment = role.equipment or rows.equipment
         local ok, other =
-            pcall(addon.Upgrade.compare, result.item, rows.equipment, role.context, nil, nil, nil, true)
+            pcall(addon.Upgrade.compare, result.item, equipment, role.context, nil, nil, nil, true)
         if ok and other and other.slot == result.slot and type(other.gainPercent) == "number" then
             percents[#percents + 1] = {
                 label = labels[role.mode],

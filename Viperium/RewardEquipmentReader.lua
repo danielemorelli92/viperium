@@ -156,7 +156,7 @@ local function slotComparison(core, candidates, slot, invType, strict, trace)
     if trace and (slot == "ShoulderSlot" or slot == "NeckSlot") then
         trace.slot = slot
     end
-    local loadout = member and service:loadout(member, nil, nil, trace and trace.slot and trace)
+    local loadout = member and service:loadoutOwned(member, nil, nil, trace and trace.slot and trace)
     if not loadout or not loadout.context or not loadout.equipment then
         return nil, "upgradeNoEquipment"
     end

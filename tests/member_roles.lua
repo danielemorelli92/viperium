@@ -94,7 +94,7 @@ test("the other declared role is the one an item may also be good for", function
                 end,
             },
         },
-        loadout = function(_, _, mode)
+        loadoutOwned = function(_, _, mode)
             return { context = { scale = mode or "feralBear" } }
         end,
     }

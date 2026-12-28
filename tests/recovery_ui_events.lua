@@ -468,7 +468,8 @@ local function activeHands(ctx)
     -- "Disponibili ora" is on screen too.
     equal(visibleCloaks(), 2)
     equal(counters.loadouts, 1)
-    equal(counters.reads, 2)
+    -- The cloak of the bags is read once more for the owned set.
+    equal(counters.reads, 3)
     -- The gloves keep their comparison across the bag change.
     equal(counters.measures, 1)
     both.bags.click()
@@ -478,7 +479,7 @@ local function activeHands(ctx)
     equal(visibleCloaks(), 2)
     equal(visibleGloves(), 1)
     equal(counters.loadouts, 1)
-    equal(counters.reads, 2)
+    equal(counters.reads, 3)
     equal(counters.measures, 1)
     phase = "back-partial"
     ctx.fire("ACTIVE_TALENT_GROUP_CHANGED")
@@ -496,7 +497,7 @@ local function activeHands(ctx)
     -- The partial cloak is an estimate, not a confirmed suggestion.
     assert(view.visible[4] and view.visible[4].estimate and not suggestedGloves(view.rows[4]))
     equal(counters.loadouts, 2)
-    equal(counters.reads, 4)
+    equal(counters.reads, 6)
     equal(counters.measures, 3)
 
     sevenSlots, phase = true, "seven"
@@ -1561,7 +1562,7 @@ local function activeHands(ctx)
     inventoryMenu[false].click()
     equal(#inventoryLines(), 3)
     equal(counters.loadouts, 1)
-    equal(counters.reads, 1)
+    equal(counters.reads, 2)
     equal(counters.measures, 2)
 
     do

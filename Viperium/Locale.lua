@@ -4348,6 +4348,7 @@ addon.L = {
     equipmentChoice = "Un'altra scelta per questo posto",
     equipmentNothing = "Adesso qui non indossi nulla",
     equipmentInstead = "Al posto di %s",
+    equipmentHeld = { bags = "%s, che hai nelle borse", bank = "%s, che hai in banca" },
     equipmentPoints = "punti",
     equipmentPointsShare = "punti · %s",
     equipmentGet = "Come prenderlo",

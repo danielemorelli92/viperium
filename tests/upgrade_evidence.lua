@@ -2091,6 +2091,9 @@ test("armor one kind lighter is suggested by its score, not on an inferred capab
     equal(result.item.eligibility.value, true)
     assert(result.delta > 0 and Upgrade.isRecommendation(result))
     equal(#inventory(11), 1)
+    -- Owned already: nothing more to get from it.
+    equal(service:compare(11, nil, nil, true), nil)
+    core.private:record().bags = nil
     equal(assert(service:compare(11, nil, nil, true)).delta, result.delta)
     local denied, reason, candidate = service:compare(12)
     equal(denied, nil)

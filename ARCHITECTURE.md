@@ -140,6 +140,8 @@ The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable e
 
 Profile pages are requested with `V` and use the compact page format with observed specialization fields; the pre-3.0 `C` and `Q` requests and the uncompressed `R` recipe row were removed with the 3.0.0 minimum. A bounded guild `U` packet announces a newly verified artisan recipe using its public profession, recipe and output IDs. Equipment comparison and notice deduplication stay local.
 
+`OwnedGear` swaps the best owned pieces (worn, bags, bank) into the player's loadout, for each build. What is still to get is compared with it. It is computed on the client and never shared.
+
 `UpgradeSuggestions` checks private inventory in bounded batches and combines the results with the existing activity snapshot and cached craftable offers. It invalidates local comparisons when the observed loadout or inventory changes. `UpgradeComparisonView` separates the equipped slots from the proposed item and renders weighted and unweighted stat changes. A temporary scoring mode is scoped to the comparison. The guild pages retain the existing crafting and recipient flows.
 
 `GearOffers` sends selected physical equipment variants on `VIPERIUMG1` through the guild transport and durable outbox. The verified sender supplies the record's owner. Each owner and item ID has one revisioned entry. A withdrawal remains in the journal until the original offer expires and protects against replay. Replies come from the author. A complete bag read is required to offer or automatically withdraw a copy. Remote readers score each valid offer locally. All other inventory contents and quantities stay private.
