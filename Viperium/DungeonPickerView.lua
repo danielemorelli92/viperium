@@ -144,6 +144,7 @@ function Picker:filter(key, keep)
         local name = first and Widgets.display(Catalogue.name(self.platform, first))
         Theme.setText(self.note, first and L.dungeonNoneSuited:format(name, range[1]) or "")
     end
+    self.none = none
     self.note:SetShown(none)
     self.order = order
     self:layout()
@@ -161,7 +162,7 @@ function Picker:layout()
         return
     end
     -- The note takes one line, two in a small window.
-    local note = self.note:IsShown() and math.max(18, math.ceil(self.note:GetStringHeight() or 0)) + 16 or 0
+    local note = self.none and math.max(18, math.ceil(self.note:GetStringHeight() or 0)) + 16 or 0
     self.scroll:SetPoint("TOPLEFT", 0, -Picker.top - note)
     local columns = self.width >= 760 and 3 or 2
     local width = math.floor((self.width - (columns - 1) * gap) / columns)

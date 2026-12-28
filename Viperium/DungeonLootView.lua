@@ -395,6 +395,7 @@ function View:layoutPage()
     self.page:SetShown(not self.picking or searching)
     self.picker.scroll:SetShown(not searching)
     self.picker.filters:SetShown(not searching)
+    self.picker.note:SetShown(self.picker.none == true and not searching)
     self.results:SetShown(searching)
     self.head.frame:SetShown(not self.picking)
     self.compact = self.width < 720

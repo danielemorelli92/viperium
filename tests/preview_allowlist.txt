@@ -1,6 +1,5 @@
 # Current layout findings of the offline preview (tests/preview.lua --lint).
 # New findings fail scripts/check.sh; fix the page or, if intended, regenerate
 # with: bash scripts/preview.sh --update-allowlist
-eventi-calendario-dettaglio@min | leftover | CalendarView is visible on this page
 gilda-membri-mio-profilo | empty | Button 40x40 in Frame (no text)
 gilda-membri-mio-profilo@min | empty | Button 29x29 in Frame (no text)

@@ -2383,28 +2383,35 @@ function Fixtures.views(ui, client)
     local core = ui.core
     -- Avventure for a character still below every dungeon.
     local unitLevel, snapshotOf = core.platform.api.UnitLevel, core.activities.snapshot
-    list[#list + 1] = {
-        name = "avventure-primo-dungeon",
-        page = "dungeonLoot",
-        open = function()
-            local empty = { dungeons = {}, hasDungeons = true }
-            core.platform.api.UnitLevel = function()
-                return 5
-            end
-            core.roster.members[core.character].raceID = 2
-            core.activities.snapshot = function()
-                return empty
-            end
-            ui:navigate("dungeonLoot")
-            ui.dungeonLoot.picker:filter("suited")
-            client.settle()
-        end,
-        after = function()
-            core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
-            core.roster.members[core.character].raceID = 1
-            client.settle()
-        end,
-    }
+    -- A search takes the place of the list and of its note, and gives it back.
+    for _, query in ipairs({ "", "lord" }) do
+        list[#list + 1] = {
+            name = "avventure-primo-dungeon" .. (query == "" and "" or "-cerca"),
+            page = "dungeonLoot",
+            open = function()
+                local empty = { dungeons = {}, hasDungeons = true }
+                core.platform.api.UnitLevel = function()
+                    return 5
+                end
+                core.roster.members[core.character].raceID = 2
+                core.activities.snapshot = function()
+                    return empty
+                end
+                ui:navigate("dungeonLoot")
+                ui.dungeonLoot.search:SetText("lord")
+                ui.dungeonLoot.picker:filter("suited")
+                ui.dungeonLoot:layoutPage()
+                ui.dungeonLoot.search:SetText(query)
+                client.settle()
+            end,
+            after = function()
+                core.platform.api.UnitLevel, core.activities.snapshot = unitLevel, snapshotOf
+                core.roster.members[core.character].raceID = 1
+                ui.dungeonLoot.search:SetText("")
+                client.settle()
+            end,
+        }
+    end
     local function derived(name, prepare, after, root)
         list[#list + 1] = {
             name = name,
