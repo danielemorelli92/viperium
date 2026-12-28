@@ -171,8 +171,8 @@ end
 
 --- A room beyond a step proves that it is over: the bridge is open, the
 --- braziers are lit.
-function Walk.reach(run, room, now)
-    for _, entry in ipairs(Walk.steps(run)) do
+function Walk.reach(run, room, now, active)
+    for _, entry in ipairs(Walk.steps(run, active)) do
         local step = entry.step
         if contains(step.over, room) and not Walk.finished(run, step) then
             for _, boss in ipairs(step.bosses) do
