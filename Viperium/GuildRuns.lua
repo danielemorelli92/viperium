@@ -78,7 +78,7 @@ function Runs.ends(encounter)
 end
 
 function Runs.of(core)
-    if not core.guildRuns then
+    if not core.guildRuns or core.guildRuns.core ~= core then
         core.guildRuns = setmetatable({ core = core }, Runs)
     end
     return core.guildRuns

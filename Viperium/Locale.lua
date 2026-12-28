@@ -491,6 +491,7 @@ addon.L = {
     searchBoss = "Boss di %s",
     searchPage = "Pagina",
     searchFeast = "Festa in corso",
+    guildBoard = "Quadro della gilda",
     boardTitle = "Quadro della gilda",
     boardWho = "visibile a capogilda, vice e amministratore",
     boardDays = "%d giorni",
@@ -5302,6 +5303,18 @@ addon.L = {
         raidEvent = {
             "Raid nel calendario",
             "Un raid da 10 posti quasi pieno, organizzato da te: posti per ruolo, lista d'attesa e incerti.",
+        },
+        raidSquad = {
+            "Squadra raid, vista da un ufficiale",
+            "Obiettivi con una squadra per Onyxia: chi è pronto, chi quasi, chi è indietro e chi non ha risposto. In fondo il dettaglio per nome.",
+        },
+        guildBoard = {
+            "Quadro della gilda",
+            "La pagina di capogilda e vice con una gilda inventata: attività, dungeon, incursioni, ordini, equipaggiamento per livello, ruoli e professioni. Prova «30 giorni».",
+        },
+        helpMates = {
+            "Chi puoi aiutare",
+            "Tre compagni a cui serve qualcosa che sai fare e uno che può aiutare te. I pulsanti qui non scrivono a nessuno.",
         },
         lateRace = {
             "Gara con ritardatari, vista da chi organizza",

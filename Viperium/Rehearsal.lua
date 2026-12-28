@@ -229,7 +229,7 @@ function Rehearsal:reset(count)
     }
     core.character, core.identity = real.character, real.identity
     -- A case may invent the character's professions and the places found.
-    core.profiles, core.fieldData, core.activities = nil, nil, nil
+    core.profiles, core.fieldData, core.activities, core.crafting = nil, nil, nil, nil
     core.platform.api.UnitLevel = nil
     core.guild = { members = { [real.character] = true }, competitions = {}, calendar = {} }
     core.roster, self.guests = sandboxRoster(real, core.platform, count or 12)
@@ -239,6 +239,8 @@ function Rehearsal:reset(count)
         core[name]:start(self.startedAt)
     end
     core.awardLog:reset()
+    -- A case may show what only the officers see.
+    core.policy.displayModerates = nil
     local needs = core.groups.needs
     needs.of = function(service, row, at)
         return self.needs or addon.GroupNeeds.of(service, row, at)

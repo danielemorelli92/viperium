@@ -639,6 +639,166 @@ add("scenes", "raidEvent", function(stage)
     stage:openPage("calendar", addon.CalendarEvent.key(me(stage), record.current.id))
 end, 16)
 
+-- The guild as its members' profiles show it. The profiles only answer reads:
+-- nothing is asked of anybody.
+local function profiles(stage, make)
+    local held = {}
+    for index, member in ipairs(stage.core.roster.namedMembers) do
+        held[member.guid] = make(index, member)
+    end
+    local service = { stale = {}, requestMemberProfile = function() end }
+    function service.memberProfile(_, guid)
+        return held[guid]
+    end
+    service.localProfile = service.memberProfile
+    stage.core.profiles = service
+end
+
+-- A squad seen by an officer: ready, almost there, behind and one silent.
+add("scenes", "raidSquad", function(stage)
+    local at = clock(stage)
+    local masks = { 15, 15, 11, 15, 3, 14, 1, 15, 13, 7, 2, 15 }
+    profiles(stage, function(index)
+        local mask = masks[index]
+        return {
+            combat = { observedAt = at, readiness = mask and { onyxiasLair = mask } or nil },
+            equipment = {},
+        }
+    end)
+    local record = calendarEvent(stage, 1, at + 4 * 86400, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        location = "Onyxia's Lair",
+        duration = 120,
+        capacity = addon.CalendarEvent.raidSizes[#addon.CalendarEvent.raidSizes],
+        tanks = 2,
+        healers = 5,
+    })
+    for index = 1, 12 do
+        record.responses[stage.guests[index]] = {
+            actor = stage.guests[index],
+            status = "C",
+            role = index <= 2 and "T" or index <= 5 and "H" or "D",
+            at = at - 3600 + index,
+            revision = 1,
+        }
+    end
+    function stage.core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("goals")
+end, 16)
+
+add("scenes", "guildBoard", function(stage)
+    local core, at = stage.core, clock(stage)
+    local keys = { "sunkenTemple", "maraudon", "blackrockDepths", "onyxiasLair" }
+    local crafts = { 171, 164, 165, 197, 202 }
+    profiles(stage, function(index, member)
+        local worn = {}
+        for _, slot in ipairs(addon.EquipmentChoices.slots) do
+            -- The link stands for the item level: no item is asked of the client.
+            worn[slot] = { link = tostring(34 + index * 7 % 23) }
+        end
+        local runs = { since = at - 40 * 86400 }
+        for run = 1, index % 4 do
+            -- Even members were there with the one before them.
+            local group = math.floor(index / 2)
+            runs[run] = {
+                key = keys[(group + run) % #keys + 1],
+                at = at - run * 86400 - group * 700,
+                mates = index % 5 == 0 and 1 or 2,
+            }
+        end
+        member.lastOnline = member.presence == "memberStatusOffline" and { unit = "days", value = index }
+            or nil
+        return {
+            combat = {
+                observedAt = at,
+                role = ({ "DAMAGER", "HEALER", "DAMAGER", "TANK" })[index % 4 + 1],
+                runs = runs,
+            },
+            equipment = worn,
+            professions = {
+                observedAt = at,
+                values = {
+                    {
+                        slot = 1,
+                        id = crafts[index % #crafts + 1],
+                        name = L.professionNames[crafts[index % #crafts + 1]],
+                        rank = math.min(300, 220 + index * 9),
+                        maximum = 300,
+                        observedAt = at,
+                    },
+                },
+            },
+        }
+    end)
+    local shared = {}
+    for index = 1, 9 do
+        shared[index] = {
+            owner = stage.guests[index],
+            status = index % 3 == 0 and "open" or "completed",
+            quantity = 1,
+            sent = 0,
+            received = 0,
+            method = 1,
+            created = at - index * 86400,
+            changed = at - index * 43200,
+            expires = at + 5 * 86400,
+        }
+    end
+    core.crafting = setmetatable({
+        data = function()
+            return { shared = shared }
+        end,
+    }, { __index = stage.real.crafting })
+    function core.policy.displayModerates()
+        return true
+    end
+    stage:openPage("guildBoard")
+    local view = stage.window.views.guildBoard
+    function view.board.itemLevel(_, link)
+        return tonumber(link)
+    end
+    view:draw()
+end, 24)
+
+-- Who can be helped and who can help, with pieces the client knows.
+add("scenes", "helpMates", function(stage)
+    stage:openPage("groups")
+    local view = stage.window.views.groups
+    view:openShellTab("help")
+    local help, guests = view.help, stage.guests
+    if not help then
+        return
+    end
+    local service = help.service
+    function service.advance()
+        return false
+    end
+    service.done, service.recipes = true, true
+    service.found = {
+        { kind = "gear", guid = guests[1], slot = "WristSlot", item = 15077, materials = { state = "all" } },
+        {
+            kind = "old",
+            guid = guests[2],
+            slot = "HandsSlot",
+            level = 34,
+            item = 8347,
+            materials = { state = "some", id = 4304, count = 6, others = 2 },
+        },
+        { kind = "enchant", guid = guests[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
+    }
+    service.offers = {
+        {
+            guid = guests[4],
+            item = 8347,
+            comparison = { slot = "HandsSlot", delta = 9.9, item = { link = "item:8347:0" } },
+        },
+    }
+    help:refresh()
+end)
+
 add("scenes", "lateRace", function(stage)
     local record, key = race(stage, 1, {
         owner = me(stage),
@@ -809,11 +969,9 @@ local function newcomer(stage)
         return level
     end
     core.roster.members[me(stage)].level = level
-    core.profiles = {
-        localProfile = function()
-            return { professions = { values = {}, observedAt = clock(stage) } }
-        end,
-    }
+    profiles(stage, function()
+        return { professions = { values = {}, observedAt = clock(stage) } }
+    end)
     local snapshot = { dungeons = {}, hasDungeons = true }
     core.activities = {
         snapshot = function()

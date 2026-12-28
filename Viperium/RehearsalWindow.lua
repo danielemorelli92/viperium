@@ -59,6 +59,8 @@ local pages = {
     "activities",
     "rewardRecipeMaterials",
     "reputations",
+    "goals",
+    "guildBoard",
 }
 
 -- A banner that says it is a rehearsal, a rail with the pages and the content
@@ -142,6 +144,15 @@ local function buildWindow(self)
     return window
 end
 
+-- Buttons that lead to pages of the main window.
+local function nowhere()
+    return setmetatable({}, {
+        __index = function()
+            return Rehearsal.unavailable
+        end,
+    })
+end
+
 local function makeView(self, page)
     local core, window = self.core, self.window
     if page == "competitions" then
@@ -149,7 +160,11 @@ local function makeView(self, page)
     elseif page == "tournaments" then
         return addon.TournamentView.new(core, window, window.anchor)
     elseif page == "groups" then
-        return addon.GroupsView.new(core, window, window.anchor)
+        return addon.GroupsView.new(core, window, window.anchor, nowhere())
+    elseif page == "goals" then
+        return addon.GoalsView.new(core, window, window.anchor, nowhere())
+    elseif page == "guildBoard" then
+        return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
     elseif page == "awardLog" then
         return addon.AwardLogView.new(core, window, window.anchor)
     elseif page == "collection" then
@@ -159,13 +174,7 @@ local function makeView(self, page)
     elseif page == "reputations" then
         return addon.ReputationView.new(core, window, window.anchor)
     elseif page == "activities" then
-        -- Its buttons lead to pages of the main window.
-        local go = setmetatable({}, {
-            __index = function()
-                return Rehearsal.unavailable
-            end,
-        })
-        local view = addon.ActivitiesView.new(core, window, window.anchor, go)
+        local view = addon.ActivitiesView.new(core, window, window.anchor, nowhere())
         view.rehearsal = true
         return view
     elseif page == "announcements" then
@@ -196,6 +205,9 @@ local first = {
     groups = function(view)
         view:open()
     end,
+    guildBoard = function(view)
+        view.readAt = nil
+    end,
     calendar = function(view)
         view:openBoard()
     end,
@@ -204,6 +216,7 @@ local openers = {
     competitions = "open",
     groups = "select",
     calendar = "openEvent",
+    goals = "choose",
 }
 
 --- Shows a page of the invented guild, optionally on one of its records.

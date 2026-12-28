@@ -33,7 +33,8 @@ for _, slot in ipairs(addon.EquipmentChoices.slots) do
 end
 
 function Squads.of(core)
-    if not core.squads then
+    -- A rehearsal reads through to the real core: it needs its own.
+    if not core.squads or core.squads.core ~= core then
         core.squads = setmetatable({ core = core }, Squads)
     end
     return core.squads
