@@ -1622,6 +1622,7 @@ function Fixtures.views(ui, client)
     page("avventure-guida-hyjal-discesa", "dungeonGuide", { guide("hyjalSummit"), drawing(3) })
     page("avventure-guida-barrow", "dungeonGuide", { guide("barrowDeeps"), drawing(1) })
     page("avventure-guida-barrow-prigione", "dungeonGuide", { guide("barrowDeeps"), drawing(2) })
+    page("avventure-guida-barrow-sonya-mappa", "dungeonGuide", { guide("barrowDeeps"), drawing(3) })
     page("avventure-guida-hyjal-kathris", "dungeonGuide", {
         guide("hyjalSummit", "Kathris the Haunted"),
         drawing(2),
@@ -3740,6 +3741,43 @@ function Fixtures.views(ui, client)
             moment(dungeon .. "-scelta", "", 0)
         end
     end
+    local function deeps(name, room, route, steps, action)
+        moment("barrow-" .. name, "", 0, function()
+            walk:choose(route)
+            for _ = 1, steps do
+                walk:finish()
+            end
+            walk:arrive("barrowDeeps", room)
+            if action then
+                action()
+            end
+        end)
+    end
+    key = "barrowDeeps"
+    deeps("scelta", "", nil, 0)
+    deeps("well", "", "north", 0)
+    deeps("khalith", "Fungi Forest", "north", 1)
+    deeps("amethrax", "Silken Hollow", "north", 2)
+    deeps("chillhowl", "Shimmering Cavern", "north", 3)
+    deeps("tangleclaw", "", "south", 0)
+    deeps("ritorno", "Lair of the Seer", "south", 1)
+    deeps("liberi-finiti", "Fungi Forest", "north", 5)
+    deeps("porta", "Shimmering Cavern", "prison", 0)
+    deeps("dellynar", "Vor'danaar Prison", "prison", 0)
+    deeps("ravus", "Enfeeblement Chamber", "prison", 2)
+    deeps("sonya", "Vor'danaar Prison", "prison", 3)
+    deeps("sonya-scontro", "Seat of the Raven", "prison", 3, function()
+        walk:pulled(3490)
+    end)
+    deeps("rianima", "Seat of the Raven", "prison", 4)
+    deeps("umbrinoth", "The Shadow Expanse", "prison", 5)
+    key = "onyxiasLair"
+    moment("onyxia-galleria", "", 0)
+    moment("onyxia-tana", "", 1)
+    moment("onyxia-scontro", "", 1, function()
+        walk:pulled(1084)
+    end)
+    moment("onyxia-finita", "", 2)
     return list
 end
 

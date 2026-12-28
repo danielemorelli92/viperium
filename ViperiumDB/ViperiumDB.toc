@@ -84,7 +84,9 @@ WalkBlackmawHold.lua
 GuideDireMaul.lua
 WalkDireMaul.lua
 GuideOnyxiasLair.lua
+WalkOnyxiasLair.lua
 GuideBarrowDeeps.lua
+WalkBarrowDeeps.lua
 GuideHyjalSummit.lua
 ClassGuideScenes.lua
 ClassGuideWarrior.lua

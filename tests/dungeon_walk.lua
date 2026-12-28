@@ -1115,4 +1115,96 @@ return function(addon, test, equal)
         dead(368)
         shown(nil)
     end)
+
+    test("The Barrow Deeps goes in the order of the entrance, then through the prison", function()
+        local deeps, state = "barrowDeeps", nil
+        local function enter(room)
+            Walk.reach(state, room, 1000)
+            local plan = Walk.plan(state, room)
+            Walk.note(state, room, plan.step and plan.step.id)
+            return plan.step and plan.step.id, plan
+        end
+        local function dead(id)
+            local step, boss = Walk.encounter(deeps, id)
+            Walk.kill(state, step, boss[1], 1000)
+        end
+        local function start(route)
+            state = Walk.run({}, deeps, 1000)
+            Walk.choose(state, route)
+        end
+        start("north")
+        for _, stop in ipairs({
+            { 3483, "well" },
+            { 3489, "khalith" },
+            { 3484, "amethrax" },
+            { 3491, "chillhowl" },
+        }) do
+            equal(enter("Shimmering Cavern"), stop[2])
+            dead(stop[1])
+        end
+        equal(enter("Lair of the Seer"), "tangleclaw")
+        dead(3486)
+        equal(enter("Lair of the Seer"), nil)
+        start("south")
+        for _, stop in ipairs({ { 3486, "tangleclaw" }, { 3491, "chillhowl" }, { 3484, "amethrax" } }) do
+            equal(enter("Blackmaw Den"), stop[2])
+            dead(stop[1])
+        end
+        local id, plan = enter("Fungi Forest")
+        equal(id, "khalith")
+        assert(plan.way)
+        id, plan = enter("Silken Hollow")
+        equal(id, "khalith")
+        equal(plan.strategy, true)
+        dead(3489)
+        equal(enter("Silken Hollow"), "well")
+        Walk.choose(state, "prison")
+        equal(enter("Shimmering Cavern"), "gate")
+        equal(enter("Vor'danaar Prison"), "dellynar", "inside, the door is open")
+        equal(enter("Prison of Desire"), "ravus", "either side first")
+        dead(3485)
+        equal(enter("Prison of Desire"), "dellynar")
+        dead(3487)
+        equal(enter("Vor'danaar Prison"), "sonya")
+        dead(3490)
+        id, plan = enter("Seat of the Raven")
+        equal(id, "revive")
+        equal(plan.strategy, false)
+        assert(plan.way)
+        id, plan = enter("Vault of Chains")
+        equal(id, "umbrinoth", "the passage is open")
+        equal(plan.strategy, true)
+        dead(3488)
+        equal(enter("Vault of Chains"), nil)
+    end)
+
+    test("Every room of the Barrow Deeps has its way and a line on the map it shows", function()
+        local data = addon.DungeonWalkData.barrowDeeps
+        local caves = { "Fungi Forest", "Silken Hollow", "Lucent Grotto", "Shimmering Cavern" }
+        caves[5], caves[6] = "Blackmaw Den", "Lair of the Seer"
+        for _, step in ipairs(data.steps) do
+            for _, room in ipairs(caves) do
+                equal((step.floors or {})[room] or step.level, "caves", step.id .. " " .. room)
+                local arrived = step.rooms and step.rooms[1] == room
+                assert(
+                    arrived or step.way[room] or step.id == "khalith" and step.way[1],
+                    step.id .. " " .. room
+                )
+                assert(arrived or step.path[room] or step.path[1], step.id .. " " .. room)
+            end
+        end
+    end)
+
+    test("Onyxia's Lair names no room: her pull is after the Warders", function()
+        local state = Walk.run({}, "onyxiasLair", 1000)
+        local plan = Walk.plan(state, "")
+        equal(plan.step.id, "warders")
+        assert(plan.way)
+        local step, boss = Walk.encounter("onyxiasLair", 1084)
+        equal(step.id, "onyxia")
+        Walk.kill(state, step, boss[1], 1000)
+        plan = Walk.plan(state, "Onyxia's Lair")
+        equal(plan.step, nil)
+        equal(plan.done, 2)
+    end)
 end

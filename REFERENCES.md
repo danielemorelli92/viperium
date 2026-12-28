@@ -504,6 +504,14 @@ Dire Maul East, West and North (read on 2026-12-28, `GuideDireMaul` and `WalkDir
 - [Guild LFG Forever](https://www.curseforge.com/wow/addons/guild-lfg-forever) 0.2.1: the search in the guild ends when the group is full.
 - [CreateListing](https://warcraft.wiki.gg/wiki/API_C_LFGList.CreateListing) asks for a click of the player. Only characters of the same faction and kind of realm are found: [group finder guide](https://theforeverguides.com/dungeons/group-finder/).
 
+The Barrow Deeps and Onyxia's Lair (read on 2026-12-28, `GuideBarrowDeeps`, `WalkBarrowDeeps`, `GuideOnyxiasLair`, `WalkOnyxiasLair`; nothing tried in the game):
+
+- Room names, encounter IDs (3483 to 3491, 1084), places of bosses, entrances and doors, and the passages between them: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (the package named for Alcaz Prison), whose places come from public raid logs and the client's data. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.
+- Which boss is near which entrance: [SideQuest](https://sidequest-guild.com/raid-guides/barrow-deeps/) and [wowforeverraid.com](https://wowforeverraid.com/barrow-deeps) agree with those places. High certainty. That Amethrax is reached only from the north is from the addon alone: medium certainty.
+- Order of the five free bosses: ours, the shortest round on those passages. The sources agree that it is free.
+- One Brooch is enough for the raid: [leprestore](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-barrow-deeps-raid-guide/). Reviving Sonya and "Show me the path, Priestess": SideQuest, leprestore, [games.gg](https://games.gg/world-of-warcraft/guides/world-of-warcraft-forever-barrow-deeps-raid-guide-bosses-entrances/).
+- Onyxia's Lair: the course of the tunnel, the guards that come through it and their Blast Nova 1298428 are from the same addon; four Warders, one at a time, from [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/onyxias-lair/). No source gives the place of each Warder: ours are spaced along the tunnel.
+
 Blackrock Depths (read on 2026-12-28, `GuideBlackrockDepths` and `WalkBlackrockDepths`; nothing tried in the game):
 
 - Layout, room names, encounter IDs and the relative place of each boss: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, file 10659727 (GPL-3; SHA-256 `396306d8d6bc608ffa0359a6f42334c02d23784e77ed9771b6d4d8030952e3ef`), from the client's own data. Facts only: no code, text or drawing was copied. The schemes are ours, north at the top.

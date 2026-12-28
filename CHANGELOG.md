@@ -13,6 +13,9 @@
 - The three wings are one dungeon for the game: the addon tells them apart by the door you come in from. If it takes the wrong one, **Apri Seguimi** on the page of the right wing sets it.
 - The guides of the three wings have nine drawings with the real layout.
 - Elven Legends (Dire Maul): the page names the right remains and shows the map of the place.
+- **Seguimi in The Barrow Deeps** (trial, not tried in the game yet): it asks which side you came in from and leads to the five free bosses in the shortest order; any of them can be picked from Tappe. With the Brooch of the Wardens, a third way leads from the door of the prison to Umbrinoth, with the revival of Sonya as a step.
+- **Seguimi in Onyxia's Lair** (trial, not tried in the game yet): the tunnel with the four Warders, then where everyone goes in the lair. The game names no room there: the first step is ticked by hand.
+- The guides of the two Raids have new maps with the real layout. The tunnel of Onyxia comes into the lair from the south; Amethrax is reached only from the north.
 
 ## 3.25.0
 
