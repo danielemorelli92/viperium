@@ -462,39 +462,69 @@ do
     walk.now = now
 end
 
--- Closed inside the dungeon, the window comes back from the button beside the
--- minimap one, and from the page of the dungeon.
+-- Going in opens the window by itself, going out takes it away with its button
+-- beside the minimap one, also when the client is late to say where the player
+-- is. Closed inside, it comes back from there and from the page of the dungeon.
 do
-    local walk = ui.dungeonWalk
+    local walk, api = ui.dungeonWalk, core.platform.api
+    local instance, zone = api.GetInstanceInfo, api.GetSubZoneText
+    local where
+    api.GetInstanceInfo = function()
+        return "", where and "party" or "none", 0, "", 5, 0, false, where or 1
+    end
+    api.GetSubZoneText = function()
+        return ""
+    end
+    local maps = {}
+    for _, entry in ipairs(runtime.DungeonCatalogue.journal()) do
+        maps[entry.key] = entry.map
+    end
+    local function press(control)
+        control:GetScript("OnClick")(control)
+    end
+    local function shown(wanted)
+        ui:refreshFloating()
+        assert(walk.minimap:IsShown() == wanted and walk.card:IsShown() == wanted)
+    end
     ui:attachMinimap()
-    walk:arrive("sunkenTemple", "Hall of Serpents")
-    ui:refreshFloating()
-    assert(walk.minimap:IsShown() and walk.card:IsShown())
-    walk.card.close:GetScript("OnClick")(walk.card.close)
-    assert(not walk.card:IsShown())
-    walk:arrive("sunkenTemple", "The Pit of Refuse")
-    assert(not walk.card:IsShown(), "closed until asked for")
-    -- Out here the client is in no dungeon: the click must not depend on it.
-    local look = walk.look
-    walk.look = function() end
-    walk.minimap:GetScript("OnClick")(walk.minimap)
-    assert(walk.card:IsShown())
-    walk.minimap:GetScript("OnClick")(walk.minimap)
-    assert(not walk.card:IsShown())
-    walk.look = look
-    walk:leave()
-    assert(not walk.minimap:IsShown())
-    walk:record().dungeonWalk = nil
-    ui:navigate("activities", nil, { dungeonKey = "alcazPrison" })
+    ui:navigate("activities", nil, { dungeonKey = "sunkenTemple" })
     local page = ui.activities
+    assert(not page.walk:IsShown(), "nothing to open from outside")
+    walk:open("sunkenTemple")
+    assert(walk.key == nil)
+
+    where = maps.sunkenTemple
+    shown(true)
+    page:refresh()
     assert(page.walk:IsShown())
-    page.walk:GetScript("OnClick")(page.walk)
-    assert(walk.card:IsShown() and walk.key == "alcazPrison")
-    assert(not walk.minimap:IsShown(), "outside it is only a look")
-    walk:leave()
-    walk:record().dungeonWalk = nil
-    ui:navigate("activities", nil, { dungeonKey = "deadmines" })
+    press(walk.card.close)
+    walk:look()
+    assert(not walk.card:IsShown() and walk.minimap:IsShown(), "closed until asked for")
+    press(walk.minimap)
+    shown(true)
+    press(walk.minimap)
+    assert(not walk.card:IsShown())
+    press(page.walk)
+    shown(true)
+
+    press(walk.card.close)
+    where = nil
+    shown(false)
+    ui:navigate("activities", nil, { dungeonKey = "sunkenTemple" })
+    page:refresh()
     assert(not page.walk:IsShown())
+    where = maps.alcazPrison
+    shown(true)
+    assert(walk.key == "alcazPrison")
+    page:refresh()
+    assert(not page.walk:IsShown(), "another dungeon")
+    where = maps.sunkenTemple
+    shown(true)
+    assert(walk.key == "sunkenTemple", "open again although closed the time before")
+    where = nil
+    shown(false)
+    walk:record().dungeonWalk = nil
+    api.GetInstanceInfo, api.GetSubZoneText = instance, zone
 end
 
 -- Without a guild there is nothing to stand on.

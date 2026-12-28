@@ -3754,7 +3754,6 @@ addon.L = {
         minimapHide = { { "Clic", "chiudi la finestra" } },
         openTip = "Apre la finestra che ti accompagna nel dungeon, un passo alla volta.",
         move = "Trascina per spostare",
-        closeTrial = "Chiudi",
         close = "Chiudi. Si riapre dal pulsante accanto alla minimappa.",
         collapse = "Riduci a una riga",
         expand = "Mostra tutto",

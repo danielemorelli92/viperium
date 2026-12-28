@@ -1472,7 +1472,17 @@ function Fixtures.views(ui, client)
             end
         end
     end
-    page("avventure-dungeon-seguimi", "activities", { hub("alcazPrison") })
+    -- As inside the dungeon, with every button.
+    page("avventure-dungeon-seguimi", "activities", {
+        hub("alcazPrison"),
+        function()
+            local view = ui.activities
+            view.walk:Show()
+            view.group:Show()
+            view.width = nil
+            view:arrange(view.pane:GetWidth())
+        end,
+    })
     page("avventure-dungeon-lungo", "activities", { hub("blackrockDepths") })
     page("avventure-dungeon-incursione", "activities", { hub("onyxiasLair") })
     page("avventure-bottini-cerca", "dungeonLoot", {

@@ -305,6 +305,7 @@ function View:refresh()
     local measured = row and self.key and self:readLoot(row)
     local service = self.core.upgrades
     local revision, bag = service and service.personalRevision, service and service.bagRevision
+    local inside = addon.DungeonWalkHud.offered(self.core.platform, self.key)
     local changed = self.personalService ~= service
         or self.personalRevision ~= revision
         or self.personalBagRevision ~= bag
@@ -312,10 +313,11 @@ function View:refresh()
         or self.snapshot ~= snapshot
         or self.selected ~= row
         or self.loading ~= loading
+        or self.inside ~= inside
         or measured
     self.personalService, self.personalRevision, self.personalBagRevision, self.personalOwner =
         service, revision, bag, self.core.character
-    self.snapshot, self.selected, self.loading = snapshot, row, loading
+    self.snapshot, self.selected, self.loading, self.inside = snapshot, row, loading, inside
     self.group:SetEnabled(self.core.groups:ready())
     addon.BossPortrait.settle(self.core.platform)
     if changed then
@@ -336,7 +338,7 @@ function View:show(row, snapshot, loading)
     self.group:SetShown(row.activity ~= nil)
     self.lootButton:SetShown(self.key ~= nil)
     self.questsButton:SetShown(self.key ~= nil)
-    self.walk:SetShown(addon.DungeonWalk.data(self.key) ~= nil)
+    self.walk:SetShown(self.inside)
     addon.FollowButton.set(self.follow, self.key and addon.Guides.id("dungeon", self.key) or nil)
     self.map:SetShown(
         self.entry ~= nil

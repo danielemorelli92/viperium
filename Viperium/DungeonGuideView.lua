@@ -272,7 +272,7 @@ function View:layoutPage()
             .. meta
     end
     self.head:setStop(self.core.platform, stop, meta)
-    local walk = stop.kind == "overview" and addon.DungeonWalk.data(self.key) ~= nil
+    local walk = stop.kind == "overview" and addon.DungeonWalkHud.offered(self.core.platform, self.key)
     self.walk:SetShown(walk)
     self.head:arrange(self.width, walk and self.walk or nil)
     self.blocks:begin(self.bodyWidth, 0)
