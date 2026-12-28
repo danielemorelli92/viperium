@@ -2242,6 +2242,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.24.9",
+            lines = {
+                "Seguimi in Maraudon: scegli il lato da cui entri, poi va una tappa alla volta.",
+                "Seguimi in Lower Blackrock Spire: sette tappe, da Highlord Omokk a Overlord Wyrmthalak.",
+                "Guidami: quando smetti, il pulsante sparisce dalla minimappa. Puoi smettere anche con il clic destro lì sopra.",
+            },
+        },
+        {
             version = "3.24.8",
             lines = {
                 "Seguimi in Blackrock Depths: scegli tra arena, Shadowforge Key, imperatore o tutto.",

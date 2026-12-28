@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.24.9
+
 - **Guidami**: its button leaves the minimap when you stop it, from the page or from the window. A right click on the button stops it too; a click only pauses it.
 - **Seguimi in Maraudon** (trial, not tried in the game yet): it asks which side you came in from, orange, purple, both or with the scepter, then leads to every boss and to the ritual of the Scepter of Celebras. Two new maps, also in the guide.
 - **Seguimi** in Lower Blackrock Spire: seven steps from Highlord Omokk to Overlord Wyrmthalak on five maps, Urok Doomhowl as a detour, and what each step gives to your quests. Zigris and Halycon in any order. Not tried in the game yet.
