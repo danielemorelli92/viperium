@@ -66,6 +66,7 @@ GuideScholomance.lua
 WalkScholomance.lua
 GuideMaraudon.lua
 WalkMaraudon.lua
+WalkLowerBlackrockSpire.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua
