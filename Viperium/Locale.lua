@@ -2249,6 +2249,7 @@ addon.L = {
         {
             version = "3.31.0",
             lines = {
+                "Novità: finestra più larga, da scorrere, che si chiude anche con Esc o cliccando fuori.",
                 "App per PC: immagini nuove e ricerca del gioco su tutti i dischi.",
                 "App per PC: le versioni di prova si attivano dalla prima pagina.",
             },

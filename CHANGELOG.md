@@ -8,6 +8,7 @@
 
 ## 3.31.0
 
+- The window **Novità** is wider than tall and its notes scroll inside it: with many skipped versions it no longer grows past the screen. The cross and **Ho capito** are always in sight; Escape or a click beside the window closes it too (not tried in the game yet).
 - App for PC 0.3.3: new 3D pictures; the switch of the trials is also in Panoramica; the app looks for the game in the folders of every disk, and accepts a whole disk when chosen by hand.
 
 ## 3.30.0
