@@ -62,6 +62,8 @@ GuideAlcazPrison.lua
 WalkAlcazPrison.lua
 GuideBlackrockDepths.lua
 WalkBlackrockDepths.lua
+GuideStratholme.lua
+WalkStratholme.lua
 GuideScholomance.lua
 WalkScholomance.lua
 GuideMaraudon.lua

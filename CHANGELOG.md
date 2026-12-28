@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Seguimi** in a dungeon: a boss with phases has the buttons **Fase 1, 2, 3**. A click shows where to stand and what to look out for in that phase; every new fight starts from the first (not tried in the game yet).
+- **Seguimi in Stratholme** (trial, not tried in the game yet): the window asks for the side first (I viventi, I non morti or Tutto), then goes boss by boss with the way on three new maps: the city, the bastion and the undead side. It reminds you of your quests, of the keys and of what to clear before each gate. The guide of the dungeon has the same maps.
 
 ## 3.24.9
 

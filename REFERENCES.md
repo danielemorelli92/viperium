@@ -460,6 +460,13 @@ Lower Blackrock Spire (read on 2026-12-28, `WalkLowerBlackrockSpire`; nothing tr
 - Turns in the captions are ours, read from the route on the floor plans: medium certainty.
 - Upper and Lower share instance 229, and "Hordemar City" is a room name of both (`DungeonLootModel.current`): the same archive.
 
+Stratholme (read on 2026-12-28, `GuideStratholme` and `WalkStratholme`; nothing tried in the game):
+
+- Room names, encounter IDs, relative places of bosses, gates and ziggurats: [Forever Dungeon Routes](https://www.curseforge.com/projects/1735098) 1.8.2, the package pinned under Alcaz Prison. No code, text or drawing was copied; the schemes are ours, north at the top, with the undead side stretched. The turns through the bastion follow its points: high certainty for the places, medium for the captions.
+- Keys, postboxes, Aurius, the order of the undead side and what follows Ramstein: Warcraft Tavern, [living side](https://www.warcrafttavern.com/forever/guides/stratholme-living/) and [undead side](https://www.warcrafttavern.com/forever/guides/stratholme-undead/), with their quest pages ([living](https://www.warcrafttavern.com/forever/guides/stratholme-living-quests/), [undead](https://www.warcrafttavern.com/forever/guides/stratholme-undead-quests/)); compared with Icy Veins ([living](https://www.icy-veins.com/wow-forever/stratholme-live-guide), [undead](https://www.icy-veins.com/wow-forever/stratholme-undead-guide)). The living page of Warcraft Tavern says it is based on Classic.
+- The 45 minutes of Dead Man's Plea start at the gate of The Gauntlet (Warcraft Tavern). The 10 Plagued Flesh Sample are from there and from the same package; the addon said 20.
+- Doubtful: whether the gate from Festival Lane to the undead side is open without the Key to the City. Icy Veins and Warcraft Tavern put Barthilas, who has the key, just past it; the package says that it is locked. The window says what opens it.
+
 ## Dungeon quests (read on 2026-12-28)
 
 `DungeonQuestGuides.lua` and `DungeonQuestFacts.lua`. Nothing was tried in the game.
