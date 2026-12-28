@@ -493,7 +493,7 @@ return function(addon, test, equal)
         state.skipped.vault = 1000
         equal(enter("East Garrison"), "baelgar")
         local open = plan.step
-        _, plan = enter("Shadowforge City")
+        plan = select(2, enter("Shadowforge City"))
         local before = plan.way
         state.done.lock = 1000
         id, plan = enter("Shadowforge City")
