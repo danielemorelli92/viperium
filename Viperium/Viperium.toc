@@ -302,9 +302,12 @@ DungeonDraftView.lua
 PvpDraftView.lua
 HelpMatches.lua
 Squads.lua
+GuildRuns.lua
+GuildBoard.lua
 HelpView.lua
 GroupsView.lua
 GoalsView.lua
+GuildBoardView.lua
 ScaglieUI.lua
 TreasuryView.lua
 AwardLogView.lua

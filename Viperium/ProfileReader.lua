@@ -660,6 +660,7 @@ function ProfileReader.combat(platform, observedAt, previous)
         preferred = previous.preferred,
         preferredRoles = previous.preferredRoles,
         readiness = previous.readiness,
+        runs = previous.runs,
         primary = primary,
         specialization = specialization,
         professionSpecs = next(professionSpecs) and professionSpecs or nil,

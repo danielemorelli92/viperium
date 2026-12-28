@@ -15,6 +15,7 @@ local pageViews = {
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
     goals = addon.GoalsView,
+    guildBoard = addon.GuildBoardView,
     activities = addon.ActivitiesView,
     dungeonGuide = addon.DungeonGuideView,
     dungeonLoot = addon.DungeonLootView,
@@ -168,6 +169,24 @@ local function buildPage(ui, name)
                 ui:navigate(page, "recommendation", source)
             end
         end, true, guidePages(ui))
+    elseif name == "guildBoard" then
+        return view.new(core, frame, heading, {
+            member = function(guid)
+                ui:navigate("members")
+                if ui.page == "members" then
+                    ui.members:openMember(guid)
+                end
+            end,
+            members = function()
+                ui:navigate("members")
+            end,
+            crafting = function()
+                ui:navigate("crafting")
+            end,
+            goals = function(raid)
+                ui:navigate("goals", nil, raid)
+            end,
+        })
     elseif name == "goals" then
         return view.new(core, frame, heading, {
             guide = function(key)

@@ -89,7 +89,7 @@ local navigation = {
         section = "guild",
         icon = "guild",
         guild = true,
-        pages = { "members", "announcements", "treasury", "discord" },
+        pages = { "members", "announcements", "treasury", "discord", "guildBoard" },
     },
     -- Opened from the bar: no entry in the menu.
     {
@@ -694,6 +694,7 @@ local function pageVisible(ui, page, group, memberAccess, adminVisible)
     return (not group.guild or memberAccess)
         and addon.pageAvailable(page)
         and (page ~= "publicCopies" or memberAccess)
+        and (page ~= "guildBoard" or ui.core.policy:displayModerates())
         and (page ~= "administration" and page ~= "awardLog" or adminVisible)
 end
 

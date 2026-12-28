@@ -102,6 +102,13 @@ function MemberProfiles:announceChange()
     end
 end
 
+--- Sends what the addon itself added to the player's combat record: the newer
+--- date is what makes the others take it.
+function MemberProfiles:publishCombat(combat, at)
+    combat.observedAt = math.max(at, combat.observedAt + 1)
+    self:announceChange()
+end
+
 function MemberProfiles:invalidateRemote(guid)
     local now = self.platform:time()
     if now and Store.remoteProfile(self.core.guild, guid, false) then

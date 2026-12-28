@@ -259,6 +259,10 @@ local function craftingContextChanged()
     end
 end
 
+local function fightWon(encounter)
+    addon.GuildRuns.of(core):won(encounter)
+end
+
 -- The dungeon guide's window, once the interface is there.
 local function dungeonWalk(method, ...)
     local walk = ui and ui.dungeonWalk
@@ -476,10 +480,15 @@ local handlers = {
         dungeonWalk("pulled", platform:plain(encounter), platform:plain(title))
     end,
     ENCOUNTER_END = function(_, encounter, title, _, _, success)
-        dungeonWalk("ended", platform:plain(encounter), platform:plain(title), platform:plain(success) == 1)
+        local won = platform:plain(success) == 1
+        dungeonWalk("ended", platform:plain(encounter), platform:plain(title), won)
+        if won then
+            fightWon(platform:plain(encounter))
+        end
     end,
     BOSS_KILL = function(_, encounter, title)
         dungeonWalk("ended", platform:plain(encounter), platform:plain(title), true)
+        fightWon(platform:plain(encounter))
     end,
     ENCOUNTER_LOOT_RECEIVED = function(_, encounter, item)
         addon.DataWatch.encounter(core.dataReports, encounter, item)

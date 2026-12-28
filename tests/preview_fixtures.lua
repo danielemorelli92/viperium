@@ -1637,6 +1637,87 @@ function Fixtures.views(ui, client)
     page("obiettivi", "goals")
     page("obiettivi-squadra", "goals", { squad(false) })
     page("obiettivi-squadra-ufficiale", "goals", { squad(true) })
+    -- The board of who leads the guild, with a guild larger than the fixtures'.
+    local function quadro(days, change)
+        return function()
+            local addon, view = Fixtures.context.addon, ui.guildBoard
+            local function member(name, class, level)
+                return { guid = name, name = name, classID = class, level = level }
+            end
+            local people = {
+                member("Tarhan", 11, 45),
+                member("Nerisse", 8, 49),
+                member("Karnok", 4, 52),
+                member("Muzio Visconti", 11, 58),
+                member("Thalya", 5, 54),
+                member("Zulrin", 3, 60),
+                member("Gorzak", 1, 60),
+                member("Drazgul", 9, 47),
+                member("Mokra", 7, 56),
+                member("Sharnak", 1, 51),
+            }
+            local gear = {}
+            for index, share in ipairs({ -18, -11, -6, -3, -1, 2, 4, 5, 12, 15 }) do
+                gear[index] = { member = people[index], level = people[index].level, share = share }
+            end
+            local data = {
+                days = days,
+                active = days == 7 and 34 or 51,
+                total = 63,
+                known = 22,
+                runs = { count = days == 7 and 14 or 46, together = days == 7 and 9 or 27 },
+                raids = {
+                    done = days == 7 and 0 or 3,
+                    planned = 2,
+                    reset = days == 7 and 1797480000 or nil,
+                },
+                orders = {
+                    delivered = days == 7 and 11 or 38,
+                    unassigned = 2,
+                    waiting = 2,
+                },
+                gear = gear,
+                roles = {
+                    { low = 1, high = 39, TANK = 0, HEALER = 1, DAMAGER = 3 },
+                    { low = 40, high = 49, TANK = 0, HEALER = 1, DAMAGER = 2 },
+                    { low = 50, high = 59, TANK = 1, HEALER = 1, DAMAGER = 4 },
+                    { low = 60, high = 60, TANK = 2, HEALER = 4, DAMAGER = 7 },
+                },
+                crafts = {
+                    { id = 333, count = 0, rank = 265, member = people[2] },
+                    { id = 202, count = 1, rank = 300, member = people[7] },
+                    { id = 164, count = 1, rank = 300, member = people[10] },
+                    { id = 171, count = 2, rank = 300, member = people[9] },
+                    { id = 197, count = 3, rank = 300, member = people[5] },
+                    { id = 165, count = 4, rank = 300, member = people[4] },
+                },
+                watch = {
+                    { key = "squad", raid = "onyxiasLair", check = "access", count = 14, total = 20 },
+                    { key = "orders", count = 2 },
+                    { key = "alone", member = people[1] },
+                    { key = "away", member = people[8], days = 9 },
+                },
+            }
+            if change then
+                change(data, addon)
+            end
+            view.board.read = function()
+                return data
+            end
+            view.days = days
+            view:refresh()
+        end
+    end
+    page("quadro", "guildBoard", { quadro(7) })
+    page("quadro-mese", "guildBoard", { quadro(30), "Tutti (10)" })
+    page("quadro-vuoto", "guildBoard", {
+        quadro(7, function(data)
+            data.gear, data.watch = {}, {}
+            for _, craft in ipairs(data.crafts) do
+                craft.count, craft.rank, craft.member = 0, 0, nil
+            end
+        end),
+    })
     page("avventure-gruppi", "groups")
     local function scholomance()
         for _, entry in ipairs(ui.core.groups:list("dungeon", ui.core.platform:serverTime())) do

@@ -218,9 +218,7 @@ function Squads:share()
         return false
     end
     combat.readiness = next(wanted) and wanted or nil
-    -- The newer date is what makes the others take the new answers.
-    combat.observedAt = math.max(at, combat.observedAt + 1)
-    core.profiles:announceChange()
+    core.profiles:publishCombat(combat, at)
     return true
 end
 

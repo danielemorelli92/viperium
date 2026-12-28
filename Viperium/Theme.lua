@@ -48,6 +48,7 @@ Theme.colors = {
     successText = hex("#7FCB9E"),
     danger = hex("#C0533F"),
     dangerFill = hex("#4A1712"),
+    dangerText = hex("#F0A08F"),
     badge = hex("#9E2B20"),
     info = hex("#6FA3BF"),
     infoFill = hex("#1C2E38"),

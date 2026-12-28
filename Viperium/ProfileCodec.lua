@@ -111,6 +111,9 @@ local rolesLine = 4294967295
 local function readinessLine(index)
     return rolesLine - index
 end
+-- And for the finished dungeons: `since`, then one line for each run with the
+-- guildmates in the group, the time and the key of the dungeon.
+local runsLine = rolesLine - 100
 
 function Codec.encode(profile, owners, offset, link)
     offset = offset or 0
@@ -139,6 +142,14 @@ function Codec.encode(profile, owners, offset, link)
                 local mask = combat.readiness and combat.readiness[key]
                 if addon.isInteger(mask, 0, 15) then
                     add("W", readinessLine(index), mask, 15, combat.observedAt, "raid")
+                end
+            end
+            local runs = combat.runs
+            if type(runs) == "table" and addon.isInteger(runs.since, 1, combat.observedAt) then
+                add("W", runsLine, 0, 0, runs.since, "runs")
+                for index = 1, math.min(#runs, Profile.runLimit) do
+                    local run = runs[index]
+                    add("W", runsLine - index, run.mates, 40, run.at, field(run.key))
                 end
             end
             if combat.primary then
@@ -276,6 +287,16 @@ local function readWeapon(result, fields)
         combat.readiness = combat.readiness or {}
         combat.readiness[Profile.readinessRaids[rolesLine - id]] = addon.isInteger(rank, 0, 15) and rank
             or nil
+        return true
+    end
+    if combat and id == runsLine then
+        combat.runs = at and { since = at } or nil
+        return true
+    end
+    if combat and id and id < runsLine and id >= runsLine - Profile.runLimit then
+        if combat.runs and at and name and addon.isInteger(rank, 1, 40) then
+            table.insert(combat.runs, { key = name, at = at, mates = rank })
+        end
         return true
     end
     if combat and id and not Profile.weaponSkills[id] then
