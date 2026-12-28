@@ -628,7 +628,10 @@ test("a piece still to get is compared with the best owned one, the bags with th
     equal(profile.equipment.ChestSlot.id, 10)
     local revision = service.personalRevision or 0
     record.bank = nil
-    service:tick(core.platform:time() + 10)
+    -- One build of the character for each tick.
+    for index = 1, 8 do
+        service:tick(core.platform:time() + 10 + index / 10)
+    end
     equal(service.personalRevision, revision + 1)
 end)
 
