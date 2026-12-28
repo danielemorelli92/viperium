@@ -60,6 +60,8 @@ GuideSunkenTemple.lua
 WalkSunkenTemple.lua
 GuideAlcazPrison.lua
 WalkAlcazPrison.lua
+GuideBlackrockDepths.lua
+WalkBlackrockDepths.lua
 GuideOnyxiasLair.lua
 GuideBarrowDeeps.lua
 GuideHyjalSummit.lua

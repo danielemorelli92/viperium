@@ -37,6 +37,7 @@ addon.DungeonWalkData.alcazPrison = {
             level = "upper",
             floors = below,
             bosses = { { 255997, 3410, name = "Tidemistress Ca'zass" } },
+            quests = { { 96332, "la testa di Ca'zass, 15 Soldier e 8 Enchantress" } },
             way = { "Sempre dritto dall'entrata", [maximum] = "Risali le scale" },
             path = {
                 { 0.637, 0.79, 0.637, 0.28 },
@@ -49,6 +50,7 @@ addon.DungeonWalkData.alcazPrison = {
             level = "upper",
             floors = below,
             bosses = { { 255391, 3403, name = "Overseer Wrex" } },
+            quests = { { 96334, "8 Blood Red Bandana dalle guardie umane" } },
             way = { "A sinistra entrando. Prima le 3 celle", [maximum] = "Risali le scale" },
             path = {
                 { 0.637, 0.573, 0.32, 0.573 },
@@ -68,6 +70,7 @@ addon.DungeonWalkData.alcazPrison = {
             level = "upper",
             floors = below,
             bosses = { { 257016, 3418, name = "Katerina the Cleaner" } },
+            quests = { { 95309, "morta lei, consegna a Folkar, dietro", true } },
             rooms = { maximum },
             stay = maximum,
             way = {
@@ -102,6 +105,7 @@ addon.DungeonWalkData.alcazPrison = {
             level = "upper",
             floors = below,
             bosses = { { 256236, 3415, name = "The Questioner" } },
+            quests = { { 96335, "prendi la Ornate Shackle Key per Mason" } },
             way = {
                 "Dalle scale sempre dritto",
                 [maximum] = "Nota a terra, Mason, Folkar, poi sali",

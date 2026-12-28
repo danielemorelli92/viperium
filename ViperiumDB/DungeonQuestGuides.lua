@@ -46,7 +46,7 @@ addon.DungeonQuestGuides = {
     [4063] = "Raccogli 10 Intact Elemental Core~Dai golem intorno al boss|Sconfiggi *Golem Lord Argelmach* e prendi la testa~Head of Argelmach",
     [4081] = "+Leggi il manifesto WANTED~A Kargath|Uccidi 15 Anvilrage Guardsman|Uccidi 10 Anvilrage Warden|Uccidi 5 Anvilrage Footman",
     [4082] = "+Leggi il manifesto KILL ON SIGHT~A Kargath|Uccidi 10 Anvilrage Medic|Uccidi 10 Anvilrage Soldier|Uccidi 10 Anvilrage Officer",
-    [4083] = "+Tocca lo Spectral Chalice~Nella sala dei sette fantasmi|Porta Star Ruby, Gold Bar e Truesilver Bar~2 rubini, 20 barre d'oro e 10 di argento vero|=Consegna tutto allo Spectral Chalice|!Insegna a fondere il Dark Iron: serve Estrazione a 230.|#blackrockDepths:4",
+    [4083] = "+Tocca lo Spectral Chalice~Nella sala dei sette fantasmi|Porta Star Ruby, Gold Bar e Truesilver Bar~2 rubini, 20 barre d'oro e 10 di argento vero|=Consegna tutto allo Spectral Chalice|!Insegna a fondere il Dark Iron: serve Estrazione a 230.|#blackrockDepths:5",
     [4123] = "Prendi The Heart of the Mountain~Nel caveau, dietro le casse di sicurezza|#blackrockDepths:2",
     [4132] = "Sconfiggi *General Angerforge*~Chiama rinforzi quando ha poca vita",
     [4134] = "Sconfiggi *Hurley Blackbreath*~Compare rompendo i tre barili di birra nella taverna|Prendi la Lost Thunderbrew Recipe",

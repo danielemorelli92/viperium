@@ -34,6 +34,18 @@ local _, addon = ...
 --            the last named room is in `beyond`
 --   from     other rooms where the hall is drawn: the door the group will
 --            come out of
+--   quests   { quest, caption, true to show it when complete too }: the caption
+--            shows to who has the quest, and a detour becomes a step
+--   needs    a step only for who has one of these quests
+--   leaves   steps passed over when this one is over: the group is beyond them
+--   over     rooms beyond it: being there proves that it is done
+--   tip      one advice under the map
+-- A thing to do without a boss is a name in place of the creature: { "lock" }. It
+-- is ticked by hand, by `over` or by having the item `item`; a token of the map
+-- with `task` is its place.
+-- routes: the ways to choose from, { id, name, about, steps, detours, ending }.
+-- `detours` are the steps not needed on that way. `item` or `quest`, with
+-- `itemText` or `questText`, tell the player that a way suits him.
 -- landings: balconies reached from the rooms of `ring`, over the hall `below`,
 -- as long as `step` is open. Coming from a room of `floor` the group is down in
 -- the hall. After the ring a place without a name is still part of it for
@@ -94,6 +106,11 @@ addon.DungeonWalkData = {
                 during = { "defenders" },
                 aside = "Atal'alarion: corridoio 1",
                 bosses = { { 8580, 2814, 2952, 3582 } },
+                quests = {
+                    { 3447, "le sei statue in ordine, poi l'Idol of Hakkar" },
+                    { 3446, "tocca l'Altar of Hakkar in fondo alla sala", true },
+                    { 9053, "prendi la Putrid Vine da Atal'alarion" },
+                },
                 rooms = { refuse, serpents },
                 way = {
                     "Corridoio 1: scendi",
@@ -113,6 +130,12 @@ addon.DungeonWalkData = {
                     { 5715, name = "Hukku" },
                 },
                 list = true,
+                quests = {
+                    { 1445, "20 Fetish of Hakkar dai troll" },
+                    { 8413, "prendete le Voodoo Feather dai sei" },
+                    { 8422, "prendete le Voodoo Feather dai sei" },
+                    { 8425, "prendete le Voodoo Feather dai sei" },
+                },
                 rooms = { ring },
                 door = { 2, "Corridoio 2: sali in cima" },
                 way = {
@@ -135,6 +158,7 @@ addon.DungeonWalkData = {
                 title = "Jammal'an e Ogom",
                 level = "pit",
                 bosses = { { 5710, 488, 3589 } },
+                quests = { { 1446, "prendi la testa di Jammal'an" } },
                 proves = { "defenders" },
                 rooms = { chosen },
                 door = upstairs,
@@ -172,6 +196,7 @@ addon.DungeonWalkData = {
                 during = { "drakes", "guards" },
                 aside = "Avatar of Hakkar: a ovest",
                 bosses = { { 8443, 492, 2956, 3583 } },
+                quests = { { 3528, "usa l'uovo qui, poi riempilo dal boss" } },
                 rooms = { fallen },
                 way = { "Vai a ovest" },
             },
@@ -180,6 +205,12 @@ addon.DungeonWalkData = {
                 title = "Morphaz e Hazzas",
                 level = "pit",
                 bosses = { { 5719, 490, 3586 }, { 5722, 491, 3585 } },
+                quests = {
+                    { 8232, "prendi il Tooth of Morphaz" },
+                    { 8236, "prendi la Azure Key da Morphaz" },
+                    { 8253, "prendi l'Arcane Shard da Morphaz" },
+                    { 8257, "prendi il Blood of Morphaz" },
+                },
                 proves = { "defenders", "jammalan" },
                 hall = true,
                 door = upstairs,
@@ -196,6 +227,7 @@ addon.DungeonWalkData = {
                 title = "Shade of Eranikus",
                 level = "pit",
                 bosses = { { 5709, 493, 2959, 3584 } },
+                quests = { { 3373, "metti l'essenza nella Essence Font, qui", true } },
                 proves = { "defenders", "jammalan" },
                 rooms = { dreamer },
                 door = upstairs,
