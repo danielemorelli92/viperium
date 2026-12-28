@@ -132,6 +132,12 @@ local function buildPage(ui, name)
             ui:refreshGuidamiMinimap(professions)
             ui:refreshGuidamiObjective(professions)
         end
+        professions.openCrafting = function(registered)
+            ui:navigate("crafting")
+            if not registered and ui.page == "crafting" then
+                ui.crafting:openShellTab("registration")
+            end
+        end
         professions.openGathering = function(request)
             return ui:openGathering(request)
         end
@@ -1910,7 +1916,7 @@ function UI:navigate(page, card, target)
         self[page]:open(target.key, target.group, target.item)
     elseif page == "classGuide" and target then
         self.classGuide:openQuest(target)
-    elseif page == "collection" and target then
+    elseif page == "collection" then
         self.collection:showRecommendation(target)
     elseif page == "reputations" then
         if type(target) == "table" then

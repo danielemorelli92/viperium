@@ -168,6 +168,21 @@ return function(addon, test, equal)
         equal(rewards(fair, nil)[19426], "todo")
     end)
 
+    test("The next events come in order and leave out those running", function()
+        local rows = addon.WorldEvents.upcoming(rome("26/12/2026 12:00"))
+        local names = {}
+        for index, row in ipairs(rows) do
+            names[index] = row.key
+            assert(row.start > rome("26/12/2026 12:00") and row.finish > row.start)
+            assert(index == 1 or row.start >= rows[index - 1].start)
+        end
+        equal(table.concat(names, " "), "fishingContest darkmoonFaire lunarFestival loveInTheAir")
+        -- During the contest the next one is not listed twice.
+        for _, row in ipairs(addon.WorldEvents.upcoming(rome("27/12/2026 15:00"))) do
+            assert(row.key ~= "fishingContest")
+        end
+    end)
+
     test("The page of world events exists only while one runs", function()
         local active, at = addon.activeCore, rome("26/12/2026 12:00")
         addon.activeCore = {

@@ -55,7 +55,7 @@ end
 
 --- Draws the steps from `top` in a column `width` wide; the height reached.
 --- step = { title, meta, state = "done" | "current" | "todo", note, buttons =
---- { { caption, action } } }. The next step is `chosen`, or the first one not
+--- { { caption, action, disabled = } } }. The next step is `chosen`, or the first one not
 --- done.
 function List:draw(steps, width, left, top, chosen)
     local y, next = top, chosen
@@ -107,6 +107,7 @@ function List:draw(steps, width, left, top, chosen)
                 if entry then
                     Theme.setText(button.label, entry[1])
                     button.action = entry[2]
+                    button:SetEnabled(not entry.disabled)
                     local wide = math.ceil(Theme.textWidth(button.label, 7)) + 30
                     button:SetWidth(wide)
                     button:ClearAllPoints()

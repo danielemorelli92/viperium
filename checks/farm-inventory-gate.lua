@@ -389,7 +389,7 @@ assert(farm.toggle.text == "Smetti di guidarmi")
 farm.toggle:Click()
 assert(farm.toggle.text == "Guidami")
 assert(metrics.steps == 0 and metrics.replans == 1)
-view.back:Click()
+view:showCards()
 view.tabs[1]:Click()
 assert(farm.toggle.text == "Guidami")
 farm.toggle:Click()
@@ -431,7 +431,7 @@ if arg[2] == "guidami-route-scroll" then
     viewport = 700
     profile.professions.values = {skill, skinning, {id = 129, name = "Primo Soccorso", rank = 25, maximum = 75},
         {id = 185, name = "Cucina", rank = 25, maximum = 75}}
-    view.back:Click()
+    view:showCards()
     view.scroll.scripts.OnSizeChanged(view.scroll, 780)
     assert(#view.skills == 3 and not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0,
         ("%d / %s / %d / %d"):format(#view.skills, tostring(view.scroll.ScrollBar:IsShown()), view.scroll:GetVerticalScroll(), view.contentHeight) .. " / " .. view.scroll:GetHeight())
@@ -446,7 +446,7 @@ if arg[2] == "guidami-route-scroll" then
     view.scroll.scripts.OnSizeChanged(view.scroll, 620)
     farm.routeToggle:Click()
     assert(farm.routeRows[2]:IsShown() and view.scroll.ScrollBar:IsShown())
-    view.back:Click()
+    view:showCards()
     viewport = 700
     view.scroll.scripts.OnSizeChanged(view.scroll, 780)
     assert(#view.skills == 3 and not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0,
@@ -1399,7 +1399,7 @@ local cooking = {id = 185, name = "Cucina", rank = 50, maximum = 75}
 local fishing = {id = 356, name = "Pesca", rank = 50, maximum = 75}
 skill = {id = 165, name = "Conciatura", rank = 185, maximum = 225}
 profile.professions = {values = {skill, skinning, firstAid, cooking, fishing}}
-view.back:Click()
+view:showCards()
 local choices = {}
 for i, tab in ipairs(view.tabs) do choices[tab.skillID or false] = i end
 assert(#view.skills == 3 and choices[165] and choices[129] and choices.combined and not choices[393])
@@ -1420,7 +1420,7 @@ local function checkNextStep(professions, id, expected)
     assert(view.step:IsShown(), tostring(id))
     assert(pathText(view):find(expected, 1, true), pathText(view))
     if view.recipeRow:IsShown() then assert(view.step.topOffset > view.recipeRow.topOffset) end
-    view.back:Click()
+    view:showCards()
 end
 checkNextStep({skinning}, 393, "Creatura: Feral Scar Yeti")
 checkNextStep({firstAid}, 129, "Linen Bandage")
@@ -1570,7 +1570,7 @@ assert(farm.action.label.text:find("Raccogli 96 × Ruined Leather Scraps", 1, tr
 inbox("MAIL_CLOSED")
 api.GetInboxItem = getInboxItem
 assertFarmReads("complete", "complete", "complete")
-view.back:Click()
+view:showCards()
 wardrobe[0] = {}
 core.private:dirty("bags")
 tick()
@@ -1664,7 +1664,7 @@ local lightKit = {id = 2152, item = 2304, difficulty = "medium", skillUpConfirme
 core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {lightKit}}
 wardrobe[0] = {{itemID = 2318, stackCount = 14}}
 core.private:dirty("bags")
-view.back:Click()
+view:showCards()
 tick()
 view.tabs[1]:Click()
 assert(not farm.routeRows[1].label.text:find("30–40", 1, true))
@@ -1866,7 +1866,7 @@ wardrobe[0] = {
     {itemID = 14047, stackCount = 100},
 }
 core.private:dirty("bags")
-view.back:Click()
+view:showCards()
 tick()
 view.tabs[1]:Click()
 farm = assert(view.farmingPanel)

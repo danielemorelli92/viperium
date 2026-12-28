@@ -100,10 +100,10 @@ function Parts.flowChips(chips, x, y, width)
 end
 
 --- A picture band: band.top holds texts and controls over the picture.
-function Parts.band(parent, core, height)
+function Parts.band(parent, core, height, dim)
     local band = CreateFrame("Frame", nil, parent)
     band:SetHeight(height)
-    band.art = Art.banner(band, core.platform, shade, true)
+    band.art = Art.banner(band, core.platform, shade, true, dim)
     band.art:SetPoint("TOPLEFT", 1, -1)
     band.art:SetPoint("BOTTOMRIGHT", -1, 1)
     band.top = CreateFrame("Frame", nil, band)

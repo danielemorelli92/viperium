@@ -136,7 +136,7 @@ local function enter(db)
     assert(not view.guide.shown and view.tabs[1].shown)
     assert(view.tabs[1].ranks[1].label.text:find("165/225", 1, true))
     view.tabs[1].click(view.tabs[1])
-    assert(view.guide.shown and not view.tabs[1].shown and view.back.shown)
+    assert(view.guide.shown and not view.tabs[1].shown and #view:shellPath() == 2)
     return view
 end
 local function snapshot(ingredients)
@@ -166,7 +166,7 @@ end
 local view = enter(saved)
 batch(view)
 assert(pathText(view):find("postazione", 1, true))
-view.back.click()
+view:showCards()
 assert(not view.guide.shown and view.tabs[1].shown)
 view.tabs[1].click(view.tabs[1])
 batch(view)
@@ -628,7 +628,7 @@ combined.scripts.OnLeave(combined)
 assert(not combined.marker.shown)
 combined.click(combined)
 assert(view.guide.shown and not combined.shown and view.selectedSkill == "combined")
-view.back.click()
+view:showCards()
 assert(not view.guide.shown and combined.shown and combined.marker.text == "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
 local previousRank = combined.ranks[1]
 fishing.rank = 92
@@ -645,7 +645,7 @@ for _ = 1, 4 do view.choiceKeys.scripts.OnKeyDown(view.choiceKeys, "TAB") end
 assert(view.choiceFocus == 4 and fourth.focusLine.shown and view.scroll:GetVerticalScroll() > 0)
 view.choiceKeys.scripts.OnKeyDown(view.choiceKeys, "ENTER")
 assert(view.selectedSkill == 393 and view.guide.shown)
-view.back.click()
+view:showCards()
 local tailoring = {id = 197, name = "Sartoria", rank = 5, maximum = 75}
 for _, cases in ipairs({
     {leather}, {leather, firstAid}, {leather, firstAid, skinning, cooking, fishing, tailoring},
@@ -662,7 +662,7 @@ skill.rank = 185
 current.professions = {values = {skill}}
 current.recipes = snapshot(materials).recipes
 bags[4291], bags[4304] = 10, 29
-view.back.click()
+view:showCards()
 ui:refresh()
 view.tabs[1].click(view.tabs[1])
 core.activities.professionOwner = main

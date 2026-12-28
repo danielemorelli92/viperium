@@ -201,6 +201,7 @@ function View:refresh(force)
         self.choiceMessage:Show()
         self.learning:show(nil, professionArt)
         self:presentSkills({})
+        self:presentArtisan(false)
         self:presentEvidence({})
         self.details:Hide()
         self.materials:Hide()
@@ -288,6 +289,7 @@ function View:refresh(force)
             )
         or nil
     local learning = self.learning:show(missing, professionArt)
+    self:presentArtisan(not selected and #skills > 0)
     self.choiceMessage:SetShown(#skills == 0 and not learning)
     if not selected then
         self.farmDiagnostic = nil

@@ -110,6 +110,20 @@ function loadfile(path, ...)
                     }
                 end,
             }
+        -- Which guides are followed is tested in tests/guides.lua.
+        addon.Guides = addon.Guides
+            or {
+                id = function(kind, key)
+                    return kind .. ":" .. tostring(key)
+                end,
+            }
+        addon.FollowButton = addon.FollowButton
+            or {
+                new = function(parent)
+                    return addon.Theme.button(parent, "", 104, 34, function() end)
+                end,
+                set = function() end,
+            }
         if type(rawget(addon.Theme, "textWidth")) ~= "function" then
             addon.Theme.textWidth = function(region)
                 local text = type(region) == "table" and region.text

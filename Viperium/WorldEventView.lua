@@ -1,17 +1,20 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Date, Events = Theme.colors, addon.CalendarDate, addon.WorldEvents
--- Curiosità & Mondo › Eventi mondiali: the guide of the game event running now. It
--- opens on what the event is and what this character can get. The page exists
+-- Scoperte › Feste del gioco: the guide of the game event running now. It
+-- opens on what the event is, what this character can get and which events come
+-- next. The page exists
 -- only while at least one runs (Base.lua, pageAvailable).
 local View = {}
 View.__index = View
 addon.WorldEventView = View
 
-local stripHeight, barHeight, gap = 78, 32, 10
+local stripHeight, barHeight, gap = 112, 32, 14
 local mapWidth = 76
 local overview = 0
 local tileHeight, tileWidth, tileGap = 66, 270, 8
+-- The dates to come, beside the rewards or under them on a narrow page.
+local sideWidth, sideGap, sideRow, twoColumns = 250, 28, 34, 760
 
 function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
@@ -28,19 +31,19 @@ function View.new(core, frame, heading)
     local top = CreateFrame("Frame", nil, strip)
     top:SetAllPoints()
     top:SetFrameLevel((strip:GetFrameLevel() or 1) + 4)
-    Theme.outline(top, colors.frame)
-    self.name = Theme.text(top, "page", colors.goldBright)
-    self.name:SetPoint("TOPLEFT", 14, -12)
-    self.name:SetPoint("RIGHT", -14, 0)
-    self.name:SetWordWrap(false)
-    self.meta = Theme.text(top, "meta", colors.railText)
-    self.meta:SetPoint("TOPLEFT", 14, -42)
-    self.meta:SetPoint("RIGHT", -14, 0)
-    self.meta:SetWordWrap(false)
-    self.left = Theme.text(top, "meta", colors.goldTitle)
-    self.left:SetPoint("TOPLEFT", 14, -58)
-    self.left:SetPoint("RIGHT", -14, 0)
-    self.left:SetWordWrap(false)
+    Theme.outline(top, colors.divider)
+    self.meta = Theme.text(top, "meta", colors.successText)
+    self.meta:SetPoint("BOTTOMLEFT", 18, 70)
+    self.name = Theme.text(top, "banner", colors.goldBright)
+    self.name:SetPoint("BOTTOMLEFT", 18, 34)
+    self.left = Theme.text(top, "body", colors.railText)
+    self.left:SetPoint("BOTTOMLEFT", 18, 14)
+    for _, line in ipairs({ self.meta, self.name, self.left }) do
+        line:SetPoint("RIGHT", -150, 0)
+        line:SetWordWrap(false)
+    end
+    self.follow = addon.FollowButton.new(top, core)
+    self.follow:SetPoint("BOTTOMRIGHT", -14, 14)
     -- With two events at once, the first bar chooses between them.
     self.events = Theme.segmentedBar(pane, barHeight, function(key)
         self:open(key)
@@ -48,9 +51,14 @@ function View.new(core, frame, heading)
     self.sections = Theme.segmentedBar(pane, barHeight, function(index)
         self:show(index)
     end)
-    self.panel = Theme.plate(pane)
+    self.panel = CreateFrame("Frame", nil, pane)
     self.scroll = Widgets.scrollFrame(self.panel)
     self.blocks = addon.GuideBlocks.new(core, self.scroll.content)
+    self.next = CreateFrame("Frame", nil, self.scroll.content)
+    self.next.title = Theme.text(self.next, "panel", colors.goldTitle)
+    self.next.title:SetPoint("TOPLEFT")
+    self.next.title:SetText(L.worldEventNext)
+    self.next.rows = {}
     pane:HookScript("OnSizeChanged", function()
         self:refresh()
     end)
@@ -265,6 +273,37 @@ function View:addOverview(event)
     end
 end
 
+-- The events to come with their first day.
+function View:drawNext(at, width)
+    local rows = Events.upcoming(at)
+    for index = 1, math.max(#rows, #self.next.rows) do
+        local entry, row = rows[index], self.next.rows[index]
+        if not row then
+            row = CreateFrame("Frame", nil, self.next)
+            row:SetHeight(sideRow)
+            Theme.line(row, "BOTTOM", colors.divider)
+            row.date = Theme.text(row, "meta", colors.muted)
+            row.date:SetPoint("RIGHT")
+            row.date:SetWordWrap(false)
+            row.name = Theme.text(row, "body", colors.text)
+            row.name:SetPoint("LEFT")
+            row.name:SetPoint("RIGHT", row.date, "LEFT", -8, 0)
+            row.name:SetWordWrap(false)
+            row:SetPoint("TOPLEFT", 0, -24 - (index - 1) * sideRow)
+            self.next.rows[index] = row
+        end
+        row:SetShown(entry ~= nil)
+        if entry then
+            local _, month, day = Date.parts(Date.toRome(entry.start))
+            row:SetWidth(width)
+            Theme.setText(row.name, L.worldEventShort[entry.key])
+            Theme.setText(row.date, L.worldEventStarts:format(day, L.calendarMonths[month]:lower()))
+        end
+    end
+    self.next:SetSize(width, 24 + #rows * sideRow)
+    return #rows > 0
+end
+
 function View:addSection(event)
     for _, block in ipairs(event.guide.sections[self.section].blocks) do
         if not (block.away and not event.away or block.home and event.away) then
@@ -281,7 +320,7 @@ function View:addSection(event)
     end
 end
 
-function View:layout(event, width)
+function View:layout(event, width, at)
     local top = stripHeight + gap
     self.events:SetShown(#self.running > 1)
     if #self.running > 1 then
@@ -291,9 +330,6 @@ function View:layout(event, width)
         end
         self.events:set(items)
         self.events:select(event.key)
-        self.events:ClearAllPoints()
-        self.events:SetPoint("TOPLEFT", 0, -top)
-        top = top + barHeight + gap
     end
     local items = { { overview, L.worldEventOverview } }
     for index, section in ipairs(event.guide.sections) do
@@ -303,12 +339,31 @@ function View:layout(event, width)
     self.sections:select(self.section)
     self.sections:ClearAllPoints()
     self.sections:SetPoint("TOPLEFT", 0, -top)
+    if self.events:IsShown() then
+        -- On the same line when both fit, else under it.
+        local together = self.sections:GetWidth() + self.events:GetWidth() + 20 <= width
+        top = top + (together and 0 or barHeight + 8)
+        self.events:ClearAllPoints()
+        self.events:SetPoint(together and "TOPRIGHT" or "TOPLEFT", 0, -top)
+    end
     self.panel:ClearAllPoints()
     self.panel:SetPoint("TOPLEFT", 0, -top - barHeight - gap)
     self.panel:SetPoint("BOTTOMRIGHT")
-    self.blocks:begin(width - 48)
+    local across = self.section == overview and width >= twoColumns
+    self.blocks:begin(width - 48 - (across and sideWidth + sideGap or 0))
+    self.next:SetShown(false)
     if self.section == overview then
         self:addOverview(event)
+        local shown = self:drawNext(at, across and sideWidth or width - 48)
+        self.next:SetShown(shown)
+        self.next:ClearAllPoints()
+        self.next:SetPoint(
+            "TOPLEFT",
+            across and width - 24 - sideWidth or 12,
+            across and -10 or -self.blocks.y - 12
+        )
+        local bottom = self.next:GetHeight() + (across and 10 or self.blocks.y + 12)
+        self.blocks.y = shown and math.max(self.blocks.y, bottom) or self.blocks.y
     else
         self:addSection(event)
     end
@@ -391,6 +446,7 @@ function View:refresh(force)
     self.cover:set({ file = addon.Art.picture(guide.cover) })
     Theme.setText(self.name, guide.name)
     Theme.setText(self.meta, guide.native .. " · " .. ending(event.finish))
+    addon.FollowButton.set(self.follow, addon.Guides.id("holiday", event.key))
     Theme.setText(self.left, guide.summary)
-    self:layout(event, width)
+    self:layout(event, width, at)
 end

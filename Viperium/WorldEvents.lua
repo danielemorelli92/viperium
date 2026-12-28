@@ -137,6 +137,46 @@ function Events.active(at)
     return rows
 end
 
+-- When the event begins next, after `at`; nil when the client lists no date.
+local function nextStart(key, at)
+    if recurring[key] then
+        -- A month or a week ahead, a day at a time from the current one.
+        for day = 0, 40 do
+            local start, finish = recurring[key](at + day * Date.day)
+            if start > at then
+                return start, finish
+            end
+        end
+        return nil
+    end
+    local year = Date.parts(Date.toRome(at))
+    for candidate = year, year + 1 do
+        local start, finish = feasts[key](candidate)
+        if start and start > at then
+            return start, finish
+        end
+    end
+end
+
+--- The next events that are not running, the first one on top:
+--- { key, guide, start, finish }.
+function Events.upcoming(at)
+    local rows = {}
+    for key, guide in pairs(guides) do
+        local start, finish = nil, nil
+        if not Events.window(key, at) then
+            start, finish = nextStart(key, at)
+        end
+        if start then
+            rows[#rows + 1] = { key = key, guide = guide, start = start, finish = finish }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.start < b.start or (a.start == b.start and a.key < b.key)
+    end)
+    return rows
+end
+
 --- Every guide as if its event had begun yesterday, for the rehearsal.
 function Events.sample(at)
     local rows = {}

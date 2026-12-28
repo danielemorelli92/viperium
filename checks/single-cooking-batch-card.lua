@@ -256,7 +256,7 @@ profile.professions = { values = { skill } }
 ui:refresh()
 assert(view.selectedSkill == 185 and not view.batch and not view.reagentRows[1].shown)
 -- Reopen on the chooser and select the combined card as in the screenshot.
-view.back.click()
+view:showCards()
 refreshCombined(225, 300, false, 225, true)
 assert(not view.guide.shown and #view.skills == 1 and view.tabs[1].shown)
 assert(view.tabs[1].ranks[2].label.text:find("225/300", 1, true))

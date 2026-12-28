@@ -1,7 +1,6 @@
 local _, addon = ...
 local L, Theme, Art = addon.L, addon.Theme, addon.Art
 -- Height of the picture on top of a profession card.
-local cardBand = 66
 local Choice = addon.ProfessionChoice
 local bagCount, recipeLearned = Choice.bagCount, Choice.learned
 local function skillName(skill)
@@ -255,6 +254,7 @@ function View:presentBanner(selected)
     else
         rows = { selected }
     end
+    addon.FollowButton.set(self.follow, addon.Guides.id("profession", rows[1].id))
     self.guideFile = Art.professionPicture(rows[1] and rows[1].id)
     self.guidePicture:SetTexture(self.guideFile)
     local names = {}
@@ -281,7 +281,7 @@ end
 
 -- Bars beside the title when they fit, under it otherwise; returns the height.
 function View:layoutBanner(width)
-    local bars, back = {}, self.back
+    local bars, follow = {}, self.follow
     for _, bar in ipairs(self.bannerBars) do
         if bar:IsShown() then
             bars[#bars + 1] = bar
@@ -295,7 +295,7 @@ function View:layoutBanner(width)
     -- Guidami is the page's main action: gold, at the right end of the banner.
     local toggle = self.guideToggle
     local guided = toggle:IsShown()
-    local actions = 128 + (guided and 160 + 8 or 0)
+    local actions = 104 + (guided and 160 + 8 or 0)
     local beside = 14 + title + 24 + #bars * (barWidth + 22) + actions + 12 <= width
     -- On a narrow page the actions take a row of their own under the bars.
     local below = not beside and 14 + title + 16 + actions + 12 > width
@@ -317,8 +317,8 @@ function View:layoutBanner(width)
         toggle:SetPoint(point, -12, offset)
         toggle:SetSize(160, 34)
     end
-    back:ClearAllPoints()
-    back:SetPoint(point, guided and -180 or -12, beside and 0 or offset - 3)
+    follow:ClearAllPoints()
+    follow:SetPoint(point, guided and -180 or -12, offset)
     return beside and 58 or below and 130 or 88
 end
 
@@ -497,56 +497,54 @@ function View:layout(width)
         return
     end
     if not self.selectedSkill then
-        -- Profession cards (board Professioni): icon, name and chip, one bar
-        -- per rank, then the next step on one line.
-        local gap = 14
-        local columns = width >= 520 and 2 or 1
-        local tileWidth = (width - (columns - 1) * gap) / columns
-        local rowHeight = 0
+        -- Name, one bar per rank and the next step at the foot of the picture.
+        local gap, inset, least = 14, 14, 150
+        local columns = width >= 860 and 3 or width >= 520 and 2 or 1
+        local tileWidth = math.floor((width - (columns - 1) * gap) / columns)
         for i = 1, #(self.skills or {}) do
             local card = self.tabs[i]
             local column = (i - 1) % columns
             card:ClearAllPoints()
             card:SetPoint("TOPLEFT", column * (tileWidth + gap), -y)
             card:SetWidth(tileWidth)
-            card.top = y
-            local wide = tileWidth >= 260
-            local inset = 14
-            card.tile:SetShown(wide)
-            card.label:ClearAllPoints()
-            card.label:SetPoint("LEFT", wide and 66 or 14, 0)
-            card.label:SetWidth(math.max(60, math.min(tileWidth * 0.5, tileWidth - 80)))
-            local offset = cardBand + 14
-            for _, rank in ipairs(card.ranks) do
-                if rank.label:IsShown() then
-                    rank.label:SetPoint("TOPLEFT", inset, -offset)
-                    rank.label:SetPoint("TOPRIGHT", -14, -offset)
-                    offset = offset + rank.label:GetStringHeight() + 5
-                    rank.track:SetPoint("TOPLEFT", inset, -offset)
-                    rank.track:SetPoint("TOPRIGHT", -14, -offset)
-                    rank.fill:SetWidth(math.max(0.01, (tileWidth - inset - 16) * (rank.fraction or 0)))
-                    offset = offset + 7 + 10
-                end
-            end
+            card:SetHeight(least)
+            card.top, card.bottom = y, y + least
+            local offset = 12
             card.nextStep:ClearAllPoints()
-            card.nextStep:SetPoint("BOTTOMLEFT", inset, 12)
-            card.nextStep:SetPoint(
-                "BOTTOMRIGHT",
-                card.chip:IsShown() and -(card.chip:GetWidth() + 20) or -40,
-                12
-            )
-            if card.nextStep:IsShown() then
-                offset = offset + card.nextStep:GetStringHeight() + 4
-            end
-            -- The next step sits at the foot of the card.
-            rowHeight = math.max(rowHeight, cardBand + 84, offset + 12)
-            if column == columns - 1 or i == #self.skills then
-                for index = i - column, i do
-                    self.tabs[index]:SetHeight(rowHeight)
-                    self.tabs[index].bottom = y + rowHeight
+            card.nextStep:SetPoint("BOTTOMLEFT", inset, offset)
+            card.nextStep:SetPoint("BOTTOMRIGHT", -inset, offset)
+            offset = offset + 20
+            for index = #card.ranks, 1, -1 do
+                local rank = card.ranks[index]
+                if rank.label:IsShown() then
+                    local whole = tileWidth - 2 * inset
+                    local taken = math.min(whole * 0.62, math.ceil(Theme.textWidth(rank.label, 6)) + 4)
+                    rank.label:ClearAllPoints()
+                    rank.label:SetPoint("BOTTOMRIGHT", -inset, offset)
+                    rank.label:SetWidth(taken)
+                    rank.label:SetJustifyH("RIGHT")
+                    rank.track:ClearAllPoints()
+                    rank.track:SetPoint("BOTTOMLEFT", inset, offset + 4)
+                    local room = math.max(20, whole - taken - 12)
+                    rank.track:SetWidth(room)
+                    rank.fill:SetWidth(math.max(0.01, room * (rank.fraction or 0)))
+                    offset = offset + 19
                 end
-                y, rowHeight = y + rowHeight + gap, 0
             end
+            card.label:ClearAllPoints()
+            card.label:SetPoint("BOTTOMLEFT", inset, offset + 1)
+            card.label:SetWidth(math.max(60, tileWidth - 2 * inset))
+            if column == columns - 1 or i == #self.skills then
+                y = y + least + gap
+            end
+        end
+        local artisan = self.artisan
+        if artisan and artisan:IsShown() then
+            artisan:ClearAllPoints()
+            artisan:SetPoint("TOPLEFT", 0, -y - 6)
+            artisan:SetWidth(width)
+            artisan.open:SetWidth(math.ceil(Theme.textWidth(artisan.open.label, 7)) + 30)
+            y = y + 6 + artisan:GetHeight() + gap
         end
         local messageHeight = self.choiceMessage:IsShown() and self.choiceMessage:GetStringHeight() + 8 or 0
         local height = math.max(1, y - gap, messageHeight)
@@ -670,15 +668,7 @@ function View.new(core, frame, heading)
         self.guideToggle.label:SetJustifyH("CENTER")
     end
     self.guideToggle:Hide()
-    self.back = Theme.button(header, L.professionBack, 128, 28, function()
-        self.selectedSkill, self.showRecipe, self.threadUseAuction = nil, nil, nil
-        self.inspectedStage = nil
-        self.materialPlan.selection, self.materialPlan.shown = {}, nil
-        self.scroll:SetVerticalScroll(0)
-        self:refresh(true)
-    end)
-    styled(self.back, "secondary", true)
-    self.back:SetPoint("RIGHT", -12, 0)
+    self.follow = addon.FollowButton.new(header, core)
     local legacyGuide = CreateFrame("Frame", nil, guide)
     legacyGuide:SetAllPoints(guide)
     self.legacyGuide = legacyGuide
@@ -899,6 +889,21 @@ function View:updateChoiceStates()
     end
 end
 
+-- Shows one guide from its top, or the cards without an id.
+function View:openSkill(id)
+    self.selectedSkill, self.lastOpenedSkill = id, id or self.lastOpenedSkill
+    self.inspectedStage = nil
+    self.materialPlan.selection, self.materialPlan.shown = {}, nil
+    self.showRecipe, self.threadUseAuction = nil, nil
+    self.scroll:SetVerticalScroll(0)
+    self:refresh(true)
+end
+
+--- Back from a guide to the cards of the professions.
+function View:showCards()
+    self:openSkill(nil)
+end
+
 -- Opens the guide of one profession, as Home profession tiles do.
 function View:showSkill(id)
     if not addon.isInteger(id, 1, 100000) then
@@ -908,12 +913,7 @@ function View:showSkill(id)
         -- A first refresh resets the selection for a new character.
         self:refresh(true)
     end
-    self.selectedSkill, self.lastOpenedSkill = id, id
-    self.inspectedStage = nil
-    self.materialPlan.selection, self.materialPlan.shown = {}, nil
-    self.showRecipe, self.threadUseAuction = nil, nil
-    self.scroll:SetVerticalScroll(0)
-    self:refresh(true)
+    self:openSkill(id)
 end
 
 function View:chooseByKey(key)
@@ -950,7 +950,6 @@ end
 -- Shared with the files of the single pages, loaded after this one.
 View.ui = {
     bagCount = bagCount,
-    cardBand = cardBand,
     destinationName = destinationName,
     guardianOpener = guardianOpener,
     hasPrintableAuctionAlternative = hasPrintableAuctionAlternative,

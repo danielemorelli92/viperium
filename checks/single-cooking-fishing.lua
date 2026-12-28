@@ -159,7 +159,7 @@ assert(view.combined and view.selectedSkill == "combined" and pathText(view):fin
 print("PASS appresa, confini delle fasce, quest al cap, selettore combinato")
 
 fishing.rank = 210
-view.back.click(view.back)
+view:showCards()
 refreshGuide()
 local nextStep = pathText(view)
 assert(view.combined and view.selectedSkill == "combined")
