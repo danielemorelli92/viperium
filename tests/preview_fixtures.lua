@@ -3499,6 +3499,7 @@ function Fixtures.views(ui, client)
             end
         end)
     end
+    depths("uscita-arena", "Ring of the Law", "key", 2)
     -- The journal of the client with these quests in it.
     local function diary(taken)
         return function()

@@ -14,6 +14,29 @@ return function(addon, test, equal)
         Walk.kill(state, step, boss[1], now or 1000)
     end
 
+    -- Whether a point of a way lies on a road of the plan, or on the floor of a hall.
+    local function onRoad(level, x, y)
+        x, y = x * 530, y * level.height
+        for _, stroke in ipairs(level.plan) do
+            local points, reach = stroke.points, stroke.width / 2 + 6
+            for from = 1, stroke.tint ~= "lava" and math.max(#points - 3, 1) or 0, 2 do
+                local x1, y1 = points[from] * 530, points[from + 1] * level.height
+                local x2, y2 =
+                    (points[from + 2] or points[from]) * 530,
+                    (points[from + 3] or points[from + 1]) * level.height
+                local dx, dy = x2 - x1, y2 - y1
+                local length = dx * dx + dy * dy
+                local along = length > 0
+                        and math.min(1, math.max(0, ((x - x1) * dx + (y - y1) * dy) / length))
+                    or 0
+                if (x - x1 - along * dx) ^ 2 + (y - y1 - along * dy) ^ 2 <= reach * reach then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
     test("The walks name only bosses, steps, rooms and drawings that exist", function()
         for name, data in pairs(addon.DungeonWalkData) do
             local known, steps = {}, {}
@@ -70,8 +93,15 @@ return function(addon, test, equal)
                         assert(room == 1 or known[room], tostring(room))
                     end
                 end
-                for _, path in pairs(step.path or {}) do
+                for room, path in pairs(step.path or {}) do
                     assert(#path >= 4 and #path % 2 == 0, step.id)
+                    local level = data.levels[step.floors and step.floors[room] or step.level]
+                    for index = 1, level.plan and #path or 0, 2 do
+                        assert(
+                            onRoad(level, path[index], path[index + 1]),
+                            step.id .. " " .. room .. " " .. index
+                        )
+                    end
                 end
                 for _, signs in pairs(step.signs or {}) do
                     for _, sign in ipairs(signs) do
