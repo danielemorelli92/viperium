@@ -19,6 +19,7 @@ local HEADER, PAD, ICON = 26, 10, 30
 Guide.bounds = { minWidth = 240, maxWidth = 460, minHeight = 96, maxHeight = 420 }
 Guide.defaultWidth, Guide.defaultHeight = 290, 300
 local MAX_LINES = 6
+local BUTTON_GAP = 6
 local ROW, DETAIL_ROW, ROW_ICON = 24, 34, 20
 -- The colour of the kind of step; gold for the ones not listed.
 local tones = { gather = "successText", skinning_skillup = "successText", purchase = "sky" }
@@ -47,6 +48,19 @@ local function sizeOf(saved)
     local width = number(saved and saved.width, bounds.minWidth, bounds.maxWidth) or Guide.defaultWidth
     local height = number(saved and saved.height, bounds.minHeight, bounds.maxHeight) or Guide.defaultHeight
     return width, height
+end
+
+-- The buttons of the window in rows: side by side, the last one below when
+-- their captions do not fit.
+local function buttonRows(buttons, inner)
+    local widest = 0
+    for _, button in ipairs(buttons) do
+        widest = math.max(widest, math.ceil(Theme.textWidth(button.label)) + 10)
+    end
+    if #buttons > 1 and widest * #buttons + BUTTON_GAP * (#buttons - 1) > inner then
+        return { { unpack(buttons, 1, #buttons - 1) }, { buttons[#buttons] } }
+    end
+    return #buttons > 0 and { buttons } or {}
 end
 
 local function measure(region, fallback)
@@ -219,7 +233,12 @@ function Guide.create(ui, actions)
         end, true)),
     }
     card.mapButton, card.professionButton, card.pageButton = unpack(card.buttons)
-    tip(card.mapButton, L.guidamiMapTip)
+    card.mapButton:SetScript("OnEnter", function(self)
+        Theme.showTooltip(self, card.exact and L.guidamiGoTip or L.guidamiMapTip)
+    end)
+    card.mapButton:SetScript("OnLeave", function()
+        Theme.hideTooltip()
+    end)
     tip(card.professionButton, L.guidamiProfessionTip)
     tip(card.pageButton, L.guidamiOpenPageTip)
 
@@ -485,7 +504,8 @@ function Guide.arrange(card, maximum)
             buttons[#buttons + 1] = button
         end
     end
-    local actionsHeight = #buttons > 0 and 22 + 8 or 0
+    local rows = buttonRows(buttons, inner)
+    local actionsHeight = #rows > 0 and #rows * (22 + BUTTON_GAP) + 2 or 0
     local goalHeight = state.goal and 22 + 8 or 0
     local names, factHeights, factsHeight = measureFacts(card, facts, inner)
     local nextLeft = PAD + math.ceil(Theme.textWidth(card.nextTag)) + 10
@@ -586,16 +606,16 @@ function Guide.arrange(card, maximum)
     for _, button in ipairs(card.buttons) do
         button:SetShown(button.available == true)
     end
-    if #buttons > 0 then
-        local gap = 6
-        local each = math.floor((inner - gap * (#buttons - 1)) / #buttons)
-        for index, button in ipairs(buttons) do
+    for line, row in ipairs(rows) do
+        local each = math.floor((inner - BUTTON_GAP * (#row - 1)) / #row)
+        local top = y + 2 + (line - 1) * (22 + BUTTON_GAP)
+        for index, button in ipairs(row) do
             button:ClearAllPoints()
-            button:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + (index - 1) * (each + gap), -(y + 2))
+            button:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + (index - 1) * (each + BUTTON_GAP), -top)
             button:SetSize(each, 22)
         end
-        y = y + actionsHeight
     end
+    y = y + actionsHeight
     return y + PAD
 end
 
@@ -653,6 +673,9 @@ function Guide.present(card, state, action)
     card.nextTexture = after and after.item and addon.Widgets.itemTexture(after.item) or nil
     Theme.setText(card.nextTitle, after and after.title or "")
     card.mapButton.available = state.map ~= nil and card.actions.canMap()
+    -- An exact place gets the arrow too, a zone only its map.
+    card.exact = state.map ~= nil and (state.map.x ~= nil or state.map.quest ~= nil)
+    card.mapButton:SetText(card.exact and L.guidamiGo or L.guidamiMap)
     card.professionButton.available = state.openProfession == true and card.actions.canOpenProfession()
     card.pageButton.available = true
     Guide.layout(card)

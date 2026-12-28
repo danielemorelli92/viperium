@@ -447,6 +447,9 @@ add("notices", "dungeonWalk", function(stage)
         end)
     end
     walk:arrive(key, "")
+    -- Shown here also by who turned the opening off.
+    walk.dismissed = nil
+    walk:refresh()
     room(4, "Hall of the Cursed")
     stage:after(8, function()
         walk:finish()
@@ -470,6 +473,9 @@ add("notices", "dungeonWalkLong", function(stage)
         stage:after(seconds, action)
     end
     walk:arrive(key, "Detention Block")
+    -- Shown here also by who turned the opening off.
+    walk.dismissed = nil
+    walk:refresh()
     at(6, function()
         walk:choose("emperor")
     end)

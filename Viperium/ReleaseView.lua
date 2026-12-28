@@ -230,6 +230,12 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
             end)
             return self.guidamiPreference
         end, L.guidamiHint)
+        row(L.dungeonWalk.preference, function(line)
+            self.dungeonWalkPreference = Theme.toggle(line, function(checked)
+                core.settings.dungeonWalk = checked and true or false
+            end)
+            return self.dungeonWalkPreference
+        end, L.dungeonWalk.preferenceHint)
     end
 
     section(L.optionsVersion)
@@ -309,6 +315,9 @@ function View:refresh()
     end
     if self.guidamiPreference then
         self.guidamiPreference:SetChecked(settings.guidamiEnabled ~= false)
+    end
+    if self.dungeonWalkPreference then
+        self.dungeonWalkPreference:SetChecked(settings.dungeonWalk ~= false)
     end
     local ready = core:ready()
     self.layout:SetShown(ready)

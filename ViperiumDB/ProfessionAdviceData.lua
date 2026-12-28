@@ -479,7 +479,46 @@ local gathering = {
     [182] = { { 1, 1411 }, { 70, 1413 }, { 125, 1417 }, { 185, 1434 }, { 230, 1444 }, { 270, 1449 } },
 }
 
+-- Merchants (and one quest giver) of the recipes: name, UI map, x, y. Places of
+-- ForeverDB 2026.12.26.331, see REFERENCES.md, "ForeverDB".
+local merchants = {
+    { "Abigail Shiel", 1420, 61.0, 52.5 },
+    { "Andrew Hilbert", 1421, 43.2, 40.7 },
+    { "Apothecary Renferrel", 1421, 42.9, 40.9 },
+    { "Balai Lok'Wein", 1445, 36.5, 30.5 },
+    { "Bale", 1448, 34.7, 53.1 },
+    { "Daniel Bartlett", 1458, 64.1, 37.9 },
+    { "Dirge", 1446, 52.6, 28.1 },
+    { "Gikkix", 1446, 66.6, 22.1 },
+    { "Grimtak", 1411, 51.2, 42.6 },
+    { "Jase Farlane", 1423, 70.8, 48.1 },
+    { "Kania", 1451, 52.0, 39.7 },
+    { "Keena", 1417, 74.0, 32.7 },
+    { "Kelsey Yance", 1434, 28.2, 74.4 },
+    { "Kireena", 1443, 51.0, 53.5 },
+    { "Lorelae Wintersong", 1450, 48.2, 40.1 },
+    { "Magnus Frostwake", 1422, 68.1, 77.5 },
+    { "Meilosh", 1448, 65.0, 1.0 },
+    { "Mishta", 1451, 49.9, 36.4 },
+    { "Naal", 1456, 51.2, 52.8 },
+    { "Nerrist", 1434, 32.6, 29.2 },
+    { "Ogg'marr", 1445, 36.7, 31.0 },
+    { "Sewa", 1456, 56.0, 47.2 },
+    { "Shankys", 1454, 70.0, 29.8 },
+    { "Sheendra Tallgrass", 1444, 74.5, 42.8 },
+    { "Tari'qa", 1413, 51.7, 30.1 },
+    { "Uthok", 1434, 31.5, 28.0 },
+    { "Werg Thickblade", 1420, 83.2, 69.8 },
+    { "Wulan", 1443, 26.2, 69.7 },
+    { "Wunna Darkmane", 1412, 45.5, 61.7 },
+    { "Xen'to", 1454, 57.7, 53.1 },
+    { "Xizzer Fizzbolt", 1452, 60.8, 38.5 },
+    { "Zansoa", 1411, 56.1, 73.4 },
+    { "Zargh", 1413, 52.6, 29.8 },
+}
+
 addon.ProfessionAdviceData = {
+    merchants = merchants,
     ranks = ranks,
     trainers = trainers,
     cityTrainers = cityTrainers,
