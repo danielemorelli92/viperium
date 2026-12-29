@@ -241,6 +241,14 @@ return function(addon, test, equal)
         equal(Model.current(platform), nil)
         map = 229
         equal(Model.current(platform), "lowerBlackrockSpire", "a new way in")
+        Model.recall(platform, "upperBlackrockSpire")
+        equal(Model.current(platform), "upperBlackrockSpire", "back in after a wipe")
+        room = "Mok'Doom"
+        equal(Model.current(platform), "lowerBlackrockSpire", "a room is the surer sign")
+        assert(Model.joined("lowerBlackrockSpire", "upperBlackrockSpire"))
+        assert(not Model.joined("direMaulWest", "direMaulNorth"), "each with doors of its own")
+        map = 0
+        equal(Model.current(platform), nil)
     end)
 
     test("The Scarlet Monastery is the wing of the room, of the map or of the portal", function()

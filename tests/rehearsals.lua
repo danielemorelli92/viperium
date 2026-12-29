@@ -635,7 +635,14 @@ do
     end
     walk:record().dungeonWalk = nil
     walk:arrive("sunkenTemple", "Hall of Serpents")
+    walk.run.done[5716] = clock
+    for _ = 1, 40 do
+        clock = clock + 60
+        walk:pass()
+    end
     walk:arrive("sunkenTemple", "")
+    assert(walk.run.done[5716], "a long stop in a room is the same run")
+    walk.run.done[5716] = nil
     walk:pass()
     assert(walk.plan.room == "Hall of Serpents")
     local platform = walk.core.platform
@@ -653,6 +660,144 @@ do
     walk:leave()
     walk:record().dungeonWalk = nil
     walk.now = now
+end
+
+-- Coming back in after a wipe the way is what shows, whatever was on the window
+-- before; and it leads to the step really in front, also with the window closed.
+do
+    local walk, key = ui.dungeonWalk, "blackrockDepths"
+    local card = walk.card
+    walk:record().dungeonWalk = nil
+    walk:arrive(key, "")
+    walk:choose("emperor")
+    walk:finish()
+    assert(walk.plan.step.id == "angerforge")
+    card.peek:Click()
+    assert(card.abilities[1]:IsShown(), "the strategy, asked for")
+    walk:leave()
+    walk:arrive(key, "Detention Block")
+    assert(card.kind:GetText() == runtime.L.dungeonWalk.returning)
+    assert(walk.plan.page.level == "prison" and card.way:IsShown() and not card.abilities[1]:IsShown())
+    -- The strategy covers the pages: going on shows the next one.
+    card.peek:Click()
+    assert(card.abilities[1]:IsShown())
+    card.forward:Click()
+    assert(walk.plan.page.level == "garrison" and card.way:IsShown() and not card.abilities[1]:IsShown())
+    walk:turn(#walk.plan.pages + 1)
+    assert(walk.plan.page == nil)
+    -- Another floor looked at does not stay under the way from the entrance.
+    card.floors[1]:Click()
+    assert(walk.floor == "prison")
+    walk:fromEntrance()
+    assert(walk.floor == nil and walk.plan.page.level == "prison")
+    walk:turn(#walk.plan.pages + 1)
+    card.floors[1]:Click()
+    walk:leave()
+    walk:arrive(key, "")
+    assert(walk.floor == nil)
+
+    walk:turn(#walk.plan.pages + 1)
+    walk:dismiss()
+    walk:arrive(key, "The Manufactory")
+    walk:ended(236, nil, true)
+    walk:leave()
+    assert(walk:record().dungeonWalk.back.step == "argelmach", "closed, it still knows the step")
+    -- Closed in a place without a name, nothing is worked out again and again.
+    walk:arrive(key, "The Manufactory")
+    walk:dismiss()
+    walk:arrive(key, "")
+    local arrived = 0
+    walk.arrive = function()
+        arrived = arrived + 1
+    end
+    walk:pass()
+    walk.arrive = nil
+    assert(arrived == 0)
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
+-- While the roster is read again nothing is lost: a change of room is not a way out,
+-- and a boss of another part of the instance raises no error.
+do
+    local walk, api = ui.dungeonWalk, core.platform.api
+    local instance, zone = api.GetInstanceInfo, api.GetSubZoneText
+    local where, room = 429, ""
+    api.GetInstanceInfo = function()
+        return "", where and "party" or "none", 0, "", 5, 0, false, where or 1
+    end
+    api.GetSubZoneText = function()
+        return room
+    end
+    walk:record().dungeonWalk = nil
+    runtime.DungeonLootModel.settle("direMaulWest")
+    ui:refreshFloating()
+    walk:finish()
+    local step = walk.plan.step
+    core.ready = function()
+        return false
+    end
+    room = "Capital Gardens"
+    walk:look()
+    assert(walk.key == "direMaulWest" and walk.card:IsShown(), "still inside")
+    room = ""
+    walk:pulled(362)
+    walk:ended(362, nil, true)
+    assert(walk.run == nil, "a boss of North: that part waits for the roster")
+    core.ready = nil
+    runtime.DungeonLootModel.settle("direMaulWest")
+    walk:record().dungeonWalk = nil
+    ui:refreshFloating()
+    walk:finish()
+    core.ready = function()
+        return false
+    end
+    walk:look()
+    core.ready = nil
+    ui:refreshFloating()
+    assert(walk.plan.step == step and walk.run.back == nil, "no way back from the middle")
+    local state = core.state
+    core.state = "denied"
+    walk:look()
+    assert(walk.key == nil and not walk.card:IsShown(), "out of the guild it goes away")
+    core.state = state
+    where = nil
+    ui:refreshFloating()
+    walk:record().dungeonWalk = nil
+    api.GetInstanceInfo, api.GetSubZoneText = instance, zone
+end
+
+-- A step that an item closes goes on as soon as the item is in the bags.
+do
+    local walk, api = ui.dungeonWalk, core.platform.api
+    local items, count = api.C_Item, api.GetItemCount
+    local held = 0
+    local function own()
+        return held
+    end
+    api.C_Item = setmetatable({ GetItemCount = own }, { __index = items })
+    api.GetItemCount = own
+    walk:record().dungeonWalk = nil
+    walk:arrive("scarletLibrary", "")
+    walk:finish()
+    walk:finish()
+    assert(walk.plan.step.id == "key")
+    held = 1
+    root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
+    assert(walk.plan.step == nil, "the key is in the bags")
+    -- The end of the way offers to start again; from the list a step opens again.
+    walk.run.target = "doan"
+    walk.run.done[6487] = nil
+    walk:update()
+    walk:back()
+    assert(walk.plan.step.id == "doan" and not walk.run.done.key, "Indietro opens it again")
+    root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
+    assert(not walk.run.done.key, "with the key still in the bags")
+    walk:back()
+    assert(not walk.run.done[3974], "and goes on to the step before")
+    walk:leave()
+    walk:record().dungeonWalk = nil
+    api.C_Item, api.GetItemCount = items, count
 end
 
 -- Going in opens the window by itself, going out takes it away with its button

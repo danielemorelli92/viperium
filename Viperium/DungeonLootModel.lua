@@ -372,16 +372,27 @@ local function wing(platform, map)
     return part or instance.first
 end
 
---- After a reload inside: the part of the run saved before it, unless a room or
---- a portal has told one already.
+--- Whether two parts have the same way in, and so the same copy of the instance: the
+--- group passes through one to come back to the other.
+function Model.joined(one, other)
+    for _, instance in pairs(shared) do
+        if not instance.portals and has(instance, one) and has(instance, other) then
+            return true
+        end
+    end
+    return false
+end
+
+--- After a reload inside, or on the way back in: the part of the run saved before,
+--- unless a room or a portal has told one already.
 function Model.recall(platform, key)
     local native = platform.api.GetInstanceInfo
-    if part or door or type(native) ~= "function" then
+    if part or type(native) ~= "function" then
         return
     end
     local ok, _, _, _, _, _, _, _, map = pcall(native)
     local instance = ok and shared[platform:plain(map) or 0]
-    if instance and instance.portals and has(instance, key) then
+    if instance and has(instance, key) and not (instance.portals and door) then
         part = key
     end
 end

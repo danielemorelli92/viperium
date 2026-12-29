@@ -35,6 +35,12 @@ function Walk.route(run)
     end
 end
 
+-- Whether a step is of the way chosen; where there is one way only, every step is.
+local function ours(run, id)
+    local route = Walk.route(run)
+    return not Walk.data(run.key).routes or route ~= nil and contains(route.steps, id)
+end
+
 local function wanted(step, active)
     for _, quest in ipairs(step.quests or {}) do
         if active and active[quest[1]] then
@@ -144,10 +150,23 @@ function Walk.fresh(run, now)
     return type(run.key) == "string" and type(run.at) == "number" and now - run.at <= Walk.keep
 end
 
+-- The run saved for a dungeon. Of two parts of one instance with the same way in both
+-- are kept, the one left behind in `dungeonWalkAside`: after a wipe in the upper part
+-- of Blackrock Spire the group comes back through the lower one.
+local function saved(record, key)
+    local run, aside = record.dungeonWalk, record.dungeonWalkAside
+    if type(run) ~= "table" or run.key == key then
+        return run
+    end
+    record.dungeonWalkAside = addon.DungeonLootModel.joined(run.key, key) and run or nil
+    return type(aside) == "table" and aside.key == key and aside or nil
+end
+
 --- The run saved in `record` (the character's private data), or a new one.
---- A run is { key, at, done = { [creature] = time }, trail }.
+--- A run is { key, at, done = { [creature] = time }, trail }; `guessed` says which
+--- of those done the client did not tell, `had` which items have closed their step.
 function Walk.run(record, key, now)
-    local run = record.dungeonWalk
+    local run = saved(record, key)
     if
         type(run) ~= "table"
         or run.key ~= key
@@ -157,8 +176,8 @@ function Walk.run(record, key, now)
         or run.at > now + 60
     then
         run = { key = key, done = {}, trail = {} }
-        record.dungeonWalk = run
     end
+    record.dungeonWalk = run
     run.at = now
     if run.route and not Walk.route(run) then
         run.route = nil
@@ -166,7 +185,7 @@ function Walk.run(record, key, now)
     if type(run.back) ~= "table" or type(run.back.page) ~= "number" then
         run.back = nil
     end
-    for _, field in ipairs({ "trail", "skipped" }) do
+    for _, field in ipairs({ "trail", "skipped", "guessed", "had" }) do
         if type(run[field]) ~= "table" then
             run[field] = {}
         end
@@ -183,23 +202,71 @@ function Walk.finished(run, step)
     return true
 end
 
-function Walk.kill(run, step, creature, now)
+-- Notes a boss as dead. `guess` for one the client did not tell: ticked by hand,
+-- or proven by a room or by another boss.
+local function close(run, creature, now, guess)
+    if not run.done[creature] then
+        run.done[creature], run.guessed[creature] = now, guess
+    elseif not guess then
+        run.guessed[creature] = nil
+    end
+end
+
+-- Closes the steps that must be over when a boss of this one dies: those of the way
+-- chosen, because on another the group may have gone around them.
+local function prove(run, step, now)
+    for _, other in ipairs(Walk.data(run.key).steps) do
+        if contains(step.proves, other.id) and ours(run, other.id) then
+            for _, boss in ipairs(other.bosses) do
+                close(run, boss[1], now, true)
+            end
+        end
+    end
+end
+
+function Walk.kill(run, step, creature, now, guess)
     run.back = nil
-    run.done[creature] = run.done[creature] or now
+    close(run, creature, now, guess)
     run.stay = step.stay or run.stay
     if Walk.finished(run, step) then
         for _, id in ipairs(step.leaves or {}) do
             run.skipped[id] = run.skipped[id] or now
         end
     end
-    for _, id in ipairs(step.proves or {}) do
-        for _, other in ipairs(Walk.data(run.key).steps) do
-            if other.id == id then
-                for _, boss in ipairs(other.bosses) do
-                    run.done[boss[1]] = run.done[boss[1]] or now
-                end
-            end
-        end
+    prove(run, step, now)
+end
+
+--- A boss is dead for the client. He was in the room of his step: it proves what
+--- it proves by its name (Walk.reach), also where the client gives it none.
+function Walk.slay(run, step, creature, now, active)
+    Walk.kill(run, step, creature, now)
+    if step.rooms and #step.rooms == 1 then
+        Walk.reach(run, step.rooms[1], now, active)
+    end
+end
+
+--- Closes a step that the client did not tell: the player says so, or a room beyond it.
+function Walk.finish(run, step, now)
+    for _, boss in ipairs(step.bosses) do
+        Walk.kill(run, step, boss[1], now, true)
+    end
+end
+
+--- The player has the item of a boss { token, item = ID }: it closes the step once
+--- for each run, so that the step can be opened again by hand.
+function Walk.have(run, boss, now)
+    if not run.had[boss.item] then
+        run.had[boss.item] = true
+        close(run, boss[1], now, true)
+    end
+end
+
+--- Marks one boss as dead, or alive again.
+function Walk.tick(run, creature, now)
+    if run.done[creature] then
+        run.done[creature] = nil
+    else
+        close(run, creature, now, true)
     end
 end
 
@@ -210,17 +277,22 @@ function Walk.reach(run, room, now, active)
         local step = entry.step
         if contains(step.over, room) and not Walk.finished(run, step) then
             local back = run.back
-            for _, boss in ipairs(step.bosses) do
-                Walk.kill(run, step, boss[1], now)
-            end
+            Walk.finish(run, step, now)
             run.back = back
         end
     end
 end
 
---- Chooses the way; the kills stay.
+--- Chooses the way; the kills stay, and prove what they prove on this one.
 function Walk.choose(run, id)
     run.route, run.target, run.back = id, nil, nil
+    for _, step in ipairs(Walk.data(run.key).steps) do
+        for _, boss in ipairs(step.bosses) do
+            if run.done[boss[1]] and ours(run, step.id) then
+                prove(run, step, run.done[boss[1]])
+            end
+        end
+    end
 end
 
 --- Puts a step in front whatever the room, until it is over. One that was over
@@ -238,40 +310,58 @@ function Walk.go(run, step)
     end
 end
 
---- The step and the boss of an encounter, by its ID or its name.
-function Walk.encounter(key, id, name)
+-- The first step with a boss that `same` accepts. Two ways may meet the same boss in a
+-- step of their own: with a `run` the one of the way chosen comes first.
+local function find(key, run, same)
+    local first, its
     for _, step in ipairs(Walk.data(key).steps) do
         for _, boss in ipairs(step.bosses) do
-            local same = type(name) == "string" and boss.name == name
-            for index = 2, #boss do
-                same = same or boss[index] == id
-            end
-            if same then
-                return step, boss
+            if same(boss) then
+                if not run or ours(run, step.id) then
+                    return step, boss
+                end
+                first, its = first or step, its or boss
             end
         end
     end
+    return first, its
+end
+
+--- The step and the boss of an encounter, by its ID or its name.
+function Walk.encounter(key, id, name, run)
+    return find(key, run, function(boss)
+        local same = type(name) == "string" and boss.name == name
+        for index = 2, #boss do
+            same = same or boss[index] == id
+        end
+        return same
+    end)
 end
 
 --- The step a creature belongs to.
-function Walk.of(key, creature)
-    for _, step in ipairs(Walk.data(key).steps) do
-        for _, boss in ipairs(step.bosses) do
-            if boss[1] == creature then
-                return step, boss
-            end
-        end
-    end
+function Walk.of(key, creature, run)
+    return find(key, run, function(boss)
+        return boss[1] == creature
+    end)
 end
 
---- A fight has started. A boss already dead is alive only in a new copy of
---- the instance: the run starts again. Returns whether it did.
+--- Forgets what was done: another copy of the instance, or the player starts from the top.
+function Walk.restart(run)
+    run.done, run.guessed, run.had, run.skipped = {}, {}, {}, {}
+    run.target, run.back = nil, nil
+end
+
+--- A fight has started. A boss the client gave as dead is alive only in a new
+--- copy of the instance: the run starts again. One that was only taken for dead
+--- is open again, and the rest stays. Returns whether the run started again.
 function Walk.pull(run, id, name, now)
     local _, boss = Walk.encounter(run.key, id, name)
     local died = boss and run.done[boss[1]]
-    if died and now - died >= Walk.again then
-        run.done, run.trail, run.skipped = {}, {}, {}
-        run.base, run.seen, run.stay, run.target, run.back = nil, nil, nil, nil, nil
+    if died and run.guessed[boss[1]] then
+        run.done[boss[1]] = nil
+    elseif died and now - died >= Walk.again then
+        Walk.restart(run)
+        run.trail, run.base, run.seen, run.stay = {}, nil, nil, nil
         return true
     end
     return false
@@ -334,6 +424,18 @@ function Walk.note(run, room, step)
     end
 end
 
+--- The group is still in the same place: called again and again. The run ages only
+--- outside, and the passage after a ring starts at the way out of it; there the
+--- time of a fight does not count.
+function Walk.stand(run, room, now, fighting)
+    if room ~= "" then
+        run.seen = now
+    elseif run.seen and fighting then
+        run.seen = run.seen + math.max(0, now - run.at)
+    end
+    run.at = now
+end
+
 --- The group has gone out, after a death too: it comes back in through the
 --- entrance hall. A reload does not pass from here. `step` is the one that was
 --- in front: once back inside the way to it starts from the entrance
@@ -354,6 +456,14 @@ end
 
 local function atEntrance(run, step, room)
     return room == "" and step.door ~= nil and (not run.base or not contains(step.beyond, run.base))
+end
+
+--- The way and the signs of a step for a room on the map of `level`. Those for
+--- everywhere else are drawn on the map of the step, and on no other.
+function Walk.lines(step, room, level)
+    local own = level == step.level and 1 or room
+    local paths, signs = step.path or {}, step.signs or {}
+    return paths[room] or paths[own], signs[room] or signs[own] or {}
 end
 
 --- What to show in a room ("" where the client names none):

@@ -351,8 +351,8 @@ function Hud:readOwn()
         for _, boss in ipairs(step.bosses) do
             if boss.item then
                 read(boss.item)
-                if held[boss.item] and self.run and not self.run.done[boss[1]] then
-                    self.run.done[boss[1]] = self:now()
+                if held[boss.item] and self.run then
+                    Walk.have(self.run, boss, self:now())
                 end
             end
         end
@@ -467,8 +467,7 @@ function Hud:drawMap(plan, y)
     if here then
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
-    local paths, signs = step.path or {}, step.signs or {}
-    local page, way = plan.page, nil
+    local page, way, signs = plan.page, nil, nil
     if page then
         way = page.path
         shapes[#shapes + 1] = { "ring", page.path[1], page.path[2], 58, 58, "safe" }
@@ -477,8 +476,8 @@ function Hud:drawMap(plan, y)
             shapes[#shapes + 1] = { "ring", path[#path - 1], path[#path], 58, 58, "gold" }
         end
     elseif self:wayHere(plan) then
-        way = paths[room or 1] or paths[1]
-        for _, sign in ipairs(signs[room or 1] or signs[1] or {}) do
+        way, signs = Walk.lines(step, room or 1, self.floor or floor)
+        for _, sign in ipairs(signs) do
             shapes[#shapes + 1] = sign
         end
     end
@@ -680,12 +679,15 @@ function Hud:pageButtons(plan, y)
     return #shown > 0 and placeButtons(y, shown) + 8 or y
 end
 
---- Shows a page of the way back; past the last one the group has arrived.
+--- Shows a page of the way back, also from the strategy; past the last one the
+--- group has arrived.
 function Hud:turn(index)
     if self.run.back and self.plan.pages then
         self.run.back.page = index
         if index > #self.plan.pages then
             self.run.back = nil
+        else
+            self.view = nil
         end
         self:update()
     end
@@ -694,7 +696,7 @@ end
 --- The way from the entrance to the step in front, asked for by hand.
 function Hud:fromEntrance()
     Theme.hideTooltip()
-    self.listing, self.pagesRoom = nil, self.room
+    self.listing, self.viewStep, self.pagesRoom = nil, nil, self.room
     self.run.back = { step = self.plan.step and self.plan.step.id, page = 1 }
     self:update()
 end
@@ -929,7 +931,7 @@ function Hud:refresh()
     -- keeps the map.
     local fight = self.fight and Guide.boss(self.key, self.fight[1]) and self.fight or nil
     if fight and not plan.step then
-        plan.step = Walk.of(self.key, fight[1])
+        plan.step = Walk.of(self.key, fight[1], self.run)
     end
     local step = plan.step
     if self.viewStep ~= step then
@@ -1106,8 +1108,8 @@ function Hud:arrive(key, room)
     self.run = Walk.run(self:record(), key, self:now())
     Walk.reach(self.run, self.room, self:now(), self.active)
     self.own = self:readOwn()
-    local plan = Walk.plan(self.run, self.room, self.active)
-    Walk.note(self.run, self.room, plan.step and plan.step.id)
+    self.plan = Walk.plan(self.run, self.room, self.active)
+    Walk.note(self.run, self.room, self.plan.step and self.plan.step.id)
     if not self.dismissed then
         self:refresh()
     end
@@ -1115,7 +1117,7 @@ end
 
 --- Every half second. Going in or out may be told before the client knows the
 --- new place: it is read again. And a place that stays without a name is no
---- passage; the time of a fight does not count.
+--- passage (Walk.stand).
 function Hud:pass()
     if not self.inside then
         addon.DungeonLootModel.approach(self.core.platform)
@@ -1126,15 +1128,12 @@ function Hud:pass()
     then
         self:look()
     end
-    if not self.run or self.room ~= "" then
+    if not self.run then
         return
     end
-    local now, before = self:now(), self.run.at or 0
-    if self.run.seen and self.core.platform:inCombat() then
-        self.run.seen = self.run.seen + math.max(0, now - before)
-    end
-    self.run.at = now
-    if self.plan and self.plan.room ~= Walk.place(self.run, "") then
+    local unnamed = self.room == ""
+    Walk.stand(self.run, self.room, self:now(), unnamed and self.core.platform:inCombat())
+    if unnamed and self.plan and self.plan.room ~= Walk.place(self.run, "") then
         self:arrive(self.key, "")
     end
 end
@@ -1183,10 +1182,13 @@ end
 
 function Hud:leave()
     if self.run then
-        Walk.leave(self.run, self.plan and self.plan.step and self.plan.step.id)
+        -- Worked out now: a closed window keeps no plan up to date.
+        local step = Walk.plan(self.run, self.room, self.active).step
+        Walk.leave(self.run, step and step.id)
     end
     self.key, self.run, self.fight, self.room = nil, nil, nil, ""
-    self.pagesRoom, self.pagesKey = nil, nil
+    -- What was on the window stays outside: the way in starts from its map.
+    self.viewStep, self.pagesRoom, self.pagesKey = nil, nil, nil
     if self.card then
         self.card:Hide()
     end
@@ -1202,6 +1204,10 @@ function Hud:look()
         addon.DungeonLootModel.recall(platform, before.key)
     end
     self.inside = addon.DungeonLootModel.current(platform)
+    if self.pending and self.key and self.key == self.inside and self.core.state ~= "denied" then
+        -- The roster is only being read again: the group is still in here.
+        return
+    end
     local key = not self.pending and self.inside
     if not Walk.data(key) then
         if self.key then
@@ -1251,17 +1257,20 @@ function Hud:update()
     end
 end
 
--- A boss of another part of the same instance: the group is in that one.
+-- The step and the boss of a fight. A boss of another part of the same instance: the
+-- group is in that one. That part has no run while the roster is read again.
 function Hud:meet(id, name)
-    if Walk.encounter(self.key, id, name) then
-        return
-    end
-    for key in pairs(addon.DungeonWalkData) do
-        if addon.DungeonLootModel.together(self.key, key) and Walk.encounter(key, id, name) then
-            addon.DungeonLootModel.settle(key)
-            self:look()
-            return
+    if not Walk.encounter(self.key, id, name) then
+        for key in pairs(addon.DungeonWalkData) do
+            if addon.DungeonLootModel.together(self.key, key) and Walk.encounter(key, id, name) then
+                addon.DungeonLootModel.settle(key)
+                self:look()
+                break
+            end
         end
+    end
+    if self.run then
+        return Walk.encounter(self.key, id, name, self.run)
     end
 end
 
@@ -1269,8 +1278,7 @@ function Hud:pulled(id, name)
     if not self.run then
         return
     end
-    self:meet(id, name)
-    local step, boss = Walk.encounter(self.key, id, name)
+    local step, boss = self:meet(id, name)
     if step then
         Walk.pull(self.run, id, name, self:now())
         self.fight, self.listing, self.phaseOf = boss, nil, nil
@@ -1282,11 +1290,13 @@ function Hud:ended(id, name, won)
     if not self.run then
         return
     end
-    self:meet(id, name)
-    local step, boss = Walk.encounter(self.key, id, name)
+    local step, boss = self:meet(id, name)
+    if not self.run then
+        return
+    end
     self.fight = nil
     if step and won then
-        Walk.kill(self.run, step, boss[1], self:now())
+        Walk.slay(self.run, step, boss[1], self:now(), self.active)
     end
     self:update()
 end
@@ -1301,9 +1311,10 @@ function Hud:looted()
     local slots, found = platform:read(platform.api.GetNumLootItems), false
     for slot = 1, addon.isInteger(slots, 1, 24) and slots or 0 do
         local source = addon.GatheringSource.read(platform, slot)
-        local step, boss = Walk.of(self.key, source and source.kind == "Creature" and source.entry)
+        local creature = source and source.kind == "Creature" and source.entry
+        local step, boss = Walk.of(self.key, creature, self.run)
         if step and not self.run.done[boss[1]] then
-            Walk.kill(self.run, step, boss[1], self:now())
+            Walk.slay(self.run, step, boss[1], self:now(), self.active)
             found = true
         end
     end
@@ -1321,17 +1332,13 @@ function Hud:choose(route)
 end
 
 function Hud:tick(boss)
-    local done = self.run.done
-    done[boss[1]] = not done[boss[1]] and self:now() or nil
+    Walk.tick(self.run, boss[1], self:now())
     self:update()
 end
 
 function Hud:finish()
-    local step = self.plan.step
-    if step then
-        for _, boss in ipairs(step.bosses) do
-            Walk.kill(self.run, step, boss[1], self:now())
-        end
+    if self.plan.step then
+        Walk.finish(self.run, self.plan.step, self:now())
         self:update()
     end
 end
@@ -1358,7 +1365,8 @@ end
 function Hud:back()
     self.run.back = nil
     if not self.plan.step then
-        self.run.done, self.run.skipped, self.run.route, self.run.target = {}, {}, nil, nil
+        Walk.restart(self.run)
+        self.run.route = nil
     else
         local last, at
         for _, step in ipairs(Walk.data(self.key).steps) do

@@ -28,7 +28,7 @@ local _, addon = ...
 --   optional never in front unless the group goes there; `aside` offers it
 --            while the steps in `during` are in front
 --   first    optional, but proposed until a boss is dead
---   proves   steps that must be over when a boss of this one dies
+--   proves   steps that must be over when a boss of this one dies, on the way chosen
 --   door     the way to take from the entrance hall, with its caption. The
 --            hall has no name: a place without one is taken for it, unless
 --            the last named room is in `beyond`
