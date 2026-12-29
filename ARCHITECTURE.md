@@ -103,7 +103,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `Rehearsal`, `RehearsalFinder`, `RehearsalWindow`, `RehearsalView` | Diagnostica › Prove: the real notices and pages on a sandbox core (invented guild, copied settings, a platform that cannot send). |
 | `RehearsalCases`, `RehearsalGroups`, `RehearsalEvents`, `RehearsalRaces`, `RehearsalDungeons`, `RehearsalGuild`, `RehearsalCharacter` | The rehearsals of each area; `RehearsalCases` has their order on the page, the records they share and those of the addon itself. |
 | `PlayedTime` | One silent played-time request per login, recorded by `Private`. |
-| `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. |
+| `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. `InboxView` lists it by day, `InboxSettings` has the options, shown also in Impostazioni › Notifiche. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |
 | `Release`, `ReleaseView` | Release envelope, minimum floor and the "Novità di Viperium" notes of the current major. |
 | `DebugLog`, `DiagnosticsReport`, `LiveChecks`, `LiveSurfaceChecks`, `LiveCheckNetwork`, `DebugRole` | Debug builds only: local log, the report that Diagnostica copies, live-check report and the administrator's role preview. |

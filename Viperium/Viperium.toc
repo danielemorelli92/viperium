@@ -380,6 +380,7 @@ HomeAdvice.lua
 HomeData.lua
 Dashboard.lua
 InboxView.lua
+InboxSettings.lua
 AnnouncementsView.lua
 DiscordView.lua
 SuspendedView.lua
