@@ -205,6 +205,28 @@ test("the outside search reads what the finder lists and nothing it hides", func
     equal(service:search("nothing"), "signalUnavailable")
 end)
 
+test("a listing that changes is read at once and drawn at the next pass", function()
+    local world = World.new()
+    local source = { listings = { listed("Kaelis Thorne", "MAGE", "dps", 20) } }
+    local a = player(world, "Author", 1, source)
+    world:step(6)
+    local service = a.outside
+    service:search(start(a))
+    local version = service.version or 0
+    source.listings[1].comment = "arrivo subito"
+    for _ = 1, 3 do
+        equal(service:observe("LFG_LIST_SEARCH_RESULT_UPDATED", 1), false)
+    end
+    equal(service:players()[1].comment, "arrivo subito")
+    equal(service.version, version + 3)
+    source.listings[1].gone = true
+    equal(service:observe("LFG_LIST_SEARCH_RESULT_UPDATED", 1), false)
+    equal(#service:players(), 0)
+    -- A listing of another search changes nothing here.
+    equal(service:observe("LFG_LIST_SEARCH_RESULT_UPDATED", 7), false)
+    equal(service.version, version + 4)
+end)
+
 test("an outside search that never answers or is refused ends", function()
     local world = World.new()
     local a, source = player(world, "Author", 1)

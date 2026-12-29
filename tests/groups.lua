@@ -861,6 +861,27 @@ test("the quest choice lists the dungeon first, then what to pick up, the rest o
     assert(titles(sections):find("The Hinterlands=77", 1, true))
 end)
 
+test("the dungeon of an activity is looked for once, and again until it is found", function()
+    local core = player(World.new(), "Reader", 6, 58)
+    local Needs, Catalogue = addon.GroupNeeds, addon.DungeonCatalogue
+    local search, calls = Catalogue.forActivities, 0
+    Catalogue.forActivities = function(...)
+        calls = calls + 1
+        return search(...)
+    end
+    local known, unknown = { id = 990001, name = "Maraudon" }, { id = 990002, name = "Un altro posto" }
+    for _ = 1, 3 do
+        equal(Needs.dungeonKey(core, known), "maraudon")
+    end
+    equal(calls, 1)
+    for _ = 1, 3 do
+        equal(Needs.dungeonKey(core, unknown), nil)
+    end
+    equal(calls, 4)
+    equal(Needs.dungeonKey(core, nil), nil)
+    Catalogue.forActivities = search
+end)
+
 test("the places of a group are all taken when the roles allow it", function()
     local seats, others, free = Model.seat({
         { name = "mage", roles = 4 },
