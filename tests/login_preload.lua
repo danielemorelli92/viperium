@@ -1030,8 +1030,12 @@ local function watch(session, view, seconds)
 end
 
 do
-    -- 6a. Opened right after the timed-out preload.
+    -- 6a. Opened right after the timed-out preload. The scan goes on during the
+    -- later steps: they end early, so that it is still at work then.
     local session, count = ownerData()
+    for index = 6, #session.runtime.Preload.definitions do
+        session.runtime.Preload.definitions[index].timeout = 2
+    end
     until_(session, preloadOver(session), Preload.cap + 10)
     local preload = session.core.preload
     local handed = session.core.upgrades.preloadScan
