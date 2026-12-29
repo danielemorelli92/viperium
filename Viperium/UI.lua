@@ -542,7 +542,7 @@ function UI:attachMinimap()
     end
     if type(getCursorPosition) == "function" then
         control:SetScript("OnDragStart", function()
-            GameTooltip:Hide()
+            Theme.hideTooltip()
             control:SetScript("OnUpdate", followCursor)
         end)
         control:SetScript("OnDragStop", function()
@@ -1054,6 +1054,41 @@ function UI:saveBounds()
     end
 end
 
+--- The player moves the window, or changes its size by the corner.
+function UI:startDrag(sizing)
+    local frame = self.frame
+    if sizing then
+        self.dragged = { width = frame:GetWidth(), height = frame:GetHeight() }
+        frame:StartSizing("BOTTOMRIGHT")
+    else
+        self.dragged = {}
+        frame:StartMoving()
+    end
+end
+
+--- Ends it and saves where the window stands. The window can also close while
+--- the button is held (Escape, a map button): without this it would come back
+--- stuck to the pointer.
+function UI:finishDrag()
+    local frame, from = self.frame, self.dragged
+    if not from then
+        return
+    end
+    self.dragged = nil
+    frame:StopMovingOrSizing()
+    if from.width then
+        local minimum = Theme.sizes.minimumWindow
+        self:applyWindowBounds(true)
+        if frame:GetWidth() ~= from.width then
+            self.preferredWidth = math.max(minimum[1], frame:GetWidth())
+        end
+        if frame:GetHeight() ~= from.height then
+            self.preferredHeight = math.max(minimum[2], frame:GetHeight())
+        end
+    end
+    self:saveBounds()
+end
+
 --- The invite of a channel, ready to copy.
 function UI:openLink(channel)
     local discord = self.core.discord
@@ -1139,6 +1174,8 @@ function UI:build()
         if self.linkWindow then
             self.linkWindow.frame:Hide()
         end
+        self:finishDrag()
+        self:closeMenus()
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     end)
     -- Every map button closes the window, or the map would open behind it.
@@ -1533,8 +1570,6 @@ function UI:build()
     local glow = loadingPane:CreateTexture(nil, "BORDER")
     glow:SetAllPoints()
     Theme.gradient(glow, Theme.hex("#0A0F0D", 0.6), Theme.hex("#2B5642", 0.35), "VERTICAL")
-    self.members = makePage(self, "members")
-
     local action = Theme.primaryButton(frame, L.liveChecksStart, 207, function()
         local status
         if self.page == "diagnostics" and addon.LiveChecks then
@@ -1569,20 +1604,10 @@ function UI:build()
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
     resize:SetScript("OnDragStart", function()
-        self.dragWidth, self.dragHeight = frame:GetWidth(), frame:GetHeight()
-        frame:StartSizing("BOTTOMRIGHT")
+        self:startDrag(true)
     end)
     resize:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        self:applyWindowBounds(true)
-        if self.dragWidth and frame:GetWidth() ~= self.dragWidth then
-            self.preferredWidth = math.max(sizes.minimumWindow[1], frame:GetWidth())
-        end
-        if self.dragHeight and frame:GetHeight() ~= self.dragHeight then
-            self.preferredHeight = math.max(sizes.minimumWindow[2], frame:GetHeight())
-        end
-        self.dragWidth, self.dragHeight = nil, nil
-        self:saveBounds()
+        self:finishDrag()
     end)
     tooltip(resize, L.resize)
     self:applyRail()
@@ -1696,12 +1721,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
             end)
         end
     end
-    for _, card in ipairs(self.toasts or {}) do
-        local notice = card:IsShown() and card.notice
-        if notice and (not core:ready() or not core.identity or notice.guild ~= core.identity.key) then
-            card:Hide()
-        end
-    end
+    self:refreshNotices()
     self:refreshFloating()
     if not self.frame or not self.frame:IsShown() then
         return
@@ -1737,7 +1757,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
         self.page = "overview"
     end
     local memberAccess = core.state == "authorized"
-    if not memberAccess then
+    if not memberAccess and self.members then
         self.members:clearSelection()
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)
@@ -1973,7 +1993,7 @@ local function makePageSafely(ui, name)
     end
     local ok, view = pcall(makePage, ui, name)
     if ok and view then
-        return true, view
+        return view
     end
     if frame.GetChildren then
         for _, child in ipairs({ frame:GetChildren() }) do
@@ -1988,7 +2008,33 @@ local function makePageSafely(ui, name)
             handler(view)
         end
     end
-    return ok, nil
+    return nil
+end
+
+--- Keeps a page closed for this session.
+function UI:breakPage(name)
+    self.brokenPages = self.brokenPages or {}
+    self.brokenPages[name] = true
+end
+
+--- The view of a page, made on first use; nil when it cannot be made. A page
+--- that failed stays closed for this session: making it again on every refresh
+--- would stack half-made panes.
+function UI:pageView(name)
+    if self.brokenPages and self.brokenPages[name] then
+        return nil
+    end
+    if not self.frame then
+        -- The link of a floating card, before the window was ever opened.
+        self:build()
+    end
+    if not self[name] then
+        self[name] = makePageSafely(self, name)
+        if not self[name] then
+            self:breakPage(name)
+        end
+    end
+    return self[name]
 end
 
 function UI:refreshPage(quiet)
@@ -1999,23 +2045,16 @@ function UI:refreshPage(quiet)
     if self.windowPage ~= page then
         self:applyWindowBounds()
     end
-    local name = page == "overview" and self.core:ready() and "dashboard" or page
+    -- Without its page Home is the plain text of the window.
+    local home = self.core:ready() and not (self.brokenPages and self.brokenPages.dashboard)
+    local name = page == "overview" and home and "dashboard" or page
     local view
     if pageViews[name] then
-        view = self[name]
+        view = self:pageView(name)
         if not view then
-            local made
-            made, view = makePageSafely(self, name)
-            if not made then
-                -- A page that failed to build stays closed for this session:
-                -- rebuilding it on every refresh would stack half-made panes.
-                self.brokenPages = self.brokenPages or {}
-                self.brokenPages[name] = true
-                self.page = "overview"
-                return self:refreshPage()
-            end
+            self.page = "overview"
+            return self:refreshPage()
         end
-        self[name] = view
     end
     if self.styledPage ~= page then
         self.styledPage = page
@@ -2044,8 +2083,7 @@ function UI:refreshPage(quiet)
     end
     if view and view.failed then
         -- Its parts are made after the page itself: closed like one that failed.
-        self.brokenPages = self.brokenPages or {}
-        self.brokenPages[name] = true
+        self:breakPage(name)
         self.page = "overview"
         return self:refreshPage()
     end
@@ -2072,16 +2110,9 @@ function UI:prepareReputations()
     if self[name] or not core.slices or not preload or not core:ready() or not addon.pageAvailable(name) then
         return
     end
-    if self.brokenPages and self.brokenPages[name] or preload:inCombat() then
-        return
-    end
-    local made, view = makePageSafely(self, name)
-    if made and view then
-        self[name] = view
+    local view = not preload:inCombat() and self:pageView(name)
+    if view then
         view:prepare()
-    else
-        self.brokenPages = self.brokenPages or {}
-        self.brokenPages[name] = true
     end
 end
 
@@ -2142,11 +2173,10 @@ function UI:navigate(page, card, target)
             then
                 return
             end
-            local view = self[page] or makePage(self, page)
-            if not view:selectExactRecommendation(target.source) then
+            local view = self:pageView(page)
+            if not view or not view:selectExactRecommendation(target.source) then
                 return
             end
-            self[page] = view
             target = nil
         elseif self[page] then
             self[page].exactRecommendation = nil
@@ -2155,16 +2185,17 @@ function UI:navigate(page, card, target)
     if page == "rewardExperience" and card ~= "exactRecommendation" then
         local view = self.rewardExperience
         if type(target) == "table" and target.kind == "quest" and self.core:ready() then
-            view = view or makePage(self, page)
-            self.rewardExperience, view.questLink = view, true
+            view = self:pageView(page)
+            if view then
+                view.questLink = true
+            end
         elseif view then
             view.questLink = nil
         end
     end
     if page == "rewardAccess" and type(target) == "string" and self.core:ready() then
-        local view = self.rewardAccess or makePage(self, "rewardAccess")
-        self.rewardAccess = view
-        if view.target ~= target then
+        local view = self:pageView(page)
+        if view and view.target ~= target then
             view.target, view.fresh = target, nil
         end
     end
@@ -2521,6 +2552,9 @@ function UI:notify(key, subject, points, entry, importance)
             drop = drop or Notice.tier(other.key) ~= "high" and index
         end
         if #pending >= 5 then
+            if not drop and Notice.tier(key) ~= "high" then
+                return -- the ones that wait all matter more: the center has it
+            end
             table.remove(pending, drop or 1)
         end
         pending[#pending + 1] = notice
@@ -2650,6 +2684,28 @@ function UI:closeNotice(card)
     self:combatEnded()
 end
 
+--- Takes away the notices of another guild. While the client names none, after
+--- a loading screen, those on screen wait and come back with it.
+function UI:refreshNotices()
+    local core = self.core
+    local guild = core:ready() and core.identity and core.identity.key
+    for index = #self.toasts, 1, -1 do
+        local card = self.toasts[index]
+        local notice = card:IsShown() and card.notice
+        if notice and notice.guild ~= guild then
+            card:Hide()
+            card.notice, card.pinned = nil, nil
+            if not guild then
+                self.pendingNotices = self.pendingNotices or {}
+                table.insert(self.pendingNotices, 1, notice)
+            end
+        end
+    end
+    if guild and self.pendingNotices and self.pendingNotices[1] then
+        self:combatEnded()
+    end
+end
+
 --- Hides every notice on screen, the group search included.
 function UI:hideNotices()
     for _, card in ipairs(self.toasts) do
@@ -2694,10 +2750,12 @@ function UI:previewNotice()
     addon.NoticeCard.sound(self.core)
 end
 
+--- Shows the notices that waited for room, for the end of a fight or for the
+--- guild, as many as there is place for.
 function UI:combatEnded()
     local core, Notice = self.core, addon.Notifications
     local pending = self.pendingNotices
-    if not pending or core.platform:inCombat() then
+    if not pending or core.platform:inCombat() or not core:verified() then
         return
     end
     local guild = core.identity and core.identity.key
@@ -2708,7 +2766,6 @@ function UI:combatEnded()
         -- Skip notices read meanwhile in the center or made obsolete.
         if
             notice.guild == guild
-            and core:verified()
             and (presentation == "popup" or presentation == "toast")
             and (not entry or not entry.read and Notice.visible(core, entry))
             and not self:showNotice(notice)

@@ -284,7 +284,8 @@ function Table:reveal()
         return
     end
     local top = self.offsets[index]
-    local bottom = self.offsets[index + 1] or self.total
+    -- After the last row an offset may be left of a longer list.
+    local bottom = index < #self.entries and self.offsets[index + 1] or self.total
     local room, at = number(self.scroll:GetHeight()), number(self.scroll:GetVerticalScroll())
     if room > 0 and bottom > at + room then
         at = math.min(top, bottom - room)

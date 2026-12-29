@@ -1,0 +1,458 @@
+local addon, World, files, equal, test = ...
+local Client = assert(loadfile("tests/preview_client.lua"))()
+
+-- The whole addon on the geometry-aware client, as a member of a small guild
+-- sees it: the window, the menu and the notices, with real frames and clicks.
+local function boot()
+    local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
+    local player = world:player("Muzio", 1)
+    local env = world:api(player)
+    for key, value in pairs(client.env) do
+        env[key] = value
+    end
+    setmetatable(env, { __index = _G })
+    env._G, env.SlashCmdList, env.print = env, {}, function() end
+    env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
+    env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
+    env.GetCursorPosition = function()
+        return 0, 0
+    end
+    env.ViperiumDB = nil
+    assert(loadfile("tests/database.lua"))()(env)
+    local game = { client = client, world = world, player = player, env = env, runtime = {} }
+    for _, file in ipairs(files) do
+        setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", game.runtime)
+        if file == "Base.lua" then
+            game.runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+        elseif file == "UI.lua" then
+            local construct = game.runtime.UI.new
+            game.runtime.UI.new = function(...)
+                local made = construct(...)
+                game.ui = game.ui or made
+                return made
+            end
+        end
+    end
+    local root
+    for _, object in ipairs(client.objects) do
+        root = object._events.PLAYER_ENTERING_WORLD and object or root
+    end
+    function game.fire(event, ...)
+        root._scripts.OnEvent(root, event, ...)
+    end
+    function game.tick(seconds)
+        for _ = 1, seconds * 2 do
+            world.now = world.now + 0.5
+            for _, ticker in ipairs(client.tickers or {}) do
+                if not ticker.cancelled then
+                    ticker.fn(ticker)
+                end
+            end
+            world:deliver()
+            client.settle(1)
+        end
+    end
+    game.fire("ADDON_LOADED", "Viperium")
+    game.fire("PLAYER_ENTERING_WORLD")
+    player.core = game.ui.core
+    game.fire("GUILD_ROSTER_UPDATE")
+    game.tick(3)
+    assert(game.ui.core:ready(), "the guild is read")
+    return game
+end
+
+-- What the client's error handler hears; `limit` stops a page made for ever.
+local function listen(game, limit)
+    local heard = {}
+    game.env.geterrorhandler = function()
+        return function(problem)
+            heard[#heard + 1] = problem
+            assert(#heard <= limit, "the page is made again and again")
+        end
+    end
+    return heard
+end
+
+test("a link of a floating card opens its page before the window was ever opened", function()
+    local game = boot()
+    local ui = game.ui
+    equal(ui.frame, nil)
+    ui:openFromOutside("rewardAccess", "scholomance")
+    assert(ui:onScreen())
+    equal(ui.page, "rewardAccess")
+    equal(ui.rewardAccess.target, "scholomance")
+    -- The page belongs to the window, so it goes away with it.
+    equal(ui.rewardAccess.pane:GetParent(), ui.frame)
+    ui.frame:Hide()
+    assert(not ui.rewardAccess.pane:IsVisible())
+end)
+
+test("a page that cannot be made stays closed, and Home gives way to the text of the window", function()
+    local game = boot()
+    local ui, runtime = game.ui, game.runtime
+    local heard = listen(game, 3)
+    ui:show()
+    game.world.now = game.world.now + 60
+    -- An error while Home is made: the window opens on its own text.
+    runtime.Dashboard.new = function()
+        error("home")
+    end
+    game.tick(60)
+    equal(#heard, 1)
+    equal(ui.page, "overview")
+    assert(ui.body:IsShown() and ui.body:GetText():find(runtime.L.authorized, 1, true))
+    -- The other pages still open, and a broken one leads back there.
+    runtime.RewardAccessView.new = function()
+        error("access")
+    end
+    ui:navigate("options")
+    equal(ui.activeView, ui.options)
+    ui:navigate("rewardAccess", nil, "scholomance")
+    ui:navigate("rewardAccess", nil, "scholomance")
+    equal(#heard, 2)
+    equal(ui.page, "overview")
+    assert(ui.body:IsShown())
+end)
+
+test("Home that breaks after it was made closes too", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    equal(ui.activeView, ui.dashboard)
+    local drawn = 0
+    ui.dashboard.refresh = function(view)
+        drawn = drawn + 1
+        assert(drawn < 5, "Home is drawn again and again")
+        view.failed = true
+    end
+    game.tick(1)
+    equal(drawn, 1)
+    equal(ui.activeView, nil)
+    assert(ui.body:IsShown())
+end)
+
+local function cards(ui)
+    local titles, bottoms = {}, {}
+    for _, card in ipairs(ui.toasts) do
+        if card:IsShown() then
+            titles[#titles + 1], bottoms[#bottoms + 1] = card.title:GetText(), card:GetBottom()
+        end
+    end
+    return titles, bottoms
+end
+
+test("the notices on screen and the waiting ones come back after a loading screen", function()
+    local game = boot()
+    local ui, core, env = game.ui, game.ui.core, game.env
+    local names = game.runtime.L.noticeCardTitles
+    ui:notify("noticeCalendarStart", "Prova")
+    ui:notify("noticeOrder")
+    ui:notify("noticeCalendarEnd", "Prova")
+    ui:notify("noticeAnnouncement", "Altro")
+    local before = cards(ui)
+    equal(#before, 3)
+    equal(#ui.pendingNotices, 1)
+    -- After a loading screen the client names no guild for two seconds.
+    local guild = env.C_Club and env.C_Club.GetGuildClubId
+    local info = env.GetGuildInfo
+    env.C_Club.GetGuildClubId, env.GetGuildInfo = function() end, function() end
+    game.fire("PLAYER_ENTERING_WORLD", false, false)
+    game.tick(2)
+    assert(not core:ready())
+    equal(#cards(ui), 0)
+    -- The end of a fight meanwhile gives none of them up.
+    game.fire("PLAYER_REGEN_ENABLED")
+    equal(#ui.pendingNotices, 4)
+    env.C_Club.GetGuildClubId, env.GetGuildInfo = guild, info
+    game.tick(6)
+    assert(core:ready())
+    local after = cards(ui)
+    equal(table.concat(after, ","), table.concat(before, ","))
+    equal(#ui.pendingNotices, 1)
+    ui:closeNotice(ui.toasts[1])
+    equal(#cards(ui), 3)
+    equal(cards(ui)[1], names.noticeAnnouncement)
+end)
+
+test("the notices keep their column while the whole interface is hidden", function()
+    local game = boot()
+    local ui, env = game.ui, game.env
+    ui:notify("noticeCalendarStart", "Prova")
+    ui:notify("noticeOrder")
+    game.client.settle(1)
+    local _, before = cards(ui)
+    assert(before[1] ~= before[2])
+    -- A cinematic, or Alt+Z.
+    env.UIParent:Hide()
+    env.UIParent:Show()
+    local _, after = cards(ui)
+    equal(table.concat(after, ","), table.concat(before, ","))
+    ui:notify("noticeAnnouncement", "Altro")
+    local _, three = cards(ui)
+    assert(three[3] ~= three[1] and three[3] ~= three[2])
+    -- One closed meanwhile leaves its place to the others.
+    env.UIParent:Hide()
+    ui:closeNotice(ui.toasts[1])
+    env.UIParent:Show()
+    ui:notify("noticeCalendarEnd", "Prova")
+    local titles, last = cards(ui)
+    equal(#titles, 3)
+    equal(last[2], before[1])
+    assert(last[1] ~= last[2] and last[2] ~= last[3] and last[1] ~= last[3])
+end)
+
+test("a minor notice does not take the place of the important ones that wait", function()
+    local game = boot()
+    local ui, env = game.ui, game.env
+    local combat = true
+    env.InCombatLockdown = function()
+        return combat
+    end
+    ui:notify("noticeCompatibleOrder")
+    for index = 1, 5 do
+        ui:notify("noticeCalendarStart", tostring(index))
+    end
+    -- The important ones go before the minor one that was waiting.
+    equal(#ui.pendingNotices, 5)
+    equal(ui.pendingNotices[1].subject, "1")
+    ui:notify("noticeCompatibleOrder")
+    equal(ui.pendingNotices[1].subject, "1")
+    equal(ui.pendingNotices[5].key, "noticeCalendarStart")
+    -- A sixth important one takes the place of the oldest.
+    ui:notify("noticeCalendarStart", "6")
+    equal(ui.pendingNotices[1].subject, "2")
+    equal(ui.pendingNotices[5].subject, "6")
+    combat = false
+    game.fire("PLAYER_REGEN_ENABLED")
+    equal(#cards(ui), 3)
+end)
+
+local function run(control, script, ...)
+    return control._scripts[script](control, ...)
+end
+
+test("the window closed while it is dragged is let go and keeps its place", function()
+    local game = boot()
+    local ui, settings = game.ui, game.ui.core.settings
+    ui:show()
+    local held
+    function ui.frame.StartMoving()
+        held = true
+    end
+    function ui.frame.StartSizing()
+        held = true
+    end
+    function ui.frame.StopMovingOrSizing()
+        held = false
+    end
+    run(ui.titleBar, "OnDragStart")
+    ui.frame:ClearAllPoints()
+    ui.frame:SetPoint("CENTER", 120, -40)
+    ui.frame:Hide()
+    equal(held, false)
+    equal(settings.window.x, 120)
+    equal(settings.window.y, -40)
+    -- The corner: the size reached is the one chosen.
+    ui:show()
+    run(ui.resizeHandle, "OnDragStart")
+    ui.frame:SetSize(900, 600)
+    ui.frame:Hide()
+    equal(held, false)
+    equal(settings.window.width, 900)
+    equal(settings.window.height, 600)
+    -- Closed at rest it saves nothing, and a drag ends as before.
+    settings.window = nil
+    ui:show()
+    ui.frame:Hide()
+    equal(settings.window, nil)
+    ui:show()
+    run(ui.titleBar, "OnDragStart")
+    run(ui.titleBar, "OnDragStop")
+    equal(settings.window.width, 900)
+end)
+
+test("the lists of the bar and of the menu close with the window", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    ui:navigate("rewardAccess")
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    ui:showPathMenu(ui.crumbs[2])
+    assert(ui.pathMenu.screen:IsVisible())
+    ui:showFlyout(ui.crumbs[1], "Menu", "")
+    ui.frame:Hide()
+    ui:show()
+    assert(not ui.pathMenu.screen:IsVisible() and not ui.flyout:IsVisible())
+end)
+
+test("dragging the minimap button takes its tooltip away", function()
+    local game = boot()
+    local ui, env = game.ui, game.env
+    local tip = env.CreateFrame("GameTooltip", nil, env.UIParent)
+    function tip.SetOwner() end
+    game.runtime.Theme.ownTooltip = tip
+    run(ui.minimap, "OnEnter")
+    assert(tip:IsShown())
+    run(ui.minimap, "OnDragStart")
+    assert(not tip:IsShown())
+end)
+
+test("a table brings the detail of its last row into sight after a longer list", function()
+    local game = boot()
+    local env, open = game.env, nil
+    local host = env.CreateFrame("Frame", nil, env.UIParent)
+    host:SetPoint("CENTER")
+    host:SetSize(600, 240)
+    local list = game.runtime.ListTable.new(host, {
+        columns = { { key = "name", share = 1 } },
+        headless = true,
+        rowHeight = 40,
+        draw = function(row, entry)
+            row:put("name", entry.name)
+        end,
+        detail = env.CreateFrame("Frame", nil, host),
+        openDetail = function()
+            return 100
+        end,
+    })
+    list.frame:SetAllPoints()
+    local function show(count)
+        local rows = {}
+        for index = 1, count do
+            rows[index] = { name = index }
+        end
+        list:set(rows, function(entry)
+            return entry.name == open
+        end)
+        game.client.settle(1)
+    end
+    show(30)
+    open = 6
+    show(6)
+    list:reveal()
+    -- Six rows of 40 and a detail of 100 in a room of 240.
+    equal(list.scroll:GetVerticalScroll(), 100)
+    open = 2
+    show(6)
+    list.scroll:SetVerticalScroll(0)
+    list:reveal()
+    equal(list.scroll:GetVerticalScroll(), 0)
+end)
+
+test("a button that is enabled again keeps its color", function()
+    local game = boot()
+    local Theme, ui = game.runtime.Theme, game.ui
+    local gold = Theme.colors.goldTitle
+    local stepper = Theme.stepper(game.env.UIParent, function() end)
+    local function color(label)
+        local red, green, blue = label:GetTextColor()
+        return ("%.2f %.2f %.2f"):format(red, green, blue)
+    end
+    local wanted = ("%.2f %.2f %.2f"):format(gold[1], gold[2], gold[3])
+    equal(color(stepper.less.label), wanted)
+    Theme.setStepper(stepper, 0, 0, 5)
+    assert(not stepper.less:IsEnabled() and color(stepper.less.label) ~= wanted)
+    Theme.setStepper(stepper, 1, 0, 5)
+    equal(color(stepper.less.label), wanted)
+    -- The last step of a path has nothing to open, then it has a list.
+    ui:show()
+    game.tick(60)
+    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon" } })
+    equal(color(ui.crumbs[2].label), wanted)
+    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon", menu = function() end } })
+    equal(color(ui.crumbs[2].label), wanted)
+end)
+
+test("the first opening makes Home alone, the other pages when they are asked for", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    equal(ui.activeView, ui.dashboard)
+    equal(ui.members, nil)
+    ui:navigate("members")
+    equal(ui.activeView, ui.members)
+    -- Losing the guild takes the open profile away, also before that page was made.
+    ui.members.memberGuid = game.player.guid
+    ui.core.state = "denied"
+    ui:refresh()
+    equal(ui.members.memberGuid, nil)
+    ui.members = nil
+    ui:refresh()
+end)
+
+test("the menu is laid out again only when something in it changes", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    local home = ui.railItems.overview or ui.railItems.home
+    local item
+    for _, each in pairs(ui.railItems) do
+        item = each ~= home and each:IsShown() and each.group.section and each or item
+    end
+    local moved = 0
+    local set = item.SetPoint
+    function item.SetPoint(...)
+        moved = moved + 1
+        return set(...)
+    end
+    game.tick(3)
+    equal(moved, 0)
+    -- The page, the counts, the height and the width each draw it again.
+    ui:openGroup(item.group)
+    assert(moved > 0 and item.marker:IsShown())
+    moved = 0
+    ui.railCountCache = { expires = math.huge, character = ui.core.character, values = {} }
+    ui.railCountCache.values[item.group.pages[1]] = 7
+    game.tick(1)
+    assert(moved > 0 and item.badge:IsShown() and item.badge.label:GetText() == "7")
+    moved = 0
+    ui.frame:SetSize(900, 560)
+    game.tick(1)
+    assert(moved > 0)
+    moved = 0
+    ui.core.settings.railWide = true
+    ui:refresh()
+    assert(moved > 0 and item.label:IsShown())
+end)
+
+test("the one-pixel lines are sized again only when their scale or the screen changes", function()
+    local game = boot()
+    local env, Theme = game.env, game.runtime.Theme
+    local sized, height = 0, 1440
+    env.GetPhysicalScreenSize = function()
+        return 2560, height
+    end
+    env.PixelUtil = {
+        SetHeight = function(region)
+            sized = sized + 1
+            region:SetHeight(768 / height / region:GetEffectiveScale())
+        end,
+        SetWidth = function() end,
+    }
+    local frame = env.CreateFrame("Frame", nil, env.UIParent)
+    local line = Theme.line(frame, "TOP", Theme.colors.gold)
+    local other = Theme.line(frame, "BOTTOM", Theme.colors.gold)
+    local scale = 1
+    function line.GetEffectiveScale()
+        return scale
+    end
+    equal(line:GetHeight(), 768 / 1440)
+    Theme.refreshLines()
+    sized = 0
+    Theme.refreshLines()
+    equal(sized, 0)
+    scale = 2
+    Theme.refreshLines()
+    equal(sized, 1)
+    equal(line:GetHeight(), 768 / 1440 / 2)
+    equal(other:GetHeight(), 768 / 1440)
+    height = 1080
+    Theme.refreshLines()
+    equal(line:GetHeight(), 768 / 1080 / 2)
+    equal(other:GetHeight(), 768 / 1080)
+end)

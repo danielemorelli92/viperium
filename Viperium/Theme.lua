@@ -276,22 +276,34 @@ function Theme.pixelSize(region, method, size)
     if region.SetTexelSnappingBias then
         region:SetTexelSnappingBias(0)
     end
-    pixelLines[region] = { method, size }
+    local entry = { method, size }
+    pixelLines[region] = entry
     if util and util[method] and region.GetEffectiveScale then
+        entry.scale = region:GetEffectiveScale()
         util[method](region, size, 1)
     else
         region[method](region, size)
     end
 end
 
+-- Thousands of lines after a few pages: only those whose scale is not the one
+-- they were sized for, or all of them when the screen itself has changed.
+local screenHeight
 function Theme.refreshLines()
     local util = PixelUtil
     if not util then
         return
     end
+    local height = _G.GetPhysicalScreenSize and select(2, _G.GetPhysicalScreenSize())
+    local all = height ~= screenHeight
+    screenHeight = height
     for region, entry in pairs(pixelLines) do
         if util[entry[1]] and region.GetEffectiveScale then
-            util[entry[1]](region, entry[2], 1)
+            local scale = region:GetEffectiveScale()
+            if all or entry.scale ~= scale then
+                entry.scale = scale
+                util[entry[1]](region, entry[2], 1)
+            end
         end
     end
 end
@@ -1153,9 +1165,15 @@ function Theme.stepper(parent, onStep, width)
 end
 
 function Theme.setStepper(stepper, value, minimum, maximum)
+    local function allow(side, allowed)
+        side:SetEnabled(allowed)
+        if allowed then
+            side.label:SetTextColor(unpack(colors.goldTitle))
+        end
+    end
     Theme.setText(stepper.value, tostring(value))
-    stepper.less:SetEnabled(minimum == nil or value > minimum)
-    stepper.more:SetEnabled(maximum == nil or value < maximum)
+    allow(stepper.less, minimum == nil or value > minimum)
+    allow(stepper.more, maximum == nil or value < maximum)
 end
 
 -- A small colored square, as the calendar legend and role seats use.

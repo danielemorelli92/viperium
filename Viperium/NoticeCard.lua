@@ -97,19 +97,16 @@ local function offsetOf(self)
     return offset
 end
 
---- Puts every card on screen in its place.
+--- Puts every card in its place. One that is closed leaves the column; those
+--- hidden with the whole interface (a cinematic) keep theirs.
 function Card.arrange()
+    for index = #stack, 1, -1 do
+        if not stack[index]:IsShown() then
+            table.remove(stack, index)
+        end
+    end
     for _, card in ipairs(stack) do
         place(card, offsetOf(card))
-    end
-end
-
-local function leave(self)
-    for index, card in ipairs(stack) do
-        if card == self then
-            table.remove(stack, index)
-            break
-        end
     end
 end
 
@@ -196,7 +193,8 @@ local function present(self, content)
         addon.Art.coverFile(self.picture, content.picture, PANEL, self.compact - 2)
     end
     if not self:IsShown() then
-        leave(self)
+        -- The column drops it, if it still has it, before it joins the end.
+        Card.arrange()
         stack[#stack + 1] = self
         self:SetAlpha(0.25)
     else
@@ -332,7 +330,6 @@ function Card.new(core, onClose, onClick)
     card:SetScript("OnDragStop", finishDrag)
     card:SetScript("OnHide", function()
         finishDrag(card)
-        leave(card)
         Card.arrange()
     end)
     card:SetScript("OnUpdate", update)

@@ -3278,6 +3278,7 @@ do
     local avatar = runtime.Theme.roundAvatar(env.UIParent, 32)
     Art.setPortrait(avatar, 8)
     assert(avatar.portrait:IsShown() and not avatar.initial:IsShown())
+    equal(avatar.portrait.texture, "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes")
     Art.setPortrait(avatar, 99)
     assert(not avatar.portrait:IsShown() and avatar.initial:IsShown())
     view.lootButton.scripts.OnClick(view.lootButton)
