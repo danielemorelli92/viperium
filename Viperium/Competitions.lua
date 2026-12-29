@@ -781,173 +781,239 @@ function Service:forgetCopies(actor)
     self.tournaments:forgetCopies(actor)
 end
 
--- `channel` is "COPY" for a provisional copy handed over by a third member:
--- only the definition of a race or tournament, never results or seals.
-function Service:acceptSnapshot(row, actor, at, channel)
-    local copied = channel == "COPY"
-    if copied and row.packet ~= "E" and row.packet ~= "V" and row.packet ~= "T" and row.packet ~= "U" then
+--- Takes a new race, with what arrived before it.
+function Service:acceptRace(row, actor, at, channel)
+    local key, data, copied = Model.key(row), self:data(true), channel == "COPY"
+    self:prune(at)
+    if data[key] and not copied and self:settle(data[key], row, actor) then
+        return true
+    end
+    if data[key] or not self:can(actor, "createRestrictedEvent") or count(data) >= 96 then
         return false
     end
-    if row.packet == "W" then
+    data[key] = { event = row, players = {}, ledger = {}, duels = {}, index = {}, head = 0, pending = {} }
+    data[key].copied = copied or nil
+    if actor ~= self.core.character and row.start > at then
+        self.core:notify("noticeCompetition", false, row.title, key, "competitions", key, row.created)
+    end
+    -- Decided by hand while this client did not have the race yet.
+    self.adjustments:apply("C", key, true)
+    for token, entry in pairs(self.early) do
+        if entry.key == key then
+            self.early[token] = nil
+            if entry.row.packet then
+                self:acceptSnapshot(entry.row, entry.actor, at, entry.channel)
+            else
+                self:acceptAction(entry.row.lead, entry.row, entry.actor, at, entry.channel)
+            end
+        end
+    end
+    return true
+end
+
+--- Takes an edit of the race, or the copy of one that a third member has.
+function Service:acceptRevision(record, row, actor, at, channel)
+    if channel ~= "COPY" then
+        self:settle(record, row, actor)
+        return self:revise(record, row, actor, at, channel == "GUILD")
+    end
+    local base = self:copyBase(record)
+    if not self:revise(record, row, actor, at) then
+        return false
+    end
+    record.base = base
+    return true
+end
+
+--- Takes a result with its number: from the organizer, or from who sealed the
+--- race. A hidden ledger is published only with the seal.
+function Service:acceptResult(record, row, actor)
+    local seal = record.seal
+    if
+        record.cancelled
+        or (record.event.hidden and not seal)
+        or (actor ~= row.owner and not (seal and seal.actor == actor))
+    then
+        return false
+    end
+    return self:mergeEntry(record, row)
+end
+
+--- Takes the seal of the race, which makes its outcome.
+function Service:acceptSeal(record, row, actor)
+    if self:sealedBefore(record, row, actor) then
+        return true
+    elseif
+        self:closedShort(record, row, actor)
+        or record.seal
+        or record.cancelled
+        or row.at < Model.finish(record.event)
+        or (row.sequence < record.head and actor ~= row.owner)
+        or not self:canSeal(record, actor, row.at)
+    then
+        return false
+    end
+    if row.sequence < record.head then
+        -- The organizer lost some results in a crash and this client did
+        -- not hear it: no number here is sure, and all is asked again.
+        for sequence = record.head, 1, -1 do
+            if record.ledger[sequence] then
+                self:displace(record, sequence)
+            end
+        end
+    end
+    -- Cancellation is final: a seal never revives a cancelled competition.
+    row.actor = actor
+    record.seal, record.sealedPlayers = row, {}
+    self.adjustments:apply("C", Model.key(row))
+    self:storeOutcome(record)
+    return true
+end
+
+--- Takes the outcome of a past race from who organized it.
+function Service:acceptArchive(row, actor)
+    local guild = self.core.guild
+    guild.competitionResults = guild.competitionResults or {}
+    local live = (self:data() or {})[row.id]
+    if guild.competitionResults[row.id] or (live and live.cancelled) then
+        return false
+    end
+    local own = 0
+    for _, result in pairs(guild.competitionResults) do
+        own = own + (result.owner == actor and 1 or 0)
+    end
+    if own >= Service.archiveLimit then
+        return false
+    end
+    row.packet = nil
+    guild.competitionResults[row.id] = row
+    addon.Finalizations.competition(self.core, row)
+    self.history = nil
+    self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions", row.id, row.at)
+    addon.Scaglie.notify(self.core)
+    addon.AwardLog.touch(self.core)
+    return true
+end
+
+-- Who may send a packet of a race. Its organizer must still be in the guild:
+-- without them a manager closes it, tells the closed race or cancels it.
+local function present(self, row)
+    return self.core.roster.members[row.owner] ~= nil
+end
+
+local function organizer(self, row, actor)
+    return actor == row.owner and present(self, row)
+end
+
+local function organizerOrManager(self, row, actor)
+    return present(self, row) and (actor == row.owner or self:managesRaces(actor))
+end
+
+local function anyManager(self, row, actor)
+    return organizer(self, row, actor) or self:managesRaces(actor)
+end
+
+-- The archive awards points and Scaglie: only who may organize a race can
+-- send one, as for the race itself.
+local function managingOrganizer(self, row, actor)
+    return organizer(self, row, actor) and self:managesRaces(actor)
+end
+
+-- For the organizer: a result of the game comes from who made it, one written
+-- by hand from the manager who wrote it.
+local function toOrganizer(self, row)
+    return row.owner == self.core.character and present(self, row)
+end
+
+local function writtenToOrganizer(self, row, actor)
+    return toOrganizer(self, row)
+        and row.actor == actor
+        and self:managesRaces(actor)
+        and row.source ~= "N"
+        and row.source ~= "D"
+end
+
+local function organizerToMe(self, row, actor)
+    return organizer(self, row, actor) and row.target == self.core.character
+end
+
+-- Who leaves says it itself; who tells the race says it with the team that
+-- keeps the points (see `acceptDeparture`).
+local function whoLeaves(self, row, actor)
+    if row.team then
+        return present(self, row) or self:managesRaces(actor)
+    end
+    return present(self, row) and (actor == row.target or actor == row.owner)
+end
+
+-- The packets of a race: who may send them (`from`), whether only to one
+-- member (`whisper`), and the method that takes them.
+local packets = {
+    -- Snapshots.
+    E = { from = organizer, take = "acceptRace" },
+    V = { from = organizerOrManager, take = "acceptRevision" },
+    L = { from = anyManager, take = "acceptResult" },
+    F = { from = anyManager, take = "acceptSeal" },
+    M = { from = writtenToOrganizer, take = "commitEntry", whisper = true },
+    Z = { from = managingOrganizer, take = "acceptArchive", whisper = true },
+    -- Actions.
+    J = { from = present, take = "acceptPlayer" },
+    P = { from = anyManager, take = "acceptPlayer" },
+    Q = { from = whoLeaves, take = "acceptDeparture" },
+    X = { from = anyManager, take = "acceptCancellation" },
+    N = { from = toOrganizer, take = "acceptObservation", whisper = true },
+    A = { from = organizer, take = "acceptReceipt", whisper = true },
+    R = { from = organizer, take = "acceptReceipt", whisper = true },
+    G = { from = organizerToMe, take = "receiveGain", whisper = true },
+}
+
+function Service:allows(lead, row, actor, channel)
+    local rule = packets[lead]
+    return rule ~= nil
+        and self:ready()
+        and (channel == "WHISPER" or not rule.whisper)
+        and rule.from(self, row, actor)
+end
+
+-- What a third member may hand over in place of an organizer who is away
+-- (channel "COPY"): the definition of a race or tournament, never its results
+-- or its seal.
+local copies = { E = true, V = true, T = true, U = true }
+
+--- Takes a complete record from `actor`. Returns whether it changed something.
+function Service:acceptSnapshot(row, actor, at, channel)
+    local lead, copied = row.packet, channel == "COPY"
+    if copied and not copies[lead] then
+        return false
+    elseif lead == "W" then
         return self.removals:accept(row, actor)
-    elseif row.packet == "B" then
+    elseif lead == "B" then
         return self.adjustments:accept(row, actor, channel)
     elseif self:removed(row, actor) then
         return false
-    end
-    if row.packet == "T" or row.packet == "U" then
+    elseif lead == "T" or lead == "U" then
         local accepted = self.tournaments:accept(row, actor, copied)
         if accepted and addon.DebugLog then
             addon.DebugLog.event("tournament_received")
         end
         return accepted
-    elseif row.packet == "I" and channel == "WHISPER" then
-        return self.tournaments:acceptSource(row, actor)
-    end
-    -- The seal of a manager and the ledger relayed after it do not need the
-    -- organizer in the roster.
-    local relay = (row.packet == "F" or row.packet == "L") and row.owner ~= actor and self:managesRaces(actor)
-    if not self:ready() or (not self.core.roster.members[row.owner] and not relay) then
+    elseif lead == "I" then
+        return channel == "WHISPER" and self.tournaments:acceptSource(row, actor)
+    elseif not self:allows(lead, row, actor, channel) then
         return false
-    end
-    if
-        row.packet ~= "M"
-        and row.owner ~= actor
-        and not relay
-        and not (row.packet == "V" and self:managesRaces(actor))
-    then
-        return false
-    end
-    if row.packet == "Z" then
-        -- The archive awards points and Scaglie: only who may organize a race
-        -- can send one, as for the race itself.
-        if channel ~= "WHISPER" or not self:managesRaces(actor) then
-            return false
-        end
-        local guild = self.core.guild
-        guild.competitionResults = guild.competitionResults or {}
-        local live = (self:data() or {})[row.id]
-        if guild.competitionResults[row.id] or (live and live.cancelled) then
-            return false
-        end
-        local own = 0
-        for _, result in pairs(guild.competitionResults) do
-            own = own + (result.owner == actor and 1 or 0)
-        end
-        if own >= Service.archiveLimit then
-            return false
-        end
-        row.packet = nil
-        guild.competitionResults[row.id] = row
-        addon.Finalizations.competition(self.core, row)
-        self.history = nil
-        self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions", row.id, row.at)
-        addon.Scaglie.notify(self.core)
-        addon.AwardLog.touch(self.core)
-        return true
-    end
-    if
-        row.packet == "M"
-        and (
-            channel ~= "WHISPER"
-            or row.owner ~= self.core.character
-            or row.actor ~= actor
-            or not self:managesRaces(actor)
-            or row.source == "N"
-            or row.source == "D"
-        )
-    then
-        return false
+    elseif lead == "E" or lead == "Z" then
+        return self[packets[lead].take](self, row, actor, at, channel)
     end
     local key = row.owner .. ":" .. (row.competition or row.id)
-    local data = self:data(true)
-    if row.packet == "E" then
-        self:prune(at)
-        if data[key] and not copied and self:settle(data[key], row, actor) then
-            return true
-        end
-        if data[key] or not self:can(actor, "createRestrictedEvent") or count(data) >= 96 then
-            return false
-        end
-        data[key] = { event = row, players = {}, ledger = {}, duels = {}, index = {}, head = 0, pending = {} }
-        data[key].copied = copied or nil
-        if actor ~= self.core.character and row.start > at then
-            self.core:notify("noticeCompetition", false, row.title, key, "competitions", key, row.created)
-        end
-        -- Decided by hand while this client did not have the race yet.
-        self.adjustments:apply("C", key, true)
-        for token, entry in pairs(self.early) do
-            if entry.key == key then
-                self.early[token] = nil
-                if entry.row.packet then
-                    self:acceptSnapshot(entry.row, entry.actor, at, entry.channel)
-                else
-                    self:acceptAction(entry.row.lead, entry.row, entry.actor, at, entry.channel)
-                end
-            end
-        end
-        return true
-    end
     local record = self:get(key)
     if not record then
         if not copied then
-            self:defer(key, row.packet, row, actor, at, channel)
+            self:defer(key, lead, row, actor, at, channel)
         end
         return false
     end
     self.heard[key] = self.platform:time()
-    if row.packet == "V" then
-        if not copied then
-            self:settle(record, row, actor)
-            return self:revise(record, row, actor, at, channel == "GUILD")
-        end
-        local base = self:copyBase(record)
-        if not self:revise(record, row, actor, at) then
-            return false
-        end
-        record.base = base
-        return true
-    elseif row.packet == "L" then
-        -- A hidden ledger is published only with the seal.
-        if
-            (record.event.hidden and not record.seal)
-            or record.cancelled
-            or (relay and not (record.seal and record.seal.actor == actor))
-        then
-            return false
-        end
-        return self:mergeEntry(record, row)
-    elseif row.packet == "M" then
-        return self:commitEntry(record, row, actor)
-    elseif row.packet == "F" and self:sealedBefore(record, row, actor) then
-        return true
-    elseif row.packet == "F" and self:closedShort(record, row, actor) then
-        return false
-    elseif
-        row.packet == "F"
-        and not record.seal
-        and not record.cancelled
-        and row.at >= Model.finish(record.event)
-        and (row.sequence >= record.head or actor == row.owner)
-        and self:canSeal(record, actor, row.at)
-    then
-        if row.sequence < record.head then
-            -- The organizer lost some results in a crash and this client did
-            -- not hear it: no number here is sure, and all is asked again.
-            for sequence = record.head, 1, -1 do
-                if record.ledger[sequence] then
-                    self:displace(record, sequence)
-                end
-            end
-        end
-        -- Cancellation is final: a seal never revives a cancelled competition.
-        row.actor = actor
-        record.seal, record.sealedPlayers = row, {}
-        self.adjustments:apply("C", key)
-        self:storeOutcome(record)
-        return true
-    end
-    return false
+    return self[packets[lead].take](self, record, row, actor, at, channel)
 end
 
 -- A seal for a race already sealed here. The same one comes with the roster
@@ -1111,9 +1177,70 @@ local function depart(record, row)
     return true
 end
 
+-- The roster of the seal, one member at a time: its digest judges the whole.
+function Service:acceptSealedPlayer(record, row, actor)
+    local seal, players = record.seal, record.sealedPlayers
+    local archived = self.core.guild.competitionResults
+    if
+        (archived and archived[Model.key(record.event)])
+        or actor ~= seal.actor
+        or (not players[row.target] and count(players) >= seal.players)
+    then
+        return false
+    end
+    players[row.target] = { team = row.team, at = row.at, revision = row.revision }
+    if Model.rosterDigest(players) == seal.roster then
+        record.players = players
+        self:storeOutcome(record)
+    end
+    return true
+end
+
+--- Takes an enrolment: a member's own (J), or one that the organizer or who
+--- sealed the race tells (P).
+function Service:acceptPlayer(record, row, actor, _, lead)
+    local event, target, told = record.event, row.target or actor, lead == "P"
+    if record.seal then
+        return told and self:acceptSealedPlayer(record, row, actor)
+    elseif told and actor ~= row.owner then
+        return false
+    end
+    local previous = record.players[target]
+    local departed = record.departed and record.departed[target]
+    if
+        departed
+        and (
+            departed.forced
+            or row.revision <= departed.revision
+            or row.at < departed.at
+            or departed.at >= event.start
+        )
+    then
+        return false
+    end
+    if
+        record.cancelled
+        or row.at < event.created
+        or row.at >= Model.finish(event)
+        or (event.teams == 0 and row.team ~= 0)
+        or (event.teams > 0 and (row.team < 1 or row.team > event.teams))
+        or (previous and (row.revision <= previous.revision or row.at < previous.at or (row.at >= event.start and row.team ~= previous.team)))
+        or (not previous and count(record.players) >= Model.maximumPlayers)
+        or (not told and not Model.eligible(event, self.core.roster.members[target]))
+    then
+        return false
+    end
+    record.players[target] = { team = row.team, at = row.at, revision = row.revision }
+    if departed then
+        record.departed[target] = nil
+    end
+    self:storeOutcome(record)
+    return true
+end
+
 -- A departure as the organizer, or who sealed the race, knows it. The seal
 -- does not name who left, but their points stay with their team.
-function Service:acceptDeparture(record, row, actor)
+function Service:acceptToldDeparture(record, row, actor)
     local seal, team = record.seal, row.team > 0 and row.team or nil
     if
         record.cancelled
@@ -1147,6 +1274,99 @@ function Service:acceptDeparture(record, row, actor)
     return true
 end
 
+--- Takes a departure: from who leaves, or with the team from who tells the
+--- race.
+function Service:acceptDeparture(record, row, actor)
+    if row.team then
+        return self:acceptToldDeparture(record, row, actor)
+    end
+    return depart(record, row)
+end
+
+--- Takes a cancellation. A valid one predates any seal, which needs the event
+--- to have ended: clients that sealed first void the stored outcome, so every
+--- client converges on the cancellation.
+function Service:acceptCancellation(record, row, actor)
+    local event = record.event
+    if record.cancelled and record.cancelled.copied then
+        record.cancelled = nil
+    end
+    if record.cancelled or row.at < event.created or row.at > Model.limit(event) then
+        return false
+    end
+    record.cancelled = { at = row.at, actor = actor }
+    if record.seal then
+        self:voidOutcome(record)
+    end
+    self.adjustments:erase("C", Model.key(event))
+    record.adjusted, record.adjustedLater = nil, nil
+    self.core.guild.pointTotals = nil
+    addon.AwardLog.touch(self.core)
+    return true
+end
+
+-- Handed over by a third member, so only shown as cancelled: the results stay
+-- until the organizer says it.
+function Service:copyCancellation(record, row, actor)
+    if record.cancelled or record.seal or row.at < record.event.created then
+        return false
+    end
+    record.base = self:copyBase(record)
+    record.cancelled = { at = row.at, actor = actor, copied = true }
+    return true
+end
+
+--- Takes the answer of the organizer to a result: accepted (A) or not (R).
+function Service:acceptReceipt(record, row, _, at, lead)
+    return self:recordReceipt(record, row.entry, lead, at)
+end
+
+--- Takes a result of the game, for the organizer.
+function Service:acceptObservation(record, row, actor, at)
+    local event = record.event
+    if
+        (row.amount ~= nil) ~= Model.sendsAmount(event)
+        or (event.kind > 3 and event.kind ~= Model.battleground)
+        or (row.creatureDrop and not (event.kind == 2 and event.creatureDrops))
+    then
+        return false
+    end
+    local points = row.match and row.rule == 0 and 0 or Model.rule(event, row.rule)
+    if not points then
+        return false
+    end
+    local amount = row.amount or 1
+    return self:commitEntry(record, {
+        id = row.entry,
+        actor = actor,
+        target = actor,
+        observed = row.at,
+        at = at,
+        zone = row.zone,
+        rule = row.rule,
+        delta = points * amount,
+        amount = amount,
+        source = row.creatureDrop and "D" or "N",
+        reason = "",
+        match = row.match,
+    }, actor)
+end
+
+--- Answers the questions of a member on something else than one race. `now` is
+--- missing for what waited (see `defer`).
+function Service:answerQuestion(lead, row, actor, at, channel, now)
+    if not now or not self:ready() then
+        return
+    elseif lead == "K" then
+        self.tournaments:recover(row, actor, now, channel)
+    elseif lead == "I" and channel == "WHISPER" then
+        self.tournaments:recoverSource(row, actor, now)
+    elseif lead == "Y" and channel == "GUILD" then
+        self:recoverArchive(actor, now, at)
+    end
+end
+
+--- Takes a short packet from `actor`. Returns whether it changed something.
 function Service:acceptAction(lead, row, actor, at, channel, now)
     if
         row
@@ -1155,173 +1375,25 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         and self.removals:refuses(lead == "K" and "T" or "C", Model.key(row), actor, lead == "X")
     then
         return false
-    end
-    if lead == "S" or lead == "O" then
+    elseif lead == "S" or lead == "O" then
         return self.adjustments:exchange(lead, row, actor, now, channel)
-    elseif lead == "I" then
-        if now and channel == "WHISPER" and self:ready() then
-            self.tournaments:recoverSource(row, actor, now)
-        end
-        return true
-    elseif lead == "K" then
-        if now and self:ready() then
-            self.tournaments:recover(row, actor, now, channel)
-        end
+    elseif lead == "I" or lead == "K" or lead == "Y" then
+        self:answerQuestion(lead, row, actor, at, channel, now)
         return true
     elseif lead == "C" then
         return self:hearHolding(row, actor, channel)
-    elseif lead == "Y" then
-        if channel == "GUILD" and now and self:ready() then
-            self:recoverArchive(actor, now, at)
-        end
-        return true
-    end
-    -- After sealing, a manager relays the sealed roster and who had left.
-    -- A moderator's cancellation also stays final for a competition whose
-    -- organizer left.
-    local relay = lead == "P" and actor ~= row.owner and self:managesRaces(actor)
-    local orphan = relay or ((lead == "X" or lead == "Q" and row.team) and self:managesRaces(actor))
-    if not self:ready() or (not self.core.roster.members[row.owner] and not orphan) then
-        return false
-    end
-    local own = self.core.character
-    if
-        ((lead == "N" or lead == "A" or lead == "R") and channel ~= "WHISPER")
-        or (lead == "P" and actor ~= row.owner and not relay)
-        or ((lead == "A" or lead == "R") and actor ~= row.owner)
-        or (lead == "N" and own ~= row.owner)
-        or (lead == "G" and (channel ~= "WHISPER" or actor ~= row.owner or row.target ~= own))
-        or (lead == "X" and actor ~= row.owner and not self:managesRaces(actor))
-        or (lead == "Q" and not row.team and actor ~= row.target and actor ~= row.owner)
-    then
+    elseif not self:allows(lead, row, actor, channel) then
         return false
     end
     local record = self:get(Model.key(row))
     if channel == "COPY" then
-        -- Only shown as cancelled: the results stay until the organizer says it.
-        if lead ~= "X" or not record or record.cancelled or record.seal or row.at < record.event.created then
-            return false
-        end
-        record.base = self:copyBase(record)
-        record.cancelled = { at = row.at, actor = actor, copied = true }
-        return true
-    end
-    if not record then
+        return lead == "X" and record ~= nil and self:copyCancellation(record, row, actor)
+    elseif not record then
         row.lead = lead
         self:defer(Model.key(row), lead, row, actor, at, channel)
         return false
     end
-    local event = record.event
-    if lead == "J" or lead == "P" then
-        local target = row.target or actor
-        if relay and not (record.seal and record.seal.actor == actor) then
-            return false
-        end
-        if record.seal and lead == "P" then
-            local archived = self.core.guild.competitionResults
-            if archived and archived[Model.key(event)] then
-                return false
-            end
-            -- The digest of the seal judges the whole roster.
-            local players = record.sealedPlayers
-            if
-                actor ~= record.seal.actor
-                or (not players[target] and count(players) >= record.seal.players)
-            then
-                return false
-            end
-            players[target] = { team = row.team, at = row.at, revision = row.revision }
-            if Model.rosterDigest(players) == record.seal.roster then
-                record.players = players
-                self:storeOutcome(record)
-            end
-            return true
-        end
-        local previous = record.players[target]
-        local departed = record.departed and record.departed[target]
-        if
-            departed
-            and (
-                departed.forced
-                or row.revision <= departed.revision
-                or row.at < departed.at
-                or departed.at >= event.start
-            )
-        then
-            return false
-        end
-        if
-            record.cancelled
-            or (record.seal and lead == "J")
-            or row.at < event.created
-            or row.at >= Model.finish(event)
-            or (event.teams == 0 and row.team ~= 0)
-            or (event.teams > 0 and (row.team < 1 or row.team > event.teams))
-            or (previous and (row.revision <= previous.revision or row.at < previous.at or (row.at >= event.start and row.team ~= previous.team)))
-            or (not previous and count(record.players) >= Model.maximumPlayers)
-            or (lead == "J" and not Model.eligible(event, self.core.roster.members[target]))
-        then
-            return false
-        end
-        record.players[target] = { team = row.team, at = row.at, revision = row.revision }
-        if departed then
-            record.departed[target] = nil
-        end
-        self:storeOutcome(record)
-        return true
-    elseif lead == "Q" then
-        if row.team then
-            return self:acceptDeparture(record, row, actor)
-        end
-        return depart(record, row)
-    elseif lead == "X" then
-        if record.cancelled and record.cancelled.copied then
-            record.cancelled = nil
-        end
-        if not record.cancelled and row.at >= event.created and row.at <= Model.limit(event) then
-            -- A valid cancellation predates any seal, which needs the event to
-            -- have ended. Clients that sealed first void the stored outcome so
-            -- every client converges on the cancellation.
-            record.cancelled = { at = row.at, actor = actor }
-            if record.seal then
-                self:voidOutcome(record)
-            end
-            self.adjustments:erase("C", Model.key(event))
-            record.adjusted, record.adjustedLater = nil, nil
-            self.core.guild.pointTotals = nil
-            addon.AwardLog.touch(self.core)
-            return true
-        end
-    elseif lead == "A" or lead == "R" then
-        return self:recordReceipt(record, row.entry, lead, at)
-    elseif lead == "G" then
-        return self:receiveGain(record, row)
-    elseif
-        lead == "N"
-        and (row.amount ~= nil) == Model.sendsAmount(event)
-        and (event.kind <= 3 or event.kind == Model.battleground)
-        and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
-    then
-        local points = row.match and row.rule == 0 and 0 or Model.rule(event, row.rule)
-        if points then
-            local amount = row.amount or 1
-            return self:commitEntry(record, {
-                id = row.entry,
-                actor = actor,
-                target = actor,
-                observed = row.at,
-                at = at,
-                zone = row.zone,
-                rule = row.rule,
-                delta = points * amount,
-                amount = amount,
-                source = row.creatureDrop and "D" or "N",
-                reason = "",
-                match = row.match,
-            }, actor)
-        end
-    end
-    return false
+    return self[packets[lead].take](self, record, row, actor, at, lead)
 end
 
 function Service:mergeEntry(record, entry)
