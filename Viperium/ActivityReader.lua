@@ -140,6 +140,7 @@ function Reader.objectives(platform, id)
             local have, need = platform:plain(row.numFulfilled), platform:plain(row.numRequired)
             local counted = addon.isInteger(have, 0, 1000000) and addon.isInteger(need, 1, 1000000)
             objectives[#objectives + 1] = {
+                type = platform:plain(row.type),
                 text = text,
                 done = platform:plain(row.finished) == true,
                 have = counted and math.min(have, need) or nil,

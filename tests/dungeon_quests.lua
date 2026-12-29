@@ -195,6 +195,38 @@ return function(addon, test, equal)
                 assert(not (place and place.x) or place.inside == quest.within, id)
             end
         end
+        -- Menethil's Gift is done in Scholomance and handed in at Stratholme.
+        equal(Quests.place({ id = 5463, stage = "ready" }).inside, "stratholme")
+        local function handed(key)
+            local _, gift = steps(key, 5463, { [5463] = "ready" })
+            return gift[#gift].meta
+        end
+        equal(handed("stratholme"), inside)
+        assert(handed("scholomance"):find("Stratholme", 1, true))
+    end)
+
+    test("a quest done in several places leads to the first one still to do", function()
+        local shaman = { level = 52, faction = "Horde", class = 7, race = 2 }
+        local rows = {
+            { type = "item", text = "Durotar" },
+            { type = "item", text = "Spire" },
+            { type = "item", text = "Badlands" },
+        }
+        local platform = client({ [8410] = "active" }, { [8410] = rows })
+        local function now()
+            local entry = Plan.quest(platform, "sunkenTemple", shaman, 8410)
+            local place = Quests.place(entry)
+            equal(place.map, entry.map)
+            return place.map, place.inside
+        end
+        equal(now(), 1451)
+        rows[1].finished = true
+        -- At the door of Blackrock, which is not the dungeon of this quest.
+        local map, inside = now()
+        equal(map, 1427)
+        equal(inside, nil)
+        rows[2].finished = true
+        equal(now(), 1418)
     end)
 
     test("the map shows where a quest is taken, then where it is handed in", function()

@@ -31,6 +31,27 @@ local function npcName(name)
     return name and Widgets.display(addon.GameNames.npc(name))
 end
 
+-- The entrances that stand in another zone than the one of their dungeon.
+local entranceZones = {
+    lowerBlackrockSpire = 1427,
+    razorfenDowns = 1413,
+    ruinsOfLordaeron = 1458,
+    upperBlackrockSpire = 1427,
+}
+
+-- Which dungeon of a quest has its entrance in this zone, or nil.
+local function dungeonAt(quest, map)
+    local within = quest.within
+    if within and (entranceZones[within] or addon.DungeonData.instances[within].zone) == map then
+        return within
+    end
+    for _, key in ipairs(quest.dungeons or {}) do
+        if (entranceZones[key] or addon.DungeonData.instances[key].zone) == map then
+            return key
+        end
+    end
+end
+
 -- A point of the data with the dungeon it stands for: who is inside has the
 -- entrance as place.
 local function spot(id, place)
@@ -39,7 +60,7 @@ local function spot(id, place)
     end
     local quest = Catalogue.quest(id) or addon.DungeonData.steps[id]
     local key = ("%d %s %s"):format(place.map, tostring(place.x), tostring(place.y))
-    local inside = addon.DungeonEntrances[key] and quest and (quest.within or (quest.dungeons or {})[1])
+    local inside = addon.DungeonEntrances[key] and quest and dungeonAt(quest, place.map)
     return { map = place.map, x = place.x, y = place.y, npc = place.npc, inside = inside or nil }
 end
 

@@ -199,7 +199,7 @@ function Reading:entry(id)
         entry.map, entry.npc = finish and finish.map, finish and finish.npc
     elseif stage == "active" then
         entry.objectives = addon.ActivityReader.objectives(self.platform, id)
-        local work = not quest.objective and places.work(id)
+        local work = not quest.objective and places.work(id, entry.objectives)
         entry.map = work and work.map or nil
     else
         entry.map, entry.npc = quest.map, quest.npc

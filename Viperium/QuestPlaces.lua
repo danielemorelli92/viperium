@@ -79,8 +79,8 @@ function Places.here(platform, id, role)
 end
 
 --- Where the first unfinished objective is done, or nil when it has no place
---- of its own. `objectives` is what the client lists; the table keeps the
---- objectives of each kind in the same order.
+--- of its own. `objectives` is what the client lists, or what ActivityReader
+--- makes of it; the table keeps the objectives of each kind in the same order.
 function Places.work(id, objectives)
     local record = find(id)
     if not record then
@@ -92,11 +92,12 @@ function Places.work(id, objectives)
         for _, objective in ipairs(type(objectives) == "table" and objectives or {}) do
             local kind = type(objective) == "table" and objective.type
             if type(kind) == "string" then
+                local finished = objective.finished == true or objective.done == true
                 seen[kind] = (seen[kind] or 0) + 1
                 local index = 0
                 for _, place in ipairs(record.work) do
                     index = index + (place.kind == kind and 1 or 0)
-                    if place.kind == kind and index == seen[kind] and objective.finished ~= true then
+                    if place.kind == kind and index == seen[kind] and not finished then
                         if place.map then
                             return place
                         end
