@@ -903,9 +903,10 @@ Restart the game after the update: there is a new file. **NOT RUN** on Forever.
 
 1. Start Seguimi on Conciatura, open the profession window and craft ten pieces in a row: no stutter, and the CPU of Viperium in the addon list shows no jump. Repeat with Seguimi off.
 2. Buy materials at the auction house with Seguimi on: no stutter, and the counts follow within a second.
-3. After the first craft of "Crea 5 × …" the recipe stays the same until its last rank, also when another one becomes cheaper.
+3. After the first craft of "Crea 5 × …" the recipe stays the same until its last craft, also when another one becomes cheaper.
 4. With a recipe that needs Cured Thick Hide: when Thick Hide and Deeprock Salt together cost at least a tenth less than the finished one, Seguimi asks for them ("Serve per creare tu …"), then to convert them all. When they cost more, it asks for the finished ones, but still uses a hide already owned if curing it pays.
-5. Leave some Thick Hide in the bank: the first step is to take them.
+5. With Seguimi on a yellow recipe that asks for about 10 crafts, make them one at a time. Expected: the recipe never changes, the number goes down by one at each craft, also after the points it aimed at, and a new recipe is chosen only after the last. Repeat with `/reload` halfway. **NOT RUN**.
+6. Leave some Thick Hide in the bank: the first step is to take them.
 
 ## Prequests in Dungeon & Raid (2026-12-26)
 

@@ -92,8 +92,9 @@ local function forecast(prices, skill, seen, saved, stock, first, options, limit
     while entry do
         addon.breathe()
         local recipe, step = entry.recipe, steps[#steps]
-        if not step or step.recipe.id ~= recipe.id or step.easy ~= entry.easy then
-            step = { recipe = recipe, from = rank, crafts = 0, easy = entry.easy }
+        -- The crafts left of a step under way are a number already given.
+        if not step or step.fixed or step.recipe.id ~= recipe.id or step.easy ~= entry.easy then
+            step = { fixed = entry.underWay, recipe = recipe, from = rank, crafts = 0, easy = entry.easy }
             step.materials = prices.materials(recipe.materials)
             steps[#steps + 1] = step
         end
@@ -154,6 +155,7 @@ local function steps(prices, skill, seen, saved, stock, first, options)
         ("%.3f %.3f"):format(first.cost, first.lot),
         #(seen.recipes or {}),
         options.stations and 1 or 0,
+        first.underWay and 1 or 0,
     }, "|")
     local owner = prices.origin or prices
     local cache = forecasts[owner] or {}
@@ -185,7 +187,7 @@ end
 
 -- Everything a comparison depends on, except the counts of the items, the
 -- reading and the saved recipes, which are compared apart.
-local function question(prices, skill, guide, stations, ahead)
+local function question(prices, skill, guide, stations, ahead, open)
     local core, offers = prices.core or {}, addon.RecipeOffers
     local parts = {
         core.character or "",
@@ -198,6 +200,7 @@ local function question(prices, skill, guide, stations, ahead)
         addon.RewardRecipeMaterials.preferredCapital(prices.platform) or 0,
         stations and 1 or 0,
         ahead and 1 or 0,
+        open and open.made or 0,
     }
     if guide then
         for _, field in ipairs({ "id", "name", "item", "colour", "perPoint", "fishing" }) do
@@ -235,9 +238,11 @@ local function remembered(rows, key, capture, saved, now, bags, count)
     end
 end
 
--- A step that was advised is finished before another one is: every craft changes
--- the materials owned, and so the costs, and a cheaper recipe would show up
--- halfway. Kept with the character, by profession: { id, from, to, learn, at }.
+-- The number of crafts advised is a promise: once begun, the recipe stays until
+-- all of them are made, whatever the points gained meanwhile. The number is an
+-- average, so with luck the rank it aims at comes sooner: the crafts left still
+-- give points and their materials are already there. Kept with the character, by
+-- profession: { id, from, to, count, made, learn, at }.
 local STEP_LIFE = 86400
 
 local function keptSteps(prices)
@@ -259,19 +264,28 @@ local function openStep(prices, skill, now)
         type(step) == "table"
         and addon.isInteger(step.id, 1, 4294967295)
         and addon.isInteger(step.from, 1, skill.rank)
-        and addon.isInteger(step.to, skill.rank + 1, skill.maximum)
+        and addon.isInteger(step.to, step.from + 1, 1000)
+        and addon.isInteger(step.count, 1, 65535)
+        and addon.isInteger(step.made, 0, step.count - 1)
+        -- Points without a single craft seen: they cannot be counted here.
+        and (step.made > 0 or skill.rank < step.to)
         and addon.isInteger(step.at, now - STEP_LIFE, now + STEP_LIFE)
     then
         return step
     end
 end
 
--- Before the first craft, with nothing in the bags and nothing paid, a better
--- recipe may still take the place of the advised one.
-local function begun(step, skill, recipe, owned)
-    if skill.rank > step.from or step.learn and not recipe.learn then
-        return true
+--- A cast of the player: the crafts of the steps under way are counted.
+function Choice.crafted(prices, spell)
+    for _, step in pairs(prices and keptSteps(prices) or {}) do
+        if type(step) == "table" and step.id == spell and addon.isInteger(step.made, 0, 65535) then
+            step.made = step.made + 1
+        end
     end
+end
+
+-- Whether the materials of one craft are owned.
+local function supplied(recipe, owned)
     local materials = addon.AuctionPrices.materials(recipe.materials)
     for _, row in ipairs(materials or {}) do
         if (owned(row[1]) or 0) < row[2] then
@@ -281,47 +295,73 @@ local function begun(step, skill, recipe, owned)
     return materials ~= nil
 end
 
+-- Before the first craft, with nothing in the bags and nothing paid, a better
+-- recipe may still take the place of the advised one.
+local function begun(step, skill, recipe, owned)
+    return step.made > 0
+        or skill.rank > step.from
+        or step.learn and not recipe.learn
+        or supplied(recipe, owned)
+end
+
 local function keepStep(prices, skill, result, now, open)
     local kept = keptSteps(prices)
-    if not kept or result.fallback then
+    if not kept or result.fallback or result.underWay then
         return
     end
     local recipe = result.recipe or result.guide or result.best
-    if open and open.id == recipe.id then
-        open.to = math.max(open.to, math.floor(result.target))
-        return
-    elseif open and result.estimated then
+    if open and open.id ~= recipe.id and result.estimated then
         -- The window is about to be read again: the step may only be out of sight.
         return
     end
+    local step = result.steps and result.steps[1]
     kept[skill.id] = {
         id = recipe.id,
         from = skill.rank,
-        to = math.floor(result.target),
+        to = math.max(skill.rank + 1, math.floor(result.target)),
+        count = math.max(1, math.ceil(step and step.crafts or result.lot)),
+        made = 0,
         learn = result.learn ~= nil or nil,
         at = now,
     }
 end
 
--- A step already begun goes on while its recipe can be made and is not green,
--- also when a cheaper one shows up. Returns the entry to use, the same with the
--- points left up to its last rank, and whether it holds a better one back.
-local function underWay(prices, asked, best)
+-- A step already begun goes on until its last craft while its recipe gives
+-- points, also when a cheaper one shows up, when it turns green or when a price
+-- is missing: only materials that nobody sells and nobody has end it. Returns
+-- the entry to use, the same with the crafts left, and whether it holds a better
+-- one back.
+local function underWay(prices, asked, best, unpriced)
     local skill, open = asked.skill, asked.open
-    local entry = open and best.entries[open.id]
+    local entry = open and (best and best.entries[open.id] or unpriced[open.id])
     if
         not entry
-        or entry.easy and not best.easy
-        or entry.scarce and not best.scarce
         or not begun(open, skill, entry.recipe, asked.owned)
+        or best and entry.scarce and not best.scarce and not supplied(entry.recipe, asked.owned)
     then
         return best, best, false
     end
+    local rest = best or { compared = 0, costs = {}, resales = {}, entries = {} }
     entry.compared, entry.costs, entry.resales, entry.entries =
-        best.compared, best.costs, best.resales, best.entries
+        rest.compared, rest.costs, rest.resales, rest.entries
     local first = copy(entry)
-    first.lot, first.points = prices.crafts(entry.recipe, skill.rank, open.to - skill.rank)
+    if open.made > 0 or skill.rank == open.from then
+        first.lot = open.count - open.made
+        first.points = prices.reach(entry.recipe, skill.rank, first.lot, skill.maximum)
+    else
+        first.lot, first.points = prices.crafts(entry.recipe, skill.rank, open.to - skill.rank)
+    end
+    first.underWay = true
     return entry, first, entry ~= best
+end
+
+-- Where points stop, at the cap, luck would leave crafts without any: only as
+-- many are advised as are needed at the very least, and more if it was not enough.
+local function withinCap(skill, step)
+    if step.to >= skill.maximum then
+        local gains = addon.isInteger(step.recipe.gains, 2, 10) and step.recipe.gains or 1
+        step.crafts = math.min(step.crafts, math.ceil((skill.maximum - step.from) / gains))
+    end
 end
 
 -- The guide's recipe when the client did not describe it, from its documented
@@ -400,18 +440,18 @@ local function work(prices, asked)
     local seen, estimated = reading(prices.platform, skill, asked.capture, saved)
     local makes = Choice.makes(prices, skill.id, saved)
     local offers = addon.RecipeOffers and addon.RecipeOffers.list(prices, skill, saved, owned) or {}
-    local best, skipped = prices:cheapest(seen, owned, {
+    local best, skipped, unpriced = prices:cheapest(seen, owned, {
         makes = makes,
         stations = asked.stations,
         noResale = guide and not outputOf(prices.platform, guide) and not captured(seen, guide.id),
         offers = offers,
         guide = guide and guide.id,
     })
+    local first, held
+    best, first, held = underWay(prices, asked, best, unpriced)
     if not best then
         return guide and { guide = guide, fallback = true, estimated = estimated, skipped = skipped } or nil
     end
-    local first, held
-    best, first, held = underWay(prices, asked, best)
     local result = {
         guide = guide,
         guideCost = guide and best.costs[guide.id],
@@ -424,6 +464,7 @@ local function work(prices, asked)
         learn = best.recipe.learn,
         target = math.min(skill.rank + first.points, skill.maximum),
         held = held,
+        underWay = first.underWay,
         offers = #offers > 0,
         estimated = estimated,
         skipped = skipped,
@@ -431,13 +472,16 @@ local function work(prices, asked)
     if asked.ahead then
         local options = { makes = makes, stations = asked.stations }
         result.steps = steps(prices, skill, seen, saved, owned, first, options)
-        result.target = result.steps[1] and result.steps[1].to or result.target
+        if result.steps[1] then
+            withinCap(skill, result.steps[1])
+            result.target = result.steps[1].to
+        end
     end
     if guide and best.recipe.id == guide.id then
         return result
     end
     result.recipe = best.recipe
-    if not guide or best.entries[guide.id] or held then
+    if not guide or best.entries[guide.id] or first.underWay then
         return result
     elseif saved and saved[guide.id] and not estimated and not captured(seen, guide.id) then
         -- The reading holds every learned recipe that still gives points.
@@ -460,7 +504,7 @@ end
 --- the recipes left out for a missing price, `second` is the next best.
 --- With `ahead` the comparison goes on to the cap: `steps` has what to make and
 --- until which rank, the first of them for the recipe chosen, and a step already
---- begun (`openStep`) keeps its recipe (`held`) until its last rank.
+--- begun (`openStep`) keeps its recipe (`held`) until its last craft.
 --- Costs are net of `resale`, the income of the recipe shown. When the product
 --- of the guide's recipe is unknown, both costs are without it.
 function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
@@ -506,7 +550,7 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     comparisons[origin] = cache
     local rows = cache[skill.id] or {}
     cache[skill.id] = rows
-    local key = question(prices, skill, guide, stations, ahead)
+    local key = question(prices, skill, guide, stations, ahead, openStep(prices, skill, now))
     local bags = prices.core.upgrades and prices.core.upgrades.bagRevision
     local known = remembered(rows, key, capture, saved, now, bags, count)
     if known then

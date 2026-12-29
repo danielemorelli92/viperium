@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Guidami**, professions: the advised recipe no longer changes halfway. When it says to make 10, it stays the same until all 10 are made, also when luck gives the points sooner, a price changes or the recipe turns green. Close to the cap of the profession it asks only for the crafts surely needed.
+
 ## 3.50.0
 
 - New **Gilda › Reclutamento**, a campaign that members run together in the General channel. Whoever can invite to the guild starts it, the members online get one invitation, and only who accepts sees anything. In the zone where you are a button says when it is your turn: a click sends the next text. A message holds the zone for everybody (5 minutes in the cities, 15 elsewhere); with more members in a zone the turn passes every ten seconds.

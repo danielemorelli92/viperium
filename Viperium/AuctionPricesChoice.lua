@@ -70,6 +70,20 @@ local function thresholds(recipe, rank)
     return grey - math.max(SPAN, 2 * left), grey
 end
 
+--- The points that a whole number of crafts gives on average, at least one, and
+--- never past `maximum` or the grey rank.
+function Prices.reach(recipe, rank, crafts, maximum)
+    local points = 1
+    while rank + points < maximum do
+        local needed, reached = Prices.crafts(recipe, rank, points + 1)
+        if needed > crafts or reached <= points then
+            break
+        end
+        points = points + 1
+    end
+    return points
+end
+
 --- A recipe read at rank `from` as it will be at rank `rank`: its colour comes
 --- from the yellow and grey ranks. Nil once grey, or when they are unknown.
 function Prices.recolour(recipe, from, rank)
@@ -242,14 +256,15 @@ end
 --- `offers`, recipes still to learn (RecipeOffers.list): the price of learning
 --- is shared by the points it can give. One of them wins only when it saves
 --- Prices.trip of the best learned one's cost. `guide` only breaks a full tie.
---- The second result counts the recipes left out for a missing price.
+--- The second result counts the recipes left out for a missing price, the third
+--- has them by id, with what is known of their cost.
 Prices.trip = 0.1
 
 function Prices:cheapest(capture, stock, options)
     options = options or {}
     local best, learned, compared, costs, counts = nil, nil, 0, {}, {}
     local skipped = 0
-    local resales, entries = {}, {}
+    local resales, entries, unpriced = {}, {}, {}
     local makes, stations = options.makes, options.stations
     local rank = capture and capture.rank
     local points = Prices.points(rank, capture and capture.maximum)
@@ -277,10 +292,6 @@ function Prices:cheapest(capture, stock, options)
         end
         local crafts, reached = Prices.crafts(recipe, rank, points)
         local total, known, scarce = self:spend(materials, crafts, count, makes)
-        if not known then
-            skipped = skipped + 1
-            return
-        end
         local worth = self:spend(materials, crafts, nil, makes)
         local item = not options.noResale and recipe.item
         local resale = item
@@ -289,8 +300,6 @@ function Prices:cheapest(capture, stock, options)
         if recipe.learn then
             cost = cost + recipe.learn.cost / recipe.learn.points
         end
-        resales[recipe.id] = resale or nil
-        compared, costs[recipe.id] = compared + 1, cost
         local entry = {
             recipe = recipe,
             cost = cost,
@@ -302,6 +311,12 @@ function Prices:cheapest(capture, stock, options)
             scarce = scarce,
             sure = (total - (resale and resale.merchant or 0)) / reached,
         }
+        if not known then
+            skipped, unpriced[recipe.id] = skipped + 1, entry
+            return
+        end
+        resales[recipe.id] = resale or nil
+        compared, costs[recipe.id] = compared + 1, cost
         entries[recipe.id] = entry
         best = ahead(entry, best) and entry or best
         if not recipe.learn then
@@ -331,5 +346,5 @@ function Prices:cheapest(capture, stock, options)
         best.compared, best.costs = compared, costs
         best.resales, best.entries = resales, entries
     end
-    return best, skipped
+    return best, skipped, unpriced
 end
