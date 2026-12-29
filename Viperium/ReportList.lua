@@ -67,6 +67,7 @@ end
 -- What single members saw, each thing once.
 local function reports(core, result)
     for _, row in ipairs(core.dataReports:list()) do
+        addon.breathe()
         local known, seen, published, value, why =
             describe[row.kind](core, row, tonumber(row.subject:match("%d+")))
         local members = addon.count(row.seen)
@@ -99,6 +100,7 @@ function List.rows(core)
     reports(core, result)
     local inbox = core.dataReports:inbox()
     for _, row in ipairs(addon.DataCheck.rows(core)) do
+        addon.breathe()
         -- The places of a zone are taken out one by one: only new ones come back.
         if row.keys or not (inbox and inbox.done[row.key]) then
             local subject = addon.DataSubjects.label(core, row.subject)

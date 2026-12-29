@@ -502,11 +502,14 @@ function View:refresh()
     end
     self.rehearsals.frame:SetShown(self.mode == "rehearsals")
     self.reports.frame:SetShown(self.mode == "reports")
+    if self.mode == "reports" then
+        self.reports:refresh()
+    else
+        self.reports:prepare()
+    end
     if status then
         self:refreshStatus()
-    elseif self.mode == "reports" then
-        self.reports:refresh()
-    elseif not log then
+    elseif self.mode == "rehearsals" then
         self.rehearsals:refresh()
     end
 end

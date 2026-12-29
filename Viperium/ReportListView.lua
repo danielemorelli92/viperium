@@ -8,8 +8,9 @@ local View = {}
 View.__index = View
 addon.ReportListView = View
 
--- Comparing the data again while it keeps arriving waits this long.
-local RECHECK = 30
+-- Comparing the data again while it keeps arriving waits this long, and is done
+-- in the background under this name.
+local RECHECK, JOB = 30, "reports"
 -- Rows drawn at once: after a long absence hundreds can arrive.
 View.shown = 100
 
@@ -57,21 +58,50 @@ function View.new(core, parent, main)
     return self
 end
 
---- The list, read again after something changed; what keeps arriving from the
---- guild waits some seconds between two comparisons.
+-- Marks what the next list is compared from. Whatever is still being compared
+-- in the background is out of date.
+function View:mark()
+    local core = self.core
+    self.guild, self.revision = core.guild, core.dataReports.revision
+    self.compared, self.nextCheck = core.fieldData.revision, (core.platform:time() or 0) + RECHECK
+    self.waiting = nil
+end
+
+--- The list. When something changed since, it is compared again, not more often
+--- than every RECHECK seconds; the old one stays until the new one is ready.
 function View:read()
     local core = self.core
-    local reports, field = core.dataReports, core.fieldData
-    local now = core.platform:time() or 0
-    if
-        not self.list
-        or self.guild ~= core.guild
-        or (self.revision ~= reports.revision or self.compared ~= field.revision)
-            and now >= (self.nextCheck or 0)
-    then
+    if not self.list or self.guild ~= core.guild then
+        self:mark()
         self.list = addon.ReportList.rows(core)
-        self.compared, self.nextCheck = field.revision, now + RECHECK
-        self.guild, self.revision = core.guild, reports.revision
+    elseif
+        (self.revision ~= core.dataReports.revision or self.compared ~= core.fieldData.revision)
+        and (core.platform:time() or 0) >= self.nextCheck
+    then
+        self:compare()
+    end
+end
+
+function View:compare()
+    local core, job = self.core, {}
+    self:mark()
+    self.waiting = job
+    core.slices:run(JOB, function()
+        return addon.ReportList.rows(core)
+    end, function(list)
+        if self.waiting == job and self.guild == core.guild then
+            self.list, self.waiting = list, nil
+            if self.frame:IsVisible() then
+                self:refresh()
+            end
+        end
+    end)
+end
+
+--- Has the list ready while the administrator is on another tab.
+function View:prepare()
+    if not self.list and not self.waiting then
+        self:compare()
     end
 end
 
@@ -87,9 +117,37 @@ function View:export()
     self:refresh()
 end
 
+--- Takes rows off for good. The others stay as they were compared.
 function View:remove(keys)
-    self.core.dataReports:remove(keys)
-    self.list = nil
+    local reports, gone, left = self.core.dataReports, {}, {}
+    local before = reports.revision
+    reports:remove(keys)
+    if not self.list or reports.revision == before then
+        return
+    end
+    for _, key in ipairs(keys) do
+        gone[key] = true
+    end
+    for _, row in ipairs(self.list) do
+        local off = 0
+        for _, key in ipairs(row.keys) do
+            off = off + (gone[key] and 1 or 0)
+        end
+        if off == 0 then
+            left[#left + 1] = row
+        elseif off < #row.keys then
+            -- Some places of a zone stay, to be written again.
+            self.list = nil
+            return
+        end
+    end
+    self.list = left
+    if self.waiting then
+        -- What is being compared may still have them.
+        self:compare()
+    elseif self.revision == before then
+        self.revision = reports.revision
+    end
 end
 
 function View:row(index)

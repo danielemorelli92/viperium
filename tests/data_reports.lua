@@ -1,5 +1,6 @@
 local addon, World, equal, test = ...
 local Reports, Check, List, Watch = addon.DataReports, addon.DataCheck, addon.ReportList, addon.DataWatch
+local Slices = addon.Slices
 
 -- The real pace is slow on purpose and has its own test.
 local slow =
@@ -582,6 +583,99 @@ test("the list compares prices, fish, creatures, sellers and new places with the
     local left = #List.rows(core)
     field:write("N", { 50, vendor.map, (vendor.x + 10) * 10, vendor.y * 10, vendor.npc })
     equal(#List.rows(core), left)
+end)
+
+test("the open list is compared again in the background, and a row taken off costs no comparison", function()
+    local world, cores = guild({ "Muzio", "Beta" })
+    local core, field, clock = cores[1], cores[1].fieldData, 0
+    -- Every breath of a job uses up its frame.
+    core.platform.api.debugprofilestop = function()
+        clock = clock + Slices.budget
+        return clock
+    end
+    local frame
+    core.slices = Slices.new(core.platform, {
+        SetScript = function(_, _, run)
+            frame = run
+        end,
+    })
+    local drawn, compared, rows = 0, 0, List.rows
+    List.rows = function(...)
+        local result = rows(...)
+        compared = compared + 1
+        addon.breathe()
+        return result
+    end
+    local view = setmetatable({
+        core = core,
+        frame = {
+            IsVisible = function()
+                return true
+            end,
+        },
+        refresh = function(self)
+            drawn = drawn + 1
+            self:read()
+        end,
+    }, addon.ReportListView)
+    local function settle()
+        while frame do
+            frame()
+        end
+    end
+    local function find(text)
+        for _, row in ipairs(view.list) do
+            if row.line:find(text, 1, true) then
+                return row
+            end
+        end
+    end
+    for item, price in pairs({ [2320] = 25, [2321] = 900, [2678] = 900 }) do
+        field:price("P", item, price, { npc = 50, reaction = 4 })
+    end
+    field:write("M", { 2447, 1411, 90000000 + 5000, 1, 0, 0, 0 })
+    field:write("M", { 2447, 1411, 90000000 + 5003, 1, 0, 0, 0 })
+
+    -- Another tab is open: made ready without a long frame.
+    view:prepare()
+    view:prepare()
+    frame()
+    equal(view.list, nil)
+    settle()
+    equal(compared, 1)
+    equal(drawn, 1)
+    local size = #view.list
+    equal(size, #rows(core))
+    assert(size >= 4 and find("item:2320") and find("~ spots ~"))
+
+    view:remove(find("item:2320").keys)
+    view:refresh()
+    equal(find("item:2320"), nil)
+    equal(#view.list, size - 1)
+    equal(compared, 1)
+
+    -- What arrives waits some seconds; then the old list stays until the new one is ready.
+    field:price("P", 2324, 900, { npc = 50, reaction = 4 })
+    view:refresh()
+    equal(frame, nil)
+    world.now = world.now + 40
+    view:refresh()
+    while compared < 2 do
+        frame()
+    end
+    equal(#view.list, size - 1)
+    -- Taken off when the new one, already made, still has it.
+    view:remove(find("item:2321").keys)
+    settle()
+    equal(find("item:2321"), nil)
+    assert(find("item:2324"))
+    equal(#view.list, size - 1)
+
+    -- Of a zone only some places were copied out: its row is written again.
+    view:remove({ find("~ spots ~").keys[1] })
+    view:refresh()
+    assert(find("~ spots ~").line:find("count=1", 1, true))
+    List.rows = rows
 end)
 
 test("the exported text has every row, no names of members and parts of a size to paste", function()
