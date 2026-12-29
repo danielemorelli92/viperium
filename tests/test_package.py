@@ -1,14 +1,18 @@
 import importlib.util
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("viperium_package", PROJECT / "scripts" / "package.py")
 PACKAGE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACKAGE)
+# Compressing takes a second for each archive, so only the test about it does.
+COMPRESSION, PACKAGE.COMPRESSION = PACKAGE.COMPRESSION, zipfile.ZIP_STORED
 
 
 def copy_sources(runtime):
@@ -40,6 +44,29 @@ class PackagingTests(unittest.TestCase):
                     self.assertEqual(archive.read(f"Viperium/{texture}"), (runtime / texture).read_bytes())
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
                 self.assertNotIn("Viperium/Draft.tga", archive.namelist())
+
+    def test_the_package_is_compressed(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(PACKAGE, "COMPRESSION", COMPRESSION):
+            single = PACKAGE.package(PACKAGE.ROOT, Path(directory))
+            for path in (single, single.with_name(f"{single.stem}-split.zip")):
+                with self.subTest(archive=path.name), zipfile.ZipFile(path) as archive:
+                    self.assertIsNone(archive.testzip())
+                    self.assertLess(path.stat().st_size, sum(entry.file_size for entry in archive.infolist()) / 3)
+
+    def test_the_installed_apps_accept_every_entry(self):
+        # As in desktop/core/src/release.rs: they refuse the whole package otherwise.
+        known = re.compile(r"(Viperium|ViperiumDB)/[A-Za-z0-9_][A-Za-z0-9_.]*\.(lua|tga|toc|xml)")
+        with tempfile.TemporaryDirectory() as directory:
+            for mode in ("debug", "production"):
+                single = PACKAGE.package(PACKAGE.ROOT, Path(directory) / mode, "a" * 64, mode)
+                for path in (single, single.with_name(f"{single.stem}-split.zip")):
+                    with self.subTest(archive=path.name, mode=mode), zipfile.ZipFile(path) as archive:
+                        names = archive.namelist()
+                        self.assertEqual([name for name in names if not known.fullmatch(name)], [])
+                        self.assertEqual(len({name.casefold() for name in names}), len(names))
+                        self.assertLess(path.stat().st_size, 128 * 1024 * 1024)
+                        self.assertLess(max(entry.file_size for entry in archive.infolist()), 16 * 1024 * 1024)
+                        self.assertLess(sum(entry.file_size for entry in archive.infolist()), 256 * 1024 * 1024)
 
     def test_the_two_layouts_load_the_same_files(self):
         with tempfile.TemporaryDirectory() as directory:
