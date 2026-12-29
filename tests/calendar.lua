@@ -1339,6 +1339,21 @@ test("members who log in together all receive the events of who is online", func
     end
 end)
 
+test("an author with many announcements tells all of them to who logs in", function()
+    local world, players = guild({ { "Owner", 1 }, { "First", 5 }, { "Second", 5 } })
+    local owner = world:connect(players[1])
+    world:step(20)
+    for index = 1, 12 do
+        equal(owner.announcements:save("Annuncio " .. index, 168), "announcementSaved")
+    end
+    world:step(20)
+    local first, second = world:connect(players[2]), world:connect(players[3])
+    world:step(60)
+    local at = owner.platform:serverTime()
+    equal(#first.announcements:list(at), 12)
+    equal(#second.announcements:list(at), 12)
+end)
+
 test("who organizes many events tells all of them to everybody who logs in", function()
     local names = { { "Owner", 1 } }
     for index = 1, 7 do
