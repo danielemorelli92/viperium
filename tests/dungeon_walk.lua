@@ -186,6 +186,37 @@ return function(addon, test, equal)
         end
     end)
 
+    test("A step draws on a map only the lines of that map", function()
+        local drawn = 0
+        for name, data in pairs(addon.DungeonWalkData) do
+            for _, step in ipairs(data.steps) do
+                local owner = {}
+                for _, list in ipairs({ step.path or {}, step.signs or {} }) do
+                    for room, lines in pairs(list) do
+                        owner[lines] = step.floors and step.floors[room] or step.level
+                    end
+                end
+                for _, room in ipairs({ "", unpack(data.known) }) do
+                    local level = step.floors and step.floors[room] or step.level
+                    local way, signs = Walk.lines(step, room, level)
+                    for _, lines in ipairs({ way or {}, signs }) do
+                        local its = owner[lines]
+                        assert(not its or its == level, name .. " " .. step.id .. " " .. room)
+                        drawn = drawn + (its and 1 or 0)
+                    end
+                end
+            end
+        end
+        assert(drawn > 1000)
+        local steps = {}
+        for _, step in ipairs(Walk.data("deadmines").steps) do
+            steps[step.id] = step
+        end
+        equal(Walk.lines(steps.smite, "", "cove"), steps.smite.path[1])
+        equal(Walk.lines(steps.smite, "Goblin Foundry", "mine"), nil, "his way is on the map of the ship")
+        equal(Walk.lines(steps.cannon, "Goblin Foundry", "mine"), steps.cannon.path["Goblin Foundry"])
+    end)
+
     test("A walk goes from step to step as the bosses die", function()
         local state = run()
         local id, plan = at(state, "")

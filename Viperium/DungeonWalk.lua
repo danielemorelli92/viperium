@@ -458,6 +458,14 @@ local function atEntrance(run, step, room)
     return room == "" and step.door ~= nil and (not run.base or not contains(step.beyond, run.base))
 end
 
+--- The way and the signs of a step for a room on the map of `level`. Those for
+--- everywhere else are drawn on the map of the step, and on no other.
+function Walk.lines(step, room, level)
+    local own = level == step.level and 1 or room
+    local paths, signs = step.path or {}, step.signs or {}
+    return paths[room] or paths[own], signs[room] or signs[own] or {}
+end
+
 --- What to show in a room ("" where the client names none):
 ---   step      the step in front; nil when the dungeon is finished
 ---   room      the room on the map (Walk.place)
