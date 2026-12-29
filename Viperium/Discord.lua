@@ -281,19 +281,31 @@ local function preferred(core, first, second)
     return first.guid < second.guid and first or second
 end
 
+--- The members with each Discord name, for `member` of a whole list; with
+--- `first` only those of these two names.
+function Service:holders(first, second)
+    local data, roster = self:data(), self.core.roster
+    local holders = {}
+    for guid, row in pairs(data and roster and data.identities or {}) do
+        local member = roster.members[guid]
+        local own = member and fold(row.name) or ""
+        if own ~= "" and (not first or own == first or own == second) then
+            holders[own] = holders[own] or {}
+            table.insert(holders[own], member)
+        end
+    end
+    return holders
+end
+
 --- The member with one of these Discord names. Several characters may
 --- have it: one is believed only if all the others name it as their player's,
 --- so nobody takes the name of somebody else.
-function Service:member(name, account)
-    local data = self:data()
+function Service:member(name, account, holders)
     local first, second = fold(name), fold(account)
-    local claims = {}
-    for guid, row in pairs(data and data.identities or {}) do
-        local member = self.core.roster and self.core.roster.members[guid]
-        local own = member and fold(row.name)
-        if member and own ~= "" and (own == first or own == second) then
-            claims[#claims + 1] = member
-        end
+    holders = holders or self:holders(first, second)
+    local claims = { unpack(holders[first] or {}) }
+    for _, member in ipairs(second ~= first and holders[second] or {}) do
+        claims[#claims + 1] = member
     end
     local found
     for _, member in ipairs(claims) do
@@ -465,9 +477,11 @@ end
 function Service:answers(key)
     local data = self:data()
     local saved = data and data.answers[key]
-    local rows = {}
-    for _, row in ipairs(saved and saved.rows or {}) do
-        rows[#rows + 1] = { name = row.name, state = row.state, member = self:member(row.name, row.account) }
+    local rows, holders = {}, nil
+    for index, row in ipairs(saved and saved.rows or {}) do
+        holders = holders or self:holders()
+        local member = self:member(row.name, row.account, holders)
+        rows[index] = { name = row.name, state = row.state, member = member }
     end
     return rows
 end
