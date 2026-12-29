@@ -224,6 +224,7 @@ RewardKeys.lua
 RewardEquipment.lua
 GatheringPlaces.lua
 GatheringAdvisor.lua
+GatheringAreas.lua
 RewardRecipeMaterials.lua
 RewardRecipeMaterialsProgress.lua
 RewardRecipeMaterialsPoints.lua
