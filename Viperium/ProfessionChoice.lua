@@ -65,10 +65,11 @@ local function ownedStock(platform, stock, mail)
     local api = platform and platform.api
     local count = api and (api.C_Item and api.C_Item.GetItemCount or api.GetItemCount)
     return function(id)
-        local bags = stock(id)
         local all = count and platform:read(count, id, true)
-        bags = addon.isInteger(bags, 0, 10000000) and bags or nil
         all = addon.isInteger(all, 0, 10000000) and all or nil
+        -- Most of what is asked, the patterns above all, is nowhere: once is enough.
+        local bags = all == 0 and 0 or stock(id)
+        bags = addon.isInteger(bags, 0, 10000000) and bags or nil
         local held = bags and all and math.max(bags, all) or bags or all
         local waiting = held and mail and mail(id, bags) or 0
         return held and held + waiting, waiting
@@ -284,7 +285,6 @@ end
 -- a second page asking the same question, finds the answer ready.
 local REMEMBERED = 4
 Choice.computed = 0 -- comparisons worked out, not found ready
--- Choice.counted: set while the items were counted a moment ago, this frame.
 local comparisons = setmetatable({}, { __mode = "k" })
 
 -- Everything a comparison depends on, except the counts of the items, the
@@ -312,7 +312,9 @@ local function question(prices, skill, guide, stations, ahead)
     return table.concat(parts, "|")
 end
 
-local function remembered(rows, key, capture, saved, now, count)
+-- `bags` is the revision of the bags. While it is the same, a count of a moment
+-- ago holds: not for longer, as the bank changes without it.
+local function remembered(rows, key, capture, saved, now, bags, count)
     for _, row in ipairs(rows) do
         if
             row.key == key
@@ -320,11 +322,16 @@ local function remembered(rows, key, capture, saved, now, count)
             and row.saved == saved
             and math.abs(now - row.at) < KEPT
         then
-            for id, units in pairs(Choice.counted and {} or row.counts) do
+            if bags and row.bags == bags and math.abs(now - row.counted) <= 1 then
+                return row
+            end
+            for id, units in pairs(row.counts) do
+                addon.breathe()
                 if (count(id) or false) ~= units then
                     return nil
                 end
             end
+            row.bags, row.counted = bags, now
             return row
         end
     end
@@ -555,17 +562,23 @@ function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
     local rows = cache[skill.id] or {}
     cache[skill.id] = rows
     local key = question(prices, skill, guide, stations, ahead)
-    local known = remembered(rows, key, capture, saved, now, count)
+    local bags = prices.core.upgrades and prices.core.upgrades.bagRevision
+    local known = remembered(rows, key, capture, saved, now, bags, count)
     if known then
         return known.result
     end
     Choice.computed = Choice.computed + 1
     local result = choose()
-    table.insert(
-        rows,
-        1,
-        { key = key, capture = capture, saved = saved, at = now, counts = counts, result = result }
-    )
+    table.insert(rows, 1, {
+        key = key,
+        capture = capture,
+        saved = saved,
+        at = now,
+        counts = counts,
+        counted = now,
+        bags = bags,
+        result = result,
+    })
     rows[REMEMBERED + 1] = nil
     return result
 end

@@ -650,6 +650,53 @@ test("the running addon keeps a comparison until something it used changes", fun
     equal(Choice.computed, before + 3)
 end)
 
+test("the running addon counts an item once for each change of the bags", function()
+    local owned, bank, asked = { [1] = 10 }, {}, { bags = 0, all = 0 }
+    local prices, state = fixture({
+        C_Item = {
+            GetItemCount = function(id, withBank)
+                asked[withBank and "all" or "bags"] = asked[withBank and "all" or "bags"] + 1
+                return (owned[id] or 0) + (withBank and bank[id] or 0)
+            end,
+        },
+    })
+    local Choice = addon.ProfessionChoice
+    prices.core.slices, prices.core.upgrades = {}, { bagRevision = 1 }
+    prices:store().items = { [1] = { p = 100, q = 999, t = NOW }, [2] = { p = 60, q = 999, t = NOW } }
+    local skill = { id = 165, rank = 210, maximum = 225 }
+    local capture = {
+        rank = 210,
+        maximum = 225,
+        recipes = { known(11, "optimal", { { 1, 10 } }), known(12, "optimal", { { 2, 20 } }) },
+    }
+    local function ask()
+        asked.bags, asked.all = 0, 0
+        return Choice.compare(prices, skill, capture, nil, function(id)
+            return Choice.bagCount(prices.platform, id)
+        end, false, true)
+    end
+    local choice, before = ask(), Choice.computed
+    equal(choice.recipe.id, 11)
+    -- The bags are asked only for what is somewhere, the rest is asked once.
+    equal(asked.bags, 1)
+    assert(asked.all > 1)
+    -- Nothing changed: nobody counts again.
+    equal(ask(), choice)
+    equal(asked.all, 0)
+    -- Something else was looted: the items are counted, the answer stays.
+    prices.core.upgrades.bagRevision = 2
+    equal(ask(), choice)
+    assert(asked.all > 1)
+    equal(ask(), choice)
+    equal(asked.all, 0)
+    -- The bank changes without that signal: a moment later it counts too.
+    bank[2] = 300
+    equal(ask(), choice)
+    state.now = NOW + 2
+    equal(ask().recipe.id, 12)
+    equal(Choice.computed, before + 1)
+end)
+
 test("professions that work at an anvil are compared too, a missing tool is not", function()
     local prices = fixture()
     prices:store().items = {

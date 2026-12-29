@@ -98,9 +98,7 @@ function View:refreshSoon(finish)
         if self.fresh and not self.pane:IsVisible() then
             self.quiet = false
         end
-        Choice.counted = self.selectedSkill == id or nil
         local ok, problem = pcall(self.refresh, self)
-        Choice.counted = nil
         self.quiet = quiet
         if not ok then
             error(problem, 0)
