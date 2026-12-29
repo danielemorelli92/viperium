@@ -742,6 +742,12 @@ function Groups:setInterest(key, active, roles)
     return "signalRetry"
 end
 
+--- Whether a member still wants to join a search.
+function Groups:wants(key, guid)
+    local interest = (self:interests()[key] or {})[guid]
+    return interest ~= nil and interest.active
+end
+
 function Groups:interestRoster(key)
     local me, names, interested = self.core.character, {}, false
     for guid, row in pairs(self:interests()[key] or {}) do

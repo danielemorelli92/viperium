@@ -349,7 +349,9 @@ function Notifications.visible(core, entry)
     end
     if entry.page == "groups" then
         local signal = core.groups:get(entry.entity)
-        return signal ~= nil and signal.copy == nil
+        -- "Vuole unirsi" is over also when the member withdraws.
+        local guid = entry.key == "noticeGroupInterest" and tostring(entry.scope):match("/([^/]+)$")
+        return signal ~= nil and signal.copy == nil and (not guid or core.groups:wants(entry.entity, guid))
     elseif (entry.key == "noticeCompetition" or entry.key == "noticeCompetitionStart") and entry.entity then
         local at, record = core.platform:serverTime(), core.competitions:get(entry.entity)
         return at

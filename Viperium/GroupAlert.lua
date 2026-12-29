@@ -316,8 +316,7 @@ function Alert:tick()
     -- No signal without a guild: the answers are read only after this.
     local gone = not core.groups:get(self.key)
     if not gone and self.notice == "noticeGroupInterest" then
-        local interest = (core.groups:interests()[self.key] or {})[self.person.guid]
-        gone = not (interest and interest.active)
+        gone = not core.groups:wants(self.key, self.person.guid)
             or self.answerable and core.platform:inOwnGroup(self.person.guid)
     end
     if gone then

@@ -253,6 +253,42 @@ test("groups: the card of who wants to join closes when the member withdraws", f
     noErrors()
 end)
 
+test("groups: a notice that waits is not shown for a member who withdrew meanwhile", function()
+    boot()
+    local key, first, card = interested()
+    local second
+    for guid, member in pairs(core.roster.members) do
+        if
+            guid ~= core.character
+            and guid ~= first
+            and runtime.SignalModel.fitsLevel(core.groups:get(key), member.level)
+        then
+            second = guid
+        end
+    end
+    core.groups:acceptInterest(key, 1, true, second)
+    tick(3)
+    equal(card.person.guid, first)
+    equal(#ui.pendingNotices, 1)
+    local entry = ui.pendingNotices[1].entry
+    equal(entry.key, "noticeGroupInterest")
+    equal(runtime.Notifications.visible(core, entry), true)
+    core.groups:acceptInterest(key, 2, false, second)
+    equal(runtime.Notifications.visible(core, entry), false)
+    local shown = 0
+    local show = ui.showNotice
+    ui.showNotice = function(...)
+        shown = shown + 1
+        return show(...)
+    end
+    card:finish()
+    ui.showNotice = nil
+    equal(shown, 0)
+    equal(#ui.pendingNotices, 0)
+    close(key)
+    noErrors()
+end)
+
 test("groups: the card of who wants to join closes with the guild and stops nothing else", function()
     boot()
     local key, _, card = interested()
