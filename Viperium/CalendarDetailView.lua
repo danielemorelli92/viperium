@@ -202,43 +202,44 @@ function View:askRemove(following)
     })
 end
 
-function View:refreshDetail(record, at)
-    local event = record.current
-    local counts, seated, mine = self:seating(record, at)
-    local members = self.core.roster.members
-    local owner, assistant = members[event.owner], event.assistant and members[event.assistant]
-    local organizer = display(owner.target or L.none)
-    if assistant and assistant.target then
-        organizer = organizer .. " · " .. display(assistant.target)
-    end
+--- Title, picture and chips: the kind, whether one can still sign up and how
+--- many dates of the series follow.
+function View:drawDetailHead(event, at, dates)
     Theme.setText(self.detailCard.title, display(event.title))
     self.detailCover:set(
         addon.Art.eventSubject(event.kind, (event.location or "") .. " " .. (event.title or ""))
     )
     Theme.setTrail(self.detailBack, display(event.title))
-    local color = View.kindColors[event.kind] or colors.gold
-    Theme.setChip(self.detailChips[1], "gold", L.calendarKinds[event.kind])
-    self.detailChips[1].label:SetTextColor(unpack(color))
-    local state, style
+    local kind, state, series = unpack(self.detailChips)
+    Theme.setChip(kind, "gold", L.calendarKinds[event.kind])
+    kind.label:SetTextColor(unpack(View.kindColors[event.kind] or colors.gold))
     if event.cancelled then
-        state, style = L.calendarStateCancelled, "red"
+        Theme.setChip(state, "red", L.calendarStateCancelled)
     elseif at > event.cutoff then
-        state, style = L.calendarStateClosed, "grey"
+        Theme.setChip(state, "grey", L.calendarStateClosed)
     else
-        state, style = L.calendarStateOpen, "green"
+        Theme.setChip(state, "green", L.calendarStateOpen)
     end
-    Theme.setChip(self.detailChips[2], style, state)
-    local following = self.service:following(record, at)
-    self.detailChips[3]:SetShown(#following > 1)
-    if #following > 1 then
-        Theme.setChip(self.detailChips[3], "sky", L.calendarSeriesChip:format(#following))
+    series:SetShown(dates > 1)
+    if dates > 1 then
+        Theme.setChip(series, "sky", L.calendarSeriesChip:format(dates))
         -- In a narrow window the series is told by its own button.
         local used = 12
         for _, chip in ipairs(self.detailChips) do
             used = used + chip:GetWidth()
         end
         local room = self.detailCard:GetWidth() or 0
-        self.detailChips[3]:SetShown(room == 0 or used <= room - 2 * sizes.panelPadding)
+        series:SetShown(room == 0 or used <= room - 2 * sizes.panelPadding)
+    end
+end
+
+--- The facts of an event that apply, as { name, value }.
+function View:eventFacts(event, at)
+    local members = self.core.roster.members
+    local owner, assistant = members[event.owner], event.assistant and members[event.assistant]
+    local organizer = display(owner.target or L.none)
+    if assistant and assistant.target then
+        organizer = organizer .. " · " .. display(assistant.target)
     end
     local facts = {
         { L.calendarFactWhen, Date.formatRome(event.start) },
@@ -260,6 +261,14 @@ function View:refreshDetail(record, at)
     if not event.cancelled and at <= event.cutoff then
         facts[#facts + 1] = { L.calendarFactCutoff, Date.formatRome(event.cutoff) }
     end
+    return facts
+end
+
+--- The facts, then the notes of the organizer and the answers of Discord in
+--- the room left under them.
+function View:drawDetailFacts(record, at)
+    local event = record.current
+    local facts = self:eventFacts(event, at)
     for index, fact in ipairs(self.facts) do
         local value = facts[index]
         fact.key:SetShown(value ~= nil)
@@ -295,51 +304,66 @@ function View:refreshDetail(record, at)
         block:Hide()
         self.detailText:SetPoint("BOTTOM")
     end
-    -- Signup panel.
+end
+
+--- The panel of the answer is narrower in a narrow window; returns the width of
+--- what scrolls in it.
+function View:layoutSignup()
+    local width = self:size() >= 700 and 280 or 240
+    local inner = width - 2 * sizes.panelPadding
+    self.signup:SetWidth(width)
+    self.signupContent:SetWidth(inner - 20)
+    for _, control in ipairs({ self.participants, self.endNow, self.cancel, self.edit }) do
+        control:SetWidth(math.floor((inner - 8) / 2))
+    end
+    return inner - 20
+end
+
+--- The seats, the role and the answer of the player, in a column `inner` wide.
+function View:drawSignup(record, at, active, inner)
+    local event = record.current
+    local counts, seated, mine = self:seating(record, at)
     Theme.setText(self.seats, ("%d/%d"):format(seated, event.capacity))
     Theme.setText(self.seatsCaption, L.calendarSeatsCaption)
     setPips(self.detailPips, event, counts)
-    local active = not event.cancelled and at < event.start + event.duration * 60
-    local manage = active and self.service:canAct(event, true)
     self.signup.count:SetText(mine and L.calendarStates[mine] or "")
-    self.role:SetShown(active)
     self.roleCaption:SetShown(active)
-    local inner = (self:size() >= 700 and 280 or 240) - 2 * sizes.panelPadding - 20
-    self.signupContent:SetWidth(inner)
+    self.role:SetShown(active)
     Theme.layoutChoices(self.role, inner)
     Theme.selectChoice(self.role, self.roleIndex)
     for _, control in ipairs(self.role.buttons) do
         control:SetEnabled(active)
     end
-    self.rsvp:SetShown(active)
     self.rsvpCaption:SetShown(active)
-    local own = record.responses[self.core.character]
-    local level = members[self.core.character] and members[self.core.character].level
+    self.rsvp:SetShown(active)
+    local own, member = record.responses[self.core.character], self.core.roster.members[self.core.character]
+    local eligible, selected = Event.eligible(event, member and member.level), nil
     for index, code in ipairs(Event.rsvps) do
         -- After the deadline the answer already given may still change its role.
-        local open = at <= event.cutoff or (own ~= nil and own.status == code)
+        local given = own ~= nil and own.status == code
         self.rsvp.buttons[index]:SetEnabled(
-            active and (code == "N" or (open and Event.eligible(event, level))) or false
+            active and (code == "N" or (eligible and (given or at <= event.cutoff)))
         )
+        selected = given and index or selected
     end
     Theme.layoutChoices(self.rsvp, inner)
-    local selected
-    for index, code in ipairs(Event.rsvps) do
-        if own and own.status == code then
-            selected = index
-        end
-    end
     Theme.selectChoice(self.rsvp, selected)
-    self.edit:SetShown(manage == true)
-    self.endNow:SetShown(self.service:canEndNow(event, at, true) == true)
+end
+
+--- The buttons this player may use, stacked from the bottom, and the rest of
+--- the panel for the answer. `dates` counts the series from this event on.
+function View:placeActions(record, at, active, dates)
+    local event = record.current
+    local manage = active and self.service:canAct(event, true)
     -- An event that is over or cancelled can still be deleted.
     local removable = manage or self.service:canRemove(event)
+    local series = manage and dates > 1 and #self.service:following(record, at, true, true) > 1
+    self.edit:SetShown(manage == true)
+    self.endNow:SetShown(self.service:canEndNow(event, at, true) == true)
     self.cancel:SetShown(removable == true)
-    local series = manage and #following > 1 and #self.service:following(record, at, true, true) or 0
-    self.cancelSeries:SetShown(series > 1)
-    -- Stack the action buttons from the bottom, skipping hidden ones.
+    self.cancelSeries:SetShown(series == true)
     self.cancel:ClearAllPoints()
-    if series > 1 then
+    if series then
         self.cancel:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
     else
         self.cancel:SetPoint("BOTTOMLEFT")
@@ -349,19 +373,12 @@ function View:refreshDetail(record, at)
     self.endNow:SetPoint("LEFT", self.participants, "RIGHT", 8, 0)
     if removable then
         self.participants:SetPoint("BOTTOMLEFT", self.cancel, "TOPLEFT", 0, 8)
-    elseif series > 1 then
+    elseif series then
         self.participants:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
     else
         self.participants:SetPoint("BOTTOMLEFT")
     end
-    local width = self:size()
-    local signupWidth = width >= 700 and 280 or 240
-    self.signup:SetWidth(signupWidth)
-    local half = math.floor((signupWidth - 2 * sizes.panelPadding - 8) / 2)
-    for _, control in ipairs({ self.participants, self.endNow, self.cancel, self.edit }) do
-        control:SetWidth(half)
-    end
-    local rows = 1 + (removable and 1 or 0) + (series > 1 and 1 or 0)
+    local rows = 1 + (removable and 1 or 0) + (series and 1 or 0)
     local upper = self.signupScroll
     upper:SetPoint("BOTTOMRIGHT", -20, rows * 38 + 4)
     local room = upper:GetHeight() or 0
@@ -369,6 +386,17 @@ function View:refreshDetail(record, at)
     if type(bar) == "table" and type(bar.SetShown) == "function" then
         bar:SetShown(room > 0 and room < 176)
     end
+end
+
+function View:refreshDetail(record, at)
+    local event = record.current
+    local dates = #self.service:following(record, at)
+    local active = not event.cancelled and at < event.start + event.duration * 60
+    local inner = self:layoutSignup()
+    self:drawDetailHead(event, at, dates)
+    self:drawDetailFacts(record, at)
+    self:drawSignup(record, at, active, inner)
+    self:placeActions(record, at, active, dates)
 end
 
 --- Who answered on Discord, by answer (list of Facts). The answers count only

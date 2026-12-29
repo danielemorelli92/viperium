@@ -193,6 +193,174 @@ function View:describe(row, at)
     return view
 end
 
+-- The hour of a row in the day, in minutes: the events of the game only have that.
+local function minuteOf(row)
+    if row.native then
+        return row.native.hour * 60 + row.native.minute
+    end
+    local _, _, _, hour, minute = Date.parts(Date.toRome(row.record.current.start))
+    return hour * 60 + minute
+end
+
+--- The events of the guild and of the game on one day, by the clock; then the
+--- names of the latter, what to say about them and whether the client is still
+--- reading them.
+function View:dayRows(day, at)
+    local rows = self:entries(Date.fromRome(day), Date.fromRome(day + Date.day) or 4294967296)
+    local game, partial, loading = self:gameRows(day, at)
+    local remark
+    if loading then
+        remark = L.calendarGameLoading
+    elseif self.nativeEnabled and not game then
+        remark = L.calendarGameUnavailable
+    elseif partial then
+        remark = L.calendarGamePartial
+    end
+    local names = {}
+    for index, row in ipairs(game or {}) do
+        rows[#rows + 1] = { native = row, key = "game" .. index }
+        names[#names + 1] = display(row.title)
+    end
+    table.sort(rows, function(a, b)
+        local left, right = minuteOf(a), minuteOf(b)
+        return left < right or (left == right and a.key < b.key)
+    end)
+    return rows, table.concat(names, " · "), remark, loading
+end
+
+--- What the panel shows of each row, with its height, and the first row of
+--- each page: as many as fit in `room`.
+function View:dayPages(rows, at, room)
+    local views, starts, used = {}, { 1 }, 0
+    for index, row in ipairs(rows) do
+        local view = self:describe(row, at)
+        view.height = 50
+            + (view.counts and Event.reserved(view.event) > 0 and 18 or 0)
+            + (view.warn and 18 or 0)
+            + (view.native and 0 or 34)
+        if used > 0 and used + view.height > room then
+            starts[#starts + 1], used = index, 0
+        end
+        used = used + view.height
+        views[index] = view
+    end
+    return views, starts
+end
+
+--- What there is to say about the day: alone in an empty panel, or a remark on
+--- the events of the game above the next ones.
+function View:drawDayStatus(remark, reading, empty)
+    self.agendaLoader:set(reading and L.calendarGameLoading or nil)
+    local status = self.agendaStatus
+    Theme.setText(status, reading and "" or remark or (empty and L.calendarEmpty or ""))
+    status:ClearAllPoints()
+    if remark then
+        status:SetPoint("BOTTOMLEFT", self.upcomingRule, "TOPLEFT", 0, 8)
+        status:SetPoint("RIGHT", self.sideBody, "RIGHT")
+    else
+        status:SetPoint("TOPLEFT", 0, -12)
+        status:SetPoint("TOPRIGHT", 0, -12)
+    end
+end
+
+--- One event of the day: hour, title with the player's own state, kind and
+--- place, seats, the missing role and the button.
+function View:drawEntry(entry, view)
+    Theme.setText(entry.time, view.time)
+    entry.time:SetTextColor(unpack(view.native and gameColor or colors.text))
+    entry.bar:SetColorTexture(unpack(view.color))
+    Theme.setText(entry.title, view.title)
+    entry.title:SetTextColor(unpack(view.native and hex("#BFE0FF") or colors.text))
+    entry.chip:SetShown(view.mine ~= nil)
+    if view.mine then
+        Theme.setChip(entry.chip, statusChips[view.mine] or "grey", L.calendarStates[view.mine])
+    end
+    local chipWidth = view.mine and entry.chip:GetWidth() + 6 or 0
+    local room = (self.side:GetWidth() or 250) - 27 - 59 - chipWidth
+    entry.title:SetWidth(math.max(40, math.min(Theme.textWidth(entry.title, 7) + 2, room)))
+    Theme.setText(entry.meta, view.meta)
+    -- The lines under the first two, each only when there is something to say.
+    local y = -48
+    if not entry.pips and view.counts and Event.reserved(view.event) > 0 then
+        entry.pips = buildPips(entry)
+    end
+    if entry.pips then
+        local reserved = view.counts and setPips(entry.pips, view.event, view.counts)
+        entry.pips:SetShown(reserved == true)
+        if reserved then
+            entry.pips:ClearAllPoints()
+            entry.pips:SetPoint("TOPLEFT", 59, y - 2)
+            y = y - 18
+        end
+    end
+    entry.warn:SetShown(view.warn ~= nil)
+    if view.warn then
+        entry.warn:ClearAllPoints()
+        entry.warn:SetPoint("TOPLEFT", 59, y)
+        Theme.setText(entry.warn, view.warn)
+        y = y - 18
+    end
+    entry.action:SetShown(not view.native)
+    if not view.native then
+        entry.action:ClearAllPoints()
+        entry.action:SetPoint("TOPLEFT", 59, y - 2)
+        Theme.styleButton(entry.action, view.join and "primary" or "secondary")
+        Theme.setText(
+            entry.action,
+            view.join and L.calendarJoinAs:format(L.calendarRoles[view.join]:lower()) or L.calendarDetails
+        )
+        entry.action:SetWidth(math.ceil(Theme.textWidth(entry.action.label, 7)) + 24)
+    end
+end
+
+--- The rows from `first` to `last`, one under the other.
+function View:drawEntries(views, first, last)
+    self.sideVisible = {}
+    local y = 0
+    for index = 1, math.max(#self.agendaEntries, last - first + 1) do
+        local entry = self.agendaEntries[index] or self:buildEntry(index)
+        self.agendaEntries[index] = entry
+        local view = first + index - 1 <= last and views[first + index - 1] or nil
+        self.sideVisible[index] = view
+        entry:SetShown(view ~= nil)
+        if view then
+            entry:ClearAllPoints()
+            entry:SetPoint("TOPLEFT", 0, y)
+            entry:SetPoint("TOPRIGHT", 0, y)
+            entry:SetHeight(view.height)
+            y = y - view.height
+            self:drawEntry(entry, view)
+        end
+    end
+end
+
+--- The next events after this day, where the panel has room for them.
+function View:refreshUpcoming(day, at, room)
+    local rows = {}
+    if room then
+        rows = self:entries(Date.fromRome(day + Date.day) or 4294967296, at + Event.horizon + 1)
+    end
+    self.upcomingTitle:SetShown(#rows > 0)
+    self.upcomingRule:SetShown(#rows > 0)
+    for index, line in ipairs(self.upcoming) do
+        local row = rows[index]
+        line:SetShown(row ~= nil)
+        if row then
+            local event = row.record.current
+            local _, _, dayOfMonth, hour, minute, weekday = Date.parts(Date.toRome(event.start))
+            line:SetText(
+                L.calendarUpcomingRow:format(
+                    L.calendarWeekdays[weekday],
+                    dayOfMonth,
+                    hour,
+                    minute,
+                    listed(event)
+                )
+            )
+        end
+    end
+end
+
 function View:refreshSide(day, at, height)
     local today = Date.midnight(Date.toRome(at))
     local _, month, dayOfMonth, _, _, weekday = Date.parts(day)
@@ -205,167 +373,18 @@ function View:refreshSide(day, at, height)
             L.calendarMonths[month]:lower()
         )
     )
-    local entries = self:entries(Date.fromRome(day), Date.fromRome(day + Date.day) or 4294967296)
-    local game, partial, loading = self:gameRows(day, at)
-    local dayStatus
-    if loading then
-        dayStatus = L.calendarGameLoading
-    elseif self.nativeEnabled and not game then
-        dayStatus = L.calendarGameUnavailable
-    elseif partial then
-        dayStatus = L.calendarGamePartial
-    end
-    local names = {}
-    for index, row in ipairs(game or {}) do
-        entries[#entries + 1] = { native = row, key = "game" .. index }
-        names[#names + 1] = display(row.title)
-    end
-    Theme.setText(self.sideSub, table.concat(names, " · "))
-    local function clock(row)
-        if row.native then
-            return row.native.hour * 60 + row.native.minute
-        end
-        local _, _, _, hour, minute = Date.parts(Date.toRome(row.record.current.start))
-        return hour * 60 + minute
-    end
-    table.sort(entries, function(a, b)
-        local left, right = clock(a), clock(b)
-        return left < right or (left == right and a.key < b.key)
-    end)
-    local reading = loading and #entries == 0
-    self.agendaLoader:set(reading and L.calendarGameLoading or nil)
-    Theme.setText(self.agendaStatus, reading and "" or dayStatus or (#entries == 0 and L.calendarEmpty or ""))
+    local rows, game, remark, loading = self:dayRows(day, at)
+    Theme.setText(self.sideSub, game)
+    self:drawDayStatus(remark, loading and #rows == 0, #rows == 0)
     -- Entries fill the panel above the upcoming footer, page by page.
     -- A short panel drops the upcoming footer before it squeezes an entry.
     local footer = height - 64 - 8 >= 70 + 120
-    local available = height - 64 - 8 - (footer and 70 or 0)
-    local views, pagesList, used = {}, { 1 }, 0
-    for index, row in ipairs(entries) do
-        local view = self:describe(row, at)
-        view.height = 50
-            + (view.counts and Event.reserved(view.event) > 0 and 18 or 0)
-            + (view.warn and 18 or 0)
-            + (view.native and 0 or 34)
-        if used > 0 and used + view.height > available then
-            pagesList[#pagesList + 1], used = index, 0
-        end
-        used = used + view.height
-        views[index] = view
-    end
-    self.sidePage = math.max(1, math.min(self.sidePage, #pagesList))
-    local start = pagesList[self.sidePage]
-    local stop = (pagesList[self.sidePage + 1] or #views + 1) - 1
-    self.sidePrev:SetShown(#pagesList > 1)
-    self.sideNext:SetShown(#pagesList > 1)
+    local views, starts = self:dayPages(rows, at, height - 64 - 8 - (footer and 70 or 0))
+    self.sidePage = math.max(1, math.min(self.sidePage, #starts))
+    self.sidePrev:SetShown(#starts > 1)
+    self.sideNext:SetShown(#starts > 1)
     self.sidePrev:SetEnabled(self.sidePage > 1)
-    self.sideNext:SetEnabled(self.sidePage < #pagesList)
-    if dayStatus then
-        self.agendaStatus:ClearAllPoints()
-        self.agendaStatus:SetPoint("BOTTOMLEFT", self.upcomingRule, "TOPLEFT", 0, 8)
-        self.agendaStatus:SetPoint("RIGHT", self.sideBody, "RIGHT")
-    else
-        self.agendaStatus:ClearAllPoints()
-        self.agendaStatus:SetPoint("TOPLEFT", 0, -12)
-        self.agendaStatus:SetPoint("TOPRIGHT", 0, -12)
-    end
-    self.sideVisible = {}
-    local y = 0
-    for index = 1, math.max(#self.agendaEntries, stop - start + 1) do
-        local entry = self.agendaEntries[index] or self:buildEntry(index)
-        self.agendaEntries[index] = entry
-        local view = views[start + index - 1]
-        if start + index - 1 > stop then
-            view = nil
-        end
-        self.sideVisible[index] = view
-        entry:SetShown(view ~= nil)
-        if view then
-            entry:ClearAllPoints()
-            entry:SetPoint("TOPLEFT", 0, y)
-            entry:SetPoint("TOPRIGHT", 0, y)
-            entry:SetHeight(view.height)
-            y = y - view.height
-            Theme.setText(entry.time, view.time)
-            entry.time:SetTextColor(unpack(view.native and gameColor or colors.text))
-            entry.bar:SetColorTexture(unpack(view.color))
-            Theme.setText(entry.title, view.title)
-            entry.title:SetTextColor(unpack(view.native and hex("#BFE0FF") or colors.text))
-            entry.chip:SetShown(view.mine ~= nil)
-            if view.mine then
-                Theme.setChip(entry.chip, statusChips[view.mine] or "grey", L.calendarStates[view.mine])
-            end
-            local chipWidth = view.mine and entry.chip:GetWidth() + 6 or 0
-            entry.title:SetWidth(
-                math.max(
-                    40,
-                    math.min(
-                        Theme.textWidth(entry.title, 7) + 2,
-                        (self.side:GetWidth() or 250) - 27 - 59 - chipWidth
-                    )
-                )
-            )
-            Theme.setText(entry.meta, view.meta)
-            local lineY = -48
-            if not entry.pips and view.counts and Event.reserved(view.event) > 0 then
-                entry.pips = buildPips(entry)
-            end
-            local pips = entry.pips and view.counts and setPips(entry.pips, view.event, view.counts)
-            if entry.pips then
-                entry.pips:SetShown(pips == true)
-            end
-            if pips then
-                entry.pips:ClearAllPoints()
-                entry.pips:SetPoint("TOPLEFT", 59, lineY - 2)
-                lineY = lineY - 18
-            end
-            entry.warn:SetShown(view.warn ~= nil)
-            if view.warn then
-                entry.warn:ClearAllPoints()
-                entry.warn:SetPoint("TOPLEFT", 59, lineY)
-                Theme.setText(entry.warn, view.warn)
-                lineY = lineY - 18
-            end
-            entry.action:SetShown(not view.native)
-            if not view.native then
-                entry.action:ClearAllPoints()
-                entry.action:SetPoint("TOPLEFT", 59, lineY - 2)
-                Theme.styleButton(entry.action, view.join and "primary" or "secondary")
-                Theme.setText(
-                    entry.action,
-                    view.join and L.calendarJoinAs:format(L.calendarRoles[view.join]:lower())
-                        or L.calendarDetails
-                )
-                entry.action:SetWidth(math.ceil(Theme.textWidth(entry.action.label, 7)) + 24)
-            end
-            entry.bar:ClearAllPoints()
-            entry.bar:SetPoint("TOPLEFT", 46, -10)
-            entry.bar:SetPoint("BOTTOMLEFT", 46, 10)
-        end
-    end
-    -- Upcoming: the next events after this day.
-    local nextRows = self:entries(Date.fromRome(day + Date.day) or 4294967296, at + Event.horizon + 1)
-    local shownUpcoming = 0
-    for index, line in ipairs(self.upcoming) do
-        local row = nextRows[index]
-        line:SetShown(row ~= nil)
-        if row then
-            shownUpcoming = shownUpcoming + 1
-            local event = row.record.current
-            local _, _, nextDay, hour, minute, nextWeekday = Date.parts(Date.toRome(event.start))
-            line:SetText(
-                L.calendarUpcomingRow:format(
-                    L.calendarWeekdays[nextWeekday],
-                    nextDay,
-                    hour,
-                    minute,
-                    listed(event)
-                )
-            )
-        end
-    end
-    for _, line in ipairs(self.upcoming) do
-        line:SetShown(footer and line:IsShown())
-    end
-    self.upcomingTitle:SetShown(footer and shownUpcoming > 0)
-    self.upcomingRule:SetShown(footer and shownUpcoming > 0)
+    self.sideNext:SetEnabled(self.sidePage < #starts)
+    self:drawEntries(views, starts[self.sidePage], (starts[self.sidePage + 1] or #views + 1) - 1)
+    self:refreshUpcoming(day, at, footer)
 end
