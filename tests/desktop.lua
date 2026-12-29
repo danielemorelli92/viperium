@@ -492,6 +492,30 @@ test("the name of the access with Discord reaches all the characters", function(
     equal(b.discord:member("Beta").guid, other.guid)
 end)
 
+-- The app writes the copies only while the game runs: after an access made with
+-- the game closed they still hold what was true the last time.
+test("an older copy does not take away the name read at login", function()
+    for _, old in ipairs({ "Vecchio nome", "", false }) do
+        local world = World.new()
+        local a, b = world:connect(world:player("Alfa", 6)), world:connect(world:player("Beta", 6))
+        local at = a.platform:serverTime()
+        local login = presence(at - 900)
+        login.me = { at = at - 600, name = "Alba" }
+        local app = copies(a, login)
+        app.source = presence(at - 90000)
+        app.source.me = old and { at = at - 95000, name = old } or nil
+        world:step(60)
+        equal(app.used, 1)
+        equal(a.discord:ownName(), "Alba")
+        equal(b.discord:member("Alba").guid, a.character)
+        -- A later access counts as before.
+        app.source = presence(at)
+        app.source.me = { at = at, name = "Alba la rossa" }
+        world:step(1200)
+        equal(b.discord:member("Alba la rossa").guid, a.character)
+    end
+end)
+
 test("the number of copies is the one that the app reads in the TOC", function()
     local toc = assert(io.open("Viperium/Viperium.toc", "rb"))
     local text = toc:read("*a")
