@@ -170,6 +170,10 @@ RecipeExchangeModel.lua
 RecipeChecklist.lua
 RecipeDemand.lua
 RecipeExchange.lua
+RecipeExchangeCopies.lua
+RecipeExchangeLearning.lua
+RecipeExchangeLists.lua
+RecipeExchangeSync.lua
 CalendarDate.lua
 WorldEvents.lua
 CalendarNative.lua
