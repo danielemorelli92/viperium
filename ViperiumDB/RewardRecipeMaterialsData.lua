@@ -20,22 +20,13 @@ local leatherworking = {
     { 255, 19071, "Wicked Leather Headband", "drop", 15744, "Jadefire Trickster" },
     -- Pattern 15756 requires skill 265; spell 19082 turns gray at 305.
     -- Prefer the documented vendor for the fallback. Observed learned crafts
-    -- such as Wicked Leather Belt still compete in nextPoints.
+    -- such as Wicked Leather Belt still compete by price (ProfessionChoice).
     { 275, 19082, "Runic Leather Headband", "vendor", 15756, "Jase Farlane" },
 }
 
+-- The rank where a recipe turns yellow.
 -- Forever recipe color thresholds: https://www.method.gg/wow-forever/all-leatherworking-recipes-and-best-leatherworking-gear-in-wow-forever
 -- Light Leather: build 71427, https://zephras.com/forever/enUS/spell/2881/
--- Alternate recipes are not route steps: use their own first-yellow boundary.
--- Wowhead Forever spell records 10499, 10507, 10511, 10516, 10518.
-local leatherworkingAlternative = {
-    [10499] = { yellow = 200, materials = { [4304] = 7, [4291] = 2 } },
-    [10507] = { yellow = 200, materials = { [4304] = 5, [4291] = 2 } },
-    [10511] = { yellow = 205, materials = { [4304] = 6, [8167] = 12, [8343] = 1 } },
-    [10516] = { yellow = 205, materials = { [4304] = 8, [4338] = 6, [4291] = 3 } },
-    [10518] = { yellow = 205, materials = { [4304] = 8, [8167] = 12, [8343] = 1 } },
-}
-
 local leatherworkingYellow = {
     [2881] = 20,
     [2152] = 30,
@@ -51,6 +42,12 @@ local leatherworkingYellow = {
     [19049] = 255,
     [19071] = 275,
     [19082] = 285,
+    -- Not steps of the route. Wowhead Forever spell records.
+    [10499] = 200,
+    [10507] = 200,
+    [10511] = 205,
+    [10516] = 205,
+    [10518] = 205,
 }
 
 -- Conservative bands, not the minimum skill required to skin a corpse.
@@ -157,10 +154,6 @@ local leatherworkingPreviews = {
     },
 }
 
--- Guardian Gloves' complete reagent list is documented by its Forever spell.
--- https://www.wowhead.com/forever/spell=7156
-local guardianPreparation = { { 4234, 4 }, { 4236, 1 }, { 4291, 1 } }
-
 -- Full observed-start estimates. A shorter cap or an intermediate rank cannot
 -- reuse these guide totals.
 local leatherworkingEstimates = {
@@ -181,7 +174,7 @@ local leatherworkingEstimates = {
 local leatherworkingMaterials = {
     [2881] = { { 2934, 3 } }, -- https://www.wowhead.com/forever/spell=2881
     [2152] = { { 2318, 1 } }, -- https://www.wowhead.com/forever/spell=2152
-    [7156] = guardianPreparation,
+    [7156] = { { 4234, 4 }, { 4236, 1 }, { 4291, 1 } }, -- https://www.wowhead.com/forever/spell=7156
 }
 
 -- Fishing locations are indicative. Difficulty thresholds refer to Cooking only.
@@ -287,8 +280,6 @@ local capitals = {
     [1458] = "Undercity",
 }
 
-local silkenThreadVendors = { [1454] = 3366, [1456] = 8363 }
-
 -- Districts a hearthstone can name instead of the city.
 local capitalDistricts = {
     ["Valley of Strength"] = 1454,
@@ -325,7 +316,6 @@ local documentedLeatherSources150 = {
 
 addon.RewardRecipeMaterialsData = {
     leatherworking = leatherworking,
-    leatherworkingAlternative = leatherworkingAlternative,
     leatherworkingYellow = leatherworkingYellow,
     skinningBands = skinningBands,
     firstAidBandageBands = firstAidBandageBands,
@@ -333,14 +323,12 @@ addon.RewardRecipeMaterialsData = {
     cookingBands = cookingBands,
     cookingYellow = cookingYellow,
     leatherworkingPreviews = leatherworkingPreviews,
-    guardianPreparation = guardianPreparation,
     leatherworkingEstimates = leatherworkingEstimates,
     leatherworkingMaterials = leatherworkingMaterials,
     combinedStages = combinedStages,
     firstAidBatches = firstAidBatches,
     merchantCatalog = merchantCatalog,
     capitals = capitals,
-    silkenThreadVendors = silkenThreadVendors,
     capitalDistricts = capitalDistricts,
     documentedLeatherSources150 = documentedLeatherSources150,
 }

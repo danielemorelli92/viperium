@@ -3,15 +3,11 @@ local _, addon = ...
 -- of it is in the bags and, where the guides say it, how many crafts.
 local RecipeMaterials = addon.RewardRecipeMaterials
 local Data = addon.RewardRecipeMaterialsData
-local leatherworking = Data.leatherworking
-local leatherworkingAlternative = Data.leatherworkingAlternative
-local leatherworkingYellow = Data.leatherworkingYellow
 local cookingBands = Data.cookingBands
 local cookingYellow = Data.cookingYellow
-local leatherworkingEstimates = Data.leatherworkingEstimates
 local firstAidBatches = Data.firstAidBatches
 
-local FIRST_AID, LEATHERWORKING, COOKING = 129, 165, 185
+local FIRST_AID, COOKING = 129, 185
 local tiers = { optimal = 3, medium = 2, easy = 1 }
 local stockEvidence = { covered = 3, short = 2, unknown = 1 }
 -- Bounds on the rows and on the different items counted: no scan of the bags.
@@ -178,61 +174,6 @@ lots[COOKING] = function(result, skill, totals)
     end
 end
 
--- The documented Leatherworking band of this rank, and the rank it ends at.
-local function leatherBand(skill)
-    for index = #leatherworking, 1, -1 do
-        if skill.rank >= leatherworking[index][1] then
-            local nextBand = leatherworking[index + 1]
-            return leatherworking[index], math.min(skill.maximum, nextBand and nextBand[1] or 300)
-        end
-    end
-end
-
--- The documented orange ranks of a recipe outside the route hold only for the
--- materials they were documented with.
-local function documentedMaterials(id, totals, count)
-    local alternate = leatherworkingAlternative[id]
-    for item, quantity in pairs(alternate and alternate.materials or {}) do
-        if totals[item] ~= quantity then
-            return false
-        end
-        count = count - 1
-    end
-    return not alternate or count == 0
-end
-
-lots[LEATHERWORKING] = function(result, skill, totals)
-    local band, bandTarget = leatherBand(skill)
-    local recipe = result.recipe
-    if not band or skill.rank >= 300 then
-        return
-    elseif band[2] == recipe.id and recipe.difficulty == "medium" then
-        local estimate = leatherworkingEstimates[recipe.id]
-        if estimate and skill.rank == estimate.start and bandTarget == estimate.target then
-            result.target, result.craftCount, result.estimatedCraftCount =
-                estimate.target, estimate.crafts, true
-        end
-    elseif
-        recipe.difficulty == "optimal"
-        and totals
-        and #result.reagents > 0
-        and documentedMaterials(recipe.id, totals, #result.reagents)
-    then
-        -- The colour read now counts, not the one of the suggested route recipe.
-        local yellow = RecipeMaterials.orangeEnd(recipe.id)
-        if yellow and skill.rank < yellow then
-            result.target = math.min(bandTarget, yellow)
-            result.craftCount = result.target - skill.rank
-            result.estimatedCraftCount = band[2] ~= recipe.id or nil
-            result.orangeBatch = true
-        else
-            -- A current orange read supports the next craft only, not a future color.
-            result.target, result.craftCount = skill.rank + 1, 1
-            result.orangeBatch, result.orangeSingleCraft = true, true
-        end
-    end
-end
-
 --- The recipe for the next points among those read in the profession window at
 --- this rank, with one craft of it against the bags: not a series, nor a point
 --- for sure. `preferredRecipe` is the documented one, taken when all else is equal.
@@ -259,62 +200,5 @@ function RecipeMaterials.nextPoints(skill, capture, stock, preferredRecipe)
     if lot then
         lot(result, skill, totals)
     end
-    if skill.id == LEATHERWORKING and totals then
-        result.leatherworkingStock = {
-            thick = totals[4304] and { have = bags.counts[4304] or nil, need = totals[4304] },
-            silken = totals[4291] and { have = bags.counts[4291] or nil, need = totals[4291] },
-        }
-    end
     return result
-end
-
--- Use only the current character's learned schematic and the documented
--- orange interval. Saved conditions and bag quantities are never evidence.
-function RecipeMaterials.savedGuardianBatch(skill, progress, recipes, live, stock)
-    if
-        skill.id ~= 165
-        or not progress.recipe
-        or progress.recipe.id ~= 7156
-        or (live.state ~= "uncaptured" and not (live.recipe and live.recipe.id == 7156 and not live.reagents))
-    then
-        return nil
-    end
-    local group = recipes and recipes[165]
-    local learned = group and group.values and group.values[7156]
-    local output = learned and learned.output
-    local target = math.min(skill.maximum, leatherworkingYellow[7156])
-    if
-        skill.rank >= target
-        or not output
-        or output.item ~= 5966
-        or not addon.RecipeReader.guardianMaterials(output.materials)
-    then
-        return nil
-    end
-    local reagents = {}
-    for _, slot in ipairs(output.materials) do
-        local id = slot.options[1].id
-        local have = stock(id)
-        reagents[#reagents + 1] = {
-            id = id,
-            need = slot.quantity,
-            have = addon.isInteger(have, 0, 10000000) and have or nil,
-        }
-    end
-    table.sort(reagents, function(a, b)
-        return a.id < b.id
-    end)
-    return {
-        state = "savedBatch",
-        target = target,
-        craftCount = target - skill.rank,
-        reagents = reagents,
-        recipe = {
-            id = 7156,
-            name = progress.recipe.name,
-            item = output.item,
-            outputMinimum = output.minimum,
-            outputMaximum = output.maximum,
-        },
-    }
 end

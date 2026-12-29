@@ -1,16 +1,16 @@
 local _, addon = ...
 -- The pages of the single steps: materials, prices, where to gather, trainers,
--- Pesca e Cucina, the Leatherworking bands and the leveling routes.
+-- Pesca e Cucina and the leveling routes.
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
 local Pairs = addon.ProfessionPairs
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local Board = addon.ProfessionBoard
-local bagCount, destinationName, guardianOpener, itemLabel, itemRow =
-    ui.bagCount, ui.destinationName, ui.guardianOpener, ui.itemLabel, ui.itemRow
+local bagCount, destinationName, itemLabel, itemRow =
+    ui.bagCount, ui.destinationName, ui.itemLabel, ui.itemRow
 local nameArrived, requestName = ui.nameArrived, ui.requestName
-local professionArt, recipeLearned, skillRank = ui.professionArt, ui.recipeLearned, ui.skillRank
-local skillName, trainerSource, wrapped = ui.skillName, ui.trainerSource, ui.wrapped
+local professionArt, recipeLearned = ui.professionArt, ui.recipeLearned
+local skillName, trainerSource = ui.skillName, ui.trainerSource
 
 -- How and where to gather a material, as { text, map, zone }; nil when nothing
 -- documents a place for the Horde.
@@ -290,7 +290,7 @@ function View:presentEvidence(progress, result, recipes)
     local historical = not observed and group and group.values and group.values[suggestion.id]
     local output = observed and observed.item or historical and historical.output and historical.output.item
     local creations = result and addon.isInteger(result.craftCount, 1, 65535) and result.craftCount
-    self.batch = suggestion ~= nil and (not not creations or skill ~= nil and skill.id == 165)
+    self.batch = suggestion ~= nil and not not creations
     self.step:SetShown(true)
     self.recipeRow.itemIcon:SetSize(48, 48)
     self.recipeRow.label:SetPoint("TOPLEFT", 60, -4)
@@ -552,9 +552,6 @@ function View:previewItemInfoUpdated(item)
         self.fresh = nil
         self.core.guidamiInputsChanged = true
     end
-    if item == self.previewItem then
-        leatherItemIcon(self.core.platform, self.step, item)
-    end
     local farm = self.farmingPanel
     if not farm or not farm.frame:IsShown() then
         return
@@ -602,43 +599,6 @@ local function leatherLearningSource(platform, route)
     local text = learningPlace(platform, preview.npc or recipe.npc, preview.map)
         or L.rewardLeatherLearnType[recipe.source]
     return preview.minimum and text .. " · " .. L.rewardLeatherLearnSkill:format(preview.minimum) or text
-end
-
-function View:presentLeatherPreview(skill, recipes, route)
-    local recipe, preview = route.recipe, route.preview
-    local platform = self.core.platform
-    local learned = recipeLearned(platform, recipes, 165, recipe.id)
-    local lines, facts = {}, {}
-    if skill.maximum <= route.minimum then
-        lines[#lines + 1] = L.rewardLeatherRouteCap:format(skill.maximum)
-    end
-    if learned ~= true then
-        lines[#lines + 1] = learned == false and L.rewardLeatherRouteUnlearned
-            or L.rewardLeatherRouteUnobserved
-        addGroup(facts, L.rewardLeatherLearnWhere, leatherLearningFacts(platform, route))
-    end
-    self:presentEvidence({ recipe = { id = recipe.id, name = recipe.name }, skill = skill })
-    self.previewItem = preview and preview.item
-    self.previewTitle = ("%d–%d · %s"):format(
-        route.minimum,
-        route.target,
-        addon.Widgets.display(Names.recipe(recipe.name))
-    )
-    Theme.setText(self.body, table.concat(lines, "\n"))
-    self.stepFacts:setFacts(facts)
-    self.details:Hide()
-    local materials = {}
-    for _, reagent in ipairs(preview and preview.materials or {}) do
-        local id, quantity = unpack(reagent)
-        local name = itemLabel(platform, id)
-        materials[#materials + 1] = ("%s ×%d"):format(name, quantity)
-    end
-    self.materials:SetShown(#materials > 0)
-    Theme.setText(
-        self.materials,
-        #materials > 0 and (L.rewardLeatherPreviewMaterials .. "\n" .. table.concat(materials, " · ")) or ""
-    )
-    self:layout()
 end
 
 -- Where the recipe of a route step is learned (list of Facts, with its title).
@@ -845,8 +805,7 @@ end
 
 --- Draws the current step and the later ones from the state that Seguimi
 --- shows too, so that page and window always say the same. Without a state (the
---- profession is complete, or another stage is on show) the first sentence of the
---- page is the title.
+--- profession is complete) the first sentence of the page is the title.
 function View:presentStep(state, skill)
     local board, step = self.board, self.board.action
     local steps = state and state.steps or {}
@@ -868,15 +827,10 @@ function View:presentStep(state, skill)
         end
     else
         local first, rest = text:match("^([^\n]*)\n?(.*)$")
-        -- A stage looked at from the strip is titled by its recipe.
-        Theme.setText(step.label, self.previewTitle or first)
-        Theme.setText(self.body, self.previewTitle and text or rest)
-        self.recipeRow:SetShown(self.previewTitle == nil and self.recipeRow:IsShown())
-        addon.Widgets.setItem(step, self.previewItem)
+        Theme.setText(step.label, first)
+        Theme.setText(self.body, rest)
+        addon.Widgets.setItem(step, nil)
         step.itemIcon:SetTexture(professionArt[skill.id] or professionArt[356])
-        if self.previewItem then
-            self:requestLeatherItemIcon(step, self.previewItem)
-        end
     end
     step.itemIcon:Show()
     Board.setKind(step, state and state.action, state and state.kind)
@@ -913,158 +867,8 @@ function View:requestRouteItem(item)
     end
 end
 
-function View:refreshGuardianSources()
-    local core, batch = self.core, self.guardianSources
-    local shown = batch ~= nil
-        and self.selectedSkill == 165
-        and (not self.route or self.route.index == self.route.current)
-        and self.owner == core.character
-        and self.guild == core.guild
-    self.merchantSources:SetShown(shown)
-    self.gatheringSources:SetShown(shown)
-    if not shown then
-        return
-    end
-    local source = addon.RewardRecipeMaterials.silkenThreadSource(core.platform)
-    local lines = {
-        L.rewardGuardianMerchant .. " · " .. L[source.context]:format(addon.Widgets.display(source.city)),
-        (source.alternative and L.rewardGuardianSilkenThreadAlternative or L.rewardGuardianSilkenThread):format(
-            addon.Widgets.display(source.vendorCity),
-            Names.npc(source.vendor)
-        ),
-    }
-    local price = source.price
-    if price then
-        local label = source.observedInGame and L.rewardGuardianMerchantObserved
-            or L.rewardGuardianMerchantListed
-        lines[#lines + 1] = label:format(price)
-        if batch.have ~= nil then
-            local missing = math.max(0, batch.need * batch.crafts - batch.have)
-            lines[#lines + 1] = L.rewardGuardianMerchantTotal:format(missing, missing * price)
-        else
-            lines[#lines + 1] = L.rewardGuardianMerchantStockUnknown
-        end
-    end
-    Theme.setText(self.merchantSources, table.concat(lines, "\n"))
-    Theme.setText(
-        self.gatheringSources,
-        L.rewardGuardianGathering .. "\n" .. L.rewardGuardianGatheringOptions
-    )
-end
-
-function View:openGuardianRecipe()
-    if not self.nativeRecipe:IsShown() then
-        return
-    end
-    self:refresh()
-    local recipe = self.nativeRecipeID
-    local platform = self.core.platform
-    local api = platform.api
-    local opener = recipe and guardianOpener(platform)
-    if not opener then
-        return
-    end
-    local message = L.rewardGuardianNativeCheck
-    local combat = platform:read(api.InCombatLockdown)
-    if combat ~= false and combat ~= 0 then
-        message = L.rewardGuardianNativeCombat
-    else
-        local trades = api.C_TradeSkillUI
-        local info = platform:read(trades.GetRecipeInfo, recipe)
-        local profession = platform:read(function()
-            local skillLine, _, parent = trades.GetTradeSkillLineForRecipe(recipe)
-            return platform:plain(parent) or platform:plain(skillLine)
-        end)
-        -- The button requires this character's observed recipe. A current
-        -- unlearned result takes precedence over that saved observation.
-        if
-            profession == 165
-            and (info == nil or type(info) == "table" and platform:plain(info.learned) == true)
-            and not platform:read(trades.IsTradeSkillLinked)
-            and not platform:read(trades.IsTradeSkillGuild)
-            and not platform:read(trades.IsTradeSkillGuildMember)
-            and not platform:read(trades.IsNPCCrafting)
-            and platform:read(opener, recipe) == true
-        then
-            message = nil
-        end
-    end
-    Theme.setText(self.nativeRecipeStatus, message or "")
-    self.nativeRecipeStatus:SetShown(message ~= nil)
-    self:layout()
-end
-
-function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
-    local plan = self.materialPlan
-    local steps, items =
-        addon.RewardRecipeMaterials.leatherworkingPreparation(skill, route.current, plan.selection, stock)
-    local platform = self.core.platform
-    local known = recipes and recipes[165] and recipes[165].values
-    Theme.setText(plan.title, L.rewardLeatherMaterialPlan .. " · " .. skillRank(skill))
-    local lines, outcomes = { L.rewardLeatherMaterialPlanHelp }, {}
-    for index, step in ipairs(steps) do
-        local row = plan.rows[index]
-        if not row then
-            row = Theme.surface(plan.frame, function(button)
-                plan.selection[button.key] = not plan.selection[button.key] or nil
-                self:refresh(true)
-            end)
-            row.label = wrapped(row, "GameFontHighlight", Theme.colors.text, 10)
-            plan.rows[index] = row
-        end
-        row.key = step.key
-        local label = L.rewardLeatherPlanInterval:format(Names.recipe(step.name), step.start, step.target)
-        if step.selected then
-            local statuses = {}
-            if step.included then
-                statuses[#statuses + 1] = L.rewardLeatherPlanIncluded:format(step.start, step.included)
-            elseif step.needsEstimate then
-                statuses[#statuses + 1] = L.rewardLeatherPlanLater:format(step.start)
-            end
-            if step.needsRank then
-                statuses[#statuses + 1] =
-                    L.rewardLeatherPlanRank:format(math.max(step.start, skill.maximum), step.target)
-            end
-            if not (known and known[step.recipe]) then
-                statuses[#statuses + 1] = L.rewardLeatherPlanRecipeCheck
-            end
-            local status = table.concat(statuses, " · ")
-            outcomes[#outcomes + 1] = label .. " · " .. status
-            label = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t " .. label .. "\n" .. status
-        else
-            label = "+ " .. label
-        end
-        Theme.setText(row.label, label)
-        row:Show()
-    end
-    for index = #steps + 1, #plan.rows do
-        plan.rows[index]:Hide()
-    end
-    if #outcomes > 0 then
-        lines[#lines + 1] = L.rewardLeatherPlanSelected
-        for _, status in ipairs(outcomes) do
-            lines[#lines + 1] = status
-        end
-    end
-    if #items > 0 then
-        lines[#lines + 1] = L.rewardLeatherPlanSubtotal
-        for _, row in ipairs(items) do
-            local name = itemLabel(platform, row.id)
-            lines[#lines + 1] = row.have
-                    and row.missing
-                    and L.rewardLeatherPrepareMaterial:format(name, row.total, row.have, row.missing)
-                or L.rewardLeatherPrepareTotal:format(name, row.total)
-        end
-    elseif #outcomes > 0 then
-        lines[#lines + 1] = L.rewardLeatherPlanEmpty
-    end
-    Theme.setText(plan.summary, table.concat(lines, "\n"))
-    self:layout()
-end
-
 ui.gatherRequest = gatherRequest
 ui.addGroup = addGroup
 ui.leatherLearningFacts = leatherLearningFacts
 ui.leatherLearningSource = leatherLearningSource
-ui.learningPlace = learningPlace
 ui.routeLearning = routeLearning

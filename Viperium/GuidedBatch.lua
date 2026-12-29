@@ -201,9 +201,8 @@ end
 --- Back to the followed profession and its current step, once the page is no
 --- longer open.
 function View:followGuided()
-    if self.guided and (self.selectedSkill ~= self.guided or self.inspectedStage) then
-        self.selectedSkill, self.inspectedStage = self.guided, nil
-        self.materialPlan.shown = nil
+    if self.guided and self.selectedSkill ~= self.guided then
+        self.selectedSkill = self.guided
         self:refresh(true)
     end
 end

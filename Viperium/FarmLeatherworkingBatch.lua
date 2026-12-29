@@ -472,7 +472,7 @@ function Batch:documented()
         profile = { professions = { values = { self.skinning } } }
     end
     local route, result = self.route, {}
-    local _, _, sources = addon.RewardRecipeMaterials.mediumKitSources({
+    local sources = addon.RewardRecipeMaterials.documentedSources({
         state = "short",
         recipe = { id = route.recipe.id, item = route.preview and route.preview.item },
         shortages = self.shortages,

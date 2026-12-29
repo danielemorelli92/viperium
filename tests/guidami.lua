@@ -413,3 +413,43 @@ guided("a gathering step of the guided batch opens the map of its zone", functio
     button:Click()
     equal(farm.zone.frame:IsShown(), false)
 end)
+
+guided("the cards of the professions are chosen with the mouse and with the keys", function()
+    local aid = { id = 129, name = "Pronto soccorso", rank = 200, maximum = 225 }
+    local fishing = { id = 356, name = "Pesca", rank = 91, maximum = 150 }
+    learn({ aid, leather, cooking, fishing })
+    local view = open(165)
+    view:showCards()
+    client.settle()
+    local first, second, both = view.tabs[1], view.tabs[2], view.tabs[3]
+    equal(#view.skills, 3)
+    equal(view.guide:IsShown(), false)
+    equal(first.marker:IsShown(), false)
+    equal(second.marker:IsShown(), true) -- Leatherworking, the last one opened
+    -- Cooking and Fishing share a card, with a bar for each.
+    equal(both.skillID, "combined")
+    assert(both.ranks[1].label:GetText():find("91/150", 1, true))
+    assert(both.ranks[2].label:GetText():find("180/225", 1, true))
+    assert(both.ranks[1].fraction ~= both.ranks[2].fraction)
+    both._scripts.OnEnter(both)
+    equal(both.focusLine:IsShown(), true)
+    both._scripts.OnLeave(both)
+    equal(both.focusLine:IsShown(), false)
+    fishing.rank = 92
+    learn({ aid, leather, cooking, fishing })
+    view:refresh(true)
+    assert(both == view.tabs[3] and both.ranks[1].label:GetText():find("92/150", 1, true))
+    local press = view.choiceKeys._scripts.OnKeyDown
+    press(view.choiceKeys, "TAB")
+    equal(view.choiceFocus, 1)
+    equal(first.focusLine:IsShown(), true)
+    press(view.choiceKeys, "ENTER")
+    equal(view.selectedSkill, 129)
+    equal(view.guide:IsShown(), true)
+    equal(second:IsShown(), false)
+    learn({ leather })
+    view:showCards()
+    equal(first.skillID, 165)
+    equal(first:IsShown(), true)
+    equal(second:IsShown(), false)
+end)

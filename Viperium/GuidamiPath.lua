@@ -673,17 +673,7 @@ end
 
 -- Keeps the step of now for the page and for the window that follows it.
 function View:presentGuidami(selected, profile, faction, level)
-    -- Another stage picked from the strip is only looked at.
-    local route = self.route
-    local elsewhere = self.inspectedStage and not (route and route.index == route.current)
-    self:presentSources(selected, not elsewhere and self.evidence and self.evidence.result)
-    if elsewhere or not self.evidence then
-        -- Another stage is on show: the followed step does not change.
-        self:presentStep(nil, selected.cooking or selected)
-        self:presentToggle()
-        self:layout()
-        return
-    end
+    self:presentSources(selected, self.evidence.result)
     -- The page stands on its own: a fault here must not take the button away.
     local ok, state = pcall(self.pathState, self, selected, profile, faction, level)
     if not ok then

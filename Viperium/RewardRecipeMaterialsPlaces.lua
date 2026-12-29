@@ -6,7 +6,6 @@ local profession = RecipeMaterials.profession
 local Data = addon.RewardRecipeMaterialsData
 local merchantCatalog = Data.merchantCatalog
 local capitals = Data.capitals
-local silkenThreadVendors = Data.silkenThreadVendors
 local capitalDistricts = Data.capitalDistricts
 local documentedLeatherSources150 = Data.documentedLeatherSources150
 
@@ -74,24 +73,6 @@ function RecipeMaterials.localProgress(progress, id, capital)
         progress.source, progress.map, progress.trainer = source, source.map, source.npc
     end
     return progress
-end
-
-function RecipeMaterials.silkenThreadSource(platform)
-    local current = capitalOnMap(platform)
-    local bound = not current and capitalAtBind(platform)
-    local preferred = current or bound or 1454
-    local vendor = merchantCatalog[silkenThreadVendors[preferred] or silkenThreadVendors[1454]]
-    return {
-        city = localizedCapital(platform, preferred) or capitals[preferred],
-        context = current and "rewardGuardianCityCurrent"
-            or bound and "rewardGuardianCityBind"
-            or "rewardGuardianCityFallback",
-        vendor = vendor.name,
-        vendorCity = localizedCapital(platform, vendor.map) or capitals[vendor.map],
-        alternative = vendor.map ~= preferred,
-        price = vendor.prices and vendor.prices[4291],
-        observedInGame = vendor.observedInGame,
-    }
 end
 
 local function sellsMaterial(vendor, item)
@@ -211,14 +192,6 @@ function RecipeMaterials.guidamiMerchantSource(platform, item)
     }
 end
 
-function RecipeMaterials.thickLeatherFeralas(profile, faction, level)
-    if faction == "Horde" then
-        local skinning = profession(profile and profile.professions, 393)
-        return addon.ProfessionAdvice.leatherFarmMaps(4304, skinning, level) == 1444
-    end
-    return false
-end
-
 local function documentedLeatherShortages(result, profile, faction, level)
     local recipe = result and result.recipe
     local entry = recipe and documentedLeatherSources150[recipe.id]
@@ -257,10 +230,13 @@ local function documentedLeatherShortages(result, profile, faction, level)
     end
 end
 
-function RecipeMaterials.mediumKitSources(result, profile, faction, level)
+--- Where the guide says to find what is missing (`result.shortages`) for a
+--- Leatherworking recipe: { id, quantity, evidence = { vendor, farming } } for
+--- each material, nil when it says nothing.
+function RecipeMaterials.documentedSources(result, profile, faction, level)
     local documented = documentedLeatherShortages(result, profile, faction, level)
     if documented then
-        return nil, nil, documented
+        return documented
     end
     local recipe = result and result.recipe
     if
@@ -282,40 +258,10 @@ function RecipeMaterials.mediumKitSources(result, profile, faction, level)
     local function add(id, evidence)
         local quantity = shortages[id]
         if type(quantity) == "number" and quantity > 0 then
-            materials[#materials + 1] = {
-                id = id,
-                quantity = quantity,
-                evidence = evidence,
-            }
+            materials[#materials + 1] = { id = id, quantity = quantity, evidence = evidence }
         end
     end
-    add(2319, { farming = farming and true or nil, tradeable = true })
-    add(2320, { vendor = true, tradeable = true })
-    return farming and shortages[2319] or nil, shortages[2320], materials
-end
-
-function RecipeMaterials.chooseMaterialSource(evidence, preferences)
-    if evidence.farming == true and preferences.farming == true then
-        return "farming", "preferred"
-    end
-    if evidence.vendor == true and preferences.vendor == true then
-        return "vendor", "preferred"
-    end
-    if evidence.tradeable == true then
-        if evidence.vendor == false and evidence.farming == false then
-            return "auction", "required"
-        end
-        if preferences.auction == true then
-            return "auction", "optional"
-        end
-    end
-    for _, key in ipairs({ "vendor", "farming", "tradeable" }) do
-        if evidence[key] ~= true and evidence[key] ~= false then
-            return nil, "unknown"
-        end
-    end
-    if evidence.vendor or evidence.farming or evidence.tradeable then
-        return nil, "preferences_conflict"
-    end
-    return nil, "unavailable"
+    add(2319, { farming = farming and true or nil })
+    add(2320, { vendor = true })
+    return materials
 end

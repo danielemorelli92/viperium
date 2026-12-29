@@ -7,11 +7,9 @@ addon.RewardRecipeMaterials = RecipeMaterials
 -- The facts are in ViperiumDB/RewardRecipeMaterialsData.lua.
 local Data = addon.RewardRecipeMaterialsData
 local leatherworking = Data.leatherworking
-local leatherworkingAlternative = Data.leatherworkingAlternative
 local leatherworkingYellow = Data.leatherworkingYellow
 local cookingBands = Data.cookingBands
 local leatherworkingPreviews = Data.leatherworkingPreviews
-local guardianPreparation = Data.guardianPreparation
 local leatherworkingEstimates = Data.leatherworkingEstimates
 local leatherworkingMaterials = Data.leatherworkingMaterials
 local firstAidBatches = Data.firstAidBatches
@@ -99,8 +97,7 @@ end
 
 -- The documented rank where a Leatherworking recipe stops being orange.
 function RecipeMaterials.orangeEnd(id)
-    local alternative = leatherworkingAlternative[id]
-    return leatherworkingYellow[id] or alternative and alternative.yellow or nil
+    return leatherworkingYellow[id]
 end
 
 function RecipeMaterials.leatherworkingRoute(skill, faction, inspected)
@@ -137,54 +134,6 @@ function RecipeMaterials.leatherworkingRoute(skill, faction, inspected)
         materials = leatherworkingMaterials[spell] or (preview and preview.materials),
         estimate = leatherworkingEstimates[spell],
     }
-end
-
-function RecipeMaterials.leatherworkingPreparation(skill, current, selection, stock)
-    local totals, steps = {}, {}
-    local function add(band, first, last, materials)
-        local start = math.max(skill.rank, first)
-        if start >= last then
-            return
-        end
-        local key = band[2] .. ":" .. first
-        local step = { key = key, recipe = band[2], name = band[3], start = start, target = last }
-        steps[#steps + 1] = step
-        if not selection[key] then
-            return
-        end
-        step.selected = true
-        local finish = math.min(last, skill.maximum)
-        if materials and finish > start then
-            step.included = finish
-            for _, reagent in ipairs(materials) do
-                local id, quantity = unpack(reagent)
-                totals[id] = (totals[id] or 0) + (finish - start) * quantity
-            end
-        end
-        step.needsEstimate = not materials and finish > start
-        step.needsRank = last > skill.maximum
-    end
-    for index = current, #leatherworking do
-        local band, nextBand = leatherworking[index], leatherworking[index + 1]
-        local spell, start = band[2], band[1]
-        local target = nextBand and nextBand[1] or 300
-        local orangeEnd = math.max(start, math.min(target, leatherworkingYellow[spell]))
-        local catalogued = leatherworkingPreviews[spell]
-        local materials = spell == 7156 and guardianPreparation or catalogued and catalogued.materials
-        add(band, start, orangeEnd, materials)
-        add(band, orangeEnd, target, nil)
-    end
-    local items = {}
-    for item, total in pairs(totals) do
-        local count = stock(item)
-        local have = addon.isInteger(count, 0, 10000000) and count or nil
-        items[#items + 1] =
-            { id = item, total = total, have = have, missing = have and math.max(0, total - have) }
-    end
-    table.sort(items, function(a, b)
-        return a.id < b.id
-    end)
-    return steps, items
 end
 
 -- Taught recipes of the guided routes by the name a trainer lists them with

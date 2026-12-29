@@ -5,20 +5,9 @@ local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local bagCount, destinationName, farmCacheMatches, farmingAvailable =
     ui.bagCount, ui.destinationName, ui.farmCacheMatches, ui.farmingAvailable
-local guardianOpener, hasPrintableAuctionAlternative, itemLabel, localUnlocks =
-    ui.guardianOpener, ui.hasPrintableAuctionAlternative, ui.itemLabel, ui.localUnlocks
-local materialLines, professionArt, professionCaptures =
-    ui.materialLines, ui.professionArt, ui.professionCaptures
+local localUnlocks, professionArt, professionCaptures =
+    ui.localUnlocks, ui.professionArt, ui.professionCaptures
 local addGroup, routeLearning, skillName = ui.addGroup, ui.routeLearning, ui.skillName
-
-local function leatherworkingRow(lines, name, stock)
-    if stock and stock.have ~= nil then
-        local missing = stock.need - stock.have
-        lines[#lines + 1] = missing > 0
-                and L.rewardLeatherworkingStockShort:format(name, stock.have, stock.need, missing)
-            or L.rewardLeatherworkingStockCovered:format(name, stock.have, stock.need)
-    end
-end
 
 local function playerClass(platform)
     if type(platform.api.UnitClass) ~= "function" then
@@ -135,9 +124,6 @@ function View:refresh(force)
     if self.owner ~= owner or self.guild ~= core.guild then
         self.showRecipe, self.selectedSkill, self.combined = nil, nil, nil
         self.lastOpenedSkill, self.choiceFocus = nil, nil
-        self.inspectedStage = nil
-        self.materialPlan.selection, self.materialPlan.shown = {}, nil
-        self.threadUseAuction = nil
         self.guidamiStarted, self.lastGuided, self.guidamiState = nil, nil, nil
         self:setGuidamiActive(false)
         self.farmMetrics = nil
@@ -189,15 +175,7 @@ function View:refresh(force)
     self.farmWithdrawal = withdrawal
     self.legacyGuide:Show()
     self.guideToggle:Hide()
-    self.previewItem, self.previewTitle = nil, nil
-    self.nativeRecipeID = nil
-    self.nativeRecipe:Hide()
-    self.nativeRecipeStatus:Hide()
-    self.guardianSources = nil
-    self:refreshGuardianSources()
-    self.threadHint = nil
     self.stepFacts:setFacts({})
-    self.threadChoice:Hide()
     if not core:verified() then
         self.farmDiagnostic = nil
         self:closeFarmingMap()
@@ -207,8 +185,6 @@ function View:refresh(force)
         Theme.setText(self.body, L.unavailable)
         self.skills, self.combined, self.selectedSkill = nil, nil, nil
         self.guide:Hide()
-        self.materialPlan.shown = nil
-        self.materialPlan.frame:Hide()
         Theme.setText(self.choiceMessage, L.unavailable)
         self.choiceMessage:Show()
         self.learning:show(nil, professionArt)
@@ -287,11 +263,8 @@ function View:refresh(force)
     self:keepGuided(skills)
     self.combined = self.selectedSkill == "combined"
     self.capture = captured and captured[self.selectedSkill]
-    if not self.capture or type(self.capture.recipes) ~= "table" then
-        self.threadUseAuction = nil
-    end
     self:presentSkills(skills)
-    self.guide:SetShown(selected ~= nil and not self.materialPlan.shown)
+    self.guide:SetShown(selected ~= nil)
     local missing = not selected
             and addon.ProfessionLearning.missing(
                 -- A character without professions has no saved reading yet.
@@ -309,16 +282,12 @@ function View:refresh(force)
         if self.farmingPanel then
             self.farmingPanel.frame:Hide()
         end
-        self.materialPlan.shown = nil
-        self.materialPlan.frame:Hide()
         Theme.setText(self.choiceMessage, L.rewardProfessionNone)
         self:layout()
         return
     end
     self:presentBanner(selected)
     if farmingAvailable(selected, faction) then
-        self.materialPlan.shown = nil
-        self.materialPlan.frame:Hide()
         self:presentFarming(selected, faction, level, record, withdrawal)
         return
     end
@@ -359,35 +328,6 @@ function View:presentPath(selected, profile, faction, level, captured)
     local function bagStock(id)
         return bagCount(platform, id)
     end
-    local route = model.leatherworkingRoute(selected, faction, self.inspectedStage)
-    self.route = route
-    self.routeNav:SetShown(route ~= nil)
-    self.openMaterialPlan:SetShown(route ~= nil and selected.rank < 300)
-    self.materialPlan.shown = route ~= nil and self.materialPlan.shown
-    self.materialPlan.frame:SetShown(self.materialPlan.shown == true)
-    self.guide:SetShown(not self.materialPlan.shown)
-    if self.materialPlan.shown then
-        self:presentLeatherMaterialPlan(selected, route, recipes, bagStock)
-        return
-    end
-    if route then
-        self.routeButtons[1]:SetEnabled(route.index > route.current)
-        self.routeButtons[2]:SetEnabled(self.inspectedStage ~= nil)
-        self.routeButtons[3]:SetEnabled(route.index < route.last)
-        Theme.setText(
-            self.routeCaption,
-            (self.inspectedStage and L.rewardLeatherRoutePreview or L.rewardLeatherRouteFollowing):format(
-                route.index,
-                route.last,
-                route.minimum,
-                route.target
-            )
-        )
-        if self.inspectedStage and route.index ~= route.current then
-            self:presentLeatherPreview(selected, recipes, route)
-            return
-        end
-    end
     local nextPoints, choice
     if self.combined then
         local step
@@ -406,50 +346,23 @@ function View:presentPath(selected, profile, faction, level, captured)
     local routes = addon.ProfessionRoutes
     local routeStep = routes and selected.rank ~= selected.maximum and routes.step(selected, faction)
     if routeStep then
-        self.route = routeStep
         self:presentRoute(selected, routeStep, recipes, bagStock)
         return
     end
     local progress =
         model.localProgress(model.progress(profile, faction, level, selected.id), selected.id, self.capital)
     local lines, facts = {}, {}
-    local belowCap = selected
-        and progress.state ~= "miningUnknown"
+    local belowCap = progress.state ~= "miningUnknown"
         and progress.state ~= "observationUnknown"
         and selected.rank < selected.maximum
     if belowCap and not nextPoints and selected.id ~= 186 and selected.id ~= 393 then
         nextPoints, choice = Choice.nextPoints(core.prices, selected, self.capture, bagStock, progress.recipe)
-        nextPoints = model.savedGuardianBatch(selected, progress, recipes, nextPoints, bagStock) or nextPoints
-    end
-    local observed = nextPoints and nextPoints.recipe
-    local learned = recipes and recipes[165] and recipes[165].values
-    local displayed = observed or progress.recipe
-    if
-        displayed
-        and displayed.id == 7156
-        and (observed or learned and learned[displayed.id])
-        and guardianOpener(platform)
-    then
-        self.nativeRecipeID = displayed.id
-        self.nativeRecipe:Show()
-    end
-    if faction == "Horde" and nextPoints and nextPoints.craftCount and nextPoints.recipe.id == 7156 then
-        for _, reagent in ipairs(nextPoints.reagents or {}) do
-            if reagent.id == 4291 then
-                self.guardianSources =
-                    { have = reagent.have, need = reagent.need, crafts = nextPoints.craftCount }
-                self:refreshGuardianSources()
-                break
-            end
-        end
     end
     -- Below the cap a verified craft or shortage is actionable; at the cap
     -- show only rank unlock information, never craft or material advice.
     local state = nextPoints and nextPoints.state
     local rankAction = progress.state ~= "unsupported"
-    if not selected then
-        lines[#lines + 1] = L.rewardProfessionNone
-    elseif progress.state == "miningGather" then
+    if progress.state == "miningGather" then
         addGroup(facts, nil, L.miningHints[progress.miningHint])
     elseif progress.state == "miningUnknown" then
         lines[#lines + 1] = L.rewardMiningUnknown
@@ -476,8 +389,6 @@ function View:presentPath(selected, profile, faction, level, captured)
             local cloth = addon.NameCatalog.itemName(platform, reagent.id) or L.rewardFirstAidMageweaveCloth
             lines[1] = L.rewardFirstAidVerifyCloth:format(addon.Widgets.display(cloth))
         end
-    elseif state == "savedBatch" then
-        lines[#lines + 1] = L.rewardGuardianSavedBatch
     elseif state == "covered" or state == "short" then
         -- The step card and "Materiali" say what to make and what is missing.
         if nextPoints.coveredAlternative then
@@ -486,21 +397,6 @@ function View:presentPath(selected, profile, faction, level, captured)
                 addon.Widgets.display(Names.recipe(nextPoints.coveredAlternative.name)),
                 detail = words.covered,
             }
-        end
-        local _, _, materials = model.mediumKitSources(nextPoints, profile, faction, level)
-        if not self.guardianSources and materials and #materials > 0 then
-            self.threadHint = {
-                lines = lines,
-                index = #lines + 1,
-                materials = materials,
-            }
-            lines[#lines + 1] = materialLines(self, materials)
-            if hasPrintableAuctionAlternative(materials) then
-                self.threadChoice:Show()
-            else
-                self.threadHint = nil
-                self.threadChoice:Hide()
-            end
         end
     elseif progress.state == "firstAidStarter" then
         local recipe = progress.recipe
@@ -650,18 +546,6 @@ function View:presentPath(selected, profile, faction, level, captured)
         progress = { skill = progress.skill, state = "gather", map = gatherZone }
     end
     self:presentEvidence(progress, nextPoints, recipes)
-    local stock = not self.batch and nextPoints and nextPoints.leatherworkingStock
-    if stock and (state == "covered" or state == "short") then
-        leatherworkingRow(lines, itemLabel(platform, 4304), stock.thick)
-        leatherworkingRow(lines, itemLabel(platform, 4291), stock.silken)
-        if
-            state == "short"
-            and nextPoints.shortages[4304]
-            and model.thickLeatherFeralas(profile, faction, level)
-        then
-            lines[#lines + 1] = L.rewardLeatherworkingThickFeralas
-        end
-    end
     if nextPoints and nextPoints.fire then
         facts[#facts + 1] = { words.needs, words.fire }
     end

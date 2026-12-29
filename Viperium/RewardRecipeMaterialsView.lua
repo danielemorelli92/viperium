@@ -28,34 +28,27 @@ addon.RewardRecipeMaterialsView = View
 
 local Names = addon.GameNames
 
-local sourceText = {
-    [8170] = { name = "Rugged Leather", farming = L.rewardRuggedLeatherRoute },
-    [2325] = { name = "Black Dye", vendor = L.rewardBlackDyeRoute },
-    [14341] = { name = "Rune Thread", vendor = L.rewardRuneThreadRoute },
-    [4234] = { name = "Heavy Leather", farming = L.rewardHeavyLeatherRoute },
-    [2321] = { name = "Fine Thread", vendor = L.rewardFineThreadRoute },
-    [4291] = { name = "Silken Thread", vendor = L.rewardSilkenThreadRoute },
-    [4304] = { name = "Thick Leather", farming = L.rewardThickLeatherRoute },
-    [4236] = { name = "Cured Heavy Hide" },
-    [1206] = { name = "Moss Agate" },
-    [14047] = { name = "Runecloth" },
-    [2319] = {
-        name = "Medium Leather",
-        farming = L.rewardMediumKitLeather,
-        auction = L.rewardMediumKitLeatherAuction,
-    },
-    [2320] = {
-        name = "Coarse Thread",
-        vendor = L.rewardMediumKitThread,
-        auction = L.rewardMediumKitThreadAuction,
-    },
+-- The guided materials that the client may not have loaded yet.
+local materialNames = {
+    [1206] = "Moss Agate",
+    [2318] = "Light Leather",
+    [2319] = "Medium Leather",
+    [2320] = "Coarse Thread",
+    [2321] = "Fine Thread",
+    [2325] = "Black Dye",
+    [2934] = "Ruined Leather Scraps",
+    [4234] = "Heavy Leather",
+    [4236] = "Cured Heavy Hide",
+    [4291] = "Silken Thread",
+    [4304] = "Thick Leather",
+    [8170] = "Rugged Leather",
+    [14047] = "Runecloth",
+    [14341] = "Rune Thread",
 }
-
-local farmItems = { [2934] = "Ruined Leather Scraps", [2318] = "Light Leather" }
 
 --- The catalogue name of a guided material the client has not loaded yet.
 function View.materialName(id)
-    return Names.item(sourceText[id] and sourceText[id].name or farmItems[id])
+    return Names.item(materialNames[id])
 end
 
 -- The names asked of each client: true until the answer, then false. Each item is
@@ -89,76 +82,6 @@ local function itemLabel(platform, id)
         requestName(platform, id)
     end
     return addon.Widgets.display(name or View.materialName(id) or "#" .. id)
-end
-
-local function printableAuction(text, evidence)
-    return text
-        and evidence
-        and evidence.tradeable == true
-        and type(text.auction) == "string"
-        and text.auction ~= ""
-end
-
-local function hasPrintableAuctionAlternative(materials)
-    local model = addon.RewardRecipeMaterials
-    for _, material in ipairs(materials) do
-        local text, evidence = sourceText[material.id], material.evidence
-        if printableAuction(text, evidence) then
-            local source = model.chooseMaterialSource(evidence, {
-                vendor = true,
-                farming = true,
-                auction = false,
-            })
-            if source ~= "auction" then
-                local alternative, reason = model.chooseMaterialSource(evidence, {
-                    vendor = false,
-                    farming = false,
-                    auction = true,
-                })
-                if alternative == "auction" and reason == "optional" then
-                    return true
-                end
-            end
-        end
-    end
-    return false
-end
-
-local function materialLines(self, materials)
-    local auction = self.threadUseAuction == true
-    local model = addon.RewardRecipeMaterials
-    local lines = {}
-    Theme.setText(self.threadChoice, auction and L.rewardThreadChooseVendor or L.rewardThreadChooseAuction)
-
-    for _, material in ipairs(materials) do
-        local text = sourceText[material.id]
-        local evidence = material.evidence
-        local quantity = material.quantity
-
-        local source, status =
-            model.chooseMaterialSource(evidence, { vendor = true, farming = true, auction = false })
-
-        if evidence.vendor == true and text.vendor then
-            lines[#lines + 1] = text.vendor:format(quantity)
-        end
-        if evidence.farming == true and text.farming then
-            lines[#lines + 1] = text.farming:format(quantity)
-        end
-        if source == "auction" and status == "required" then
-            lines[#lines + 1] = L.rewardMaterialAuctionRequired:format(Names.item(text.name), quantity)
-        elseif not source then
-            lines[#lines + 1] = L.rewardMaterialSourceUnknown:format(Names.item(text.name), quantity)
-        end
-
-        if auction and source ~= "auction" then
-            local alternative, reason =
-                model.chooseMaterialSource(evidence, { vendor = false, farming = false, auction = true })
-            if alternative == "auction" and reason == "optional" and printableAuction(text, evidence) then
-                lines[#lines + 1] = text.auction:format(quantity)
-            end
-        end
-    end
-    return table.concat(lines, "\n")
 end
 
 local professionArt = {
@@ -205,31 +128,6 @@ local function showTrainer(core, source)
     return source ~= nil and addon.WorldMap.open(core.platform, source.map, source.x, source.y)
 end
 
-local function guardianOpener(platform)
-    local api = platform.api
-    local trades, professions = api.C_TradeSkillUI, api.ProfessionsUtil
-    if
-        api.WOW_PROJECT_ID ~= addon.project
-        or not trades
-        or not professions
-        or type(professions.OpenProfessionFrameToRecipe) ~= "function"
-        or type(trades.GetTradeSkillLineForRecipe) ~= "function"
-        or type(trades.GetRecipeInfo) ~= "function"
-        or type(api.GetBuildInfo) ~= "function"
-    then
-        return nil
-    end
-    local client = { version = platform:read(api.GetBuildInfo) }
-    client.build = platform:read(function()
-        local _, value = api.GetBuildInfo()
-        return value
-    end)
-    -- Verified on 1.60.1.71542; later builds of the same client keep it.
-    if addon.buildAtLeast(client, "1.60.1", 71542) then
-        return professions.OpenProfessionFrameToRecipe
-    end
-end
-
 local function wrapped(parent, font, color, inset)
     local label = Theme.label(parent, font, color)
     label:SetPoint("TOPLEFT", inset, -4)
@@ -239,16 +137,11 @@ local function wrapped(parent, font, color, inset)
     return label
 end
 
--- Restyle helpers: a serif gold title, token buttons and the current-step card.
+-- A serif gold title.
 local function titleStyle(label)
     Theme.font(label, "panel")
     label:SetTextColor(unpack(Theme.colors.goldTitle))
     return label
-end
-
-local function styled(control, kind, compact)
-    Theme.buttonFont(control, compact and "meta" or "button")
-    return Theme.styleButton(control, kind, true)
 end
 
 --- "Apri Cucina" in the card of a step (`presentOpener`). Without a recipe to
@@ -525,24 +418,6 @@ function View:layout(width)
     width = math.max(1, width or self.scroll:GetWidth() or 460)
     self.content:SetWidth(width)
     local y = 0
-    if self.materialPlan.shown then
-        local plan = self.materialPlan
-        local function place(widget, height)
-            widget:SetPoint("TOPLEFT", plan.frame, "TOPLEFT", 0, -y)
-            widget:SetPoint("TOPRIGHT", plan.frame, "TOPRIGHT", 0, -y)
-            widget:SetHeight(height)
-            y = y + height + 8
-        end
-        place(plan.header, math.max(32, plan.title:GetStringHeight() + 8))
-        place(plan.summary, plan.summary:GetStringHeight() + 8)
-        for _, row in ipairs(plan.rows) do
-            if row:IsShown() then
-                place(row, math.max(34, row.label:GetStringHeight() + 12))
-            end
-        end
-        self:finishLayout(y)
-        return
-    end
     if not self.selectedSkill then
         -- Name, one bar per rank and the next step at the foot of the picture.
         local gap, inset, least = 14, 14, 150
@@ -724,63 +599,6 @@ function View.new(core, frame, heading)
     legacyGuide:SetAllPoints(guide)
     self.legacyGuide = legacyGuide
     guide = legacyGuide
-    self.routeNav = CreateFrame("Frame", nil, guide)
-    self.routeNav:Hide()
-    -- A stage on show in place of the current one (Leatherworking without the
-    -- guided batch).
-    self.routeCaption = wrapped(self.routeNav, "GameFontHighlightSmall", Theme.colors.muted, 4)
-    self.routeCaption:SetPoint("TOPLEFT", 4, -34)
-    self.routeCaption:SetPoint("TOPRIGHT", -8, -34)
-    local function inspect(index)
-        self.inspectedStage = index
-        self.scroll:SetVerticalScroll(0)
-        self:refresh(true)
-    end
-    self.routeButtons = {
-        Theme.button(self.routeNav, L.rewardLeatherRoutePrevious, 100, 26, function()
-            inspect(self.route.index - 1)
-        end),
-        Theme.button(self.routeNav, L.rewardLeatherRouteCurrent, 100, 26, function()
-            inspect(nil)
-        end),
-        Theme.button(self.routeNav, L.rewardLeatherRouteNext, 100, 26, function()
-            inspect(self.route.index + 1)
-        end),
-    }
-    for _, control in ipairs(self.routeButtons) do
-        Board.button(control, "secondary")
-    end
-    local planFrame = CreateFrame("Frame", nil, content)
-    planFrame:SetAllPoints(content)
-    planFrame:Hide()
-    local planHeader = CreateFrame("Frame", nil, planFrame)
-    local plan = {
-        frame = planFrame,
-        header = planHeader,
-        rows = {},
-        selection = {},
-        title = titleStyle(wrapped(planHeader, "GameFontNormalLarge", Theme.colors.gold, 114)),
-        summary = wrapped(planFrame, "GameFontHighlight", Theme.colors.text, 4),
-    }
-    self.materialPlan = plan
-    plan.back = Theme.button(planHeader, L.calendarBack, 102, 28, function()
-        plan.shown = nil
-        self.scroll:SetVerticalScroll(0)
-        self:refresh(true)
-        self.scroll:SetVerticalScroll(
-            math.min(plan.guideScroll, math.max(0, self.content:GetHeight() - self.scroll:GetHeight()))
-        )
-    end)
-    styled(plan.back, "secondary", true)
-    plan.back:SetPoint("TOPLEFT")
-    self.openMaterialPlan = Theme.button(guide, L.rewardLeatherMaterialPlan, 280, 28, function()
-        plan.guideScroll = self.scroll:GetVerticalScroll()
-        plan.shown = true
-        self.scroll:SetVerticalScroll(0)
-        self:refresh(true)
-    end)
-    Board.button(self.openMaterialPlan, "secondary")
-    self.openMaterialPlan:Hide()
     -- The panels first, below everything that lies on them.
     local board = {
         frame = guide,
@@ -805,21 +623,10 @@ function View.new(core, frame, heading)
     end)
     Board.button(board.routeToggle, "secondary")
     self.recipeRow = itemRow(guide)
-    self.nativeRecipe = Theme.button(guide, L.rewardGuardianOpenNative, 220, 28, function()
-        self:openGuardianRecipe()
-    end)
-    Board.button(self.nativeRecipe, "secondary")
-    self.nativeRecipeStatus = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
-    self.nativeRecipe:Hide()
-    self.nativeRecipeStatus:Hide()
     self.patternRow = itemRow(guide)
     for index = 1, 6 do
         self:materialRow(board, index):Hide()
     end
-    self.merchantSources = wrapped(guide, "GameFontHighlight", Theme.colors.text, 4)
-    self.gatheringSources = wrapped(guide, "GameFontHighlight", Theme.colors.text, 4)
-    self.merchantSources:Hide()
-    self.gatheringSources:Hide()
     self.gather = Theme.button(guide, L.gatherMapOpen, 170, 28, function()
         if self.pane:IsVisible() and self.gatherTarget and self.openGathering then
             self.openGathering(self.gatherTarget)
@@ -841,32 +648,6 @@ function View.new(core, frame, heading)
     Board.button(self.trainerMap, "primary")
     self.trainerMap:Hide()
     self.readProfession = self:openerButton(guide)
-    self.threadChoice = Theme.button(guide, L.rewardThreadChooseAuction, 200, 26, function()
-        local hint = self.threadHint
-        local activities = self.core.activities
-        if not hint then
-            return
-        end
-        if
-            self.owner ~= self.core.character
-            or not professionCaptures(activities, self.owner)
-            or professionCaptures(activities, self.owner)[self.selectedSkill] ~= self.capture
-            or self.bags ~= (self.core.upgrades.bagRevision or 0)
-        then
-            hint.lines[hint.index] = ""
-            Theme.setText(self.body, table.concat(hint.lines, "\n"))
-            self.threadHint = nil
-            self.threadChoice:Hide()
-            self:layout()
-            return
-        end
-        self.threadUseAuction = not self.threadUseAuction
-        hint.lines[hint.index] = materialLines(self, hint.materials)
-        Theme.setText(self.body, table.concat(hint.lines, "\n"))
-        self:layout()
-    end)
-    Board.button(self.threadChoice, "secondary")
-    self.threadChoice:Hide()
     local details = Theme.button(guide, L.rewardProfessionMaterialCheck, 200, 26, function()
         self.showRecipe = not self.showRecipe
         self:refresh(true)
@@ -881,9 +662,6 @@ function View.new(core, frame, heading)
         self.openMap,
         self.trainerMap,
         self.readProfession,
-        self.nativeRecipe,
-        self.threadChoice,
-        self.openMaterialPlan,
         details,
     }
     local function text(widget)
@@ -894,21 +672,7 @@ function View.new(core, frame, heading)
     end
     board.extras = {
         { widget = self.recipeRow, height = item },
-        {
-            widget = self.routeNav,
-            height = function(_, width)
-                local room = math.max(1, (width - 16) / 3)
-                for index, control in ipairs(self.routeButtons) do
-                    control:SetWidth(room)
-                    control:SetPoint("TOPLEFT", (index - 1) * (room + 8), 0)
-                end
-                return math.max(54, 35 + self.routeCaption:GetStringHeight())
-            end,
-        },
-        { widget = self.nativeRecipeStatus, height = text },
         { widget = self.patternRow, height = item },
-        { widget = self.merchantSources, height = text },
-        { widget = self.gatheringSources, height = text },
         { widget = materials, height = text },
     }
     pane:HookScript("OnHide", function()
@@ -945,9 +709,7 @@ end
 -- Shows one guide from its top, or the cards without an id.
 function View:openSkill(id)
     self.selectedSkill, self.lastOpenedSkill = id, id or self.lastOpenedSkill
-    self.inspectedStage = nil
-    self.materialPlan.selection, self.materialPlan.shown = {}, nil
-    self.showRecipe, self.threadUseAuction = nil, nil
+    self.showRecipe = nil
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
 end
@@ -1004,11 +766,8 @@ end
 View.ui = {
     bagCount = bagCount,
     destinationName = destinationName,
-    guardianOpener = guardianOpener,
-    hasPrintableAuctionAlternative = hasPrintableAuctionAlternative,
     itemLabel = itemLabel,
     itemRow = itemRow,
-    materialLines = materialLines,
     nameArrived = nameArrived,
     professionArt = professionArt,
     professionCaptures = professionCaptures,
@@ -1017,8 +776,6 @@ View.ui = {
     setCardRank = setCardRank,
     showTrainer = showTrainer,
     skillName = skillName,
-    skillRank = skillRank,
-    styled = styled,
     titleStyle = titleStyle,
     trainerSource = trainerSource,
     wrapped = wrapped,
