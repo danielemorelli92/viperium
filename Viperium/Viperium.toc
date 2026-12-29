@@ -242,6 +242,8 @@ GroupQuests.lua
 Groups.lua
 GroupInterests.lua
 OutsideSearch.lua
+OutsideFinder.lua
+OutsideChats.lua
 Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
