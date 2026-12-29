@@ -287,6 +287,24 @@ test("equipment choices: what is already in the bags comes first and is counted 
     equal(inBank.owned, "bank")
     equal(inBank.place, L.upgradePilotSourceKinds.bank)
     equal(Choices.atHand(inBank), false)
+    -- Nor does it count among the pieces of a dungeon that drops it.
+    local function stratholme(slot, owned)
+        local row = entry(slot, 12, dungeon("stratholme"))
+        row.pilotSources[2] = owned and { kind = owned, key = owned, data = { key = owned, kind = owned } }
+            or nil
+        return row
+    end
+    local places = { stratholme("HeadSlot"), stratholme("NeckSlot"), stratholme("BackSlot", "bank") }
+    local dropped = Choices.build(core, places, {}, {})
+    equal(#dropped.dungeons, 1)
+    equal(#dropped.dungeons[1].items, 2)
+    local mine = dropped.bySlot.BackSlot.all[1]
+    equal(mine.owned, "bank")
+    equal(mine.dungeon, nil)
+    equal(mine.filters.dungeon, nil)
+    equal(dropped.bySlot.HeadSlot.all[1].filters.dungeon, true)
+    places[2] = stratholme("NeckSlot", "bags")
+    equal(#Choices.build(core, places, {}, {}).dungeons, 0)
     equal(model.bySlot.MainHandSlot.wear.with, tome)
     -- Counted once: to put on now, or to improve.
     equal(model.ready, 2)

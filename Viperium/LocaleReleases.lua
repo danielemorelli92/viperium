@@ -19,6 +19,16 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.59.0",
+        lines = {
+            "Maiusc+clic su un oggetto lo mette nella chat aperta, Ctrl+clic te lo mostra addosso.",
+            "Reclutamento: un contatto risulta scritto solo quando il messaggio parte.",
+            "Reclutamento: la scheda di chi risponde aspetta la fine del combattimento o del dungeon.",
+            "Equipaggiamento: i pezzi che hai già non contano più tra quelli da prendere in un dungeon.",
+            "Opzioni: puoi togliere «Lo voglio» dagli oggetti.",
+        },
+    },
+    {
         version = "3.58.0",
         lines = {
             "Equipaggiamento: per un pezzo che hai già in banca leggi solo che è lì, senza guida.",
