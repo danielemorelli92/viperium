@@ -29,7 +29,8 @@ function Search:reset()
     self.members, self.membersAt, self.size = nil, nil, nil
 end
 
-local function native(self)
+--- The game's group finder, when this client has it.
+function Search:native()
     local api = self.platform.api.C_LFGList
     return type(api) == "table" and api or nil
 end
@@ -223,7 +224,7 @@ local languages = { "itIT", "enUS", "deDE", "frFR", "esES", "esMX", "ptBR", "ruR
 --- The languages the realm offers: { key, locked, chosen }. The game always
 --- searches the locked ones.
 function Search:languages()
-    local api = native(self)
+    local api = self:native()
     local offered = api and self.platform:read(api.GetAvailableLanguageSearchFilter)
     local default = api and self.platform:read(api.GetDefaultLanguageSearchFilter)
     local settings, rows = self.core.settings, {}
@@ -261,7 +262,7 @@ end
 --- Asks the game who is looking for the same dungeon. Only from a click: the
 --- client refuses the call from an event or a timer.
 function Search:search(key)
-    local at, now, api = self.platform:serverTime(), self:now(), native(self)
+    local at, now, api = self.platform:serverTime(), self:now(), self:native()
     local row = at and self:own(key, at)
     if not row or not self.core:verified() then
         return "signalUnavailable"
@@ -331,7 +332,7 @@ end
 --- One listing of the game as plain facts, or nil when it cannot be read or
 --- is the player's own.
 function Search:read(id, near)
-    local platform, api = self.platform, native(self)
+    local platform, api = self.platform, self:native()
     local info = api and platform:read(api.GetSearchResultInfo, id)
     if type(info) ~= "table" or platform:plain(info.hasSelf) == true then
         return nil
@@ -389,8 +390,9 @@ function Search:read(id, near)
     return listing
 end
 
-local function collect(self)
-    local api, row = native(self), self.core.groups:get(self.key)
+--- Reads the listings that the game has found.
+function Search:collect()
+    local api, row = self:native(), self.core.groups:get(self.key)
     self.pending, self.listings = nil, {}
     if not row then
         return
@@ -448,7 +450,9 @@ end
 
 -- What the player does --------------------------------------------------------
 
-local function paused(self)
+--- Whether it is too soon for another contact; when it is not, the pause before
+--- the next one starts.
+function Search:paused()
     local now = self:now()
     if now < (self.nextAction or 0) then
         return true
@@ -490,7 +494,7 @@ function Search:invite(target)
             return "outsideNoPlace"
         end
     end
-    if paused(self) then
+    if self:paused() then
         return "outsidePause"
     end
     local requested, failure = self.platform:inviteToParty(target.name)
@@ -576,7 +580,7 @@ end
 --- to somebody new is a contact, with the pause of the others.
 function Search:say(chat, text)
     local contact = #chat.lines == 0 and not self:state(chat.key) and Model.plainText(text)
-    if contact and paused(self) then
+    if contact and self:paused() then
         return "outsidePause"
     end
     return send(self, chat, text)
@@ -610,7 +614,7 @@ function Search:ask(listing)
         return "outsideAsked"
     elseif not self:leads() then
         return "outsideLeader"
-    elseif paused(self) then
+    elseif self:paused() then
         return "outsidePause"
     end
     local role
@@ -684,14 +688,14 @@ end
 -- The listing of the group ------------------------------------------------------
 
 function Search:listed()
-    local api = native(self)
+    local api = self:native()
     return api ~= nil and self.platform:read(api.HasActiveEntryInfo) == true
 end
 
 --- Lists the group in the game's finder, from a click. The client answers with
 --- an event; a refusal leaves the game's own window as the way.
 function Search:publish(style)
-    local at, api = self.platform:serverTime(), native(self)
+    local at, api = self.platform:serverTime(), self:native()
     local key = at and self:current(at)
     local row = key and self:own(key, at)
     if not row or not self.core:verified() then
@@ -725,7 +729,7 @@ function Search:publish(style)
 end
 
 function Search:unlist()
-    local api = native(self)
+    local api = self:native()
     if not api or type(api.RemoveListing) ~= "function" or not pcall(api.RemoveListing) then
         return "outsideUnlistFailed"
     end
@@ -776,7 +780,7 @@ function Search:observe(event, ...)
         if not self.pending then
             return false
         end
-        collect(self)
+        self:collect()
         return true
     elseif event == "LFG_LIST_SEARCH_FAILED" then
         if not self.pending then
