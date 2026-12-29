@@ -358,10 +358,37 @@ function Guide.tooltip(platform, item)
     return result
 end
 
+-- The builds of the character, as the suggestions of equipment value them.
+local function builds(service, member)
+    local loadout = service and service:loadoutBoth(member)
+    local second = loadout and loadout.second and loadout.second.loadout
+    local contexts = { loadout and loadout.context }
+    contexts[#contexts + 1] = second and second.context
+    return contexts
+end
+
 -- Asks the roster at each call: the read is kept for a while and may precede
 -- the first roster.
 local function fitsClass(core)
     local platform = core.platform
+    local contexts, revision
+    -- What the class wears, and the lighter armor that Equipaggiamento may
+    -- suggest to one of the builds: Home and this page give the same answer.
+    local function suits(facts, member, level)
+        if addon.DungeonLootModel.forClass(facts, member.classID, level) then
+            return true
+        end
+        local service = core.upgrades
+        if not contexts or revision ~= (service and service.personalRevision) then
+            contexts, revision = builds(service, member), service and service.personalRevision
+        end
+        for _, context in ipairs(contexts) do
+            if addon.UpgradeSuggestions.wearable(facts, context, member.classID, level) then
+                return true
+            end
+        end
+        return false
+    end
     return function(reward)
         local roster = core.roster
         local member = roster and roster.members and roster.members[core.character]
@@ -371,7 +398,7 @@ local function fitsClass(core)
         local level = addon.isInteger(member.level, 1, 65535) and member.level or 1
         local item = Guide.version(reward, level)
         local facts = addon.DungeonCatalogue.itemFacts(platform, item)
-        if not addon.DungeonLootModel.forClass(facts, member.classID, level) then
+        if not suits(facts, member, level) then
             return false
         elseif not facts or facts.invType ~= "INVTYPE_TRINKET" then
             return true
