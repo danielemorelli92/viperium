@@ -3180,6 +3180,7 @@ addon.L = {
     diagnosticsCopy = "Copia log",
     diagnosticsClear = "Svuota",
     diagnosticsLogExport = "Viperium %s | log tecnico | %s",
+    technicalLogHeadingOne = "Log tecnico di questo personaggio (ultimi 30 giorni): 1 voce",
     technicalLogHeading = "Log tecnico di questo personaggio (ultimi 30 giorni): %d voci",
     technicalLogEmpty = "Nessun errore tecnico registrato.",
     technicalLogEntry = "%s  ·  %s",

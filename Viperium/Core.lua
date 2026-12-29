@@ -201,7 +201,8 @@ end
 --- loading screen, zoning, a reload) is normal and is not logged; the
 --- session comes back on the next read.
 function Core:clearSession(lost)
-    if self.sync and lost then
+    if self.joined and lost then
+        self.joined = nil
         self:logTechnical("access")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
@@ -265,8 +266,7 @@ function Core:refresh(now)
         self.character = identity.guid
     end
     if previous ~= self.character then
-        self.absenceSince = nil
-        self.guildSeen = nil
+        self.absenceSince, self.guildSeen, self.joined = nil, nil, nil
         self:clearSession()
     end
     if identity.kind == "guild" then
@@ -427,6 +427,8 @@ function Core:transportReady()
 end
 
 function Core:startSync(now)
+    -- Until the access is lost, whatever pauses come before.
+    self.joined = true
     self.sync = addon.Sync.new({
         nonce = function(serial)
             return self.platform:nonce(self.identity.guid .. ":" .. tostring(serial))
