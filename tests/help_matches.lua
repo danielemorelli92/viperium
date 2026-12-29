@@ -151,6 +151,36 @@ test("help: kits and enchants fill only the pieces read without one", function()
     equal(table.concat(rows[1].slots, ","), "ChestSlot")
 end)
 
+test("help: the link of a worn piece tells whether it takes a kit", function()
+    local core, member = guild(52)
+    prepare(core, member, nil, { 15564 })
+    local api = core.platform.api
+    api.C_Item.GetItemInfo = function(query)
+        local link = ("|H%s|h[Piece]|h"):format(query:match("item:[^|]+"))
+        return "Piece", link, 2, 55, 50, nil, nil, 1, "INVTYPE_LEGS", nil, nil, 4, 2, 1
+    end
+    api.C_Item.GetItemStats = function()
+        return { ITEM_MOD_STAMINA_SHORT = 5 }
+    end
+    -- As the client writes them: found, made by a companion, with a kit.
+    local function worn(enchant, maker)
+        return assert(addon.UpgradeReader.item(core.platform, World.itemLink(700, nil, enchant, maker)))
+    end
+    local equipment = {
+        ChestSlot = worn(),
+        LegsSlot = worn(nil, World.maker),
+        HandsSlot = worn(1843),
+        FeetSlot = worn(1843, World.maker),
+    }
+    core.upgrades.loadout = function()
+        return { equipment = equipment, context = {} }
+    end
+    local rows = found(core)
+    equal(#rows, 1)
+    equal(rows[1].kind, "kit")
+    equal(table.concat(rows[1].slots, ","), "ChestSlot,LegsSlot")
+end)
+
 test("help: an old profile and the player's own characters are left out", function()
     local core, member, remote, at = guild(52)
     prepare(core, member, { WristSlot = false }, { 901 })

@@ -86,7 +86,7 @@ function RecipeWorld.install(env, addon, options)
         if id then
             local recipe = loaded(id)
             if recipe then
-                local link = ("|cff1eff00|Hitem:%d:0|h[%s]|h|r"):format(id, recipe.name)
+                local link = ("|cff1eff00|Hitem:%d::::::::60:::::::::|h[%s]|h|r"):format(id, recipe.name)
                 return recipe.name, link, 2, 30, 1, nil, nil, 1, "", 134939, 500, 9, 1, 2
             end
             return nil

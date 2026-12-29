@@ -352,7 +352,7 @@ local function looting(core, state)
             return 1
         end,
         GetLootSlotLink = function()
-            return ("|Hitem:%d:0|h[Fixture]|h"):format(state.item)
+            return World.itemLink(state.item)
         end,
         GetLootSourceInfo = function()
             return state.source, 1

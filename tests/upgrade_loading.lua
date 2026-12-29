@@ -239,7 +239,7 @@ end
 for slot, row in pairs(worn) do
     player.equipment[slot] = {
         id = row[1],
-        link = ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0:49:::::|h[Worn %d]|h|r"):format(row[1], row[1]),
+        link = World.itemLink(row[1], "Worn " .. row[1]),
     }
 end
 
@@ -265,7 +265,7 @@ local function lookup(query)
     return item, id
 end
 local function link(item)
-    return ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0:49:::::|h[%s]|h|r"):format(item.id, item.name)
+    return "|cff0070dd" .. World.itemLink(item.id, item.name) .. "|r"
 end
 env.C_Item = env.C_Item or {}
 local items = env.C_Item
@@ -1018,7 +1018,7 @@ end
 local equipment = event("equipment", function()
     player.equipment.WristSlot = {
         id = 900016,
-        link = "|cff0070dd|Hitem:900016:0:0:0:0:0:0:0:49:::::|h[Worn 900016]|h|r",
+        link = World.itemLink(900016, "Worn 900016"),
     }
     fire("PLAYER_EQUIPMENT_CHANGED", slotIndex, true)
 end, 8)

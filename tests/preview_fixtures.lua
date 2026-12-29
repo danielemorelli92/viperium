@@ -33,9 +33,12 @@ function Fixtures.prepare(world, player, env, addon)
         [9] = { id = 393, name = "Scuoiatura", rank = 277, maximum = 300 },
     }
     player.equipment = {
-        HeadSlot = { id = 10, link = "|cff1eff00|Hitem:10|h[Elmo del Vespro]|h|r" },
-        ShoulderSlot = { id = 11, link = "|cff0070dd|Hitem:11|h[Spallacci di Gilneas]|h|r" },
-        ChestSlot = { id = 12, link = "|cff1eff00|Hitem:12|h[Corsetto della Vipera]|h|r" },
+        HeadSlot = { id = 10, link = "|cff1eff00|Hitem:10::::::::60:::::::::|h[Elmo del Vespro]|h|r" },
+        ShoulderSlot = {
+            id = 11,
+            link = "|cff0070dd|Hitem:11::::::::60:::::::::|h[Spallacci di Gilneas]|h|r",
+        },
+        ChestSlot = { id = 12, link = "|cff1eff00|Hitem:12::::::::60:::::::::|h[Corsetto della Vipera]|h|r" },
     }
     player.talentGroup, player.combatRole = 1, "DAMAGER"
     player.talentConfigs = { { nodeIDs = {}, nodes = {} } }
@@ -384,7 +387,7 @@ function Fixtures.items(env, addon)
     end
     local function link(item)
         local colors = { [0] = "ff9d9d9d", "ffffffff", "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
-        return ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(colors[item.quality], item.id, item.name)
+        return ("|c%s|Hitem:%d::::::::60:::::::::|h[%s]|h|r"):format(colors[item.quality], item.id, item.name)
     end
     env.Enum.ItemClass = { Armor = 4, Weapon = 2, Container = 1, Recipe = 9, Consumable = 0 }
     env.Enum.ItemArmorSubclass = { Generic = 0, Cloth = 1, Leather = 2, Mail = 3, Plate = 4, Shield = 6 }
@@ -785,7 +788,11 @@ function Fixtures.bags(env)
             itemID = id,
             stackCount = 1,
             isBound = false,
-            hyperlink = ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(colors[item.quality], id, item.name),
+            hyperlink = ("|c%s|Hitem:%d::::::::60:::::::::|h[%s]|h|r"):format(
+                colors[item.quality],
+                id,
+                item.name
+            ),
         }
     end
     container.GetContainerItemID = function(bag, slot)
@@ -2342,7 +2349,7 @@ function Fixtures.materials(env)
         end
     end
     local function link(key, row)
-        return ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(qualityColors[row[2]], key, row[1])
+        return ("|c%s|Hitem:%d::::::::60:::::::::|h[%s]|h|r"):format(qualityColors[row[2]], key, row[1])
     end
     wrap("GetItemInfo", function(key, row)
         return row[1],

@@ -1,6 +1,6 @@
 -- What a new piece has to beat (OwnedGear): the best of what is worn, in the
 -- bags and in the bank, for each role of the character.
-local addon, _, equal, test = ...
+local addon, World, equal, test = ...
 local Owned, Upgrade = addon.OwnedGear, addon.Upgrade
 
 local member = { classID = 2, level = 60 }
@@ -9,7 +9,7 @@ local function piece(id, invType, stats, extra)
     local item = {
         id = id,
         identity = "item:" .. id,
-        link = ("|Hitem:%d:0|h[Piece]|h"):format(id),
+        link = World.itemLink(id, "Piece"),
         name = "Piece " .. id,
         invType = invType,
         stats = stats,
@@ -137,6 +137,22 @@ test("owned gear: a piece not known in full does not take the place of the worn 
     equal(Owned.best(service, loadout("HEALER"), "role:HEALER").equipment.ChestSlot.id, 1)
     service, loadout = fixture({ ChestSlot = worn }, { { unclear, "bags" }, { clear, "bank" } })
     equal(Owned.best(service, loadout("HEALER"), "role:HEALER").equipment.ChestSlot.id, 4)
+end)
+
+test("owned gear: a kind of armor never suggested is not what a suggestion has to beat", function()
+    -- A Paladin of level 60 is advised plate, or mail when it scores higher.
+    local function chest(id, stamina, kind)
+        return piece(id, "INVTYPE_CHEST", { stamina = stamina }, { armor = true, subclass = kind })
+    end
+    local plate, mail, leather = chest(1, 10, 4), chest(2, 40, 3), chest(3, 90, 2)
+    local function toBeat(worn, rows)
+        local service, loadout = fixture({ ChestSlot = worn }, rows)
+        return Owned.best(service, loadout("TANK"), "role:TANK").equipment.ChestSlot.id
+    end
+    equal(toBeat(plate, { { leather, "bags" } }), 1)
+    equal(toBeat(plate, { { leather, "bags" }, { mail, "bank" } }), 2)
+    -- Really worn, it stays the piece to beat.
+    equal(toBeat(leather, { { plate, "bags" } }), 3)
 end)
 
 test("owned gear: rings keep the two best, weapons count together", function()

@@ -221,8 +221,7 @@ end
 
 local function entry(id, level, stat, options)
     options = options or {}
-    options.name, options.link, options.level =
-        "Fixture " .. id, ("|Hitem:%d:0|h[Fixture]|h"):format(id), level
+    options.name, options.link, options.level = "Fixture " .. id, World.itemLink(id), level
     options.stats, options.slot = stat, options.slot or "INVTYPE_CHEST"
     return options
 end
@@ -630,7 +629,7 @@ local function seed(core, equipment, recipe)
     profile.equipment = {
         ChestSlot = {
             id = equipment,
-            link = ("|Hitem:%d:0|h[Fixture]|h"):format(equipment),
+            link = World.itemLink(equipment),
             observedAt = at,
             linkObservedAt = at,
         },
@@ -1591,7 +1590,7 @@ test(
         local profile = core.profiles:localProfile(player.guid)
         local at = core.platform:serverTime()
         profile.equipment = {
-            MainHandSlot = { id = 10, link = "|Hitem:10:0|h[Fixture]|h", observedAt = at },
+            MainHandSlot = { id = 10, link = World.itemLink(10), observedAt = at },
             SecondaryHandSlot = { id = false, observedAt = at },
         }
         local function compare(status)
@@ -1694,7 +1693,7 @@ test(
         local received = addon.Store.remoteProfile(core.guild, remote.guid, true)
         received.combat = { role = "DAMAGER", observedAt = at }
         received.talents = { values = { { spellID = 20375, rank = 1 } }, observedAt = at - 1 }
-        received.equipment = { ChestSlot = { id = 12, link = "|Hitem:12:0|h[Fixture]|h", observedAt = at } }
+        received.equipment = { ChestSlot = { id = 12, link = World.itemLink(12), observedAt = at } }
         local result = assert(core.upgrades:compare(13, remote.guid))
         equal(result.buildStatus, "unverified-remote")
         equal(result.scale, "physical")
@@ -1743,7 +1742,7 @@ test("real build resolution distinguishes low level, hybrid, simulation and rese
     })
     local profile = core.profiles:localProfile(player.guid)
     local at = core.platform:serverTime()
-    profile.equipment = { ChestSlot = { id = 10, link = "|Hitem:10:0|h[Fixture]|h", observedAt = at } }
+    profile.equipment = { ChestSlot = { id = 10, link = World.itemLink(10), observedAt = at } }
     local function compare(mode)
         return assert(core.upgrades:compare(11, nil, mode))
     end
@@ -2428,7 +2427,7 @@ test(
         local info = api.C_Item.GetItemInfo
         api.C_Item.GetItemInfo = function(query)
             local values = { info(query) }
-            if type(query) == "string" and query:find("item:22:7", 1, true) or query == "item:22:0:0" then
+            if type(query) == "string" and query:find("item:22:", 1, true) then
                 values[2] = query
             end
             return unpack(values, 1, 17)
@@ -2456,7 +2455,7 @@ test(
             end
             return tooltip(link)
         end
-        local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
+        local result = assert(core.upgrades:compare(World.itemLink(22, nil, 71)))
         assert(math.abs(result.delta - 1.1) < 1e-9)
         equal(result.item.enchantStats.strength, 4)
         equal(result.item.effects[1].kind, "enchant")
@@ -2473,7 +2472,7 @@ test(
         equal(result.sets[2].after, 1)
         assert(result.partial)
 
-        local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
+        local unknown = assert(core.upgrades:compare(World.itemLink(22, nil, 72)))
         -- An enchant the client does not describe is simply left out.
         equal(unknown.item.enchantStats, nil)
         assert(math.abs(unknown.delta - 1.1) < 1e-9)
@@ -3058,6 +3057,61 @@ test("a known set counts what its bonuses are worth, and a better piece may stil
     assert(Upgrade.isRecommendation(second))
 end)
 
+test("a worn shirt or tabard does not hide what a set is worth", function()
+    local world = World.new()
+    local player = world:player("Dressed", 1)
+    player.classID, player.level = 1, 60
+    local core = world:connect(player)
+    world:step(4)
+    -- Two pieces of the set give 50 attack power.
+    local set = 41
+    equal(addon.ItemSetBonuses[set][2].attackPower, 50)
+    local items = {
+        [900410] = entry(900410, 55, { STRENGTH = 5 }, { slot = "INVTYPE_HEAD", subclass = 4, set = set }),
+        [900411] = entry(900411, 55, { STRENGTH = 5 }, { subclass = 4, set = set }),
+        [900412] = entry(900412, 58, { STRENGTH = 15 }, { subclass = 4 }),
+        [900490] = entry(900490, 1, {}, { slot = "INVTYPE_TABARD", subclass = 0 }),
+        [900491] = entry(900491, 1, {}, { slot = "INVTYPE_BODY", subclass = 0 }),
+    }
+    itemAPI(core, items)
+    local profile, at = seed(core, 900412), core.platform:serverTime()
+    core.profiles.buildStatus = "committed"
+    core.profiles.buildSnapshot = { talents = profile.talents, combat = profile.combat }
+    local service, Loot = core.upgrades, addon.DungeonLoot
+    local function compare(chest, candidate, shirt, tabard)
+        for slot, id in pairs({
+            HeadSlot = 900410,
+            ChestSlot = chest,
+            ShirtSlot = shirt,
+            TabardSlot = tabard,
+        }) do
+            profile.equipment[slot] =
+                { id = id, link = id and items[id].link, observedAt = at, linkObservedAt = id and at }
+        end
+        for _, slot in ipairs(addon.Profile.slots) do
+            profile.equipment[slot] = profile.equipment[slot] or { id = false, observedAt = at }
+        end
+        service:dirty(true)
+        local result = assert(service:compare(candidate))
+        equal(result.sets[1].complete, true)
+        equal(result.setPartial, false)
+        local builds = Loot.builds(service, core.roster.members[core.character])
+        return result, (Loot.value(candidate, service, builds))
+    end
+    for _, cosmetics in ipairs({ { false, false }, { 900491, false }, { false, 900490 }, { 900491, 900490 } }) do
+        -- The piece that completes the set: ten strength less, the bonus more.
+        local gain, listed = compare(900412, 900411, unpack(cosmetics))
+        closeScore(gain.setDelta, 50 * 0.5)
+        assert(gain.delta > 0 and Upgrade.isRecommendation(gain))
+        equal(listed.id, 900411)
+        -- The piece that breaks it: more strength, and still a loss.
+        local loss, missing = compare(900411, 900412, unpack(cosmetics))
+        closeScore(loss.setDelta, -50 * 0.5)
+        closeScore(loss.delta, -gain.delta)
+        equal(missing, nil)
+    end
+end)
+
 test("the hit of a set bonus stops at the cap", function()
     local context, equipment = setContext(), knownEquipment()
     -- The Postmaster gives 10 hit rating, 1%, at five pieces.
@@ -3080,6 +3134,13 @@ test("the hit of a set bonus stops at the cap", function()
     closeScore(whole, 10 * context.weights.hit)
     closeScore(hitGain(cap - 0.5), whole / 2)
     closeScore(hitGain(cap), 0)
+    -- Of a companion the current hit is not known: as with the hit of an item,
+    -- the gain is not a sure one.
+    context.capState = nil
+    local remote = assert(Upgrade.compare(fifth, equipment, context))
+    equal(remote.capUnknown, true)
+    equal(remote.deltaPartial, true)
+    assert(remote.delta > 0 and not Upgrade.isRecommendation(remote))
 end)
 
 test("every set row holds thresholds and stats the score knows", function()
@@ -3568,6 +3629,39 @@ test("U12 R1 deferred details preserve the measured input and do not alias it", 
         assert(Upgrade.compare(originalCandidate, originalEquipment, originalContext, originalDefinitions))
     contract(fresh)
     sameTree(fresh, reference)
+end)
+
+test("a comparison made in the game keeps no evidence and has the same outcome", function()
+    local function compare()
+        local context, equipment = setContext(), knownEquipment()
+        equipment.Finger0Slot = effectGear(900112, 3)
+        equipment.Finger1Slot = gear(900115, "INVTYPE_FINGER", { strength = 5 })
+        return assert(Upgrade.compare(gear(900114, "INVTYPE_FINGER", { strength = 10 }), equipment, context))
+    end
+    local kept = compare()
+    Upgrade.keepsEvidence = false
+    local ok, plain = pcall(compare)
+    Upgrade.keepsEvidence = true
+    assert(ok, plain)
+    for _, field in ipairs({
+        "context",
+        "buildId",
+        "contextFingerprint",
+        "provenance",
+        "contributions",
+        "setChanges",
+        "unsupportedEffects",
+    }) do
+        assert(kept[field] ~= nil, field)
+        equal(plain[field], nil)
+        equal(plain.partialAlternative[field], nil)
+        kept[field], kept.partialAlternative[field] = nil, nil
+    end
+    -- What is left is the same, field by field.
+    setmetatable(kept, nil)
+    setmetatable(kept.partialAlternative, nil)
+    equal(plain.explanationConsistent, true)
+    sameTree(plain, kept)
 end)
 
 test("U12 R1 alternative detail stays independent and captures the original unknown effects", function()

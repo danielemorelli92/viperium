@@ -111,6 +111,26 @@ test("item effects: a weapon proc is damage per second at the rate of the weapon
     )
 end)
 
+test("item effects: a chance on hit that is not of a weapon goes off like an effect of any item", function()
+    local proc = { trigger = "onProc", weapon = false }
+    local equip = { trigger = "onEquip", itemLevel = 1000 }
+    check(
+        "Chance on hit: Quickens the mind, increasing the Mage's casting speed by 33% for 6 sec.",
+        proc,
+        "counted",
+        { spellDamage = 28.88 }
+    )
+    for _, line in ipairs({
+        "Blasts up to 3 targets for 120 Nature damage.",
+        "Increases Frost and Shadow spell damage done by up to 40 for 10 sec.",
+        "Chance on harmful spell cast to summon an Imp for 30 sec.",
+        "Has a chance when struck in combat to increase your chance to block by 25% for 10 sec.",
+    }) do
+        local _, expected = Effects.read("Equip: " .. line, equip)
+        check("Chance on hit: " .. line, proc, "counted", expected)
+    end
+end)
+
 test("item effects: what the score does not weigh is neutral, what it cannot read stays open", function()
     local equip = { trigger = "onEquip" }
     check("Equip: Increases your effective stealth level by 1.", equip, "neutral")

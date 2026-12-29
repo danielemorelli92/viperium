@@ -129,7 +129,7 @@ local function itemAPI(core, items)
             local item = configured(query)
             if item then
                 -- The client answers with the requested variant.
-                local variant = type(query) == "string" and query:match("item:[%d:%-]+")
+                local variant = type(query) == "string" and query:match("item:[^|]+")
                 return item.name,
                     variant and ("|H%s|h[%s]|h"):format(variant, item.name) or item.link,
                     2,
@@ -174,8 +174,7 @@ end
 
 local function entry(id, level, stat, options)
     options = options or {}
-    options.name, options.link, options.level =
-        "Fixture " .. id, ("|Hitem:%d:0|h[Fixture]|h"):format(id), level
+    options.name, options.link, options.level = "Fixture " .. id, World.itemLink(id), level
     options.stats, options.slot = stat, options.slot or "INVTYPE_CHEST"
     return options
 end
@@ -225,7 +224,7 @@ local function seed(core, equipment, recipe, slot)
     profile.equipment = {
         [slot or "ChestSlot"] = {
             id = equipment,
-            link = ("|Hitem:%d:0|h[Fixture]|h"):format(equipment),
+            link = World.itemLink(equipment),
             observedAt = at,
             linkObservedAt = at,
         },
@@ -635,6 +634,85 @@ test("a piece still to get is compared with the best owned one, the bags with th
     equal(service.personalRevision, revision + 1)
 end)
 
+test("a piece counts the same bare, enchanted or crafted, whatever way its link is written", function()
+    -- The client leaves the zeros of a link empty; older versions wrote them.
+    local function zeros(id, name, enchant, maker)
+        return ("|Hitem:%d:%d:0:0:0:0:0:0:60:::::::::%s:|h[%s]|h"):format(
+            id,
+            enchant or 0,
+            maker or "",
+            name or "Fixture"
+        )
+    end
+    local function case(link, enchant, maker)
+        local world = World.new()
+        local player = world:player("Links", 1)
+        player.classID, player.level = 1, 40
+        local core = world:connect(player)
+        world:step(4)
+        itemAPI(core, {
+            [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 }),
+            [11] = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 }, { subclass = 4 }),
+            [12] = entry(12, 12, { ITEM_MOD_STRENGTH_SHORT = 12 }, { subclass = 4 }),
+        })
+        -- The client counts the enchant among the stats of the item.
+        local api = core.platform.api
+        api.Enum.TooltipDataLineType.ItemEnchantmentPermanent = 15
+        local stats, tooltip = api.C_Item.GetItemStats, api.C_TooltipInfo.GetHyperlink
+        api.C_Item.GetItemStats = function(query)
+            local read = stats(query)
+            if read and query:find("item:%d+:1900:") then
+                return { ITEM_MOD_STRENGTH_SHORT = read.ITEM_MOD_STRENGTH_SHORT + 4 }
+            end
+            return read
+        end
+        api.C_TooltipInfo.GetHyperlink = function(query)
+            if query:find("item:%d+:1900:") then
+                return { lines = { { type = 0 }, { type = 15, leftText = "+4 Forza" } } }
+            end
+            return tooltip(query)
+        end
+        local profile, service = seed(core, 10), core.upgrades
+        profile.equipment.ChestSlot.link = link(10, nil, enchant, maker)
+        core.private:record().bags = {
+            observedAt = core.platform:serverTime(),
+            containers = { { slots = { { id = 11, link = link(11, nil, enchant, maker) } } } },
+        }
+        local label = link(11, nil, enchant, maker)
+        local result = assert(service:compare(label), label)
+        equal(result.changes.strength.delta, 6)
+        equal(result.item.permanentEnchant.value, enchant or 0)
+        equal(result.item.enchantStats and result.item.enchantStats.strength, enchant and 4 or nil)
+        equal(result.deltaPartial, false)
+        assert(Upgrade.isRecommendation(result), label)
+        -- It is advised from the bags, and it is what a new piece has to beat.
+        local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
+        equal(#rows, 1)
+        equal(rows[1].id, 11)
+        local later = assert(service:compare(12, nil, nil, true))
+        equal(later.equipped.ChestSlot.id, 11)
+        equal(later.changes.strength.delta, 3)
+        assert(Upgrade.isRecommendation(later), label)
+        return result.delta
+    end
+    local expected = case(World.itemLink)
+    for _, link in ipairs({ World.itemLink, zeros }) do
+        for _, enchant in ipairs({ false, 1900 }) do
+            for _, maker in ipairs({ false, World.maker }) do
+                equal(case(link, enchant or nil, maker or nil), expected)
+            end
+        end
+    end
+    -- Two copies of a piece are the same item, whoever made them and wherever
+    -- their links were written; an enchanted copy is not.
+    local _, mine = addon.Order.item(World.itemLink(11, nil, nil, World.maker))
+    local _, theirs =
+        addon.Order.item((World.itemLink(11, nil, nil, "Player-1-000000FF"):gsub(":60::", ":12:71:")))
+    local _, enchanted = addon.Order.item(World.itemLink(11, nil, 1900, World.maker))
+    equal(mine, theirs)
+    assert(mine ~= enchanted)
+end)
+
 test("personal upgrades reuse private observations and deduplicate equipment across sources", function()
     local world = World.new()
     local player = world:player("Wearer", 1)
@@ -800,6 +878,8 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
         [20] = cloak(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }),
         [21] = cloak(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }),
     }
+    -- What comes out of a craft carries the maker in its link.
+    items[20].link = World.itemLink(20, nil, nil, World.maker)
     itemAPI(ca, items)
     itemAPI(cb, items)
     seed(ca, 11, {
@@ -870,6 +950,7 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     equal(#ca.upgrades.crafted, 1)
     local recipients = ca.upgrades:recipients(items[20].link)
     local late = cloak(23, 31, { ITEM_MOD_STRENGTH_SHORT = 21 })
+    late.link = World.itemLink(23, nil, nil, World.maker)
     ca.profiles:localProfile(ca.character).recipes[197].values[3] = {
         name = "Late output",
         observedAt = now,
@@ -1045,7 +1126,7 @@ test(
             end
             return tooltip(link)
         end
-        local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
+        local result = assert(core.upgrades:compare(World.itemLink(22, nil, 71)))
         assert(math.abs(result.delta - 1.1) < 1e-9)
         equal(result.item.enchantStats.strength, 4)
         equal(result.item.effects[1].kind, "enchant")
@@ -1062,7 +1143,7 @@ test(
             return { { hasEnchant = slot == 0 } }
         end
         -- Only the exact equipped variant is sampled; both hands hold it here.
-        local held = "|Hitem:50:0|h[Fixture]|h"
+        local held = World.itemLink(50)
         api.C_PaperDollInfo = {
             GetInventorySlotInfo = function(slot)
                 return slot == "MainHandSlot" and 16 or 17
@@ -1079,7 +1160,7 @@ test(
         equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", weapon), "active")
         equal(addon.UpgradeReader.temporary(core.platform, "SecondaryHandSlot", weapon), "inactive")
         equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", nil), "unknown")
-        local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
+        local unknown = assert(core.upgrades:compare(World.itemLink(22, nil, 72)))
         equal(unknown.item.enchantStats, nil)
         assert(math.abs(unknown.delta - 1.1) < 1e-9)
         equal(unknown.item.partial, false)
@@ -1345,6 +1426,23 @@ test("weight versions, coalesced item arrivals, bounded requests and a two-gener
     service:flushArrivals(now + 1)
     equal(service.revision, revision + 2)
 
+    -- The text of an item may arrive in two times: whatever a comparison reads
+    -- from it retires the earlier read, the speed of a weapon too.
+    items[700] = entry(700, 10, { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 9 }, {
+        slot = "INVTYPE_WEAPON",
+        class = 2,
+        subclass = 7,
+        lines = { { type = 0, leftText = "Fixture 700" } },
+    })
+    equal(assert(service:resolve("700")).speed, nil)
+    service:itemChanged(700)
+    equal(service.rereadAt and service.rereadAt[700], nil)
+    items[700].lines = { { type = 0, leftText = "Fixture 700", rightText = "Velocità 2,4" } }
+    service:itemChanged(700)
+    assert(service.rereadAt[700])
+    equal(assert(service:resolve("700")).speed, 2.4)
+    service:flushArrivals(now + 2)
+
     service:invalidateEligibility()
     local first = assert(service:resolve("500"))
     for id = 1000, 1000 + 1023 do
@@ -1430,6 +1528,34 @@ test("hit and expertise lose value past the Forever boss caps for the player's o
     -- An unreadable conversion leaves the stat uncapped.
     local unknown = Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 9 } }, {})
     equal(assert(Upgrade.compare(ring, empty, unknown)).capUnknown, true)
+end)
+
+test("the hit of one kind of attack stops at the same cap as the hit of every attack", function()
+    local empty = { Trinket0Slot = false, Trinket1Slot = false }
+    for _, case in ipairs({
+        { stat = "spellHit", classID = 8, primary = 4, kind = "spell" },
+        { stat = "rangedHit", classID = 3, primary = 2, kind = "ranged" },
+        { stat = "feralHit", classID = 11, primary = 2, kind = "melee" },
+        { stat = "offhandHit", classID = 1, primary = 1, kind = "melee" },
+    }) do
+        local function gain(stat, current)
+            local context = Upgrade.context(
+                { classID = case.classID, level = 60 },
+                { combat = { role = "DAMAGER", primary = case.primary }, talents = { values = {} } },
+                case.primary
+            )
+            Upgrade.applyCombatState(context, { hit = { [case.kind] = current } }, { hit = 0.1 })
+            local trinket = gear(76, "INVTYPE_TRINKET", { [stat] = 10, stamina = 1 })
+            return assert(Upgrade.compare(trinket, empty, context)).delta
+        end
+        local cap = Upgrade.hitCaps[case.kind]
+        local whole, past = gain("hit", 0), gain("hit", cap)
+        assert(whole > past, case.stat)
+        for current, expected in pairs({ [0] = whole, [cap - 0.5] = (whole + past) / 2, [cap] = past }) do
+            local value = gain(case.stat, current)
+            assert(math.abs(value - expected) < 1e-9, ("%s at %s: %s"):format(case.stat, current, value))
+        end
+    end
 end)
 
 test("the player's hit chance sums rating bonus and modifier like the Forever character pane", function()

@@ -112,7 +112,7 @@ do
         return {
             id = id,
             name = name .. " " .. id,
-            link = ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0|h[%s %d]|h|r"):format(id, name, id),
+            link = "|cff0070dd" .. World.itemLink(id, name .. " " .. id) .. "|r",
             level = 50,
             slot = slot,
             subclass = subclass,
@@ -135,8 +135,8 @@ do
     -- `options` (rating fixtures): `stats` replaces the catalogue candidates'
     -- stats, `keys` limits the profiles compared, `conversions` makes the
     -- client answer rating conversions and the current hit and expertise,
-    -- `played` wears enchanted gear, as a character that has been played,
-    -- and "bare" is the same gear without the enchants.
+    -- `played` wears enchanted gear made by a companion, as a character that
+    -- has been played, and "bare" is the same gear without enchants and maker.
     local function run(classID, options)
         local world = World.new()
         local player = world:player("Profiles" .. classID, 1)
@@ -213,8 +213,8 @@ do
         end
         if played and played ~= "bare" then
             for _, wornID in pairs(worn) do
-                local link = items[wornID].link
-                items[wornID].link = link:gsub("(|Hitem:%d+):0:", "%1:1891:")
+                local row = items[wornID]
+                row.link = "|cff0070dd" .. World.itemLink(wornID, row.name, 1891, World.maker) .. "|r"
             end
         end
         itemAPI(core, items)

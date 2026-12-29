@@ -1,5 +1,7 @@
 local addon, World, equal, test = ...
 local Order, Codec = addon.Order, addon.OrderWire
+-- What an artisan hands over: the link of a crafted item carries its maker.
+local made = World.itemLink(123, nil, nil, World.maker)
 
 test("expired orders reconcile only already shipped quantities", function()
     local order = {
@@ -662,7 +664,7 @@ test("trade hints and confirmed mail keep reliable evidence across a dropped ack
     end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 1 then
-            return "|Hitem:123:4|h"
+            return made
         end
     end
     api.GetTradeTargetItemInfo = function(slot)
@@ -704,8 +706,8 @@ test("trade hints and confirmed mail keep reliable evidence across a dropped ack
         end
     end
     local other = get(artisan, owner, order.id)
-    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 1, "|Hitem:123:4|h")
-    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 2, "|Hitem:123:4|h")
+    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 1, made)
+    artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 2, made)
     equal(#artisan.crafting:deliverySuggestions(other), 0)
     equal(order.sent, 0)
     local dropReply = true
@@ -746,7 +748,7 @@ test("trade hints and confirmed mail keep reliable evidence across a dropped ack
     end
     api.GetInboxItemLink = function(_, index)
         if inMail and index == 1 then
-            return "|Hitem:123:4|h"
+            return made
         end
     end
     owner.crafting:observe("MAIL_SHOW")
@@ -797,7 +799,7 @@ test("item-only orders match known output and a trade can be associated only onc
     end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 1 then
-            return "|Hitem:123:4|h"
+            return made
         end
     end
     api.GetTradeTargetItemInfo = function()
@@ -915,7 +917,7 @@ test("mail pickup and returned attachment are reconciled without trusting partia
         end
         api.GetInboxItemLink = function(_, slot)
             if slot == 1 and state.quantity > 0 and not state.incomplete then
-                return "|Hitem:123:4|h"
+                return made
             end
         end
         return state
@@ -1046,7 +1048,7 @@ test("ordinary outgoing mail needs a success and a unique associated order", fun
         end
     end
     api.GetSendMailItemLink = function(slot)
-        return slot == 1 and "|Hitem:123:4|h" or nil
+        return slot == 1 and made or nil
     end
     artisan.crafting:observe("MAIL_SEND_ATTEMPT", players[1].name, "Fixture")
     artisan.crafting:observe("MAIL_FAILED")
@@ -1106,10 +1108,9 @@ test("an explicit mail attachment plan verifies each variant and splits the fina
     local core = world:connect(world:player("Artisan", 1))
     local api = core.platform.api
     api.Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
-    local link = "|Hitem:123:4|h[Fixture]|h"
     local item = 123
     local function stack(quantity)
-        return { itemID = item, stackCount = quantity, hyperlink = link, isBound = false, isLocked = false }
+        return { itemID = item, stackCount = quantity, hyperlink = made, isBound = false, isLocked = false }
     end
     local bag, attached, cursor = { stack(2), stack(7) }, {}, nil
     api.GetCursorInfo = function()
@@ -1149,7 +1150,9 @@ test("an explicit mail attachment plan verifies each variant and splits the fina
     api.SendMail = function()
         error("native send must never be called")
     end
-    local order = { item = item, variant = "item:123:4", quantity = 5, sent = 1 }
+    -- Asked with the link of a piece that somebody else made: it is the same item.
+    local _, variant = Order.item(World.itemLink(123, nil, nil, "Player-1-000000FF"))
+    local order = { item = item, variant = variant, quantity = 5, sent = 1 }
     equal(addon.MailAttachments.prepare(core.platform, order, 2), "craftMailDraftAttachments")
     equal(attached[1].stackCount, 2)
     equal(attached[2].stackCount, 2)
@@ -1181,7 +1184,7 @@ test("a completed exact trade is reconciled once when the full offer was readabl
     end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 1 then
-            return "|Hitem:123:4|h[Fixture]|h"
+            return made
         end
     end
     api.GetTradeTargetItemInfo = function(slot)
@@ -1229,7 +1232,7 @@ test("ordinary mail completes at send and independently records a witnessed one-
     end
     sending.GetSendMailItemLink = function(slot)
         if attachedToDraft and slot == 1 then
-            return "|Hitem:123:4|h[Fixture]|h"
+            return made
         end
     end
     artisan.crafting:observe("MAIL_SEND_INFO_UPDATE")
@@ -1256,7 +1259,7 @@ test("ordinary mail completes at send and independently records a witnessed one-
     end
     api.GetInboxItemLink = function(_, slot)
         if attached and slot == 1 then
-            return "|Hitem:123:4|h[Fixture]|h"
+            return made
         end
     end
     owner.crafting:observe("MAIL_SHOW")
