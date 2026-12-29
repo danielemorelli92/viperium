@@ -509,6 +509,9 @@ function View:buildChoice()
             self.look = style
             self:drawChoice()
         end)
+        if card.look.quote then
+            card.look.quote:SetMaxLines(3)
+        end
         frame.cards[index] = card
     end
     frame.confirm = Theme.actionButton(frame, "primary", texts.join, 130, function()

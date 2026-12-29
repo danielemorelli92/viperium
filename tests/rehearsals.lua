@@ -337,6 +337,7 @@ do
     press(true)
     press(false)
     assert(sent == 0, "the zone waits")
+    assert(frame.ticks[1]:IsShown() and not frame.ready:IsShown())
     local status = service.status
     service.status = function(...)
         local state = status(...)
@@ -344,6 +345,7 @@ do
         return state
     end
     hud:tick()
+    assert(frame.ready:IsShown() and not frame.ticks[1]:IsShown(), "a smooth ring for the turn")
     press(true)
     assert(sent == 0, "a drag sends nothing")
     press(false)

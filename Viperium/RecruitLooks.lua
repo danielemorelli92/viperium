@@ -193,6 +193,8 @@ function Looks.bar(parent, actions)
 end
 
 local TICKS, SIZE = 40, 62
+-- Seconds of a breath of the ring.
+local PULSE = 1.6
 
 --- The smallest: a click sends, the words are in the hint.
 function Looks.round(parent, actions)
@@ -217,7 +219,26 @@ function Looks.round(parent, actions)
             actions.send()
         end
     end)
-    -- A ring of small lights, on for the time left.
+    -- Ready: a smooth ring around the button that breathes, with a soft halo.
+    local ready = CreateFrame("Frame", nil, frame)
+    ready:SetAllPoints()
+    ready:SetFrameLevel(frame:GetFrameLevel() or 1)
+    local halo = Theme.disc(ready, SIZE + 12, colors.goldTitle, "BACKGROUND", 0)
+    halo:SetPoint("CENTER")
+    local ring = Theme.disc(ready, SIZE, colors.goldTitle, "BACKGROUND", 1)
+    ring:SetPoint("CENTER")
+    local phase = 0
+    local function breathe(_, elapsed)
+        phase = (phase + elapsed) % PULSE
+        local light = 0.5 + 0.5 * math.cos(phase / PULSE * 2 * math.pi)
+        ring:SetAlpha(0.45 + 0.55 * light)
+        halo:SetAlpha(0.3 * light)
+    end
+    breathe(nil, 0)
+    ready:SetScript("OnUpdate", breathe)
+    ready:Hide()
+    frame.ready = ready
+    -- While the zone waits, a ring of small lights for the time left.
     frame.ticks = {}
     for index = 1, TICKS do
         local angle = (index - 0.5) / TICKS * 2 * math.pi
@@ -257,10 +278,10 @@ function Looks.round(parent, actions)
         frame.icon:SetAlpha(view.on and 1 or 0.4)
         frame.on = view.on
         glow:SetAlpha(view.on and 1 or 0)
+        ready:SetShown(view.on)
         local lit = math.ceil(view.fraction * TICKS)
-        local color = view.on and colors.goldTitle or dull
         for index, tick in ipairs(frame.ticks) do
-            tick:SetVertexColor(unpack(color))
+            tick:SetShown(not view.on)
             tick:SetAlpha(index <= lit and 1 or 0.18)
         end
     end

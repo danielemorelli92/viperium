@@ -2041,6 +2041,8 @@ function Fixtures.views(ui, client)
     end)
     recruitPage("reclutamento-stile", "people", function(service)
         service.joined = nil
+        service:data().edits = nil
+        service:resetTexts()
         ui.recruitHud.choosing = "join"
     end)
     local function pastCampaigns(open)
@@ -4299,6 +4301,7 @@ function Fixtures.views(ui, client)
         { "barra", "bar", "recruitTurn" },
         { "riquadro", "box", "recruitTurn" },
         { "tondo", "round", "recruitTurn" },
+        { "tondo-attesa", "round", "recruitTurn", 200 },
         { "attesa", "bar", "recruitTurn", 200 },
         { "invito", "bar", "recruitInvite", false, false },
         { "risposta", "bar", "recruitAnswer" },
