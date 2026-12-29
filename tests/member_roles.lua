@@ -84,6 +84,41 @@ test("the roles of the profile are saved, survive a reading and are offered in G
     equal(roles(combat()), "HEALER")
 end)
 
+test("the roles and the main character chosen in the profile are told to the guild", function()
+    local world = World.new()
+    local player, reader = world:player("Bothroles", 1), world:player("Reader", 6)
+    player.combatRole = "DAMAGER"
+    local core, other = world:connect(player), world:connect(reader)
+    world:step(8)
+    other.profiles:requestMemberProfile(player.guid)
+    world:step(35)
+    equal(roles(other.profiles:memberProfile(player.guid).combat), "DAMAGER")
+    local function told(change)
+        local from = world.now
+        assert(change())
+        world:step(20)
+        equal(
+            world:count(from, function(packet)
+                return packet.from == player and packet.message == "I"
+            end),
+            1
+        )
+        assert(other.profiles.stale[player.guid])
+        other.profiles:requestMemberProfile(player.guid)
+        world:step(35)
+        equal(other.profiles.stale[player.guid], nil)
+        return other.profiles:memberProfile(player.guid)
+    end
+    local saved = told(function()
+        return core.profiles:setPreferredRoles(3)
+    end)
+    equal(roles(saved.combat), "TANK HEALER")
+    saved = told(function()
+        return core.profiles:setMainCharacter(player.guid)
+    end)
+    equal(saved.link.main, player.guid)
+end)
+
 test("the other declared role is the one an item may also be good for", function()
     local combat = { preferred = "TANK", preferredRoles = 3 }
     local service = {

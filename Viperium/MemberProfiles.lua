@@ -700,6 +700,7 @@ function MemberProfiles:setPreferredRoles(mask)
     self.core.groups:forgetRoles()
     self.core.upgrades:dirty(true)
     self.core.activities:invalidate()
+    self:announceChange()
     return true
 end
 
@@ -822,5 +823,6 @@ function MemberProfiles:setMainCharacter(target)
         links.alts[guid] = true
     end
     self.core.guild.characterLinksAt = self.platform:serverTime() or self.core.guild.characterLinksAt
+    self:announceChange()
     return true
 end
