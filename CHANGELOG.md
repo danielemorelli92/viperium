@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi**: a long optional detour goes on a second line instead of leaving the window.
+
 ## 3.42.0
 
 - **Seguimi**: the gear in the header holds only **Trasparenza**. The size is changed by dragging the lower right corner, as in the other windows (not tried in the game yet).
