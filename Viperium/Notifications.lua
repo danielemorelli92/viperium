@@ -74,6 +74,7 @@ local registry = {
 -- unchanged opportunity (key, scope and guild) is not announced again.
 local opportunities = {
     noticeCompatibleOrder = true,
+    noticeRecipeAvailable = true,
     noticeRecipeWanted = true,
     noticeRecipeUpgrade = true,
     noticeCraftOpportunity = true,
