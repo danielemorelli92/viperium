@@ -215,16 +215,14 @@ local function levels(low, high)
     return low == high and L.howToLevel:format(low) or L.howToLevels:format(low, high)
 end
 
--- Under this many hundredths of a percent a chance would be written as zero.
+-- Under this many hundredths of a percent one decimal would show zero.
 local LEAST = 5
 
 local function percent(chance)
     chance = tonumber(chance) or 0
-    if chance < LEAST then
+    if chance == 0 then
         return nil
-    end
-    -- 0.05% is the least that one decimal can show.
-    if chance < 5 then
+    elseif chance < LEAST then
         return addon.L.howToHardlyEver
     end
     local value = chance / 100

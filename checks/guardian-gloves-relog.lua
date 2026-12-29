@@ -351,12 +351,12 @@ for _, name in ipairs({"GetMerchantNumItems", "GetMerchantItemLink", "GetMerchan
 end
 assert(view.merchantSources.text:find("Orgrimmar · Tamar · Silken Thread", 1, true))
 assert(view.merchantSources.text:find("450 rame per pezzo", 1, true))
-assert(view.merchantSources.text:find("20 mancanti · 9000 rame", 1, true))
+assert(view.merchantSources.text:find("Mancanti: 20 · in tutto 9000 rame", 1, true))
 assert(view.gatheringSources.text:find("Raccolta e asta", 1, true))
 bags[4291] = 7
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.merchantSources.text:find("13 mancanti · 5850 rame", 1, true))
+assert(view.merchantSources.text:find("Mancanti: 13 · in tutto 5850 rame", 1, true))
 bags[4291] = nil
 core.upgrades:bagChanged()
 ui:refresh()

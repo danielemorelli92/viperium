@@ -467,7 +467,7 @@ function Hud:drawMap(plan, y)
     if here then
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
-    local page, way, signs = plan.page, nil, nil
+    local page, way = plan.page, nil
     if page then
         way = page.path
         shapes[#shapes + 1] = { "ring", page.path[1], page.path[2], 58, 58, "safe" }
@@ -476,6 +476,7 @@ function Hud:drawMap(plan, y)
             shapes[#shapes + 1] = { "ring", path[#path - 1], path[#path], 58, 58, "gold" }
         end
     elseif self:wayHere(plan) then
+        local signs
         way, signs = Walk.lines(step, room or 1, self.floor or floor)
         for _, sign in ipairs(signs) do
             shapes[#shapes + 1] = sign

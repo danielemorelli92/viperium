@@ -79,6 +79,13 @@ function loadfile(path, ...)
             chunk(name, addon)
         end
     end
+    -- A fixture builds its own window, without the notices of the real one.
+    if chunk and path:find("Viperium/UI.lua", 1, true) then
+        return function(name, addon)
+            chunk(name, addon)
+            addon.UI.toasts = {}
+        end
+    end
     if not chunk or not path:find("RewardRecipeMaterialsView.lua", 1, true) then
         return chunk, message
     end

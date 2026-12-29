@@ -500,48 +500,50 @@ return function(addon, test, equal)
                 local step = Walk.plan(state, room or "", active or {}).step
                 return step and step.id
             end
-            return dead, front, state
+            return dead, state, front
         end
-        local dead, front, state = way("deadmines")
+        local dead, state, front = way("deadmines")
         for _, id in ipairs({ 2741, 2742, 2743, 2745 }) do
             dead(id)
         end
         equal(front(), "greenskin", "nobody pressed Fatto on the cannon")
+        assert(state.done.cannon)
 
-        dead, front, state = way("direMaulEast", "jump")
+        dead, state, front = way("direMaulEast", "jump")
         equal(dead(344), "below", "the step of this way")
         assert(state.done.jump)
         dead(343)
         equal(front(), "ironbark")
         dead(346)
         equal(front(), nil)
-        dead, front, state = way("direMaulEast", "all")
+        dead, state = way("direMaulEast", "all")
         equal(dead(344), "hydrospawn")
         dead(346)
         equal(state.done.jump, nil, "nobody has jumped")
 
-        dead, front, state = way("direMaulNorth", "tribute")
+        dead, state, front = way("direMaulNorth", "tribute")
         equal(dead(368), "king")
         equal(front(), "tribute")
         equal(state.done[14324], nil, "Cho'Rush is alive: it is what the tribute wants")
-        dead, front, state = way("direMaulNorth", "all")
+        dead, state = way("direMaulNorth", "all")
         equal(dead(365), "slipkik")
         assert(state.done.courtyard)
 
-        dead, front, state = way("blackmawHold", "varrox")
+        dead, state, front = way("blackmawHold", "varrox")
         dead(3323)
         equal(front(), "varrox")
-        dead, front, state = way("blackmawHold", "all")
+        assert(state.done.jump)
+        dead, state = way("blackmawHold", "all")
         dead(3323)
         assert(state.done.descent and not state.done.jump, "no jump on this way")
         Walk.choose(state, "varrox")
         assert(state.done.jump, "taken as done on the other one")
 
         -- The room of the boss has no name for the client: his death says the same.
-        dead, front, state = way("blackfathomDeeps")
+        dead, state = way("blackfathomDeeps")
         dead(2767)
         assert(state.done.braziers)
-        dead, front, state = way("upperBlackrockSpire")
+        dead, state = way("upperBlackrockSpire")
         dead(3062)
         assert(state.done.runes)
     end)

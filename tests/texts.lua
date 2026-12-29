@@ -67,14 +67,15 @@ test("one talent point, one material and one event have their own words", functi
         assignee = "me",
         owner = "you",
         status = "materials",
+        revision = 1,
         service = true,
         quantity = 1,
         sent = 0,
         received = 0,
         expires = 86400,
-        materials = { { item = 1, promised = 5, received = 4 } },
+        materials = { { item = 1, needed = 5, promised = 5, received = 4, returned = 0 } },
     }
-    local crafting = {
+    local crafting = setmetatable({
         core = {
             character = "me",
             platform = {
@@ -93,10 +94,10 @@ test("one talent point, one material and one event have their own words", functi
         itemName = function()
             return "Thorium Bar"
         end,
-    }
-    equal(addon.CraftingView.nextStep(crafting, order).text, L.craftStepMissingOne:format("Thorium Bar"))
+    }, { __index = addon.CraftingView })
+    equal(crafting:nextStep(order).text, L.craftStepMissingOne:format("Thorium Bar"))
     order.materials[1].received = 2
-    equal(addon.CraftingView.nextStep(crafting, order).text, L.craftStepMissing:format(3, "Thorium Bar"))
+    equal(crafting:nextStep(order).text, L.craftStepMissing:format(3, "Thorium Bar"))
 
     -- The events changed while the player was away: five have a button.
     local changes

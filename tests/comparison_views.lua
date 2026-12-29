@@ -273,7 +273,7 @@ render(
 )
 
 -- A quest/loot projection retains the same canonical object through merge.
-local revisionService = addon.Upgrades.new({ character = "fixture" })
+local revisionService = addon.Upgrades.new({ character = "fixture", platform = core.platform })
 local reward = measured(5)
 reward.item.link = "item:13:42"
 revisionService:stampPersonalResult(reward, { own = true })

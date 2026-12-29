@@ -335,7 +335,8 @@ test("equipment pages: what only the guild has is asked for from the first look 
     open()
     local service, gear, at = core.upgrades, core.gearOffers, core.platform:serverTime()
     -- A piece for the legs that nothing in the catalogue of the game gives.
-    local id, link, other = 4, "item:4:0", nil
+    local id, other = 4, nil
+    local link = select(2, core.platform.api.C_Item.GetItemInfo(id)):match("item:[%d:%-]+")
     for _, member in ipairs(core:visibleMembers()) do
         if member.guid ~= core.character then
             other = member

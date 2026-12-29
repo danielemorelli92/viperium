@@ -103,6 +103,7 @@ local function boot(saved)
         policy = {displayCan = function() return true end, displayAdjusts = function() return true end, displayModerates = function() return true end},
         ready = function() return true end, verified = function() return true end,
         notify = function() notifications = notifications + 1 end,
+        notifyCharacters = function() notifications = notifications + 1 end,
     }
     -- Shared observations are covered by tests/field_data.lua and inert here.
     core.fieldData = {loot = noop, cast = noop, catch = noop, moved = noop, fishing = noop}
