@@ -401,12 +401,16 @@ ItemGuideView.lua
 UpgradeBuilds.lua
 UpgradeRowText.lua
 UpgradeSaved.lua
+UpgradeProjection.lua
 UpgradePages.lua
+UpgradeReadingPersonal.lua
 UpgradeReading.lua
 UpgradeListLayout.lua
+UpgradeListRow.lua
 UpgradeList.lua
 UpgradeActions.lua
 UpgradeBoard.lua
+UpgradeControls.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 RecipeExchangeListView.lua
@@ -505,6 +509,7 @@ DiscordView.lua
 SuspendedView.lua
 PublicRelayView.lua
 DebugRole.lua
+ReleaseNews.lua
 ReleaseView.lua
 ReportListView.lua
 DiagnosticsView.lua

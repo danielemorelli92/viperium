@@ -111,7 +111,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `PlayedTime` | One silent played-time request per login, recorded by `Private`. |
 | `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. `InboxView` lists it by day, `InboxSettings` has the options, shown also in Impostazioni › Notifiche. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |
-| `Release`, `ReleaseView` | Release envelope, minimum floor and the "Novità di Viperium" notes of the current major. |
+| `Release`, `ReleaseNews`, `ReleaseView` | Release envelope and minimum floor; the "Novità di Viperium" window with the notes of the current major; the page "Opzioni". |
 | `DebugLog`, `DiagnosticsReport`, `LiveChecks`, `LiveSurfaceChecks`, `LiveCheckNetwork`, `DebugRole` | Debug builds only: local log, the report that Diagnostica copies, live-check report and the administrator's role preview. |
 | `DiagnosticsDualSpec`, `DiagnosticsEquipment`, `DiagnosticsBattlegrounds` | Debug builds only: readings made for the test report alone, about the talents of the other build, the reviewed necks and shoulders, and the end of a battleground. Each adds its functions to the part it looks at; `scripts/package.py` leaves them out of the published package. |
 
@@ -149,6 +149,9 @@ The 2.11 order board derives completion from full postal dispatch and tracks phy
 | `Upgrades`, `UpgradesItems`, `UpgradesLoadout`, `UpgradesOffers`, `UpgradesRecipients` | The service `core.upgrades`: the measure of an item for a member and whether it is still good, the items read a few at a time and kept, the loadout of a member for a build, the offers of the artisans, who gains from what the player crafts. |
 | `UpgradeSuggestions`, `UpgradeSuggestionsPass`, `UpgradeSuggestionsScan`, `UpgradeSuggestionsRows`, `UpgradeSuggestionsReport` | The list of Equipaggiamento: which pieces are looked for in each slot and what counts as a gain, one pass over them, when a pass starts and its slices, the rows with every way to a piece, what the debug report says of a pass. |
 | `ComparisonPresentation`, `UpgradeComparisonView`, `UpgradeComparisonText`, `UpgradeItemDetail`, `UpgradeItemDetailView` | The words every page uses for a comparison, the page that compares two pieces and the panel of one. `UpgradeItemDetail` reads a row of the lists into a plain table; the panel is drawn again only when that table changes. |
+| `UpgradeView`, `UpgradeControls`, `UpgradeBoard` | The page Equipaggiamento: its refresh, step by step; its controls, one function for each part; the first look with the worn pieces and a few choices. |
+| `UpgradeReadingPersonal`, `UpgradeReading`, `UpgradeProjection`, `UpgradePages` | From the scans to a list: the reading of the player's own list, the one of the other lists, the best pieces of each slot with the ways to get them (one `Projection` for each reading), then the same pages by source, sorted and made into one list. |
+| `UpgradeList`, `UpgradeListRow`, `UpgradeListLayout`, `UpgradeActions` | The list on screen: what it shows and the detail beside it, one row, the room of the columns, what a click does. |
 | `ReadCache` | Reads of the client kept across sessions: items (with the character, up to 1,500, written as text once at logout), recipes and names. |
 
 `Upgrades` builds a loadout from the verified guild profile and reuses the comparison for manual queries, known artisan output and post-crafting candidates. `UpgradeView` presents the comparison and hands an explicitly selected offer to the existing order form.

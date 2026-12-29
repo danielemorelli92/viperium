@@ -223,8 +223,8 @@ test("an update never opens the window: its notes wait for the player", function
     ui = login()
     assert(ui.releaseNotes)
     local shownNotes
-    local view = addon.ReleaseView
-    addon.ReleaseView = {
+    local news = addon.ReleaseNews
+    addon.ReleaseNews = {
         showUpdate = function(_, _, lines)
             shownNotes = lines
         end,
@@ -246,7 +246,7 @@ test("an update never opens the window: its notes wait for the player", function
     ui:toggle()
     equal(ui.page, "groups")
     equal(shownNotes, nil)
-    addon.ReleaseView = view
+    addon.ReleaseNews = news
     equal(login().releaseNotes, nil)
     core.settings.lastOperationalVersion = nil
     core.settings.hideReleaseNotes = true
