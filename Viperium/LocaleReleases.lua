@@ -19,6 +19,17 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.56.0",
+        lines = {
+            "Il menu «Aiuto» ora si chiama «Compagni». In Cerca compagni un solo pulsante dorato, sul gruppo che ti serve di più.",
+            "Gare: «Gestisci la gara» raccoglie ciò che fa chi organizza, e una gara finita resta in vista finché non viene chiusa.",
+            "Artigianato: ogni ordine parte da «Cosa si può ordinare».",
+            "Classe: i capitoli della guida in una riga. Nella pagina di un boss viene prima il tuo ruolo.",
+            "Opzioni › Avvisi: tre gruppi e scelte che dicono cosa succede.",
+            "«Segui» nelle guide ora è «In Panoramica». Un pulsante spento dice perché.",
+        },
+    },
+    {
         version = "3.55.0",
         lines = {
             "Lo voglio: salva un oggetto appena lo incontri, con Alt+V sul suo riquadro, nel camerino, dalla chat o dal bottino di un dungeon.",

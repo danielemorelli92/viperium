@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.56.0
+
 - **Aiuto** in the menu is now called **Compagni**, with the same two pages.
 - **Compagni › Cerca compagni**: one gold button, on the search that gives you most. The other searches and **Crea un gruppo** are plain, and **Scrivi** is a word. "Chi manca e cosa ci trovi" has the room of the empty places. On the page of a search the buttons are at the top, beside who searches.
 - The notice of a group has **Mi interessa** (or **Invita**) in place of the check mark, and the line below is whole.
