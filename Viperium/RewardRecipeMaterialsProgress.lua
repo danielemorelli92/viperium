@@ -11,6 +11,10 @@ local artisanFirstAid = Data.artisanFirstAid
 local cookingBands = Data.cookingBands
 local combinedStages = Data.combinedStages
 
+local FIRST_AID, LEATHERWORKING, COOKING, MINING, FISHING, SKINNING = 129, 165, 185, 186, 356, 393
+-- The caps of the four ranks.
+local caps = { [75] = true, [150] = true, [225] = true, [300] = true }
+
 local function currentBand(bands, rank)
     for index = #bands, 1, -1 do
         if rank >= bands[index][1] then
@@ -19,185 +23,201 @@ local function currentBand(bands, rank)
     end
 end
 
-function RecipeMaterials.progress(profile, faction, level, id)
-    local professions = profile and profile.professions
-    local skill = profession(professions, id)
-    if not skill then
-        if professions and professions.removed and professions.removed[id] then
-            return { state = "unlearned" }
-        end
-        return { state = "unobserved" }
+-- Whether a recipe is among the saved ones of a profession.
+local function observed(profile, id, recipe)
+    local recipes = profile.recipes and profile.recipes[id]
+    return recipes and recipes.values and recipes.values[recipe]
+end
+
+local function readable(skill)
+    return addon.isInteger(skill.maximum, 1, 300) and addon.isInteger(skill.rank, 1, skill.maximum)
+end
+
+-- What the documented steps say below the cap, by profession. Each one fills
+-- `result` and returns true, or leaves the answer to the next rank.
+local practices = {}
+
+practices[LEATHERWORKING] = function(result)
+    local skill = result.skill
+    if not readable(skill) then
+        result.state = "observationUnknown"
+        return true
+    elseif skill.rank < skill.maximum then
+        result.state = "craft"
+        result.recipe = leatherworkingRecipe(currentBand(leatherworking, skill.rank))
+        return true
     end
-    local advice = addon.ProfessionAdvice
-    local entry = advice.rankEntry(id)
-    local result = { skill = skill, state = "unsupported" }
-    if faction == "Horde" and (id == 165 or id == 393) then
-        if
-            not addon.isInteger(skill.maximum, 1, 300) or not addon.isInteger(skill.rank, 1, skill.maximum)
-        then
-            result.state = "observationUnknown"
-            return result
-        end
-        if skill.rank < skill.maximum then
-            if id == 165 then
-                local recipe = currentBand(leatherworking, skill.rank)
-                result.state = "craft"
-                result.recipe = leatherworkingRecipe(recipe)
-            else
-                local target = currentBand(skinningBands, skill.rank)
-                result.state = "gather"
-                -- A creature too strong for the character: the strongest one it
-                -- can handle, while skinning it can still give points.
-                if target[4] and addon.SignalModel.level(level) and level < target[4] then
-                    for index = #skinningBands, 1, -1 do
-                        local easier = skinningBands[index]
-                        if easier[4] and level >= easier[4] then
-                            local needs = easier[4] <= 20 and (easier[4] - 10) * 10 or easier[4] * 5
-                            target = skill.rank < needs + 75 and easier or target
-                            break
-                        end
-                    end
-                end
-                result.map, result.npc = target[2], target[3]
-                result.minimumLevel, result.maximumLevel = target[4], target[5]
-                if result.minimumLevel and not addon.SignalModel.level(level) then
-                    result.state = "gatherLevelUnknown"
-                elseif result.minimumLevel and level < result.minimumLevel then
-                    result.state, result.requirement = "gatherLevel", result.minimumLevel
-                end
+end
+
+-- The creatures to skin at this rank. Too strong for the character: the
+-- strongest it can handle, while skinning it can still give points.
+local function skinningBand(rank, level)
+    local target = currentBand(skinningBands, rank)
+    if target[4] and addon.SignalModel.level(level) and level < target[4] then
+        for index = #skinningBands, 1, -1 do
+            local easier = skinningBands[index]
+            if easier[4] and level >= easier[4] then
+                local needs = easier[4] <= 20 and (easier[4] - 10) * 10 or easier[4] * 5
+                return rank < needs + 75 and easier or target
             end
-            return result
         end
     end
-    -- The five crafting professions with a leveling route.
-    local routes = addon.ProfessionRoutes
-    local step = routes and routes.available(skill, faction) and routes.step(skill, faction)
-    if step and skill.rank < skill.maximum then
-        result.state = step.disenchant and "disenchant" or "craft"
-        result.recipe, result.route = step.recipe, step
-        return result
+    return target
+end
+
+practices[SKINNING] = function(result, _, level)
+    local skill = result.skill
+    if not readable(skill) then
+        result.state = "observationUnknown"
+        return true
+    elseif skill.rank >= skill.maximum then
+        return
     end
-    if faction == "Horde" and id == 129 and skill.maximum == 75 and addon.isInteger(skill.rank, 1, 39) then
+    local target = skinningBand(skill.rank, level)
+    result.state = "gather"
+    result.map, result.npc = target[2], target[3]
+    result.minimumLevel, result.maximumLevel = target[4], target[5]
+    if result.minimumLevel and not addon.SignalModel.level(level) then
+        result.state = "gatherLevelUnknown"
+    elseif result.minimumLevel and level < result.minimumLevel then
+        result.state, result.requirement = "gatherLevel", result.minimumLevel
+    end
+    return true
+end
+
+practices[FIRST_AID] = function(result, profile)
+    local rank, maximum = result.skill.rank, result.skill.maximum
+    if not caps[maximum] then
+        return
+    elseif maximum == 75 and addon.isInteger(rank, 1, 39) then
         result.state = "firstAidStarter"
         result.recipe = { id = 3275, name = "Linen Bandage" }
-        return result
-    end
-    if
-        faction == "Horde"
-        and id == 129
-        and (skill.maximum == 75 or skill.maximum == 150 or skill.maximum == 225 or skill.maximum == 300)
-        and addon.isInteger(skill.rank, 40, math.min(224, skill.maximum - 1))
-    then
-        local band = currentBand(firstAidBandageBands, skill.rank)
-        local recipes = profile.recipes and profile.recipes[id]
-        local observed = recipes and recipes.values and recipes.values[band[2]]
+        return true
+    elseif addon.isInteger(rank, 40, math.min(224, maximum - 1)) then
+        local band = currentBand(firstAidBandageBands, rank)
         result.state = "firstAidStarter"
         result.recipe = {
             id = band[2],
             name = band[3],
             clothCount = band[4],
             cloth = band[5],
-            pattern = not observed and band[6] or nil,
+            pattern = not observed(profile, FIRST_AID, band[2]) and band[6] or nil,
         }
         if result.recipe.pattern then
-            local vendor = advice.rankRoute(id, 150, faction).source
+            local vendor = addon.ProfessionAdvice.rankRoute(FIRST_AID, 150, "Horde").source
             result.map, result.trainer = vendor.map, vendor.npc
         end
-        return result
-    end
-    if
-        faction == "Horde"
-        and id == 129
-        and skill.maximum == 300
-        and addon.isInteger(skill.rank, 225, 299)
-    then
-        local recipe = currentBand(artisanFirstAid, skill.rank)
+        return true
+    elseif maximum == 300 and addon.isInteger(rank, 225, 299) then
+        local recipe = currentBand(artisanFirstAid, rank)
         result.state = "craft"
         result.recipe = { id = recipe[2], name = recipe[3], source = recipe[4] }
         if recipe[4] == "trainer" then
-            local doctor = advice.rankRoute(id, 225, faction).source
+            local doctor = addon.ProfessionAdvice.rankRoute(FIRST_AID, 225, "Horde").source
             result.map, result.trainer = doctor.map, doctor.npc
         end
-        return result
+        return true
     end
-    if
-        faction == "Horde"
-        and id == 185
-        and (skill.maximum == 75 or skill.maximum == 150 or skill.maximum == 225 or skill.maximum == 300)
-        and addon.isInteger(skill.rank, 1, skill.maximum - 1)
-    then
-        local band = currentBand(cookingBands, skill.rank)
-        local recipes = profile.recipes and profile.recipes[id]
-        local observed = recipes and recipes.values and recipes.values[band[2]]
-        result.state = "cookingPractice"
-        result.recipe = {
-            id = band[2],
-            name = band[3],
-            reagents = band[4],
-            sourceHint = not observed and band[5] or nil,
-            pattern = not observed and band[7] or nil,
-        }
-        result.map = not observed and band[6] or nil
-        return result
+end
+
+practices[COOKING] = function(result, profile)
+    local skill = result.skill
+    if not caps[skill.maximum] or not addon.isInteger(skill.rank, 1, skill.maximum - 1) then
+        return
     end
-    -- Suggested waters by skill band, independent of eligibility for the next rank.
-    if
-        faction == "Horde"
-        and id == 356
-        and addon.isInteger(skill.maximum, 2, 300)
-        and addon.isInteger(skill.rank, 1, 224)
-        and skill.rank < skill.maximum
-    then
-        if skill.rank < 75 then
-            result.fishingHint = "rewardFishingStarterPractice"
-        elseif skill.rank < 150 then
-            result.fishingHint = "rewardFishingCityPractice"
-        else
-            result.fishingHint = "rewardFishingExpertPractice"
-        end
-    end
-    if
-        faction == "Horde"
-        and id == 356
-        and skill.maximum == 300
-        and addon.isInteger(skill.rank, 225, 299)
-    then
+    local band = currentBand(cookingBands, skill.rank)
+    local known = observed(profile, COOKING, band[2])
+    result.state = "cookingPractice"
+    result.recipe = {
+        id = band[2],
+        name = band[3],
+        reagents = band[4],
+        sourceHint = not known and band[5] or nil,
+        pattern = not known and band[7] or nil,
+    }
+    result.map = not known and band[6] or nil
+    return true
+end
+
+practices[FISHING] = function(result)
+    local rank, maximum = result.skill.rank, result.skill.maximum
+    if maximum == 300 and addon.isInteger(rank, 225, 299) then
         result.state, result.map = "fishingPractice", 1445
-        return result
+        return true
+    elseif addon.isInteger(maximum, 2, 300) and addon.isInteger(rank, 1, 224) and rank < maximum then
+        -- Waters for the meantime: the next rank is said all the same.
+        result.fishingHint = rank < 75 and "rewardFishingStarterPractice"
+            or rank < 150 and "rewardFishingCityPractice"
+            or "rewardFishingExpertPractice"
     end
-    if id == 186 then
-        if
-            not addon.isInteger(skill.rank, 1, 300)
-            or not addon.isInteger(skill.maximum, 1, 300)
-            or skill.rank > skill.maximum
-        then
-            result.state = "miningUnknown"
-            return result
-        end
-        local hint = advice.miningRoute(skill, faction)
-        if hint then
-            result.state, result.miningHint = "miningGather", hint
-            return result
-        end
+end
+
+local function miningPractice(result, faction)
+    if not readable(result.skill) then
+        result.state = "miningUnknown"
+        return true
     end
+    local hint = addon.ProfessionAdvice.miningRoute(result.skill, faction)
+    if hint then
+        result.state, result.miningHint = "miningGather", hint
+        return true
+    end
+end
+
+-- The step of the five crafting professions with a leveling route.
+local function routeStep(result, faction)
+    local routes, skill = addon.ProfessionRoutes, result.skill
+    local step = routes and routes.available(skill, faction) and routes.step(skill, faction)
+    if step and skill.rank < skill.maximum then
+        result.state = step.disenchant and "disenchant" or "craft"
+        result.recipe, result.route = step.recipe, step
+        return true
+    end
+end
+
+-- The next rank: who teaches it, or what it still asks for.
+local function nextRank(result, faction, level)
+    local skill, advice = result.skill, addon.ProfessionAdvice
+    local entry = advice.rankEntry(skill.id)
     if entry and skill.maximum == entry.cap and skill.rank == entry.cap then
         result.state = "complete"
+        return
+    end
+    local route = advice.rankRoute(skill.id, skill.maximum, faction)
+    if not route then
+        return
+    end
+    result.source, result.target = route.source, route.target
+    result.map, result.trainer = route.source.map, route.source.npc
+    result.book = route.action == "book" and route.source or nil
+    if skill.rank < route.minimum then
+        result.state, result.requirement = "skill", route.minimum
+    elseif route.level and not addon.SignalModel.level(level) then
+        result.state = "levelUnknown"
+    elseif route.level and level < route.level then
+        result.state, result.requirement = "level", route.level
     else
-        local route = advice.rankRoute(id, skill.maximum, faction)
-        if route then
-            result.source, result.target = route.source, route.target
-            result.map, result.trainer = route.source.map, route.source.npc
-            result.book = route.action == "book" and route.source or nil
-            if skill.rank < route.minimum then
-                result.state, result.requirement = "skill", route.minimum
-            elseif route.level and not addon.SignalModel.level(level) then
-                result.state = "levelUnknown"
-            elseif route.level and level < route.level then
-                result.state, result.requirement = "level", route.level
-            else
-                result.state, result.levelUnverified = route.action, route.levelUnverified
-            end
-        end
+        result.state, result.levelUnverified = route.action, route.levelUnverified
+    end
+end
+
+--- What a profession asks for now: { skill, state, recipe, map, ... }. Without
+--- documented steps for this rank it is the next rank.
+function RecipeMaterials.progress(profile, faction, level, id)
+    local professions = profile and profile.professions
+    local skill = profession(professions, id)
+    if not skill then
+        local removed = professions and professions.removed and professions.removed[id]
+        return { state = removed and "unlearned" or "unobserved" }
+    end
+    local result = { skill = skill, state = "unsupported" }
+    local practice = faction == "Horde" and practices[id]
+    if
+        not (practice and practice(result, profile, level))
+        and not routeStep(result, faction)
+        and not (id == MINING and miningPractice(result, faction))
+    then
+        nextRank(result, faction, level)
     end
     return result
 end
