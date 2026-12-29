@@ -193,7 +193,7 @@ local function dayOrHour(at, now)
         local _, _, _, hour, minute = Date.parts(Date.toRome(at))
         return L.treasuryToday:format(hour, minute)
     end
-    return addon.DatePicker.shortDay(at)
+    return addon.CalendarWords.dayMonth(at)
 end
 
 --- The next race whose first place is worth Scaglie: a competition not yet

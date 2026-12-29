@@ -6,14 +6,15 @@ local Dashboard = {}
 Dashboard.__index = Dashboard
 addon.Dashboard = Dashboard
 
--- Panoramica: the guides the player follows with the next step of each, a few
--- things worth discovering for this character and, below, what happens in the
--- guild. It proposes and never orders: every card opens its own page.
-local Date = addon.CalendarDate
+-- Panoramica: what waits for the player (DashboardWaiting), the guides he
+-- follows with the next step of each, a few things worth discovering for this
+-- character and, below, what happens in the guild. It proposes and never
+-- orders: every card opens its own page.
+local Date, Words = addon.CalendarDate, addon.CalendarWords
 local display = addon.Widgets.display
 local headHeight, cardGap = 34, 12
 local followHeight, discoverHeight = 156, 118
-local rowHeight, columnRows, dataHeight = 34, 4, 28
+local rowHeight, columnRows, dataHeight, checkSize = 34, 4, 28, 14
 local discoverCards = 3
 -- An announcement stays here this long; then it is only in its page.
 local announcementDays = 3
@@ -57,17 +58,17 @@ function Dashboard:orders(at)
 end
 
 local function shortWhen(start, at)
-    local now, moment = Date.toRome(at), Date.toRome(start)
-    local _, _, _, hour, minute, weekday = Date.parts(moment)
-    local days = (Date.midnight(moment) - Date.midnight(now)) / Date.day
     if start <= at then
         return L.dashboardEventRunning
-    elseif days == 0 then
-        return L.homeTodayAt:format(hour, minute)
     end
+    local now, moment = Date.toRome(at), Date.toRome(start)
+    local days = (Date.midnight(moment) - Date.midnight(now)) / Date.day
     -- The weekday alone would mean the one of the next days.
-    local day = days < 7 and L.homeWeekdaysShort[weekday] or addon.DatePicker.label(Date.midnight(moment), at)
-    return L.homeDayAt:format(day, hour, minute)
+    local weekday = select(6, Date.parts(moment))
+    local day = days == 0 and L.homeToday
+        or days < 7 and L.homeWeekdaysShort[weekday]
+        or Words.shortDay(start)
+    return L.homeDayAt:format(day, Words.hour(start))
 end
 
 -- Upcoming calendar events and competitions, soonest first.
@@ -186,6 +187,8 @@ local function columnRow(frame, index, open)
     row.meta:SetPoint("RIGHT", -4, 0)
     row.meta:SetJustifyH("RIGHT")
     row.meta:SetWordWrap(false)
+    row.check = Theme.icon(row, "check", checkSize, colors.successText)
+    row.check:SetPoint("RIGHT", row.meta, "LEFT", -4, 0)
     row.title = Theme.text(row, "body", colors.text)
     row.title:SetPoint("LEFT", 2, 0)
     row.title:SetWordWrap(false)
@@ -206,9 +209,13 @@ local function fillColumn(frame, entries, empty, width, open)
             Theme.setText(row.meta, entry.meta or "")
             row.title:SetTextColor(unpack(entry.color or colors.text))
             row.meta:SetTextColor(unpack(entry.accent and colors.successText or colors.secondary))
-            local room = width - 16
-            local title = math.min(math.ceil(Theme.textWidth(row.title, 7)) + 2, math.floor(room * 0.62))
-            local meta = math.min(math.ceil(Theme.textWidth(row.meta, 6)) + 2, room - title)
+            row.check:SetShown(entry.checked == true)
+            local room = width - 16 - (entry.checked and checkSize + 4 or 0)
+            local meta = math.ceil(Theme.textWidth(row.meta, 6)) + 2
+            -- A date is always read in full, a longer detail gives way.
+            local most = entry.dated and room - meta or math.floor(room * 0.62)
+            local title = math.min(math.ceil(Theme.textWidth(row.title, 7)) + 2, most)
+            meta = math.min(meta, room - title)
             row.title:SetWidth(math.max(1, room - meta))
             row.meta:SetWidth(math.max(1, meta))
         end
@@ -398,7 +405,9 @@ local function eventRows(data, at)
         rows[#rows + 1] = {
             title = display(event.title),
             meta = shortWhen(event.start, at),
+            dated = true,
             accent = event.joined,
+            checked = event.joined,
             page = event.page,
             target = event.key,
         }
@@ -689,7 +698,8 @@ function Dashboard:refresh(force)
     self.goalsDirty, self.state, self.width, self.drawn = nil, state, width, true
     self.nextRead = at + 5
     self.content:SetWidth(width)
-    local top = self:drawFollowed(width, 0, loading)
+    local top = self:drawWaiting(width, 0, at)
+    top = self:drawFollowed(width, top, loading)
     top = self:drawDiscoveries(width, top, at)
     top = self:drawGuild(width, top + 6, at)
     top = self:drawData(missing, width, top)

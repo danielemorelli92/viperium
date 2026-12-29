@@ -530,7 +530,7 @@ Automated tests cover the technical notice tier, reserved seats before and after
 
 1. With default notification settings, trigger a suspended access (for example a build with a wrong guild digest). No popup or notice appears; the fault is listed in the technical log on **Diagnostica** and in `/vm diagnosi`.
 2. Create an event with 3 seats and 1 reserved healer seat. Sign up two damage dealers before a healer: the second waits. After the signup deadline, with no healer, the second damage dealer gets the seat within about 10 seconds and receives the seat notice. The event details show "Posti riservati fino alla chiusura iscrizioni" before the deadline and the released-seat line after it; the quota fields show the tooltip.
-3. Answer "Incerto", let another member confirm, then confirm: the other member stays ahead in the lineup.
+3. Answer "Forse", let another member confirm, then confirm: the other member stays ahead in the lineup.
 4. As Signore, Vicario or Muzio, open another member's signal and use "Ritira (moderazione)". It disappears for everyone online; a Capitano sees no such button.
 5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it from "Da finalizzare" and seal it. Members see "Chiusura dell’amministratore" and the stored result.
 ### Engine version 5: hit and expertise caps, tank weights
@@ -1106,3 +1106,16 @@ Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the step
 5. Follow twelve and one more: the window asks which one rests.
 6. Buy or loot a saved piece: it leaves the list and a window says so.
 7. Two members with the same piece in the list: each reads the name of the other on its tooltip within a minute. One turns the option off: the name goes away.
+
+## What waits for the player (owner, 2026-12-29)
+
+Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_waiting.lua`, `tests/owned_gear.lua`, `tests/rehearsals.lua`, the previews `eventi-calendario*` and `home-da-fare`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: "Panoramica: ciò che aspetta te" and "Un raid che aspetta la tua risposta", alone.
+2. A Capitano or above creates a raid with seats for each role. Another member opens **Panoramica**: the raid is the first line with who is missing, and **Rispondi** opens its page.
+3. On that page choose a role and press **Ci sono**: the button turns green and says the role, the seat is taken in the list below and the count of who is missing goes down on both clients. Change role, then **Forse**, then **Non posso**.
+4. Fill a role with a second member: who comes after reads **In lista d’attesa**, and enters when a seat is free.
+5. Back to **Panoramica**: the line is gone. With another character of the same account it does not come back.
+6. **Eventi** opens on **Agenda**. Choose **Mese**, close and open the window, then `/reload`: it is still the month. Make the window narrow: the days show the hour alone.
+7. Put a better piece in the bags: within a few seconds the line "in borsa" is in Panoramica, and **Vedi** opens Equipaggiamento on that piece. Come back: the line is gone until another piece arrives.
+8. Obiettivi › Raid e gilda with the raid above: one square for each seat, full when taken.

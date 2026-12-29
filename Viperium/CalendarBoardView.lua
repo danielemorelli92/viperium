@@ -1,9 +1,10 @@
 local _, addon = ...
--- The board of the calendar: toolbar, legend, the days of the month, the table
--- of the week and of the agenda, and the changes made while the player was away.
+-- The board of the calendar: toolbar, legend, the days of the month and the
+-- changes made while the player was away. The rows of the week and of the agenda
+-- are in CalendarAgendaView.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
-local Date, Event = addon.CalendarDate, addon.CalendarEvent
+local Date, Event, Words = addon.CalendarDate, addon.CalendarEvent, addon.CalendarWords
 local View = addon.CalendarView
 local frame, bold = View.ui.frame, View.ui.bold
 local kindOf, listed = View.ui.kindOf, View.ui.listed
@@ -29,7 +30,10 @@ function View:buildToolbar(board)
         captions[index] = L.calendarModes[mode]
     end
     self.modes = Theme.choices(board, captions, function(index)
-        self.mode, self.day, self.page, self.sidePage, self.message = self.modeOrder[index], nil, 1, 1, nil
+        -- The calendar opens again as it was last looked at.
+        self.mode = self.modeOrder[index]
+        self.core.settings.calendarMode = self.mode
+        self.day, self.page, self.sidePage, self.message = nil, 1, 1, nil
         self:refresh()
     end, true)
     self.create = Theme.actionButton(board, "primary", L.calendarNew, 136, function()
@@ -113,25 +117,55 @@ function View:toggleNative()
 end
 
 local cellLines = 4
+-- The titles of a day: on the line of the hour, or below it on two lines when
+-- there is the room. A narrow day has the hour alone.
+local lineTop, lineStep, tallStep, tallest, narrowDay = 20, 18, 38, 44, 80
 
 local function buildLine(cell, line)
     local row = CreateFrame("Frame", nil, cell)
-    row:SetHeight(16)
-    row:SetPoint("TOPLEFT", 4, -20 - (line - 1) * 18)
-    row:SetPoint("TOPRIGHT", -4, -20 - (line - 1) * 18)
     Theme.rectangle(row, { 0, 0, 0, 0.35 }):SetAllPoints()
     row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
     row.bar:SetPoint("TOPLEFT")
     row.bar:SetPoint("BOTTOMLEFT")
     row.bar:SetWidth(3)
     row.time = Theme.text(row, "label", colors.gold)
-    row.time:SetPoint("LEFT", 6, 0)
     row.title = Theme.text(row, "label", colors.text)
-    row.title:SetPoint("LEFT", row.time, "RIGHT", 4, 0)
-    row.title:SetPoint("RIGHT", -2, 0)
-    row.title:SetWordWrap(false)
     cell.lines[line] = row
     return row
+end
+
+-- Places the first `count` lines of a day in its cell.
+local function placeLines(cell, count, width, height)
+    local room = count > 0 and math.floor((height - lineTop) / count) or 0
+    local narrow = width < narrowDay
+    local tall = room >= tallStep and not narrow
+    local step = tall and math.min(room, tallest) or lineStep
+    if cell.placed == count and cell.step == step and cell.narrow == narrow then
+        return
+    end
+    cell.placed, cell.step, cell.narrow = count, step, narrow
+    for line = 1, count do
+        local row = cell.lines[line]
+        local top = -lineTop - (line - 1) * step
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 4, top)
+        row:SetPoint("TOPRIGHT", -4, top)
+        row:SetHeight(step - 2)
+        row.time:ClearAllPoints()
+        row.title:ClearAllPoints()
+        if tall then
+            row.time:SetPoint("TOPLEFT", 6, -1)
+            row.title:SetPoint("TOPLEFT", 6, -13)
+            row.title:SetPoint("BOTTOMRIGHT", -2, 1)
+        else
+            row.time:SetPoint("LEFT", 6, 0)
+            row.title:SetPoint("LEFT", row.time, "RIGHT", 4, 0)
+            row.title:SetPoint("RIGHT", -2, 0)
+        end
+        row.title:SetShown(not narrow)
+        row.title:SetWordWrap(tall)
+        row.title:SetJustifyV(tall and "TOP" or "MIDDLE")
+    end
 end
 
 function View:buildCell(index)
@@ -165,33 +199,6 @@ function View:buildCell(index)
     return cell
 end
 
-local listRows = 12
-
-function View:buildRow(index)
-    local row = Theme.tableRow(self.rows, function()
-        local entry = self.visible and self.visible[index]
-        if entry then
-            self:openRow(entry)
-        end
-    end)
-    row.when = bold(Theme.text(row, "body", colors.text), 13)
-    row.when:SetPoint("LEFT", 10, 0)
-    row.when:SetWidth(104)
-    row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
-    row.bar:SetPoint("TOPLEFT", 118, -7)
-    row.bar:SetPoint("BOTTOMLEFT", 118, 7)
-    row.bar:SetWidth(3)
-    row.title = Theme.text(row, "body", colors.text)
-    row.title:SetPoint("LEFT", 130, 0)
-    row.title:SetWordWrap(false)
-    row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("RIGHT", -10, 0)
-    row.meta:SetJustifyH("RIGHT")
-    row.title:SetPoint("RIGHT", row.meta, "LEFT", -10, 0)
-    self.eventButtons[index] = row
-    return row
-end
-
 function View:buildBoard()
     local board = frame(self.pane)
     self.board = board
@@ -203,7 +210,7 @@ function View:buildBoard()
             self:refresh()
         end
     end)
-    self.grid, self.rows = CreateFrame("Frame", nil, board), Theme.area(board)
+    self.grid = CreateFrame("Frame", nil, board)
     self.cells, self.weekdayHeaders = {}, {}
     for column, weekday in ipairs(L.calendarWeekdays) do
         local header = Theme.text(self.grid, "label", column >= 6 and hex("#C9B58A") or colors.muted)
@@ -214,18 +221,7 @@ function View:buildBoard()
         self.cells[index] = self:buildCell(index)
     end
     self:buildSide(board)
-    -- Week and agenda: one table of events.
-    self.listHeading = Theme.text(self.rows, "panel", colors.goldTitle)
-    self.listHeading:SetPoint("TOPLEFT", sizes.panelPadding, -10)
-    self.listEmpty = addon.PageParts.notice(self.rows, "calendar", 40)
-    self.eventButtons = {}
-    self.listPager = addon.PageParts.pager(self.rows, function(step)
-        self.page = self.page + step
-        self:refresh()
-    end)
-    self.listPager.next:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, 8)
-    self.listPager.count:ClearAllPoints()
-    self.listPager.count:SetPoint("BOTTOMLEFT", sizes.panelPadding, 12)
+    self:buildAgenda(board)
 end
 
 -- Changes made while the member was offline, listed in place of the agenda
@@ -281,9 +277,12 @@ function View:refreshOffline()
         control:SetShown(row ~= nil)
         if row then
             local event = row.event
-            local _, _, day, hour, minute, weekday = Date.parts(Date.toRome(event.start))
             control:SetText(
-                L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, listed(event))
+                L.calendarListRow:format(
+                    Words.sentence(Words.shortDay(event.start)),
+                    Words.hour(event.start),
+                    listed(event)
+                )
             )
         end
     end
@@ -321,7 +320,7 @@ end
 
 --- Toolbar and legend placement; returns the top of the area below them.
 function View:layoutBoard(width)
-    local key = width .. ":" .. (self.create:IsShown() and 1 or 0)
+    local key = width .. ":" .. (self.create:IsShown() and 1 or 0) .. ":" .. self.mode
     if self.layoutKey == key then
         return self.boardTop
     end
@@ -330,7 +329,12 @@ function View:layoutBoard(width)
     self.previous:SetPoint("TOPLEFT", 70, 0)
     self.next:SetPoint("TOPLEFT", 108, 0)
     self.boardCaption:ClearAllPoints()
-    self.boardCaption:SetPoint("LEFT", self.next, "RIGHT", 12, 0)
+    -- The agenda always starts today: it has nothing to turn.
+    if self.mode == "list" then
+        self.boardCaption:SetPoint("TOPLEFT", 0, -7)
+    else
+        self.boardCaption:SetPoint("LEFT", self.next, "RIGHT", 12, 0)
+    end
     local modes = Theme.layoutChoices(self.modes, nil) and self.modes:GetWidth()
     local right = modes + 40 + (self.create:IsShown() and self.create:GetWidth() + 8 or 0)
     -- Narrow windows move the mode strip and the new button to a second row.
@@ -358,15 +362,21 @@ function View:layoutBoard(width)
     self.reminders:ClearAllPoints()
     self.reminders:SetPoint("RIGHT", self.modes, "LEFT", -8, 0)
     self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
-    -- The legend is one row: full chips when they fit, swatches otherwise.
-    local total = 0
+    -- The legend is one row: full chips when they fit, swatches otherwise. The
+    -- events of the game are beside the month alone.
+    local chips, total = {}, 0
     for _, chip in ipairs(self.legend) do
-        setLegendCompact(chip, false)
-        total = total + chip:GetWidth() + 6
+        local shown = chip.key ~= "game" or self.mode == "month"
+        chip:SetShown(shown)
+        if shown then
+            chips[#chips + 1] = chip
+            setLegendCompact(chip, false)
+            total = total + chip:GetWidth() + 6
+        end
     end
     local compact = total - 6 > width
     local x = 0
-    for _, chip in ipairs(self.legend) do
+    for _, chip in ipairs(chips) do
         setLegendCompact(chip, compact)
         chip:ClearAllPoints()
         chip:SetPoint("TOPLEFT", x, top)
@@ -475,41 +485,11 @@ function View:refreshGrid(at, width, height)
                     )
                 end
             end
+            placeLines(cell, math.min(lines, #events), columnWidth, cellHeight)
             local rest = #events - lines
             Theme.setText(cell.more, rest > 0 and ("+%d"):format(rest) or "")
         end
     end
-end
-
-function View:refreshList(first, finish, width, height)
-    local entries = self:entries(Date.fromRome(first), Date.fromRome(finish) or 4294967296)
-    local size = math.max(1, math.min(listRows, math.floor((height - 40 - 44) / sizes.row)))
-    local before
-    self.page, before = self.listPager:set(self.page, #entries, size)
-    self.visible = {}
-    local at = self.core.platform:serverTime()
-    for index = 1, math.max(#self.eventButtons, math.min(size, #entries)) do
-        local row = index <= size and entries[before + index]
-        local control = self.eventButtons[index] or self:buildRow(index)
-        self.visible[index] = row or nil
-        control:SetShown(row ~= nil and row ~= false)
-        if row then
-            Widgets.span(control, self.rows, 1, -40 - (index - 1) * sizes.row, 1)
-            Theme.stripeRow(control, index)
-            local view = self:describe(row, at)
-            local event = row.record.current
-            local _, _, day, _, _, weekday = Date.parts(Date.toRome(event.start))
-            Theme.setText(control.when, ("%s %02d · %s"):format(L.calendarWeekdays[weekday], day, view.time))
-            control.bar:SetColorTexture(unpack(view.color))
-            Theme.setText(control.title, view.title)
-            control.title:SetTextColor(unpack(event.cancelled and dimmed or colors.text))
-            Theme.setText(
-                control.meta,
-                width > 560 and (view.seats and view.seats .. " · " or "") .. view.meta or view.seats or ""
-            )
-        end
-    end
-    self.listEmpty:say(#entries == 0 and L.calendarEmpty or nil)
 end
 
 function View:refreshBoard(at)
@@ -529,8 +509,9 @@ function View:refreshBoard(at)
     local width, height = self:size()
     local top = self:layoutBoard(width)
     self:refreshLegend()
-    self.previous:SetShown(self.mode ~= "list")
-    self.next:SetShown(self.mode ~= "list")
+    for _, control in ipairs({ self.todayButton, self.previous, self.next }) do
+        control:SetShown(self.mode ~= "list")
+    end
     local offline = self:refreshOffline()
     local month = self.mode == "month"
     local bodyHeight = height + top - 22
@@ -564,15 +545,13 @@ function View:refreshBoard(at)
     if self.mode == "week" then
         local first = Date.week(self.focus)
         local caption = L.calendarWeekHeading:format(
-            addon.DatePicker.label(first, at),
-            addon.DatePicker.label(first + Date.day * 6, at)
+            Words.shortDate(first, at),
+            Words.shortDate(first + Date.day * 6, at)
         )
-        self.boardCaption:SetText(caption)
-        Theme.setText(self.listHeading, L.calendarModes.week)
+        self.boardCaption:SetText(Words.sentence(caption))
         self:refreshList(first, first + Date.day * 7, width, bodyHeight)
     else
         self.boardCaption:SetText(L.calendarUpcoming)
-        Theme.setText(self.listHeading, L.calendarModes.list)
         self:refreshList(today, Date.toRome(at + Event.horizon + 1), width, bodyHeight)
     end
 end

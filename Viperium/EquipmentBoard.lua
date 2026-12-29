@@ -248,8 +248,9 @@ function Board:card(index)
 end
 
 --- Opens a slot; the same call from outside keeps the page where it is.
-function Board:select(slot)
-    self.slot, self.picked, self.pickedID, self.filter = slot, nil, nil, "all"
+function Board:select(slot, piece)
+    self.slot, self.filter = slot, "all"
+    self.picked, self.pickedID = piece and piece.link, piece and piece.id
     self:render()
 end
 

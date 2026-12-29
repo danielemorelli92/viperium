@@ -257,6 +257,10 @@ end
 
 -- Combat role tag colors from the members board.
 Theme.roleColors = { TANK = hex("#6FA3BF"), HEALER = hex("#7FCB9E"), DAMAGER = hex("#E08A6A") }
+-- The groups and the calendar name a role with a letter.
+for letter, role in pairs({ T = "TANK", H = "HEALER", D = "DAMAGER" }) do
+    Theme.roleColors[letter] = Theme.roleColors[role]
+end
 
 -- A round member token as in the mockup: dark disc in a class-colored ring,
 -- the initial in the class color and a presence dot at the lower right.

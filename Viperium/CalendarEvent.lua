@@ -54,6 +54,11 @@ function Event.finish(event)
     return event.start + event.duration * 60
 end
 
+--- Whether an event is still on: neither cancelled nor over.
+function Event.live(event, at)
+    return not event.cancelled and at < Event.finish(event)
+end
+
 function Event.validText(text, minimum, limit)
     return type(text) == "string"
         and #text <= limit
@@ -176,6 +181,24 @@ end
 --- The seats reserved for a role, all together.
 function Event.reserved(event)
     return event.tanks + event.healers + event.damage
+end
+
+--- Whether it matters as what one comes: not at a party, unless its seats are
+--- reserved by role.
+function Event.asksRole(event)
+    return event.kind ~= "social" or Event.reserved(event) > 0
+end
+
+--- The seats still free, given the ones taken (Calendar:seating): those
+--- reserved for each role, then how many are open to every role.
+function Event.freeSeats(event, seats)
+    local free, left = {}, math.max(0, event.capacity - seats.seated)
+    local quotas = Event.quotas(event)
+    for _, role in ipairs(Event.roles) do
+        free[role] = math.min(left, math.max(0, quotas[role] - seats.counts[role]))
+        left = left - free[role]
+    end
+    return free, left
 end
 
 --- Whether the role quotas still reserve seats at `at`. Reservations hold

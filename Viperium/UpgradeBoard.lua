@@ -33,6 +33,14 @@ function View:toStart(card)
     end
 end
 
+--- The worn pieces open on a slot, with one of its choices when it is there.
+function View:openSlot(slot, piece)
+    self:showBoard()
+    if self.board then
+        self.board:select(slot, piece)
+    end
+end
+
 --- The longer lists: every upgrade, the offers of the guild, the artisans.
 function View:showLists()
     self.listOpen, self.guideID = true, nil

@@ -3,8 +3,9 @@ local _, addon = ...
 -- Viperium.toc: the page itself with the band on top, its actions and its dates
 -- (this one), the board, the screens that are one list, and the form.
 -- `View.ui` holds the helpers that they share.
-local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.TournamentModel
+local L, Widget, Model = addon.L, addon.Widgets, addon.TournamentModel
 local Theme, PageParts, DatePicker = addon.Theme, addon.PageParts, addon.DatePicker
+local Words = addon.CalendarWords
 local colors, sizes = Theme.colors, Theme.sizes
 local View = {}
 View.__index = View
@@ -23,10 +24,7 @@ end
 
 -- "1 dic – 7 dic": the days of a tournament.
 local function period(header)
-    return L.tournamentDateRange:format(
-        DatePicker.shortDay(header.first),
-        DatePicker.shortDay(header.finish - 1)
-    )
+    return L.tournamentDateRange:format(Words.dayMonth(header.first), Words.dayMonth(header.finish - 1))
 end
 
 -- The state of a stage as a chip: its style and its text.
@@ -50,7 +48,7 @@ local function stageMeta(stage)
         or stage.void == "outside" and L.tournamentStageOutsideShort
         or stage.source and L.tournamentStageLinked
         or L.tournamentStageManual
-    return DatePicker.label(Date.midnight(Date.toRome(stage.start)))
+    return Words.shortDay(stage.start)
         .. " · "
         .. kind
         .. (stage.double and " · " .. L.tournamentStageDouble or "")

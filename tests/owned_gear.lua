@@ -198,6 +198,39 @@ test("owned gear: the hit of the worn pieces does not count for the owned ones",
     end
 end)
 
+test("owned gear: the pieces to put on now are the better ones in the bags", function()
+    local plate = piece(1, "INVTYPE_CHEST", { spellPower = 10 })
+    local robe = piece(2, "INVTYPE_CHEST", { spellPower = 60 })
+    local helm = piece(3, "INVTYPE_HEAD", { spellPower = 30 })
+    local belt = piece(4, "INVTYPE_WAIST", { spellPower = 30 })
+    local mace = weapon(5, "INVTYPE_WEAPONMAINHAND", { spellPower = 40 })
+    local tome = piece(6, "INVTYPE_HOLDABLE", { spellPower = 20 })
+    local service, loadout, own = fixture({ ChestSlot = plate }, {
+        { belt, "bank" },
+        { robe, "bags" },
+        { helm, "bags" },
+    })
+    local function toWear()
+        Owned.best(service, loadout("HEALER"), "active")
+        local names = {}
+        for index, row in ipairs(Owned.toWear(service)) do
+            names[index] = row.slot .. "=" .. row.item.id
+        end
+        return table.concat(names, " ")
+    end
+    -- Nothing is known before the first look.
+    equal(#Owned.toWear(service), 0)
+    equal(toWear(), "HeadSlot=3 ChestSlot=2")
+    own({ { mace, "bags" }, { tome, "bags" } })
+    equal(toWear(), "MainHandSlot=5 SecondaryHandSlot=6")
+    -- A weapon whose other half is in the bank waits for it.
+    own({ { mace, "bags" }, { tome, "bank" }, { helm, "bags" } })
+    equal(toWear(), "HeadSlot=3")
+    -- Once worn, what was solved for the old equipment says nothing.
+    service.personalRevision = 2
+    equal(#Owned.toWear(service), 0)
+end)
+
 test("owned gear: only a different best set retires the comparisons", function()
     local plate = piece(1, "INVTYPE_CHEST", { spellPower = 10 })
     local robe = piece(2, "INVTYPE_CHEST", { spellPower = 60 })

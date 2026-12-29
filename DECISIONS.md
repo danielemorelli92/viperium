@@ -444,7 +444,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 ## Home suggestions, reputation guide and Home settings (owner request, 2026-12-22)
 
 - Owner: Home must never say there is nothing to do, at low level or at 60; it advises where to quest, which professions to raise and which reputations are useful, with an efficient guide. The overview configuration was left to us ("mano libera").
-- Home has two strips: "In gilda oggi" (only when something concerns the character) and "Consigliati per te", always filled. `HomeAdvice` words and orders what the Progressione services already compute (`core.activities`) plus the reputation guide; it adds no second recommendation engine. Each subject gets one row before any gets a second. Below 60 the order is quests, professions, expeditions, reputations; at 60 expeditions, reputations, professions. When nothing can be read, the expedition finder is proposed. While data loads Home says so instead of guessing.
+- (Superseded by "New layout and navigation" and "What waits for the player".) Home has two strips: "In gilda oggi" (only when something concerns the character) and "Consigliati per te", always filled. `HomeAdvice` words and orders what the Progressione services already compute (`core.activities`) plus the reputation guide; it adds no second recommendation engine. Each subject gets one row before any gets a second. Below 60 the order is quests, professions, expeditions, reputations; at 60 expeditions, reputations, professions. When nothing can be read, the expedition finder is proposed. While data loads Home says so instead of guessing.
 - Progressione gets a "Reputazioni" tab, built like the profession guide. `ReputationGuide` holds data and pure logic, `LocaleReputations` the Italian texts, `ReputationView` the page. Data are static and reviewed by hand; sources and open points are in docs/FOREVER-REPUTATIONS.md.
 - "Personalizza la Home" replaces the nested card menus, manual mode, dragging, sizes, pins and "always show": one leading subject, eight switches, a per-character option, reset. Cards hidden with the old menu stay hidden (`visibility` and `hidden` are still read); manual order, sizes and pins are ignored. An artisan with no compatible order no longer gets an empty orders card.
 - `Mostra sulla mappa` in Reputazioni appears only when the shared `addon.WorldMap` module is present.
@@ -1888,3 +1888,17 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **Shared by default, only the list of "Lo voglio"**: never the best pieces, nor what is in the bags or in the bank. It says what a player would like, not what they have.
 - **The key is given once for each character and only when free**, outside a fight. Who takes it away does not get it again. Clicks with Shift and Ctrl belong to the game: no new click.
 - "Segui" in the guide of a piece stays: it puts the guide on Panoramica, "Lo voglio" puts the piece in the list.
+
+## What waits for the player (owner choice on the design proposals, 2026-12-29)
+
+The design review proposed sixteen changes with pictures. Owner: the four about raids first in trial versions, then the others; the buttons that wear a piece and the zone of who is online only after a try in the game.
+
+- **An event has one set of words** (`CalendarWords`): date, length, levels, who is missing, the answer. A page asks for them and never writes its own. An hour alone is always two digits; a date is never without its month.
+- **The question before the data.** The page of an event says who is missing, then asks for the answer. One click answers with the role in play; another role or another answer replaces it at once, without a second confirmation. What cannot be chosen is off and a line says why.
+- **Free seats have a place each** (page of an event, Obiettivi): an empty square says more than "7/10". Over three free seats of a role the page of the event counts them on one line.
+- **On top of Panoramica only what the player can close** (`HomeWaiting`): at most one event, the next within 14 days that no character of the player answered, so that who comes with another character is not asked; the pieces in the bags that Equipaggiamento would put on (`OwnedGear.toWear`, the same solution, so the numbers agree); a newer version, without a button because the app installs it. The line of the pieces goes away once looked at (`settings.shownPieces`) and only another piece brings it back. Pieces in the bank are not asked for: they are not at hand.
+- **One gold button**: on Panoramica the answer to the event, on the page of an event "Ci sono". The buttons of the cards are plain.
+- **Calendario opens on the agenda** and then as it was last looked at (`settings.calendarMode`, for the account). The events of the game are beside the month alone, so their switch is there only.
+- A narrow day of the month has the hour alone: half a title said nothing.
+- The rehearsals have Panoramica too. The invented guild has its own orders and followed guides: `Guides.of` keeps one list for each core, so that "Segui" in a rehearsal does not touch the real one.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

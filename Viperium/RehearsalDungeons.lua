@@ -233,11 +233,7 @@ add("scenes", "dungeonPlan", function(stage)
         plan = addon.DungeonPlan.build(reader, "maraudon", who),
     }
     local snapshot = { dungeons = { row }, hasDungeons = true }
-    stage.core.activities = {
-        snapshot = function()
-            return snapshot
-        end,
-    }
+    stage:setActivities(snapshot)
     stage:openPage("activities")
 end)
 
@@ -266,11 +262,7 @@ add("scenes", "dungeonQuest", function(stage)
     }) do
         stage:replace(api, name, value)
     end
-    core.activities = {
-        snapshot = function()
-            return { dungeons = {}, hasDungeons = true }
-        end,
-    }
+    stage:setActivities({ dungeons = {}, hasDungeons = true })
     stage:openPage("dungeonQuests", "maraudon")
     stage.window.views.dungeonQuests:choose(7067)
 end)

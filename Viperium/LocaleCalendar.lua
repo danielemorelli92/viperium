@@ -14,32 +14,20 @@ L.calendarModes = { month = "Mese", week = "Settimana", list = "Agenda" }
 L.calendarActivity = "Tipo"
 L.calendarGameEvents = "Eventi di gioco"
 L.calendarUpcomingShort = "Prossimi"
-L.calendarUpcomingRow = "%s %02d · %02d:%02d %s"
+L.calendarUpcomingRow = "%s · %s"
 L.calendarRoleShort = { T = "T", H = "G", D = "D" }
 L.calendarDetails = "Dettagli"
-L.calendarSignup = "Iscrizione"
-L.calendarRoleCaption = "Ruolo"
-L.calendarAnswerCaption = "Risposta"
 L.calendarTodayKicker = "OGGI"
-L.calendarDayTitle = "%s %d %s"
-L.calendarMissingOne = { T = "Manca un difensore", H = "Manca un guaritore", D = "Manca un posto danni" }
-L.calendarMissingMany = {
-    T = "Mancano %d difensori",
-    H = "Mancano %d guaritori",
-    D = "Mancano %d posti danni",
-}
-L.calendarJoinAs = "Iscriviti come %s"
 L.calendarStateCancelled = "Annullato"
+L.calendarStateOver = "Finito"
+L.calendarStateRunning = "In corso"
 L.calendarStateClosed = "Iscrizioni chiuse"
 L.calendarStateOpen = "Iscrizioni aperte"
 L.calendarSeriesChip = "Serie · %d"
 L.calendarFactWhen = "Quando"
 L.calendarFactDuration = "Durata"
-L.calendarFactOrganizer = "Responsabili"
+L.calendarFactOrganizer = "Guida"
 L.calendarFactLevel = "Livello"
-L.calendarFactCutoff = "Iscrizioni fino al"
-L.calendarMinutes = "%d min"
-L.calendarSeatsCaption = "posti"
 L.calendarPatternNever = "Mai"
 L.calendarPreviewCaption = "Prossime date"
 L.calendarCutoffCaption = "Chiusura iscrizioni"
@@ -71,28 +59,88 @@ L.calendarKinds = {
     social = "Sociale",
     custom = "Personalizzato",
     raid = "Raid",
-    competition = "Competizione",
+    competition = "Gara",
 }
 L.calendarRoles = { T = "Tank", H = "Guaritore", D = "Danni" }
-L.calendarStates = {
-    C = "Confermato",
-    U = "Incerto",
-    R = "Riserva",
-    N = "Indisponibile",
-    W = "In attesa",
-    I = "Livello fuori dai limiti",
-    none = "Nessuna risposta",
+
+-- An event in words, on every page (CalendarWords).
+L.calendarAnd = " e "
+L.calendarDate = "%s %d %s"
+L.calendarMoment = "%s, %s"
+L.calendarAway = { [0] = "oggi", "domani" }
+L.calendarAwayDays = "tra %d giorni"
+L.calendarHour = "1 ora"
+L.calendarHours = "%d ore"
+L.calendarMinute = "1 minuto"
+L.calendarMinutes = "%d minuti"
+L.calendarLevelOnly = "solo %d"
+L.calendarLevelFrom = "dal %d in su"
+L.calendarLevelTo = "fino al %d"
+L.calendarLevelBetween = "dal %d al %d"
+L.calendarPerson = { T = "1 Tank", H = "1 Guaritore", D = "1 per i danni" }
+L.calendarPeople = { T = "%d Tank", H = "%d Guaritori", D = "%d per i danni" }
+L.calendarMissingOne = "Manca %s"
+L.calendarMissing = "Mancano %s"
+
+-- The answer: the words of the player, what the page says back and how it
+-- names the answers of the others.
+L.calendarQuestion = "Ci sei?"
+L.calendarSignup = "Iscrizione"
+L.calendarAsRole = "Vengo come"
+L.calendarJoinAs = "Vengo come %s"
+L.calendarAnswers = { C = "Ci sono", U = "Forse", R = "Riserva", N = "Non posso" }
+L.calendarIn = "Ci sei, come %s"
+L.calendarInShort = "Ci sei, %s"
+L.calendarOwn = {
+    C = "Ci sei",
+    U = "Forse",
+    R = "Sei di riserva",
+    N = "Non vieni",
+    W = "In lista d’attesa",
+    I = "Livello non adatto",
 }
+L.calendarStates = {
+    C = "Viene",
+    U = "Forse",
+    R = "Riserva",
+    N = "Non viene",
+    W = "In lista d’attesa",
+    I = "Livello non adatto",
+}
+L.calendarSeatsTaken = "%d su %d posti presi"
+L.calendarSeatsShort = "%d su %d posti"
+L.calendarReply = "Rispondi"
+L.calendarOpenRace = "Apri la gara"
+L.calendarAtHour = "ore %s"
+L.calendarNoteOpen = "Hai tempo fino a %s."
+L.calendarNoteChange = "Puoi cambiare idea fino a %s."
+L.calendarNoteClosedIn = "Le iscrizioni sono chiuse: puoi ancora cambiare ruolo o dire che non vieni."
+L.calendarNoteFull = "I posti sono finiti: con «Ci sono» vai in lista d’attesa."
+L.calendarNoteFullRole = "Come %s i posti sono finiti: con «Ci sono» vai in lista d’attesa."
+L.calendarNoteWaiting = "Entri appena si libera un posto, in ordine di iscrizione."
+L.calendarNoteLevel = "Sei al livello %d. Per questo evento: %s."
+L.calendarNoteWas = "Avevi risposto «%s»."
+L.calendarComing = "Chi viene"
+L.calendarComingCount = "%d su %d"
+L.calendarComingOpenOne = "%s · 1 posto per qualsiasi ruolo"
+L.calendarComingOpen = "%s · %d posti per qualsiasi ruolo"
+L.calendarComingRoles = { T = "Tank", H = "Guaritori", D = "Danni" }
+L.calendarComingNone = "Ancora nessuno."
+L.calendarComingAll = "Tutte le risposte ›"
+L.calendarComingAllCount = "Tutte le risposte (%d) ›"
+L.calendarComingAllShort = "Tutte (%d) ›"
+L.calendarFree = "posto libero"
+L.calendarFreeMany = "%d posti liberi"
 L.calendarReminderLabels = { popup = "avviso", center = "centro", off = "spenti" }
 L.calendarReminderMode = "Promemoria: %s"
 L.calendarToday = "Oggi"
 L.calendarMonthHeading = "%s %d"
 L.calendarWeekHeading = "%s – %s"
 L.calendarUpcoming = "Prossimi eventi"
-L.calendarListRow = "%s %02d · %02d:%02d · %s"
+L.calendarListRow = "%s %s · %s"
 L.calendarCancelledRow = "%s (annullato)"
 L.calendarEmpty = "Nessun evento in questo periodo."
-L.calendarEmptyLineup = "Nessuna iscrizione."
+L.calendarEmptyLineup = "Nessuna risposta."
 L.calendarNew = "Nuovo evento"
 L.calendarSave = "Crea evento"
 L.calendarSaveChanges = "Salva modifiche"
@@ -106,7 +154,7 @@ L.calendarRemoved = "Evento cancellato."
 L.calendarRemoveSeries = "Cancella anche le successive"
 L.calendarRemoveAll = "Cancella %d"
 L.calendarCancelAll = "Annulla %d"
-L.calendarParticipants = "Iscritti"
+L.calendarParticipants = "Tutte le risposte"
 L.calendarSeats = "Posti"
 L.calendarTitle = "Titolo"
 L.calendarDescription = "Descrizione"
@@ -145,9 +193,8 @@ L.calendarOfflineMore = "…e altri %d. Aprine uno per vedere i successivi."
 L.calendarOfflineMoreOne = "…e un altro. Aprine uno per vederlo."
 L.calendarOfflineDismiss = "Chiudi"
 L.calendarQuotaReleased =
-    "Iscrizioni chiuse: i posti riservati rimasti liberi vanno a chi è in coda, in ordine di iscrizione."
+    "Iscrizioni chiuse: i posti riservati rimasti liberi vanno a chi è in lista d’attesa, in ordine di iscrizione."
 L.calendarQuotaTooMany = "I posti riservati superano i posti totali."
-L.calendarLineupHeading = "%d/%d confermati"
 L.calendarInvite = "Invita"
 L.calendarPromote = "Promuovi"
 L.calendarWait = "Metti in attesa"
@@ -163,7 +210,7 @@ L.calendarInvalidDate = "Scegli un orario valido per il giorno selezionato."
 L.calendarInvalidAssistant = "Il corresponsabile deve essere un altro membro abilitato a gestire eventi."
 L.calendarRestrictedName = "Un raid o una competizione richiede il tipo di evento dedicato."
 L.calendarLevelDenied = "Il livello del personaggio non rientra nei requisiti dell’evento."
-L.calendarResponseSaved = "Iscrizione aggiornata."
+L.calendarResponseSaved = "Risposta salvata."
 L.calendarLineupSaved = "Composizione aggiornata."
 L.calendarInviteRequested = "Invito inviato."
 L.calendarInviteUnavailable = "Invito non disponibile. Invitalo dall’elenco della gilda."

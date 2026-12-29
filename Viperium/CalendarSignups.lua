@@ -112,6 +112,23 @@ function Calendar:lineup(record, at)
     )
 end
 
+--- How full an event is: { counts, seated, mine, lineup }, the seats taken by
+--- each role and all together, how the answer of the player stands in the
+--- lineup (nil without one) and the lineup itself.
+function Calendar:seating(record, at)
+    local lineup, seated = self:lineup(record, at)
+    local seats = { counts = { T = 0, H = 0, D = 0 }, seated = seated, lineup = lineup }
+    for _, row in ipairs(lineup) do
+        if row.status == "C" and seats.counts[row.role] then
+            seats.counts[row.role] = seats.counts[row.role] + 1
+        end
+        if row.guid == self.core.character then
+            seats.mine = row.status
+        end
+    end
+    return seats
+end
+
 function Calendar:invite(record, guid)
     local at = self.platform:serverTime()
     local event = record and record.current

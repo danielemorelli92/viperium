@@ -1,6 +1,6 @@
 local _, addon = ...
 local Date, L, Theme, Widgets = addon.CalendarDate, addon.L, addon.Theme, addon.Widgets
-local NamePicker = addon.NamePicker
+local NamePicker, Words = addon.NamePicker, addon.CalendarWords
 local Picker, Field = {}, {}
 Picker.__index, Field.__index = Picker, Field
 addon.DatePicker = Picker
@@ -43,28 +43,6 @@ local function clockMenu(parent, caption, x, field, key, count)
     end)
     menu:SetHeight(30)
     return menu
-end
-
---- The day of a moment in Rome, short: "1 dic".
-function Picker.shortDay(at)
-    local _, month, dayOfMonth = Date.parts(Date.toRome(at))
-    return ("%d %s"):format(dayOfMonth, L.calendarMonths[month]:sub(1, 3):lower())
-end
-
---- The label of a civil day: "lun 21 dic", with the year when it is not
---- the current one.
-function Picker.label(civil, now)
-    local year, month, dayOfMonth, _, _, weekday = Date.parts(civil)
-    local text = ("%s %d %s"):format(
-        L.calendarWeekdays[weekday]:lower(),
-        dayOfMonth,
-        L.calendarMonths[month]:sub(1, 3):lower()
-    )
-    local current = now and Date.parts(Date.toRome(now))
-    if current and current ~= year then
-        text = text .. " " .. year
-    end
-    return text
 end
 
 function Picker:field(parent, x, y, withClock)
@@ -114,7 +92,7 @@ end
 
 function Field:refresh()
     local platform = self.picker and self.picker.platform
-    Theme.setText(self.button, Picker.label(self.civilDay, platform and platform:serverTime()))
+    Theme.setText(self.button, Words.shortDate(self.civilDay, platform and platform:serverTime()))
     if self.withClock then
         NamePicker.caption(self.hours, ("%02d"):format(self.hour))
         NamePicker.caption(self.minutes, ("%02d"):format(self.minute))

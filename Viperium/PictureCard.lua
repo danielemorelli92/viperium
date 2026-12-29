@@ -64,7 +64,7 @@ end
 local function button(card, index)
     local control = card.buttons[index]
     if not control then
-        control = Theme.actionButton(card.top, index == 1 and "primary" or "secondary", "", 80, function(own)
+        control = Theme.actionButton(card.top, "secondary", "", 80, function(own)
             if own.action then
                 own.action()
             end

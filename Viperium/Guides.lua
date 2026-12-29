@@ -39,10 +39,14 @@ end
 
 --- The guides of a character: one for each core.
 function Guides.of(core)
-    if not core.guides then
-        core.guides = setmetatable({ core = core, steps = {}, revision = 0 }, Guides)
+    -- The sandbox of the rehearsals reads through to the real core: what is
+    -- followed there must stay there.
+    local guides = rawget(core, "guides")
+    if not guides then
+        guides = setmetatable({ core = core, steps = {}, revision = 0 }, Guides)
+        core.guides = guides
     end
-    return core.guides
+    return guides
 end
 
 --- Forgets the choice of the addon: quests, bags, standings or the level are

@@ -249,6 +249,28 @@ function Rehearsal:invent(scene)
     self.finder.entry = scene.entry
 end
 
+--- The orders of the invented guild (`shared`) for Quadro. The real ones never
+--- show: who asks for them is not in this guild.
+function Rehearsal:setOrders(shared)
+    self.core.crafting = setmetatable({
+        data = function()
+            return { shared = shared, personal = {} }
+        end,
+        list = function()
+            return {}
+        end,
+    }, { __index = self.real.crafting })
+end
+
+--- What the player can do now, invented: a snapshot as Activities makes it.
+function Rehearsal:setActivities(snapshot)
+    self.core.activities = setmetatable({
+        snapshot = function()
+            return snapshot
+        end,
+    }, { __index = self.real.activities })
+end
+
 --- Puts something invented in place of `target[name]` for this rehearsal only.
 --- What outlives it, such as the client of the sandbox and the pages, goes
 --- through here: the next rehearsal finds it as it was.
@@ -283,7 +305,8 @@ function Rehearsal:reset(count)
     }
     core.character, core.identity = real.character, real.identity
     -- A case may invent the character's professions and the places found.
-    core.profiles, core.fieldData, core.activities, core.crafting = nil, nil, nil, nil
+    core.profiles, core.fieldData, core.activities = nil, nil, nil
+    self:setOrders({})
     -- The squads compared for the guild before.
     addon.Squads.of(core).fits = {}
     core.guild = { members = { [real.character] = true }, competitions = {}, calendar = {} }

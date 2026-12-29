@@ -446,7 +446,11 @@ function Form:refreshPreview()
             local row = rows and rows[index]
             chip:SetShown(row ~= nil)
             if row then
-                Theme.setChip(chip, "grey", addon.DatePicker.label(Date.midnight(Date.toRome(row.start)), at))
+                Theme.setChip(
+                    chip,
+                    "grey",
+                    addon.CalendarWords.shortDate(Date.midnight(Date.toRome(row.start)), at)
+                )
             end
         end
     else

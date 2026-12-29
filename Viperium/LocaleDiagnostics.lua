@@ -580,6 +580,14 @@ L.rehearsalCases = {
         "Gilda vuota",
         "Le stesse pagine quando non c’è ancora nulla: cosa vede chi apre Viperium per la prima volta.",
     },
+    homeWaiting = {
+        "Panoramica: ciò che aspetta te",
+        "In cima un raid a cui non hai risposto, due pezzi migliori nelle borse e una versione nuova. «Rispondi» apre il raid: dopo la risposta la riga sparisce.",
+    },
+    raidAnswer = {
+        "Un raid che aspetta la tua risposta",
+        "Rispondi con un clic, cambia ruolo e guarda chi manca. Torna poi al calendario: nell'Agenda c'è un evento per ogni risposta.",
+    },
     raidEvent = {
         "Raid nel calendario",
         "Un raid da 10 posti quasi pieno, organizzato da te: posti per ruolo, lista d'attesa e incerti.",

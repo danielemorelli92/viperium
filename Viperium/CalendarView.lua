@@ -1,8 +1,9 @@
 local _, addon = ...
 -- Eventi › Calendario: the page, its screens and how one leads to another. The
--- board is in CalendarBoardView with the panel of the day in CalendarDayView,
--- one event in CalendarDetailView, its participants in CalendarLineupView and
--- the form in CalendarForm.
+-- board is in CalendarBoardView with the panel of the day in CalendarDayView and
+-- the rows of the agenda in CalendarAgendaView,
+-- one event in CalendarDetailView with who comes in CalendarComingView, every
+-- answer to it in CalendarLineupView and the form in CalendarForm.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
 local display = Widgets.display
@@ -22,7 +23,7 @@ View.kindColors = {
     competition = hex("#E08A3F"),
 }
 View.gameColor = hex("#5AA9FF")
-local roleColors = { T = colors.info, H = colors.success, D = hex("#D0533F") }
+local roleColors = Theme.roleColors
 local statusChips = { C = "green", W = "gold", R = "gold", U = "gold", N = "red", I = "grey" }
 local roleIndexes = { TANK = 1, HEALER = 2, DAMAGER = 3 }
 
@@ -122,7 +123,7 @@ function View.new(core, parent, heading, openCompetition)
         openCompetition = openCompetition,
         pane = pane,
         screen = "board",
-        mode = "month",
+        mode = L.calendarModes[core.settings.calendarMode] and core.settings.calendarMode or "list",
         page = 1,
         sidePage = 1,
         memberPage = 1,
@@ -167,21 +168,6 @@ function View:size()
     return math.floor(width), math.floor(height)
 end
 
---- Seats per role and the member's own lineup status for one event.
-function View:seating(record, at)
-    local lineup, seated = self.service:lineup(record, at)
-    local counts, mine = { T = 0, H = 0, D = 0 }, nil
-    for _, row in ipairs(lineup) do
-        if row.status == "C" and counts[row.role] then
-            counts[row.role] = counts[row.role] + 1
-        end
-        if row.guid == self.core.character then
-            mine = row.status
-        end
-    end
-    return counts, seated, mine
-end
-
 -- Navigation ----------------------------------------------------------------
 
 function View:result(key)
@@ -209,6 +195,12 @@ function View:openEvent(key)
             self.roleIndex = i
         end
     end
+    self:refresh()
+end
+
+--- The page of every answer to the event open now.
+function View:openLineup()
+    self.screen, self.memberPage, self.selectedMember, self.message = "lineup", 1, nil, nil
     self:refresh()
 end
 

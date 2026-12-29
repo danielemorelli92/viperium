@@ -89,8 +89,14 @@ function Service:calendarRows(first, finish)
         local record = entry.record
         local row = record.event
         entry.competition = true
-        entry.record =
-            { current = { start = row.start, title = row.title, cancelled = record.cancelled ~= nil } }
+        entry.record = {
+            current = {
+                start = row.start,
+                finish = record.seal and row.start or addon.CompetitionModel.limit(row),
+                title = row.title,
+                cancelled = record.cancelled ~= nil,
+            },
+        }
     end
     return result
 end
