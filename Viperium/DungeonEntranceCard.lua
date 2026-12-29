@@ -105,10 +105,7 @@ local function build(self)
         Theme.buttonFont(control, "meta")
         Theme.styleButton(control, "secondary", true)
     end
-    frame.known:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, texts.known, texts.knownTip)
-    end)
-    frame.known:SetScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(frame.known, texts.known, texts.knownTip)
     frame:Hide()
     self.frame = frame
     return frame

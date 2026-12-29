@@ -50,12 +50,7 @@ function Window.addHeader(card, options)
         "HORIZONTAL"
     )
     Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
-    header:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, options.move)
-    end)
-    header:SetScript("OnLeave", function()
-        Theme.hideTooltip()
-    end)
+    Theme.hint(header, options.move)
     card.header = header
     card.badge = Theme.icon(header, options.icon, 20, colors.goldTitle)
     card.badge:SetPoint("LEFT", 9, 0)
@@ -148,10 +143,7 @@ function Window.addGrip(card, options)
     grip:SetScript("OnMouseUp", stop)
     grip:SetScript("OnHide", stop)
     grip:SetScript("OnDoubleClick", options.reset)
-    grip:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, options.tip, options.lines)
-    end)
-    grip:SetScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(grip, options.tip, options.lines)
     card.grip = grip
     return grip
 end
@@ -300,9 +292,7 @@ function Window.signButton(card, icon, name, tip, action)
     local control = Theme.iconButton(card, icon, name, 26, action)
     Theme.styleButton(control, "secondary", true)
     control.square = true
-    control:SetScript("OnEnter", function(owner)
-        Theme.showTooltip(owner, name, { tip })
-    end)
+    Theme.hint(control, name, { tip })
     return control
 end
 

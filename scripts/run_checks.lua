@@ -32,6 +32,31 @@ end
 -- GatheringAdvisor for zones: here it knows no places and answers with the
 -- documented ones, as it does in the addon when nothing better is known.
 local loadfile51 = loadfile
+-- Files that were divided after the fixtures were written: a fixture names only
+-- the old one and gets them all, in the order of Viperium.toc.
+local divided = {
+    Theme = { "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" },
+    UI = {
+        "UI",
+        "UIWindow",
+        "UIPages",
+        "UINavigation",
+        "UIMinimap",
+        "UIGuidami",
+        "UINotices",
+        "DiagnosticsReport",
+    },
+    RewardRecipeMaterialsView = {
+        "ProfessionBoard",
+        "RewardRecipeMaterialsView",
+        "ProfessionCards",
+        "ProfessionSteps",
+        "GuidedBatch",
+        "GuidedBatchPage",
+        "GuidamiPath",
+        "ProfessionPages",
+    },
+}
 -- The facts are in ViperiumDB: a file of Viperium finds those the fixture did
 -- not write itself.
 local database
@@ -53,7 +78,7 @@ local function withDatabase(chunk)
         chunk(name, addon)
     end
 end
-function loadfile(path, ...)
+local function loadSingle(path, ...)
     local chunk, message = loadfile51(path, ...)
     if not chunk then
         chunk = loadfile51((path:gsub("^Viperium/", "ViperiumDB/")))
@@ -149,20 +174,7 @@ function loadfile(path, ...)
         if not addon.Facts then
             assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "Facts"))))(name, addon)
         end
-        assert(loadfile51((path:gsub("RewardRecipeMaterialsView", "ProfessionBoard"))))(name, addon)
         chunk(name, addon)
-        -- The rest of the page is in files of its own.
-        for _, part in ipairs({
-            "ProfessionCards",
-            "ProfessionSteps",
-            "GuidedBatch",
-            "GuidedBatchPage",
-            "GuidamiPath",
-            "ProfessionPages",
-        }) do
-            local file = path:gsub("RewardRecipeMaterialsView", part)
-            assert(loadfile51(file))(name, addon)
-        end
         -- The addon always has its prices, and plans what is missing with them. A
         -- fixture that looks at that plan asks for them; none was ever read.
         function usePrices(core)
@@ -176,6 +188,18 @@ function loadfile(path, ...)
             end
             core.private.rankCost = core.private.rankCost or function() end
             core.prices = addon.AuctionPrices.new(core)
+        end
+    end
+end
+
+function loadfile(path, ...)
+    local folder, name = path:match("^(Viperium/)([%w_]+)%.lua$")
+    if not divided[name] then
+        return loadSingle(path, ...)
+    end
+    return function(...)
+        for _, part in ipairs(divided[name]) do
+            assert(loadSingle(folder .. part .. ".lua"))(...)
         end
     end
 end

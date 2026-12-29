@@ -18,10 +18,9 @@ local function picture(parent, size)
     icon.texture:SetAllPoints()
     icon.texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     icon:EnableMouse(true)
-    icon:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, control.name)
+    Theme.hint(icon, function(control)
+        return control.name
     end)
-    icon:SetScript("OnLeave", Theme.hideTooltip)
     return icon
 end
 Pictures.picture = picture
