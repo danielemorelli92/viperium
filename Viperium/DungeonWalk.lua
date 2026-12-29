@@ -144,11 +144,23 @@ function Walk.fresh(run, now)
     return type(run.key) == "string" and type(run.at) == "number" and now - run.at <= Walk.keep
 end
 
+-- The run saved for a dungeon. Of two parts of one instance with the same way in both
+-- are kept, the one left behind in `dungeonWalkAside`: after a wipe in the upper part
+-- of Blackrock Spire the group comes back through the lower one.
+local function saved(record, key)
+    local run, aside = record.dungeonWalk, record.dungeonWalkAside
+    if type(run) ~= "table" or run.key == key then
+        return run
+    end
+    record.dungeonWalkAside = addon.DungeonLootModel.joined(run.key, key) and run or nil
+    return type(aside) == "table" and aside.key == key and aside or nil
+end
+
 --- The run saved in `record` (the character's private data), or a new one.
 --- A run is { key, at, done = { [creature] = time }, trail }; `guessed` says which
 --- of those done the client did not tell, `had` which items have closed their step.
 function Walk.run(record, key, now)
-    local run = record.dungeonWalk
+    local run = saved(record, key)
     if
         type(run) ~= "table"
         or run.key ~= key
@@ -158,8 +170,8 @@ function Walk.run(record, key, now)
         or run.at > now + 60
     then
         run = { key = key, done = {}, trail = {} }
-        record.dungeonWalk = run
     end
+    record.dungeonWalk = run
     run.at = now
     if run.route and not Walk.route(run) then
         run.route = nil

@@ -435,6 +435,25 @@ return function(addon, test, equal)
         equal(next(state.done), nil)
     end)
 
+    test("Coming back to Upper Blackrock Spire through the lower part keeps the run", function()
+        local lower, upper, record = "lowerBlackrockSpire", "upperBlackrockSpire", {}
+        local state = Walk.run(record, upper, 1000)
+        state.done[9816] = 1000
+        Walk.leave(state, "rend")
+        local passing = Walk.run(record, lower, 1100)
+        equal(next(passing.done), nil)
+        passing.done[9196] = 1100
+        state = Walk.run(record, upper, 1200)
+        assert(state.done[9816] and state.back.step == "rend", "the way back too")
+        equal(record.dungeonWalk, state)
+        assert(Walk.run(record, lower, 1300).done[9196], "and the other way round")
+        equal(next(Walk.run(record, upper, 1300 + Walk.keep).done), nil, "for the usual time")
+        Walk.run(record, "deadmines", 1300)
+        equal(record.dungeonWalkAside, nil, "another instance")
+        record.dungeonWalk, record.dungeonWalkAside = { key = lower, at = 1300 }, "rotto"
+        equal(next(Walk.run(record, upper, 1300).done), nil)
+    end)
+
     test("An item closes its step once for each run", function()
         local state, library = Walk.run({}, "scarletLibrary", 1000), Walk.data("scarletLibrary").steps
         local last = library[#library]
