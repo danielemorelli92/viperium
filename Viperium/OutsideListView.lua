@@ -183,6 +183,14 @@ function View:guildItems(row)
     return items, wants
 end
 
+function View:drawGuild(row)
+    local items, wants = self:guildItems(row)
+    self.guildList:set(items)
+    Theme.setText(self.guildHead.count, wants > 0 and Parts.interested(wants) or "")
+    self.guildNotice:say(#items == 0 and L.outsideGuildNobody or nil, L.outsideGuildNobodyHint)
+    self.guildList.scroll:SetShown(#items > 0)
+end
+
 function View:drawResult(row, listing)
     row.listing = listing
     local state = self.service:state(listing.key)

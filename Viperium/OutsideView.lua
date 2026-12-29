@@ -538,23 +538,8 @@ function View:refresh(key, row, at, quiet)
     self.fresh, self.drawAgain = self:state(key, row, at), at + 10
 end
 
-function View:draw(key, row, at)
-    local service = self.service
-    if self.key ~= key then
-        self.key, self.chat, self.publishing, self.messages = key, nil, nil, nil
-        self.tab, self.side = "players", "outside"
-    end
-    service:select(key)
-    if self.chat then
-        local held = false
-        for _, chat in ipairs(service.chats) do
-            held = held or chat == self.chat
-        end
-        self.chat = held and self.chat or nil
-    end
-    self.knows = service:known()
-    self:drawHero(row, at)
-    local filter = service.filter
+function View:drawFilters()
+    local filter = self.service.filter
     for _, control in ipairs(self.classes) do
         local on = not next(filter.classes) or filter.classes[control.classID]
         control:SetAlpha(on and 1 or 0.35)
@@ -568,14 +553,10 @@ function View:draw(key, row, at)
         self.style,
         filter.style and L.outsideStyles[filter.style][1] or L.outsideAllStyles
     )
+end
 
-    local items, wants = self:guildItems(row)
-    self.guildList:set(items)
-    Theme.setText(self.guildHead.count, wants > 0 and Parts.interested(wants) or "")
-    self.guildNotice:say(#items == 0 and L.outsideGuildNobody or nil, L.outsideGuildNobodyHint)
-    self.guildList.scroll:SetShown(#items > 0)
-    local shown = self:drawOutside(row, at)
-
+-- What the size of the page and the choices of the player leave in sight.
+function View:showSides()
     local left = self.wide or self.side == "guild" or self.messages
     self.guild:SetShown(left and not self.messages)
     self.chatPane:SetShown(self.messages == true)
@@ -588,7 +569,10 @@ function View:draw(key, row, at)
     if self.messages then
         self:drawChats()
     end
+end
 
+function View:drawFooter(row, shown)
+    local service = self.service
     local unread = service:unreadCount()
     caption(self.inbox, unread > 0 and L.outsideMessagesCount:format(unread) or L.outsideMessages)
     Theme.styleButton(self.inbox, unread > 0 and "red" or "secondary")
@@ -616,6 +600,30 @@ function View:draw(key, row, at)
         or ""
     Theme.setText(self.count, text)
     self.count:SetTextColor(unpack(self.message and colors.goldTitle or colors.secondary))
+end
+
+function View:draw(key, row, at)
+    local service = self.service
+    if self.key ~= key then
+        self.key, self.chat, self.publishing, self.messages = key, nil, nil, nil
+        self.tab, self.side = "players", "outside"
+    end
+    service:select(key)
+    if self.chat then
+        local held = false
+        for _, chat in ipairs(service.chats) do
+            held = held or chat == self.chat
+        end
+        self.chat = held and self.chat or nil
+    end
+    self.knows = service:known()
+    self:drawHero(row, at)
+    self:drawFilters()
+    self:drawGuild(row)
+    local shown = self:drawOutside(row, at)
+    self:showSides()
+    self:drawFooter(row, shown)
+
     local publishing = self.publishing == true
     self.sheet:SetShown(publishing)
     for _, control in ipairs({ self.count, self.inbox, self.list }) do
