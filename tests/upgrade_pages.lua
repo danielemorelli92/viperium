@@ -447,6 +447,61 @@ test("equipment pages: a piece made while the page of the crafts is open appears
     noErrors()
 end)
 
+test("equipment pages: the members a craft helps stay on screen while they are read again", function()
+    open()
+    local service, made = core.upgrades, core.upgrades.crafted
+    local id, link = 11924, "item:11924:0"
+    local comparison = service:measureBoth(link, service:loadoutBoth(core.roster.members[core.character]))
+    local recipientRows, readings, members = service.recipientRows, 0, 40
+    service.recipientRows = function(_, _, step)
+        for _ = 1, members do
+            step()
+        end
+        readings = readings + 1
+        local rows = {}
+        for _, member in ipairs(core:visibleMembers()) do
+            if member.guid ~= core.character and #rows < 5 then
+                rows[#rows + 1] = {
+                    guid = member.guid,
+                    member = member.target,
+                    comparison = comparison,
+                    rankLevel = 1,
+                    rankAge = 60,
+                }
+            end
+        end
+        return rows
+    end
+    service.crafted = { { id = id, link = link, at = core.platform:serverTime(), notified = true } }
+    service:dirty()
+    view:load("crafts")
+    tick(2)
+    view:openEntry(view.visible[1])
+    for _ = 1, 40 do
+        tick(0.5)
+        if readings > 0 then
+            break
+        end
+    end
+    tick(1)
+    equal(view.screen, "recipients")
+    for half = 1, 90 do
+        tick(0.5)
+        for index = 1, 5 do
+            assert(visible(view.rows[index].control), "empty after " .. half / 2 .. " s")
+        end
+    end
+    -- One reading for each quarter of a minute, as long as it is on screen.
+    assert(readings >= 3 and readings <= 5, readings)
+    view:showBoard()
+    local before = readings
+    tick(20)
+    equal(readings, before)
+    service.recipientRows, service.crafted = recipientRows, made
+    service:dirty()
+    noErrors()
+end)
+
 test("equipment pages: the detail beside the list keeps its buttons while the list scrolls", function()
     open()
     view:showLists()
