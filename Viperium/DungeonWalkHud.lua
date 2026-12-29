@@ -12,7 +12,12 @@ local Hud = {}
 Hud.__index = Hud
 addon.DungeonWalkHud = Hud
 
-local WIDTH, HEADER, PAD, FACE, ROW = 320, Window.header, 12, 38, 28
+local HEADER, PAD, FACE, ROW = Window.header, 12, 38, 28
+-- The width the player may give to the window, and how much of its grounds may
+-- go. WIDTH is the one in use, read again at each refresh.
+local size = { default = 264, least = 232, most = 420, step = 20 }
+local clear = { most = 70, step = 10 }
+local WIDTH = size.default
 local ABILITIES = 4
 
 function Hud.new(ui)
@@ -54,6 +59,73 @@ function Hud:place()
     card:SetPoint("TOP", UIParent, "CENTER", math.max(-side, math.min(side, x)), top)
 end
 
+-- The width and the transparency --------------------------------------------
+
+local function bounded(value, least, most, default)
+    return type(value) == "number" and value == value and math.max(least, math.min(most, value)) or default
+end
+
+--- The width chosen, in units, and how transparent the grounds are, in percent.
+function Hud:measures()
+    local saved = self:saved()
+    return bounded(saved.width, size.least, size.most, size.default), bounded(saved.clear, 0, clear.most, 0)
+end
+
+--- Gives it another width, the default one without a number. The side on the
+--- left and the top stay where they are.
+function Hud:resize(width)
+    local card, saved = self.card, self:saved()
+    local before = self:measures()
+    saved.width = width and bounded(math.floor(width + 0.5), size.least, size.most) or nil
+    local now = self:measures()
+    if now == before then
+        return
+    end
+    local left, top = card:GetLeft(), card:GetTop()
+    local cx, cy = UIParent:GetCenter()
+    local wide, high = UIParent:GetWidth(), UIParent:GetHeight()
+    if left and top and cx and wide > 0 and high > 0 then
+        saved.x = math.max(-0.5, math.min(0.5, (left + now / 2 - cx) / wide))
+        saved.y = math.max(-0.5, math.min(0.5, (top - cy) / high))
+    end
+    self:refresh()
+end
+
+function Hud:fade(percent)
+    local value = bounded(percent, 0, clear.most)
+    self:saved().clear = value > 0 and value or nil
+    self:refresh()
+end
+
+-- The two lines under the header, opened by its sign.
+function Hud:tuning(y)
+    local card = self.card
+    local width, percent = self:measures()
+    if not card.sizeRow then
+        card.clearRow = Window.tuneRow(card, texts.clear, function(direction)
+            local _, now = self:measures()
+            self:fade(now + direction * clear.step)
+        end)
+        card.sizeRow = Window.tuneRow(card, texts.width, function(direction)
+            local now = self:measures()
+            self:resize(now + direction * size.step)
+        end)
+    end
+    Theme.setText(card.clearRow.value, percent .. "%")
+    Theme.setText(card.sizeRow.value, math.floor(width / size.default * 100 + 0.5) .. "%")
+    card.clearRow.less:SetEnabled(percent > 0)
+    card.clearRow.more:SetEnabled(percent < clear.most)
+    card.sizeRow.less:SetEnabled(width > size.least)
+    card.sizeRow.more:SetEnabled(width < size.most)
+    for index, row in ipairs({ card.clearRow, card.sizeRow }) do
+        row:SetShown(self.tunes == true)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", PAD, -(y + 5 + (index - 1) * 26))
+        row:SetWidth(WIDTH - 2 * PAD)
+    end
+    return self.tunes and y + 60 or y
+end
+
 -- The window ----------------------------------------------------------------
 
 local function button(card, caption, tip, action)
@@ -80,6 +152,24 @@ local function buildHeader(self, card)
             local saved = self:saved()
             saved.collapsed = not saved.collapsed or nil
             self:refresh()
+        end,
+        tuneTip = texts.tune,
+        tune = function()
+            self.tunes = not self.tunes or nil
+            self:refresh()
+        end,
+    })
+    Window.addGrip(card, {
+        tip = texts.resize,
+        lines = texts.resizeTip,
+        start = function()
+            return card:GetWidth(), card:GetHeight()
+        end,
+        change = function(width)
+            self:resize(width)
+        end,
+        reset = function()
+            self:resize(nil)
         end,
     })
     Window.addStep(card)
@@ -114,7 +204,6 @@ local function build(self)
     Theme.solid(card)
     card:SetClampedToScreen(true)
     card:SetMovable(true)
-    card:SetWidth(WIDTH)
     Window.ground(card)
     buildHeader(self, card)
     card.kind = Theme.text(card, "label", colors.goldTitle)
@@ -509,7 +598,8 @@ function Hud:strategy(boss, y, drawn)
         end
         local drawing = phase and phase.draw or guide.draw or Diagram.scenes[guide.plan]
         -- Taller than on the page: the labels do not shrink with the drawing.
-        drawing = setmetatable({ height = math.max(230, drawing.height or 0) }, { __index = drawing })
+        local least = math.max(230, 126 * 530 / (WIDTH - 2 * PAD))
+        drawing = setmetatable({ height = math.max(least, drawing.height or 0) }, { __index = drawing })
         y = y + self:draw(drawing, y, self:group(boss[1]))
     end
     for index = 1, math.min(ABILITIES, #abilities) do
@@ -669,8 +759,8 @@ function Hud:floorButtons(plan, y)
         end)
         shown[slot] = control
     end
-    -- More than four do not fit in one line.
-    if #shown > 4 then
+    -- More than four do not fit in one line, in a narrow window more than three.
+    if #shown > (WIDTH < 300 and 3 or 4) then
         local half = math.ceil(#shown / 2)
         y = placeButtons(y, { unpack(shown, 1, half) }) + 4
         shown = { unpack(shown, half + 1) }
@@ -819,6 +909,14 @@ function Hud:refresh()
     if not self.fight then
         self:wayBack(plan)
     end
+    local percent
+    WIDTH, percent = self:measures()
+    card:SetWidth(WIDTH)
+    Window.setBadge(card, WIDTH >= 300)
+    Window.setOpacity(card, 1 - percent / 100)
+    card.map.opacity = 1 - percent / 100
+    -- Grey words get lost on the game behind a clear ground.
+    card.tip:SetTextColor(unpack(percent > 30 and colors.text or colors.secondary))
     hideAll(card)
     card.collapse.tooltip = collapsed and texts.expand or texts.collapse
     if card.collapse.icon then
@@ -847,7 +945,7 @@ function Hud:refresh()
     local strategy = step and (fight ~= nil or asked or plan.strategy and self.view ~= "map")
     local ahead = step and not fight and (strategy or boss and not step.list and not plan.below)
     ahead = ahead and Guide.boss(self.key, boss[1]) ~= nil
-    local stepTop = HEADER + 1 + Window.progress
+    local stepTop = self:tuning(HEADER + 1 + Window.progress)
     local y = stepTop + 9
     if collapsed then
         -- One line: the name of the boss in a fight or on arrival, else the way.
@@ -875,7 +973,8 @@ function Hud:refresh()
         or plan.way and (plan.optional and texts.optional or texts.go)
         or texts.here
     write(card.kind, kind, y)
-    card.kind:SetWidth(130)
+    local kindWidth = math.min(130, math.ceil(Theme.textWidth(card.kind, 8)) + 2)
+    card.kind:SetWidth(kindWidth)
     local tone = self.fight and colors.danger or kind == texts.optional and colors.sky or colors.goldTitle
     card.kind:SetTextColor(unpack(tone))
     -- Where the client names no room it may give the name of the dungeon.
@@ -883,7 +982,7 @@ function Hud:refresh()
     Theme.setText(card.room, named and self.room or "")
     card.room:ClearAllPoints()
     card.room:SetPoint("TOPRIGHT", -PAD, -y)
-    card.room:SetWidth(WIDTH - 2 * PAD - 134)
+    card.room:SetWidth(WIDTH - 2 * PAD - kindWidth - 6)
     card.room:Show()
     y = y + 18
     if choosing or listing then
@@ -960,6 +1059,11 @@ function Hud:actions(plan, y, ahead, strategy)
     if ahead then
         Theme.setText(card.peek.label, strategy and texts.toMap or texts.peek)
         shown[2] = card.peek
+    end
+    -- Three words and the signs do not fit in a narrow window: two rows.
+    if ahead and WIDTH < 300 then
+        y = Window.placeActions(card, shown, PAD, y, WIDTH - 2 * PAD, card.done) + 6
+        shown = {}
     end
     shown[#shown + 1] = card.list
     if plan.optional then
