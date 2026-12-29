@@ -359,9 +359,9 @@ function Upgrade.trial(item, slot, equipment, context)
 end
 
 --- The comparison of an item in the slot where it gains most. `manual` is one
---- asked for by hand, `slotTrace` receives why each slot counts or not, and
---- `onlySlot` tries a single slot; for `deferred` see `describe`.
-function Upgrade.compare(item, equipment, context, manual, slotTrace, onlySlot, deferred)
+--- asked for by hand, `onlySlot` tries a single slot; for `deferred` see
+--- `describe`.
+function Upgrade.compare(item, equipment, context, manual, onlySlot, deferred)
     if
         not context
         or not item
@@ -374,11 +374,6 @@ function Upgrade.compare(item, equipment, context, manual, slotTrace, onlySlot, 
     local best, completePositive
     for _, slot in ipairs(Upgrade.slotOptions(item.invType) or {}) do
         local result = (not onlySlot or onlySlot == slot) and evaluate(item, slot, equipment, context, manual)
-        if slotTrace then
-            slotTrace[slot] = not result and "not_comparable"
-                or result.deltaPartial and "partial_delta"
-                or "evaluated"
-        end
         if result and (not best or result.delta > best.delta) then
             best = result
         end

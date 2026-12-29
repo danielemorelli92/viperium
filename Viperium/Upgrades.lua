@@ -262,8 +262,8 @@ end
 
 --- What an item gains for the member of a loadout, or nil and why not; then the
 --- item as it was measured. `manual` is a comparison asked by hand: a kind of
---- armor never suggested gets an answer too. For `slotTrace` see Upgrade.compare.
-function Service:measure(input, loadout, manual, slotTrace)
+--- armor never suggested gets an answer too.
+function Service:measure(input, loadout, manual)
     if not loadout then
         return nil, "upgradeNoEquipment"
     end
@@ -293,8 +293,7 @@ function Service:measure(input, loadout, manual, slotTrace)
     if slot == "MainHandSlot" or slot == "SecondaryHandSlot" then
         self:temporaryHands(loadout)
     end
-    local result =
-        Upgrade.compare(candidate, loadout.equipment, context, manual, slotTrace, loadout.onlySlot, true)
+    local result = Upgrade.compare(candidate, loadout.equipment, context, manual, loadout.onlySlot, true)
     local known = candidate.eligibility.state == "known"
     if not known then
         candidate.partial = true

@@ -261,15 +261,8 @@ function Loot.useful(items, service, builds, measure, step)
                 and addon.Upgrade.recommendsArmor(result.item, builds.other.loadout.context)
             then
                 local loadout = builds.other.loadout
-                local other = addon.Upgrade.compare(
-                    result.item,
-                    loadout.equipment,
-                    loadout.context,
-                    nil,
-                    nil,
-                    nil,
-                    true
-                )
+                local other =
+                    addon.Upgrade.compare(result.item, loadout.equipment, loadout.context, nil, nil, true)
                 step()
                 if other and other.delta > 0 and not other.deltaPartial then
                     add(builds.other.label, "role", other)
