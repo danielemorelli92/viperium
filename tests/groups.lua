@@ -539,6 +539,39 @@ test("a late client can see a scheduled signal relayed from one peer while its a
     equal(c.groups:get(key).copy, nil)
 end)
 
+test("members who log in together ask different members for the planned signals", function()
+    local world, players = World.new(), {}
+    for index = 1, 18 do
+        local fixture = world:player("Member" .. string.char(64 + index), index == 1 and 1 or 6)
+        -- Far from each other, as in the game.
+        fixture.guid = ("Player-4467-%08X"):format(index * 48271 * 48271 % 2147483647)
+        fixture.presence, players[index] = 3, fixture
+    end
+    for index = 1, 8 do
+        world:connect(players[index])
+        world:setPresence(players[index], 1)
+    end
+    world:step(60)
+    local first, asked = {}, {}
+    for index = 9, 18 do
+        world:connect(players[index])
+        world:setPresence(players[index], 1)
+        world:step(1)
+    end
+    world:step(60)
+    for _, packet in ipairs(world.traffic) do
+        if packet.from.index > 8 and packet.prefix == Codec.prefix and packet.message == "K" then
+            first[packet.from] = first[packet.from] or packet.target
+        end
+    end
+    equal(addon.count(first), 10)
+    for _, target in pairs(first) do
+        asked[target] = true
+    end
+    -- Each answers one member in ten seconds: with the same one for all, nine go without.
+    assert(addon.count(asked) >= 5, "only " .. addon.count(asked) .. " members are asked")
+end)
+
 -- Recommendations as Activities:snapshot gives them, for activity 81.
 local function recommend(core, row)
     row.id, row.quests, row.preparation = 81, row.quests or {}, row.preparation or {}

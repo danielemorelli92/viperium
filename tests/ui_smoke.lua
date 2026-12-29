@@ -4299,6 +4299,23 @@ do
     equal(shownCards()[1].title:GetText(), runtime.L.noticeCardTitles.noticeEvent)
     equal(#ui.pendingNotices, 0)
     ui:hideNotices()
+    -- In a long fight an important notice is not pushed out by small ones, and the points add up.
+    combat = true
+    ui:notify("noticeCalendar15", "Prova")
+    for _ = 1, 8 do
+        ui:notify("noticeCompetitionPoints", "Gara", 10)
+    end
+    equal(#ui.pendingNotices, 2)
+    equal(ui.pendingNotices[2].points, 80)
+    for _ = 1, 6 do
+        ui:notify("noticeEvent", nil, nil, { key = "noticeEvent" })
+    end
+    equal(#ui.pendingNotices, 5)
+    equal(ui.pendingNotices[1].key, "noticeCalendar15")
+    combat = false
+    ui:combatEnded()
+    equal(shownCards()[1].detail:GetText(), "Prova")
+    ui:hideNotices()
 end
 
 local major, minor, patch = runtime.version:match("^(%d+)%.(%d+)%.(%d+)$")

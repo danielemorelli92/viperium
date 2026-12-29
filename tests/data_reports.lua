@@ -573,6 +573,15 @@ test("the list compares prices, fish, creatures, sellers and new places with the
         again = row.line:find("~ spots ~", 1, true) and row or again
     end
     assert(again.line:find("count=1", 1, true))
+    -- A merchant read again from the other side of the counter is no news.
+    local merchant
+    for _, row in ipairs(List.rows(core)) do
+        merchant = row.line:find("~ npc ~", 1, true) and row or merchant
+    end
+    core.dataReports:remove(merchant.keys)
+    local left = #List.rows(core)
+    field:write("N", { 50, vendor.map, (vendor.x + 10) * 10, vendor.y * 10, vendor.npc })
+    equal(#List.rows(core), left)
 end)
 
 test("the exported text has every row, no names of members and parts of a size to paste", function()
