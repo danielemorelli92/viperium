@@ -544,6 +544,11 @@ impl Engine {
             }
             Command::Waiting(on) => {
                 self.waiting = on;
+                // The browser is done and only the name is missing: that access is given up.
+                let nameless = self.memory.account.is_none() && self.system.secret(Secret::Account).is_some();
+                if !on && nameless {
+                    return self.command(Command::SignOut);
+                }
                 Ok(())
             }
             Command::SignIn(grant) => {

@@ -739,3 +739,18 @@ fn a_file_caught_while_the_game_writes_it_is_read_when_it_changes() {
         assert_eq!(bench.engine.view().next.map(|event| event.start - now), Some(expected));
     }
 }
+
+#[test]
+fn an_access_without_a_name_can_be_given_up() {
+    let mut bench = started();
+    bench.engine.settings.server = SERVER.into();
+    bench.reply("/oauth2/token", 200, TOKEN);
+    bench.reply("/member", 500, "");
+    assert!(bench.engine.command(grant()).is_err());
+    let state = |bench: &Bench| bench.engine.view().discord_me.unwrap().state;
+    assert_eq!(state(&bench), Access::Waiting);
+    // "Annulla" in the window.
+    bench.engine.command(Command::Waiting(false)).unwrap();
+    assert_eq!(state(&bench), Access::Out);
+    assert!(bench.requests().iter().any(|line| line.ends_with("/oauth2/token/revoke")));
+}
