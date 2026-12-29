@@ -5,15 +5,14 @@ local Model, Signal = addon.OutsideModel, addon.SignalModel
 
 -- The page of the player's own dungeon search: the five places on top, the
 -- guild on one side and, once the player asks, who is outside it on the other.
--- A narrow window shows one side at a time.
+-- A narrow window shows one side at a time. OutsideListView adds the two lists,
+-- OutsideChatView the conversations.
 local View = {}
 View.__index = View
 addon.OutsideView = View
 
 local colors = Theme.colors
 local compact = Theme.sizes.compactButton
-local maxTokens = 5
-local guildRow, outsideRow, chatRow = 46, 66, 40
 local heroHeight, heroLow = 156, 104
 
 local function action(parent, kind, text, onClick, height)
@@ -34,11 +33,6 @@ local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
     text:SetWordWrap(false)
     return text
-end
-
-local function className(core, person)
-    return Parts.className(core, person.classID or person.member and person.member.classID)
-        or person.member and person.member.className and Widgets.display(person.member.className)
 end
 
 local function colored(person)
@@ -95,6 +89,31 @@ local function list(parent, height, build, draw)
     scroll:HookScript("OnVerticalScroll", place)
     return self
 end
+
+local function heading(parent, icon, text)
+    local head = CreateFrame("Frame", nil, parent)
+    head:SetPoint("TOPLEFT")
+    head:SetPoint("TOPRIGHT")
+    head:SetHeight(32)
+    head.icon = Theme.icon(head, icon, 20, colors.goldTitle)
+    head.icon:SetPoint("LEFT")
+    head.title = line(head, "bar", colors.goldTitle)
+    head.title:SetPoint("LEFT", 28, 0)
+    head.title:SetText(text)
+    head.count = line(head, "meta", colors.muted)
+    head.count:SetPoint("LEFT", head.title, "RIGHT", 10, 0)
+    return head
+end
+
+-- What the files of the page share.
+View.ui = {
+    action = action,
+    caption = caption,
+    line = line,
+    colored = colored,
+    heading = heading,
+    list = list,
+}
 
 function View.new(owner)
     local self = setmetatable({
@@ -243,178 +262,6 @@ function View:buildFilters()
     self.levelCaption = line(strip, "body", colors.secondary)
     self.levelCaption:SetText(L.outsideLevel)
     self.levelCaption:SetPoint("RIGHT", self.low, "LEFT", -8, 0)
-end
-
-local function heading(parent, icon, text)
-    local head = CreateFrame("Frame", nil, parent)
-    head:SetPoint("TOPLEFT")
-    head:SetPoint("TOPRIGHT")
-    head:SetHeight(32)
-    head.icon = Theme.icon(head, icon, 20, colors.goldTitle)
-    head.icon:SetPoint("LEFT")
-    head.title = line(head, "bar", colors.goldTitle)
-    head.title:SetPoint("LEFT", 28, 0)
-    head.title:SetText(text)
-    head.count = line(head, "meta", colors.muted)
-    head.count:SetPoint("LEFT", head.title, "RIGHT", 10, 0)
-    return head
-end
-
-function View:buildColumns()
-    local guild = CreateFrame("Frame", nil, self.frame)
-    self.guild, self.guildHead = guild, heading(guild, "guild", L.outsideFromGuild)
-    self.guildList = list(guild, guildRow, function(row)
-        row.token = Parts.medallion(row, 30)
-        row.token:SetPoint("LEFT", 8, 0)
-        row.invite = action(row, "primary", L.groupsInvite, function()
-            self:act(Parts.invite(self.core, row.person))
-        end, 24)
-        row.invite:SetPoint("RIGHT", -8, 0)
-        row.write = Theme.iconButton(row, "members", L.groupsWhisper, 24, function()
-            Parts.whisper(self.core, row.person)
-        end)
-        row.name = line(row, "body", colors.text)
-        row.name:SetPoint("TOPLEFT", 46, -5)
-        row.name:SetPoint("RIGHT", row.write, "LEFT", -6, 0)
-        row.note = line(row, "meta", colors.muted)
-        row.note:SetPoint("TOPLEFT", 46, -21)
-        row.note:SetPoint("RIGHT", row.write, "LEFT", -6, 0)
-    end, function(row, item)
-        self:drawMember(row, item)
-    end)
-    self.guildList.scroll:SetPoint("TOPLEFT", 0, -36)
-    self.guildList.scroll:SetPoint("BOTTOMRIGHT", -20, 0)
-    self.guildNotice = PageParts.notice(guild, "guild", 36)
-
-    local outside = CreateFrame("Frame", nil, self.frame)
-    self.outside = outside
-    heading(outside, "activities", L.outsideTitle)
-    self.tabs = Theme.segmented(self.frame, {
-        { "guild", L.outsideTabGuild },
-        { "players", L.outsidePlayers },
-        { "groups", L.outsideGroups },
-    }, function(key)
-        self.side = key == "guild" and "guild" or "outside"
-        if key ~= "guild" then
-            self.tab = key
-        end
-        self.messages = nil
-        self.owner:refresh()
-    end, 28)
-    self.roles = {}
-    for index = #Signal.roles, 1, -1 do
-        local role = Signal.roles[index]
-        local control = CreateFrame("Button", nil, outside)
-        control:SetSize(26, 26)
-        control.icon = control:CreateTexture(nil, "ARTWORK")
-        control.icon:SetAllPoints()
-        control:SetScript("OnClick", function()
-            local field = self.tab == "groups" and "offer" or "wanted"
-            local mask = field == "offer" and self.service:offered() or self.service:roles()
-            mask = mask + (Signal.hasRole(mask, role.bit) and -role.bit or role.bit)
-            self.service[field] = mask > 0 and mask or nil
-            self.owner:refresh()
-        end)
-        control:SetScript("OnEnter", function(owner)
-            Theme.showTooltip(owner, L.calendarRoles[role.name], { L.outsideRoleTip })
-        end)
-        control:SetScript("OnLeave", Theme.hideTooltip)
-        self.roles[index] = control
-    end
-    self.rolesCaption = line(outside, "meta", colors.secondary)
-    self.results = list(outside, outsideRow, function(row)
-        self:buildResult(row)
-    end, function(row, listing)
-        self:drawResult(row, listing)
-    end)
-    self.results.scroll:SetPoint("TOPLEFT", 0, -36)
-    self.results.scroll:SetPoint("BOTTOMRIGHT", -20, 0)
-    self.notice = PageParts.notice(outside, "search", 36)
-    -- Above the button that starts the search.
-    self.notice:SetPoint("BOTTOMRIGHT", -16, 42)
-    self.begin = action(outside, "primary", L.outsideSearch, function()
-        self:act(self.service:search(self.key))
-    end, 32)
-    self.begin:SetPoint("BOTTOM", 0, 6)
-end
-
-function View:buildResult(row)
-    row.token = Parts.medallion(row, 40)
-    row.token:SetPoint("LEFT", 8, 0)
-    row.act = action(row, "primary", L.groupsInvite, function()
-        if row.listing.group then
-            self:act(self.service:ask(row.listing))
-        else
-            self:act(self.service:invite(row.listing))
-        end
-    end, 26)
-    row.act:SetPoint("RIGHT", -8, 0)
-    row.done = line(row, "meta", colors.successText)
-    row.done:SetPoint("RIGHT", -12, 0)
-    row.write = action(row, "secondary", L.outsideWrite, function()
-        self:openChat(self.service:chat(row.listing), true)
-    end, 26)
-    row.write:SetPoint("RIGHT", row.act, "LEFT", -6, 0)
-    row.members = {}
-    for index = 1, maxTokens do
-        row.members[index] = Parts.medallion(row, 28)
-        row.members[index]:SetPoint("RIGHT", row.act, "LEFT", -(maxTokens - index) * 32 - 12, 0)
-    end
-    row.name = line(row, "body", colors.text)
-    row.place = line(row, "meta", colors.muted)
-    row.comment = line(row, "meta", colors.text)
-end
-
-function View:buildChats()
-    local pane = CreateFrame("Frame", nil, self.frame)
-    self.chatPane = pane
-    heading(pane, "announcements", L.outsideMessages)
-    self.chatClose = action(pane, "secondary", L.outsideCloseMessages, function()
-        self.messages = nil
-        self.owner:refresh()
-    end, 24)
-    self.chatClose:SetPoint("TOPRIGHT", 0, -4)
-    self.chatList = list(pane, chatRow, function(row)
-        row.token = Parts.medallion(row, 28)
-        row.token:SetPoint("LEFT", 6, 0)
-        row.invite = action(row, "primary", L.groupsInvite, function()
-            self:act(self.service:invite(row.chat))
-        end, 22)
-        row.invite:SetPoint("RIGHT", -6, 0)
-        row.badge = Theme.badge(row)
-        row.badge:SetPoint("RIGHT", -8, 0)
-        row.name = line(row, "meta", colors.text)
-        row.name:SetPoint("LEFT", 42, 0)
-        row.name:SetPoint("RIGHT", row.invite, "LEFT", -6, 0)
-        row:EnableMouse(true)
-        row:SetScript("OnMouseUp", function()
-            self:openChat(row.chat)
-        end)
-    end, function(row, chat)
-        self:drawChat(row, chat)
-    end)
-    self.chatList.scroll:SetPoint("TOPLEFT", 0, -36)
-    self.chatNotice = PageParts.notice(pane, "announcements", 36)
-    self.send = action(pane, "secondary", L.outsideSend, function()
-        self:reply()
-    end)
-    self.send:SetPoint("BOTTOMRIGHT")
-    self.input = Theme.input(pane, 200, Model.maxText, compact)
-    self.input:SetPoint("BOTTOMLEFT")
-    self.input:SetPoint("BOTTOMRIGHT", self.send, "BOTTOMLEFT", -8, 0)
-    self.input:SetScript("OnEnterPressed", function()
-        self:reply()
-    end)
-    self.talk = CreateFrame("Frame", nil, pane)
-    if self.talk.SetClipsChildren then
-        self.talk:SetClipsChildren(true)
-    end
-    self.talk:EnableMouseWheel(true)
-    self.talk:SetScript("OnMouseWheel", function(_, delta)
-        self.older = math.max(0, (self.older or 0) + delta)
-        self:drawTalk()
-    end)
-    self.bubbles = {}
 end
 
 function View:buildFooter()
@@ -578,255 +425,6 @@ function View:arrange()
     self.styles:arrange(width - 28, 3, math.max(66, math.min(130, height - 28 - self.hero:GetHeight() - 190)))
 end
 
-function View:drawMember(row, item)
-    row.person = item.person
-    local heads = item.caption ~= nil
-    for _, region in ipairs({ row.token, row.note, row.fill }) do
-        region:SetShown(not heads)
-    end
-    Theme.showOutline(row.edges, not heads)
-    row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", heads and 0 or 46, heads and -18 or -5)
-    row.name:SetPoint("RIGHT", heads and row or row.write, heads and "RIGHT" or "LEFT", heads and 0 or -6, 0)
-    row.invite:SetShown(item.wants == true and item.person.online and Parts.canInvite(self.core))
-    row.write:SetShown(not heads and Parts.canWhisper(self.core))
-    if heads then
-        Theme.setText(row.name, item.caption)
-        row.name:SetTextColor(unpack(colors.secondary))
-        return
-    end
-    row.name:SetTextColor(unpack(colors.text))
-    row.write:ClearAllPoints()
-    row.write:SetPoint(
-        "RIGHT",
-        row.invite:IsShown() and row.invite or row,
-        row.invite:IsShown() and "LEFT" or "RIGHT",
-        row.invite:IsShown() and -6 or -8,
-        0
-    )
-    row.fill:SetColorTexture(unpack(item.wants and colors.selected or colors.surface))
-    Theme.setOutline(row.edges, item.wants and colors.selectedEdge or colors.panelEdge)
-    row.token:set(item.person, item.role)
-    local level = item.person.member and item.person.member.level
-    Theme.setText(row.name, colored(item.person) .. (level and "  " .. level or ""))
-    Theme.setText(row.note, className(self.core, item.person) or "")
-end
-
--- Members that answered first, then who could still come.
-function View:guildItems(row)
-    local items, people = {}, self.core.groups:people(self.key)
-    local seats = Signal.seat(people)
-    local held = {}
-    for role, seated in pairs(seats) do
-        for _, person in ipairs(seated) do
-            held[person.guid] = role
-        end
-    end
-    for index = 2, #people do
-        local person = people[index]
-        if not person.outsider and not self.core.platform:inOwnGroup(person.guid) then
-            items[#items + 1] = { person = person, role = held[person.guid], wants = true }
-        end
-    end
-    local wants = #items
-    local candidates = self.service:candidates(self.key, row)
-    if #candidates > 0 then
-        items[#items + 1] = { caption = L.outsideTold }
-        for _, person in ipairs(candidates) do
-            items[#items + 1] = { person = person }
-        end
-    end
-    return items, wants
-end
-
-function View:drawResult(row, listing)
-    row.listing = listing
-    local state = self.service:state(listing.key)
-    local group = listing.group
-    row.token:SetShown(not group)
-    local left = group and 12 or 58
-    for _, token in ipairs(row.members) do
-        token:SetShown(group and self.wide)
-    end
-    if not group then
-        local role
-        for _, entry in ipairs(Signal.roles) do
-            if
-                not role
-                and Signal.hasRole(listing.roles, entry.bit)
-                and Signal.hasRole(self.wantedMask, entry.bit)
-            then
-                role = entry.name
-            end
-        end
-        row.token:set(listing, role)
-    elseif self.wide then
-        self:drawMembers(row, listing)
-    end
-    caption(row.act, group and L.outsideAsk or L.groupsInvite)
-    row.act:SetShown(state == nil)
-    row.done:SetShown(state ~= nil)
-    Theme.setText(row.done, state == "asked" and L.outsideAskedShort or L.outsideInvited)
-    row.write:SetShown(not group)
-    local edge = group and (self.wide and row.members[1] or row.act) or row.write
-    local comment = listing.comment and L.outsideNote:format(Widgets.display(listing.comment))
-    local lines = { row.name, row.place, row.comment }
-    for index, text in ipairs(lines) do
-        text:ClearAllPoints()
-        text:SetPoint("TOPLEFT", left, -((comment and 5 or 13) + (index - 1) * 17))
-        text:SetPoint("RIGHT", edge, "LEFT", -8, 0)
-    end
-    Theme.setText(row.name, colored(listing) .. (listing.level and "  " .. listing.level or ""))
-    local facts = {}
-    facts[1] = className(self.core, listing)
-    if group and not self.wide then
-        facts[#facts + 1] = L.outsideSize:format(listing.size)
-    end
-    if listing.area then
-        facts[#facts + 1] = listing.near and L.outsideNear:format(Widgets.display(listing.area))
-            or Widgets.display(listing.area)
-    end
-    Theme.setText(row.place, table.concat(facts, " · "))
-    row.place:SetTextColor(unpack(listing.near and colors.mint or colors.muted))
-    Theme.setText(row.comment, comment or "")
-end
-
--- The members of a listed group, then its free places.
-function View.drawMembers(_, row, listing)
-    local names = { [1] = "T", [2] = "H", [4] = "D" }
-    local index = 0
-    for _, person in ipairs(listing.members) do
-        index = index + 1
-        if row.members[index] then
-            row.members[index]:set(person, names[person.assigned or person.roles])
-        end
-    end
-    while index < math.min(listing.size, maxTokens) do
-        index = index + 1
-        row.members[index]:set({ name = "?" })
-    end
-    local open = Model.open(listing)
-    for _, role in ipairs(Signal.roles) do
-        for _ = 1, open[role.name] do
-            index = index + 1
-            if row.members[index] then
-                row.members[index]:vacant(role.name)
-            end
-        end
-    end
-    for rest = index + 1, maxTokens do
-        row.members[rest]:Hide()
-    end
-end
-
--- Conversations ------------------------------------------------------------------
-
-function View:openChat(chat, greet)
-    self.messages, self.chat, self.older = true, chat, 0
-    if not self.wide then
-        self.side = "guild"
-    end
-    self.input:SetText(greet and #chat.lines == 0 and self.service:greeting() or "")
-    self.input:SetFocus()
-    self.owner:refresh()
-end
-
-function View:reply()
-    if not self.chat then
-        return
-    end
-    local failure = self.service:say(self.chat, self.input:GetText())
-    if not failure then
-        self.input:SetText("")
-        self.older = 0
-    end
-    self:act(failure)
-end
-
-function View:drawChat(row, chat)
-    row.chat = chat
-    local open = chat == self.chat
-    row.fill:SetColorTexture(unpack(open and colors.selected or colors.surface))
-    Theme.setOutline(row.edges, open and colors.selectedEdge or colors.panelEdge)
-    row.token:set(chat)
-    Theme.setText(row.name, colored(chat) .. (chat.level and "  " .. chat.level or ""))
-    Theme.setBadge(row.badge, chat.unread)
-    row.invite:SetShown(open and not self.service:state(chat.key) and not self.knows(chat.key))
-end
-
--- The last lines of the open conversation, from the bottom up.
-function View:drawTalk()
-    local lines = self.chat and self.chat.lines or {}
-    self.older = math.min(self.older or 0, math.max(0, #lines - 1))
-    local width, room = self.talk:GetWidth() or 0, self.talk:GetHeight() or 0
-    local y, used = 0, 0
-    for index = #lines - self.older, 1, -1 do
-        local entry = lines[index]
-        if y >= room or width < 40 then
-            break
-        end
-        used = used + 1
-        local bubble = self.bubbles[used]
-        if not bubble then
-            bubble = CreateFrame("Frame", nil, self.talk)
-            bubble.fill = Theme.rectangle(bubble, colors.surface)
-            bubble.fill:SetAllPoints()
-            bubble.mark = Theme.rectangle(bubble, colors.gold, "ARTWORK")
-            bubble.mark:SetWidth(3)
-            bubble.text = Theme.text(bubble, "meta", colors.text)
-            bubble.text:SetWordWrap(true)
-            bubble.text:SetPoint("TOPLEFT", 10, -6)
-            self.bubbles[used] = bubble
-        end
-        local size = math.floor(width * 0.82)
-        bubble.text:SetWidth(size - 20)
-        Theme.setText(bubble.text, Widgets.display(entry.text))
-        local height = math.max(14, bubble.text:GetStringHeight() or 14) + 12
-        bubble:SetSize(size, height)
-        bubble:ClearAllPoints()
-        bubble:SetPoint(entry.own and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, y)
-        bubble.fill:SetColorTexture(unpack(entry.own and Theme.chipStyles.gold[1] or colors.surface))
-        bubble.mark:ClearAllPoints()
-        bubble.mark:SetPoint(entry.own and "TOPRIGHT" or "TOPLEFT")
-        bubble.mark:SetPoint(entry.own and "BOTTOMRIGHT" or "BOTTOMLEFT")
-        bubble.mark:SetColorTexture(unpack(entry.own and colors.gold or Theme.classColor(self.chat.classID)))
-        bubble:Show()
-        y = y + height + 6
-    end
-    for index = used + 1, #self.bubbles do
-        self.bubbles[index]:Hide()
-    end
-end
-
-function View:drawChats()
-    local chats = self.service.chats
-    local talking = #chats > 0
-    if talking and not self.chat then
-        self.chat = chats[1]
-    end
-    if self.chat then
-        self.service:seen(self.chat)
-    end
-    self.chatNotice:say(not talking and L.outsideNoMessages or nil, L.outsideNoMessagesHint)
-    self.chatList.scroll:SetShown(talking)
-    self.input:SetShown(talking)
-    self.send:SetShown(talking)
-    self.talk:SetShown(talking)
-    if not talking then
-        return
-    end
-    -- Most of the room is for the words.
-    local room = self.chatPane:GetHeight() or 0
-    local shown = math.max(1, math.min(#chats, 3, math.floor((room - 120) / chatRow)))
-    self.chatList.scroll:SetPoint("BOTTOMRIGHT", self.chatPane, "TOPRIGHT", -20, -36 - shown * chatRow)
-    self.chatList:set(chats)
-    self.talk:SetPoint("TOPLEFT", 0, -36 - shown * chatRow - 4)
-    self.talk:SetPoint("BOTTOMRIGHT", 0, compact + 8)
-    self:drawTalk()
-end
-
--- The whole page --------------------------------------------------------------------
-
 function View:drawHero(row, at)
     local groups = self.core.groups
     local title = Widgets.display(groups:label(row))
@@ -888,56 +486,6 @@ function View:drawPublish()
                 )
             or ""
     )
-end
-
-function View:drawOutside(row, at)
-    local service = self.service
-    local searched = service.searched ~= nil or service.pending ~= nil or service.failed
-    local places = Model.count(self.free)
-    self.wantedMask = service:roles()
-    local players = service.searched and service:players() or {}
-    local groups = service.searched and service:groupsOpen() or {}
-    local rows = self.tab == "groups" and groups or players
-    self.tabs.rename(
-        "players",
-        service.searched and L.outsidePlayersCount:format(#players) or L.outsidePlayers
-    )
-    self.tabs.rename("groups", service.searched and L.outsideGroupsCount:format(#groups) or L.outsideGroups)
-    self.tabs.select(not self.wide and self.side == "guild" and "guild" or self.tab)
-    local mask = self.tab == "groups" and service:offered() or self.wantedMask
-    for index, role in ipairs(Signal.roles) do
-        Parts.roleIcon(self.roles[index].icon, role.name, Signal.hasRole(mask, role.bit) and 1 or 0.3)
-        self.roles[index]:SetShown(service.searched ~= nil)
-    end
-    self.rolesCaption:SetShown(service.searched ~= nil)
-    Theme.setText(self.rolesCaption, self.tab == "groups" and L.outsideTheySeek or L.outsideMissing)
-    self.results:set(rows)
-    local text, hint
-    if not searched then
-        text = places == 0 and L.outsideFull or L.outsideStart
-        hint = places == 0 and L.outsideFullHint
-            or service:due(self.key, row, at) and L.outsideStartNow
-            or L.outsideStartHint
-    elseif service.pending then
-        text, hint = L.outsideSearching, ""
-    elseif service.failed then
-        text, hint = L.outsideFailed, L.outsideFailedHint
-    elseif #rows == 0 then
-        text = self.tab == "groups" and L.outsideNoGroups or L.outsideNoPlayers
-        hint = L.outsideNobodyHint
-    end
-    self.notice:say(text, hint)
-    self.results.scroll:SetShown(text == nil)
-    self.begin:SetShown(not searched)
-    Theme.styleButton(self.begin, service:due(self.key, row, at) and "primary" or "secondary")
-    return #rows
-end
-
-function View:found(count)
-    if self.tab == "groups" then
-        return count == 1 and L.outsideGroupsForOne or L.outsideGroupsFor
-    end
-    return count == 1 and L.outsidePlayersForOne or L.outsidePlayersFor
 end
 
 -- What the page shows that may change with no click and no event of the finder.

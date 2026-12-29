@@ -318,6 +318,8 @@ GuildRuns.lua
 GuildBoard.lua
 HelpView.lua
 OutsideView.lua
+OutsideListView.lua
+OutsideChatView.lua
 GroupsView.lua
 GroupFormView.lua
 GroupDetailView.lua
