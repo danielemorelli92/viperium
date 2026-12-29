@@ -10,6 +10,8 @@ addon.SearchView = View
 
 local rowHeight, headHeight, fieldHeight = 48, 34, 42
 local perKind, columnGap = 6, 28
+-- The rows of a kind once opened: more letters find what is beyond them.
+local mostRows = 60
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -193,7 +195,7 @@ function View:draw()
     self.result, self.first = result, nil
     for _, kind in ipairs(Index.kinds) do
         local section, list = self:section(kind), result and result[kind] or {}
-        section.shown = self.open[kind] and math.min(#list, 60) or math.min(#list, perKind)
+        section.shown = math.min(#list, self.open[kind] and mostRows or perKind)
         for index = 1, section.shown do
             local row, entry = self:row(section, index), list[index]
             self.first = self.first or entry
@@ -222,7 +224,10 @@ function View:draw()
         end
         section.title:SetShown(section.shown > 0)
         section.more:SetShown(#list > perKind and not self.open[kind])
-        Theme.setText(section.more, L.searchAll:format(#list))
+        Theme.setText(
+            section.more,
+            #list > mostRows and L.searchFirst:format(mostRows, #list) or L.searchAll:format(#list)
+        )
     end
     self.drawn = true
     local loading = self.index:pending()

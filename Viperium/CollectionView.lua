@@ -160,6 +160,10 @@ function View:drawList(rows)
     for _, row in ipairs(rows) do
         present[row.special.kind] = true
     end
+    -- Bags come and go: without one left their button is gone too.
+    if not present[self.kind or "all"] then
+        self.kind = nil
+    end
     for _, kind in ipairs(kinds) do
         if present[kind] then
             items[#items + 1] = { kind, L.specialKindNames[kind] }

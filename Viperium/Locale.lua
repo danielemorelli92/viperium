@@ -490,6 +490,7 @@ addon.L = {
     searchLoading = "ricerca in corso",
     searchCount = { "%d risultato", "%d risultati" },
     searchAll = "Tutti (%d)",
+    searchFirst = "I primi %d di %d",
     searchKinds = { items = "Oggetti", recipes = "Ricette", members = "Membri", pages = "Pagine" },
     searchKnownOwn = "la conosci",
     searchKnownOwnMore = "la conosci, con altri %d",

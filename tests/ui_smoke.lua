@@ -3889,6 +3889,30 @@ do
     discoveries.scripts.OnClick(discoveries)
     equal(mainUi.page, "collection")
     runtime.WorldEvents.active = runningEvents
+    -- The last bag worth having is in the bags: its filter goes, not the list.
+    local collection, activities = mainUi.collection, mainUi.core.activities
+    local readActivities = rawget(activities, "snapshot")
+    local bags, kept = {}, {}
+    for _, special in ipairs(runtime.SpecialQuestData) do
+        if special.kind == "bag" or special.kind == "toy" then
+            bags[#bags + 1] = { special = special, state = "now" }
+            kept[#kept + 1] = special.kind == "toy" and bags[#bags] or nil
+        end
+    end
+    for _, rows in ipairs({ bags, kept }) do
+        activities.snapshot = function()
+            return { collection = rows }
+        end
+        if rows == bags then
+            collection:choose("todo", "bag")
+        else
+            collection:refresh()
+        end
+        assert(shown(collection.listRows[1]) and not shown(collection.empty))
+        assert(shown(collection.kinds.buttons[collection.kinds.current]))
+    end
+    activities.snapshot = readActivities
+    collection:refresh(true)
     -- The search is one click away from every page; a result opens its page.
     mainUi.searchButton.scripts.OnClick(mainUi.searchButton)
     equal(mainUi.page, "search")
@@ -3900,6 +3924,21 @@ do
     search.field.scripts.OnEnterPressed(search.field)
     equal(mainUi.page, "activities")
     mainUi:navigate("search")
+    -- A button never promises more rows than it opens.
+    local searchFind = rawget(search.index, "find")
+    search.index.find = function()
+        local many = {}
+        for index = 1, 70 do
+            many[index] = { name = "Pagina " .. index, detail = "", page = "overview" }
+        end
+        return { items = {}, recipes = {}, members = {}, pages = many, count = #many }
+    end
+    search:draw()
+    local searchMore = search.sections.pages.more
+    equal(searchMore:GetText(), runtime.L.searchFirst:format(60, 70))
+    searchMore.scripts.OnClick(searchMore)
+    equal(search.sections.pages.shown, 60)
+    search.index.find = searchFind
     search.field:SetText("theradras")
     search:draw()
     search:choose(search.first)
