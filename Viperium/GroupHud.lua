@@ -108,13 +108,12 @@ local function build(self)
         card.people[index] = row
     end
     card.stop = Theme.actionButton(card, "red", L.signalWithdraw, 130, function()
-        self.message = self.core.outside:stop(self.key)
-        if self.message == "signalWithdrawn" then
-            self.message = nil
+        local status, listing = self.core.outside:stop(self.key)
+        if status == "signalWithdrawn" then
             Parts.sound(self.core, "leave")
-        else
-            self.messageUntil = (self.core.platform:time() or 0) + 5
+            status = listing
         end
+        self.message, self.messageUntil = status, (self.core.platform:time() or 0) + 5
         self:tick()
         self.ui:refresh()
     end, 24)

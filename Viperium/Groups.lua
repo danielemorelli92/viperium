@@ -618,10 +618,13 @@ function Groups:questTurnedIn(id)
     end
 end
 
+--- Tells who has just come back the searches, the places and the answers of the
+--- player. Returns false when it must be called again later: see ReplyTurns.
 function Groups:recover(recipient, now, at)
     if not self:ready() then
         return
-    elseif now < (self.nextReply or 0) then
+    elseif now < (self.nextReply or 0) or #self.transport.queue > 12 then
+        -- With a nearly empty queue there is room for all of them.
         return false
     end
     self.nextReply = now + 2

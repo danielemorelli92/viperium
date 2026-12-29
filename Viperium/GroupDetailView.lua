@@ -79,16 +79,16 @@ function View:buildDetails()
         Parts.whisper(self.core, self.author)
     end, compact)
     self.withdraw = Theme.actionButton(pane, "red", L.signalWithdraw, 170, function()
-        local status
+        local status, listing
         if self.moderating then
             status = self.service:moderate(self.key)
         else
-            status = self.core.outside:stop(self.key)
+            status, listing = self.core.outside:stop(self.key)
         end
         if status == "signalWithdrawn" or status == "signalModerated" then
             self:open()
         end
-        self.message = status
+        self.message = listing or status
         self:refresh()
     end, compact)
     self.interest = Theme.actionButton(pane, "primary", L.signalInterested, 160, function()

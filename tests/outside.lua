@@ -515,6 +515,15 @@ test("stopping a listed search takes its listing out of the game", function()
     equal(a.outside:listed(), true)
     equal(a.outside:stop(key), "signalWithdrawn")
     equal(a.outside:listed(), false)
+    -- A listing that the game keeps is told to the player, who can remove it.
+    key = start(a)
+    equal(a.outside:publish(2), "outsidePublishing")
+    a.platform.api.C_LFGList.RemoveListing = function()
+        error("blocked")
+    end
+    local status, listing = a.outside:stop(key)
+    equal(status, "signalWithdrawn")
+    equal(listing, "outsideUnlistFailed")
 end)
 
 test("members who log in together all learn the open searches", function()

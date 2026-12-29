@@ -56,17 +56,8 @@ function View:buildLegend(board)
         control.label:SetPoint("LEFT", 24, 0)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 6)) + 34)
         control.key, control.caption = key, caption
-        control:SetScript("OnEnter", function(anchor)
-            if anchor.compact and GameTooltip then
-                GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
-                GameTooltip:SetText(anchor.caption)
-                GameTooltip:Show()
-            end
-        end)
-        control:SetScript("OnLeave", function()
-            if GameTooltip then
-                GameTooltip:Hide()
-            end
+        Theme.hint(control, function(button)
+            return button.compact and button.caption or nil
         end)
         self.legend[#self.legend + 1] = control
         return control

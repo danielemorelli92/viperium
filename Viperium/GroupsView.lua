@@ -324,7 +324,8 @@ function View:cardActions(entry)
                 "red",
                 L.signalWithdraw,
                 function()
-                    self.message = self.core.outside:stop(key)
+                    local status, listing = self.core.outside:stop(key)
+                    self.message = listing or status
                     self:refresh()
                 end,
             },

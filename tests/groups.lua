@@ -572,6 +572,28 @@ test("members who log in together ask different members for the planned signals"
     assert(addon.count(asked) >= 5, "only " .. addon.count(asked) .. " members are asked")
 end)
 
+test("who has many searches tells all of them to everybody who logs in", function()
+    local world = World.new()
+    local a = player(world, "Author", 1, 20)
+    world:step(20)
+    local at, keys = a.platform:serverTime(), {}
+    for hour = 1, 14 do
+        keys[hour] = publish(a, { kind = "dungeon", activity = 81, start = at + 3600 * hour, xp = true })
+    end
+    world:step(20)
+    local late = {}
+    for index = 1, 12 do
+        late[index] = player(world, "Member" .. string.char(64 + index), 6, 20)
+    end
+    a:rosterChanged()
+    world:step(150)
+    for index, core in ipairs(late) do
+        for hour, key in ipairs(keys) do
+            assert(core.groups:get(key), ("member %d misses search %d"):format(index, hour))
+        end
+    end
+end)
+
 test("an answer to a search known only from a copy waits for its author", function()
     local world = World.new()
     local a, author = player(world, "Author", 1, 20)

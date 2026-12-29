@@ -160,12 +160,12 @@ function View:buildHero()
     self.title:SetPoint("TOPLEFT", 16, -12)
     self.info = line(hero.top, "body", colors.railText)
     self.stop = action(hero.top, "red", L.signalWithdraw, function()
-        local status = self.service:stop(self.key)
+        local status, listing = self.service:stop(self.key)
         if status == "signalWithdrawn" then
             Parts.sound(self.core, "leave")
             self.owner:open()
         end
-        self.owner.message = status
+        self.owner.message = listing or status
         self.owner:refresh()
     end)
     self.stop:SetPoint("TOPRIGHT", -12, -10)

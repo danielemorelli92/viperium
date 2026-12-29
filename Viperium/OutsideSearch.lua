@@ -315,13 +315,15 @@ function Search:unlist()
 end
 
 --- Stops an own search, from a click: the game does not keep looking for its
---- companions.
+--- companions. When its listing could not be taken away, the second value is
+--- the text that says it.
 function Search:stop(key)
     local at = self.platform:serverTime()
     local own = at and self:own(key, at) ~= nil and key == self:current(at)
     local status = self.core.groups:withdraw(key)
     if status == "signalWithdrawn" and own and self:listed() then
-        self:unlist()
+        local removed = self:unlist()
+        return status, removed ~= "outsideUnlisted" and removed or nil
     end
     return status
 end
