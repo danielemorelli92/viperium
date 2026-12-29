@@ -667,3 +667,16 @@ fn another_game_folder_gets_what_the_app_knows() {
     assert!(written.contains("name = \"Alba\""), "{written}");
     assert_eq!(bench.engine.view().next, None, "the calendar was of the other folder");
 }
+
+#[test]
+fn an_uninstalled_addon_leaves_nothing_in_the_game() {
+    let mut bench = signed_in();
+    let addons = bench.file("Interface/AddOns");
+    bench.engine.command(Command::Uninstall { data: false }).unwrap();
+    // "Togli anche questa app" ends the access after the addon is gone.
+    bench.engine.command(Command::SignOut).unwrap();
+    assert_eq!(fs::read_dir(&addons).unwrap().count(), 0);
+    // The addon hears of it when it comes back.
+    bench.engine.command(Command::Install).unwrap();
+    assert!(bench.data().contains("name = \"\" }"), "{}", bench.data());
+}

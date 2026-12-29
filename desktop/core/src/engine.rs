@@ -468,15 +468,19 @@ impl Engine {
         if unsaved || self.memory != memory {
             store(&self.store.join("memoria.json"), &self.memory)?;
         }
+        let mut waits = false;
         if unsaved || self.feed != feed {
+            let addons = client.addons();
+            // Without the addon nobody reads the feed: it waits for the installation.
+            waits = !self.feed.is_empty() && release::installed(&addons).is_none();
             self.feed.written = now;
-            if self.feed.is_empty() {
-                feed::remove(&client.addons())?;
+            if waits || self.feed.is_empty() {
+                feed::remove(&addons)?;
             } else {
-                self.feed.save(&client.addons(), self.playing)?;
+                self.feed.save(&addons, self.playing)?;
             }
         }
-        self.unsaved = false;
+        self.unsaved = waits;
         Ok(result)
     }
 
