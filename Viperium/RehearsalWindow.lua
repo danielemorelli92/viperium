@@ -47,6 +47,7 @@ local function buildStrip(self)
 end
 
 local pages = {
+    "overview",
     "competitions",
     "tournaments",
     "groups",
@@ -167,7 +168,11 @@ end
 
 local function makeView(self, page)
     local core, window = self.core, self.window
-    if page == "competitions" then
+    if page == "overview" then
+        return addon.Dashboard.new(core, window, window.anchor, function(target, _, key)
+            self:openPage(target, key)
+        end)
+    elseif page == "competitions" then
         return addon.CompetitionView.new(core, window, window.anchor)
     elseif page == "tournaments" then
         return addon.TournamentView.new(core, window, window.anchor)

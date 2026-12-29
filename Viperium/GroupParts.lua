@@ -14,8 +14,6 @@ local roleAtlas = { T = "tank", H = "heal", D = "dps" }
 Parts.places = { "T", "H", "D", "D", "D" }
 Parts.roleNames = Needs.roleNames
 
-Parts.roleColors = { T = Theme.roleColors.TANK, H = Theme.roleColors.HEALER, D = Theme.roleColors.DAMAGER }
-
 --- The game's role emblem on a texture; a client without that atlas gets
 --- the initial of the role in its color instead.
 function Parts.roleIcon(texture, role, alpha)
@@ -36,7 +34,7 @@ function Parts.roleIcon(texture, role, alpha)
         texture.letter = letter
     end
     texture:SetTexture(nil)
-    letter:SetTextColor(unpack(Parts.roleColors[role]))
+    letter:SetTextColor(unpack(Theme.roleColors[role]))
     letter:SetText(L.calendarRoleShort[role])
     letter:SetAlpha(alpha or 1)
 end
@@ -288,7 +286,7 @@ function Parts.medallion(parent, size)
         end
         token.halo:Hide()
         corner:Hide()
-        free.well:SetVertexColor(unpack(Parts.roleColors[role]))
+        free.well:SetVertexColor(unpack(Theme.roleColors[role]))
         free.well:SetAlpha(0.35)
         Parts.roleIcon(free.icon, role)
         token.title, token.lines = L.calendarRoles[role], { L.groupsPlace }

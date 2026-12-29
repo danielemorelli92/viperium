@@ -3,6 +3,7 @@ local L, Cases = addon.L, addon.RehearsalCases
 local texts = L.rehearsalTexts
 local add, clock, me = Cases.add, Cases.clock, Cases.me
 local announce, calendarEvent, profiles = Cases.announce, Cases.calendarEvent, Cases.profiles
+local answer = Cases.answer
 
 -- Rehearsals of the calendar: announcements, an event that comes near or
 -- changes, a raid with its members and the events of the game.
@@ -30,6 +31,27 @@ add("notices", "eventChanged", function(stage)
     calendar:acceptSnapshot(after, after.owner, at)
 end)
 
+-- A raid that waits for the player's answer; behind it the agenda, with an
+-- event for each thing its button may say.
+add("scenes", "raidAnswer", function(stage)
+    local at = clock(stage)
+    local _, key = Cases.openRaid(stage, 1)
+    calendarEvent(stage, 2, at - 1800)
+    calendarEvent(stage, 3, at + 2 * 86400, { cancelled = true })
+    local full = calendarEvent(stage, 4, at + 86400, {
+        kind = "dungeon",
+        title = "Blackrock Depths",
+        capacity = 5,
+        tanks = 1,
+        healers = 1,
+        damage = 3,
+    })
+    answer(stage, full, { "CT", "CH", "CD", "CD", "CD" })
+    full.responses[me(stage)].at = at - 60
+    Cases.race(stage, 5, { start = at + 5400 })
+    stage:openPage("calendar", key)
+end)
+
 -- A raid that fills up: seats by role, a queue and who is not sure.
 add("scenes", "raidEvent", function(stage)
     local at = clock(stage)
@@ -43,15 +65,22 @@ add("scenes", "raidEvent", function(stage)
         owner = me(stage),
         actor = me(stage),
     })
-    for index = 1, 14 do
-        record.responses[stage.guests[index]] = {
-            actor = stage.guests[index],
-            status = index % 7 == 0 and "U" or "C",
-            role = index <= 2 and "T" or index <= 5 and "H" or "D",
-            at = at - 3600 + index,
-            revision = 1,
-        }
-    end
+    answer(stage, record, {
+        "CT",
+        "CT",
+        "CH",
+        "CH",
+        "CH",
+        "CD",
+        "UD",
+        "CD",
+        "CD",
+        "CD",
+        "CD",
+        "CD",
+        "CD",
+        "UD",
+    })
     stage:openPage("calendar", addon.CalendarEvent.key(me(stage), record.current.id))
 end, 16)
 
@@ -105,15 +134,7 @@ add("scenes", "raidSquad", function(stage)
         tanks = 2,
         healers = 5,
     })
-    for index = 1, 12 do
-        record.responses[stage.guests[index]] = {
-            actor = stage.guests[index],
-            status = "C",
-            role = index <= 2 and "T" or index <= 5 and "H" or "D",
-            at = at - 3600 + index,
-            revision = 1,
-        }
-    end
+    answer(stage, record, { "CT", "CT", "CH", "CH", "CH", "CD", "CD", "CD", "CD", "CD", "CD", "CD" })
     function stage.core.policy.displayModerates()
         return true
     end

@@ -47,11 +47,17 @@ function Theme.button(parent, label, width, height, onClick, centered)
 end
 
 -- Button kinds: primary (gold gradient, dark bold text), secondary (dark
--- green with a gold border) and red.
+-- green with a gold border) and red. `chosen` is an answer already given,
+-- `waiting` one that something else has to confirm, `remove` a secondary button
+-- that takes something away, `off` one that does nothing now.
 Theme.buttonStyles = {
     primary = { fill = hex("#C59A55"), top = hex("#F1D9A0"), edge = hex("#2A1F0E"), text = hex("#1A140A") },
     secondary = { fill = hex("#1B2A24"), edge = hex("#9C7F48"), text = hex("#F4EEDC") },
     red = { fill = hex("#7E2219"), edge = hex("#C0533F"), text = hex("#FFFFFF") },
+    chosen = { fill = colors.selected, edge = colors.selectedEdge, text = colors.selectedText },
+    waiting = { fill = hex("#3A3018"), edge = hex("#C1A36A"), text = hex("#F1DDA8") },
+    remove = { fill = hex("#1B2A24"), edge = hex("#9C7F48"), text = colors.dangerText },
+    off = { fill = hex("#121A16"), edge = colors.divider, text = colors.placeholder },
 }
 
 function Theme.styleButton(control, kind, keepFont)
@@ -475,6 +481,30 @@ function Theme.layoutChoices(group, width)
     local height = rows * group.rowHeight + (rows - 1) * 6
     group:SetSize(group.joined and math.max(1, x) or (width or x), height)
     return height
+end
+
+--- Places the choices on one line that fills `width`, each with the room its
+--- words need; where they do not fit, as layoutChoices. Returns the height used.
+function Theme.fillChoices(group, width)
+    local gap, padding = group.joined and 0 or 6, group.joined and 20 or 14
+    local needed, total = {}, gap * (#group.buttons - 1)
+    for index, control in ipairs(group.buttons) do
+        needed[index] = math.ceil(Theme.textWidth(control.label, 7)) + padding
+        total = total + needed[index]
+    end
+    if total > width then
+        return Theme.layoutChoices(group, width)
+    end
+    local spare, x = (width - total) / #group.buttons, 0
+    for index, control in ipairs(group.buttons) do
+        local right = index == #group.buttons and width or math.floor(x + needed[index] + spare)
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", x, 0)
+        control:SetWidth(right - x)
+        x = right + gap
+    end
+    group:SetSize(width, group.rowHeight)
+    return group.rowHeight
 end
 
 --- A themed check box: a dark well with a gold check mark. The control is a

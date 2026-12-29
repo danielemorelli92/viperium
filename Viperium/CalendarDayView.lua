@@ -4,7 +4,7 @@ local _, addon = ...
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, hex = Theme.colors, Theme.hex
 local display = Widgets.display
-local Date, Event = addon.CalendarDate, addon.CalendarEvent
+local Date, Event, Words = addon.CalendarDate, addon.CalendarEvent, addon.CalendarWords
 local View = addon.CalendarView
 local bold, kindOf, listed = View.ui.bold, View.ui.kindOf, View.ui.listed
 local buildPips, setPips, statusChips = View.ui.buildPips, View.ui.setPips, View.ui.statusChips
@@ -179,15 +179,18 @@ function View:describe(row, at)
         parts[#parts + 1] = display(owner.target)
     end
     view.meta = table.concat(parts, " · ")
-    local counts, seated, mine = self:seating(row.record, at)
-    view.counts, view.event, view.mine = counts, event, mine
-    view.seats = ("%d/%d"):format(seated, event.capacity)
-    local role, short = missingRole(event, counts, at)
+    local seats = self.service:seating(row.record, at)
+    view.counts, view.event, view.mine = seats.counts, event, seats.mine
+    view.missing = Words.missing(event, seats, at)
+    view.taken = L.calendarSeatsShort:format(seats.seated, event.capacity)
+    local role, short = missingRole(event, seats.counts, at)
     if role and not event.cancelled then
-        view.warn = short == 1 and L.calendarMissingOne[role] or L.calendarMissingMany[role]:format(short)
+        view.warn = (short == 1 and L.calendarMissingOne or L.calendarMissing):format(
+            (Words.people({ [role] = short }))
+        )
         local member = self.core.roster.members[self.core.character]
-        if not mine and at <= event.cutoff and member and Event.eligible(event, member.level) then
-            view.join = missingRole(event, counts, at, self.core.groups:myRoles())
+        if not seats.mine and at <= event.cutoff and member and Event.eligible(event, member.level) then
+            view.join = missingRole(event, seats.counts, at, self.core.groups:myRoles())
         end
     end
     return view
@@ -273,7 +276,7 @@ function View:drawEntry(entry, view)
     entry.title:SetTextColor(unpack(view.native and hex("#BFE0FF") or colors.text))
     entry.chip:SetShown(view.mine ~= nil)
     if view.mine then
-        Theme.setChip(entry.chip, statusChips[view.mine] or "grey", L.calendarStates[view.mine])
+        Theme.setChip(entry.chip, statusChips[view.mine] or "grey", L.calendarOwn[view.mine])
     end
     local chipWidth = view.mine and entry.chip:GetWidth() + 6 or 0
     local room = (self.side:GetWidth() or 250) - 27 - 59 - chipWidth
@@ -307,7 +310,7 @@ function View:drawEntry(entry, view)
         Theme.styleButton(entry.action, view.join and "primary" or "secondary")
         Theme.setText(
             entry.action,
-            view.join and L.calendarJoinAs:format(L.calendarRoles[view.join]:lower()) or L.calendarDetails
+            view.join and L.calendarJoinAs:format(L.calendarRoles[view.join]) or L.calendarDetails
         )
         entry.action:SetWidth(math.ceil(Theme.textWidth(entry.action.label, 7)) + 24)
     end
@@ -347,32 +350,17 @@ function View:refreshUpcoming(day, at, room)
         line:SetShown(row ~= nil)
         if row then
             local event = row.record.current
-            local _, _, dayOfMonth, hour, minute, weekday = Date.parts(Date.toRome(event.start))
-            line:SetText(
-                L.calendarUpcomingRow:format(
-                    L.calendarWeekdays[weekday],
-                    dayOfMonth,
-                    hour,
-                    minute,
-                    listed(event)
-                )
-            )
+            local moment = Words.sentence(Words.shortMoment(event.start, at))
+            line:SetText(L.calendarUpcomingRow:format(moment, listed(event)))
         end
     end
 end
 
 function View:refreshSide(day, at, height)
     local today = Date.midnight(Date.toRome(at))
-    local _, month, dayOfMonth, _, _, weekday = Date.parts(day)
+    local _, _, _, _, _, weekday = Date.parts(day)
     Theme.setText(self.sideKicker, day == today and L.calendarTodayKicker or L.calendarWeekdays[weekday])
-    Theme.setText(
-        self.sideTitle,
-        L.calendarDayTitle:format(
-            (L.calendarWeekdayNames[weekday]:gsub("^%l", string.upper)),
-            dayOfMonth,
-            L.calendarMonths[month]:lower()
-        )
-    )
+    Theme.setText(self.sideTitle, Words.sentence(Words.date(day)))
     local rows, game, remark, loading = self:dayRows(day, at)
     Theme.setText(self.sideSub, game)
     self:drawDayStatus(remark, loading and #rows == 0, #rows == 0)
@@ -383,6 +371,7 @@ function View:refreshSide(day, at, height)
     self.sidePage = math.max(1, math.min(self.sidePage, #starts))
     self.sidePrev:SetShown(#starts > 1)
     self.sideNext:SetShown(#starts > 1)
+    self.sideTitle:SetPoint("RIGHT", #starts > 1 and -64 or -10, 0)
     self.sidePrev:SetEnabled(self.sidePage > 1)
     self.sideNext:SetEnabled(self.sidePage < #starts)
     self:drawEntries(views, starts[self.sidePage], (starts[self.sidePage + 1] or #views + 1) - 1)

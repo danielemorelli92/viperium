@@ -2125,6 +2125,11 @@ do
 end
 local calendarTab = assert(findControl(runtime.L.calendar))
 calendarTab.scripts.OnClick(calendarTab)
+do
+    -- The calendar opens on the agenda; the events of the game are in the month.
+    local month = assert(activeControl(runtime.L.calendarModes.month))
+    month.scripts.OnClick(month)
+end
 env.C_Calendar = {
     OpenCalendar = function() end,
     GetMonthInfo = function()
@@ -2220,7 +2225,7 @@ for _, widget in ipairs(widgets) do
     savedEvent = savedEvent or widget.text == runtime.L.calendarSaved
 end
 assert(savedEvent)
-local signup = assert(findControl(runtime.L.calendarStates.C))
+local signup = assert(findControl(runtime.L.calendarAnswers.C))
 signup.scripts.OnClick(signup)
 local signedUp = false
 for _, widget in ipairs(widgets) do
@@ -2260,7 +2265,7 @@ do
     assert(entry)
     entry.scripts.OnClick(entry)
     -- Opening the event from the box removes it; the detail screen is back.
-    assert(activeControl(runtime.L.calendarStates.C))
+    assert(activeControl(runtime.L.calendarAnswers.U))
     assert(not shown(title))
     equal(#service:offlineChanges(), 0)
 end
@@ -2496,7 +2501,8 @@ do
     plan:SetChecked(true)
     plan.scripts.OnClick(plan)
     local civil = runtime.CalendarDate.toRome(env.GetServerTime())
-    local dateControl = assert(activeControl(runtime.DatePicker.label(runtime.CalendarDate.midnight(civil))))
+    local dateControl =
+        assert(activeControl(runtime.CalendarWords.shortDate(runtime.CalendarDate.midnight(civil))))
     dateControl.scripts.OnClick(dateControl)
     local calendarToday = assert(activeControl(runtime.L.dateToday))
     local tomorrow = runtime.CalendarDate.midnight(civil) + runtime.CalendarDate.day
@@ -2510,7 +2516,7 @@ do
         end
     end
     assert(selected)
-    equal(dateControl:GetText(), runtime.DatePicker.label(tomorrow))
+    equal(dateControl:GetText(), runtime.CalendarWords.shortDate(tomorrow))
     local hourSelector
     for _, widget in ipairs(frames) do
         if
@@ -2847,7 +2853,7 @@ do
     nowChoice.scripts.OnClick(nowChoice)
     assert(
         activeControl(
-            runtime.DatePicker.label(
+            runtime.CalendarWords.shortDate(
                 runtime.CalendarDate.midnight(runtime.CalendarDate.toRome(env.GetServerTime()))
             )
         )
@@ -2951,8 +2957,9 @@ end
 local tournamentSave = assert(activeControl(runtime.L.tournamentCreate))
 assert(titleInput)
 assert(activeControl(runtime.L.calendarDiscard))
-local tournamentToday =
-    runtime.DatePicker.label(runtime.CalendarDate.midnight(runtime.CalendarDate.toRome(env.GetServerTime())))
+local tournamentToday = runtime.CalendarWords.shortDate(
+    runtime.CalendarDate.midnight(runtime.CalendarDate.toRome(env.GetServerTime()))
+)
 assert(activeControl(tournamentToday))
 titleInput:SetText("Torneo di collaudo")
 assert(shownText(runtime.L.scagliePrizePanel))

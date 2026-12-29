@@ -1,7 +1,7 @@
 -- The calendar and the announcements in the whole window: what a player reads
 -- and what the buttons do (tests/preview_world.lua).
 local addon, World, equal, test = ...
-local Date, L = addon.CalendarDate, addon.L
+local Date, Event, Words, L = addon.CalendarDate, addon.CalendarEvent, addon.CalendarWords, addon.L
 
 local hour, day = 3600, 86400
 -- The window opens once, for the first test that needs it.
@@ -28,6 +28,7 @@ local function page(name, run)
         -- A new page: nothing stays open or chosen from the test before.
         ui:navigate("overview")
         ui.calendar, ui.announcements = nil, nil
+        core.settings.calendarMode = nil
         ui:navigate("calendar")
         client.settle()
         local ok, problem = xpcall(function()
@@ -106,6 +107,15 @@ local function texts(controls, name)
     return rows
 end
 
+-- Shows the month, the week or the agenda.
+local function look(view, mode)
+    for index, name in ipairs(view.modeOrder) do
+        if name == mode then
+            stage.press(view.modes.buttons[index])
+        end
+    end
+end
+
 -- The day at midnight, `ahead` days from today in Rome.
 local function dayAhead(core, ahead)
     return Date.midnight(Date.toRome(core.platform:serverTime())) + ahead * day
@@ -116,6 +126,7 @@ page("an event proposes a role that is missing and that the character can take",
     local combat = core.profiles:localProfile(core.character).combat
     local before = { member.classID, combat.preferred, combat.preferredRoles }
     local key = receive(core, { kind = "raid", capacity = 10, tanks = 1, healers = 2, damage = 5 })
+    look(view, "month")
     local function button()
         view:refresh()
         return view.agendaEntries[1].action.label:GetText()
@@ -127,7 +138,7 @@ page("an event proposes a role that is missing and that the character can take",
         { 11, "TANK", 5, "T" },
     }) do
         member.classID, combat.preferred, combat.preferredRoles = case[1], case[2], case[3]
-        equal(button(), L.calendarJoinAs:format(L.calendarRoles[case[4]]:lower()))
+        equal(button(), L.calendarJoinAs:format(L.calendarRoles[case[4]]))
     end
     -- Nothing to propose to a Rogue when only a healer is missing.
     member.classID, combat.preferred, combat.preferredRoles = 4, "DAMAGER", nil
@@ -144,6 +155,7 @@ end)
 
 page("every event of a crowded day can be reached from the month", function(core, _, view)
     stage.resize(1400, 900)
+    look(view, "month")
     local crowded = dayAhead(core, 3)
     for index = 1, 8 do
         create(core, { title = "Evento " .. index, start = Date.fromRome(crowded + (14 + index) * hour) })
@@ -180,19 +192,20 @@ page("the calendar makes its lines, cards and rows when they are needed", functi
     assert(not (view.offline or view.detail or view.lineup or view.form))
     local key = create(core)
     view:refresh()
-    equal(lines() .. " " .. #view.agendaEntries, "1 1")
-    stage.press(view.modes.buttons[2])
     equal(#view.eventButtons, 1)
+    look(view, "month")
+    equal(lines() .. " " .. #view.agendaEntries, "1 1")
     -- An event that is gone leaves no line behind.
     core.calendar:data()[key] = nil
-    stage.press(view.modes.buttons[1])
+    look(view, "list")
+    look(view, "month")
     equal(#texts(view.agendaEntries, "title") + #texts(view.cells[1].lines, "title"), 0)
 end)
 
 page("after midnight the calendar shows the new day to who was looking at today", function(core, _, view)
     local start = dayAhead(core, 1) + 10 * hour
     create(core, { title = "Domani", start = Date.fromRome(start), cutoff = Date.fromRome(start) })
-    view:refresh()
+    look(view, "month")
     equal(view.sideKicker:GetText(), L.calendarTodayKicker)
     equal(#texts(view.agendaEntries, "title"), 0)
     local function toNextDay()
@@ -211,7 +224,7 @@ page("after midnight the calendar shows the new day to who was looking at today"
     toNextDay()
     equal(view.sideTitle:GetText(), title)
     -- The week and the agenda follow the day too.
-    stage.press(view.modes.buttons[2])
+    look(view, "week")
     stage.press(view.todayButton)
     for _ = 1, 7 do
         toNextDay()
@@ -236,6 +249,40 @@ page("a text with accents never exceeds what the guild accepts", function(core, 
     equal(rows[1].text, "Stasera raid alle 21. Portate le pozioni.")
 end)
 
+-- The answers that can be given now, as letters.
+local function open(view)
+    local letters = ""
+    for _, code in ipairs(Event.rsvps) do
+        local control = view.answers[code]
+        letters = letters .. (control:IsVisible() and control:IsEnabled() and code or "")
+    end
+    return letters
+end
+
+-- An answer of another member to an event.
+local function respond(core, key, guid, answer, since)
+    local record = core.calendar:get(key)
+    record.responses[guid] = {
+        actor = guid,
+        revision = 1,
+        status = answer:sub(1, 1),
+        role = answer:sub(2),
+        at = record.current.created + (since or 0),
+    }
+end
+
+-- The other members, by name.
+local function others(core)
+    local guids = {}
+    for guid, member in pairs(core.roster.members) do
+        guids[#guids + 1] = guid ~= core.character and member.target and guid or nil
+    end
+    table.sort(guids, function(a, b)
+        return core.roster.members[a].target < core.roster.members[b].target
+    end)
+    return guids
+end
+
 page("after the deadline who signed up changes role from the page", function(core, _, view)
     local at = core.platform:serverTime()
     local key = create(core, { cutoff = at + 600 })
@@ -243,20 +290,281 @@ page("after the deadline who signed up changes role from the page", function(cor
     stage.world.now = stage.world.now + 700
     stage.tick(12)
     view:openEvent(key)
-    local function open()
-        local states = {}
-        for index, button in ipairs(view.rsvp.buttons) do
-            states[index] = button:IsEnabled() and addon.CalendarEvent.rsvps[index] or nil
-        end
-        return states
-    end
-    equal(addon.CalendarEvent.rsvps[1], "C")
     -- Only the answer already given and the withdrawal stay open.
-    equal(addon.count(open()), 2)
+    equal(open(view), "CN")
+    equal(view.answerNote:GetText(), L.calendarNoteClosedIn)
     stage.press(view.role.buttons[1])
-    stage.press(view.rsvp.buttons[1])
     local answer = core.calendar:get(key).responses[core.character]
     equal(answer.status .. answer.role, "CT")
+    stage.press(view.answers.N)
+    equal(core.calendar:get(key).responses[core.character].status, "N")
+    -- From here on there is no way back.
+    equal(open(view), "N")
+    equal(view.answerNote:GetText(), L.calendarClosed)
+end)
+
+page("a raid says who is missing and one button answers", function(core, _, view)
+    local at = core.platform:serverTime()
+    local key = receive(core, {
+        kind = "raid",
+        capacity = 10,
+        tanks = 2,
+        healers = 3,
+        damage = 5,
+        start = at + 8 * day,
+        cutoff = at + 8 * day - hour,
+    })
+    local guids = others(core)
+    for index, role in ipairs({ "T", "H", "D", "D", "D", "D", "D" }) do
+        respond(core, key, guids[index], "C" .. role)
+    end
+    view:openEvent(key)
+    view:chooseRole(1)
+    equal(view.signup.title:GetText(), L.calendarQuestion)
+    equal(view.needs:GetText(), "Mancano 1 Tank e 2 Guaritori")
+    equal(view.answers.C.label:GetText(), "Ci sono")
+    equal(view.answers.C.kind, "primary")
+    equal(open(view), "CURN")
+    equal(view.answerNote:GetText(), L.calendarNoteOpen:format(Words.moment(at + 8 * day - hour)))
+    local function answered()
+        local own = core.calendar:get(key).responses[core.character]
+        return own.status .. own.role .. " " .. view.answers.C.label:GetText()
+    end
+    stage.press(view.answers.C)
+    equal(answered(), "CT Ci sei, come Tank")
+    equal(view.answers.C.kind, "chosen")
+    equal(view.needs:GetText(), "Mancano 2 Guaritori")
+    equal(view.answerNote:GetText(), L.calendarNoteChange:format(Words.moment(at + 8 * day - hour)))
+    -- Another role takes the place of the first at once.
+    stage.press(view.role.buttons[2])
+    equal(answered(), "CH Ci sei, come Guaritore")
+    equal(view.needs:GetText(), "Mancano 1 Tank e 1 Guaritore")
+    -- No seat is left for one more of the damage dealers.
+    stage.press(view.role.buttons[3])
+    equal(answered(), "CD In lista d’attesa")
+    equal(view.answers.C.kind, "waiting")
+    assert(view.answerNote:GetText():find(L.calendarNoteWaiting, 1, true))
+    stage.press(view.answers.U)
+    equal(answered(), "UD Ci sono")
+    equal(view.others.selected, 1)
+    assert(view.answerNote:GetText():find(L.calendarNoteFullRole:format("Danni"), 1, true))
+    stage.press(view.answers.N)
+    equal(view.others.selected, 3)
+end)
+
+page("who cannot come reads why", function(core, _, view)
+    local level = core.roster.members[core.character].level
+    view:openEvent(receive(core, { kind = "raid", minimum = level + 1 }))
+    equal(open(view), "N")
+    equal(view.answers.C.kind, "off")
+    equal(view.answerNote:GetText(), L.calendarNoteLevel:format(level, L.calendarLevelFrom:format(level + 1)))
+end)
+
+page("an event that is over or cancelled asks nothing", function(core, _, view)
+    local key = create(core, { duration = 30 })
+    equal(core.calendar:respond(core.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    view:openEvent(key)
+    equal(view.detailChips[2].label:GetText(), L.calendarStateOpen)
+    equal(core.calendar:cancel(core.calendar:get(key)), "calendarCancelled")
+    view:refresh()
+    equal(open(view) .. tostring(view.role:IsVisible()), "false")
+    equal(view.signup.title:GetText(), L.calendarSignup)
+    equal(view.answerNote:GetText(), L.calendarNoteWas:format("Ci sono"))
+    equal(view.detailChips[2].label:GetText(), L.calendarStateCancelled)
+    local soon = core.platform:serverTime() + 600
+    local later = create(core, { duration = 30, start = soon, cutoff = soon })
+    for _, step in ipairs({ { 700, L.calendarStateRunning }, { 1800, L.calendarStateOver } }) do
+        stage.world.now = stage.world.now + step[1]
+        stage.tick(12)
+        view:openEvent(later)
+        equal(view.detailChips[2].label:GetText(), step[2])
+    end
+    equal(open(view), "")
+end)
+
+-- The names and the free seats under each role, as they are on the page.
+local function coming(view)
+    local rows = {}
+    for _, row in ipairs(view.coming.rows) do
+        if row:IsVisible() then
+            rows[#rows + 1] = row.name:GetText()
+        end
+    end
+    return rows
+end
+
+page("who comes to a raid is on its page, by role with the seats still free", function(core, _, view)
+    local key = receive(core, { kind = "raid", capacity = 10, tanks = 2, healers = 3, damage = 4 })
+    local guids, members = others(core), core.roster.members
+    for index, answer in ipairs({ "CT", "CH", "CD", "CD", "UD" }) do
+        respond(core, key, guids[index], answer)
+    end
+    view:openEvent(key)
+    local function name(index)
+        return members[guids[index]].target
+    end
+    local free = L.calendarFree
+    equal(
+        table.concat(coming(view), ", "),
+        table.concat({ name(1), free, name(2), free, free, name(3), name(4), free, free }, ", ")
+    )
+    equal(view.coming.heads[1].count:GetText(), "1 su 2")
+    equal(view.coming.count:GetText(), "4 su 10 · 1 posto per qualsiasi ruolo")
+    equal(view.coming.link.label:GetText(), L.calendarComingAllCount:format(5))
+    -- Side by side in a wide window, one under the other in a narrow one.
+    local function tops()
+        local first, second = view.coming.heads[1].name:GetTop(), view.coming.heads[2].name:GetTop()
+        return first == second
+    end
+    equal(tops(), true)
+    stage.resize(724, 542)
+    equal(tops(), false)
+    equal(#coming(view), 9)
+    -- What does not fit scrolls.
+    assert(view.coming:GetHeight() > view.detailScroll:GetHeight() / 2)
+    stage.press(view.coming.link)
+    equal(view.screen, "lineup")
+    -- Many free seats take one line.
+    local crowded = receive(core, { kind = "raid", capacity = 40, tanks = 4, healers = 10, damage = 26 })
+    view:openEvent(crowded)
+    equal(table.concat(coming(view), ", "), "4 posti liberi, 10 posti liberi, 26 posti liberi")
+end)
+
+page("a party has no roles: everybody is in one list", function(core, _, view)
+    local key = receive(core, { kind = "social", capacity = 40 })
+    view:openEvent(key)
+    equal(view.role:IsVisible(), false)
+    equal(view.coming.none:IsVisible(), true)
+    equal(view.needs:GetText(), L.calendarSeatsTaken:format(0, 40))
+    stage.press(view.answers.C)
+    equal(view.answers.C.label:GetText(), "Ci sei")
+    equal(table.concat(coming(view), ", "), core.roster.members[core.character].target)
+    equal(view.coming.rows[1].role:GetText(), "")
+    -- A dungeon without reserved seats says as what each one comes.
+    local dungeon = create(core)
+    view:openEvent(dungeon)
+    stage.press(view.role.buttons[1])
+    stage.press(view.answers.C)
+    equal(view.coming.rows[1].role:GetText(), "Tank")
+end)
+
+-- What a row of the agenda says, from the left.
+local function said(row)
+    return table.concat({
+        row.when:GetText(),
+        row.hour:GetText(),
+        row.title:GetText(),
+        row.seats:IsVisible() and row.seats:GetText() or row.meta:GetText(),
+        row.answer.label:GetText(),
+    }, " | ")
+end
+
+page("the agenda says who is missing and what the player answered", function(core, _, view)
+    local start = Date.fromRome(dayAhead(core, 8) + 21 * hour + 120)
+    local date = Words.sentence(Words.shortDay(start))
+    local key = receive(core, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        capacity = 10,
+        tanks = 1,
+        healers = 2,
+        damage = 0,
+        start = start,
+        cutoff = start - hour,
+    })
+    local party = create(core, {
+        kind = "social",
+        title = "Festa",
+        capacity = 40,
+        start = start + day,
+        cutoff = start + day,
+    })
+    view:refresh()
+    local raid, second = view.eventButtons[1], view.eventButtons[2]
+    equal(said(raid), date .. " | ore 21:02 | Onyxia's Lair | Mancano 1 Tank e 2 Guaritori | Rispondi")
+    equal(said(second):match("Festa.*"), "Festa | 0 su 40 posti | Rispondi")
+    -- The button leads to the event, where the answer is given.
+    stage.press(raid.answer)
+    equal(view.screen .. " " .. view.key, "detail " .. key)
+    view:chooseRole(1)
+    stage.press(view.answers.C)
+    view:openBoard()
+    equal(said(raid):match("Mancano.*"), "Mancano 2 Guaritori | Ci sei, Tank")
+    equal(raid.answer.kind, "chosen")
+    -- A narrow window has who is missing below the title.
+    stage.resize(724, 542)
+    equal(raid.seats:IsVisible(), false)
+    equal(said(raid):match("Mancano.*"), "Mancano 2 Guaritori | Ci sei, Tank")
+    -- Nothing is asked for an event that is off.
+    equal(core.calendar:cancel(core.calendar:get(party)), "calendarCancelled")
+    view:refresh()
+    equal(second.hour:GetText() .. " " .. second.answer.label:GetText(), "annullato " .. L.calendarDetails)
+end)
+
+page("the calendar opens as it was last looked at", function(core, ui, view)
+    equal(view.mode, "list")
+    look(view, "month")
+    ui:navigate("overview")
+    ui.calendar = nil
+    ui:navigate("calendar")
+    equal(ui.calendar.mode, "month")
+    equal(ui.calendar.nativeToggle:IsVisible(), true)
+    look(ui.calendar, "list")
+    equal(core.settings.calendarMode, "list")
+    -- The events of the game are beside the month alone.
+    equal(ui.calendar.nativeToggle:IsVisible(), false)
+end)
+
+page("a day of the month has whole titles, a narrow one the hour alone", function(core, _, view)
+    stage.resize(1400, 900)
+    create(core, { title = "Spedizione a Maraudon" })
+    look(view, "month")
+    local line
+    for _, cell in ipairs(view.cells) do
+        line = cell.lines[1] and cell.lines[1]:IsVisible() and cell.lines[1] or line
+    end
+    equal(line.title:GetText(), "Spedizione a Maraudon")
+    assert(line.title:GetTop() < line.time:GetTop(), "the title is not under the hour")
+    stage.resize(724, 542)
+    equal(tostring(line.time:IsVisible()) .. tostring(line.title:IsVisible()), "truefalse")
+end)
+
+page("Panoramica asks for the answer to the next event and leads to it", function(core, ui, view)
+    local start = Date.fromRome(dayAhead(core, 3) + 21 * hour)
+    local key = receive(core, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        capacity = 10,
+        tanks = 2,
+        healers = 3,
+        damage = 5,
+        start = start,
+        cutoff = start - hour,
+    })
+    -- The page as it opens: what changes while it is there comes seconds later.
+    local function waiting()
+        ui:navigate("calendar")
+        ui:navigate("overview")
+        local row = ui.dashboard.waiting[1]
+        return row:IsVisible() and row.entry.page == "calendar" and row or nil
+    end
+    local row = assert(waiting())
+    equal(row.title:GetText(), ("Onyxia's Lair, %s 21:00"):format(Words.shortDay(start)))
+    equal(row.meta:GetText(), "Mancano 2 Tank, 3 Guaritori e 5 per i danni")
+    equal(row.go.label:GetText(), L.calendarReply)
+    stage.press(row.go)
+    equal(ui.page, "calendar")
+    equal(ui.calendar, view)
+    equal(view.screen, "detail")
+    equal(view.key, key)
+    stage.press(view.answers.R)
+    equal(waiting(), nil)
+    -- Every event the player comes to is marked in the list below.
+    local listed = ui.dashboard.eventsColumn.rows[1]
+    equal(listed.check:IsVisible(), false)
+    core.calendar:respond(core.calendar:get(key), "C", "D")
+    equal(waiting(), nil)
+    equal(listed.check:IsVisible(), true)
 end)
 
 page("a question about an event closes when the event disappears", function(core, _, view)
@@ -325,7 +633,7 @@ page("a cancelled event says so also among the next ones of the day", function(c
     local start = Date.fromRome(dayAhead(core, 2) + 20 * hour)
     local key = create(core, { title = "Molten Core", start = start, cutoff = start })
     equal(core.calendar:cancel(core.calendar:get(key)), "calendarCancelled")
-    view:refresh()
+    look(view, "month")
     local line = view.upcoming[1]
     assert(line:IsVisible())
     assert(line:GetText():find("Molten Core (annullato)", 1, true), line:GetText())
@@ -385,8 +693,7 @@ page(
         -- An event that arrives is there within the second.
         create(core, { title = "Arrivata adesso" })
         stage.tick(1)
-        assert(view.agendaEntries[1]:IsVisible())
-        equal(view.agendaEntries[1].title:GetText(), "Arrivata adesso")
+        equal(table.concat(texts(view.eventButtons, "title"), ", "), "Arrivata adesso")
         -- The form follows what the player writes.
         view:openForm()
         local form = view.form
@@ -429,7 +736,7 @@ page("the organizer moves and invites who takes part from the page", function(co
     end
     record.current.created = at - 60
     view:openEvent(key)
-    stage.press(view.participants)
+    stage.press(view.coming.link)
     local total = #core.calendar:lineup(record)
     equal(view.memberPager.count:GetText(), ("1 / %d"):format(math.ceil(total / 10)))
     equal(view.lineupActions[2]:IsVisible(), false)

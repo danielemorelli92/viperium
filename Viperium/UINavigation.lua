@@ -125,6 +125,8 @@ end
 function arrive.upgrades(view, target)
     if target.guide then
         view:openGuide(target.guide)
+    elseif target.slot then
+        view:openSlot(target.slot, target)
     else
         local result = target.result
         view:compare(result and result.item.link or target.id, nil, nil, target.source, nil, result)

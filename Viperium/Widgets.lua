@@ -108,6 +108,21 @@ function Widgets.fitScroll(scroll, height)
     end
 end
 
+--- Draws the content of a scroll frame that hangs from its left side:
+--- `draw(width)` places it and returns its height. The content has the whole
+--- `width` when it fits, else it leaves the room of the bar.
+function Widgets.fillScroll(scroll, width, draw)
+    local room, inner = scroll:GetHeight() or 0, width
+    local height = draw(inner)
+    if room > 0 and height > room + 1 then
+        inner = width - 20
+        height = draw(inner)
+    end
+    scroll:SetWidth(inner)
+    scroll.content:SetWidth(inner)
+    Widgets.fitScroll(scroll, height)
+end
+
 function Widgets.printLine(message)
     print(addon.L.title .. " — " .. message)
 end

@@ -104,6 +104,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `ProfessionStep` | The kind of the current step of a profession for Home: gathering (words, zone, material) or any other, and whether what it crafts suits the character's level. |
 | `AuctionPurchases` | What the character bought in the auction house and has not taken from the mail: follows confirmed purchases, and brings them in line with the reads of mail and bags. Saved with the character only (`auctionBought`, `mailTaken`); `Private:mailStock` answers for the guides. |
 | `HomeData` | The useful readings never made on this character (bank, profession windows, mailbox, auction house), for the box in Home. |
+| `HomeWaiting`, `DashboardWaiting` | What the player can close now (an event to answer, better pieces in the bags, a new version), and its lines on top of Panoramica. |
 | `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |
 | `RaceHud` | The race window over the game: reads the running joined competition from the local ledger and presents it; writes only its own place in the private record. |
 | `Rehearsal`, `RehearsalFinder`, `RehearsalWindow`, `RehearsalView` | Diagnostica › Prove: the real notices and pages on a sandbox core (invented guild, copied settings, a platform that cannot send). |
@@ -221,9 +222,10 @@ The recipe prefix keeps schema 2. The journal is scoped to the verified guild an
 | `CalendarEdits`, `CalendarSignups` | What the player does: write, repeat, end, cancel or delete an event; answer it, choose the lineup, invite to the party. |
 | `CalendarArrivals` | What comes from the guild: events, answers and choices, also early ones and copies from a third member. |
 | `CalendarNotices` | What the player is told: changes made while offline, reminders, seats won or lost. |
+| `CalendarWords` | An event in words, for every page: when, how long, which levels, who is missing, what the player answered. |
 | `CalendarView` | The page Calendario, one class in several files: the frame, the shared helpers (`View.ui`) and the way between its screens. |
-| `CalendarBoardView`, `CalendarDayView` | The month, the week and the next events; the panel of the chosen day with the events of the game (`CalendarNative`). |
-| `CalendarDetailView`, `CalendarLineupView` | One event with the answer of the player and the actions of its organizer; who takes part, and the invites. |
+| `CalendarBoardView`, `CalendarAgendaView`, `CalendarDayView` | The month; the rows of the agenda, where the page opens, and of the week; the panel of the chosen day with the events of the game (`CalendarNative`). |
+| `CalendarDetailView`, `CalendarComingView`, `CalendarLineupView` | One event with the answer of the player and the actions of its organizer; who comes, by role with the free seats; every answer, and the invites. |
 | `CalendarForm` | The form of a new or changed event, with the dates of a series. |
 
 Schema 2 persists calendar records in the verified guild partition and reminder preferences locally per character. The sender supplies its own versioned RSVP directly. Only the organizer, scoped co-organizer and officers with the relevant capability can update an event or select the lineup. Seat selections target one signup revision. No earlier module needs a protocol or data migration.
@@ -255,7 +257,7 @@ The debug build includes a session-local guild role preview for the addon admini
 
 `Guides` holds the followed guides and sums any of them up for Panoramica: `GuidesReaders` reads each kind (reputation, access, profession, holiday, dungeon, raid, item), `GuidesChoice` picks them until the player edits the list; `GuidePicker` edits it. `EquipmentChoices` sorts what the scan of `UpgradeSuggestions` compared, without comparing again; `EquipmentBoard` draws it, `ItemSteps` and `ItemGuideView` turn a source into steps. `DungeonHead`, `DungeonRoute` and `DungeonUpgrades` are parts of the page of a dungeon.
 
-`HelpMatches` sets shared profiles, wishes and requests against the player's recipes and materials, on the client only (`HelpView`). `Squads` reads the next raid of the calendar and compares its members with the pre-raid list of their build (`PreRaid`, `PreRaidData`), one member at a time while the page is open (`GoalsView`). `GuildRuns` records a dungeon at the death of its last boss and `GuildBoard` adds the runs and profiles up for the officers (`GuildBoardView`). `SearchIndex` reads names in batches of 100 while `SearchView` is open. Runs are optional lines of the profile packet. `GearRoad` reads the player's own road to the pieces with the raids and where each one comes from; `GearRoadView` draws it as the first tab of `GoalsView`.
+`HelpMatches` sets shared profiles, wishes and requests against the player's recipes and materials, on the client only (`HelpView`). `Squads` reads the next raid of the calendar and compares its members with the pre-raid list of their build (`PreRaid`, `PreRaidData`), one member at a time while the page is open (`GoalsView`; `GoalsSeats` draws the places of each role). `GuildRuns` records a dungeon at the death of its last boss and `GuildBoard` adds the runs and profiles up for the officers (`GuildBoardView`). `SearchIndex` reads names in batches of 100 while `SearchView` is open. Runs are optional lines of the profile packet. `GearRoad` reads the player's own road to the pieces with the raids and where each one comes from; `GearRoadView` draws it as the first tab of `GoalsView`.
 
 ## Personal activity suggestions
 

@@ -195,11 +195,7 @@ add("scenes", "guildBoard", function(stage)
             expires = at + 5 * 86400,
         }
     end
-    core.crafting = setmetatable({
-        data = function()
-            return { shared = shared }
-        end,
-    }, { __index = stage.real.crafting })
+    stage:setOrders(shared)
     function core.policy.displayModerates()
         return true
     end

@@ -282,6 +282,46 @@ collection:itemInfoUpdated(211527)
 assert(collection.name:GetText() == collection:itemName(collection.current))
 list.rehearsal:finish(true)
 
+-- Panoramica asks for the raid, the pieces in the bags and the new version. The
+-- answer takes its line away, and what is followed there is not followed for real.
+do
+    list:start("homeWaiting")
+    local stage = list.rehearsal
+    local home, kept = stage.window.views.overview, saved()
+    local function lines()
+        local count = 0
+        for _, row in ipairs(home.waiting) do
+            count = count + (row:IsShown() and 1 or 0)
+        end
+        return count
+    end
+    assert(lines() == 3)
+    home.guides:follow(runtime.Guides.id("dungeon", "maraudon"), true)
+    home.waiting[1].go:Click()
+    local calendar = stage.window.views.calendar
+    assert(stage.page == "calendar" and calendar.screen == "detail")
+    calendar.answers.C:Click()
+    stage:openPage("overview")
+    home:refresh(true)
+    assert(lines() == 2, "the raid has its answer")
+    assert(saved() == kept)
+    stage:finish(true)
+end
+
+-- Behind the raid that waits for an answer the agenda has an event for each.
+do
+    list:start("raidAnswer")
+    local calendar, captions = list.rehearsal.window.views.calendar, {}
+    assert(calendar.screen == "detail" and calendar.answers.C:IsEnabled())
+    calendar.detailBack:Click()
+    for index, row in ipairs(calendar.eventButtons) do
+        captions[index] = row:IsShown() and row.answer.label:GetText() or nil
+    end
+    local text = table.concat(captions, ", ")
+    assert(text == "Ci sei, Apri la gara, In lista d’attesa, Ci sei, Rispondi", text)
+    list.rehearsal:finish(true)
+end
+
 -- A new character finds what to learn and the dungeon to aim at.
 list:start("firstProfession")
 local professions = list.rehearsal.window.views.rewardRecipeMaterials

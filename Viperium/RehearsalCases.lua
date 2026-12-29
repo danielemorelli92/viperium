@@ -53,6 +53,8 @@ Rehearsal.order = {
     -- Pages
     "fullGuild",
     "emptyGuild",
+    "homeWaiting",
+    "raidAnswer",
     "raidEvent",
     "raidSquad",
     "guildBoard",
@@ -185,6 +187,40 @@ local function calendarEvent(stage, index, start, fields)
     return record
 end
 
+-- The answers of the invented members, from the first one: "CT" comes as tank,
+-- "UD" is not sure.
+local function answer(stage, record, answers)
+    local at = clock(stage)
+    for index, given in ipairs(answers) do
+        record.responses[stage.guests[index]] = {
+            actor = stage.guests[index],
+            status = given:sub(1, 1),
+            role = given:sub(2),
+            at = at - 3600 + index,
+            revision = 1,
+        }
+    end
+end
+
+-- A raid that still waits for the answer of the player.
+local function openRaid(stage, index)
+    local start = clock(stage) + 3 * 86400
+    local record = calendarEvent(stage, index, start, {
+        kind = "raid",
+        title = "Onyxia's Lair",
+        location = "Onyxia's Lair",
+        duration = 180,
+        capacity = addon.CalendarEvent.raidSizes[1],
+        tanks = 2,
+        healers = 3,
+        damage = 5,
+        cutoff = start - 3600,
+    })
+    record.responses = {}
+    answer(stage, record, { "CT", "CH", "CD", "CD", "CD", "CD", "CD", "UH" })
+    return record, addon.CalendarEvent.key(record.current.owner, record.current.id)
+end
+
 local function race(stage, index, fields)
     local at = clock(stage)
     local event = {
@@ -284,6 +320,7 @@ end
 addon.RehearsalCases = {
     add = add,
     announce = announce,
+    answer = answer,
     battlegroundSignal = battlegroundSignal,
     calendarEvent = calendarEvent,
     clock = clock,
@@ -294,6 +331,7 @@ addon.RehearsalCases = {
     identifier = identifier,
     me = me,
     noNeeds = noNeeds,
+    openRaid = openRaid,
     points = points,
     profiles = profiles,
     race = race,

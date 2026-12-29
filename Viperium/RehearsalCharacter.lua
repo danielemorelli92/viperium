@@ -2,8 +2,38 @@ local _, addon = ...
 local Cases = addon.RehearsalCases
 local add, clock, me, profiles = Cases.add, Cases.clock, Cases.me, Cases.profiles
 
--- Rehearsals of one character: gathering, the first professions and dungeons,
--- Collezione and Reputazioni.
+-- Rehearsals of one character: what waits on Panoramica, gathering, the first
+-- professions and dungeons, Collezione and Reputazioni.
+
+-- All that Panoramica may have on top: a raid to answer, better pieces in the
+-- bags and a new version.
+add("scenes", "homeWaiting", function(stage)
+    local core = stage.core
+    Cases.openRaid(stage, 1)
+    local function piece(id)
+        return { id = id, identity = "rehearsal " .. id, held = "bags" }
+    end
+    local swaps = { HeadSlot = piece(1), LegsSlot = piece(2) }
+    stage:replace(
+        core,
+        "upgrades",
+        setmetatable({
+            core = core,
+            personalRevision = 0,
+            ownedSets = { active = { owner = me(stage), personalRevision = 0, swaps = swaps } },
+            loadoutOwned = function() end,
+        }, { __index = stage.real.upgrades })
+    )
+    local release = stage.real.release
+    stage:replace(
+        core,
+        "release",
+        setmetatable({
+            latest = { code = release.current.code + 1, text = "99.0.0" },
+        }, { __index = release })
+    )
+    stage:openPage("overview")
+end)
 
 -- Herbalism at the character's level, with a few places the guild found.
 add("notices", "gathering", function(stage)
@@ -77,11 +107,7 @@ add("scenes", "collection", function(stage)
     reward("symbols", "later", 1)
     reward("compass", "done", 5)
     reward("library", "done", 4)
-    stage.core.activities = {
-        snapshot = function()
-            return { collection = rows }
-        end,
-    }
+    stage:setActivities({ collection = rows })
     stage:openPage("collection")
 end)
 
@@ -95,12 +121,7 @@ local function newcomer(stage)
     profiles(stage, function()
         return { professions = { values = {}, observedAt = clock(stage) } }
     end)
-    local snapshot = { dungeons = {}, hasDungeons = true }
-    core.activities = {
-        snapshot = function()
-            return snapshot
-        end,
-    }
+    stage:setActivities({ dungeons = {}, hasDungeons = true })
 end
 
 add("scenes", "firstProfession", function(stage)

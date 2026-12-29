@@ -707,11 +707,8 @@ L.goalsKicker = "Obiettivo della gilda"
 L.goalsKickerNone = "Raid"
 L.goalsNoDate = "Nessuna uscita in calendario"
 L.goalsWhen = "%s · squadra di %d, la guida %s"
-L.goalsMoment = "%s %d %s, %02d:%02d"
-L.goalsWeekdays = { "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica" }
 L.goalsGuide = "Guida del raid"
 L.goalsEvent = "Vedi l’evento"
-L.goalsJoin = "Iscriviti"
 L.goalsPlan = "Crea la squadra"
 L.goalsSquad = "Squadra"
 L.goalsAverage = "In media %d%% del bis pre-raid"
@@ -746,9 +743,11 @@ L.goalsOwnState = {
 }
 L.goalsTotal = "Dove si può migliorare di più"
 L.goalsOf = "%d su %d"
-L.goalsRoles = { T = "Tank", H = "Guaritori", D = "Attaccanti" }
-L.goalsRole = "%s %d"
-L.goalsRoleOf = "%s %d su %d"
+L.goalsLack = "manca a %d su %d"
+L.goalsMissing = "Chi manca"
+L.goalsSeatsOne = "ne manca 1"
+L.goalsSeatsMissing = "ne mancano %d"
+L.goalsSeatsFull = "al completo"
 L.goalsShared =
     "Il confronto usa i pezzi già visibili nei profili della gilda. Il dettaglio per nome lo vedono gli ufficiali."
 L.goalsNoSquad = "La squadra nasce quando un ufficiale mette il raid in calendario. Intanto puoi prepararti."

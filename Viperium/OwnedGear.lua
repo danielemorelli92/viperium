@@ -363,6 +363,31 @@ function Owned.best(service, loadout, id)
     return copy
 end
 
+--- The pieces in the bags that the build in play would put on now: { slot, item }
+--- in the order of the slots, as last solved (Owned.best). Two weapons count
+--- only when both are at hand.
+function Owned.toWear(service)
+    local entry, rows = service.ownedSets and service.ownedSets.active, {}
+    if
+        not entry
+        or entry.worn
+        or entry.owner ~= service.core.character
+        or entry.personalRevision ~= (service.personalRevision or 0)
+    then
+        return rows
+    end
+    local main, off = entry.swaps.MainHandSlot, entry.swaps.SecondaryHandSlot
+    local apart = main and main.held == "bank" or off and off.held == "bank"
+    for _, slot in ipairs(addon.Profile.slots) do
+        local item = entry.swaps[slot]
+        local weapon = slot == "MainHandSlot" or slot == "SecondaryHandSlot"
+        if item and item.held == "bags" and not (weapon and apart) then
+            rows[#rows + 1] = { slot = slot, item = item }
+        end
+    end
+    return rows
+end
+
 --- Looks at bags and bank that changed, one build at a time so that no frame
 --- pays for all. True when the best owned set of a build is another one, so
 --- that what was compared with it is out of date.

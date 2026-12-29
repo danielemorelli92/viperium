@@ -1,6 +1,6 @@
 local _, addon = ...
--- Who takes part in an event, in the order of the seats, and the choices of
--- the organizer about one of them.
+-- Every answer to an event, in the order of the seats, and the choices of the
+-- organizer about one of them.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes = Theme.colors, Theme.sizes
 local display = Widgets.display
@@ -93,7 +93,7 @@ function View:refreshLineup(record, at)
         end
     end
     Theme.setTrail(self.lineupBack, display(record.current.title))
-    self.lineupText:SetText(L.calendarLineupHeading:format(seats, record.current.capacity))
+    self.lineupText:SetText(L.calendarSeatsTaken:format(seats, record.current.capacity))
     for index, control in ipairs(self.members) do
         local row = index <= size and lineup[before + index] or nil
         self.visibleMembers[index] = row
@@ -111,7 +111,7 @@ function View:refreshLineup(record, at)
     end
     Theme.setText(self.lineupEmpty, #lineup == 0 and L.calendarEmptyLineup or "")
     local event = record.current
-    local canManage = not event.cancelled and at < Event.finish(event) and self.service:canAct(event, true)
+    local canManage = Event.live(event, at) and self.service:canAct(event, true)
     local response = selected and record.responses[selected.guid]
     for _, control in ipairs(self.lineupActions) do
         control:SetShown(canManage == true and selected ~= nil)

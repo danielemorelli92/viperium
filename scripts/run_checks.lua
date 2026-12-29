@@ -92,8 +92,10 @@ local divided = {
     CalendarView = {
         "CalendarView",
         "CalendarBoardView",
+        "CalendarAgendaView",
         "CalendarDayView",
         "CalendarDetailView",
+        "CalendarComingView",
         "CalendarLineupView",
     },
     CompetitionView = {
@@ -120,6 +122,7 @@ local divided = {
         "CompetitionRecovery",
     },
     Tournaments = { "Tournaments", "TournamentEdits", "TournamentPackets", "TournamentRecovery" },
+    Dashboard = { "Dashboard", "DashboardWaiting" },
     Guides = { "Guides", "GuidesReaders", "GuidesChoice" },
     RewardExperienceView = { "RewardExperienceView", "RewardExperienceRows", "RewardExperienceQuest" },
     RewardRecipeMaterials = {

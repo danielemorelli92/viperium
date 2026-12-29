@@ -933,6 +933,8 @@ function Fixtures.views(ui, client)
                     ui.core.settings.railWide = nil
                     ui:applyRail()
                 end
+                -- The calendar opens as the first time, on the agenda.
+                ui.core.settings.calendarMode = nil
                 -- A fresh view per preview, so one view's state (an open
                 -- form, a chosen filter) does not leak into the next.
                 local key = pageName == "overview" and "dashboard" or pageName
@@ -2120,12 +2122,141 @@ function Fixtures.views(ui, client)
         "Scegli una missione dal diario",
     })
     page("avventure-gruppi-nuova-campi", "groups", { "Crea un gruppo", "Campi di battaglia" })
-    page("eventi-calendario", "calendar")
+    page("eventi-calendario", "calendar", { "Mese" })
     page("eventi-calendario-settimana", "calendar", { "Settimana" })
-    page("eventi-calendario-agenda", "calendar", { "Agenda" })
-    page("eventi-calendario-dettaglio", "calendar", { "Dettagli" })
+    page("eventi-calendario-agenda", "calendar")
+    page("eventi-calendario-dettaglio", "calendar", { "Mese", "Dettagli" })
     page("eventi-calendario-nuovo", "calendar", { "Nuovo evento" })
-    page("eventi-calendario-evento", "calendar", { "Agenda", "?›", "Riunione di gilda" })
+    page("eventi-calendario-evento", "calendar", { "Riunione di gilda" })
+    -- An event led by another member. `roles` has a letter for each member who
+    -- comes, and `answer` is the player's own, "CT" for a confirmed tank. Who is
+    -- not in the small guild of the previews is made up while the page is drawn.
+    local function gathering(changes, roles, answer, show)
+        return function()
+            local addon, core = Fixtures.context.addon, ui.core
+            local at, me = core.platform:serverTime(), core.character
+            local named, guests, people = core.roster.members, {}, {}
+            for _, member in ipairs(core.roster.namedMembers) do
+                people[#people + 1] = member.guid ~= me and member.guid or nil
+            end
+            for index = #people + 1, #roles do
+                local guid = ("Player-1-%08X"):format(0xB0000 + index)
+                people[index], guests[index] = guid, guid
+                named[guid] = {
+                    guid = guid,
+                    name = "Ospite",
+                    target = "Ospite Numero" .. index,
+                    classID = index % 9 + 1,
+                }
+            end
+            local start = addon.CalendarDate.midnight(at) + 8 * 86400 + 20 * 3600
+            local event = {
+                id = ("d"):rep(16),
+                owner = people[3],
+                actor = people[3],
+                kind = "raid",
+                title = "Onyxia's Lair",
+                location = "Onyxia's Lair, Dustwallow Marsh",
+                description = "Portate pozioni di resistenza al fuoco.",
+                created = at - 90000,
+                changed = at - 90000,
+                revision = 1,
+                start = start,
+                cutoff = start - 3600,
+                duration = 120,
+                capacity = 10,
+                minimum = 0,
+                maximum = 0,
+                tanks = 2,
+                healers = 3,
+                damage = 5,
+                cancelled = false,
+            }
+            for name, value in pairs(changes) do
+                event[name] = value
+            end
+            local record = { current = event, responses = {}, decisions = {} }
+            local function respond(guid, status, role, since)
+                record.responses[guid] =
+                    { actor = guid, status = status, role = role, at = at - since, revision = 1 }
+            end
+            for index = 1, #roles do
+                respond(people[index], "C", roles:sub(index, index), 9000 - index)
+            end
+            if answer then
+                respond(me, answer:sub(1, 1), answer:sub(2), 60)
+            end
+            local key, data = addon.CalendarEvent.key(event.owner, event.id), core.calendar:data(true)
+            data[key] = record
+            show(key, function()
+                data[key] = nil
+                for _, guid in pairs(guests) do
+                    named[guid] = nil
+                end
+            end)
+        end
+    end
+    -- Its page, that stays as it is drawn.
+    local function opened(key, finish)
+        ui.calendar:openEvent(key)
+        client.settle()
+        ui.calendar:refresh()
+        ui.calendar.refresh = function() end
+        finish()
+    end
+    page("evento-raid", "calendar", { gathering({ minimum = 58 }, "THDDDDD", nil, opened) })
+    page("evento-raid-risposto", "calendar", { gathering({ minimum = 58 }, "THDDDDD", "CT", opened) })
+    page("evento-raid-in-attesa", "calendar", { gathering({}, "THDDDDD", "CD", opened) })
+    page("evento-raid-da-40", "calendar", {
+        gathering({
+            title = "Hyjal Summit",
+            location = "Hyjal Summit",
+            capacity = 40,
+            tanks = 4,
+            healers = 10,
+            damage = 26,
+        }, "TTTHHHHHHHDDDDDDDDDDDDDDDDDDD", "UH", opened),
+    })
+    local party =
+        { kind = "social", title = "Festa in taverna", tanks = 0, healers = 0, damage = 0, capacity = 40 }
+    page("evento-festa", "calendar", { gathering(party, "DDDDDDDDDD", nil, opened) })
+    page("evento-annullato", "calendar", { gathering({ cancelled = true }, "THD", "CT", opened) })
+    -- The agenda with a raid that needs people, one the player comes to and one
+    -- where the seats are over.
+    for name, answer in pairs({ rispondi = false, ["ci-sei"] = "CT", ["in-attesa"] = "CD" }) do
+        page("eventi-calendario-agenda-" .. name, "calendar", {
+            gathering({ minimum = 58 }, "THDDDDD", answer or nil, function(_, finish)
+                ui.calendar:refresh()
+                ui.calendar.refresh = function() end
+                finish()
+            end),
+        })
+    end
+    -- Panoramica with all that may wait for the player: a raid that needs people
+    -- (the other events have an answer), better pieces in the bags, a version.
+    page("home-da-fare", "overview", {
+        gathering({ minimum = 58 }, "THDDDDD", nil, function(key, finish)
+            local core, home = ui.core, ui.dashboard
+            local release, me, answers = core.release, core.character, {}
+            for other, record in pairs(core.calendar:data()) do
+                if other ~= key and not record.responses[me] then
+                    record.responses[me] =
+                        { actor = me, status = "C", role = "D", at = record.current.created, revision = 1 }
+                    answers[#answers + 1] = record.responses
+                end
+            end
+            local major, minor = release.current.text:match("^(%d+)%.(%d+)")
+            local latest = release.latest
+            release.latest = Fixtures.context.addon.Release.parse(("%d.%d.0"):format(major, minor + 1))
+            home:refresh(true)
+            home.refresh = function() end
+            release.latest = latest
+            for _, responses in ipairs(answers) do
+                responses[me] = nil
+            end
+            finish()
+        end),
+    })
     -- Competizioni and Tornei open the one race in progress first; the list
     -- is one "Indietro" away.
     page("eventi-competizioni", "competitions")

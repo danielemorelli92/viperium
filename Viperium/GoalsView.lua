@@ -1,12 +1,13 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
-local Squads, Date = addon.Squads, addon.CalendarDate
+local Squads, Words = addon.Squads, addon.CalendarWords
 
 -- Gilda › Obiettivi, two tabs. Equipaggiamento is the own road to the best
--- pieces with the raids (GearRoadView). Raid e gilda is the next raid and how
--- far the equipment of its squad is from the best one available before the
--- raids: everybody sees the totals, member by member is for the officers.
+-- pieces with the raids (GearRoadView). Raid e gilda is the next raid, who is
+-- missing from it (GoalsSeats) and how far the equipment of its squad is from
+-- the best one available before the raids: everybody sees the totals, member by
+-- member is for the officers.
 local View = {}
 View.__index = View
 addon.GoalsView = View
@@ -80,6 +81,7 @@ function View.new(core, frame, heading, go)
     self.scroll:SetPoint("TOPLEFT", 0, -tabsHeight - 14 - heroHeight - 14)
     self.scroll:SetPoint("BOTTOMRIGHT", -14, 0)
     local content = self.scroll.content
+    self.seats = addon.GoalsSeats.new(content)
     self.squadTitle = title(content, L.goalsSquad)
     self.squadCounts = {}
     for index, color in ipairs({ colors.goldTitle, colors.secondary }) do
@@ -87,10 +89,6 @@ function View.new(core, frame, heading, go)
     end
     self.squadBar = meter(content, 12)
     self.totalTitle = title(content, L.goalsTotal)
-    self.roles = {}
-    for index = 1, 3 do
-        self.roles[index] = line(content, "body", colors.secondary)
-    end
     self.noSquad = Theme.text(content, "body", colors.secondary)
     self.noSquad:SetWordWrap(true)
     self.shared = Theme.text(content, "meta", colors.muted)
@@ -149,12 +147,6 @@ end
 
 local function raidName(self, key)
     return display(addon.DungeonCatalogue.name(self.core.platform, key) or "")
-end
-
---- "sabato 30 gennaio, 21:00".
-local function moment(start)
-    local _, month, day, hour, minute, weekday = Date.parts(Date.toRome(start))
-    return L.goalsMoment:format(L.goalsWeekdays[weekday], day, L.calendarMonths[month]:lower(), hour, minute)
 end
 
 --- Shows one of the two tabs, "gear" or "guild".
@@ -217,25 +209,12 @@ function View:drawTeam(at)
         local slot, row = slots[index], self:total(index)
         row.entry = { count = slot.count, total = team.read }
         Theme.setText(row.name, slot.name)
-        Theme.setText(row.count, L.goalsOf:format(slot.count, team.read))
+        Theme.setText(row.count, L.goalsLack:format(slot.count, team.read))
     end
     for index, row in ipairs(self.totals) do
         row:SetShown(index <= self.slotCount)
     end
-    for index, role in ipairs({ "T", "H", "D" }) do
-        local text = self.roles[index]
-        text:SetShown(team ~= nil)
-        if team then
-            local quota, count = team.quotas[role], team.roles[role]
-            local short = quota > 0 and count < quota
-            Theme.setText(
-                text,
-                quota > 0 and L.goalsRoleOf:format(L.goalsRoles[role], count, quota)
-                    or L.goalsRole:format(L.goalsRoles[role], count)
-            )
-            text:SetTextColor(unpack(short and colors.goldTitle or colors.secondary))
-        end
-    end
+    self.seats:draw(team)
     Theme.setText(self.noSquad, team and "" or self.officer and L.goalsNoSquadOfficer or L.goalsNoSquad)
 end
 
@@ -264,7 +243,7 @@ function View:goal(index)
     return row
 end
 
-function View:drawOthers(upcoming)
+function View:drawOthers(upcoming, at)
     local rows, dated = {}, {}
     for _, entry in ipairs(upcoming) do
         dated[entry.raid] = dated[entry.raid] or entry
@@ -273,7 +252,8 @@ function View:drawOthers(upcoming)
         if key ~= self.raid then
             rows[#rows + 1] = {
                 name = raidName(self, key),
-                count = dated[key] and moment(dated[key].event.start) or L.goalsNoDate,
+                count = dated[key] and Words.sentence(Words.shortMoment(dated[key].event.start, at))
+                    or L.goalsNoDate,
                 open = function()
                     self:choose(key)
                 end,
@@ -388,6 +368,8 @@ function View:arrange()
         region:SetShown(team ~= nil)
     end
     if team then
+        put(self.seats.frame, 0, y)
+        y = y + self.seats:arrange(width) + 22
         put(self.squadTitle, 0, y)
         local x = 0
         for index = #self.squadCounts, 1, -1 do
@@ -416,24 +398,14 @@ function View:arrange()
             put(row, 0, bottom, left)
             local name = math.min(210, math.floor(left * 0.46))
             row.name:SetWidth(name)
-            row.count:SetWidth(64)
+            row.count:SetWidth(110)
             row.bar:ClearAllPoints()
             row.bar:SetPoint("LEFT", name + 8, 0)
-            row.bar:set(math.max(20, left - name - 88), { 0, row.entry.count / row.entry.total })
+            row.bar:set(math.max(20, left - name - 134), { 0, row.entry.count / row.entry.total })
             bottom = bottom + lineHeight
         end
         local x, right = wide and left + gap or 0, wide and width - gap - left or width
         local side = wide and y + 4 or bottom + 8
-        local at = x
-        for _, text in ipairs(self.roles) do
-            local size = math.ceil(Theme.textWidth(text, 7))
-            if at > x and at + size > x + right then
-                at, side = x, side + 24
-            end
-            put(text, at, side)
-            at = at + size + 22
-        end
-        side = side + 32
         put(self.shared, x, side, right)
         side = side + math.ceil(self.shared:GetStringHeight() or 28) + 6
         self.noSquad:Hide()
@@ -473,7 +445,7 @@ function View:arrange()
         put(row, 0, y, width)
         local name, count = math.floor(width * 0.42), math.floor(width * 0.25)
         row.name:SetWidth(name)
-        row.count:SetWidth(count)
+        row.count:SetWidth(row.entry.share and count or width - name - 16)
         row.bar:SetShown(row.entry.share ~= nil)
         if row.entry.share then
             row.bar:ClearAllPoints()
@@ -521,13 +493,13 @@ function View:refresh()
         Theme.setText(
             self.when,
             L.goalsWhen:format(
-                moment(entry.event.start),
+                Words.sentence(Words.moment(entry.event.start)),
                 entry.event.capacity,
                 display(owner and (owner.name or owner.target) or L.none)
             )
         )
         local answer = entry.record.responses[core.character]
-        Theme.setText(self.main, answer and answer.status ~= "N" and L.goalsEvent or L.goalsJoin)
+        Theme.setText(self.main, answer and answer.status ~= "N" and L.goalsEvent or L.calendarReply)
     else
         Theme.setText(self.when, L.goalsNoDate)
         Theme.setText(self.main, L.goalsPlan)
@@ -535,6 +507,6 @@ function View:refresh()
     self.main:SetShown(entry ~= nil or core.calendar:canCreate("raid", core.character, true))
     self:drawTeam(at)
     self:drawMembers()
-    self:drawOthers(upcoming)
+    self:drawOthers(upcoming, at)
     self:arrange()
 end

@@ -217,6 +217,7 @@ WorldEvents.lua
 CalendarNative.lua
 RewardWorldSources.lua
 CalendarEvent.lua
+CalendarWords.lua
 RecordWire.lua
 FieldRows.lua
 FieldData.lua
@@ -424,8 +425,10 @@ RecipeExchangeCardView.lua
 CalendarForm.lua
 CalendarView.lua
 CalendarBoardView.lua
+CalendarAgendaView.lua
 CalendarDayView.lua
 CalendarDetailView.lua
+CalendarComingView.lua
 CalendarLineupView.lua
 DungeonDraftView.lua
 PvpDraftView.lua
@@ -442,6 +445,7 @@ GroupFormView.lua
 GroupDetailView.lua
 GearRoad.lua
 GearRoadView.lua
+GoalsSeats.lua
 GoalsView.lua
 RecruitLooks.lua
 RecruitNumbers.lua
@@ -512,7 +516,9 @@ ProfessionPages.lua
 ProfessionStep.lua
 HomeAdvice.lua
 HomeData.lua
+HomeWaiting.lua
 Dashboard.lua
+DashboardWaiting.lua
 InboxView.lua
 InboxSettings.lua
 AnnouncementsView.lua
