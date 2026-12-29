@@ -153,19 +153,24 @@ local function enrol(record, guid)
     record.players[guid] = { at = record.event.created + 60, team = 0, revision = 1 }
 end
 
+-- A result as the organizer writes it: the service reads all its fields.
 local function points(stage, record, guid, amount, match, rule)
     local sequence = record.head + 1
     local id = identifier(sequence)
+    local at = math.max(record.event.start, math.min(clock(stage), Race.finish(record.event) - 1))
     record.ledger[sequence] = {
         id = id,
+        sequence = sequence,
         target = guid,
         actor = guid,
+        zone = record.event.zone,
         delta = amount,
         amount = amount,
         rule = rule or 1,
         match = match,
         source = "N",
-        at = math.max(record.event.start, math.min(clock(stage), Race.finish(record.event) - 1)),
+        observed = at,
+        at = at,
         reason = "",
     }
     record.index[id], record.head = sequence, sequence
@@ -916,9 +921,9 @@ add("scenes", "raidSquad", function(stage)
     local at = clock(stage)
     local percents = { 100, 91, 84, 77, 72, 88, 63, 95, 81, 69 }
     local squads = addon.Squads.of(stage.core)
-    squads.advance = function()
+    stage:replace(squads, "advance", function()
         return false
-    end
+    end)
     squads.fits[stage.core.character] = lacking("warriorFury", 79, 7)
     for index = 1, 12 do
         local percent = percents[index]
@@ -1024,9 +1029,9 @@ add("scenes", "guildBoard", function(stage)
     end
     stage:openPage("guildBoard")
     local view = stage.window.views.guildBoard
-    function view.board.itemLevel(_, link)
+    stage:replace(view.board, "itemLevel", function(_, link)
         return tonumber(link)
-    end
+    end)
     view:draw()
 end, 24)
 
@@ -1061,29 +1066,39 @@ add("scenes", "helpMates", function(stage)
     if not help then
         return
     end
-    local service = help.service
-    function service.advance()
-        return false
+    for name, value in pairs({
+        advance = function()
+            return false
+        end,
+        done = true,
+        recipes = true,
+        found = {
+            {
+                kind = "gear",
+                guid = guests[1],
+                slot = "WristSlot",
+                item = 15077,
+                materials = { state = "all" },
+            },
+            {
+                kind = "old",
+                guid = guests[2],
+                slot = "HandsSlot",
+                item = 8347,
+                materials = { state = "some", id = 4304, count = 6, others = 2 },
+            },
+            { kind = "enchant", guid = guests[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
+        },
+        offers = {
+            {
+                guid = guests[4],
+                item = 8347,
+                comparison = { slot = "HandsSlot", delta = 9.9, item = { link = "item:8347:0" } },
+            },
+        },
+    }) do
+        stage:replace(help.service, name, value)
     end
-    service.done, service.recipes = true, true
-    service.found = {
-        { kind = "gear", guid = guests[1], slot = "WristSlot", item = 15077, materials = { state = "all" } },
-        {
-            kind = "old",
-            guid = guests[2],
-            slot = "HandsSlot",
-            item = 8347,
-            materials = { state = "some", id = 4304, count = 6, others = 2 },
-        },
-        { kind = "enchant", guid = guests[3], slots = { "ChestSlot", "BackSlot" }, count = 2 },
-    }
-    service.offers = {
-        {
-            guid = guests[4],
-            item = 8347,
-            comparison = { slot = "HandsSlot", delta = 9.9, item = { link = "item:8347:0" } },
-        },
-    }
     help:refresh()
 end)
 
@@ -1253,9 +1268,9 @@ end)
 -- A character that has just started: no profession, no dungeon to suggest.
 local function newcomer(stage)
     local core, level = stage.core, 5
-    core.platform.api.UnitLevel = function()
+    stage:replace(core.platform.api, "UnitLevel", function()
         return level
-    end
+    end)
     core.roster.members[me(stage)].level = level
     profiles(stage, function()
         return { professions = { values = {}, observedAt = clock(stage) } }
@@ -1338,22 +1353,26 @@ end)
 add("scenes", "dungeonQuest", function(stage)
     local core = stage.core
     local api = core.platform.api
-    api.C_QuestLog = setmetatable(maraudonJournal(), { __index = api.C_QuestLog })
-    api.UnitLevel = function()
-        return 50
-    end
-    api.IsInGroup = function()
-        return true
-    end
-    api.IsInRaid = function()
-        return false
-    end
-    api.UnitExists = function(unit)
-        return unit == "party1" or unit == "party2"
-    end
-    api.UnitName = function(unit)
-        local member = core.roster.members[stage.guests[unit == "party1" and 1 or 2]]
-        return member and member.target
+    for name, value in pairs({
+        C_QuestLog = setmetatable(maraudonJournal(), { __index = api.C_QuestLog }),
+        UnitLevel = function()
+            return 50
+        end,
+        IsInGroup = function()
+            return true
+        end,
+        IsInRaid = function()
+            return false
+        end,
+        UnitExists = function(unit)
+            return unit == "party1" or unit == "party2"
+        end,
+        UnitName = function(unit)
+            local member = core.roster.members[stage.guests[unit == "party1" and 1 or 2]]
+            return member and member.target
+        end,
+    }) do
+        stage:replace(api, name, value)
     end
     core.activities = {
         snapshot = function()

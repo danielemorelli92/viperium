@@ -629,3 +629,61 @@ test("a sealed tie on points credits the member with more Scaglie on every clien
     equal(awards[players[1].guid].place, 2)
     equal(world ~= nil, true)
 end)
+
+test("the administrator reads the latest prizes by race and place, with their sign", function()
+    local now, reads = 1000, 0
+    local guild = guildOf({
+        result(hexA, 100, { 40, 20, 0 }, { { rank = 1, members = { D } }, { rank = 2, members = { A } } }),
+        result(hexB, 200, { 100, 50, 25 }, {
+            { rank = 1, members = { C } },
+            { rank = 2, members = { B } },
+            { rank = 3, members = { A } },
+        }),
+    })
+    local page = addon.AdminView.new({
+        guild = guild,
+        platform = {
+            serverTime = function()
+                return now
+            end,
+        },
+    })
+    local ledger = Scaglie.ledger
+    Scaglie.ledger = function(...)
+        reads = reads + 1
+        return ledger(...)
+    end
+    local function latest()
+        local rows = {}
+        for index, row in ipairs(page:latestAwards()) do
+            rows[index] = row.guid:sub(-1) .. row.amount
+        end
+        return table.concat(rows, " ")
+    end
+    local ok, err = pcall(function()
+        equal(latest(), "C100 B50 A25 D40")
+        -- Taken by hand after the races; the ledger is read again in a while.
+        guild.adjustments = {
+            [hexC] = {
+                kind = "C",
+                key = A .. ":" .. ("0"):rep(16),
+                title = "x",
+                target = D,
+                at = 300,
+                points = 0,
+                scaglie = -30,
+            },
+        }
+        now = now + 4
+        equal(latest(), "C100 B50 A25 D40")
+        equal(reads, 1)
+        now = now + 1
+        equal(latest(), "D-30 C100 B50 A25")
+        equal(reads, 2)
+        -- Another guild is another ledger.
+        page.core.guild = guildOf({})
+        equal(latest(), "")
+    end)
+    Scaglie.ledger = ledger
+    assert(ok, err)
+end)

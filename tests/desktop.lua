@@ -149,6 +149,60 @@ test("the Discord name chosen on a character is the same for all of its player's
     equal(b.guild.discord.identities[main.guid].name, "")
 end)
 
+test("a whole list finds the same members as one name at a time", function()
+    local world = World.new()
+    local a, guids = world:connect(world:player("Alfa", 6)), {}
+    for index, name in ipairs({ "Beta", "Gamma", "Delta", "Epsilon", "Zeta" }) do
+        guids[index] = world:player(name, 6).guid
+    end
+    world:step(4)
+    local service = a.discord
+    local data = service:data(true)
+    -- Dan has two characters, two members say they are Eva, one took his name
+    -- away and one left the guild.
+    for index, name in ipairs({ "Dan", " dan ", "Eva", "EVA", "" }) do
+        data.identities[guids[index]] = { name = name, at = 1 }
+    end
+    data.identities["Player-9-00000009"] = { name = "Lontano", at = 1 }
+    data.alts = {
+        [guids[1]] = { at = 1, guids = { [guids[2]] = true } },
+        [guids[2]] = { at = 1, guids = { [guids[1]] = true } },
+    }
+    local holders, found = service:holders(), 0
+    for _, name in ipairs({ "Dan", "DAN ", "Eva", "", "Lontano", "Nessuno" }) do
+        for _, account in ipairs({ "", "dan", "eva", "Nessuno" }) do
+            local member = service:member(name, account)
+            equal(service:member(name, account, holders), member)
+            found = found + (member and 1 or 0)
+        end
+        equal(service:member(name, nil, holders), service:member(name))
+    end
+    assert(found > 0)
+    equal(service:member("Eva"), nil)
+    equal(service:member("Lontano"), nil)
+    -- The answers to an event go through the names once.
+    data.answers.key = {
+        at = 1,
+        rows = {
+            { name = "Dan", state = "C" },
+            { name = "Nessuno", state = "N", account = "dan" },
+            { name = "Eva", state = "U" },
+        },
+    }
+    local read, original = 0, service.holders
+    service.holders = function(...)
+        read = read + 1
+        return original(...)
+    end
+    local rows = service:answers("key")
+    equal(read, 1)
+    equal(#rows, 3)
+    assert(rows[1].member and rows[1].member == rows[2].member)
+    equal(rows[3].member, nil)
+    equal(#service:answers("other"), 0)
+    equal(read, 1)
+end)
+
 test("a crowded Discord server still fits the guild channel", function()
     local world = World.new()
     local a, b = world:connect(world:player("Alfa", 6)), world:connect(world:player("Beta", 6))
@@ -490,6 +544,30 @@ test("the name of the access with Discord reaches all the characters", function(
     equal(a.discord:ownName(), "Altro PC")
     equal(a.discord.refused, "Beta")
     equal(b.discord:member("Beta").guid, other.guid)
+end)
+
+-- The app writes the copies only while the game runs: after an access made with
+-- the game closed they still hold what was true the last time.
+test("an older copy does not take away the name read at login", function()
+    for _, old in ipairs({ "Vecchio nome", "", false }) do
+        local world = World.new()
+        local a, b = world:connect(world:player("Alfa", 6)), world:connect(world:player("Beta", 6))
+        local at = a.platform:serverTime()
+        local login = presence(at - 900)
+        login.me = { at = at - 600, name = "Alba" }
+        local app = copies(a, login)
+        app.source = presence(at - 90000)
+        app.source.me = old and { at = at - 95000, name = old } or nil
+        world:step(60)
+        equal(app.used, 1)
+        equal(a.discord:ownName(), "Alba")
+        equal(b.discord:member("Alba").guid, a.character)
+        -- A later access counts as before.
+        app.source = presence(at)
+        app.source.me = { at = at, name = "Alba la rossa" }
+        world:step(1200)
+        equal(b.discord:member("Alba la rossa").guid, a.character)
+    end
 end)
 
 test("the number of copies is the one that the app reads in the TOC", function()

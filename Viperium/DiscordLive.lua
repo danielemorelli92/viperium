@@ -57,6 +57,11 @@ function Service:load(at)
     if not newer then
         after.presence = before.presence
     end
+    -- The app writes the copies only while the game runs: one left from another
+    -- day may hold an older name than the file read at login.
+    if before.me and (not after.me or after.me.at < before.me.at) then
+        after.me, after.named = before.me, before.named
+    end
     return newer
 end
 

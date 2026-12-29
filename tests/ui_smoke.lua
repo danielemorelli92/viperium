@@ -985,6 +985,27 @@ assert(admin.visible and action.visible and action.enabled)
 assert(not adminStatus.visible)
 equal(detail.text, previouslyShown)
 equal(action.text, runtime.L.defaultRanks)
+do
+    -- Scaglie given and taken by hand, each with its sign.
+    local core, page = mainUi.core, mainUi.admin
+    local kept, rows = core.guild.adjustments, {}
+    for index, scaglie in ipairs({ 40, -30 }) do
+        rows[index] = {
+            kind = "C",
+            key = core.character .. ":" .. ("0"):rep(16),
+            title = "Fuori",
+            target = core.character,
+            at = index,
+            points = 0,
+            scaglie = scaglie,
+        }
+    end
+    core.guild.adjustments, page.awardsKept = rows, nil
+    page:refresh()
+    assert(page.awards:GetText():find(" · Fuori · -30\n", 1, true))
+    assert(page.awards:GetText():find(" · Fuori · +40", 1, true))
+    core.guild.adjustments, page.awardsKept = kept, nil
+end
 
 local function findControl(label)
     for _, widget in ipairs(widgets) do
@@ -3751,6 +3772,176 @@ do
     page:openShellTab()
     equal(page.title:GetText(), L.classGuideSections.overview[1])
     assert(not page.questCount:IsShown())
+end
+do
+    -- The guide on screen follows the level and the talents of the player until
+    -- another build is chosen, and what it says of the player follows the pieces.
+    local Guide, L = runtime.ClassGuide, runtime.L
+    local function learned(build)
+        local values = {}
+        for spell, rank in pairs(Guide.ranks(11, Guide.build(11, build).layouts[1])) do
+            values[#values + 1] = { spellID = spell, rank = rank }
+        end
+        return { values = values }
+    end
+    local member = { classID = 11, raceID = 6, level = 59 }
+    local profile = { combat = { role = "DAMAGER" }, buildStatus = "pending" }
+    local names, expertise = {}, 3
+    local core = {
+        character = "druid",
+        roster = { members = { druid = member } },
+        platform = runtime.Platform.new({
+            GetExpertise = function()
+                return expertise
+            end,
+            C_Item = {
+                GetItemNameByID = function(id)
+                    return names[id]
+                end,
+            },
+        }),
+        profiles = {
+            localProfile = function()
+                return {}
+            end,
+            scoringProfile = function()
+                return profile
+            end,
+        },
+    }
+    local frame = makeWidget()
+    local function opened()
+        local view = runtime.ClassGuideView.new(core, frame, frame)
+        view.pane:SetSize(900, 700)
+        view:refresh()
+        view:arrange(900, 700)
+        return view
+    end
+    -- A build chosen before the client gave the talents is not taken away.
+    local chosen, view = opened(), opened()
+    chosen:chooseBuild("feralBear")
+    profile = { combat = profile.combat, buildStatus = "committed", talents = learned("feralCat") }
+    for _, page in ipairs({ chosen, view }) do
+        page:refresh()
+    end
+    equal(chosen.build.id, "feralBear")
+    equal(view.build.id, "druidLeveling")
+    member.level = 60
+    view:refresh()
+    equal(view.build.id, "feralCat")
+    equal(view.meta:GetText():match("^(.-) ·"), Guide.build(11, "feralCat").name)
+    profile = { combat = profile.combat, buildStatus = "committed", talents = learned("druidBalance") }
+    view:refresh()
+    equal(view.build.id, "druidBalance")
+    view:chooseBuild("feralCat")
+    profile = { combat = profile.combat, buildStatus = "committed", talents = learned("feralBear") }
+    view:refresh()
+    equal(view.build.id, "feralCat")
+    -- Expertise after a piece was put on.
+    view:choose("stats")
+    local function now()
+        for _, entry in ipairs(view.blocks.pools.entry) do
+            if entry:IsShown() and entry.name:GetText() == L.upgradeStats.expertise then
+                return entry.chip.label:GetText()
+            end
+        end
+    end
+    equal(now(), L.classGuideNow:format("3"))
+    expertise = 5
+    view:refresh()
+    equal(now(), L.classGuideNow:format("5"))
+    -- The name of an item in a picture arrives after the page.
+    view:open("play", "feralBear")
+    assert(view.missing[13446])
+    local function named(name)
+        for _, block in ipairs(view.blocks.pools.flow) do
+            for _, icon in ipairs(block.icons) do
+                if icon:IsShown() and icon.name == name then
+                    return true
+                end
+            end
+        end
+    end
+    assert(named(L.classGuideItemLoading))
+    names[13446] = "Pozione"
+    view:itemInfoUpdated(13446)
+    assert(named("Pozione") and not named(L.classGuideItemLoading))
+end
+do
+    -- A class quest with work in several zones: the card and the map follow the
+    -- objective still to do, where the map button leads.
+    local L = runtime.L
+    local objectives, marked = {}, nil
+    for index = 1, 3 do
+        objectives[index] = { type = "item", text = "Oggetto", finished = false }
+    end
+    local platform = runtime.Platform.new({
+        C_QuestLog = {
+            IsQuestFlaggedCompleted = function(id)
+                return id < 1712
+            end,
+            IsOnQuest = function(id)
+                return id == 1712
+            end,
+            GetQuestObjectives = function()
+                return objectives
+            end,
+            GetQuestsOnMap = function()
+                return { { questID = 1712, x = 0.5, y = 0.5 } }
+            end,
+        },
+        GetQuestUiMapID = function()
+            return marked
+        end,
+        C_Map = {
+            GetMapInfo = function(map)
+                return { name = "Zona " .. map }
+            end,
+        },
+    })
+    local core = {
+        character = "warrior",
+        roster = { members = { warrior = { classID = 1, raceID = 2, level = 40 } } },
+        platform = platform,
+        profiles = {
+            localProfile = function()
+                return {}
+            end,
+            scoringProfile = function() end,
+        },
+    }
+    local frame = makeWidget()
+    local page = runtime.ClassGuideView.new(core, frame, frame)
+    page.pane:SetSize(900, 700)
+    page:refresh()
+    page:arrange(900, 700)
+    page:openQuest(1712)
+    local function leads(goal, onMap)
+        page:refresh()
+        equal(
+            page.blocks.pools.questNow[1].where:GetText(),
+            L.classQuestNowText.active[1]:format("Zona " .. goal)
+        )
+        equal(page.questMapPane.marks[1].place.map, onMap or goal)
+        if not marked then
+            equal(runtime.Navigation.questPlace(platform, 1712).map, goal)
+        end
+    end
+    leads(1416)
+    objectives[1].finished = true
+    leads(1434)
+    objectives[2].finished = true
+    leads(1417)
+    -- The mark of the client wins; on a map the step does not list, the map
+    -- stays on the first zone of the work.
+    marked = 1434
+    leads(1434)
+    marked = 1411
+    leads(1411, 1416)
+    -- Who takes the quest back is not where it begins, even without a name.
+    equal(page:questPlaceName({}, { kind = "finish" }), L.classQuestGive)
+    equal(page:questPlaceName({}, { kind = "start" }), L.classQuestTake)
+    equal(page:questPlaceName({}, { kind = "work" }), L.classQuestWork)
 end
 -- Panoramica: the followed guides, what else could be followed and the guild
 -- below. The list belongs to the character and starts from the addon's choice.

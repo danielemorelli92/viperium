@@ -66,8 +66,20 @@ local pages = {
 
 -- A banner that says it is a rehearsal, a rail with the pages and the content
 -- beside it.
-local bannerHeight, railWidth = 92, 206
+local bannerHeight, railWidth, railMargin = 92, 206, 14
 local contentLeft = sizes.frame + railWidth + sizes.padX
+
+-- The buttons of the pages share the height of the window: lower and closer
+-- where there is little.
+local function layoutRail(window)
+    local gap = 6
+    local room = window:GetHeight() - 2 * (sizes.frame + railMargin) - bannerHeight
+    local height = math.min(sizes.button, math.floor((room + gap) / #pages) - gap)
+    for index, page in ipairs(pages) do
+        window.items[page]:SetHeight(height)
+        window.items[page]:SetPoint("TOPLEFT", 12, -railMargin - (index - 1) * (height + gap))
+    end
+end
 
 local function buildWindow(self)
     local window = CreateFrame("Frame", "ViperiumRehearsalFrame", UIParent)
@@ -120,12 +132,10 @@ local function buildWindow(self)
     rail:SetWidth(railWidth)
     Theme.rectangle(rail, colors.rail):SetAllPoints()
     window.items = {}
-    for index, page in ipairs(pages) do
-        local item = Theme.actionButton(rail, "secondary", L[page], railWidth - 24, function()
+    for _, page in ipairs(pages) do
+        window.items[page] = Theme.actionButton(rail, "secondary", L[page], railWidth - 24, function()
             self:openPage(page)
         end)
-        item:SetPoint("TOPLEFT", 12, -14 - (index - 1) * (sizes.button + 6))
-        window.items[page] = item
     end
     window.heading = Theme.text(window, "page", colors.goldTitle)
     window.heading:SetPoint("TOPLEFT", contentLeft, -(sizes.frame + bannerHeight + sizes.padTop))
@@ -134,13 +144,13 @@ local function buildWindow(self)
     window.anchor:SetPoint("TOPLEFT", contentLeft, -(sizes.frame + bannerHeight + sizes.padTop + 27))
     window.anchor:SetSize(1, 1)
     window.views = {}
+    window:Hide()
     -- Escape or the end of a rehearsal: nothing keeps running behind.
     window:SetScript("OnHide", function()
         if not self.switching then
             self:finish(false)
         end
     end)
-    window:Hide()
     self.window = window
     return window
 end
@@ -237,6 +247,7 @@ function Rehearsal:openPage(page, key)
             main and main:GetWidth() or sizes.window[1],
             main and main:GetHeight() or sizes.window[2]
         )
+        layoutRail(window)
         window:Show()
     end
     local view = window.views[page]
@@ -271,9 +282,10 @@ end
 
 --- Starts a rehearsal from the list: the main window makes room for it.
 function Rehearsal:open(id)
-    self.switching = true
     if self.window then
+        self.switching = true
         self.window:Hide()
+        self.switching = nil
     end
     if self.main and not self.watched then
         -- Opening Viperium again, in any way, ends the rehearsal.
@@ -292,7 +304,6 @@ function Rehearsal:open(id)
         self:draw()
     end
     local started = self:start(id)
-    self.switching = nil
     if started and self.main then
         self.main:Hide()
     end

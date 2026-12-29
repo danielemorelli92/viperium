@@ -219,6 +219,7 @@ function View:refresh()
     self:refreshName(ready)
     local width = math.floor(self.pane:GetWidth() or 0)
     self.people:SetPoint("TOPLEFT", 0, -self:refreshLinks(ready, width))
+    self.holders = #lines > 0 and service:holders() or nil
     self.table:set(lines)
 end
 
@@ -227,7 +228,7 @@ function View:drawPerson(row, line)
     if not line.name then
         return
     end
-    local member = self.core.discord:member(line.name)
+    local member = self.core.discord:member(line.name, nil, self.holders)
     local color = member and Theme.classColor(member.classID) or colors.muted
     Theme.setRoundAvatar(row.avatar, line.name, color)
     row:put("name", display(line.name))
