@@ -10,7 +10,7 @@ test("who asks during a pause keeps its place, with the time of the question", f
             end,
         },
     }
-    for _, name in ipairs({ "a", "b", "c", "d" }) do
+    for _, name in ipairs({ "a", "b", "c", "d", "e" }) do
         members[name] = { presence = presence }
     end
     local free, served = 0, {}
@@ -21,12 +21,13 @@ test("who asks during a pause keeps its place, with the time of the question", f
         free = now + 5
         served[#served + 1] = sender .. since
     end)
-    for _, sender in ipairs({ "a", "b", "c", "d" }) do
+    for _, sender in ipairs({ "a", "b", "c", "d", "e" }) do
         turns:ask(sender, 0, at)
     end
     equal(table.concat(served, " "), "a1000")
-    -- One of them leaves the guild, another goes offline.
+    -- One of them leaves the guild, one goes offline and one keeps only the app.
     members.c, members.d.presence = nil, "memberStatusOffline"
+    members.e.presence = "memberStatusMobile"
     for now = 1, 40 do
         at = 1000 + now
         turns:tick(now)

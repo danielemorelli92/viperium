@@ -119,21 +119,18 @@ function Sync:forget(guid)
     self.sessions[guid], self.pending[guid], self.replied[guid] = nil, nil, nil
 end
 
-local departed = { memberStatusOffline = true, memberStatusMobile = true }
-
 -- Every client reads the native roster itself, so a departure needs no packet.
 -- A short grace protects a peer whose HELLO arrives before the roster shows it.
 function Sync:observeRoster(members, now)
     for guid in pairs(self.peers) do
         local member = members[guid]
-        local presence = member and member.presence
         if not member then
             self:forget(guid)
-        elseif departed[presence] then
+        elseif addon.RosterReader.away(member) then
             if self.online[guid] or not now or now - self.since[guid] >= OFFLINE_GRACE then
                 self:forget(guid)
             end
-        elseif presence == "memberStatusOnline" then
+        elseif member.presence == "memberStatusOnline" then
             self.online[guid] = true
         end
     end

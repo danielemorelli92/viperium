@@ -76,13 +76,7 @@ function Relay:query(kind)
     local peers = {}
     for guid, expires in pairs(core.sync.peers) do
         local member = core.roster.members[guid]
-        if
-            expires > now
-            and member
-            and member.target
-            and member.presence ~= "memberStatusOffline"
-            and member.presence ~= "memberStatusMobile"
-        then
+        if expires > now and member and member.target and not addon.RosterReader.away(member) then
             peers[#peers + 1] = guid
         end
     end

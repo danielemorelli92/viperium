@@ -59,7 +59,7 @@ function Share:request(name, start)
         return "liveShareDenied"
     end
     local member = addon.RosterReader.resolve(core.roster, addon.trim(name or ""))
-    if not member or member.guid == core.character or member.presence == "memberStatusOffline" then
+    if not member or member.guid == core.character or addon.RosterReader.away(member) then
         return "liveShareMemberMissing"
     end
     if now < (self.nextRequest or 0) then

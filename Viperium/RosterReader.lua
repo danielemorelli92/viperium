@@ -15,6 +15,13 @@ function RosterReader.raceName(platform, member)
     return creatureName(platform, "GetRaceInfo", member.raceID, "raceName")
 end
 
+--- Whether the roster shows that nothing sent by the addon reaches this member
+--- now: out of the game, or only in the companion app, which has the guild chat
+--- but no addon. An unknown presence is not away.
+function RosterReader.away(member)
+    return member.presence == "memberStatusOffline" or member.presence == "memberStatusMobile"
+end
+
 -- Presence hidden by the native API remains unknown; only a fully identical
 -- observed roster can reuse its previous indexes and UI caches.
 function RosterReader.same(left, right)

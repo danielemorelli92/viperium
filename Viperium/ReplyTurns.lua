@@ -27,11 +27,7 @@ function Turns:tick(now)
     local roster, at = self.core.roster, self.core.platform:serverTime()
     for sender, since in pairs(at and self.waiting or {}) do
         local member = roster and roster.members[sender]
-        if
-            not member
-            or member.presence == "memberStatusOffline"
-            or self.answer(sender, now, at, since) ~= false
-        then
+        if not member or addon.RosterReader.away(member) or self.answer(sender, now, at, since) ~= false then
             self.waiting[sender] = nil
             return
         end

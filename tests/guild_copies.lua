@@ -103,6 +103,38 @@ test("a member who logs in with an empty store receives the live records without
     equal(#reader.announcements:list(reader.platform:serverTime()), 1)
 end)
 
+test("who is only in the companion app is away for the addon, like who is offline", function()
+    local world, p, author, witness = setup()
+    local key = event(author)
+    world:step(20)
+    local saved = author.db
+    world:logout(p.author)
+    world:setPresence(p.author, 2)
+    world:step(5)
+    -- What waits for the author does not leave until the author plays again.
+    witness.crafting:tick(world.now)
+    assert(witness.crafting.transport.outbox:enqueue({ "X" }, p.author.guid, "for the author"))
+    local mark = world.now
+    local function sent()
+        return world:count(mark, function(packet)
+            return packet.target ~= nil and packet.target:find("^Author") ~= nil
+        end)
+    end
+    world:step(60)
+    equal(sent(), 0)
+    -- Meanwhile the others hand over what the author published.
+    local reader = online(world, p.reader)
+    world:step(150)
+    equal(assert(reader.calendar:get(key)).unconfirmed[p.author.guid], true)
+    equal(sent(), 0)
+    online(world, p.author, saved)
+    world:step(20)
+    local waiting = world:count(mark, function(packet)
+        return packet.prefix == addon.OrderWire.prefix and packet.message == "X"
+    end)
+    equal(waiting, 1)
+end)
+
 test(
     "records of an author who is offline arrive as copies, can be used, and the author confirms them",
     function()
