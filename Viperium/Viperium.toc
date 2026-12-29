@@ -301,6 +301,8 @@ DatePicker.lua
 MemberDirectory.lua
 ProfileTraining.lua
 ProfileView.lua
+ProfileViewSummary.lua
+ProfileViewLists.lua
 MembersView.lua
 AdminView.lua
 CraftingBoardView.lua
