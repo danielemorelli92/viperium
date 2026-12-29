@@ -742,6 +742,19 @@ do
     profileText(runtime.L.profileTalentGroup:format(2))
     profileTab(runtime.L.profileOpenEquipment)
     profileText(runtime.L.profileSavedEquipment)
+    env.QuestIT = {
+        Viewer = {
+            ItemNameIT = function(name)
+                return name == "Elmo dell'alt" and "Elmo tradotto" or nil
+            end,
+        },
+    }
+    profileTab(runtime.L.profileTalents)
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText("Elmo tradotto")
+    env.QuestIT = nil
+    profileTab(runtime.L.profileTalents)
+    profileTab(runtime.L.profileOpenEquipment)
     profileText("Elmo dell'alt")
     profileText(runtime.L.equipmentSlots.HeadSlot)
     tooltipFor("|Hitem:24|h[Elmo dell'alt]|h")

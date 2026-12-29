@@ -168,8 +168,11 @@ test("C Nightscape crafting source explains missing evidence without reading rec
     local platform = addon.Platform.new({})
     local materials = addon.RewardRecipeMaterials
     local original = materials.canReadCrafts
-    local checks = 0
+    local names = addon.L.professionNames
+    local name, checks = names[165], 0
 
+    -- As with QuestIT translating the interface.
+    names[165] = "Conciatura"
     materials.canReadCrafts = function(p, id)
         equal(p, platform)
         equal(id, 165)
@@ -181,6 +184,7 @@ test("C Nightscape crafting source explains missing evidence without reading rec
         local function source(profile)
             local result = reader.leatherworkingSource(profile, platform)
             equal(result.key, "craft:165:10507")
+            equal(result.name, "Conciatura")
             equal(result.kind, "craft")
             equal(result.state, "unknown")
             equal(result.detail, addon.L.rewardCraftRequirementsUnknown)
@@ -248,7 +252,7 @@ test("C Nightscape crafting source explains missing evidence without reading rec
         equal(checks, 1)
     end)
 
-    materials.canReadCrafts = original
+    materials.canReadCrafts, names[165] = original, name
 
     if not ok then
         error(err, 0)
