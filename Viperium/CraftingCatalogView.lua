@@ -50,7 +50,7 @@ function List.new(view, pane)
         local query = addon.trim(field:GetText())
         if query ~= self.query then
             self.query = query
-            self:restart()
+            self:find()
             self:toTop()
             self:refresh()
         end
@@ -116,7 +116,13 @@ function List:toTop()
 end
 
 function List:restart()
-    self.scan, self.list, self.pending, self.retryAt, self.failed = nil, nil, nil, 0, nil
+    self.scan, self.all, self.list = nil, nil, nil
+    self.pending, self.retryAt, self.failed = nil, 0, nil
+end
+
+-- What the player types picks among the recipes already read.
+function List:find()
+    self.list = self.all and Catalog.filter(self.owner.service, self.all, self.query)
 end
 
 --- `guid` limits the list to the recipes of one artisan.
@@ -147,15 +153,14 @@ function List:readRecipes()
         self:restart()
     end
     if not self.scan then
-        local old = not self.list
+        local old = not self.all
             or self.revision ~= revision
             or self.roster ~= roster
             or (self.pending or 0) > 0
         if not old or clock < self.retryAt then
             return false
         end
-        self.whole = self.guid == nil and self.query == ""
-        self.scan = Catalog.start(service, self.query, self.guid, { combine = true, own = true })
+        self.scan = Catalog.start(service, self.guid)
         self.revision, self.roster, self.nextStep = revision, roster, clock
     end
     if clock < self.nextStep then
@@ -168,8 +173,9 @@ function List:readRecipes()
     end
     self.scan, self.retryAt, self.failed = nil, clock + 6, not ok
     if ok then
-        self.list, self.pending = rows, pending
-        self.total = self.whole and #rows or self.total
+        self.all, self.pending = rows, pending
+        self.total = self.guid == nil and #rows or self.total
+        self:find()
     elseif addon.DebugLog then
         addon.DebugLog.capture(rows, true)
     end
@@ -216,45 +222,81 @@ function List:advance()
     return self:readWorth() or read
 end
 
--- The recipes in sight, what helps the player first, and those of each
--- profession.
-function List:rows()
-    local rows, professions, byID, useful = {}, {}, {}, 0
-    for _, row in ipairs(self.list or {}) do
-        local worth = self.useful[row.item or 0]
-        useful = useful + (worth and 1 or 0)
-        if not self.usefulOnly or worth then
-            local group = byID[row.profession]
-            if not group then
-                group = { id = row.profession, name = row.professionName, count = 0 }
-                byID[row.profession], professions[#professions + 1] = group, group
-            end
-            group.count = group.count + 1
-            rows[#rows + 1] = row
+-- The professions of the recipes in sight, with how many each has.
+local function professionsOf(rows)
+    local professions, byID = {}, {}
+    for _, row in ipairs(rows) do
+        local group = byID[row.profession]
+        if not group then
+            group = { id = row.profession, name = row.professionName, count = 0 }
+            byID[row.profession], professions[#professions + 1] = group, group
         end
+        group.count = group.count + 1
     end
     table.sort(professions, function(a, b)
         return a.name < b.name or a.name == b.name and a.id < b.id
     end)
+    return professions, byID
+end
+
+-- What helps the player first, the most useful on top; the rest by name.
+function List:usefulFirst(rows)
+    local first, rest, place = {}, {}, {}
+    for index, row in ipairs(rows) do
+        if not self.profession or row.profession == self.profession then
+            local list = self.useful[row.item or 0] and first or rest
+            list[#list + 1], place[row] = row, index
+        end
+    end
+    table.sort(first, function(a, b)
+        local left, right = self.useful[a.item], self.useful[b.item]
+        if left ~= right then
+            return left > right
+        end
+        return place[a] < place[b]
+    end)
+    for _, row in ipairs(rest) do
+        first[#first + 1] = row
+    end
+    return first
+end
+
+--- The recipes in sight, their professions and how many help the player. They
+--- are put in order again only when something they depend on has changed: the
+--- page is drawn twice a second.
+function List:rows()
+    local shown = self.shown
+    if
+        shown
+        and shown.list == self.list
+        and shown.useful == self.useful
+        and shown.usefulOnly == self.usefulOnly
+        and shown.profession == self.profession
+    then
+        return shown.rows, shown.professions, shown.count
+    end
+    local rows, count = {}, 0
+    for _, row in ipairs(self.list or {}) do
+        local worth = self.useful[row.item or 0]
+        count = count + (worth and 1 or 0)
+        if not self.usefulOnly or worth then
+            rows[#rows + 1] = row
+        end
+    end
+    local professions, byID = professionsOf(rows)
     if self.profession and not byID[self.profession] then
         self.profession = nil
     end
-    local kept = {}
-    for index, row in ipairs(rows) do
-        if not self.profession or row.profession == self.profession then
-            kept[#kept + 1] = { row = row, worth = self.useful[row.item or 0] or 0, index = index }
-        end
-    end
-    table.sort(kept, function(a, b)
-        if a.worth ~= b.worth then
-            return a.worth > b.worth
-        end
-        return a.index < b.index
-    end)
-    for index, entry in ipairs(kept) do
-        kept[index] = entry.row
-    end
-    return kept, professions, useful
+    self.shown = {
+        list = self.list,
+        useful = self.useful,
+        usefulOnly = self.usefulOnly,
+        profession = self.profession,
+        rows = self:usefulFirst(rows),
+        professions = professions,
+        count = count,
+    }
+    return self.shown.rows, professions, count
 end
 
 function List:drawChips(professions, width)

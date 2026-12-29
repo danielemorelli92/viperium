@@ -304,7 +304,7 @@ test("a reserved unshipped order still warns about its effective deadline", func
     equal(notices[1], "noticeOrderExpiring")
 end)
 
-test("catalog search produces the same sorted rows with bounded batches", function()
+test("the catalogue is read in bounded batches and searched in place", function()
     local members, values = {}, {}
     for index = 1, 100 do
         members[index] = { guid = ("Player-1-%03d"):format(index), target = ("Artisan %03d"):format(index) }
@@ -337,7 +337,7 @@ test("catalog search produces the same sorted rows with bounded batches", functi
         end,
     }
     local Catalog = addon.CraftCatalog
-    local worker = Catalog.start(service, "Recipe 001")
+    local worker = Catalog.start(service)
     local slices, current = 0, nil
     while coroutine.status(worker) ~= "dead" do
         local ok, rows = coroutine.resume(worker)
@@ -345,24 +345,36 @@ test("catalog search produces the same sorted rows with bounded batches", functi
         current = rows
         slices = slices + 1
     end
-    equal(slices, math.ceil(50000 / 256))
-    local expected = Catalog.search(service, "Recipe 001")
-    equal(#current, #members)
+    equal(slices, math.ceil(50500 / 256))
+    local expected = Catalog.read(service)
+    equal(#current, 500)
     for index, row in ipairs(expected) do
-        equal(current[index].guid, row.guid)
+        equal(current[index].recipe, index)
         equal(current[index].item, row.item)
+        equal(current[index].guid, row.guid)
+        equal(#current[index].makers, 100)
     end
-    worker = Catalog.start(service, "Alchemy")
-    while coroutine.status(worker) ~= "dead" do
-        local ok, rows = coroutine.resume(worker)
-        assert(ok, rows)
-        current = rows
+    -- Another artisan comes before the player.
+    equal(current[1].guid, members[2].guid)
+
+    local function found(query)
+        return Catalog.filter(service, current, query)
     end
-    equal(#current, 50000)
-    equal(current[1].item, 1)
-    equal(current[100].guid, members[100].guid)
-    equal(current[101].item, 2)
-    equal(current[50000].item, 500)
+    equal(found("  "), current)
+    equal(found("alchemy")[500], current[500])
+    equal(#found("Recipe 0"), 99)
+    equal(found("recipe 001")[1], current[1])
+    equal(#found("recipe 001"), 1)
+    equal(#found("|Hitem:77:::::::60:::|h[Recipe 077]|h"), 1)
+    equal(#found("nothing"), 0)
+    -- The recipes of one artisan, for who types a name.
+    local own = found("artisan 007")
+    equal(#own, 500)
+    equal(own[3].recipe, 3)
+    equal(own[3].guid, members[7].guid)
+    equal(own[3].member, members[7].target)
+    equal(#own[3].makers, 1)
+    equal(#current[3].makers, 100)
 end)
 
 test("the order catalogue only offers known outputs from registered guild artisans", function()
@@ -376,20 +388,25 @@ test("the order catalogue only offers known outputs from registered guild artisa
     known.recipes[197].values[15] = { name = "Unresolved" }
     known.recipes[165] = known.recipes[197]
     service:acceptRegistration(artisan.character, 165, 1, true)
-    local rows, _, professions = addon.CraftCatalog.search(service, "", nil, nil, { combine = true })
+    local Catalog = addon.CraftCatalog
+    local rows = Catalog.read(service)
     equal(#rows, 1)
     equal(rows[1].item, 123)
-    equal(rows[1].count, 2)
     equal(rows[1].profession, 197)
-    equal(professions[165], nil)
-    equal(#addon.CraftCatalog.search(service, "123", nil, nil, { combine = true, profession = 165 }), 0)
-    equal(#addon.CraftCatalog.search(service, "654", nil, nil, { combine = true }), 0)
+    -- The player's own recipe is there too, behind those of the others.
+    equal(#rows[1].makers, 3)
+    assert(rows[1].guid ~= owner.character)
+    equal(#Catalog.filter(service, rows, "123"), 1)
+    equal(#Catalog.filter(service, rows, "654"), 0)
+    equal(#Catalog.read(service, contender.character)[1].makers, 1)
     local unrelated, result = service:create(input(nil, nil, "654"))
     equal(unrelated, nil)
     equal(result, "craftIneligible")
     service:acceptRegistration(artisan.character, 197, 4294967295, false)
     service:acceptRegistration(contender.character, 197, 4294967295, false)
-    equal(#addon.CraftCatalog.search(service, "", nil, nil, { combine = true }), 0)
+    equal(#Catalog.read(service)[1].makers, 1)
+    service:acceptRegistration(owner.character, 197, 4294967295, false)
+    equal(#Catalog.read(service), 0)
     local noSupplier, reason = service:create(input())
     equal(noSupplier, nil)
     equal(reason, "craftIneligible")

@@ -222,7 +222,7 @@ end
 test("registered artisans with an enchant schematic are offered services and listed", function()
     local _, cores, players = setup()
     local issuer = cores[1]
-    local rows = issuer.crafting:catalog("", nil)
+    local rows = addon.CraftCatalog.read(issuer.crafting)
     equal(#rows, 1)
     equal(rows[1].guid, players[2].guid)
     equal(rows[1].service, true)

@@ -557,8 +557,6 @@ function Crafting:availableCount()
     return count
 end
 
-Crafting.catalog = addon.CraftCatalog.search
-
 function Crafting:isArtisan(guid)
     local data = self:data(false)
     for _, registration in pairs((data and data.artisans[guid]) or {}) do

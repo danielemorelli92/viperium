@@ -178,3 +178,37 @@ page("the pages of the orders and of the recipes write the time of Rome", functi
     core.recipes.inventoryCache, core.recipes.findCache = {}, {}
     env.date, core.platform.api.date = computer, computer
 end)
+
+page("the catalogue answers every key at once, without reading the guild again", function(_, ui)
+    ui:navigate("crafting")
+    local view = ui.crafting
+    local list = view.catalog
+    view:openShellTab("catalog")
+    for _ = 1, 40 do
+        stage.world.now = stage.world.now + 0.05
+        list.driver._scripts.OnUpdate(list.driver, 0.05)
+    end
+    local whole = #list.table.entries
+    assert(whole > 2, "the artisans of the fixture guild")
+    equal(#list.table.entries, list:known())
+    local read, Catalog = 0, stage.runtime.CraftCatalog
+    local start = Catalog.start
+    Catalog.start = function(...)
+        read = read + 1
+        return start(...)
+    end
+    stage.type(list.search, "tunica di")
+    equal(#list.table.entries, 1)
+    equal(list.table.rows[1].entry.name, "Tunica di seta")
+    equal(list.loader.pane:IsVisible(), false)
+    -- A search without an answer says so, and the list comes back with the text.
+    stage.type(list.search, "nessuna ricetta")
+    equal(#list.table.entries, 0)
+    equal(list.loader.pane:IsVisible(), false)
+    stage.type(list.search, "")
+    equal(#list.table.entries, whole)
+    equal(list:known(), whole)
+    equal(read, 0)
+    Catalog.start = start
+    view:show("board")
+end)
