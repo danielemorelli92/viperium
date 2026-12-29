@@ -46,6 +46,13 @@ local divided = {
         "UINotices",
         "DiagnosticsReport",
     },
+    CalendarView = {
+        "CalendarView",
+        "CalendarBoardView",
+        "CalendarDayView",
+        "CalendarDetailView",
+        "CalendarLineupView",
+    },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",

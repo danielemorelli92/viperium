@@ -3,7 +3,6 @@ local _, addon = ...
 -- of the week and of the agenda, and the changes made while the player was away.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
-local display = Widgets.display
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local View = addon.CalendarView
 local frame, bold, pages = View.ui.frame, View.ui.bold, View.ui.pages

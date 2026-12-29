@@ -323,6 +323,10 @@ UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
 CalendarView.lua
+CalendarBoardView.lua
+CalendarDayView.lua
+CalendarDetailView.lua
+CalendarLineupView.lua
 DungeonDraftView.lua
 PvpDraftView.lua
 HelpMatches.lua

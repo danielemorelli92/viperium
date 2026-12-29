@@ -2,7 +2,7 @@ local _, addon = ...
 -- The panel beside the month: the events of the chosen day, those of the game
 -- too, with the role that is missing, and the next ones after it.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
-local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
+local colors, hex = Theme.colors, Theme.hex
 local display = Widgets.display
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local View = addon.CalendarView
