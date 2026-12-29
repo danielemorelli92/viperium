@@ -397,6 +397,20 @@ test("equipment pages: a better piece of the bags is put on from the page", func
     -- What is to get has its guide.
     board:select("NeckSlot")
     button(L.equipmentGuide, true)
+    assert(visible(board.guide) and visible(board.effort))
+    equal(board.getTitle:GetText(), L.equipmentGet)
+    -- What is in the bank has not: the page says where it is.
+    local kept = board.chosen
+    local place = kept.place
+    kept.owned, kept.place = "bank", L.upgradePilotSourceKinds.bank
+    board:render()
+    assert(not visible(board.guide) and not visible(board.effort) and not visible(board.action))
+    equal(board.getTitle:GetText(), L.equipmentWhere)
+    equal(board.place:GetText(), L.equipmentInBank)
+    equal(board.options[1].meta:GetText(), L.upgradePilotSourceKinds.bank)
+    kept.owned, kept.place = nil, place
+    board:render()
+    assert(visible(board.guide) and visible(board.effort))
     -- And so has everything where an addon may not put pieces on.
     local go = board.go.wear
     board.go.wear = nil

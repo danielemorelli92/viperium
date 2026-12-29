@@ -51,6 +51,7 @@ L.equipmentHeld = { bags = "%s, che hai nelle borse", bank = "%s, che hai in ban
 L.equipmentHeldColumn = { bags = "%s\nnelle borse", bank = "%s\nin banca" }
 L.equipmentPoints = "punti"
 L.equipmentGet = "Come prenderlo"
+L.equipmentWhere = "Dove si trova"
 L.equipmentChanges = "Cosa cambia"
 L.equipmentEffort = {
     now = "Impegno: subito",
@@ -76,6 +77,7 @@ L.equipmentGuide = "Apri la guida"
 -- A piece that is already in the bags: over its slot, in its panel, its button.
 L.equipmentBagTag = "in borsa"
 L.equipmentAtHand = "Ce l'hai già: è nelle tue borse."
+L.equipmentInBank = "Ce l'hai già: è nella tua banca."
 L.equipmentAtHandPair =
     "Ce l'hai già: è nelle tue borse. Il miglioramento vale insieme a %s: indossa tutti e due."
 L.equipmentNotWorn =
@@ -177,7 +179,7 @@ L.upgradePilotNoGain = "Niente di meglio al tuo livello."
 L.upgradePilotNotEligible = "Niente di indossabile al tuo livello."
 L.upgradePilotSourceKinds = {
     bags = "Nelle borse",
-    bank = "Banca osservata",
+    bank = "In banca",
     dungeon = "Dungeon",
     quest = "Missione",
     event = "Evento",
@@ -273,8 +275,9 @@ L.upgradePersonalReading = "Cerco le migliorie per il tuo equipaggiamento…"
 L.upgradePersonalEmpty = "Nessuna miglioria trovata."
 L.upgradePilotEmpty = "Nessuna miglioria trovata."
 L.upgradeBagCopy = "Nelle borse"
-L.upgradeBankCopy = "In banca (letta %s)"
-L.upgradeBankUncertain = "In banca (da rileggere)"
+L.upgradeBankCopy = "In banca (visitata %s)"
+L.upgradeBankUncertain = "In banca"
+L.upgradeBankSeen = "Come alla tua ultima visita: %s."
 L.upgradeBagSlot = "Borsa"
 L.upgradeUnknownSlot = "Slot in lettura"
 L.upgradeViewQuest = "Vedi missione"

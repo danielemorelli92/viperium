@@ -1153,3 +1153,4 @@ Automated: `tests/owned_gear.lua`, `tests/equipment_choices.lua`, `tests/upgrade
 6. The guide of a piece that is in the bags: the last step has **Indossa**.
 7. **Gilda › Membri** with at least two members online in different zones: the zone of each; for the administrator also of who has no addon. When one moves the page follows within a minute, without touching it. **Vicino a me** lists who is in the zone of the player. A profile says "Online · zone" where there is room.
 8. **Diagnostica › Prove › Pezzi migliori già nelle borse**: an invented warrior with three pieces at hand. Two are put on, the ring is refused and the page says what to do. Close it: nothing has moved in the real bags.
+9. Open the bank once with a better piece in it, then **Equipaggiamento**: that piece says "In banca" in the list and "Ce l'hai già: è nella tua banca" in its panel, with no "Apri la guida" and no "Subito". Take it out: it becomes **Indossa**.

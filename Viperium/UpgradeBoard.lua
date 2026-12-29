@@ -139,6 +139,9 @@ function View:addBoard()
             return personalRowCurrent(self, choice.entry)
         end,
         action = function(choice)
+            if choice.owned then
+                return nil
+            end
             local option = choiceSource(choice)
             if option and choice.effort == "guild" then
                 return option.action.gearListing and L.itemStepWriteAction or L.itemStepOrderAction,

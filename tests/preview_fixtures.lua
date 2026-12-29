@@ -1051,6 +1051,7 @@ function Fixtures.views(ui, client)
         ui.core.discord:setName("Muzio")
     end
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
+    local banked
     -- A piece to put on when the client did nothing, and one to go and get.
     page("progressione-equipaggiamento-non-indossato", "upgrades", {
         function()
@@ -1063,6 +1064,19 @@ function Fixtures.views(ui, client)
             board:render()
         end,
     }, upgradesReady)
+    -- A piece kept in the bank: where it is, and no guide.
+    page("progressione-equipaggiamento-banca", "upgrades", {
+        function()
+            local board = ui.upgrades.board
+            board:select("NeckSlot")
+            banked = board.chosen
+            banked.owned, banked.place = "bank", Fixtures.context.addon.L.upgradePilotSourceKinds.bank
+            board:render()
+        end,
+    }, upgradesReady)
+    list[#list].after = function()
+        banked.owned = nil
+    end
     page("progressione-equipaggiamento-guida", "upgrades", {
         function()
             ui.upgrades.board:select("NeckSlot")

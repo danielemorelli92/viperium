@@ -17,6 +17,8 @@ local toGet = {
     { "HeadSlot", 12587, 11729, 13.1, 2.9, { strength = 13, stamina = 7, armor = -120 } },
     { "ShoulderSlot", 12927, nil, 11.7, 2.6, { attackPower = 24, armor = 129 } },
 }
+-- One of them is in the bank.
+local banked = 12927
 -- The game says nothing and does not put it on.
 local refused = 13098
 
@@ -110,7 +112,10 @@ function Cases.equipment(stage)
         local rows, wear = {}, {}
         for index, row in ipairs(toGet) do
             local sources = {}
-            for at, source in ipairs(addon.ItemSteps.sources(core, row[2])) do
+            if row[2] == banked then
+                sources[1] = { kind = "bank", data = { kind = "bank" } }
+            end
+            for at, source in ipairs(row[2] ~= banked and addon.ItemSteps.sources(core, row[2]) or {}) do
                 sources[at] = { kind = source.kind, data = source }
             end
             rows[index] = { comparisonResult = comparison(core, row), pilotSources = sources }

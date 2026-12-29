@@ -337,6 +337,9 @@ do
     tick(4, stage.ticker)
     assert(board.slot == "Finger1Slot" and board.guide:IsEnabled() and board.model.ready == 1)
     assert(board.place:GetText() == L.equipmentNotWorn)
+    -- The one in the bank has nothing to press.
+    board:select("ShoulderSlot")
+    assert(board.place:GetText() == L.equipmentInBank and not board.guide:IsShown())
     -- Another try at the same rehearsal starts again from its three pieces.
     stage:open("gearAtHand")
     assert(board.model.ready == 3 and board.slot ~= "Finger1Slot" and board.asked == nil)

@@ -278,6 +278,15 @@ test("equipment choices: what is already in the bags comes first and is counted 
     equal(Choices.atHand(head.choices[3]), false)
     equal(Choices.atHand(head.choices[4]), true)
     equal(head.choices[4].held, nil)
+    -- What the character has says where it is, also when a merchant sells it.
+    equal(head.choices[4].owned, "bags")
+    equal(head.choices[3].owned, nil)
+    local stored = entry("HeadSlot", 12, vendor)
+    stored.pilotSources = { vendor, { kind = "bank", key = "bank", data = { key = "bank", kind = "bank" } } }
+    local inBank = Choices.read(core, stored)
+    equal(inBank.owned, "bank")
+    equal(inBank.place, L.upgradePilotSourceKinds.bank)
+    equal(Choices.atHand(inBank), false)
     equal(model.bySlot.MainHandSlot.wear.with, tome)
     -- Counted once: to put on now, or to improve.
     equal(model.ready, 2)
