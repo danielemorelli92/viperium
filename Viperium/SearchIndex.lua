@@ -7,9 +7,9 @@ local Catalogue, Catalog, World = addon.DungeonCatalogue, addon.NameCatalog, add
 -- are read a batch at a time while the page is open.
 local Index = {
     shortest = 2,
-    -- Names read at each step, the seconds between two of them and how often a
-    -- name is tried. What was just asked needs a moment to arrive, so a round
-    -- over the missing names waits for a longer pause.
+    -- Names read at each step, the seconds after one that asked the server for
+    -- some and how often a name is tried. What was just asked needs a moment to
+    -- arrive, so a round over the missing names waits for a longer pause.
     batch = 100,
     pause = 0.1,
     round = 1,
@@ -22,7 +22,7 @@ Index.__index = Index
 addon.SearchIndex = Index
 
 function Index.new(core)
-    return setmetatable({ core = core, keys = {}, names = {} }, Index)
+    return setmetatable({ core = core }, Index)
 end
 
 local worldSlots = {
@@ -47,32 +47,36 @@ local worldSlots = {
 --- the guild crafts and the pieces of the world near the character's level.
 function Index:seeds()
     local core, seen, queue = self.core, {}, {}
-    local function add(id, source)
-        if addon.Profile.id(id) and not seen[id] then
+    -- Thousands of rows: each is made at once, with all it will hold.
+    local function add(id, kind, key, group, recipe)
+        if not seen[id] and addon.Profile.id(id) then
             seen[id] = true
-            source.id, source.tries = id, 0
-            queue[#queue + 1] = source
+            queue[#queue + 1] = { id = id, tries = 0, kind = kind, key = key, group = group, recipe = recipe }
         end
     end
     local snapshot = core.activities and core.activities:snapshot()
     for _, row in ipairs(snapshot and snapshot.collection or {}) do
-        add(row.special and row.special.item, { kind = "special", key = row.special and row.special.key })
+        if row.special and row.special.item then
+            add(row.special.item, "special", row.special.key)
+        end
     end
     for _, entry in ipairs(Catalogue.journal()) do
         local loot = Catalogue.lootGroups(entry.key)
         for _, id in ipairs(loot.items) do
-            add(id, { kind = "dungeon", key = entry.key, group = loot.sources[id][1] })
+            add(id, "dungeon", entry.key, loot.sources[id][1])
         end
     end
     for _, recipe in ipairs(self:recipes()) do
-        add(recipe.item, { kind = "craft", recipe = recipe })
+        if recipe.item then
+            add(recipe.item, "craft", nil, nil, recipe)
+        end
     end
     local member = core.roster.members[core.character]
     local level = member and member.level or 1
     for _, slot in ipairs(worldSlots) do
         for _, row in ipairs(addon.WorldGearData.items[slot] and World.list(slot) or {}) do
             if row.needs >= level - Index.levelsBelow and row.needs <= level + Index.levelsAbove then
-                add(row.id, { kind = "world" })
+                add(row.id, "world")
             end
         end
     end
@@ -122,7 +126,8 @@ function Index:reset()
     self.queue, self.position, self.recipeList = nil, 1, nil
 end
 
---- Reads the next batch of item names. True when something new was read.
+--- Reads the next batch of item names. True when one of them carries the words
+--- of the last search.
 function Index:advance()
     local platform = self.core.platform
     if not self.queue then
@@ -133,6 +138,7 @@ function Index:advance()
     end
     local queue, api = self.queue, platform.api.C_Item
     local last, news = math.min(self.roundEnd, self.position + Index.batch - 1), false
+    self.asked = false
     for index = self.position, last do
         local row = queue[index]
         queue[index] = false
@@ -140,11 +146,12 @@ function Index:advance()
         if name then
             row.name, row.match = name, addon.GameNames.searchKey(name, original)
             self.items[#self.items + 1] = row
-            news = true
+            news = news or self.query ~= nil and row.match:find(self.query, 1, true) ~= nil
         else
             row.tries = row.tries + 1
             if row.tries == 1 then
                 platform:read(api and api.RequestLoadItemDataByID, row.id)
+                self.asked = true
             end
             if row.tries < Index.tries then
                 queue[#queue + 1] = row
@@ -159,9 +166,10 @@ function Index:pending()
     return not self.queue or self.position <= #self.queue
 end
 
---- The seconds to let pass before the next step.
+--- The seconds to let pass before the next step: none while the client knows
+--- the names by itself.
 function Index:wait()
-    return self.position > self.roundEnd and Index.round or Index.pause
+    return self.position > self.roundEnd and Index.round or self.asked and Index.pause or 0
 end
 
 -- Names that begin with the words first, bosses after the pages, then in order.
@@ -244,7 +252,8 @@ end
 --- the tabs open to the player: { key, name, section, icon }.
 function Index:find(text, pages)
     local query, core = Catalog.key(text), self.core
-    if #query < Index.shortest then
+    self.query = #query >= Index.shortest and query or nil
+    if not self.query then
         return nil
     end
     local result = { items = {}, recipes = {}, members = {} }

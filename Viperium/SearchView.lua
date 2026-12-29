@@ -12,6 +12,8 @@ local rowHeight, headHeight, fieldHeight = 48, 34, 42
 local perKind, columnGap = 6, 28
 -- The rows of a kind once opened: more letters find what is beyond them.
 local mostRows = 60
+-- The names that arrive are added to the page a few times a second.
+local drawEvery = 0.2
 
 local function line(parent, style, color)
     local text = Theme.text(parent, style, color)
@@ -64,20 +66,31 @@ function View.new(core, frame, heading, go)
         end
     end)
     pane:SetScript("OnUpdate", function()
-        local now = core.platform:time() or 0
-        if now >= (self.nextStep or 0) and self.result and self.index:pending() then
-            if self.index:advance() or not self.index:pending() then
-                self:draw()
-            end
-            self.nextStep = now + self.index:wait()
-        end
+        self:step()
     end)
     return self
+end
+
+-- A frame with words in the field: reads the next names, and draws the page
+-- again only for those that carry the words, and at the end.
+function View:step()
+    local index, now = self.index, self.core.platform:time() or 0
+    if not self.result then
+        return
+    end
+    if now >= (self.nextStep or 0) and index:pending() then
+        self.fresh = index:advance() or self.fresh or not index:pending()
+        self.nextStep = now + index:wait()
+    end
+    if self.fresh and (now >= self.nextDraw or not index:pending()) then
+        self:draw()
+    end
 end
 
 --- Opened by the button of the bar: the words may be typed at once.
 function View:start()
     self.index:reset()
+    self.nextStep = nil
     self.field:SetFocus()
     if self.field.HighlightText then
         self.field:HighlightText()
@@ -197,6 +210,7 @@ end
 function View:draw()
     local result = self.index:find(self.field:GetText(), self.go.pages())
     self.result, self.first = result, nil
+    self.fresh, self.nextDraw = nil, (self.core.platform:time() or 0) + drawEvery
     for _, kind in ipairs(Index.kinds) do
         local section, list = self:section(kind), result and result[kind] or {}
         section.shown = math.min(#list, self.open[kind] and mostRows or perKind)
