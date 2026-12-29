@@ -257,7 +257,8 @@ pub struct Engine {
     playing: bool,
     played_at: u64,
     ticked_at: u64,
-    exports: BTreeMap<PathBuf, (SystemTime, Export)>,
+    /// What each saved file said, with its time and length when it was read.
+    exports: BTreeMap<PathBuf, ((SystemTime, u64), Export)>,
     calendar: Export,
     /// The memory or the feed could not be written: the next run tries again.
     unsaved: bool,
@@ -377,15 +378,18 @@ impl Engine {
         let mut changed = self.exports.len() != files.len();
         self.exports.retain(|path, _| files.iter().any(|(_, file)| file == path));
         for (_, file) in files {
-            let Ok(time) = fs::metadata(&file).and_then(|m| m.modified()) else { continue };
-            if self.exports.get(&file).is_some_and(|(seen, _)| *seen == time) {
+            let Ok(stamp) = fs::metadata(&file).and_then(|m| Ok((m.modified()?, m.len()))) else { continue };
+            let known = self.exports.get(&file);
+            if known.is_some_and(|(seen, _)| *seen == stamp) {
                 continue;
             }
-            // A file caught while the game writes it is read at the next turn.
-            let Some(export) = fs::read(&file).ok().and_then(|text| events::read_export(&text).ok()) else {
-                continue;
+            let Ok(text) = fs::read(&file) else { continue };
+            let export = match events::read_export(&text) {
+                Ok(export) => export.unwrap_or_default(),
+                // Caught while the game writes it: whole, it has another length.
+                Err(_) => known.map(|(_, export)| export.clone()).unwrap_or_default(),
             };
-            self.exports.insert(file, (time, export.unwrap_or_default()));
+            self.exports.insert(file, (stamp, export));
             changed = true;
         }
         if changed {

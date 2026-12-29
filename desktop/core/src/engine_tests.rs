@@ -708,3 +708,34 @@ fn a_suspension_is_remembered_without_github() {
     assert!(bench.data().contains("Gilda") && bench.data().contains("non parte"), "{}", bench.data());
     assert_eq!(bench.engine.view().suspended.as_deref(), Some("non parte"));
 }
+
+#[test]
+fn a_file_caught_while_the_game_writes_it_is_read_when_it_changes() {
+    let mut bench = started();
+    let now = bench.world.borrow().now;
+    let file = bench.file("WTF/Account/ACC/SavedVariables/Viperium.lua");
+    let saved = |start: u64| {
+        bench.save_calendar(start);
+        fs::read(&file).unwrap()
+    };
+    let (first, second, third) = (saved(now + 40_000), saved(now + 50_000), saved(now + 60_000));
+    let cut = |text: &[u8]| [&text[..text.len() - 3], b"   "].concat();
+    let time = SystemTime::now();
+    for (text, second_of_clock, expected) in [
+        (first.clone(), 0, 40_000),
+        // Half written: what the file said before stays.
+        (second[..second.len() - 3].to_vec(), 1, 40_000),
+        // The clock of the files is coarse: the length tells that it is whole.
+        (second.clone(), 1, 50_000),
+        // A broken file is not read again every few seconds.
+        (cut(&third), 2, 50_000),
+        (third.clone(), 2, 50_000),
+        (third, 3, 60_000),
+    ] {
+        fs::write(&file, text).unwrap();
+        let stamp = time + std::time::Duration::from_secs(second_of_clock);
+        fs::File::options().write(true).open(&file).unwrap().set_modified(stamp).unwrap();
+        bench.later(5);
+        assert_eq!(bench.engine.view().next.map(|event| event.start - now), Some(expected));
+    }
+}
