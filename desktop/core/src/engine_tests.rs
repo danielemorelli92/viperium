@@ -615,3 +615,22 @@ fn a_package_that_cannot_be_put_in_place_is_downloaded_once() {
     assert!(bench.engine.view().features["updates"].text.contains("sviluppo"));
     assert!(!bench.requests().iter().any(|line| line.contains(".zip")));
 }
+
+#[test]
+fn who_updates_the_addon_by_hand_hears_of_a_new_app() {
+    let mut bench = started();
+    bench.later(1);
+    bench.engine.take_app_manifest();
+    bench.toggle("updates", false);
+    bench.publish(&[("3.6.0", "")]);
+    for wait in [1, 15 * 60] {
+        bench.later(wait);
+        assert!(bench.engine.take_app_manifest().is_some(), "after {wait} s");
+    }
+    let view = bench.engine.view();
+    assert_eq!(view.installed.as_deref(), Some("3.5.0"));
+    assert_eq!(view.features["updates"], Status { on: false, failed: false, text: String::new() });
+    bench.requests();
+    bench.later(60);
+    assert!(bench.requests().is_empty());
+}

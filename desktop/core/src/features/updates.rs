@@ -10,7 +10,7 @@ pub const NAME: &str = "updates";
 const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=100";
 const MOST_PAGES: usize = 10;
 /// Four requests an hour, against the sixty that GitHub allows to an address.
-const CHECK: u64 = 15 * 60;
+pub const CHECK: u64 = 15 * 60;
 
 #[derive(Default)]
 pub struct Updates {
@@ -47,6 +47,13 @@ fn offers(context: &Context) -> Result<Vec<Offer>> {
     }
     offers.sort_by_key(|offer| std::cmp::Reverse(offer.version));
     Ok(offers)
+}
+
+/// Tells the app where its own next version is, with the addon left as it is.
+pub fn look_for_app(context: &mut Context) -> Result<()> {
+    let offers = offers(context)?;
+    *context.app = release::best(&offers, context.settings.trials).and_then(|offer| offer.app.clone());
+    Ok(())
 }
 
 fn download(context: &Context, url: &str) -> Result<Vec<u8>> {

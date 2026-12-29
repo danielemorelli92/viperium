@@ -401,8 +401,15 @@ impl Engine {
         }
         self.read_calendar();
         for index in 0..self.slots.len() {
-            if self.slots[index].status.on && now >= self.slots[index].due {
+            if now < self.slots[index].due {
+                continue;
+            }
+            if self.slots[index].status.on {
                 let _ = self.run(index);
+            } else if self.slots[index].feature.name() == features::updates::NAME {
+                // The app has versions of its own, also for who updates the addon by hand.
+                self.slots[index].due = now + features::updates::CHECK;
+                let _ = self.with(index, |_, context| features::updates::look_for_app(context));
             }
         }
     }
