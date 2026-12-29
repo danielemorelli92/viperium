@@ -605,6 +605,29 @@ do
     walk.now = now
 end
 
+-- A step that an item closes goes on as soon as the item is in the bags.
+do
+    local walk, api = ui.dungeonWalk, core.platform.api
+    local items, count = api.C_Item, api.GetItemCount
+    local held = 0
+    local function own()
+        return held
+    end
+    api.C_Item = setmetatable({ GetItemCount = own }, { __index = items })
+    api.GetItemCount = own
+    walk:record().dungeonWalk = nil
+    walk:arrive("scarletLibrary", "")
+    walk:finish()
+    walk:finish()
+    assert(walk.plan.step.id == "key")
+    held = 1
+    root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
+    assert(walk.plan.step == nil, "the key is in the bags")
+    walk:leave()
+    walk:record().dungeonWalk = nil
+    api.C_Item, api.GetItemCount = items, count
+end
+
 -- Going in opens the window by itself, going out takes it away with its button
 -- beside the minimap one, also when the client is late to say where the player
 -- is. Closed inside, it comes back from there and from the page of the dungeon.

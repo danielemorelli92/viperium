@@ -387,6 +387,7 @@ local handlers = {
         private:dirty("bags")
         private:dirty("bank")
         retireEquipmentPilot()
+        dungeonWalk("owned")
     end,
     CHAT_MSG_ADDON = function(_, prefix, message, channel, sender)
         core:receive(
