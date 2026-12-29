@@ -4,10 +4,22 @@ local _, addon = ...
 --
 -- "Hordemar City" is the name of most passages, on every floor: it tells the
 -- floor only together with the step in front. The other rooms have a name of
--- their own. North is up, as on the map of the game.
+-- their own. The maps are those of the guide (DungeonGuideHigh.lua), and the ways
+-- are in pixels of the client's floors.
+local maps = addon.LowerBlackrockSpireMaps
+addon.LowerBlackrockSpireMaps = nil
+
+local function way(text)
+    return { addon.DungeonPlans.points(text) }
+end
+
 local city, mokdoom, tazz = "Hordemar City", "Mok'Doom", "Tazz'Alaor"
 local tunnels, storehouse = "Skitterweb Tunnels", "The Storehouse"
 local lair, chamber = "Halycon's Lair", "Chamber of Battle"
+
+local overBridge = "386,392 440,384 498,386 573,386 590,392 590,352 580,341 541,341"
+local toStorehouse = "426,537 530,537 530,560 540,565"
+local toRamps = "399,537 399,490 384,486 350,484 350,450 366,438 366,408 398,402"
 
 addon.DungeonWalkData.lowerBlackrockSpire = {
     known = { city, mokdoom, tazz, tunnels, storehouse, lair, chamber },
@@ -25,26 +37,11 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             tip = "Volete Urok? Servono la testa di Omokk e la picca nella sala degli ogre.",
             bosses = { { 9196, 267, name = "Highlord Omokk" } },
             rooms = { mokdoom },
-            way = { "Giù fra gli ogre, poi oltre il ponte" },
+            way = { "Fai il giro della sala, poi il ponte" },
             path = {
-                {
-                    0.0806,
-                    0.2,
-                    0.0806,
-                    0.35,
-                    0.514,
-                    0.35,
-                    0.514,
-                    0.183,
-                    0.903,
-                    0.183,
-                    0.903,
-                    0.883,
-                    0.722,
-                    0.743,
-                    0.167,
-                    0.743,
-                },
+                way(
+                    "369,282 380,282 386,292 386,310 402,304 440,303 474,294 500,274 522,248 536,262 552,284 655,284 662,300 662,345 655,410 590,410 575,386 498,386 440,384 386,392"
+                ),
             },
         },
         {
@@ -62,12 +59,12 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
                 "Scendi dai troll",
                 [mokdoom] = "Ripassa il ponte, poi a sinistra e giù",
                 [city] = "Dopo il ponte a sinistra, poi giù",
-                [tazz] = "Lungo il corridoio, sala in fondo",
+                [tazz] = "Attraversa la sala, poi la scala a sud",
             },
             path = {
-                { 0.482, 0.135, 0.279, 0.135, 0.279, 0.385, 0.414, 0.385, 0.414, 0.769 },
-                [mokdoom] = { 0.167, 0.743, 0.436, 0.743, 0.436, 0.507, 0.611, 0.507 },
-                [city] = { 0.167, 0.743, 0.436, 0.743, 0.436, 0.507, 0.611, 0.507 },
+                way("578,341 535,341 535,365 555,400 556,466"),
+                [mokdoom] = way(overBridge),
+                [city] = way(overBridge),
             },
         },
         {
@@ -83,10 +80,10 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             bosses = { { 9237, 269, name = "War Master Voone" } },
             rooms = { tazz },
             way = {
-                "Torna indietro, poi giù per la rampa",
-                [tazz] = "Giù per la rampa, sala in fondo",
+                "Torna su, poi a est giù per la rampa",
+                [tazz] = "Indietro, rampa a est, poi a ovest",
             },
-            path = { { 0.661, 0.385, 0.571, 0.615, 0.307, 0.615, 0.307, 0.346 } },
+            path = { way("578,428 560,411 523,411 523,366") },
         },
         {
             id = "smolderweb",
@@ -101,12 +98,14 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             rooms = { tunnels },
             way = {
                 "Segui le ragnatele: è in cima",
-                [tazz] = "Esci, poi a sinistra verso i ragni",
+                [tazz] = "Angolo a nord-est, poi gira attorno",
                 [tunnels] = "Sali fra le ragnatele: è in cima",
             },
             path = {
-                { 0.738, 0.458, 0.863, 0.458, 0.863, 0.578 },
-                [tazz] = { 0.307, 0.346, 0.307, 0.846, 0.607, 0.846 },
+                way("654,464 654,494 621,497"),
+                [tazz] = way(
+                    "523,366 523,411 560,411 655,352 664,340 664,317 515,317 515,342 480,342 480,430 500,466 632,469"
+                ),
             },
         },
         {
@@ -121,6 +120,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             },
             bosses = { { 10584, 271, name = "Urok Doomhowl" } },
             way = { "Nella sala dopo i ragni" },
+            path = { way("621,497 581,498 516,499 497,494 480,482 468,462 462,440 454,424 454,364") },
         },
         {
             id = "zigris",
@@ -133,25 +133,11 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
                 [lair] = "Esci: è all'altro capo del corridoio",
             },
             path = {
-                {
-                    0.8,
-                    0.549,
-                    0.432,
-                    0.549,
-                    0.432,
-                    0.313,
-                    0.375,
-                    0.217,
-                    0.325,
-                    0.217,
-                    0.325,
-                    0.706,
-                    0.605,
-                    0.706,
-                    0.605,
-                    0.771,
-                },
-                [lair] = { 0.188, 0.795, 0.188, 0.706, 0.605, 0.706, 0.605, 0.771 },
+                way(
+                    "621,497 581,498 516,499 497,494 480,482 468,462 462,440 454,424 454,360 426,360 426,494 "
+                        .. toStorehouse
+                ),
+                [lair] = way("379,563 379,537 " .. toStorehouse),
             },
         },
         {
@@ -169,7 +155,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             },
             rooms = { lair },
             way = { "Indietro: all'altro capo del corridoio" },
-            path = { { 0.605, 0.771, 0.605, 0.706, 0.188, 0.706, 0.188, 0.795 } },
+            path = { way("540,565 530,560 530,537 379,537 379,563") },
         },
         {
             id = "wyrmthalak",
@@ -185,44 +171,14 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             way = {
                 "Sempre dritto fino all'arena",
                 [lair] = "Esci, a sinistra, poi sali le rampe",
-                [storehouse] = "In fondo al corridoio, poi le rampe",
+                [storehouse] = "Corridoio a ovest, poi a destra le rampe",
                 [city] = "Oltre i worg, su per le rampe",
             },
             path = {
-                { 0.133, 0.554, 0.633, 0.554 },
-                [lair] = {
-                    0.188,
-                    0.795,
-                    0.188,
-                    0.706,
-                    0.25,
-                    0.675,
-                    0.25,
-                    0.542,
-                    0.142,
-                    0.434,
-                    0.142,
-                    0.234,
-                    0.213,
-                    0.234,
-                },
-                [storehouse] = {
-                    0.605,
-                    0.771,
-                    0.605,
-                    0.706,
-                    0.25,
-                    0.706,
-                    0.25,
-                    0.542,
-                    0.142,
-                    0.434,
-                    0.142,
-                    0.234,
-                    0.213,
-                    0.234,
-                },
-                [city] = { 0.25, 0.706, 0.25, 0.542, 0.142, 0.434, 0.142, 0.234, 0.213, 0.234 },
+                way("412,403 577,405"),
+                [lair] = way("379,563 379,537 " .. toRamps),
+                [storehouse] = way("540,565 530,560 530,537 " .. toRamps),
+                [city] = way(toRamps),
             },
         },
     },
@@ -234,108 +190,27 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
         { "arena", "Fine" },
     },
     levels = {
-        ogres = {
-            ground = "stone",
-            height = 294,
-            shapes = {
-                { "wall", 0.0806, 0.258, 32, 64, "path" },
-                { "wall", 0.289, 0.35, 253, 29, "path" },
-                { "wall", 0.521, 0.225, 52, 103, "path" },
-                { "wall", 0.708, 0.183, 250, 39, "path" },
-                { "wall", 0.903, 0.533, 44, 245, "path" },
-                { "wall", 0.806, 0.758, 147, 113, "path" },
-                { "wall", 0.472, 0.742, 206, 25, "path" },
-                { "wall", 0.153, 0.758, 133, 103, "path" },
-                { "wall", 0.438, 0.625, 37, 93, "path" },
-                { "wall", 0.535, 0.508, 140, 25, "path" },
-            },
-            tokens = {
-                { "door", 0.0806, 0.2, text = "Entrata" },
-                { 9196, 0.128, 0.763, text = "Omokk" },
-                { "stairs", 0.636, 0.507, text = "Ai troll" },
-            },
-            rooms = { [mokdoom] = { 0.153, 0.758, 133, 103 } },
-        },
-        trollsUp = {
-            ground = "temple",
-            height = 328,
-            shapes = {
-                { "wall", 0.402, 0.135, 180, 38, "path" },
-                { "wall", 0.277, 0.269, 47, 126, "path" },
-                { "wall", 0.509, 0.385, 293, 101, "path" },
-                { "wall", 0.414, 0.596, 42, 88, "path" },
-                { "wall", 0.411, 0.808, 87, 88, "path" },
-            },
-            tokens = {
-                { "stairs", 0.482, 0.135, text = "Dagli ogre" },
-                { 9236, 0.411, 0.808, text = "Vosh'gajin" },
-                { "stairs", 0.661, 0.385, text = "Scendi" },
-            },
-            rooms = {},
-        },
-        trollsDown = {
-            ground = "temple",
-            height = 328,
-            shapes = {
-                { "wall", 0.589, 0.375, 208, 170, "path" },
-                { "wall", 0.393, 0.615, 189, 38, "path" },
-                { "wall", 0.309, 0.385, 70, 151, "path" },
-                { "wall", 0.295, 0.731, 47, 76, "path" },
-                { "wall", 0.482, 0.856, 246, 44, "path" },
-            },
-            tokens = {
-                { "stairs", 0.661, 0.385, text = "Da Vosh'gajin" },
-                { 9237, 0.307, 0.269, text = "Voone" },
-                { "stairs", 0.643, 0.846, text = "Ai ragni" },
-            },
-            rooms = {},
-        },
-        worgs = {
-            ground = "cave",
-            height = 367,
-            shapes = {
-                { "wall", 0.813, 0.542, 119, 115, "path" },
-                { "wall", 0.606, 0.548, 152, 31, "path" },
-                { "wall", 0.431, 0.428, 46, 119, "path" },
-                { "wall", 0.369, 0.205, 73, 115, "path" },
-                { "wall", 0.325, 0.398, 27, 256, "path" },
-                { "wall", 0.388, 0.705, 252, 31, "path" },
-                { "wall", 0.606, 0.777, 60, 84, "path" },
-                { "wall", 0.194, 0.789, 73, 93, "path" },
-                { "wall", 0.25, 0.602, 26, 71, "path" },
-                { "wall", 0.181, 0.482, 99, 71, "path" },
-                { "wall", 0.144, 0.325, 33, 97, "path" },
-                { "wall", 0.194, 0.235, 86, 31, "path" },
-            },
-            tokens = {
-                { "stairs", 0.738, 0.434, text = "Dai troll" },
-                { 10596, 0.863, 0.614, text = "Smolderweb" },
-                { 10584, 0.375, 0.108, text = "Urok" },
-                { 9736, 0.605, 0.807, text = "Zigris" },
-                { 10220, 0.168, 0.843, text = "Halycon" },
-                { 10268, 0.312, 0.699, text = "Gizrul" },
-                { "stairs", 0.238, 0.229, text = "Alla fine" },
-            },
-            rooms = { [lair] = { 0.194, 0.789, 73, 93 }, [storehouse] = { 0.606, 0.777, 60, 84 } },
-        },
-        arena = {
-            ground = "stone",
-            height = 283,
-            shapes = {
-                { "wall", 0.317, 0.563, 230, 35, "path" },
-                { "wall", 0.683, 0.5, 194, 212, "path" },
-            },
-            tokens = {
-                { "stairs", 0.133, 0.554, text = "Dai worg" },
-                { 9568, 0.72, 0.5, text = "Wyrmthalak" },
-            },
-            rooms = { [chamber] = { 0.683, 0.5, 194, 212 } },
-        },
+        ogres = addon.DungeonPlans.map(maps.ogres),
+        trollsUp = addon.DungeonPlans.map(maps.trollsUp),
+        trollsDown = addon.DungeonPlans.map(maps.trollsDown),
+        worgs = addon.DungeonPlans.map(maps.worgs),
+        arena = addon.DungeonPlans.map(maps.arena),
     },
 }
 
--- After a wipe: the ramp down in the hall of the trolls.
-addon.DungeonWalkData.lowerBlackrockSpire.back = {
-    roads = { { "trollsUp", { 0.41, 0.39, 0.66, 0.39 } } },
-    links = { { "trollsUp", 0.66, 0.39, "trollsDown", 0.66, 0.39 } },
+-- After a wipe: the ramps from a floor to the next one, and the way from
+-- Vosh'gajin to the one that goes down.
+local walk = addon.DungeonWalkData.lowerBlackrockSpire
+walk.back = {
+    roads = {
+        { "trollsUp", way("556,466 555,410 562,389 596,389 596,428 580,428") },
+        { "trollsDown", way("578,428 655,352") },
+    },
+    links = {
+        { "ogres", 541, 341, "trollsUp", 578, 341 },
+        { "trollsUp", 580, 428, "trollsDown", 578, 428 },
+        { "trollsDown", 632, 469, "worgs", 654, 464 },
+        { "worgs", 398, 402, "arena", 412, 403 },
+    },
 }
+addon.DungeonPlans.place(walk)

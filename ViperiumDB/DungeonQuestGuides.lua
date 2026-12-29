@@ -112,10 +112,10 @@ addon.DungeonQuestGuides = {
     [94975] = "Raccogli 15 Cultist Ear~Dal Twilight's Hammer|#kroldokStronghold:2",
     -- Lower Blackrock Spire
     [4724] = "Sconfiggi *Halycon*~Nella tana dei worg",
-    [4729] = "Usa la gabbia su un Bloodaxe Worg Pup~Ti dà il Caged Worg Pup|!I cuccioli sono nella tana dei worg: non uccideteli tutti.|#lowerBlackrockSpire:2",
+    [4729] = "Usa la gabbia su un Bloodaxe Worg Pup~Ti dà il Caged Worg Pup|!I cuccioli sono nella tana dei worg: non uccideteli tutti.|#lowerBlackrockSpire:4",
     [4742] = "Trova la Unadorned Seal of Ascension~Bottino casuale dei nemici del dungeon|Sconfiggi *Highlord Omokk*~Gemstone of Spirestone|Sconfiggi *War Master Voone*~Gemstone of Smolderthorn|Sconfiggi *Overlord Wyrmthalak*~Gemstone of Bloodaxe|!È la strada per aprire Upper Blackrock Spire.",
-    [4788] = "Prendi la Fifth Mosh'aru Tablet~Vicino a Shadow Hunter Vosh'gajin|Prendi la Sixth Mosh'aru Tablet~Vicino a War Master Voone|#lowerBlackrockSpire:1",
-    [4862] = "Raccogli 15 Spire Spider Egg~Nella zona dei ragni, vicino a Mother Smolderweb|#lowerBlackrockSpire:2",
+    [4788] = "Prendi la Fifth Mosh'aru Tablet~Vicino a Shadow Hunter Vosh'gajin|Prendi la Sixth Mosh'aru Tablet~Vicino a War Master Voone|#lowerBlackrockSpire:3",
+    [4862] = "Raccogli 15 Spire Spider Egg~Nella zona dei ragni, vicino a Mother Smolderweb|#lowerBlackrockSpire:4",
     [4866] = "Fatti avvelenare da *Mother Smolderweb*~Mother's Milk: non farti dissolvere il veleno|=Torna da Ragged John ancora avvelenato|!Il veleno ha una durata: partite subito per la consegna.",
     [4867] = "Leggi la Warosh's Scroll|Prepara la picca per il richiamo~Omokk's Head e Roughshod Pike|Resisti alle ondate e sconfiggi *Urok Doomhowl*~Warosh's Mojo",
     [4903] = "Sconfiggi *Highlord Omokk*|Sconfiggi *War Master Voone*|Sconfiggi *Overlord Wyrmthalak*|Prendi gli Important Blackrock Documents~Fogli da cliccare vicino a uno dei tre boss|!È la prima missione per arrivare a Onyxia.",
