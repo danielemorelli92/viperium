@@ -2192,6 +2192,16 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.44.0",
+            lines = {
+                "Seconda e ultima parte del controllo completo: altri errori corretti e meno lavoro per il PC. Le pagine non cambiano aspetto.",
+                "Seguimi: dopo un wipe la strada dall'entrata arriva subito, senza fermare il gioco nei dungeon lunghi.",
+                "Gare: stessi risultati e premi per tutti, anche se il gioco dell'organizzatore si chiude a metà gara.",
+                "Professioni e Guidami: in {Conciatura|Leatherworking} Apri mappa apre la mappa della zona, e nessun consiglio punta su ricette che si fanno una volta ogni qualche giorno.",
+                "Guide dei boss: per 21 boss la parte Il tuo ruolo ora dice la cosa giusta. Più veloci le ricerche in Cerca, Artigianato e Membri.",
+            },
+        },
+        {
             version = "3.43.0",
             lines = {
                 "Prima parte di un controllo completo: più di cento errori corretti in tutto l'addon. Le pagine non cambiano aspetto.",

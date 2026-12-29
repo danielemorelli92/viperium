@@ -1791,3 +1791,58 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Names chosen by hand are dropped**, here and in the guild: they cannot be told from the others, so the names now have a record of their own (`I`, saved in `identities`). `L` and the saved `names` are ignored. Who signed in with the app has the name again at the next login.
 - Cost accepted: a member without the app, or with an addon older than 3.32, is in the list but not matched to a character.
 - An addon still cannot prove what a file on its PC says: this removes the easy way to claim a name, not every way.
+
+## Complete review of the code (owner request, 2026-12-29)
+
+What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it. Where a section above says something else, this one holds.
+
+**Whole addon**
+- A caught error goes to the client's own error handler, also in the published package (`addon.fault`): once for each text, at most 50 in a session, never in the chat. A debug build also writes it in its log. In the automated tests such an error fails the test.
+- `Theme.hint` is the only way to give a control its tooltip. The files of a family begin alike (`CompetitionX.lua`), the first one makes the table; each file begins with a comment that says what it holds.
+- What is read only for the test report is in files named `Diagnostics...`, which the published package leaves out.
+- The order of the TOC is tested (`tests/load_order.lua`): no file may take a name of the addon, while it loads, before the file that makes it.
+- What a character of the player did for everybody stays when it leaves the guild: tournaments it closed, prices and places it told. Everything else of that character goes (`StoreDeparture`).
+- Only a new rank of a profession, or a skill learned for the first time, starts the advice again: the points of weapons and defense change none of it.
+- A large profile is written and read in one frame (300 recipes: about 4 and 9 ms, once in a transfer of 80 seconds).
+
+**Races**
+- A departure is told also after the closing, by the organizer or by who closed the race, with the team that keeps the points: `Q|owner|id|member|at|revision|team`. Versions up to 3.42 read only the form without the team, which goes first to who does not say what it holds.
+- An edit made now is judged by its time, one that is told again by the results already made. Of two edits of the organizer the later one wins, whatever its number; an edit that its author lost in a crash of the game is given back by a manager who has it.
+- The seal with more results wins, and the results of the organizer always replace others with the same numbers (no longer "the first seal a client accepts"). Who closed a race repeats its seal at login.
+- Every greeting is preceded, for each race, by what the client has of it (`C`, at most 233 bytes): only the rest is told. What the organizer no longer has after a crash leaves the others too, and who made it sends it again: its game is the only one that adds results, so its numbers rule.
+- 14 days after its end the results of a race are joined, one row for each member and rule. Only the points and their correction are needed after that.
+
+**Calendar and groups**
+- The answer to a login goes on in pieces: 8 packets every 3 seconds, written when their turn comes.
+- Calendario and Gruppi are drawn once in a second of the server when nobody touches them; a click, a message or a change draws them at once. The forms and Fuori gilda follow what is typed and what the game answers.
+- The listing of a search that expired, or that a moderator closed, is left to the game (to verify on Forever). Only **Ferma la ricerca** takes it away at once, and says when it could not.
+
+**Crafting and recipes**
+- An answer about the recipes begins when the one before has left the queue, and goes to the whole guild once when three or more members wait, as for the orders and the registrations.
+- "Senza artigiano" counts from the day the order was made (7 and 14 days), not from its deadline. The saved field `order.reminderWeeks` stands beside `reminderPhase`, which is still read; neither is sent.
+- An order archived as expired is not closed for ever: a later version that is open takes it out of the archive. A completed or cancelled one stays there.
+- A claim that cannot be confirmed any more is forgotten by the requester; an artisan still there repeats its own every 12 seconds.
+- The catalogue is read once (256 recipes in a slice) and kept until a registration, a profile or the roster changes; the search works on these rows.
+
+**Professions**
+- The first page of Leatherworking and the sample recipe of Blacksmithing are gone: nothing showed them any more. The gate 71542 of the button that opened Guardian Gloves went with them.
+- Recipes on a cooldown of days are never compared, learned or not (`RecipeOffers.cooldowns`): a profession is not raised with one craft in some days.
+- A comparison is given again for 30 seconds only with the same key (`question` in ProfessionChoiceCompare.lua): what a comparison begins to depend on goes there.
+- `stock` may know of more than the client counts: the fish that the player catches is worth any number, so it is always asked.
+
+**Dungeons**
+- A way does not touch itself (way back after a wipe): each way is followed as it is drawn, and only different ways join where they touch. A Walk file where a way can be left at its own crossing gives the short cut as a way of its own.
+- The way back is worked out in one frame (1 to 3 ms) and kept until a kill, the route, the quests or the bags change.
+- One order of the bosses on every page: the one of the guide. A dungeon without a guide keeps the order of its data.
+- The line of a role in a guide (`tank`, `healer`, `damage` of a boss) is written when the one of its plan would say something else than the steps; `tests/dungeon_guide.lua` fails for a guide that forgets it.
+- Every small window is dragged and put back by `GuideWindow.movable`.
+
+**Equipment and reputations**
+- `ReadCache` keeps at most 1,500 items for a character (trimmed at 1,650), about 0.4 KB each: what a level 60 with two builds looks for. A store smaller than one pass is emptied while it fills. The text of a read is written at logout only. When the fields of an item change, `ReadCache.itemSchema` goes up.
+- A comparison has one shape: it is never saved or sent. The list kept for the first look (`upgradeSnapshot`) holds texts and numbers, under a key with the version of the addon.
+- Item effects: the first rule that matches a line answers, in the order of the files in Viperium.toc (Attack, Defense, Class, Neutral). Before moving a rule check that no line matches two rules whose order changes.
+- "Per me", the next rewards and Panoramica take what the class uses or what `UpgradeSuggestions.wearable` admits for one of the two builds, so a piece that Equipaggiamento proposes is never "Non per la tua classe". Dungeon › Bottini keeps `forClass`.
+
+**Search and rehearsals**
+- Cerca reads the names that the client already has as fast as the budget of a frame allows. Only the ones asked to the server are waited for: a second for each round, ten rounds at most.
+- The rehearsals are in one file for each area; the page shows them in the order of `Rehearsal.order`.

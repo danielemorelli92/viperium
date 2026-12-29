@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 3.44.0
+
+Second and last part of the complete review of the code. No page changes its look; the simulated tests are 1,273. None of this was tried in the game yet.
+
+- **Seguimi** after a wipe: the way back is found at once. On the longest dungeons (Hyjal Summit, Stratholme, Scholomance) it could stop the game for more than half a second at the return, and again at every update of the list of the steps. The page turns with every room of the way; in Maraudon and The Barrow Deeps the way no longer jumps to a road above or below it, and in Scholomance it starts from the portal.
+- **Gare**: when the game of the organizer crashes in the middle of a race, everybody ends with the same results, prizes and winners, also who was offline or on a loading screen in that moment, and also when the race is already closed. In a race in teams, who was offline while a member left no longer sees the other team win. The results of a crowded race arrive a fifth sooner.
+- **Storico gare**: after two weeks a closed race keeps one row for each member and rule. Ten crowded races take 0.1 MB of the saved data instead of 1.7; points, places and **Cambia i punti** stay the same.
+- **Gare**, **Tornei** and **Tesoro**, the pages: creatures and items have their name as soon as the game knows it; the points stay on the line where you typed them; **Termina ora** ends only the race it was asked for; on a small screen the prizes of a tournament are in the band; an open form of **Tesoro** stays through a loading screen.
+- **Professioni** and **Guidami**, Leatherworking with Skinning: **Apri mappa** on a step to gather opens the map of the zone. Since 3.0.0 the button did nothing.
+- **Professioni** and **Guidami**: a recipe that can be made only once in some days (transmutes, Mooncloth) is no longer the advice to raise the profession; a pattern met at a merchant is proposed only from the rank it needs; a new level or a point of Mining changes the advice at once.
+- **Equipaggiamento**: at high level the advice is ready sooner after a login. Every piece read is kept for the next time, where at 60 most of them were read again at each login, in half the room of the saved file.
+- **Reputazioni**, the rewards: **Per me** also shows the pieces of a lighter armor that **Equipaggiamento** suggests, and Panoramica can propose them.
+- **Dungeon e Raid**: a boss has the same number, and the arrows go in the same order, in **Guida** and in **Bottino**. In the guides of 21 bosses **Il tuo ruolo** said something else than the steps beside it (Princess Theradras, General Drakkisath, Baron Rivendare...): now every role reads what that boss asks of it. The search gives the final number of results at once.
+- **Gruppi**: who has several searches open tells all of them to everybody, however many log in together. Stopping a search says so when the game keeps its listing in the group finder.
+- **Ricette**: whoever logs in together with others receives all the requests and the offers of the guild, with a quarter of the messages. The card of a recipe no longer covers the search in a window of middle width.
+- **Artigianato**: the search in the catalogue and in a new order answers every key at once. An order without an artisan is told after one and after two weeks, no longer at every new deadline; an expired order that is extended comes back for everybody; once the requester confirms that the materials came back, whoever was waiting for the order has it.
+- **Cerca**: the list is complete in less than a second instead of five.
+- **Membri**: the search by recipe answers each letter in a third of the time.
+- **Less work**: a point in a weapon skill or in defense no longer makes the addon work out all the advice again while you fight; a member who logs in no longer stops for a moment the game of who organizes many events (22 to 3 ms with 32 events); Calendario and Gruppi are drawn once a second instead of twice; **Fuori gilda** makes a third fewer objects at its first opening.
+- **Errors**: a part of the addon that breaks no longer stops the others, and the game shows its error like those of any addon (`/console scriptErrors 1`). Before, it was lost without a word.
+- Artigianato, Ricette and the profile of a member write every date in Rome time, like the rest of the addon.
+- The code: 36 files had more than 900 lines, the longest 4,149; now three have, two of them only texts and one a tool of the tests. Six functions are above 130 lines instead of 60.
+
 ## 3.43.0
 
 First part of a complete review of the code. More than a hundred corrections, no page changes its look; the simulated tests are 1,202 instead of 997. None of this was tried in the game yet.

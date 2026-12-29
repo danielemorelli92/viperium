@@ -1,6 +1,6 @@
 # Viperium — pacchetto di progettazione 1.0
 
-Il repository contiene la progettazione e l'addon, oggi alla versione interna **3.0.0** («1.0» resta il nome storico del perimetro delle milestone). La 3.0.0 è verificata offline e non è ancora stata caricata nel client Forever. Il nome e il logo restano preliminari.
+Il repository contiene la progettazione e l'addon («1.0» resta il nome storico del perimetro delle milestone). La versione è in [Viperium.toc](Viperium/Viperium.toc), le novità di ognuna in [CHANGELOG.md](CHANGELOG.md), i file dell'addon e il loro compito in [ARCHITECTURE.md](ARCHITECTURE.md). Il nome e il logo restano preliminari.
 
 **Collaudo in gioco:** parti dalla [guida per i tester](docs/TESTER.md) (sessioni 0–5) e dal piano tecnico in [TESTING.md](TESTING.md#300-client-sessions).
 
@@ -22,7 +22,7 @@ Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Wa
 | TESTING.md | Piano di test e criteri di accettazione |
 | docs/APP.md | Guida dell'app Viperium per PC, per i membri |
 | docs/PRIVACY.md | Informativa sulla privacy dell'app per PC |
-| docs/TESTER.md | Guida al collaudo in gioco per i tester (3.0.0) |
+| docs/TESTER.md | Guida al collaudo in gioco per i tester |
 | RELEASE.md | GitHub, distribuzione e aggiornamenti |
 | PROMPT.md | Prompt iniziale per Codex |
 | DECISIONS.md | Revisione, assunzioni e questioni aperte |

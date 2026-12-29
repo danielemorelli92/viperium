@@ -733,7 +733,7 @@ Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the 
 
 ## Fishing loot and long fishing races
 
-Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`, preview lint) cover the zone data, the suggested points, the measured percentages, the page, and a simulated 30-minute race with 40 anglers in which every client ends with the exact totals. **NOT RUN** on Forever. In game:
+Automated tests (`tests/fishing_loot.lua`, `tests/ui_smoke.lua`, preview lint) cover the zone data, the suggested points, the measured percentages, the page, and a simulated 30-minute race with 40 anglers in which every client ends with the exact totals. **NOT RUN** on Forever. In game:
 
 1. Eventi › Competizioni › Nuova competizione, Pesca: the duration is 30. Open the loot in Thunder Bluff: three fish with percentages, the rare catches, and the junk closed.
 2. Press **Usa punteggi suggeriti**: every fish has points and the rare catches carry "Speciale". Change one value, go back and open the page again: the value stays.
@@ -881,7 +881,7 @@ Automated tests (`tests/recipes.lua`, preview pages `artigianato-ricette*`) cove
 
 ## Hunting races without the combat log
 
-Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`) cover own kills, pets, several deaths at once, strangers' kills, hidden values and when the events are registered. **NOT RUN** on Forever. In game, outdoors, with a hunter or a warlock if possible:
+Automated tests (`tests/competition_catches.lua`, `tests/ui_smoke.lua`) cover own kills, pets, several deaths at once, strangers' kills, hidden values and when the events are registered. **NOT RUN** on Forever. In game, outdoors, with a hunter or a warlock if possible:
 
 1. Create a **Caccia** in the current zone with the creature you are about to kill, starting in a few minutes, and join it.
 2. After the start kill one creature yourself: the points go up by one kill, once.
@@ -969,7 +969,7 @@ Opening the window again (NOT RUN):
 
 ## Seguimi in Hyjal Summit (2026-12-28)
 
-Automated: `tests/dungeon_walk.lua` and the previews `dungeon-seguimi-hyjal-*`. On Forever: **NOT RUN**.
+Automated: `tests/dungeon_walk_forever.lua` and the previews `dungeon-seguimi-hyjal-*`. On Forever: **NOT RUN**.
 
 1. Enter: the window asks which wing first. After Bandalar it points at the first boss of that wing; walk into another wing instead: once the game names the place, that wing is in front.
 2. **Tappe** › **Cambia percorso**: another wing first, the dead bosses keep their tick.
