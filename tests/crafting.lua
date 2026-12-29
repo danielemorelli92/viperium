@@ -614,6 +614,21 @@ test("a reserved order revived after expiry returns to the board once its reserv
     equal(Order.apply(shipped, shipped.owner, "extend", { quantity = 1 }, 2000), false)
 end)
 
+test("a service asked of one member has the name of the recipe that this member shared", function()
+    local _, cores, players = setup()
+    local issuer, asked, other = cores[1], players[2].guid, players[3].guid
+    -- The other artisan reads the names in another language.
+    issuer.profiles:memberProfile(other).recipes[197].values[12].name = "Cloth"
+    issuer.crafting:data(true).artisans[asked] = nil
+    local order = { profession = 197, recipe = 12, service = true, target = asked }
+    equal(issuer.crafting:recipeName(order), "Tessuto")
+    order.target = nil
+    equal(issuer.crafting:recipeName(order), "Cloth")
+    -- Of a recipe that nobody shared, what the client knows.
+    order.recipe = 13
+    equal(issuer.crafting:recipeName(order), issuer.platform.api.C_Spell.GetSpellName(13))
+end)
+
 test("the requester is told once that a shipped order is waiting at the mailbox", function()
     local world, cores = setup()
     local owner, artisan = unpack(cores)

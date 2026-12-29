@@ -1,4 +1,7 @@
 local _, addon = ...
+-- Artigianato: the page with its screens (the orders, the catalogue, the form of
+-- an order, the page of one, the profile of the artisan), which one is shown and
+-- what they share. Each screen is in a file of its own.
 local L, Order, Theme = addon.L, addon.Order, addon.Theme
 local colors, sizes = Theme.colors, Theme.sizes
 local display = addon.Widgets.display
@@ -11,6 +14,13 @@ View.sideWidth = 700
 
 local function text(parent, style, color)
     return Theme.text(parent, style or "body", color)
+end
+
+-- One line of text, cut where the room ends.
+local function line(parent, style, color)
+    local label = Theme.text(parent, style, color)
+    label:SetWordWrap(false)
+    return label
 end
 
 -- A small uppercase caption above a field or a section.
@@ -26,7 +36,7 @@ local function group(parent)
     return section
 end
 
-View.ui = { text = text, caption = caption, group = group }
+View.ui = { text = text, line = line, caption = caption }
 
 function View.new(core, parent, heading, openUpgrade)
     if not addon.pageAvailable("crafting") then

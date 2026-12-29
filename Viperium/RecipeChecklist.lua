@@ -27,6 +27,19 @@ function Checklist:relearn()
     self.learnedRevision, self.professionAt = self.learnedRevision + 1, nil
 end
 
+-- A recipe that the character could learn from this item, with its name.
+local function listed(recipe, profession)
+    return recipe and recipe.profession == profession and recipe.transferable ~= false and recipe.name
+end
+
+-- Of the items that teach the same recipe, the one with the lowest number.
+local function addMissing(job, recipe, item)
+    local previous = job.missing[recipe.spell]
+    if not previous or item < previous.item then
+        job.missing[recipe.spell] = recipe
+    end
+end
+
 -- Rechecks the missing and pending recipes of a job against the current
 -- learned state. Only recipes already read are rechecked (no client read);
 -- items still unread stay pending, and the items not yet reached are
@@ -47,14 +60,11 @@ function Checklist:recheck(job, profession)
         local cached = exchange.metadata[item]
         local recipe = cached and cached[1]
         local learned
-        if recipe and recipe.profession == profession and recipe.transferable ~= false and recipe.name then
+        if listed(recipe, profession) then
             learned = exchange:learning(recipe)
         end
         if learned == false then
-            local previous = job.missing[recipe.spell]
-            if not previous or item < previous.item then
-                job.missing[recipe.spell] = recipe
-            end
+            addMissing(job, recipe, item)
         elseif learned == nil then
             still[#still + 1] = item
         end
@@ -122,13 +132,10 @@ function Checklist:read(job, profession, clock, reads, force, retryDelay)
         end
         local item = job.input[job.index]
         local recipe, problem, _, fresh = exchange:metadataFor(item)
-        if recipe and recipe.profession == profession and recipe.transferable ~= false and recipe.name then
+        if listed(recipe, profession) then
             local learned = exchange:learning(recipe)
             if learned == false then
-                local previous = job.missing[recipe.spell]
-                if not previous or item < previous.item then
-                    job.missing[recipe.spell] = recipe
-                end
+                addMissing(job, recipe, item)
             elseif learned == nil then
                 job.pending[#job.pending + 1] = item
             end

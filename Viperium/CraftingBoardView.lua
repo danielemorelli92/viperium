@@ -3,6 +3,7 @@ local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Order, Table = addon.Order, addon.ListTable
 local colors = Theme.colors
 local display = addon.Widgets.display
+local line = addon.CraftingView.ui.line
 
 -- Artigianato › Ordini: what the artisan has to make, what the player asked
 -- for, every order in sight and, for the officers, the register. A click opens
@@ -74,12 +75,6 @@ end
 
 local function key(order)
     return order.owner .. ":" .. order.id
-end
-
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
 end
 
 function Board.new(view, pane)

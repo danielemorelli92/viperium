@@ -299,9 +299,9 @@ ProfileTraining.lua
 ProfileView.lua
 MembersView.lua
 AdminView.lua
+CraftingView.lua
 CraftingBoardView.lua
 CraftingCatalogView.lua
-CraftingView.lua
 CraftingFormView.lua
 CraftingMaterialsView.lua
 CraftingRecipeView.lua

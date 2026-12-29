@@ -3,6 +3,7 @@ local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Catalog, Table = addon.CraftCatalog, addon.ListTable
 local colors = Theme.colors
 local display = addon.Widgets.display
+local line = addon.CraftingView.ui.line
 
 -- Artigianato › Cosa si può ordinare: every recipe the artisans of the guild
 -- share, with what it is worth to the player, its materials and who makes it.
@@ -12,12 +13,6 @@ List.__index = List
 addon.CraftingCatalogView = List
 
 local headHeight, chipTop, rowHeight, chipHeight = 32, 44, 50, 28
-
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
 
 function List.new(view, pane)
     local self = setmetatable({

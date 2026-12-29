@@ -581,29 +581,33 @@ function Crafting:hasArtisanRecipes(guid)
     return false
 end
 
+-- The name of the recipe of an order in the profile that a member shared.
+local function sharedName(core, guid, order)
+    local profile = guid and core.profiles:memberProfile(guid)
+    local group = profile and profile.recipes and profile.recipes[order.profession]
+    local entry = group and group.values and group.values[order.recipe]
+    return entry and addon.Profile.validText(entry.name, 160) and entry.name or nil
+end
+
 -- A service order stores no item, so its title comes from the recipe name
 -- an involved artisan shared, then from the client spell name.
 function Crafting:recipeName(order)
     local core = self.core
-    for _, guid in ipairs({ order.assignee, order.target, core.character }) do
-        local profile = core.profiles:memberProfile(guid)
-        local group = profile and profile.recipes and profile.recipes[order.profession]
-        local entry = group and group.values and group.values[order.recipe]
-        if entry and addon.Profile.validText(entry.name, 160) then
-            return entry.name
-        end
+    local name = sharedName(core, order.assignee, order)
+        or sharedName(core, order.target, order)
+        or sharedName(core, core.character, order)
+    if name then
+        return name
     end
     local data = self:data(false)
     for guid in pairs(data and data.artisans or {}) do
-        local profile = core.profiles:memberProfile(guid)
-        local group = profile and profile.recipes and profile.recipes[order.profession]
-        local entry = group and group.values and group.values[order.recipe]
-        if entry and addon.Profile.validText(entry.name, 160) then
-            return entry.name
+        name = sharedName(core, guid, order)
+        if name then
+            return name
         end
     end
     local spells = core.platform.api.C_Spell
-    local name = spells and core.platform:read(spells.GetSpellName, order.recipe)
+    name = spells and core.platform:read(spells.GetSpellName, order.recipe)
     return addon.Profile.validText(name, 160) and name or nil
 end
 
