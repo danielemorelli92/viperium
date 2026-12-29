@@ -308,6 +308,7 @@ UpgradeRowText.lua
 UpgradeSaved.lua
 UpgradePages.lua
 UpgradeReading.lua
+UpgradeListLayout.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
