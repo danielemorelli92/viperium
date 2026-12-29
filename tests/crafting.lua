@@ -1419,3 +1419,121 @@ test("an artisan who registers again after a new installation is an artisan for 
     world:step(10)
     equal(reader.crafting:registered(artisan.guid, 165), true)
 end)
+
+test("an order without an artisan is told once a week, also after it is extended", function()
+    local notices, at, day = {}, 1800000000, 86400
+    local service = {
+        core = {
+            notify = function(_, key)
+                notices[#notices + 1] = key
+            end,
+        },
+    }
+    local function new()
+        return {
+            owner = "Player-1-A",
+            id = "0123456789abcdef",
+            created = at,
+            expires = at + 21 * day,
+            status = "open",
+            sent = 0,
+            received = 0,
+        }
+    end
+    local order = new()
+    local function told(days)
+        notices = {}
+        addon.OrderLifecycle.remind(service, order, at + days * day)
+        return table.concat(notices, " ")
+    end
+    equal(told(6), "")
+    equal(told(7), "noticeOrderUnassigned")
+    order.expires = at + 28 * day
+    equal(told(8), "")
+    equal(told(14), "noticeOrderUnassigned")
+    order.expires = at + 35 * day
+    equal(told(15), "")
+    -- What depends on the deadline is told again for the new one.
+    equal(told(33), "noticeOrderExpiring")
+    order.expires = at + 40 * day
+    equal(told(34), "")
+    equal(told(38), "noticeOrderExpiring")
+    equal(told(41), "noticeOrderExpired")
+    equal(told(42), "")
+    -- An order that expired soon after it was made, and lives on: nobody was told yet.
+    order = new()
+    order.expires = at + 4 * day
+    equal(told(2), "noticeOrderExpiring")
+    order.expires = at + 21 * day
+    equal(told(7), "noticeOrderUnassigned")
+    -- Versions before 3.44 kept one phase for both.
+    order = new()
+    order.reminderDeadline, order.reminderPhase = order.expires, 1
+    equal(told(8), "")
+    order.expires = at + 30 * day
+    equal(told(9), "")
+end)
+
+test("a claim that cannot be confirmed any more is forgotten", function()
+    local world, cores, players = setup()
+    local owner, artisan, contender = cores[1], cores[2], cores[3]
+    local function claims()
+        return addon.count(owner.crafting.claims)
+    end
+    local order = assert(owner.crafting:create(input()))
+    order.materialHolder, order.materials[1].received = cores[4].character, 2
+    world:step(10)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(30)
+    -- It waits until the materials of the artisan before are back, and an
+    -- artisan still there repeats it.
+    equal(order.assignee, nil)
+    equal(claims(), 1)
+    owner.crafting.claims = {}
+    world:step(30)
+    equal(claims(), 1)
+    -- Who asked leaves the guild, and another artisan asks.
+    players[2].guild = nil
+    owner:rosterChanged(false)
+    world:step(30)
+    equal(claims(), 0)
+    equal(contender.crafting:act(get(contender, owner, order.id), "claim"), "craftAwaiting")
+    world:step(30)
+    equal(claims(), 1)
+    equal(owner.crafting:act(order, "refund", 2, 1), "craftSaved")
+    world:step(60)
+    equal(order.assignee, contender.character)
+    equal(claims(), 0)
+end)
+
+test("an order extended after this client archived it comes back, an old copy does not", function()
+    local world, cores, players = setup()
+    local owner, day = cores[1], 86400
+    local order = assert(owner.crafting:create(input()))
+    order.materials = {}
+    world:step(20)
+    local early = Codec.fragments(order)
+    -- The member is away from the day the order expires.
+    world.now = world.now + 20 * day
+    world:step(4)
+    local saved = cores[4].db
+    world:logout(players[4])
+    world.now = world.now + 5 * day
+    world:step(4)
+    equal(owner.crafting:act(order, "extend", 6), "craftSaved")
+    world.now = world.now + 6 * day
+    world:step(4)
+    local member = login(world, players[4], saved)
+    world:step(120)
+    equal(get(member, owner, order.id).revision, order.revision)
+    equal(Order.state(get(member, owner, order.id), member.platform:serverTime()), "open")
+    -- Archived again with the last dates, it stays closed for the first copy.
+    world.now = world.now + 40 * day
+    local data, at = member.crafting:data(false), member.platform:serverTime()
+    member.crafting:compact(data, data.shared, false, at)
+    equal(member.crafting:get(owner.character, order.id), nil)
+    for _, packet in ipairs(early) do
+        member:receive(Codec.prefix, packet, "GUILD", players[1].name)
+    end
+    equal(member.crafting:get(owner.character, order.id), nil)
+end)

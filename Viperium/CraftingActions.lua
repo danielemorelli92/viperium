@@ -157,7 +157,14 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
         elseif action == "release" then
             order.reservedAt = nil
         end
-        self.claims[id] = nil
+        local claim = self.claims[id]
+        if claim and action == "refund" then
+            -- The materials of the artisan before are back: who waits for the
+            -- order is confirmed now.
+            claim.revision = order.revision
+        else
+            self.claims[id] = nil
+        end
         self.publicClaims[Order.key(order.owner, order.id)] = nil
         if action == "public" then
             self:save(order)

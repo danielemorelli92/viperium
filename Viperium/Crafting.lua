@@ -122,14 +122,29 @@ function Crafting:get(owner, id)
     return data and (data.shared[key] or (personal and personal[key]))
 end
 
+-- The archive with the closed copy of an order.
+function Crafting:archiveOf(data, key)
+    for _, personal in ipairs({ true, false }) do
+        local archive = self:closedOrders(data, personal, false)
+        if archive and archive[key] then
+            return archive
+        end
+    end
+end
+
+-- An archived order stays closed, but for the one that had expired and that its
+-- customer has extended since.
+local function extended(closed, order, at)
+    return closed.state == "expired" and at and order.changed > closed.at and Order.open(order, at)
+end
+
 function Crafting:save(order)
     local data = self:data(true)
     local key = Order.key(order.owner, order.id)
     local personal = self:personal(data, order.target ~= nil)
     local storage = order.target and personal or data.shared
-    local closed = self:closedOrders(data, true, false)
-    local closedPublic = self:closedOrders(data, false, false)
-    if (closed and closed[key]) or (closedPublic and closedPublic[key]) then
+    local archive = self:archiveOf(data, key)
+    if archive and not extended(archive[key], order, self.core.platform:serverTime()) then
         return false
     end
     if not storage[key] then
@@ -153,6 +168,9 @@ function Crafting:save(order)
     end
     storage[key] = order
     self.listCache = nil
+    if archive then
+        archive[key] = nil
+    end
     if not order.target and personal then
         personal[key] = nil
     end
