@@ -869,6 +869,8 @@ function Hud:detours(plan, y)
         local row = choiceRow(card.asides, card, index)
         Theme.setText(row.name, texts.aside:format(step.aside))
         row.name:SetPoint("LEFT", 8, 0)
+        row.name:SetWidth(WIDTH - 2 * PAD - 16)
+        row.name:SetWordWrap(true)
         row.name:SetTextColor(unpack(colors.sky))
         row.tooltip = texts.asideTip
         row.action = function()
@@ -878,8 +880,9 @@ function Hud:detours(plan, y)
         end
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", PAD, -y)
-        row:SetSize(WIDTH - 2 * PAD, 22)
-        y = y + 24
+        local height = 8 + math.max(14, math.ceil(row.name:GetStringHeight() or 0))
+        row:SetSize(WIDTH - 2 * PAD, height)
+        y = y + height + 2
     end
     return y + 6
 end
