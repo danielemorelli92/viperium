@@ -57,6 +57,7 @@ local divided = {
         "UpgradeEvidence",
         "UpgradeRecipients",
     },
+    Upgrades = { "Upgrades", "UpgradesItems", "UpgradesLoadout", "UpgradesOffers", "UpgradesRecipients" },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",
@@ -194,9 +195,10 @@ local function loadSingle(path, ...)
                     assert(loadfile51((path:gsub("RewardRecipeMaterialsView", part))))(name, addon)
                 end
             end
-            core.platform.serverTime = core.platform.serverTime or function()
-                return 100
-            end
+            core.platform.serverTime = core.platform.serverTime
+                or function()
+                    return 100
+                end
             core.private.rankCost = core.private.rankCost or function() end
             core.prices = addon.AuctionPrices.new(core)
         end
@@ -270,7 +272,10 @@ function checkMaterial(view, index, total, have)
     local row = view.reagentRows[index]
     local expected = have and ("%d/%d"):format(math.min(have, total), total) or ("× %d"):format(total)
     local text = row.count.text or ""
-    assert(row.shown and (text == expected or text:find(expected .. " · ", 1, true) == 1), index .. ": " .. text)
+    assert(
+        row.shown and (text == expected or text:find(expected .. " · ", 1, true) == 1),
+        index .. ": " .. text
+    )
 end
 
 -- A page that names something to craft shows it as the current or a later step.

@@ -171,6 +171,10 @@ UpgradeReader.lua
 UpgradeRecipeNotice.lua
 OwnedGear.lua
 Upgrades.lua
+UpgradesItems.lua
+UpgradesLoadout.lua
+UpgradesOffers.lua
+UpgradesRecipients.lua
 GearOffers.lua
 UpgradeSuggestions.lua
 RecipeItemReader.lua
