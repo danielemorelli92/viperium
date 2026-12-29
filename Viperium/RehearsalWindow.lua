@@ -61,6 +61,7 @@ local pages = {
     "rewardRecipeMaterials",
     "reputations",
     "goals",
+    "recruiting",
     "guildBoard",
 }
 
@@ -176,6 +177,10 @@ local function makeView(self, page)
         return addon.GoalsView.new(core, window, window.anchor, nowhere())
     elseif page == "guildBoard" then
         return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
+    elseif page == "recruiting" then
+        return addon.RecruitView.new(core, window, window.anchor, function()
+            return self.ui.recruitHud
+        end)
     elseif page == "awardLog" then
         return addon.AwardLogView.new(core, window, window.anchor)
     elseif page == "collection" then
@@ -218,8 +223,11 @@ local first = {
     groups = function(view)
         view:open()
     end,
+    recruiting = function(view)
+        view.screen = nil
+    end,
     guildBoard = function(view)
-        view.readAt = nil
+        view.readAt, view.screen = nil, nil
     end,
     calendar = function(view)
         view:openBoard()

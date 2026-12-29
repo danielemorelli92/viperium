@@ -64,6 +64,19 @@ function View.new(core, frame, heading, go)
     self.period:SetPoint("TOPRIGHT")
     self.period:set({ { 7, L.boardDays:format(7) }, { 30, L.boardDays:format(30) } })
     self.hint:SetPoint("RIGHT", self.period, "LEFT", -12, 0)
+    -- The campaigns that are over, for the leader, the deputies and the
+    -- administrator.
+    self.screens = Theme.segmentedBar(pane, 32, function(screen)
+        self.screen = screen
+        self:draw()
+    end)
+    self.screens:SetPoint("TOPLEFT")
+    self.screens:set({ { "guild", L.recruit.boardGuild }, { "recruiting", L.recruiting } })
+    self.screens:Hide()
+    self.recruitPlace = CreateFrame("Frame", nil, pane)
+    self.recruitPlace:SetPoint("TOPLEFT", 0, -44)
+    self.recruitPlace:SetPoint("BOTTOMRIGHT")
+    self.recruitPlace:Hide()
     self.scroll = Widgets.scrollFrame(pane)
     self.scroll:ClearAllPoints()
     self.scroll:SetPoint("TOPLEFT", 0, -44)
@@ -449,7 +462,10 @@ end
 --- be work for nothing.
 function View:refresh()
     local now = self.core.platform:time()
-    if not (self.data and now and self.readAt and now >= self.readAt and now < self.readAt + 10) then
+    if
+        self.screen == "recruiting"
+        or not (self.data and now and self.readAt and now >= self.readAt and now < self.readAt + 10)
+    then
         self:draw()
     end
 end
@@ -459,6 +475,23 @@ function View:draw(again)
     local core = self.core
     local at = core:verified() and core.platform:serverTime()
     if not at or not core.policy:displayModerates() then
+        return
+    end
+    local directs = core.policy:displayDirects()
+    self.screen = directs and self.screen or "guild"
+    local recruiting = self.screen == "recruiting"
+    self.screens:SetShown(directs)
+    self.screens:select(self.screen)
+    self.title:SetShown(not directs)
+    self.title:SetPoint("TOPLEFT", 0, -6)
+    self.hint:SetPoint("LEFT", directs and self.screens or self.title, "RIGHT", 12, -1)
+    self.period:SetShown(not recruiting)
+    self.scroll:SetShown(not recruiting)
+    self.recruitPlace:SetShown(recruiting)
+    if recruiting then
+        self.recruit = self.recruit or addon.RecruitBoardView.new(core, self.recruitPlace)
+        self.recruit:refresh()
+        self.readAt, self.retries = core.platform:time(), nil
         return
     end
     local data = self.board:read(at, self.days)

@@ -98,6 +98,7 @@ local suites = {
     "upgrade_pages",
     "owned_gear",
     "guild_board",
+    "recruiting",
     "search_index",
     "map_art",
     "reward_sources",

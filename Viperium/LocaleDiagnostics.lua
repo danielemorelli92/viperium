@@ -340,6 +340,8 @@ L.rehearsalLeft = {
     events = "eventi %d",
     groups = "gruppi %d",
     announcements = "annunci %d",
+    campaigns = "campagne %d",
+    contacts = "contatti %d",
 }
 L.rehearsalInvented = "GILDA INVENTATA"
 L.rehearsalNoGuild = "Le prove partono quando la gilda è caricata: riprova tra qualche secondo."
@@ -357,6 +359,20 @@ L.rehearsalShown = {
     off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
 }
 L.rehearsalTexts = {
+    recruiting = {
+        names = { "Korvash", "Zanjara", "Mirelle", "Brakka", "Thunor" },
+        lines = {
+            "ciao, cercate ancora gente? sono al 42",
+            "siete attivi anche la sera tardi?",
+            "va bene anche se sono appena al 20?",
+            "sono in una gilda ma siamo rimasti in tre",
+            "ci sono, invitami pure",
+        },
+        edits = {
+            "ciao, siamo una gilda italiana tranquilla, facciamo dungeon insieme quasi ogni sera. se ti va scrivimi",
+            "cerchi compagnia per livellare? da noi c'è sempre qualcuno online, scrivimi in privato",
+        },
+    },
     dungeon = "Dungeon di prova",
     outsideNotes = {
         "Sono già all’ingresso",
@@ -388,6 +404,34 @@ L.rehearsalTexts = {
 }
 -- Each case is { title, what happens and what to look at }.
 L.rehearsalCases = {
+    recruitInvite = {
+        "Invito a una campagna di reclutamento",
+        "Un reclutatore ha avviato una campagna. «Partecipa» la prima volta chiede lo stile del pulsante.",
+    },
+    recruitTurn = {
+        "Il tuo turno di scrivere",
+        "Sei a Orgrimmar con un altro: l'attesa finisce, poi il turno passa ogni 10 secondi. Prova il clic, l'ingranaggio e il pulsante alla minimappa.",
+    },
+    recruitAnswer = {
+        "Qualcuno risponde, da reclutatore",
+        "Tre casi ogni 10 secondi: chi ha scritto a te, chi ti passa un compagno, chi è già in un'altra gilda.",
+    },
+    recruitHelper = {
+        "Qualcuno risponde, da aiutante",
+        "Prova «Passa a un reclutatore». Dopo un po' un reclutatore se ne occupa e puoi avvisare chi ha scritto.",
+    },
+    recruitLast = {
+        "Fine della campagna",
+        "L'ultimo reclutatore che esce chiude la campagna; dopo 10 secondi, la domanda che arriva dopo tre ore.",
+    },
+    recruitStyle = {
+        "Scelta dello stile del pulsante",
+        "La pagina che appare la prima volta che partecipi.",
+    },
+    recruitPage = {
+        "Reclutamento: pagina e campagne passate",
+        "Persone, contatti, numeri e testi di una campagna inventata. Le campagne finite sono nel Quadro.",
+    },
     dungeonQuest = {
         "Una missione di dungeon",
         "La pagina di The Pariah's Instructions a metà strada, con due compagni in gruppo: uno ha la missione, l’altro no. Le frecce in alto passano alle altre missioni.",

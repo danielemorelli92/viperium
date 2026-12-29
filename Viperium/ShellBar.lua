@@ -116,6 +116,7 @@ function UI:buildBar(frame)
             self.tabs[page] = barTab(strip, Shell.tabCaption(page), function()
                 self:openTab(page)
             end)
+            self.tabs[page].key = page
         end
     end
     self.crumbs = {}
@@ -127,7 +128,8 @@ end
 
 -- Tabs share the bar with the name of the section and the buttons. When they
 -- do not fit, first their padding shrinks, then the name leaves (the menu
--- still marks the section), then the font, and only then the captions are cut.
+-- still marks the section), then a caption with a shorter one takes it, then the
+-- font, and only then the captions are cut.
 function UI:layoutTabs(tabs)
     local strip, heading = self.tabStrip, self.heading
     local tabbed = #tabs > 1
@@ -152,6 +154,16 @@ function UI:layoutTabs(tabs)
         end
         return sum
     end
+    local function captions(short)
+        for _, tab in ipairs(tabs) do
+            local text = L.navigationTabsShort[tab.key]
+            if text and tab.short ~= short then
+                tab.short = short
+                Theme.setText(tab.label, short and text or Shell.tabCaption(tab.key))
+            end
+        end
+    end
+    captions(false)
     local count, left, pad = #tabs, titled, 28
     local sum = textSum("tab")
     if bar > 0 and left + sum + pad * count > bar then
@@ -160,6 +172,11 @@ function UI:layoutTabs(tabs)
             heading:Hide()
             left = 8
             pad = math.min(28, math.floor((bar - left - sum) / count))
+            if pad < 12 then
+                captions(true)
+                sum = textSum("tab")
+                pad = math.min(28, math.floor((bar - left - sum) / count))
+            end
             if pad < 12 then
                 sum = textSum("meta")
                 pad = math.max(10, math.min(28, math.floor((bar - left - sum) / count)))

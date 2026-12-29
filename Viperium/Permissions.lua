@@ -66,6 +66,17 @@ function Permissions.adjusts(roster, guid, previewRole)
     return leads(roster, guid) or Permissions.isAdministrator(roster, guid)
 end
 
+--- Whether `guid` writes the texts of the recruiting campaigns and reads the
+--- past ones: the guild leader, the deputies and the addon administrator
+--- (owner, 2026-12-29).
+function Permissions.directs(roster, policy, guid, previewRole)
+    if not roster or roster.readOnly or not guid or not roster.members[guid] then
+        return false
+    end
+    return (previewRole or Permissions.roleFor(roster, policy, guid)) <= 2
+        or not previewRole and Permissions.isAdministrator(roster, guid)
+end
+
 -- `policy` is the administrator's record in force, or nil for the defaults.
 function Permissions.rankMapping(roster, policy)
     return policy and policy.ranks or roster.automaticRanks

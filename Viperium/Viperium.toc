@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.49.0
+## Version: 3.50.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -104,6 +104,7 @@ LocaleGroups.lua
 LocaleCompetitions.lua
 LocaleCalendar.lua
 LocaleGuild.lua
+LocaleRecruiting.lua
 LocaleGuides.lua
 LocaleDiagnostics.lua
 LocaleReputations.lua
@@ -347,6 +348,11 @@ GuildCopies.lua
 LiveCheckNetwork.lua
 LiveCheckShare.lua
 QuestShares.lua
+RecruitWire.lua
+Recruiting.lua
+RecruitTexts.lua
+RecruitContacts.lua
+RecruitHistory.lua
 GuildTransport.lua
 Preload.lua
 Core.lua
@@ -437,6 +443,11 @@ GroupDetailView.lua
 GearRoad.lua
 GearRoadView.lua
 GoalsView.lua
+RecruitLooks.lua
+RecruitNumbers.lua
+RecruitTextsView.lua
+RecruitView.lua
+RecruitBoardView.lua
 GuildBoardView.lua
 SearchIndex.lua
 SearchView.lua
@@ -539,6 +550,8 @@ ClassGuideQuestsNow.lua
 ClassGuideQuestsSteps.lua
 WorldEventView.lua
 GuideWindow.lua
+RecruitCard.lua
+RecruitHud.lua
 Pointer.lua
 DungeonEntrance.lua
 DungeonEntranceCard.lua
@@ -560,6 +573,7 @@ RehearsalEvents.lua
 RehearsalRaces.lua
 RehearsalDungeons.lua
 RehearsalGuild.lua
+RehearsalRecruiting.lua
 RehearsalCharacter.lua
 RehearsalWindow.lua
 RehearsalView.lua

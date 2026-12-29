@@ -27,6 +27,14 @@ local function watchDeaths(on)
     end
 end
 
+-- The lines of the channels and of the system, for the recruiting campaign.
+local function watchRecruiting(channel, system)
+    local wanted = { CHAT_MSG_CHANNEL = channel, CHAT_MSG_SYSTEM = system }
+    for event in pairs(Events.recruit) do
+        pcall(wanted[event] and frame.RegisterEvent or frame.UnregisterEvent, frame, event)
+    end
+end
+
 -- A version the owner suspended stays off and keeps the saved data as is, and so
 -- does one without its facts.
 local function staysOff()
@@ -51,6 +59,7 @@ local function makeCore()
         addon.startBgAutoDiagnostic(core)
     end
     core.competitions.watchDeaths = watchDeaths
+    core.recruitWatch = watchRecruiting
     if core.db then
         _G.ViperiumDB = core.db
     end
@@ -196,7 +205,7 @@ frame:RegisterEvent("ADDON_LOADED")
 -- separately so the remaining handlers and the event script still install.
 for event in pairs(handlers) do
     local ok
-    if Events.hunt[event] then
+    if Events.hunt[event] or Events.recruit[event] then
         ok = true
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" and type(frame.RegisterUnitEvent) == "function" then
         ok = pcall(frame.RegisterUnitEvent, frame, event, "player")

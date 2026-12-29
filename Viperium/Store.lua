@@ -48,6 +48,7 @@ function Store.open(saved)
         for _, name in ipairs({
             "announcements",
             "discord",
+            "recruiting",
             "signals",
             "finalizations",
             "privateFinalizations",

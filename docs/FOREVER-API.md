@@ -364,3 +364,13 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `CreateListing({ activityIDs, generalPlaystyle, newPlayerFriendly, ... })` from a click; `LFG_LIST_ACTIVE_ENTRY_UPDATE` with `HasActiveEntryInfo()` confirms it and `LFG_LIST_ENTRY_CREATION_FAILED` refuses it. `RemoveListing()` removes it. Otherwise `GroupFinderVanillaStyle_LoadUI()` and `LFGVanilla_ToggleFrame(1)` open the game's window.
 - `C_ChatInfo.SendChatMessage(text, "WHISPER", nil, name)` from a click, never while `C_ChatInfo.InChatMessagingLockdown()` is true. `CHAT_MSG_WHISPER` and `CHAT_MSG_WHISPER_INFORM` fill the conversations.
 - `party1..4` with `UnitGUID`, `GetUnitName`, `UnitClass`, `UnitLevel` and `UnitGroupRolesAssigned` tell guildmates from outsiders.
+
+## Recruiting campaigns
+
+`Recruiting.lua`, `RecruitContacts.lua`. **NOT RUN** on Forever by us.
+
+- `C_ChatInfo.GetChannelInfoFromIdentifier(index)` with `zoneChannelID == 1` finds General in any language; `localID` is its number. Without it the button says that the client is not in the channel.
+- `C_ChatInfo.SendChatMessage(text, "CHANNEL", nil, number)` from a click. The message counts when `CHAT_MSG_CHANNEL` brings it back from the player; after 5 seconds without it nothing is counted and the zone stays free. A line whose fields are secret counts as sent.
+- `CanGuildInvite()` says who is a recruiter; `C_GuildInfo.Invite(name)` or `GuildInvite(name)` from a click.
+- The answer to an invitation is read from `CHAT_MSG_SYSTEM` with the client's own sentences: `ERR_ALREADY_IN_GUILD_S`, `ERR_GUILD_DECLINE_S`, `ERR_GUILD_DECLINE_AUTO_S`, `ERR_GUILD_PLAYER_NOT_FOUND_S`. A missing one leaves the contact as invited; who enters is found in the roster.
+- `C_Map.GetBestMapForUnit("player")` up to the parent of type `Zone`; `UnitIsAFK`, `GetUnitSpeed`, `IsInInstance`.

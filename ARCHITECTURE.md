@@ -241,6 +241,14 @@ Questing shares a coarse zone and a bounded set of active quest IDs only after t
 
 The debug build includes a session-local guild role preview for the addon administrator. The role shown by the UI and the displayed permissions can be previewed. Authorization of state changes, the guild policy and packet validation use the native roster.
 
+## Recruiting campaigns
+
+`Recruiting` (`core.recruiting`) holds who takes part, the zones held and the turn; `RecruitTexts` the texts, the phrases, the waits and their register; `RecruitContacts` who answered; `RecruitHistory` the campaigns that are over. `RecruitWire` packs everything on the prefix `VIPERIUMRC1`: `B` the state of a member (each minute and at each change), `X` who leaves, `S` a message sent without a campaign, `H` the greeting of who writes the texts, `C` and `M` a contact and its line, by whisper to the recruiters. Changes of the texts (`E`) and past campaigns (`P`, `O`) are framed records of the durable outbox; the last go only to who reads them.
+
+`guild.recruiting` in the SavedVariables: `sessions` (to resume after a reload, 5 minutes), `zones`, `edits`, `contacts` (7 days, at most 200), `history` (60). The rights are `Permissions.directs` (leader, deputies, administrator) for texts and history, `Permissions.adjusts` for the waits, `CanGuildInvite` for contacts.
+
+`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message or an invitation waits for its answer. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro.
+
 ## Window, pages and shared parts
 
 `Shell` owns the menu of symbols, its flyout and the bar on top; its `navigation` table is the only list of pages (`page#screen` for a page with more than one). A view names its path with `shellPath` and answers a tab with `onTab`. `ListTable`, `PictureCard`, `StepList`, `PageParts` and `Facts` are the parts of a page; `Theme.panel` is a section without box and `Theme.dialog` a box.

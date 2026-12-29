@@ -535,8 +535,6 @@ for _, event in ipairs({
     "LFG_LIST_SEARCH_RESULT_UPDATED",
     "LFG_LIST_ACTIVE_ENTRY_UPDATE",
     "LFG_LIST_ENTRY_CREATION_FAILED",
-    "CHAT_MSG_WHISPER",
-    "CHAT_MSG_WHISPER_INFORM",
     "GROUP_ROSTER_UPDATE",
     "PLAYER_ROLES_ASSIGNED",
 }) do
@@ -544,6 +542,42 @@ for _, event in ipairs({
         ui:outsideEvent(...)
     end
 end
+
+-- A whisper belongs to one of the two: the search outside the guild first, then
+-- the recruiting campaign.
+function handlers.CHAT_MSG_WHISPER(event, text, name, ...)
+    local claimed = ui:outsideEvent(event, text, name, ...)
+    local flag, guid = select(4, ...), select(10, ...)
+    ui:recruitEvent(
+        "whispered",
+        platform:plain(text),
+        platform:plain(name),
+        platform:plain(flag),
+        platform:plain(guid),
+        claimed
+    )
+end
+
+function handlers.CHAT_MSG_WHISPER_INFORM(event, text, name, ...)
+    ui:outsideEvent(event, text, name, ...)
+    ui:recruitEvent("wroteTo", platform:plain(name))
+end
+
+function handlers.CHAT_MSG_CHANNEL(_, text, name, ...)
+    ui:recruitEvent(
+        "channelLine",
+        platform:plain(text),
+        platform:plain(name),
+        platform:plain((select(10, ...)))
+    )
+end
+
+function handlers.CHAT_MSG_SYSTEM(_, text)
+    ui:recruitEvent("systemLine", platform:plain(text))
+end
+
+--- Heard only while a message of the campaign or an invitation is awaited.
+Events.recruit = { CHAT_MSG_CHANNEL = true, CHAT_MSG_SYSTEM = true }
 
 --- Deaths and counts change all the time: heard only while a hunt is open.
 Events.hunt = { UNIT_DIED = true, CRITERIA_UPDATE = true }

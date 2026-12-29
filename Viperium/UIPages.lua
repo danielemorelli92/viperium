@@ -13,6 +13,7 @@ local pageViews = {
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
     goals = addon.GoalsView,
+    recruiting = addon.RecruitView,
     guildBoard = addon.GuildBoardView,
     search = addon.SearchView,
     activities = addon.ActivitiesView,
@@ -216,6 +217,13 @@ function makers.search(ui, make)
         end,
         member = member,
     })
+end
+
+function makers.recruiting(ui, make)
+    return make(function()
+        ui.recruitHud = ui.recruitHud or addon.RecruitHud.new(ui)
+        return ui.recruitHud
+    end)
 end
 
 function makers.guildBoard(ui, make)

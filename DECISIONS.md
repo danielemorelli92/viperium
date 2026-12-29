@@ -1721,7 +1721,7 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **Every action is a click.** The client asks for one to search and to list a group, and no automatic invite or whisper is wanted. Two seconds between contacts, also against double clicks.
 - **Listing is an attempt.** Neither addon we read calls `CreateListing`; when the client refuses or stays silent for six seconds, the button opens the game's own window.
 - **No paid carry.** The fourth style of the game (carry) is not offered.
-- **Outsiders are never named to the guild or stored.** The author sends three counts (`X|owner|id|revision|tank|healer|damage`), taken only from the author of the search and with a growing revision. Versions without it ignore the line. Listings and conversations live in memory until `/reload`.
+- **Outsiders are never named to the guild or stored** (the recruiting campaigns have their own rule, 2026-12-29). The author sends three counts (`X|owner|id|revision|tank|healer|damage`), taken only from the author of the search and with a growing revision. Versions without it ignore the line. Listings and conversations live in memory until `/reload`.
 - **A member the client hides is neither guild nor outsider**: nothing is told until the identity can be read.
 - **Conversations** open only for who was found, asked or invited, or for whoever writes while the group is listed. Whispers of guildmates stay in the chat. At most 20 conversations of 40 lines.
 - **Full group**: only when the last place is taken while the search is open, so a search started with a full party is not closed.
@@ -1863,3 +1863,17 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - Owner: the list of addons of the game must show Viperium and ViperiumDB and nothing else; data that are not always current are fine.
 - The copies loaded on demand (`ViperiumLive01`…), the records `U` and `N` and the button **Aggiorna** are removed. The game reads what the app wrote at login and on `/reload`, and the guild gets it from there. Hiding the entries was possible in the game but not on the screen of the characters.
 - The app deletes the folders left by its versions 0.3.1 to 0.3.4. Those versions delete them too when the TOC of the addon no longer has `X-Viperium-Live`.
+
+## Recruiting campaigns (owner, 2026-12-29)
+
+- Owner: only the General channel, one message for each zone and a wait valid for all the clients; the waits are set by hand and never depend on how many texts there are. Only whispers count as answers. A campaign starts with at least one recruiter, is seen only by who accepted it and is left at any time with a visible button. The three looks are all kept. Deputies write the texts too, and every change is recorded. A recruiter can also recruit alone while they travel.
+- **A click for each message.** The client asks for a key or a click to write in a channel, and no automatic message is wanted.
+- **The turn is computed, not handed over.** Every client sorts the members of the zone by their last message and reads the turn from the clock of the server: ten seconds each, two of pause. Two turns let go skip a member for two minutes; who is away, idle or in a dungeon has none.
+- **The copies of a zone are not told apart**: since November 20 addons cannot read the layer. One wait counts for the whole zone.
+- **A recruiter** is whoever the client lets invite (`CanGuildInvite`), not a rank of ours. The campaign ends with the last one; five minutes of grace cover a reload, and after three hours it asks whether to go on.
+- **Contacts are the exception to "outsiders are never stored"** (Search outside the guild). Kept: name, class, zone, state and who takes care of them, for seven days, on the clients of the recruiters. What they wrote leaves the client that received it only with "Passa a un reclutatore", and only for recruiters. The past campaigns hold numbers and members, never the name of who did not join.
+- **A contact taken without a word** goes back to everybody after five minutes, on every client by itself. When two take one together, the first wins.
+- **The outside search comes first**: a whisper to an open conversation of `OutsideSearch` is not an answer to the campaign.
+- **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
+- **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source.
+- In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".
