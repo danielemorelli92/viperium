@@ -955,6 +955,13 @@ test("mail pickup and returned attachment are reconciled without trusting partia
     equal(order.received, 2)
     equal(order.sent, 3)
     equal(order.history[3].source, "return")
+    -- The mail is still there in the next session, and is not counted again.
+    artisan.crafting:observe("MAIL_CLOSED")
+    senderInbox.quantity = 0
+    artisan.crafting:observe("MAIL_SHOW")
+    senderInbox.quantity = 2
+    artisan.crafting:observe("MAIL_INBOX_UPDATE")
+    equal(#artisan.crafting:deliverySuggestions(get(artisan, owner, order.id)), 0)
 end)
 
 test(
