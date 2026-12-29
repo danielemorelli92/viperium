@@ -634,6 +634,41 @@ test("a piece still to get is compared with the best owned one, the bags with th
     equal(service.personalRevision, revision + 1)
 end)
 
+test("the first slice of a scan counts the time of the loadouts", function()
+    local world = World.new()
+    local player = world:player("Slices", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    itemAPI(core, {
+        [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 }),
+        [11] = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 12 }, { subclass = 4 }),
+    })
+    seed(core, 10)
+    core.private:record().bags =
+        { observedAt = core.platform:serverTime(), containers = { { slots = { { id = 11 } } } } }
+    local service, clock = core.upgrades, 0
+    core.platform.api.debugprofilestop = function()
+        return clock
+    end
+    local both = service.loadoutBoth
+    service.loadoutBoth = function(...)
+        clock = clock + 10
+        return both(...)
+    end
+    local inventory = addon.UpgradeSuggestions.inventory
+    local scan = inventory(service, nil, core.platform:time())
+    equal(scan.itemObservation.phase, "loadout")
+    equal(scan.itemObservation.read, 0)
+    assert(scan.worker and not scan.rows)
+    scan = inventory(service, scan, core.platform:time())
+    equal(scan.worker, nil)
+    equal(#scan.rows, 1)
+    -- Loadouts read within the budget leave room for the rest.
+    service.loadoutBoth = nil
+    equal(#inventory(service, nil, core.platform:time()).rows, 1)
+end)
+
 test("a piece counts the same bare, enchanted or crafted, whatever way its link is written", function()
     -- The client leaves the zeros of a link empty; older versions wrote them.
     local function zeros(id, name, enchant, maker)

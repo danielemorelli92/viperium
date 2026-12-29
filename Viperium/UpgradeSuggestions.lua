@@ -1387,6 +1387,11 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         local sources = selection and manualSources(core) or nil
         local worker = coroutine.create(function()
             observed.phase = "loadout"
+            -- Bounded work per slice: a few milliseconds or 40 steps, the
+            -- loadouts included.
+            local platform = core.platform
+            local timer = platform.api.debugprofilestop
+            local count, started = 0, platform:read(timer)
             local member = core.roster.members[core.character]
             -- What is still to get is compared with the best owned pieces,
             -- what is in the bags with the worn ones: it only has to go on.
@@ -1412,10 +1417,6 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             if loadout then
                 rows.pending = loadout.pending
-                -- Bounded work per slice: a few milliseconds or 40 steps.
-                local platform = core.platform
-                local timer = platform.api.debugprofilestop
-                local count, started = 0, platform:read(timer)
                 local function step()
                     count = count + 1
                     observed.read = observed.read + 1
@@ -1433,6 +1434,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                         count, started = 0, platform:read(timer)
                     end
                 end
+                pause()
                 if not selection and loadout.equipment and loadout.context then
                     rows.equipment = worn.equipment
                     rows.worth = Suggestions.wornWorth(worn)
