@@ -458,10 +458,14 @@ function Dashboard:discoveries(at, limit)
         })
     end
     for _, event in ipairs(addon.WorldEvents.active(at)) do
-        local _, month, day = Date.parts(Date.toRome(event.finish))
+        local _, month, day, _, _, weekday = Date.parts(Date.toRome(event.finish))
         add("holiday", Guides.id("holiday", event.key), {
             title = event.guide.name,
-            info = L.homeHolidayUntil:format(day, L.calendarMonths[month]:lower()),
+            info = L.homeHolidayUntil:format(
+                L.dashboardWeekdays[weekday],
+                day,
+                L.calendarMonths[month]:lower()
+            ),
             subject = { file = addon.Art.picture(event.guide.cover) },
             page = "worldEvents",
             target = event.key,

@@ -707,7 +707,12 @@ function View:refreshDetail()
     self.materialStrip:SetShown(#materials > 0)
     self.materialStrip:SetPoint("TOPLEFT", 0, -top)
     self.materialStrip:SetPoint("TOPRIGHT", 0, -top)
-    Theme.setText(self.materialsFor, order.service and "" or L.craftMaterialsForCount:format(order.quantity))
+    Theme.setText(
+        self.materialsFor,
+        order.service and ""
+            or order.quantity == 1 and L.craftMaterialsForOne
+            or L.craftMaterialsForCount:format(order.quantity)
+    )
     local panelHeight = (self.progressPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - top - 26) / materialHeight))
     for index, row in ipairs(self.materialRows) do

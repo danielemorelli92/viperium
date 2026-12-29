@@ -118,9 +118,13 @@ local function knownBy(recipe)
     local others = #recipe.members
     local who = recipe.artisan or recipe.members[1]
     if recipe.own then
-        return others > 0 and L.searchKnownOwnMore:format(others) or L.searchKnownOwn
+        return others > 1 and L.searchKnownOwnMore:format(others)
+            or others == 1 and L.searchKnownOwnMoreOne
+            or L.searchKnownOwn
     elseif others == 1 then
         return L.searchKnownOne:format(memberName(who))
+    elseif others == 2 then
+        return L.searchKnownMoreOne:format(memberName(who))
     end
     return L.searchKnownMore:format(memberName(who), others - 1)
 end

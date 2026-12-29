@@ -28,6 +28,10 @@ local function number(value)
     return text
 end
 
+local function questCount(count)
+    return count == 1 and L.experienceQuestOne or L.experienceQuestCount:format(count)
+end
+
 local function navigation()
     return addon.Navigation
 end
@@ -449,7 +453,7 @@ function View:refreshCards(groups, selected, quests)
     end
     self.steps.content = {
         title = L.experienceSteps,
-        kind = L.experienceQuestCount:format(#quests),
+        kind = questCount(#quests),
         info = ready > 0 and L.experienceZoneCount.turnIn:format(ready) or nil,
         subject = { file = addon.Art.picture("BannerProgression") },
         selected = not self.zoneMode and self.mode == "quests",
@@ -656,7 +660,7 @@ function View:refresh(force, keepScroll)
                 or L.activityUnavailable
         end
     end
-    Theme.setText(self.note, #entries > 0 and L.experienceQuestCount:format(#entries) or "")
+    Theme.setText(self.note, #entries > 0 and questCount(#entries) or "")
     self.firstQuest = entries[1] and entries[1].quest
 
     -- The open quest: an exact link or the previous choice, else none.

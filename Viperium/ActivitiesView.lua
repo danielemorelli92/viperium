@@ -158,11 +158,11 @@ function View:summary(row)
     if ready > 0 then
         parts[#parts + 1] = L.activityReadyCount:format(ready)
     elseif quests > 0 then
-        parts[#parts + 1] = L.activityQuestCount:format(quests)
+        parts[#parts + 1] = quests == 1 and L.activityQuestOne or L.activityQuestCount:format(quests)
     end
     local better = self.key and #self.upgrades:best(self.key, row) or 0
     if better > 0 then
-        parts[#parts + 1] = L.activityUpgradeCount:format(better)
+        parts[#parts + 1] = better == 1 and L.activityUpgradeOne or L.activityUpgradeCount:format(better)
     end
     return table.concat(parts, " · ")
 end

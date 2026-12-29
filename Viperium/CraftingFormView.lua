@@ -549,7 +549,9 @@ function View:refreshDraftMaterials()
             elseif type(have) == "number" and have >= material.promised then
                 line, tone = L.craftHaveAll:format(have), colors.mint
             elseif type(have) == "number" then
-                line, tone = L.craftHaveSome:format(have, material.promised - have), colors.goldTitle
+                local short = material.promised - have
+                line = short == 1 and L.craftHaveSomeOne:format(have) or L.craftHaveSome:format(have, short)
+                tone = colors.goldTitle
             end
             Theme.setText(row.have, line)
             row.have:SetTextColor(unpack(tone))

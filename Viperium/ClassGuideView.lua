@@ -590,7 +590,9 @@ function View:talentAdvice(layout, target, own)
     local lines = {}
     if layout.order then
         local points = Guide.points(self.level)
-        lines[1] = points > 0 and L.classGuidePointsAt:format(self.level, points) or L.classGuideNoPoints
+        lines[1] = points > 1 and L.classGuidePointsAt:format(self.level, points)
+            or points == 1 and L.classGuidePointsAtOne:format(self.level)
+            or L.classGuideNoPoints
         local following = Guide.nextTalent(layout, self.level)
         if following then
             lines[2] = L.classGuideNextTalent:format((Guide.spell(self.core.platform, following)))

@@ -181,11 +181,11 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
         current and addon.isInteger(current.target, 1, 300) and L.professionPathTarget:format(current.target)
             or ""
     )
+    local creations = current and addon.isInteger(current.craftCount, 1, 65535) and current.craftCount
     Theme.setText(
         farm.materialsBox.meta,
-        current
-                and addon.isInteger(current.craftCount, 1, 65535)
-                and L.professionMaterialsFor:format(current.craftCount)
+        creations == 1 and L.professionMaterialsForOne
+            or creations and L.professionMaterialsFor:format(creations)
             or ""
     )
 end

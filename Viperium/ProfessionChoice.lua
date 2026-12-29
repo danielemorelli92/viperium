@@ -1003,7 +1003,7 @@ function Choice.facts(prices, choice)
         facts[#facts + 1] = {
             labels.learn,
             prices:money(learn.cost),
-            detail = L.priceLearn:format(learn.points),
+            detail = learn.points == 1 and L.priceLearnOne or L.priceLearn:format(learn.points),
         }
     end
     if choice.second and not choice.held then
@@ -1017,7 +1017,7 @@ function Choice.facts(prices, choice)
         facts[#facts + 1] = L.priceFished
     end
     if choice.skipped and choice.skipped > 0 then
-        facts[#facts + 1] = L.priceSkipped:format(choice.skipped)
+        facts[#facts + 1] = choice.skipped == 1 and L.priceSkippedOne or L.priceSkipped:format(choice.skipped)
     end
     if choice.estimated then
         facts[#facts + 1] = L.priceEstimated

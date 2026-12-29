@@ -1908,6 +1908,7 @@ function UI:refreshChrome(view)
         synced = minutes < 1 and L.shellSyncedNow
             or minutes == 1 and L.shellSyncedMinute
             or minutes < 60 and L.shellSyncedMinutes:format(minutes)
+            or minutes < 120 and L.shellSyncedHour
             or L.shellSyncedHours:format(math.floor(minutes / 60))
     end
     Theme.setText(self.footerSync, synced)

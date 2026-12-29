@@ -5,7 +5,7 @@ local L = addon.L
 -- ReputationJourney.lua. Names of quests, items, creatures and places stay
 -- as in the game. Written by Viperium from the facts of the public guides
 -- listed in docs/FOREVER-REPUTATIONS.md.
-L.reputationQuestsLeft = "Missioni: %d fatte su %d · altri %s punti"
+L.reputationQuestsLeft = "Missioni fatte: %d su %d · altri %s punti"
 L.reputationQuestsAll = "Missioni: tutte fatte"
 L.reputationChapters = {
     overview = "In breve",
@@ -20,7 +20,7 @@ L.reputationChaptersShort = { sources = "Punti", people = "Persone" }
 L.reputationChapterInfo = {
     path = "Tappa %d di %d",
     pathDone = "Completato",
-    quests = "%d fatte su %d",
+    quests = "Fatte: %d su %d",
     sources = "%d ripetibili",
     noSources = "Solo missioni",
     noQuests = "Solo ripetibili",
@@ -28,6 +28,7 @@ L.reputationChapterInfo = {
 L.reputationPhaseRange = "%s › %s"
 L.reputationQuestsNow = "Missioni da fare adesso: %d"
 L.reputationTimesShort = "%s volte"
+L.reputationTimesShortOne = "1 volta"
 L.reputationQuestLevel = "Livello %d"
 L.reputationQuestFrom = "Da %s"
 L.reputationQuestGroups = { group = "In gruppo", dungeon = "Dungeon", pvp = "PvP" }
@@ -44,6 +45,7 @@ L.reputationSourceLevel = "Dal livello %d"
 L.reputationSourceFrom = "Da %s"
 L.reputationSourceUpTo = "Fino a %s"
 L.reputationSourceTimes = "Ancora %s volte per arrivare a %s"
+L.reputationSourceTimesOne = "Ancora una volta per arrivare a %s"
 L.reputationSourceItems = "%s × %s"
 L.reputationSourceDone = "Non dà più punti"
 L.reputationSourceNone = "Qui si sale con le missioni."
