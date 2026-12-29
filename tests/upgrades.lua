@@ -763,6 +763,40 @@ test("gear offers disclose a selected copy and retire it after a complete bag re
     equal(to.gearOffers:find(owner.guid, 11, to.platform:serverTime()), nil)
 end)
 
+test("gear offers withdrawn leave their place to the others", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(4)
+    local service, at = core.gearOffers, core.platform:serverTime()
+    local function store(id, state, revision)
+        return service:store({
+            owner = owner.guid,
+            id = id,
+            variant = "item:" .. id .. ":0",
+            state = state,
+            changed = at,
+            revision = revision,
+            expires = at + 3600,
+        }, at)
+    end
+    -- Eight at a time, however many were withdrawn before.
+    for round = 0, 2 do
+        for id = round * 8 + 1, round * 8 + 8 do
+            equal(store(id, "A", 1), true)
+        end
+        equal(store(99, "A", 1), false)
+        for id = round * 8 + 1, round * 8 + 8 do
+            equal(store(id, "X", 2), true)
+        end
+    end
+    -- What is kept of one member has a bound too, until it expires.
+    equal(store(99, "A", 1), false)
+    at = at + 3600
+    equal(store(99, "A", 1), true)
+    equal(#service:list(at), 1)
+end)
+
 test("Forever item metadata preserves uncertainty, restrictions and asynchronous loading", function()
     local world = World.new()
     local player = world:player("Observer", 1)
