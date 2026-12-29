@@ -236,6 +236,9 @@ RecipeOffers.lua
 ProfessionPairs.lua
 ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
+FarmLeatherworkingZones.lua
+FarmLeatherworkingBatch.lua
+FarmLeatherworkingLater.lua
 MapArt.lua
 FarmZoneMap.lua
 RewardEquipmentReader.lua

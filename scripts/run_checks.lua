@@ -52,6 +52,12 @@ local divided = {
         "RewardRecipeMaterialsPoints",
         "RewardRecipeMaterialsPlaces",
     },
+    FarmLeatherworkingSlice = {
+        "FarmLeatherworkingSlice",
+        "FarmLeatherworkingZones",
+        "FarmLeatherworkingBatch",
+        "FarmLeatherworkingLater",
+    },
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
