@@ -553,7 +553,7 @@ addon.DungeonWalkData.blackmawHold = {
         { "outside", "Fuori" },
         { "grotto", "Grotta" },
         { "hold", "Fortezza" },
-        { "elders", "Bloodmane" },
+        { "elders", "Shaman" },
         { "burrow", "Behemoth" },
         { "depths", "Varrox" },
     },

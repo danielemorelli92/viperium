@@ -277,7 +277,7 @@ addon.DungeonWalkData.kroldokStronghold = {
             tip = "Prima i due Centurion. State larghi: salta addosso a tre di voi.",
         },
     },
-    floors = { { "quarry", "Cava" }, { "village", "Villaggio" }, { "top", "Ponte e cima" } },
+    floors = { { "quarry", "Cava" }, { "village", "Villaggio" }, { "top", "Cima" } },
     levels = {
         quarry = map(maps.quarry),
         village = map(maps.village),

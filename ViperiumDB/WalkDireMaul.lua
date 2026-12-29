@@ -242,7 +242,7 @@ addon.DungeonWalkData.direMaulEast = {
             way = { "Morto Alzzin, usa il Brazier lì" },
         },
     },
-    floors = { { "quarter", "Quartiere" }, { "pool", "Vasca" }, { "conservatory", "Conservatory" } },
+    floors = { { "quarter", "Quartiere" }, { "pool", "Vasca" }, { "conservatory", "Alzzin" } },
     levels = {
         quarter = map(maps.quarter),
         pool = map(maps.pool),
