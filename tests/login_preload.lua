@@ -1218,15 +1218,17 @@ do
             end
         end
     end
-    -- What the detail would show for the listed item (the panel's own
-    -- signature): a draw is due only when it changes.
+    -- What the detail would show for the listed item: a draw is due only when
+    -- it changes.
+    local reading = session.runtime.UpgradeItemDetail
     local function shown(row)
-        if detail and detail.signature and detail.callbacks and row then
-            return detail:signature(row, view.personalProjection, detail.callbacks)
+        local rows, callbacks = view.personalProjection, detail and detail.callbacks
+        if row and callbacks and reading.check(row, rows, callbacks) then
+            return reading.read(detail.platform, row, rows, callbacks)
         end
     end
     local hides, draws, changes, lost, pageMoves, scrollMoves = 0, 0, 0, 0, 0, 0
-    local page, scroll, signature, drawnAt
+    local page, scroll, before, drawnAt
     -- Follows the panel from the first time it shows (the pick, or the
     -- automatic choice of the first item once the pass has published).
     local function follow()
@@ -1240,18 +1242,18 @@ do
             hides = hides + 1
             return hide(...)
         end
-        local open = detail.open
-        detail.open = function(...)
+        local draw = detail.showItem
+        detail.showItem = function(...)
             -- Two changes in one frame are one for who looks.
             draws, drawnAt = draws + (drawnAt == session.clock() and 0 or 1), session.clock()
-            return open(...)
+            return draw(...)
         end
         detail.scroll:SetVerticalScroll(math.min(detail.scroll:GetVerticalScrollRange() or 0, 20))
         scroll = detail.scroll:GetVerticalScroll()
     end
     follow()
     local opened = detail ~= nil and detail.pane:IsShown() and same(detail.result)
-    page, signature = view.page, shown(listed())
+    page, before = view.page, shown(listed())
     local passes, laterPass = view.inventory and view.inventory.passes, false
     for tick = 1, 600 do
         local scan = view.inventory
@@ -1273,8 +1275,8 @@ do
             lost = lost + 1
         end
         local now = shown(row)
-        if now and now ~= signature then
-            changes, signature = changes + 1, now
+        if now and not reading.same(now, before) then
+            changes, before = changes + 1, now
         end
         if view.page ~= page then
             pageMoves, page = pageMoves + 1, view.page
