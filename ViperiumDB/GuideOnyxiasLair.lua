@@ -33,32 +33,44 @@ local function landed(cracks)
     return { ground = "lava", height = 260, shapes = shapes, tokens = tokens, boss = 0.5, bossY = 0.45 }
 end
 
--- North at the top: the tunnel goes down along the west side and comes into the
--- lair from the south. WalkOnyxiasLair.lua uses the same map.
-local lair = {
-    ground = "lava",
-    height = 440,
-    shapes = {
-        { "wall", 0.15, 0.13, 90, 40, "path" },
-        { "wall", 0.24, 0.32, 40, 200, "path" },
-        { "wall", 0.32, 0.56, 120, 40, "path" },
-        { "wall", 0.4, 0.71, 40, 160, "path" },
-        { "wall", 0.55, 0.86, 200, 40, "path" },
-        { "wall", 0.72, 0.76, 60, 120, "path" },
-        { "area", 0.72, 0.38, 210, 270, "stone" },
-        { "wall", 0.72, 0.085, 150, 12, "gold" },
-    },
-    tokens = {
-        { "door", 0.08, 0.12, text = "Ingresso" },
-        { "kill", 0.24, 0.27, number = 1, text = "", color = "danger", task = "warders" },
-        { "kill", 0.24, 0.45, number = 2, text = "", color = "danger", task = "warders" },
-        { "kill", 0.4, 0.63, number = 3, text = "", color = "danger", task = "warders" },
-        { "kill", 0.5, 0.84, number = 4, text = "", color = "danger", task = "warders" },
-        { 10184, 0.72, 0.24, text = "Onyxia" },
-        { "egg", 0.52, 0.43, text = "Uova", color = "fire" },
-        { "egg", 0.92, 0.43, text = "Uova", color = "fire" },
-    },
-}
+-- A floor plan in the pixels of the client's own map (uiMapID 248), north at the top;
+-- the format is in GuideContents.lua. WalkOnyxiasLair.lua uses the same map.
+local lair = addon.DungeonPlans.drawing({ 235, 72, 640, 580 }, "lava", {
+    { 24, 306, 138, 375, 138 },
+    { 24, 306, 138 },
+    { 24, 375, 138 },
+    { 28, 375, 138, 500, 146 },
+    { 40, 480, 118, 500, 146 },
+    { 40, 480, 118 },
+    { 40, 500, 146 },
+    { 24, 385, 108, 470, 104 },
+    { 24, 385, 108 },
+    { 24, 470, 104 },
+    { 38, 382, 172, 390, 200 },
+    { 28, 372, 150, 390, 198, 434, 244, 434, 378, 500, 455, 575, 540, 655, 543, 674, 520, 674, 360 },
+    { 62, 645, 600, 690, 605 },
+    { 62, 645, 600 },
+    { 62, 690, 605 },
+    { 34, 620, 565 },
+    { 166, 674, 215 },
+    { 160, 674, 250 },
+    { 124, 674, 312 },
+    { 26, 600, 262, 562, 274, 558, 305, 578, 340, 588, 385, 612, 410, 632, 422 },
+    { 26, 600, 262 },
+    { 26, 632, 422 },
+    { 26, 748, 262, 786, 274, 790, 305, 770, 340, 760, 385, 736, 410, 716, 422 },
+    { 26, 748, 262 },
+    { 26, 716, 422 },
+}, {
+    { "door", 330, 138, text = "Ingresso" },
+    { "kill", 434, 280, number = 1, text = "", color = "danger", task = "warders" },
+    { "kill", 440, 385, number = 2, text = "", color = "danger", task = "warders" },
+    { "kill", 508, 465, number = 3, text = "", color = "danger", task = "warders" },
+    { "kill", 590, 541, number = 4, text = "", color = "danger", task = "warders" },
+    { 10184, 674, 205, text = "Onyxia" },
+    { "egg", 566, 318, text = "Uova", color = "fire" },
+    { "egg", 782, 318, text = "Uova", color = "fire" },
+})
 addon.OnyxiasLairMap = lair
 
 add("onyxiasLair", {

@@ -3,100 +3,206 @@ local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Hyjal Summit. Format in GuideSunkenTemple.lua.
 
--- The maps keep the north at the top. WalkHyjalSummit.lua uses the same four.
+-- The maps are floor plans in the pixels of the client's own maps (uiMapID 1029811
+-- to 1029814), north at the top; the format is in GuideContents.lua.
+-- WalkHyjalSummit.lua uses the same ones.
+local drawing = addon.DungeonPlans.drawing
+local root, labyrinth, south = "The Rootspire", "Verdant Labyrinth", "Southern Peaks"
+local grove, monolith = "The Undergrove", "The Sunken Monolith"
+local caverns, burial = "Hyjal Caverns", "Burial Chamber"
 
-local summit = {
-    ground = "temple",
-    height = 330,
-    shapes = {
-        { "area", 0.41, 0.17, 230, 100, "water" },
-        { "wall", 0.57, 0.62, 18, 246, "water" },
-        { "wall", 0.16, 0.56, 110, 26, "path" },
-        { "wall", 0.25, 0.35, 26, 150, "path" },
-        { "wall", 0.25, 0.73, 26, 100, "path" },
-        { "wall", 0.47, 0.56, 240, 26, "path" },
-        { "wall", 0.69, 0.44, 26, 100, "path" },
-        { "wall", 0.795, 0.31, 137, 26, "path" },
-        { "wall", 0.9, 0.44, 26, 100, "path" },
-        { "area", 0.25, 0.56, 100, 100, "stone" },
-        { "area", 0.44, 0.56, 84, 84, "stone" },
-        { "corridor", 0.69, 0.56, 96, 96, "stone" },
-        { "area", 0.9, 0.56, 84, 84, "acid" },
-    },
-    tokens = {
-        { "door", 0.07, 0.54, text = "Entrata" },
-        { 249790, 0.25, 0.54, text = "Bandalar" },
-        { "stairs", 0.11, 0.27, text = "Rootspire" },
-        { 250070, 0.34, 0.13, text = "Gloomlurker" },
-        { "stairs", 0.53, 0.19, text = "Voragine" },
-        { 250076, 0.44, 0.54, text = "Decay" },
-        { 250080, 0.69, 0.54, text = "Battalion" },
-        { 257638, 0.9, 0.54, text = "Sylvestris" },
-        { "door", 0.25, 0.86, text = "Southern Peaks" },
-    },
-}
+-- Out in the open: the lake in the north, the ruins, the river across the way east.
+local summit = drawing({ 215, 72, 735, 372 }, "temple", {
+    { 76, 503, 150, 503, 180, tint = "water" },
+    { 76, 503, 150, tint = "water" },
+    { 76, 503, 180, tint = "water" },
+    { 16, 545, 125, 580, 132, 612, 160, 650, 190, tint = "water" },
+    { 16, 570, 205, 640, 210, tint = "water" },
+    { 30, 650, 200, 675, 240, 694, 290, 690, 330, 688, 380, 670, 425, tint = "water" },
+    { 16, 250, 332, 300, 333, 313, 353, 332, 336, 404, 336, room = root },
+    { 24, 352, 336, 366, 336, room = root },
+    { 36, 404, 336, room = root },
+    { 13, 404, 336, 400, 300, 403, 250, 401, 188, 409, 175, 420, 179, 437, 216, 461, 212, 474, 204 },
+    { 24, 566, 205, room = grove },
+    { 13, 404, 336, 397, 380, 375, 396, 360, 404, 360, 416, 380, 426 },
+    { 13, 404, 336, 461, 337, 480, 356, 500, 341, 520, 336 },
+    { 62, 540, 333, 640, 334, room = labyrinth },
+    { 62, 540, 333, room = labyrinth },
+    { 62, 640, 334, room = labyrinth },
+    { 32, 520, 285, 530, 320, room = labyrinth },
+    { 13, 650, 330, 690, 322, 731, 328, room = labyrinth },
+    { 60, 758, 330, 784, 330, room = labyrinth },
+    { 60, 758, 330, room = labyrinth },
+    { 60, 784, 330, room = labyrinth },
+    { 22, 735, 298, room = labyrinth },
+    { 22, 808, 298, room = labyrinth },
+    { 22, 733, 372, room = labyrinth },
+    { 22, 808, 372, room = labyrinth },
+    { 13, 758, 310, 776, 275, 788, 248, 805, 239, 824, 252, 838, 312, 854, 329, 895, 330, room = labyrinth },
+    { 34, 900, 332, room = labyrinth },
+}, {
+    { "door", 252, 332, text = "Entrata" },
+    { 249790, 404, 334, text = "Bandalar" },
+    { 250070, 494, 138, text = "Gloomlurker" },
+    { "stairs", 567, 203, text = "Voragine" },
+    { 250076, 600, 334, text = "Decay" },
+    { 250080, 770, 334, text = "Battalion" },
+    { 257638, 902, 330, text = "Sylvestris" },
+    { "door", 366, 420, text = "" },
+})
 
-local undergrove = {
-    ground = "cave",
-    height = 300,
-    shapes = {
-        { "area", 0.23, 0.32, 230, 170, "water" },
-        { "area", 0.27, 0.34, 100, 90, "stone" },
-        { "wall", 0.44, 0.34, 110, 28, "path" },
-        { "wall", 0.53, 0.5, 28, 124, "path" },
-        { "wall", 0.66, 0.69, 160, 28, "path" },
-        { "area", 0.83, 0.68, 120, 116, "stone" },
-    },
-    tokens = {
-        { "stairs", 0.09, 0.2, text = "Dal lago" },
-        { 250075, 0.27, 0.32, text = "Gharalis" },
-        { 250077, 0.83, 0.65, text = "Kathris" },
-    },
-}
+-- The cave below the lake: the water, the platform in it, the tunnel south-east.
+local undergrove = drawing({ 235, 110, 630, 470 }, "cave", {
+    { 200, 348, 245, tint = "water" },
+    { 190, 385, 270, tint = "water" },
+    { 180, 415, 240, tint = "water" },
+    { 58, 700, 400, 705, 440, tint = "water" },
+    { 58, 700, 400, tint = "water" },
+    { 58, 705, 440, tint = "water" },
+    { 60, 665, 520, 660, 560, tint = "water" },
+    { 60, 665, 520, tint = "water" },
+    { 60, 660, 560, tint = "water" },
+    { 54, 413, 263, room = monolith },
+    { 24, 483, 312, 500, 322, room = monolith },
+    { 26, 500, 322, 522, 345, 531, 382, 575, 424, 602, 448, 640, 462, room = grove },
+    { 18, 522, 340, 560, 338, 580, 370, 592, 392, room = grove },
+    { 18, 531, 382, 516, 382, room = grove },
+    { 22, 640, 462, 665, 474, 698, 498, room = caverns },
+    { 40, 712, 502, room = burial },
+    { 112, 788, 504, room = burial },
+}, {
+    { "arrow", 347, 205, text = "Dal lago" },
+    { 250075, 413, 263, text = "Gharalis" },
+    { 250077, 788, 502, text = "Kathris" },
+})
 
-local peaks = {
-    ground = "stone",
-    height = 400,
-    shapes = {
-        { "wall", 0.77, 0.24, 28, 130, "path" },
-        { "wall", 0.71, 0.42, 92, 28, "path" },
-        { "area", 0.6, 0.42, 150, 120, "water" },
-        { "area", 0.6, 0.42, 92, 84, "stone" },
-        { "wall", 0.72, 0.62, 28, 130, "path" },
-        { "wall", 0.6, 0.76, 150, 28, "path" },
-        { "area", 0.43, 0.6, 110, 110, "water" },
-        { "area", 0.43, 0.8, 130, 100, "water" },
-        { "wall", 0.28, 0.88, 120, 28, "path" },
-        { "wall", 0.17, 0.76, 28, 120, "path" },
-        { "area", 0.12, 0.56, 104, 100, "stone" },
+-- The mountain south of Bandalar, with its lake and the island of ice.
+local peaks = drawing({ 55, 312, 470, 392 }, "stone", {
+    { 32, 302, 386, tint = "water" },
+    { 32, 318, 388, tint = "water" },
+    { 24, 340, 415, tint = "water" },
+    { 20, 530, 440, 470, 440, 440, 505, 405, 542, 360, 550, 335, 545, tint = "water" },
+    { 22, 335, 545, 310, 520, 250, 522, 245, 570, tint = "water" },
+    { 46, 255, 595, 290, 608, tint = "water" },
+    { 46, 255, 595, tint = "water" },
+    { 46, 290, 608, tint = "water" },
+    { 40, 290, 540, 285, 555, tint = "stone" },
+    { 40, 290, 540, tint = "stone" },
+    { 40, 285, 555, tint = "stone" },
+    { 26, 404, 336, room = root },
+    {
+        12,
+        404,
+        336,
+        397,
+        380,
+        375,
+        396,
+        360,
+        404,
+        360,
+        416,
+        401,
+        430,
+        412,
+        438,
+        396,
+        454,
+        371,
+        482,
+        360,
+        492,
+        349,
+        540,
+        338,
+        566,
+        311,
+        556,
+        293,
+        531,
+        289,
+        502,
+        274,
+        493,
+        265,
+        509,
+        265,
+        531,
+        270,
+        563,
+        305,
+        580,
+        309,
+        615,
+        298,
+        632,
+        263,
+        636,
+        240,
+        673,
+        216,
+        687,
+        196,
+        677,
+        189,
+        653,
+        204,
+        613,
+        219,
+        590,
+        210,
+        582,
+        160,
+        597,
+        room = south,
     },
-    tokens = {
-        { "door", 0.77, 0.08, text = "Da Bandalar" },
-        { 249787, 0.6, 0.4, text = "Anara" },
-        { 253861, 0.43, 0.78, text = "Minderel" },
-        { 250074, 0.12, 0.54, text = "Stillwind" },
-    },
-}
+    { 12, 366, 488, 334, 472, room = south },
+    { 32, 334, 470, room = south },
+    { 14, 270, 462, 334, 470, room = south },
+    { 32, 298, 468, room = south },
+    { 40, 262, 636, room = south },
+    { 40, 160, 597, room = south },
+}, {
+    { "door", 404, 342, text = "Bandalar" },
+    { 249787, 334, 468, text = "Anara" },
+    { 253861, 262, 634, text = "Minderel" },
+    { 250074, 160, 595, text = "Stillwind" },
+})
+
+local antechamber = "Emerald Antechamber"
+local rootspire = drawing({ 420, 280, 500, 290 }, "temple", {
+    { 74, 866, 439, room = root },
+    { 42, 715, 433, 866, 438, room = root },
+    { 62, 600, 424, 725, 430, room = antechamber },
+    { 70, 592, 350, 590, 490, room = antechamber },
+    { 56, 593, 325, room = antechamber },
+    { 56, 593, 522, room = antechamber },
+    { 82, 671, 345, room = antechamber },
+    { 82, 671, 507, room = antechamber },
+    { 70, 598, 424, tint = "acid", over = true },
+    { 96, 510, 365, 492, 420, 505, 440, room = antechamber },
+    { 96, 510, 365, room = antechamber },
+    { 96, 505, 440, room = antechamber },
+    { 40, 480, 440, 480, 505, room = antechamber },
+    { 40, 480, 440, room = antechamber },
+    { 40, 480, 505, room = antechamber },
+}, {
+    { "stairs", 866, 436, text = "Bandalar" },
+    { 250082, 604, 422, text = "Council" },
+    { 250078, 527, 398, text = "Nythus" },
+    { "door", 480, 490, text = "Portale" },
+})
 
 -- The last platform is far from the hall: a portal leads there.
-local rootspire = {
-    ground = "temple",
-    height = 240,
-    shapes = {
-        { "wall", 0.78, 0.36, 130, 34, "path" },
-        { "area", 0.52, 0.36, 260, 120, "stone" },
-        { "area", 0.12, 0.6, 110, 110, "acid" },
-    },
-    tokens = {
-        { "stairs", 0.87, 0.33, text = "Da Bandalar" },
-        { 250082, 0.62, 0.33, text = "Council" },
-        { 250078, 0.42, 0.33, text = "Nythus" },
-        { "door", 0.35, 0.74, text = "Portale" },
-        { 250079, 0.12, 0.56, text = "Wild King" },
-    },
-}
-
-addon.HyjalSummitMaps = { summit = summit, undergrove = undergrove, peaks = peaks, rootspire = rootspire }
+local pinnacle = drawing({ 100, 112, 832, 490 }, "temple", {
+    { 440, 516, 354, room = "Dreambound Pinnacle" },
+    { 110, 516, 354, tint = "stone", over = true },
+}, {
+    { "door", 516, 548, text = "Portale" },
+    { 250079, 517, 190, text = "Wild King" },
+})
+addon.HyjalSummitMaps =
+    { summit = summit, undergrove = undergrove, peaks = peaks, rootspire = rootspire, pinnacle = pinnacle }
 
 add("hyjalSummit", {
     about = "Un Raid da 20 con tredici boss. Dopo Bandalar si aprono tre ali, da fare nell'ordine che volete. Finite tutte e tre, si scende verso gli ultimi tre boss.",
@@ -115,8 +221,6 @@ add("hyjalSummit", {
         250078,
         250079,
     },
-    -- The bosses stand where the maps of the raid put them (REFERENCES.md);
-    -- rooms and roads are simplified.
     parts = {
         {
             "1 · Il bivio, il lago e l'est",
@@ -146,6 +250,11 @@ add("hyjalSummit", {
             "Si arriva da est: prima Council of Thorns, poi Nythus più avanti, un gradino più in basso.",
             "Accanto a Nythus c'è Jereman con l'ultima missione, che non si può condividere. Il portale lì vicino porta da The Wild King.",
             draw = rootspire,
+        },
+        {
+            "5 · Dreambound Pinnacle",
+            "Una sola piattaforma rotonda, sospesa. Si arriva da sud: The Wild King aspetta dalla parte opposta.",
+            draw = pinnacle,
         },
     },
     tips = {

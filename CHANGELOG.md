@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Seguimi** and the guides of Maraudon, Stratholme, Scholomance, Lower and Upper Blackrock Spire: the maps are drawn again on the real plans of the dungeons, as in Blackrock Depths. Roads, bends, rooms and distances are the true ones, north at the top; the room where you are is lit. Big floors are split in more maps, and the seven rooms of the runes in Upper Blackrock Spire are in their true places. A few captions follow the plans too: the jump to Celebras is on the west edge, the way from Voone to the spiders goes around the hall (not tried in the game yet).
+- **Seguimi** and the guides of Hyjal Summit, The Barrow Deeps and Onyxia's Lair, and **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs: the maps are drawn again on the real plans, with the true roads, bends, rooms and distances, north at the top. The room where you are is lit. New maps for the platform of The Wild King and for the water below the temple of Blackfathom Deeps (not tried in the game yet).
+- **Seguimi** in Gnomeregan: The Clean Zone and The Dormitory are where they really are, south of the hall of Viscous Fallout, and the advice from there is corrected. In Razorfen Downs, after a wipe on Glutton or Amnennar, it takes the short way south of the entrance (not tried in the game yet).
 
 ## 3.40.0
 

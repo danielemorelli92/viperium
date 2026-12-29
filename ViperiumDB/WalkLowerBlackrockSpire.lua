@@ -114,7 +114,7 @@ addon.DungeonWalkData.lowerBlackrockSpire = {
             level = "worgs",
             optional = true,
             during = { "zigris" },
-            aside = "Urok: testa di Omokk sulla picca",
+            aside = "Urok: testa di Omokk",
             quests = {
                 { 4867, "testa di Omokk sulla picca, poi le ondate" },
             },

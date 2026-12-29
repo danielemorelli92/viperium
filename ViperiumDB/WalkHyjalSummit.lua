@@ -16,15 +16,7 @@ local caverns, burial = "Hyjal Caverns", "Burial Chamber"
 local antechamber = "Emerald Antechamber"
 local pinnacle, dream = "Dreambound Pinnacle", "Pinnacle of the Dream"
 
-local function map(drawing, rooms)
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = drawing.shapes,
-        tokens = drawing.tokens,
-        rooms = rooms,
-    }
-end
+local map = addon.DungeonPlans.map
 
 -- Points of a path one after the other.
 local function join(...)
@@ -37,6 +29,15 @@ local function join(...)
     return path
 end
 
+-- The same path from its end.
+local function back(points)
+    local path = {}
+    for index = #points - 1, 1, -2 do
+        path[#path + 1] = points[index]
+        path[#path + 1] = points[index + 1]
+    end
+    return path
+end
 local wings = {
     north = { "gloomlurker", "gharalis", "kathris" },
     east = { "decay", "battalion", "sylvestris" },
@@ -52,16 +53,108 @@ local function way(...)
     return join(steps, last)
 end
 
--- On the first map: from the two far ends to Bandalar, and from him outwards.
-local fromEast = { 0.9, 0.5, 0.9, 0.31, 0.69, 0.31, 0.69, 0.56, 0.25, 0.56 }
-local fromSouth = { 0.25, 0.8, 0.25, 0.56 }
-local toLake = { 0.25, 0.56, 0.25, 0.15, 0.32, 0.15 }
-local toDecay = { 0.25, 0.56, 0.42, 0.56 }
-local toPeaks = { 0.25, 0.56, 0.25, 0.84 }
--- In the cave: back to the platform and up.
-local up = { 0.83, 0.69, 0.53, 0.69, 0.53, 0.34, 0.27, 0.34, 0.1, 0.22 }
-local upFrom = { [grove] = up, [monolith] = { 0.27, 0.34, 0.1, 0.22 }, [caverns] = up, [burial] = up }
-
+-- The ways are in pixels of the floors, as the maps (DungeonPlans.place).
+-- On the first map: from Bandalar outwards and from the two far ends back to him.
+local toBandalar = { 252, 332, 300, 333, 313, 353, 332, 336, 404, 336 }
+local toLake = { 404, 336, 400, 300, 403, 250, 401, 188, 409, 175, 420, 179, 437, 216, 461, 212, 491, 190 }
+local toShaft = { 491, 190, 567, 205 }
+local toDecay = { 404, 336, 461, 337, 480, 356, 500, 341, 559, 331, 600, 336 }
+local toBattalion = { 600, 336, 657, 329, 690, 322, 731, 328, 768, 334 }
+local toSylvestris =
+    { 768, 334, 758, 310, 776, 275, 788, 248, 805, 239, 824, 252, 838, 312, 854, 329, 900, 332 }
+local toPeaks = { 404, 336, 397, 380, 380, 394 }
+local fromEast = back(join(toDecay, toBattalion, toSylvestris))
+local fromSouth = back(toPeaks)
+-- Up the mountain, from one boss to the next.
+local toAnara = {
+    404,
+    336,
+    397,
+    380,
+    375,
+    396,
+    360,
+    404,
+    360,
+    416,
+    401,
+    430,
+    412,
+    438,
+    396,
+    454,
+    371,
+    482,
+    360,
+    486,
+    334,
+    472,
+}
+local toMinderel = {
+    334,
+    472,
+    360,
+    490,
+    349,
+    540,
+    338,
+    566,
+    311,
+    556,
+    293,
+    531,
+    289,
+    502,
+    274,
+    493,
+    265,
+    509,
+    265,
+    531,
+    270,
+    563,
+    305,
+    580,
+    309,
+    615,
+    298,
+    632,
+    263,
+    636,
+}
+local toStillwind =
+    { 263, 636, 240, 673, 216, 687, 196, 677, 189, 653, 204, 613, 219, 590, 210, 582, 160, 597 }
+-- In the cave: down to the platform, along the tunnel, back and up.
+local toGharalis = { 347, 205, 413, 263 }
+local toKathris = {
+    413,
+    263,
+    452,
+    295,
+    500,
+    322,
+    522,
+    345,
+    531,
+    382,
+    575,
+    424,
+    602,
+    448,
+    640,
+    462,
+    665,
+    474,
+    698,
+    498,
+    712,
+    502,
+    788,
+    504,
+}
+local rise = { 413, 263, 438, 247 }
+local up = join(back(toKathris), rise)
+local upFrom = { [grove] = up, [monolith] = rise, [caverns] = up, [burial] = up }
 -- A step of another wing: from the cave its map is that of the cave.
 local function elsewhere(path)
     path[grove], path[monolith] = upFrom[grove], upFrom[monolith]
@@ -124,7 +217,7 @@ addon.DungeonWalkData.hyjalSummit = {
             bosses = { { 249790, 3337, name = "Bandalar" } },
             over = wingRooms,
             way = { "Dritto dall'entrata, oltre il cancello" },
-            path = { { 0.07, 0.56, 0.25, 0.56 } },
+            path = { toBandalar },
             tip = "Morto lui, prendete tutti la missione di Jereman: The Gods of the Summit.",
         },
         {
@@ -145,7 +238,7 @@ addon.DungeonWalkData.hyjalSummit = {
                 toLake,
                 [labyrinth] = join(fromEast, toLake),
                 [south] = join(fromSouth, toLake),
-                [grove] = { 0.53, 0.21, 0.34, 0.15 },
+                [grove] = back(toShaft),
             },
             tip = "Combattete restando nel lago: se ne uscite lo scontro si azzera.",
         },
@@ -168,16 +261,16 @@ addon.DungeonWalkData.hyjalSummit = {
                 [burial] = "Torna su, alla piattaforma",
             },
             path = {
-                { 0.34, 0.15, 0.53, 0.21 },
-                [monolith] = { 0.1, 0.22, 0.27, 0.34 },
-                [caverns] = { 0.8, 0.69, 0.53, 0.69, 0.53, 0.34, 0.27, 0.34 },
-                [burial] = { 0.8, 0.69, 0.53, 0.69, 0.53, 0.34, 0.27, 0.34 },
-                [root] = join(toLake, { 0.53, 0.21 }),
-                [labyrinth] = join(fromEast, toLake, { 0.53, 0.21 }),
-                [south] = join(fromSouth, toLake, { 0.53, 0.21 }),
+                toShaft,
+                [monolith] = toGharalis,
+                [caverns] = back(toKathris),
+                [burial] = back(toKathris),
+                [root] = join(toLake, toShaft),
+                [labyrinth] = join(fromEast, toLake, toShaft),
+                [south] = join(fromSouth, toLake, toShaft),
             },
             signs = {
-                { { "ring", 0.53, 0.21, 82, 82, "gold" }, { "fall", 0.62, 0.2, 50, 50, "safe" } },
+                { { "ring", 567, 203, 82, 82, "gold" }, { "fall", 625, 203, 50, 50, "safe" } },
                 [monolith] = {},
                 [caverns] = {},
                 [burial] = {},
@@ -199,9 +292,8 @@ addon.DungeonWalkData.hyjalSummit = {
                 [grove] = "Avanti nella galleria, a sud-est",
             },
             path = {
-                { 0.27, 0.34, 0.53, 0.34, 0.53, 0.69, 0.8, 0.69 },
-                [caverns] = { 0.53, 0.69, 0.8, 0.69 },
-                [grove] = { 0.45, 0.34, 0.53, 0.34, 0.53, 0.69, 0.8, 0.69 },
+                toKathris,
+                [caverns] = { 640, 462, 665, 474, 698, 498, 712, 502, 788, 504 },
             },
             quests = { { 93314, "sconfiggi Kathris the Haunted" } },
         },
@@ -236,8 +328,8 @@ addon.DungeonWalkData.hyjalSummit = {
                 [south] = "Torna da Bandalar, poi a est",
             }),
             path = elsewhere({
-                { 0.44, 0.56, 0.67, 0.56 },
-                [south] = join(fromSouth, { 0.25, 0.56, 0.67, 0.56 }),
+                toBattalion,
+                [south] = join(fromSouth, toDecay, toBattalion),
             }),
             tip = "Passate dentro l'anello spezzato nel fiume. A riva si sale a sinistra, accanto alle radici.",
         },
@@ -256,8 +348,8 @@ addon.DungeonWalkData.hyjalSummit = {
                 [south] = "Torna da Bandalar, poi in fondo a est",
             }),
             path = elsewhere({
-                { 0.69, 0.56, 0.69, 0.31, 0.9, 0.31, 0.9, 0.5 },
-                [south] = join(fromSouth, { 0.25, 0.56, 0.69, 0.56, 0.69, 0.31, 0.9, 0.31, 0.9, 0.5 }),
+                toSylvestris,
+                [south] = join(fromSouth, toDecay, toBattalion, toSylvestris),
             }),
             quests = { { 93314, "sconfiggi Sylvestris Dusksong" } },
         },
@@ -277,7 +369,7 @@ addon.DungeonWalkData.hyjalSummit = {
                 [south] = "Sulla piattaforma, nell'acqua bassa",
             }),
             path = elsewhere({
-                { 0.77, 0.1, 0.77, 0.42, 0.64, 0.42 },
+                toAnara,
                 [root] = toPeaks,
                 [labyrinth] = join(fromEast, toPeaks),
             }),
@@ -298,7 +390,7 @@ addon.DungeonWalkData.hyjalSummit = {
                 [south] = "Passa i ponti, poi la riva est",
             }),
             path = elsewhere({
-                { 0.6, 0.42, 0.72, 0.46, 0.72, 0.76, 0.48, 0.79 },
+                toMinderel,
                 [root] = toPeaks,
                 [labyrinth] = join(fromEast, toPeaks),
             }),
@@ -319,7 +411,7 @@ addon.DungeonWalkData.hyjalSummit = {
                 [south] = "Sentiero a sud-ovest, poi sali",
             }),
             path = elsewhere({
-                { 0.43, 0.8, 0.38, 0.88, 0.17, 0.88, 0.17, 0.62 },
+                toStillwind,
                 [root] = toPeaks,
                 [labyrinth] = join(fromEast, toPeaks),
             }),
@@ -330,7 +422,7 @@ addon.DungeonWalkData.hyjalSummit = {
             id = "council",
             title = "Council of Thorns",
             level = "rootspire",
-            floors = floors({ [labyrinth] = "summit", [south] = "summit" }),
+            floors = floors({ [labyrinth] = "summit", [south] = "summit", [antechamber] = "rootspire" }),
             bosses = { { 250082, 3347, name = "Council of Thorns" } },
             proves = join({ "bandalar" }, wings.north, wings.east, wings.south),
             over = { pinnacle, dream },
@@ -342,10 +434,15 @@ addon.DungeonWalkData.hyjalSummit = {
                 [south] = "Torna da Bandalar, poi giù dalla rampa",
             }),
             path = elsewhere({
-                { 0.87, 0.36, 0.66, 0.36 },
-                [labyrinth] = join(fromEast, { 0.12, 0.32 }),
-                [south] = join(fromSouth, { 0.12, 0.32 }),
+                { 866, 438, 740, 434, 604, 424 },
+                [labyrinth] = fromEast,
+                [south] = fromSouth,
             }),
+            signs = {
+                {},
+                [labyrinth] = { { "ring", 404, 334, 82, 82, "gold" } },
+                [south] = { { "ring", 404, 334, 82, 82, "gold" } },
+            },
             quests = { { 93314, "a Jereman, poi prendi la seguente", true } },
             tip = "La rampa si apre solo con le tre ali finite. Servono quattro tank.",
         },
@@ -361,7 +458,7 @@ addon.DungeonWalkData.hyjalSummit = {
                 "Avanti nella sala, un gradino più giù",
                 [antechamber] = "Avanti nella sala, un gradino più giù",
             },
-            path = { { 0.62, 0.36, 0.46, 0.36 } },
+            path = { { 604, 424, 527, 400 } },
             quests = { { 99600, "sconfiggi Nythus the Dreambound" } },
         },
         {
@@ -372,8 +469,13 @@ addon.DungeonWalkData.hyjalSummit = {
             proves = { "nythus" },
             rooms = { pinnacle, dream },
             way = { "Entra nel portale accanto a Nythus" },
-            path = { { 0.42, 0.36, 0.35, 0.7 } },
-            signs = { { { "ring", 0.35, 0.77, 82, 82, "safe" } } },
+            path = {
+                { 527, 400, 490, 440, 480, 482 },
+                [pinnacle] = { 516, 545, 517, 200 },
+                [dream] = { 516, 545, 517, 200 },
+            },
+            floors = { [pinnacle] = "pinnacle", [dream] = "pinnacle" },
+            signs = { { { "ring", 480, 490, 82, 82, "safe" } }, [pinnacle] = {}, [dream] = {} },
             quests = {
                 { 99600, "consegna a Jereman, accanto a Nythus", true },
                 { 99602, "sconfiggi Valdrus Blackthorne" },
@@ -386,40 +488,29 @@ addon.DungeonWalkData.hyjalSummit = {
         { "undergrove", "Grotta" },
         { "peaks", "Sud" },
         { "rootspire", "Rootspire" },
+        { "pinnacle", "Vetta" },
     },
     levels = {
-        summit = map(maps.summit, {
-            [root] = { 0.25, 0.56, 112, 112 },
-            [grove] = { 0.53, 0.21, 96, 96 },
-            [labyrinth] = { 0.67, 0.5, 340, 210 },
-        }),
-        undergrove = map(maps.undergrove, {
-            [monolith] = { 0.23, 0.32, 240, 180 },
-            [grove] = { 0.49, 0.42, 110, 120 },
-            [caverns] = { 0.62, 0.69, 170, 90 },
-            [burial] = { 0.83, 0.68, 130, 126 },
-        }),
-        peaks = map(maps.peaks, { [south] = { 0.56, 0.62, 330, 280 } }),
-        rootspire = map(maps.rootspire, {
-            [root] = { 0.83, 0.36, 140, 90 },
-            [antechamber] = { 0.52, 0.36, 270, 130 },
-            [pinnacle] = { 0.12, 0.6, 120, 120 },
-            [dream] = { 0.12, 0.6, 120, 120 },
-        }),
+        summit = map(maps.summit),
+        undergrove = map(maps.undergrove),
+        peaks = map(maps.peaks, south),
+        rootspire = map(maps.rootspire),
+        pinnacle = map(maps.pinnacle, pinnacle),
+    },
+    -- After a wipe: every wing starts from the platform of Bandalar.
+    back = {
+        portal = { "summit", 252, 332 },
+        roads = {
+            { "summit", join(toBandalar, toPeaks) },
+            { "undergrove", toGharalis },
+        },
+        links = {
+            { "summit", 380, 394, "peaks", 380, 394 },
+            { "summit", 404, 336, "rootspire", 866, 438, way = "Rampa sotto la piattaforma di Bandalar" },
+            { "summit", 567, 205, "undergrove", 347, 205, way = "Voragine a sud-est del lago: salta giù" },
+            { "rootspire", 480, 482, "pinnacle", 516, 545, way = "Portale accanto a Nythus" },
+        },
     },
 }
 
--- After a wipe: every wing starts from the platform of Bandalar.
-addon.DungeonWalkData.hyjalSummit.back = {
-    portal = { "summit", 0.07, 0.56 },
-    roads = {
-        { "summit", { 0.07, 0.56, 0.25, 0.56, 0.25, 0.84 } },
-        { "summit", { 0.25, 0.56, 0.12, 0.32 } },
-        { "undergrove", { 0.1, 0.22, 0.27, 0.34 } },
-    },
-    links = {
-        { "summit", 0.25, 0.84, "peaks", 0.77, 0.1 },
-        { "summit", 0.12, 0.32, "rootspire", 0.87, 0.36, way = "Rampa sotto la piattaforma di Bandalar" },
-        { "summit", 0.53, 0.21, "undergrove", 0.1, 0.22, way = "Voragine a sud-est del lago: salta giù" },
-    },
-}
+addon.DungeonPlans.place(addon.DungeonWalkData.hyjalSummit)
