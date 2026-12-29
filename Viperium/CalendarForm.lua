@@ -194,7 +194,8 @@ end
 function Form.patternLabel(pattern, start)
     if pattern == "monthly" and start then
         local weekday, ordinal = Date.weekdayOrdinal(Date.toRome(start))
-        return L.calendarPatternMonthly:format(L.calendarOrdinals[ordinal], L.calendarWeekdayNames[weekday])
+        local ordinals = weekday == 7 and L.calendarOrdinalsSunday or L.calendarOrdinals
+        return L.calendarPatternMonthly:format(ordinals[ordinal], L.calendarWeekdayNames[weekday])
     end
     return L.calendarPatterns[pattern]
 end

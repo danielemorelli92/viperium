@@ -1152,6 +1152,8 @@ test("the series form previews the generated dates and names the monthly rule", 
     local at = start - Date.day
     equal(Form.patternLabel("monthly", start), "Ogni mese, 2° martedì")
     equal(Form.patternLabel("monthly", Date.parseRome("30/03/2027 21:00")), "Ogni mese, ultimo martedì")
+    equal(Form.patternLabel("monthly", Date.parseRome("14/02/2027 21:00")), "Ogni mese, 2ª domenica")
+    equal(Form.patternLabel("monthly", Date.parseRome("30/05/2027 21:00")), "Ogni mese, ultima domenica")
     equal(Form.patternLabel("biweekly", start), L.calendarPatterns.biweekly)
     equal(
         Form.previewText(start, start, "monthly", 3, at),
