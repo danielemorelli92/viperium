@@ -2630,8 +2630,11 @@ do
     assert(not shownText(runtime.L.competitionHidden))
     assert(activeControl(runtime.L.competitionJoin) == nil)
     assert(activeControl(runtime.L.competitionLeave))
-end
-do
+    -- A result by hand needs a race that has begun.
+    equal(activeControl(runtime.L.competitionRecord), nil)
+    local start = edited.start
+    edited.start = env.GetServerTime() - 60
+    mainUi:refresh()
     local recordScore = assert(activeControl(runtime.L.competitionRecord))
     recordScore.scripts.OnClick(recordScore)
     local nowChoice = assert(activeControl(runtime.L.competitionUseNow))
@@ -2648,6 +2651,8 @@ do
     assert(activeControl(runtime.L.competitionUseNow))
     local scoreBack = assert(activeControl(runtime.L.calendarBack))
     scoreBack.scripts.OnClick(scoreBack)
+    edited.start = start
+    mainUi:refresh()
 end
 do
     -- A battleground competition covers every battleground or one: the zone

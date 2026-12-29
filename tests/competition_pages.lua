@@ -385,6 +385,23 @@ page("a result by hand that is refused says what is wrong", function(core, ui)
     )
 end)
 
+page("'Registra risultato' is there from the start of the race to its closing", function(core, ui)
+    local at = core.platform:serverTime()
+    local key, record = race(core, "a", { start = at + hour })
+    core.guild.competitions = { [key] = record }
+    local view = open(ui, "competitions", key)
+    equal(view.manual:IsVisible(), false)
+    record.event.start = at
+    view:refresh()
+    equal(view.manual:IsVisible(), true)
+    record.event.start = at - 3 * hour
+    view:refresh()
+    equal(view.manual:IsVisible(), true)
+    record.seal = { actor = core.character, at = at, sequence = 0, reason = "" }
+    view:refresh()
+    equal(view.manual:IsVisible(), false)
+end)
+
 page("a race that cannot be published names the duration and the levels too", function(core, ui)
     local view = open(ui, "competitions")
     core.guild.competitions = {}

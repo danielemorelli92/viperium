@@ -2475,7 +2475,8 @@ function View:refreshDetail(record, at)
     self.endNow:SetShown(self.service:canEndNow(record, at, true) == true)
     self.cancel:SetShown(self.service.removals:canRemove("C", self.key))
     self.manual.fullCaption = L.competitionRecord
-    self.manual:SetShown(active and self.service:canRecord(record, true))
+    -- Before the start every result is refused.
+    self.manual:SetShown(active and at >= row.start and self.service:canRecord(record, true))
     local ended = active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
     local waiting = ended and not Model.settled(record, at)
