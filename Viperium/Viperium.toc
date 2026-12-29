@@ -177,6 +177,10 @@ UpgradesOffers.lua
 UpgradesRecipients.lua
 GearOffers.lua
 UpgradeSuggestions.lua
+UpgradeSuggestionsReport.lua
+UpgradeSuggestionsScore.lua
+UpgradeSuggestionsScan.lua
+UpgradeSuggestionsRows.lua
 RecipeItemReader.lua
 RecipeExchangeModel.lua
 RecipeChecklist.lua
