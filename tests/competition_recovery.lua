@@ -850,13 +850,22 @@ end
 
 test("the organizer who changes the race again after a crash is heard by everybody", function()
     local world, p, key, saved, change = editedTwice()
-    away(world, p[2])
     change()
+    -- Nobody gives the lost edits back: both have the numbers 1 and 2.
+    local deputy, bruno = away(world, p[2]), away(world, p[4])
     crash(world, p[1], saved)
     edit(p[1], key, { prizes = { 9, 8, 7 } })
     world:step(6)
+    equal(service(p[1]):get(key).event.revision, 1)
     equal(prizes(p[3], key), "9/8/7")
-    equal(prizes(p[4], key), "9/8/7")
+    -- Neither a member nor a deputy who comes back later says otherwise.
+    back(world, p[2], deputy)
+    back(world, p[4], bruno)
+    world:step(20)
+    ask(world, p[1])
+    for _, player in ipairs(p) do
+        equal(prizes(player, key), "9/8/7")
+    end
 end)
 
 test("a race closed with the prizes of before a crash gives the same Scaglie to everybody", function()

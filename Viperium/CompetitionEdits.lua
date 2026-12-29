@@ -117,10 +117,14 @@ function Service:edit(record, changes)
 end
 
 -- Two people may edit at the same time: the same revision number then goes to
--- the later edit, and to a fixed order when also the time is the same.
-local function supersedes(row, event)
+-- the later edit, and to a fixed order when also the time is the same. Of two
+-- edits of the organizer (`own`) the later one wins whatever its number: after
+-- a crash of its game it gives again the numbers it lost.
+local function supersedes(row, event, own)
     local current = event.revision or 0
-    if row.revision ~= current then
+    if own and row.edited > (event.edited or 0) then
+        return true
+    elseif row.revision ~= current then
         return row.revision > current
     end
     if row.edited ~= event.edited then
@@ -137,9 +141,10 @@ end
 function Service:revise(record, row, actor, at, live)
     local event = record.event
     local current, edited = event.revision or 0, row.edited or event.created
-    local lost = record.lost and actor == event.owner
+    local organizer = actor == event.owner
+    local lost = record.lost and organizer
     if
-        not (lost or supersedes(row, event))
+        not (lost or supersedes(row, event, organizer and not record.editor))
         or edited < event.created
         or (record.cancelled and edited >= record.cancelled.at)
         or (record.seal and edited >= record.seal.at)
@@ -162,7 +167,7 @@ function Service:revise(record, row, actor, at, live)
         self:restoreOutcome(record)
     end
     -- Who has the revision besides the organizer, who may be offline.
-    record.editor = actor ~= event.owner and actor or nil
+    record.editor = not organizer and actor or nil
     if actor == self.core.character then
         -- This client now answers for the whole definition.
         record.base = nil
