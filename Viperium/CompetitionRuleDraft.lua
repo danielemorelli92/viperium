@@ -5,7 +5,10 @@ Draft.__index = Draft
 addon.CompetitionRuleDraft = Draft
 
 function Draft.new(core)
-    return setmetatable({ core = core, creatures = {}, names = {}, requests = {}, pending = {} }, Draft)
+    return setmetatable(
+        { core = core, creatures = {}, names = {}, requests = {}, pending = {}, nextRequest = 1 },
+        Draft
+    )
 end
 
 function Draft:reset(kind, template)
