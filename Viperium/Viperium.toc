@@ -178,7 +178,11 @@ CalendarNative.lua
 RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
+FieldRows.lua
 FieldData.lua
+FieldObservations.lua
+FieldAnswers.lua
+FieldExchange.lua
 DataSubjects.lua
 DataReports.lua
 DataCheck.lua
