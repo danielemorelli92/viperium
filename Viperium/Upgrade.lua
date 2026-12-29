@@ -1129,13 +1129,23 @@ local function countsFor(only, context)
         or only.attacker and context.role ~= "HEALER"
 end
 
+-- The bonuses of one kind of attack that weigh as each stat.
+local kindsOf = {}
+for _, kind in ipairs(statOrder) do
+    local only = kindStats[kind]
+    if only then
+        kindsOf[only.stat] = kindsOf[only.stat] or {}
+        table.insert(kindsOf[only.stat], kind)
+    end
+end
+
 --- What counts toward the cap of a stat: the stat itself and the bonuses that
 --- hold for one kind of attack only.
 function Upgrade.capAmount(stats, stat, context)
-    local amount = stats[stat] or 0
-    for _, kind in ipairs(statOrder) do
-        local only = stats[kind] and kindStats[kind]
-        if only and only.stat == stat and countsFor(only, context) then
+    local amount, kinds = stats[stat] or 0, kindsOf[stat]
+    for index = 1, kinds and #kinds or 0 do
+        local kind = kinds[index]
+        if stats[kind] and countsFor(kindStats[kind], context) then
             amount = amount + stats[kind]
         end
     end
@@ -1174,73 +1184,79 @@ local function score(item, slot, context, changes, factor)
     if not item then
         return sum
     end
+    local stats, weights, capState = item.stats, context.weights, context.capState
     local twoHanded = item.invType == "INVTYPE_2HWEAPON" and context.twoHandedWeight
-    for _, stat in ipairs(statOrder) do
-        local value, only, weighed = item.stats[stat], kindStats[stat], stat
-        if value and only then
-            weighed = countsFor(only, context) and only.stat
-        end
-        local weight = weighed and context.weights[weighed] or 0
-        if stat == "weaponDps" and slot == "RangedSlot" then
-            weight = context.weights.rangedDps or 0
-        elseif value and stat == "strike" then
-            weight = directDamageWeight(context.weights)
-        end
-        local offhand = stat == "weaponDps" and slot == "SecondaryHandSlot"
-        local measured = offhand and context.weights.offhandDps
-        weight = measured or weight
-        if context.capState and context.capState[weighed] and weight > 0 then
-            -- Capped stats are scored for the whole replacement in `evaluate`.
-            value = nil
-        end
+    -- Of the many stats an item has a few: the loop costs little for the others.
+    for index = 1, #statOrder do
+        local stat = statOrder[index]
+        local value = stats[stat]
         if value then
-            local conversion = weighed and context.ratingFactors and context.ratingFactors[weighed]
-            if conversion and context.percentWeights and context.percentWeights[weighed] then
-                weight = conversion * context.percentWeights[weighed]
+            local only, weighed = kindStats[stat], stat
+            if only then
+                weighed = countsFor(only, context) and only.stat
             end
-            if weight > 0 then
-                for _, talent in ipairs(context.talents) do
-                    local rule = talentRules[talent.spellID]
-                    if
-                        rule
-                        and rule.stat == stat
-                        and (not rule.role or rule.role == context.scale)
-                        and (not rule.slot or slot == rule.slot)
-                        and (not rule.invType or rule.invType == item.invType)
-                    then
-                        weight = weight * (1 + rule.perRank * math.min(talent.rank, rule.maxRank))
+            local weight = weighed and weights[weighed] or 0
+            if stat == "weaponDps" and slot == "RangedSlot" then
+                weight = weights.rangedDps or 0
+            elseif stat == "strike" then
+                weight = directDamageWeight(weights)
+            end
+            local offhand = stat == "weaponDps" and slot == "SecondaryHandSlot"
+            local measured = offhand and weights.offhandDps
+            weight = measured or weight
+            if capState and capState[weighed] and weight > 0 then
+                -- Capped stats are scored for the whole replacement in `evaluate`.
+                value = nil
+            end
+            if value then
+                local conversion = weighed and context.ratingFactors and context.ratingFactors[weighed]
+                if conversion and context.percentWeights and context.percentWeights[weighed] then
+                    weight = conversion * context.percentWeights[weighed]
+                end
+                if weight > 0 then
+                    for _, talent in ipairs(context.talents) do
+                        local rule = talentRules[talent.spellID]
+                        if
+                            rule
+                            and rule.stat == stat
+                            and (not rule.role or rule.role == context.scale)
+                            and (not rule.slot or slot == rule.slot)
+                            and (not rule.invType or rule.invType == item.invType)
+                        then
+                            weight = weight * (1 + rule.perRank * math.min(talent.rank, rule.maxRank))
+                        end
+                    end
+                    if offhand then
+                        weight = weight
+                            * (measured and context.offhandShare or not measured and offhandFactor or 1)
+                    elseif stat == "weaponDps" and twoHanded then
+                        weight = weight * twoHanded
                     end
                 end
-                if offhand then
-                    weight = weight
-                        * (measured and context.offhandShare or not measured and offhandFactor or 1)
-                elseif stat == "weaponDps" and twoHanded then
-                    weight = weight * twoHanded
+                local points = value * weight
+                if stat == "weaponDps" and slot == "MainHandSlot" and points > 0 then
+                    local share, reference = blowShare(item, context)
+                    if share then
+                        local blow = points * share * item.speed / reference
+                        local line = changes.weaponHit or { delta = 0, points = 0 }
+                        line.points = line.points + factor * blow
+                        line.delta = line.delta + factor * value * item.speed
+                        changes.weaponHit = line
+                        points, sum = points * (1 - share), sum + blow
+                    end
+                    local bonus = weaponTalentPoints(item, context)
+                    if bonus > 0 then
+                        local line = changes.weaponTalent or { delta = 0, points = 0 }
+                        line.points, line.delta = line.points + factor * bonus, line.delta + factor * bonus
+                        changes.weaponTalent = line
+                        sum = sum + bonus
+                    end
                 end
+                sum = sum + points
+                local line = changes[stat] or { delta = 0, points = 0 }
+                line.points, line.delta = line.points + factor * points, line.delta + factor * value
+                changes[stat] = line
             end
-            local points = value * weight
-            if stat == "weaponDps" and slot == "MainHandSlot" and points > 0 then
-                local share, reference = blowShare(item, context)
-                if share then
-                    local blow = points * share * item.speed / reference
-                    local line = changes.weaponHit or { delta = 0, points = 0 }
-                    line.points = line.points + factor * blow
-                    line.delta = line.delta + factor * value * item.speed
-                    changes.weaponHit = line
-                    points, sum = points * (1 - share), sum + blow
-                end
-                local bonus = weaponTalentPoints(item, context)
-                if bonus > 0 then
-                    local line = changes.weaponTalent or { delta = 0, points = 0 }
-                    line.points, line.delta = line.points + factor * bonus, line.delta + factor * bonus
-                    changes.weaponTalent = line
-                    sum = sum + bonus
-                end
-            end
-            sum = sum + points
-            local line = changes[stat] or { delta = 0, points = 0 }
-            line.points, line.delta = line.points + factor * points, line.delta + factor * value
-            changes[stat] = line
         end
     end
     return sum
@@ -1519,8 +1535,9 @@ end
 
 -- Canonical result extends the existing consumer-facing table. Legacy metric is
 -- nil for combat score; comparisonMetric is always explicit.
+local huge = math.huge
 local function finite(value)
-    return type(value) == "number" and value == value and math.abs(value) < math.huge
+    return type(value) == "number" and value > -huge and value < huge
 end
 
 -- Whether a comparison keeps the whole evidence of its score (`detailFields`).
@@ -1900,18 +1917,15 @@ local function finiteResult(result)
     return true
 end
 
-function Upgrade.comparisonResult(
-    result,
-    context,
-    fixtureSets,
-    fixtureEffects,
-    equipment,
-    prepared,
-    deferEvidence
-)
-    if not finiteResult(result) then
-        return nil
-    end
+-- The lines of a comparison in the order they are added up.
+local lineOrder = {}
+for _, stat in ipairs(statOrder) do
+    lineOrder[#lineOrder + 1] = stat
+end
+lineOrder[#lineOrder + 1] = "weaponHit"
+lineOrder[#lineOrder + 1] = "weaponTalent"
+
+local function describe(result, context, fixtureSets, fixtureEffects, equipment, prepared, deferEvidence)
     local capacity = result.metric == "capacity"
     result.contractVersion = 1
     result.comparisonMetric = capacity and "capacity" or "score"
@@ -1964,14 +1978,8 @@ function Upgrade.comparisonResult(
         contributionData = { "capacity", result.delta, result.delta, "slots", "capacityDifference" }
         total = result.delta
     else
+        local changes = result.changes
         local function contribution(stat, line)
-            if not line then
-                return
-            end
-            total = total + line.points
-            if not kept then
-                return
-            end
             local unit = (ratingUnits[stat] or kindStats[stat]) and "rating"
                 or stat == "weaponDps" and "damagePerSecond"
                 or stat == "weaponHit" and "damage"
@@ -1984,11 +1992,15 @@ function Upgrade.comparisonResult(
             contributionData[n + 1], contributionData[n + 2], contributionData[n + 3], contributionData[n + 4], contributionData[n + 5] =
                 stat, line.delta, line.points, unit, rule
         end
-        for _, stat in ipairs(statOrder) do
-            contribution(stat, result.changes[stat])
+        for index = 1, #lineOrder do
+            local line = changes[lineOrder[index]]
+            if line then
+                total = total + line.points
+                if kept then
+                    contribution(lineOrder[index], line)
+                end
+            end
         end
-        contribution("weaponHit", result.changes.weaponHit)
-        contribution("weaponTalent", result.changes.weaponTalent)
     end
     local tolerance = 1e-9 * math.max(1, math.abs(result.baseline), math.abs(result.value))
     result.explanationConsistent = finite(total) and math.abs(total - result.deltaRaw) <= tolerance
@@ -2060,6 +2072,12 @@ function Upgrade.comparisonResult(
         Upgrade.completeEvidence(result)
     end
     return result
+end
+
+--- A comparison as the pages and the services read it, or nil when one of its
+--- numbers is not one.
+function Upgrade.comparisonResult(result, ...)
+    return finiteResult(result) and describe(result, ...) or nil
 end
 
 -- An ability restriction is not a gear restriction or a point penalty.
@@ -2455,36 +2473,13 @@ function Upgrade.compare(
         return nil
     end
     prepared = prepared or Upgrade.prepareEvidence(context, fixtureSets, fixtureEffects, equipment)
-    if completePositive and best ~= completePositive then
-        local result = Upgrade.comparisonResult(
-            completePositive,
-            context,
-            fixtureSets,
-            fixtureEffects,
-            equipment,
-            prepared,
-            deferEvidence
-        )
-        result.partialAlternative = Upgrade.comparisonResult(
-            best,
-            context,
-            fixtureSets,
-            fixtureEffects,
-            equipment,
-            prepared,
-            deferEvidence
-        )
-        return result
+    local result = completePositive or best
+    describe(result, context, fixtureSets, fixtureEffects, equipment, prepared, deferEvidence)
+    if result ~= best then
+        result.partialAlternative =
+            describe(best, context, fixtureSets, fixtureEffects, equipment, prepared, deferEvidence)
     end
-    return Upgrade.comparisonResult(
-        best,
-        context,
-        fixtureSets,
-        fixtureEffects,
-        equipment,
-        prepared,
-        deferEvidence
-    )
+    return result
 end
 
 -- Incomplete numeric evidence and conditional equipment comparisons are diagnostic only. Other confidence
@@ -2644,7 +2639,7 @@ end
 local flatSetStats = { strength = true, agility = true, stamina = true, intellect = true, spirit = true }
 
 local function membership(item)
-    if item and addon.Profile.id(item.setID) and addon.Profile.id(item.id) then
+    if item and item.setID ~= nil and addon.Profile.id(item.setID) and addon.Profile.id(item.id) then
         return item.setID, item.id
     end
 end
@@ -2664,26 +2659,28 @@ local function snapshot(equipment)
     local sets, complete, conflict, seen = {}, true, false, {}
     for _, slot in ipairs(addon.Profile.slots) do
         local item = equipment[slot]
-        local unread = item == nil and not cosmeticSlots[slot]
-        if unread or unknownMembership(item) or missingMembership(item) then
-            complete = false
-        end
-        if unknownMembership(item) then
-            conflict = true
-        end
-        local set, id = membership(item)
-        if set then
-            local members = sets[set] or {}
-            sets[set] = members
-            members[id] = (members[id] or 0) + 1
-        end
-        local itemID = item and addon.Profile.id(item.id)
-        if itemID then
-            local key = set or false
-            if seen[itemID] ~= nil and seen[itemID] ~= key then
+        if item then
+            if unknownMembership(item) then
                 conflict = true
+            elseif missingMembership(item) then
+                complete = false
             end
-            seen[itemID] = key
+            local set, id = membership(item)
+            if set then
+                local members = sets[set] or {}
+                sets[set] = members
+                members[id] = (members[id] or 0) + 1
+            end
+            local itemID = id or addon.Profile.id(item.id)
+            if itemID then
+                local key = set or false
+                if seen[itemID] ~= nil and seen[itemID] ~= key then
+                    conflict = true
+                end
+                seen[itemID] = key
+            end
+        elseif item == nil and not cosmeticSlots[slot] then
+            complete = false
         end
     end
     return sets, complete and not conflict, conflict, seen
