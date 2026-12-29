@@ -71,6 +71,8 @@ local divided = {
         "GuidedBatchAction",
         "GuidedBatchPage",
         "GuidedBatchState",
+        "GuidamiPathStops",
+        "GuidamiPathState",
         "GuidamiPath",
         "ProfessionPages",
     },

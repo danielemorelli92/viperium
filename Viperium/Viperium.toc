@@ -384,6 +384,8 @@ GuidedBatchPanel.lua
 GuidedBatchAction.lua
 GuidedBatchPage.lua
 GuidedBatchState.lua
+GuidamiPathStops.lua
+GuidamiPathState.lua
 GuidamiPath.lua
 ProfessionPages.lua
 ProfessionStep.lua
