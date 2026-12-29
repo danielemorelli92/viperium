@@ -1482,8 +1482,10 @@ function Service:recipientDue(craft, now, visible)
     if self:recipientIdentity(retry, craft.link) and (retry.count >= 3 or now < retry.after) then
         return false
     end
+    -- A reading on screen is made again just before it expires, by the time the
+    -- last one took: the new rows replace the old ones and the page is never empty.
     return not self:recipientIdentity(result, craft.link)
-        or (visible and not self:recipientCurrent(result, craft.link))
+        or (visible and now + (result.took or 0) + 1 >= (result.untilAt or 0))
 end
 
 function Service:recipientStatus(input)
@@ -1580,6 +1582,7 @@ function Service:tick(now)
         self.recipientResults[input] = result
         return {
             craft = craft,
+            startedAt = now,
             worker = worker,
             result = result,
             revision = self.revision,
@@ -1668,6 +1671,7 @@ function Service:tick(now)
         scan.result.rows = rows
         scan.result.revision, scan.result.owner, scan.result.roster = scan.revision, scan.owner, scan.roster
         scan.result.input, scan.result.untilAt = scan.input, now + 15
+        scan.result.took = now - scan.startedAt
         local classified = false
         for _, row in ipairs(rows) do
             if row.rankLevel ~= nil then
