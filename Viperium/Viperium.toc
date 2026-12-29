@@ -178,7 +178,7 @@ UpgradesRecipients.lua
 GearOffers.lua
 UpgradeSuggestions.lua
 UpgradeSuggestionsReport.lua
-UpgradeSuggestionsScore.lua
+UpgradeSuggestionsPass.lua
 UpgradeSuggestionsScan.lua
 UpgradeSuggestionsRows.lua
 RecipeItemReader.lua

@@ -146,13 +146,12 @@ Suggestions.positive = positive
 
 -- service:measure through the scan's memo: a pass after item arrivals makes
 -- again only the comparisons of items read for the first time or read again.
-function Suggestions.measure(service, input, loadout, manual)
+function Suggestions.measure(service, input, loadout)
     local memo = service.inventoryMemo
     -- A comparison belongs to the profile it was made for, and to the
     -- client rating conversions it was valued with (a level-up retires it).
     local selection = loadout and loadout.manualSelection
     local key = tostring(input)
-        .. (manual == false and "|auto" or "")
         .. (selection and "|" .. selection.key or "")
         .. (loadout and loadout.ratingRevision and "|r" .. loadout.ratingRevision or "")
         .. (loadout and loadout.heldKey and "|h" .. loadout.heldKey or "")
@@ -170,7 +169,7 @@ function Suggestions.measure(service, input, loadout, manual)
         end
     end
     local measure = loadout and loadout.second and service.measureBoth or service.measure
-    local result, reason, candidate = measure(service, input, loadout, manual)
+    local result, reason, candidate = measure(service, input, loadout)
     -- Only final answers are kept: a partial comparison may complete later.
     -- An estimate for a profile chosen by hand is partial by nature: it is
     -- final when its only open points are those of the simulation.

@@ -168,6 +168,20 @@ function Suggestions.projectSources(groups, kind)
     return rows
 end
 
+-- The pieces the catalogue already lists in their slots, by `field` of the item.
+local function catalogueItems(inventory, field)
+    local listed = {}
+    for _, group in pairs(inventory and inventory.pilot or {}) do
+        for _, variant in ipairs(group.cache) do
+            local item = variant.comparison and variant.comparison.item
+            if item then
+                listed[item[field]] = true
+            end
+        end
+    end
+    return listed
+end
+
 -- The rows of a profile chosen by hand: the copies owned, and the items to
 -- get (quest rewards, artisan offers, guild listings), one per item as in
 -- the automatic list and none for an item already owned.
@@ -186,14 +200,7 @@ function Suggestions.manualRows(service, inventory, selection)
         end
     end
     -- An item the catalogue already lists in its slot keeps that row.
-    local catalogue = {}
-    for _, group in pairs(inventory and inventory.pilot or {}) do
-        for _, variant in ipairs(group.cache) do
-            if variant.comparison and variant.comparison.item then
-                catalogue[variant.comparison.item.identity] = true
-            end
-        end
-    end
+    local catalogue = catalogueItems(inventory, "identity")
     local acquire = {}
     for _, row in ipairs(inventory and inventory.manualAcquire or {}) do
         local result = row.comparisonResult or row.comparison
@@ -211,120 +218,119 @@ function Suggestions.manualRows(service, inventory, selection)
     return sorted(options), sorted(acquire)
 end
 
--- `listed`, when given, admits an acquisition row whose comparison is being
--- made again: it stays on the list, marked as updating, instead of `current`.
-function Suggestions.merge(inventory, activities, offers, gear, current, freshBuild, questCurrent, listed)
-    local owned, ownedIDs, acquire, groups = {}, {}, {}, {}
-    if current then
-        catalogueRoutes(inventory, groups, current)
-    end
+-- The copies in the bags and in the bank.
+local function addOwned(list, inventory)
     for _, row in ipairs(inventory or {}) do
         local _, variant = addon.Order.item(row.input)
         local key = row.pilotObservation and ("%d/%s/%s"):format(row.id, row.kind, variant or "")
-        project(owned, row, nil, key)
+        project(list.owned, row, nil, key)
         if not row.catalogueCopy and addon.Upgrade.isRecommendation(row.comparison) then
-            ownedIDs[row.id] = true
+            list.ownedIDs[row.id] = true
         end
-        if current then
-            if variant and variant == row.comparison.item.identity then
-                local group = sourceGroup(groups, row.comparison, current)
-                if group then
-                    local evidence =
-                        { state = row.kind == "bags" and "ready" or "unknown", observedAt = row.observedAt }
-                    addRoute(group, row.kind, row.kind, evidence)
-                end
-            end
-        end
-    end
-    local function acquisition(entry, ownedRows, key, sourcesOnly)
-        local result = entry.comparisonResult or entry.comparison
-        if freshBuild and not (listed or current)(result) then
-            return
-        end
-        if current then
-            local route = acquisitionRoute(entry)
-            local group = route and sourceGroup(groups, result, current)
+        if list.current and variant and variant == row.comparison.item.identity then
+            local group = sourceGroup(list.groups, row.comparison, list.current)
             if group then
-                addRoute(group, entry.kind, route, nil, entry)
-            end
-        end
-        if not sourcesOnly then
-            project(acquire, entry, ownedRows, key)
-        end
-    end
-    local pilotIDs = {}
-    for _, group in pairs(inventory and inventory.pilot or {}) do
-        for _, variant in ipairs(group.cache) do
-            if variant.comparison then
-                pilotIDs[variant.comparison.item.id] = true
+                local evidence =
+                    { state = row.kind == "bags" and "ready" or "unknown", observedAt = row.observedAt }
+                addRoute(group, row.kind, row.kind, evidence)
             end
         end
     end
-    local function activity(source, item, kind, sourcesOnly, journalAlternative)
-        if item and item.id then
-            local result = item.comparisonResult
-            local identity = result and result.item.identity
-            local dungeonKey = kind == "dungeon"
-                and pilotIDs[item.id]
-                and type(source.dungeonKey) == "string"
-                and type(identity) == "string"
-                and source.dungeonKey
-            -- Retain alternative dungeon actions until the view can match an
-            -- exact route, including when a copy is already in the bags.
-            local key = dungeonKey and (dungeonKey .. ":" .. identity) or nil
-            acquisition({
-                id = item.id,
-                input = item.comparisonResult and item.comparisonResult.item.link or item.id,
-                kind = kind,
-                source = source,
-                journalAlternative = journalAlternative,
-                dungeonKey = dungeonKey or nil,
-                comparisonResult = result,
-                comparison = {
-                    item = item,
-                    slot = item.slot,
-                    delta = item.delta,
-                    partial = item.partial,
-                    deltaPartial = item.deltaPartial,
-                    metric = item.metric,
-                    previous = item.previous,
-                },
-            }, not key and ownedIDs or nil, key, sourcesOnly)
-        end
-    end
-    if activities then
-        for _, row in ipairs(activities.quests) do
-            activity(row, row.reward, "quest")
+end
 
-            if current and row.alternateReward and pilotIDs[row.alternateReward.id] then
-                activity(row, row.alternateReward, "quest", true)
-            end
+-- A piece to get: its way joins the group of the piece, and its row the list
+-- unless `sourcesOnly`. A row without a key of its own is left out when the
+-- piece is already owned.
+local function addAcquisition(list, entry, key, sourcesOnly)
+    local result = entry.comparisonResult or entry.comparison
+    if list.admits and not list.admits(result) then
+        return
+    end
+    if list.current then
+        local route = acquisitionRoute(entry)
+        local group = route and sourceGroup(list.groups, result, list.current)
+        if group then
+            addRoute(group, entry.kind, route, nil, entry)
+        end
+    end
+    if not sourcesOnly then
+        project(list.acquire, entry, not key and list.ownedIDs or nil, key)
+    end
+end
 
-            if current and questCurrent and row.positiveRewards and questCurrent(row) then
-                for _, item in ipairs(row.positiveRewards) do
-                    local result = item.comparisonResult
-                    if
-                        (not row.reward or item.id ~= row.reward.id)
-                        and result
-                        and current(result)
-                        and addon.Upgrade.isRecommendation(result)
-                    then
-                        activity(row, item, "quest", false, true)
-                    end
+-- A reward of a quest or a piece of a dungeon. `use` says when it is not a row
+-- like the others: "sourcesOnly", or "journalAlternative" for a second reward.
+local function addActivity(list, kind, source, item, use)
+    if not item or not item.id then
+        return
+    end
+    local result = item.comparisonResult
+    local identity = result and result.item.identity
+    local dungeonKey = kind == "dungeon"
+        and list.catalogue[item.id]
+        and type(source.dungeonKey) == "string"
+        and type(identity) == "string"
+        and source.dungeonKey
+    -- Retain alternative dungeon actions until the view can match an exact
+    -- route, including when a copy is already in the bags.
+    local key = dungeonKey and (dungeonKey .. ":" .. identity) or nil
+    addAcquisition(list, {
+        id = item.id,
+        input = result and result.item.link or item.id,
+        kind = kind,
+        source = source,
+        journalAlternative = use == "journalAlternative" or nil,
+        dungeonKey = dungeonKey or nil,
+        comparisonResult = result,
+        comparison = {
+            item = item,
+            slot = item.slot,
+            delta = item.delta,
+            partial = item.partial,
+            deltaPartial = item.deltaPartial,
+            metric = item.metric,
+            previous = item.previous,
+        },
+    }, key, use == "sourcesOnly")
+end
+
+local function addQuests(list, quests, questCurrent)
+    local current = list.current
+    for _, row in ipairs(quests) do
+        addActivity(list, "quest", row, row.reward)
+        if current and row.alternateReward and list.catalogue[row.alternateReward.id] then
+            addActivity(list, "quest", row, row.alternateReward, "sourcesOnly")
+        end
+        if current and questCurrent and row.positiveRewards and questCurrent(row) then
+            for _, item in ipairs(row.positiveRewards) do
+                local result = item.comparisonResult
+                if
+                    (not row.reward or item.id ~= row.reward.id)
+                    and result
+                    and current(result)
+                    and addon.Upgrade.isRecommendation(result)
+                then
+                    addActivity(list, "quest", row, item, "journalAlternative")
                 end
             end
         end
-        for _, row in ipairs(activities.dungeons) do
-            for _, item in ipairs(row.loot and row.loot.upgrades or {}) do
-                activity(row, item, "dungeon")
-            end
-            for _, item in ipairs(current and row.loot and row.loot.alternatives or {}) do
-                if pilotIDs[item.id] then
-                    activity(row, item, "dungeon", true)
-                end
+    end
+end
+
+local function addDungeons(list, dungeons)
+    for _, row in ipairs(dungeons) do
+        for _, item in ipairs(row.loot and row.loot.upgrades or {}) do
+            addActivity(list, "dungeon", row, item)
+        end
+        for _, item in ipairs(list.current and row.loot and row.loot.alternatives or {}) do
+            if list.catalogue[item.id] then
+                addActivity(list, "dungeon", row, item, "sourcesOnly")
             end
         end
     end
+end
+
+local function addOffers(list, offers)
     for _, row in ipairs(offers or {}) do
         local item = row.comparison and row.comparison.item
         if
@@ -336,28 +342,56 @@ function Suggestions.merge(inventory, activities, offers, gear, current, freshBu
             and addon.Profile.id(row.profession)
             and addon.Profile.id(row.recipe)
         then
-            acquisition({
+            addAcquisition(list, {
                 id = row.item,
                 input = item.link or row.item,
                 kind = "artisan",
                 offer = row,
                 comparison = row.comparison,
-            }, ownedIDs)
+            })
         end
     end
+end
+
+local function addListings(list, gear)
     for _, row in ipairs(gear or {}) do
         if row.comparison then
             local listing = row.listing
-            local option = {
+            addAcquisition(list, {
                 id = listing.id,
                 input = listing.variant,
                 kind = "guild",
                 member = row.member,
                 gearListing = listing,
                 comparison = row.comparison,
-            }
-            acquisition(option, ownedIDs)
+            })
         end
     end
-    return sorted(owned), sorted(acquire), current and orderedRoutes(groups) or nil
+end
+
+--- The rows of the active build: the copies owned, the pieces to get and, with
+--- `current` (whether a comparison is still valid), every piece with its ways.
+--- `listed`, when given, admits an acquisition row whose comparison is being
+--- made again: it stays on the list, marked as updating, instead of `current`.
+function Suggestions.merge(inventory, activities, offers, gear, current, freshBuild, questCurrent, listed)
+    local list = {
+        owned = {},
+        ownedIDs = {},
+        acquire = {},
+        groups = {},
+        catalogue = catalogueItems(inventory, "id"),
+        current = current,
+        admits = freshBuild and (listed or current) or nil,
+    }
+    if current then
+        catalogueRoutes(inventory, list.groups, current)
+    end
+    addOwned(list, inventory)
+    if activities then
+        addQuests(list, activities.quests, questCurrent)
+        addDungeons(list, activities.dungeons)
+    end
+    addOffers(list, offers)
+    addListings(list, gear)
+    return sorted(list.owned), sorted(list.acquire), current and orderedRoutes(list.groups) or nil
 end
