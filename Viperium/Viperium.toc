@@ -416,6 +416,12 @@ DungeonWalkHud.lua
 RehearsalFinder.lua
 Rehearsal.lua
 RehearsalCases.lua
+RehearsalGroups.lua
+RehearsalEvents.lua
+RehearsalRaces.lua
+RehearsalDungeons.lua
+RehearsalGuild.lua
+RehearsalCharacter.lua
 RehearsalWindow.lua
 RehearsalView.lua
 ForeverProbe.lua

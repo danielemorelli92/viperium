@@ -271,8 +271,11 @@ local wanted = {
 run("fullGuild")
 local before = saved()
 sends = 0
-local notices, scenes = 0, 0
-for _, case in ipairs(Rehearsal.order) do
+local notices, scenes, listed = 0, 0, {}
+for _, id in ipairs(Rehearsal.order) do
+    assert(not listed[id], id .. " is in the list once")
+    listed[id] = true
+    local case = assert(Rehearsal.cases[id], id .. " is in the list and has no rehearsal")
     local text = runtime.L.rehearsalCases[case.id]
     assert(type(text) == "table" and text[1] and text[2], case.id .. " has its texts")
     local seen = run(case.id)
@@ -293,6 +296,9 @@ for _, case in ipairs(Rehearsal.order) do
 end
 for id in pairs(runtime.L.rehearsalCases) do
     assert(Rehearsal.cases[id], id .. " has texts but no rehearsal")
+end
+for id in pairs(Rehearsal.cases) do
+    assert(listed[id], id .. " has no place in Rehearsal.order")
 end
 
 -- Collezione follows the row that is clicked and the names that arrive late.
