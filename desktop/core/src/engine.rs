@@ -388,6 +388,10 @@ impl Engine {
     /// Runs the features that are due. The caller calls it every few seconds.
     pub fn tick(&mut self) {
         let now = self.system.now();
+        if self.client.is_none() {
+            // The disk of the game may be ready only after the app.
+            self.client = self.settings.folder.as_deref().and_then(Client::open);
+        }
         let Some(addons) = self.client.as_ref().map(Client::addons) else { return };
         if now >= self.played_at + GAME_CHECK {
             self.look_for_game(now);

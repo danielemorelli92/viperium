@@ -634,3 +634,20 @@ fn who_updates_the_addon_by_hand_hears_of_a_new_app() {
     bench.later(60);
     assert!(bench.requests().is_empty());
 }
+
+#[test]
+fn the_disk_of_the_game_may_appear_after_the_app() {
+    let mut bench = started();
+    let (place, away) = (bench.root.path().join("World of Warcraft"), bench.root.path().join("via"));
+    fs::rename(&place, &away).unwrap();
+    let key = bench.engine.key.clone();
+    bench.engine = Bench::engine(&bench.root, &bench.world, &key);
+    assert!(!bench.engine.locate());
+    bench.later(5);
+    assert_eq!(bench.engine.view().installed, None);
+    fs::rename(&away, &place).unwrap();
+    bench.requests();
+    bench.later(5);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"));
+    assert!(!bench.requests().is_empty());
+}
