@@ -81,6 +81,19 @@ local chosen, fallen, dreamer = "Lair of the Chosen", "Sanctum of the Fallen God
 local beyond = { sacrifice, chosen, fallen, dreamer }
 local upstairs = { 1, "Corridoio 3: sali" }
 
+-- The floor of the dragons, from the guide; its icons go without a name.
+local pit = setmetatable({ rooms = {}, tokens = {} }, { __index = addon.SunkenTemplePit })
+for index, token in ipairs(addon.SunkenTemplePit.tokens) do
+    pit.tokens[index] = { token[1], token[2], token[3], with = token.with }
+end
+addon.SunkenTemplePit = nil
+
+-- The ways there, in pixels of that floor.
+local function way(...)
+    return addon.DungeonPlans.path(pit, { ... })
+end
+local fall = way(552, 344)
+
 addon.DungeonWalkData = {
     sunkenTemple = {
         entrance = {
@@ -181,17 +194,38 @@ addon.DungeonWalkData = {
                 door = upstairs,
                 beyond = { ring, sacrifice, chosen, fallen, dreamer },
                 way = {
-                    "Giù nella sala con il buco, poi a est",
+                    "Giù nella sala, poi esci a sud-est",
                     [ring] = "Salta giù dal balcone",
-                    [sacrifice] = "Giù nella sala, poi a est",
-                    [fallen] = "Vai a est",
+                    [sacrifice] = "Esci a sud-est e gira a nord",
+                    [fallen] = "Torna indietro, poi a est",
                 },
                 path = {
-                    [ring] = { 0.62, 0.38, 0.76, 0.33 },
-                    [sacrifice] = { 0.5, 0.42, 0.62, 0.38, 0.76, 0.33 },
-                    [fallen] = { 0.22, 0.33, 0.38, 0.4, 0.62, 0.4, 0.76, 0.33 },
+                    [ring] = way(560, 348, 620, 380, 702, 428, 766, 428, 766, 380),
+                    [sacrifice] = way(501, 220, 560, 260, 572, 340, 620, 380, 702, 428, 766, 428, 766, 380),
+                    [fallen] = way(
+                        238,
+                        362,
+                        238,
+                        428,
+                        300,
+                        428,
+                        420,
+                        358,
+                        501,
+                        372,
+                        584,
+                        358,
+                        620,
+                        380,
+                        702,
+                        428,
+                        766,
+                        428,
+                        766,
+                        380
+                    ),
                 },
-                signs = { [ring] = { { "fall", 0.58, 0.36, 50, 50, "safe" } } },
+                signs = { [ring] = { { "fall", fall[1], fall[2], 50, 50, "safe" } } },
             },
             {
                 id = "drakes",
@@ -203,7 +237,7 @@ addon.DungeonWalkData = {
                 door = upstairs,
                 beyond = beyond,
                 way = { "Torna alla sala con il buco" },
-                path = { [chosen] = { 0.77, 0.33, 0.65, 0.33 } },
+                path = { [chosen] = way(766, 366, 766, 428, 702, 428, 600, 368, 560, 336) },
             },
             {
                 id = "avatar",
@@ -215,7 +249,8 @@ addon.DungeonWalkData = {
                 bosses = { { 8443, 492, 2956, 3583 } },
                 quests = { { 3528, "usa l'uovo qui, poi riempilo dal boss" } },
                 rooms = { fallen },
-                way = { "Vai a ovest" },
+                way = { "Esci a sud-ovest e gira a nord" },
+                path = { [sacrifice] = way(440, 346, 300, 428, 236, 428, 236, 350) },
             },
             {
                 id = "guards",
@@ -234,9 +269,9 @@ addon.DungeonWalkData = {
                 beyond = beyond,
                 way = { "Corridoio a sud" },
                 path = {
-                    [sacrifice] = { 0.5, 0.42, 0.5, 0.58 },
-                    [chosen] = { 0.77, 0.33, 0.62, 0.4, 0.5, 0.46, 0.5, 0.58 },
-                    [fallen] = { 0.22, 0.33, 0.38, 0.4, 0.5, 0.46, 0.5, 0.58 },
+                    [sacrifice] = way(501, 366, 501, 548),
+                    [chosen] = way(766, 366, 766, 428, 702, 428, 600, 368, 501, 390, 501, 548),
+                    [fallen] = way(238, 362, 238, 428, 300, 428, 420, 358, 501, 390, 501, 548),
                 },
             },
             {
@@ -250,7 +285,7 @@ addon.DungeonWalkData = {
                 door = upstairs,
                 beyond = beyond,
                 way = { "In fondo al corridoio, a sinistra" },
-                path = { { 0.5, 0.46, 0.5, 0.86, 0.68, 0.86 } },
+                path = { way(501, 420, 501, 582, 634, 582) },
             },
         },
         floors = {
@@ -297,36 +332,7 @@ addon.DungeonWalkData = {
                 },
                 rooms = { [ring] = { 0.5, 0.48, 214, 214 } },
             },
-            pit = {
-                ground = "temple",
-                height = 330,
-                shapes = {
-                    { "wall", 0.5, 0.29, 390, 34, "path" },
-                    { "wall", 0.5, 0.67, 40, 170, "path" },
-                    { "wall", 0.62, 0.86, 120, 34, "path" },
-                    { "area", 0.5, 0.29, 176, 176, "stone" },
-                    { "area", 0.862, 0.29, 140, 104, "stone" },
-                    { "area", 0.14, 0.29, 104, 104, "stone" },
-                    { "area", 0.76, 0.84, 96, 92, "stone" },
-                    { "pit", 0.5, 0.29, 56, 56, "dark" },
-                },
-                tokens = {
-                    { 5721, 0.41, 0.27 },
-                    { 5720, 0.59, 0.27 },
-                    { 5710, 0.82, 0.27 },
-                    { 5711, 0.92, 0.27, with = 5710 },
-                    { 8443, 0.14, 0.27 },
-                    { 5719, 0.445, 0.68 },
-                    { 5722, 0.555, 0.68 },
-                    { 5709, 0.76, 0.83 },
-                },
-                rooms = {
-                    [sacrifice] = { 0.5, 0.29, 186, 186 },
-                    [chosen] = { 0.862, 0.29, 150, 114 },
-                    [fallen] = { 0.14, 0.29, 114, 114 },
-                    [dreamer] = { 0.76, 0.84, 106, 102 },
-                },
-            },
+            pit = pit,
         },
     },
 }

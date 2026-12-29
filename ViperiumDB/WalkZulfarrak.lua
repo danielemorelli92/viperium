@@ -7,16 +7,9 @@ local _, addon = ...
 local maps = addon.ZulfarrakMaps
 addon.ZulfarrakMaps = nil
 
-local function map(drawing)
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = drawing.shapes,
-        tokens = drawing.tokens,
-        rooms = {},
-    }
-end
+local map = addon.DungeonPlans.map
 
+-- The ways are in pixels of the floor, as the maps.
 addon.DungeonWalkData.zulfarrak = {
     known = {},
     routes = {
@@ -66,7 +59,36 @@ addon.DungeonWalkData.zulfarrak = {
             level = "loop",
             bosses = { { 7272, 596, name = "Theka the Martyr" } },
             way = { "Dritto alla piazza, poi a destra" },
-            path = { { 0.77, 0.87, 0.77, 0.56, 0.85, 0.5, 0.85, 0.32, 0.75, 0.3, 0.72, 0.26 } },
+            path = {
+                {
+                    565,
+                    592,
+                    578,
+                    520,
+                    588,
+                    462,
+                    590,
+                    440,
+                    578,
+                    400,
+                    560,
+                    350,
+                    532,
+                    294,
+                    544,
+                    280,
+                    586,
+                    277,
+                    594,
+                    262,
+                    592,
+                    250,
+                    576,
+                    220,
+                    550,
+                    188,
+                },
+            },
             quests = {
                 { 2936, "clicca la Tablet of Theka, vicino a lui" },
                 { 3527, "la First Mosh'aru Tablet da Theka" },
@@ -83,7 +105,7 @@ addon.DungeonWalkData.zulfarrak = {
             during = { "theka", "zumrah" },
             bosses = { { 8127, 595, name = "Antu'sul" } },
             way = { "La grotta a est di Theka" },
-            path = { { 0.74, 0.22, 0.88, 0.22 } },
+            path = { { 544, 178, 562, 172, 600, 176, 640, 182 } },
             tip = "Parte appena vi avvicinate alla grotta: entra prima il tank.",
         },
         {
@@ -92,7 +114,7 @@ addon.DungeonWalkData.zulfarrak = {
             level = "loop",
             bosses = { { 7271, 597, name = "Witch Doctor Zum'rah" } },
             way = { "Da Theka a ovest, in fondo al cimitero" },
-            path = { { 0.67, 0.21, 0.61, 0.17, 0.53, 0.16 } },
+            path = { { 544, 178, 524, 166, 490, 150, 458, 130, 444, 122 } },
             quests = {
                 { 96775, "prendi la testa di Zum'rah" },
                 { 82084, "il Farraki Papyrus: zombie e tombe basse" },
@@ -105,7 +127,7 @@ addon.DungeonWalkData.zulfarrak = {
             level = "pyramid",
             bosses = { { "cages" } },
             way = { "Uccidete l'Executioner: ha la chiave" },
-            path = { { 0.88, 0.28, 0.76, 0.4, 0.3, 0.4, 0.16, 0.32 } },
+            path = { { 372, 134, 340, 126, 316, 116, 290, 111, 236, 111, 216, 97 } },
             tip = "Recuperate vita e mana prima di aprire: poi non c'è pausa.",
         },
         {
@@ -118,8 +140,8 @@ addon.DungeonWalkData.zulfarrak = {
             },
             proves = { "cages" },
             way = { "Restate in cima, poi i due boss ai piedi" },
-            path = { { 0.26, 0.4, 0.58, 0.4 } },
-            signs = { { { "ring", 0.27, 0.4, 70, 70, "safe" } } },
+            path = { { 236, 111, 300, 111 } },
+            signs = { { { "ring", 236, 111, 90, 90, "safe" } } },
             quests = { { 3042, "20 Troll Temper: controlla ogni troll ucciso" } },
             tip = "Chi scende presto sveglia tutta la scalinata.",
         },
@@ -149,7 +171,7 @@ addon.DungeonWalkData.zulfarrak = {
             during = { "ukorz" },
             bosses = { { 7795, 593, name = "Hydromancer Velratha" } },
             way = { "Dai piedi della piramide a sud" },
-            path = { { 0.21, 0.18, 0.27, 0.22, 0.27, 0.42, 0.17, 0.44 } },
+            path = { { 312, 122, 318, 152, 338, 176, 347, 196, 346, 226, 336, 252, 306, 248, 272, 250 } },
             quests = {
                 { 2846, "prendi la Tiara of the Deep" },
                 { 3527, "la Second Mosh'aru Tablet da Velratha" },
@@ -164,7 +186,7 @@ addon.DungeonWalkData.zulfarrak = {
             during = { "velratha", "ukorz" },
             bosses = { { 7273, 594, name = "Gahz'rilla" } },
             way = { "Suonate il gong vicino alla piscina" },
-            path = { { 0.27, 0.24, 0.27, 0.46 } },
+            path = { { 318, 152, 338, 176, 347, 196, 346, 226, 336, 252, 320, 268 } },
             quests = { { 2770, "prendi la Electrified Scale" } },
             tip = "Basta un Mallet of Zul'Farrak nel gruppo. Prima liberate la sala.",
         },
@@ -175,7 +197,7 @@ addon.DungeonWalkData.zulfarrak = {
             bosses = { { 7267, 600, name = "Chief Ukorz Sandscalp" } },
             proves = { "cages", "stairs", "weegli" },
             way = { "Piedi della piramide, porta a sud-est" },
-            path = { { 0.21, 0.18, 0.29, 0.22, 0.36, 0.28, 0.45, 0.34 } },
+            path = { { 312, 122, 324, 146, 350, 148, 402, 200, 420, 216 } },
         },
     },
     floors = { { "loop", "Il giro" }, { "pyramid", "Piramide" } },
@@ -185,7 +207,42 @@ addon.DungeonWalkData.zulfarrak = {
 -- After a wipe: the city is a ring, so the pool is near the entrance.
 addon.DungeonWalkData.zulfarrak.back = {
     roads = {
-        { "loop", { 0.77, 0.87, 0.77, 0.56, 0.61, 0.58, 0.6, 0.68, 0.32, 0.68, 0.32, 0.6, 0.27, 0.46 } },
-        { "loop", { 0.53, 0.16, 0.35, 0.18, 0.21, 0.18 } },
+        {
+            "loop",
+            {
+                565,
+                592,
+                578,
+                520,
+                588,
+                462,
+                590,
+                440,
+                578,
+                400,
+                560,
+                350,
+                532,
+                294,
+                500,
+                300,
+                470,
+                326,
+                456,
+                360,
+                420,
+                350,
+                385,
+                332,
+                362,
+                314,
+                344,
+                284,
+                336,
+                252,
+            },
+        },
+        { "loop", { 444, 122, 420, 140, 380, 136, 340, 128, 312, 122 } },
     },
 }
+addon.DungeonPlans.place(addon.DungeonWalkData.zulfarrak)

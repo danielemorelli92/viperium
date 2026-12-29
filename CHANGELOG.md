@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **Seguimi**: the dots of the way flow towards the goal, so the map also tells the direction. They move only while the map is on screen (not tried in the game yet).
+- **Seguimi** and the guides of Zul'Farrak, Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison: the maps are drawn again on the real plan, as in Blackrock Depths. Still simple drawings, but roads, bends, rooms and distances are the true ones, north at the top. The captions follow the new maps (not tried in the game yet).
+- **Seguimi** in Dire Maul West: two more steps, the north door towards Magister Kalendris and the door of the prison with the Crescent Key. In Blackmaw Hold too: the way to Bloodmane, by the fork after the Unbound Spirit, and the descent to the Behemoth, south-west of Bloodmane. They are ticked with **Fatto** (not tried in the game yet).
+- **Uldaman**: the way from the entrance goes around the blocks of the first hall, and Annora can also be reached from the Temple Hall. In Alcaz Prison the first map is no longer upside down (not tried in the game yet).
 
 ## 3.38.0
 

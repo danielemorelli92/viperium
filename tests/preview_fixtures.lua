@@ -1661,8 +1661,8 @@ function Fixtures.views(ui, client)
     end
     for _, wing in ipairs({
         { "direMaulEast", "quartiere", "vasca", "conservatory" },
-        { "direMaulWest", "corte", "balconi", "prigione" },
-        { "direMaulNorth", "cortile", "halls", "tributo" },
+        { "direMaulWest", "corte", "fantasmi", "balconi", "prigione" },
+        { "direMaulNorth", "cortile", "halls", "trono", "tributo" },
     }) do
         for index = 2, #wing do
             page(
@@ -1691,7 +1691,7 @@ function Fixtures.views(ui, client)
         guide("upperBlackrockSpire", "General Drakkisath"),
         drawing(1),
     })
-    for index, name in ipairs({ "valle", "grotta", "fortezza", "fondo" }) do
+    for index, name in ipairs({ "valle", "grotta", "fortezza", "bloodmane", "behemoth", "fondo" }) do
         page("avventure-guida-blackmaw-" .. name, "dungeonGuide", { guide("blackmawHold"), drawing(index) })
     end
     page("avventure-guida-blackmaw-varrox", "dungeonGuide", { guide("blackmawHold", "Varrox Bleakhoof") })
@@ -3952,8 +3952,17 @@ function Fixtures.views(ui, client)
     hold("bonesnout", "Bonesnout's Thicket", "all", { 3316, 3315 }, diary({ [92069] = "on" }))
     hold("ponte", "Bonesnout's Thicket", "all", { 3316, 3315, 3322 })
     hold("spirito", "Blackmaw Hold", "all", { 3316, 3315, 3322 }, diary({ [92343] = "on" }))
-    hold("bloodmane", "Blackmaw Hold", "all", { 3336 }, diary({ [92066] = "on", [97198] = "on" }))
-    hold("behemoth", "Blackmaw Hold", "all", { 3336, 3327 }, diary({ [92066] = "on" }))
+    hold("discesa", "Blackmaw Hold", "all", { 3336 })
+    local totem = diary({ [92066] = "on", [97198] = "on" })
+    hold("bloodmane", "Blackmaw Hold", "all", { 3336 }, function()
+        walk:finish()
+        totem()
+    end)
+    hold("uscita-bloodmane", "Blackmaw Hold", "all", { 3336, 3327 })
+    hold("behemoth", "Blackmaw Hold", "all", { 3336, 3327 }, function()
+        walk:finish()
+        totem()
+    end)
     hold("varrox", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, diary({ [92065] = "on" }))
     hold("scontro", "Blackmaw Hold", "all", { 3336, 3327, 3323 }, function()
         walk:pulled(3334)

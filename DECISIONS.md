@@ -1729,10 +1729,20 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 ## The maps of the dungeons keep the real proportions (owner, 2026-12-28)
 
 - Owner, trying Blackrock Depths in the game: the map was not clear at all. "L'immagine va bene astratta ma le strade devono avere proporzioni e direzioni corrette."
-- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it; so far only Blackrock Depths does.
+- **A plan instead of boxes.** `DungeonPlans` takes roads and rooms in pixels of the client's map of the floor and `DungeonGuideDiagram` draws them as strokes: north up, one scale for both directions, junctions open. Any dungeon can use it.
 - **Not the client's own picture**: the owner accepts an abstract image, and some languages of the client lack those files.
 - The room of the group is lit instead of a ring around a point, because the addon knows the room and not the exact place.
 - Previews only, laid over the map of the client to compare them: **NOT RUN** on Forever.
+
+## Eight more dungeons on their real plans (owner, 2026-12-29)
+
+- Owner: the pictures of every dungeon must be precise against the map, otherwise it is hard to find one's way. Zul'Farrak, the three wings of Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison now use `DungeonPlans`.
+- **One floor, one map, unless levels overlap.** Dire Maul West has the corridor of the ghosts on its own, North its throne; Blackmaw Hold has six maps. Shaper's Terrace is one wide map cut in three, otherwise it would be too small.
+- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance, statues and ring stay as the owner tried and approved them, and so does that floor without names.
+- **Captions follow the drawing**: with north up, "left" and "right" became compass points where a turn could be misread.
+- **Steps ticked by hand** were added where one way crosses two maps and nothing dies in between: `portico` and `cell` in Dire Maul West, `north` and `descent` in Blackmaw Hold.
+- Uncertain places, drawn as the sources say: the Krol'dok Gate, the cell of Mason, Katerina and Folkar in Alcaz Prison.
+- Links between rooms checked on written guides as well as on the pictures (REFERENCES.md). Previews laid over the maps only: **NOT RUN** on Forever.
 
 ## Seguimi leads to the merchant (owner, 2026-12-28)
 
