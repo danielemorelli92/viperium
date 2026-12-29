@@ -18,7 +18,7 @@ local Pvp = addon.PvpWeights
 -- estimates creatures, healing, weaknesses of the target and class spells.
 -- Version 17 values the speed of a weapon, measures the off hand, lowers the
 -- hit and expertise caps below level 60 and knows the weapon type talents.
-local Upgrade = { version = 17 }
+local Upgrade = { version = 18 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -1037,13 +1037,16 @@ local statOrder = {
     "petAttack",
     "petSpell",
     "physicalCrit",
+    "strike",
 }
 
 -- Bonuses of one attack kind (ItemEffects), in points of the stat that weighs
 -- them: they count only for a model that attacks that way, for a tank, for a
 -- healer, for who attacks at all or for everyone, and with `classes` only for
 -- the classes that can use them. `survival` is damage avoided or healed, in
--- points of Stamina.
+-- points of Stamina. `strike` is damage that depends on no blow and no spell
+-- of the wearer: it does not grow with either, so it weighs once, as the one
+-- the model values more (`directDamageWeight`).
 local kindStats = {
     attackSpeed = { stat = "haste", melee = true, ranged = true },
     spellHit = { stat = "hit", spell = true },
@@ -1061,8 +1064,17 @@ local kindStats = {
     offhandHit = { stat = "hit", melee = true, classes = { [1] = true, [4] = true, [7] = true } },
     petAttack = { stat = "attackPower", all = true, classes = { [3] = true } },
     petSpell = { stat = "spellDamage", all = true, classes = { [9] = true } },
+    strike = { stat = "attackPower", all = true },
 }
 Upgrade.kindStats = kindStats
+
+-- What one point of `strike` weighs: the attack power or the spell damage that
+-- would deal the same damage (ItemEffects).
+local function directDamageWeight(weights)
+    local effects = addon.ItemEffects
+    local spell = (weights.spellDamage or 0) * effects.castTime / effects.attackPowerPerDps
+    return math.max(weights.attackPower or 0, spell)
+end
 
 -- Stats no role weighs (UpgradeReader maps them from the 3.2.1 probe keys).
 -- They score zero and appear in the detail as plain changes.
@@ -1171,6 +1183,8 @@ local function score(item, slot, context, changes, factor)
         local weight = weighed and context.weights[weighed] or 0
         if stat == "weaponDps" and slot == "RangedSlot" then
             weight = context.weights.rangedDps or 0
+        elseif value and stat == "strike" then
+            weight = directDamageWeight(context.weights)
         end
         local offhand = stat == "weaponDps" and slot == "SecondaryHandSlot"
         local measured = offhand and context.weights.offhandDps
