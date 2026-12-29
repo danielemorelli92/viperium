@@ -175,7 +175,7 @@ assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
     platform = {

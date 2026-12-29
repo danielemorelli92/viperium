@@ -59,9 +59,6 @@ function Model.decode(message, at)
 end
 
 function Model.encode(record)
-    if record.kind == "F" then
-        return ("F|%d|%d|%d|%d"):format(record.item, record.spell, record.profession, record.changed)
-    end
     return ("D|%s|%s|%d|%d|%d|%d|%d|%d"):format(
         record.kind,
         record.state,

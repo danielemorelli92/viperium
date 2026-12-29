@@ -110,11 +110,6 @@ local function keepPin(pin)
     end
 end
 
-local function inCombat(platform)
-    local combat = platform:read(platform.api.InCombatLockdown)
-    return combat == true or combat == 1
-end
-
 --- Places the user waypoint (coordinates 0-100), unless the player tracks
 --- one of their own: a waypoint is replaced only when absent, the one
 --- Viperium placed last or the one World of Tools moves with its arrow. No super tracking is set (World of Tools owns
@@ -129,7 +124,7 @@ function WorldMap.placePin(platform, map, x, y)
         or type(maps) ~= "table"
         or type(point) ~= "table"
         or type(maps.SetUserWaypoint) ~= "function"
-        or inCombat(platform)
+        or platform:inCombat()
         or platform:read(maps.CanSetUserWaypointOnMap, map) ~= true
     then
         return nil
@@ -168,7 +163,7 @@ end
 function WorldMap.lead(platform, map, x, y, label, owner)
     local pin = WorldMap.placePin(platform, map, x, y)
     x, y = coordinate(x), coordinate(y)
-    if WorldMap.pointer and x and y and addon.isInteger(map, 1, 100000) and not inCombat(platform) then
+    if WorldMap.pointer and x and y and addon.isInteger(map, 1, 100000) and not platform:inCombat() then
         WorldMap.pointer:follow(map, x, y, label, owner)
     end
     return pin
@@ -185,7 +180,7 @@ end
 --- nothing happens in combat.
 function WorldMap.show(platform, map, x, y, label)
     local open = nativeOpener(platform.api)
-    if not open or not addon.isInteger(map, 1, 100000) or inCombat(platform) then
+    if not open or not addon.isInteger(map, 1, 100000) or platform:inCombat() then
         return false
     end
     x, y = coordinate(x), coordinate(y)

@@ -570,25 +570,6 @@ function Core:discover()
     return "unavailable"
 end
 
-function Core:setHash(hash)
-    if not self.settings then
-        return "unavailable"
-    end
-    if addon.configuredGuildHash then
-        return "hashConfigured"
-    end
-    hash = addon.asciiLower(addon.trim(hash or ""))
-    if not addon.isHex(hash, 64) then
-        return "configInvalid"
-    end
-    if hash ~= self.settings.guildHash then
-        self.settings.guildHash = hash
-        self:clearSession()
-        self:invalidate(true)
-    end
-    return "configSaved"
-end
-
 function Core:hash()
     if self.entered and self.build.project == addon.project then
         return self.platform:identity().digest

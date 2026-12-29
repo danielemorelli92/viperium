@@ -364,8 +364,8 @@ function World:connect(player, db, setHash)
     end
     local core = addon.Core.new(platform, db)
     player.core = core
-    if setHash ~= false then
-        core:setHash(addon.Auth.nameDigest(guildName))
+    if setHash ~= false and core.settings then
+        core.settings.guildHash = addon.Auth.nameDigest(guildName)
     end
     core:enter()
     return core

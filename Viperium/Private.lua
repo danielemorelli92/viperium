@@ -422,18 +422,6 @@ function Private:dirty(category)
     end
 end
 
-function Private:farmMissing()
-    local record = self:record()
-    local inventory = record and record.farmInventory
-    local missing = {}
-    for _, source in ipairs(farmSources) do
-        if type(inventory) ~= "table" or type(inventory[source]) ~= "table" then
-            missing[#missing + 1] = source
-        end
-    end
-    return table.concat(missing, ",")
-end
-
 -- The export sees only the status of reads already attempted in this session.
 function Private:farmDiagnosticStates()
     local states, record = {}, self.sessionRecord

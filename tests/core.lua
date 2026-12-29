@@ -34,7 +34,6 @@ test("schema migration retains data and future or malformed roots are kept untou
     local locked = world:connect(player, future, false)
     world:step(10)
     equal(locked.reason, "future")
-    equal(locked:setHash(string.rep("a", 64)), "unavailable")
     equal(future.changed, "fixture")
     local invalid, reason = addon.Store.open({ schemaVersion = 2, ["local"] = {}, guilds = { {} } })
     equal(invalid, nil)
@@ -1190,8 +1189,8 @@ test("a rejected hash or renamed guild blocks data while preserving the current 
     world:step(1)
     equal(core.reason, "needsHash")
     assert(not next(core.db.guilds))
-    equal(core:setHash("wrong"), "configInvalid")
-    equal(core:setHash(core:hash()), "configSaved")
+    core.settings.guildHash = core:hash()
+    core:invalidate(true)
     world:step(1)
     local key = core.identity.key
     world.guildName = "Renamed Fixture"

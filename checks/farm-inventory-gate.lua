@@ -104,7 +104,7 @@ assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
 
     platform = {
@@ -253,6 +253,14 @@ local function inbox(event)
     mailOpen = event ~= "MAIL_CLOSED"
     core.private:mailbox(event)
 end
+-- The sources of the character that were never read.
+local function missing()
+    local saved, list = core.private:record().farmInventory or {}, {}
+    for _, source in ipairs({ "bags", "bank", "mailbox" }) do
+        if not saved[source] then list[#list + 1] = source end
+    end
+    return table.concat(list, ",")
+end
 local function inventory()
     return core.private:record().farmInventory
 end
@@ -330,7 +338,7 @@ bankOpen = false
 core.private:bank(false)
 assert(enter().tabs[1]:IsShown(), "relogin with saved complete snapshots")
 owner = alt
-assert(enter().tabs[1]:IsShown() and core.private:farmMissing() == "bags,bank,mailbox")
+assert(enter().tabs[1]:IsShown() and missing() == "bags,bank,mailbox")
 owner = main
 assert(enter().tabs[1]:IsShown())
 assert(activeCalls == 0)
@@ -1574,7 +1582,7 @@ view:showCards()
 wardrobe[0] = {}
 core.private:dirty("bags")
 tick()
-assert(core.private:farmMissing() == "" and view.tabs[1]:IsShown())
+assert(missing() == "" and view.tabs[1]:IsShown())
 
 view.tabs[1]:Click()
 farm = assert(view.farmingPanel)

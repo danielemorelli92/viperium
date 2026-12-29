@@ -46,13 +46,7 @@ function Release:reset()
 end
 
 local MAX_STAMP = 4294967295
-
-local function decimal(text)
-    if type(text) == "string" and #text <= 10 and text:match("^[1-9]%d*$") then
-        local value = tonumber(text)
-        return value <= MAX_STAMP and value or nil
-    end
-end
+local decimal = addon.Wire.decimal
 
 -- The administrator's latest decision wins, whether it raises or lowers the floor.
 local function newerRecord(candidate, previous)
