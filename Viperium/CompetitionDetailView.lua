@@ -90,7 +90,11 @@ function View:buildDetail()
     self.detailText = Theme.text(body, "meta", colors.secondary)
     self.detailText:SetJustifyV("TOP")
     self.detailText:SetWordWrap(true)
-    body = card.body
+    self:buildActions(card.body)
+end
+
+--- What a member can do on the race, in pairs that share a line (layoutActions).
+function View:buildActions(body)
     local function action(kind, caption, onClick)
         return Theme.actionButton(body, kind, caption, 130, self:onRecord(onClick), 30)
     end
@@ -245,58 +249,61 @@ function View:layoutActions(width)
     return y
 end
 
-function View:refreshDetail(record, at)
+-- The width of the card on the right, with the facts and the actions.
+local function sideWidth(width)
+    return math.max(240, math.min(320, math.floor(width * 0.38)))
+end
+
+--- What the parts of the page look at, read once for each drawing.
+function View:raceState(record, at)
     local row, me = record.event, self.core.character
-    local joined = record.players[me]
     local active = not record.cancelled and not record.seal
-    Theme.setText(self.heroTitle, Widget.display(row.title))
-    -- Chips: state, mode, kind.
-    local state, style
-    if record.cancelled then
-        state, style = L.competitionStateCancelled, "red"
-    elseif record.seal then
-        state, style = L.competitionStateSealed, "gold"
-    elseif at >= Model.finish(row) then
-        state, style = row.matches and L.competitionStateWaiting or L.competitionStateEnded, "gold"
-    elseif at >= row.start then
-        state, style = L.competitionStateLive, "green"
-    else
-        state, style = L.competitionStateScheduled, "sky"
-    end
-    Theme.setChip(self.cardChips[1], style, state)
-    -- Hidden scores stay concealed until the seal reveals the standings.
-    local concealed = row.hidden and not record.seal and not record.cancelled
-    self.cardChips[1]:Show()
-    self.cardChips[2]:SetShown(concealed == true)
-    Theme.setChip(self.cardChips[2], "grey", L.competitionHidden)
-    Theme.setChip(
-        self.cardChips[3],
-        "grey",
-        row.teams > 0 and L.competitionTeams:format(row.teams) or L.competitionSolo
-    )
-    self.cardChips[3]:Show()
-    Theme.setChip(self.cardChips[4], "grey", L.competitionKinds[row.kind])
-    self.cardChips[4]:Show()
-    local width, height = self:size()
-    local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
-    local inner = cardWidth - 2 * sizes.panelPadding - 12
-    self.cardInfo:SetWidth(inner)
-    self.detail:SetPoint("TOPLEFT", 0, -boardHeight(height))
+    local scores = self.service:canSeeScores(record)
     -- After its time a race with a number of battlegrounds shows how many
     -- members it is waiting for; hidden scores tell only the organizer.
-    local scores = self.service:canSeeScores(record)
     local waitingFor = active
             and row.matches
             and at >= Model.finish(row)
             and scores
             and Model.unfinished(record)
         or {}
-    local live = active and (at < Model.finish(row) or #waitingFor > 0)
+    return {
+        record = record,
+        event = row,
+        at = at,
+        active = active,
+        joined = record.players[me],
+        departed = record.departed and record.departed[me],
+        scores = scores,
+        waitingFor = waitingFor,
+    }
+end
+
+-- The chip of the state of a race: its style and its text.
+local function stateChip(race)
+    local record, row, at = race.record, race.event, race.at
+    if record.cancelled then
+        return "red", L.competitionStateCancelled
+    elseif record.seal then
+        return "gold", L.competitionStateSealed
+    elseif at >= Model.finish(row) then
+        return "gold", row.matches and L.competitionStateWaiting or L.competitionStateEnded
+    elseif at >= row.start then
+        return "green", L.competitionStateLive
+    end
+    return "sky", L.competitionStateScheduled
+end
+
+--- The time left or, after the end, the members still awaited. Returns the
+--- width it takes.
+function View:drawTimer(race)
+    local row, at, waitingFor = race.event, race.at, race.waitingFor
+    local live = race.active and (at < Model.finish(row) or #waitingFor > 0)
     self.timerCaption:SetShown(live)
     self.timer:SetShown(live)
     if #waitingFor > 0 then
         local players = 0
-        for _ in pairs(record.players) do
+        for _ in pairs(race.record.players) do
             players = players + 1
         end
         Theme.setText(self.timerCaption, L.competitionWaitingFor)
@@ -306,14 +313,34 @@ function View:refreshDetail(record, at)
         Theme.setText(self.timerCaption, starting and L.competitionStartsIn or L.competitionTimeLeft)
         Theme.setText(self.timer, clock((starting and row.start or Model.finish(row)) - at))
     end
+    return live and Theme.textWidth(self.timer, 9) + Theme.textWidth(self.timerCaption, 7) + 34 or 0
+end
+
+--- The title of the race, then its chips (state, hidden scores, mode and kind)
+--- and the timer on the right.
+function View:drawTitle(race, width)
+    local row, chips = race.event, self.cardChips
+    Theme.setText(self.heroTitle, Widget.display(row.title))
+    local style, state = stateChip(race)
+    Theme.setChip(chips[1], style, state)
+    -- Hidden scores stay concealed until the seal reveals the standings.
+    local concealed = row.hidden and race.active
+    chips[1]:Show()
+    chips[2]:SetShown(concealed == true)
+    Theme.setChip(chips[2], "grey", L.competitionHidden)
+    local mode = row.teams > 0 and L.competitionTeams:format(row.teams) or L.competitionSolo
+    Theme.setChip(chips[3], "grey", mode)
+    chips[3]:Show()
+    Theme.setChip(chips[4], "grey", L.competitionKinds[row.kind])
+    chips[4]:Show()
+    local timer = self:drawTimer(race)
     -- The state, and that the scores are hidden, always show; the other
     -- chips leave when they do not fit.
     self.heroTitle:SetWidth(0)
-    local timer = live and Theme.textWidth(self.timer, 9) + Theme.textWidth(self.timerCaption, 7) + 34 or 0
     local titleWidth = math.min(math.ceil(Theme.textWidth(self.heroTitle, 10)) + 2, width - timer - 90)
     self.heroTitle:SetWidth(math.max(60, titleWidth))
     local x, room = titleWidth + 14, width - timer
-    for index, chip in ipairs(self.cardChips) do
+    for index, chip in ipairs(chips) do
         if chip:IsShown() and index > 2 and x + chip:GetWidth() > room then
             chip:Hide()
         end
@@ -323,7 +350,10 @@ function View:refreshDetail(record, at)
             x = x + chip:GetWidth() + 6
         end
     end
-    -- Facts.
+end
+
+--- The facts of a race: { name, text, lines of the text }.
+function View:raceFacts(row)
     local rules = {}
     for index, rule in ipairs(row.rules) do
         -- A fifth rule takes the line that would say "+1".
@@ -357,35 +387,22 @@ function View:refreshDetail(record, at)
             1,
         }
     end
-    local y = 0
-    for index, fact in ipairs(self.cardFacts) do
-        local value = facts[index]
-        fact.key:SetShown(value ~= nil)
-        fact.value:SetShown(value ~= nil)
-        if value then
-            fact.key:ClearAllPoints()
-            fact.key:SetPoint("TOPLEFT", 0, y)
-            Theme.setText(fact.key, value[1])
-            fact.value:ClearAllPoints()
-            fact.value:SetPoint("TOPRIGHT", self.cardInfo, "TOPLEFT", inner, y)
-            fact.value:SetWidth(inner - 70)
-            Theme.setText(fact.value, value[2])
-            local lines = math.max(value[3], math.ceil((fact.value:GetStringHeight() or 0) / 18))
-            y = y - 18 * math.max(1, lines) - 8
-        end
-    end
-    -- Notes that matter to the member, one short line each.
-    local lines = {}
-    local departed = record.departed and record.departed[me]
-    if departed and departed.forced and active then
+    return facts
+end
+
+--- What matters to the member, one short line each.
+function View:raceNotes(race)
+    local record, row, at, lines = race.record, race.event, race.at, {}
+    local joined, departed = race.joined, race.departed
+    if departed and departed.forced and race.active then
         lines[#lines + 1] = L.competitionExpelledNote
     elseif joined then
         lines[#lines + 1] = joined.team > 0 and L.competitionTeam:format(joined.team) or L.competitionJoined
     elseif departed and departed.at >= row.start then
         lines[#lines + 1] = L.competitionLeftLate
     end
-    if row.kind == 4 and joined and self.service:canSeeScores(record) and not record.seal then
-        local opponent = Model.nextOpponent(record, me)
+    if row.kind == 4 and joined and race.scores and not record.seal then
+        local opponent = Model.nextOpponent(record, self.core.character)
         if opponent then
             lines[#lines + 1] = L.competitionPairing:format(self:member(opponent))
         end
@@ -393,7 +410,7 @@ function View:refreshDetail(record, at)
     if row.matches and joined then
         lines[#lines + 1] = L.competitionMatchesPlayed:format(self.service:matchesPlayed(record), row.matches)
     end
-    if row.matches and active and scores and at >= Model.finish(row) and #waitingFor == 0 then
+    if row.matches and race.active and race.scores and at >= Model.finish(row) and #race.waitingFor == 0 then
         lines[#lines + 1] = L.competitionAllFinished
     end
     if row.creatureDrops then
@@ -416,24 +433,52 @@ function View:refreshDetail(record, at)
     if hint and at - hint < 120 then
         lines[#lines + 1] = L.competitionNativeHint
     end
+    return lines
+end
+
+--- The facts of the card and the notes under them. Returns their height.
+function View:drawFacts(race, inner)
+    self.cardInfo:SetWidth(inner)
+    local facts, y = self:raceFacts(race.event), 0
+    for index, fact in ipairs(self.cardFacts) do
+        local value = facts[index]
+        fact.key:SetShown(value ~= nil)
+        fact.value:SetShown(value ~= nil)
+        if value then
+            fact.key:ClearAllPoints()
+            fact.key:SetPoint("TOPLEFT", 0, y)
+            Theme.setText(fact.key, value[1])
+            fact.value:ClearAllPoints()
+            fact.value:SetPoint("TOPRIGHT", self.cardInfo, "TOPLEFT", inner, y)
+            fact.value:SetWidth(inner - 70)
+            Theme.setText(fact.value, value[2])
+            local lines = math.max(value[3], math.ceil((fact.value:GetStringHeight() or 0) / 18))
+            y = y - 18 * math.max(1, lines) - 8
+        end
+    end
+    local notes = self:raceNotes(race)
     self.detailText:ClearAllPoints()
     self.detailText:SetPoint("TOPLEFT", 0, y)
     self.detailText:SetWidth(inner)
-    self.detailText:SetText(table.concat(lines, "\n"))
-    local infoHeight = -y + (#lines > 0 and (self.detailText:GetStringHeight() or 14 * #lines) or 0) + 8
-    -- Actions.
+    self.detailText:SetText(table.concat(notes, "\n"))
+    return -y + (#notes > 0 and (self.detailText:GetStringHeight() or 14 * #notes) or 0) + 8
+end
+
+--- The actions that the member can take on the race now.
+function View:drawActions(race)
+    local record, row, at, joined, departed = race.record, race.event, race.at, race.joined, race.departed
     local lateLeaver = departed and (departed.forced or departed.at >= row.start)
-    local canJoin = active
+    local canJoin = race.active
         and at < Model.finish(row)
         and not lateLeaver
         and (not joined or (row.teams > 0 and at < row.start))
     self.joinTeam:SetShown(canJoin and row.teams > 0)
     self.joinTeam:SetText(L.competitionTeam:format(self.team))
     self.join:SetShown(canJoin)
-    self.join:SetEnabled(Model.eligible(row, self.core.roster.members[me]) == true)
+    self.join:SetEnabled(Model.eligible(row, self.core.roster.members[self.core.character]) == true)
     Theme.styleButton(self.join, "primary")
     self.duplicate:SetShown(self.service:canCreate(true) == true)
-    self.leave:SetShown(joined ~= nil and active and at < Model.limit(row))
+    self.leave:SetShown(joined ~= nil and race.active and at < Model.limit(row))
     self.leave.fullCaption = self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave
     self.adjust:SetShown(not record.cancelled and self.service.adjustments:canAdjust())
     self.adjust.fullCaption = L.adjust
@@ -442,8 +487,8 @@ function View:refreshDetail(record, at)
     self.cancel:SetShown(self.service.removals:canRemove("C", self.key))
     self.manual.fullCaption = L.competitionRecord
     -- Before the start every result is refused.
-    self.manual:SetShown(active and at >= row.start and self.service:canRecord(record, true))
-    local ended = active and at >= Model.finish(row) and self:sealable(record, at)
+    self.manual:SetShown(race.active and at >= row.start and self.service:canRecord(record, true))
+    local ended = race.active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
     local waiting = ended and not Model.settled(record, at)
     self.seal:SetEnabled(not waiting)
@@ -453,15 +498,25 @@ function View:refreshDetail(record, at)
         or row.matches and L.competitionTerminate
         or L.competitionSeal
     )
+end
+
+function View:refreshDetail(record, at)
+    local race = self:raceState(record, at)
+    local width, height = self:size()
+    self.detail:SetPoint("TOPLEFT", 0, -boardHeight(height))
+    self:drawTitle(race, width)
+    local cardWidth = sideWidth(width)
+    local factsHeight = self:drawFacts(race, cardWidth - 2 * sizes.panelPadding - 12)
+    self:drawActions(race)
     self.card:SetWidth(cardWidth)
+    -- The facts scroll above the actions when they do not fit.
     local actions = self:layoutActions(cardWidth - 2 * sizes.panelPadding)
     local scroll = self.cardScroll
     scroll:SetPoint("BOTTOMRIGHT", 0, actions + 4)
-    self.cardInfo:SetHeight(math.max(1, infoHeight))
-    room = scroll:GetHeight() or 0
-    local bar = scroll.ScrollBar
+    self.cardInfo:SetHeight(math.max(1, factsHeight))
+    local room, bar = scroll:GetHeight() or 0, scroll.ScrollBar
     if type(bar) == "table" and type(bar.SetShown) == "function" then
-        bar:SetShown(room > 0 and infoHeight > room)
+        bar:SetShown(room > 0 and factsHeight > room)
     end
     self:refreshStandings(record)
 end
@@ -485,8 +540,7 @@ function View:refreshStandings(record)
     local width, height = self:size()
     local rest = height - boardHeight(height) - detailHead - 4 - 22 - 34 - 12 - 44
     local size = math.max(1, math.min(#self.standingRows, math.floor(rest / 44)))
-    local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
-    self:drawStandings(self.standingRows, record, board, 0, size, width - cardWidth - 28)
+    self:drawStandings(self.standingRows, record, board, 0, size, width - sideWidth(width) - 28)
     self.standingsEmpty:say(
         not visible and self:concealedText(record) or (#board == 0 and L.competitionNoScores or nil)
     )

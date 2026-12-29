@@ -264,12 +264,8 @@ function View:openResult(key)
     self:show("history")
 end
 
-function View:refreshHistory()
-    local entry = self.historyEntry
-    if entry and (self.core.guild.competitionResults or {})[entry.key] ~= entry.result then
-        -- Deleted for the whole guild while it was open.
-        self.historyEntry, entry = nil, nil
-    end
+--- The buttons of a closed race from the right edge; the list has its own.
+function View:placeHistoryActions(entry)
     self.historyRefresh:SetShown(entry == nil)
     self.historyRepriceAction:SetShown(entry ~= nil and self.service:pointRepriceOptions(entry.key) ~= nil)
     local removable = entry ~= nil and self.service.removals:canRemove("C", entry.key)
@@ -282,95 +278,120 @@ function View:refreshHistory()
     self.historyAdjust:SetShown(adjustable)
     right = right - (self.historyRepriceAction:IsShown() and self.historyRepriceAction:GetWidth() + 8 or 0)
     self.historyAdjust:SetPoint("TOPRIGHT", right, 0)
+end
+
+--- One closed race with who took part, the winners first.
+function View:drawHistoryRace(entry)
+    self.historyNotice:say(nil)
+    local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
+    self.historyHero:show(addon.Art.competitionPicture(entry.competitionKind))
+    Theme.setText(self.historyHero.title, title)
+    self.historyHeading:SetText(L.competitionClosedOn:format(Date.formatRome(entry.result.at)))
+    Theme.setTrail(self.historyBack, title)
+    Theme.setText(self.historyPanel.title, L.competitionParticipants)
+    local participants = {}
+    for guid, participant in pairs(entry.result.participants) do
+        participants[#participants + 1] = { guid = guid, row = participant }
+    end
+    table.sort(participants, function(a, b)
+        if a.row.won ~= b.row.won then
+            return a.row.won
+        end
+        return a.guid < b.guid
+    end)
     local width = self:size()
+    local size = self:historySize(#participants, #self.historyDetails, 44)
+    local offset = self:paginate(participants, size, self.historyPages)
+    self.historyPanel.count:SetText(tostring(#participants))
+    for index, control in ipairs(self.historyDetails) do
+        local participant = index <= size and participants[offset + index] or nil
+        control:SetShown(participant ~= nil)
+        if participant then
+            local row = participant.row
+            local member = self.core.roster.members[participant.guid]
+            local meta = { row.attended and L.competitionAttendedShort or L.competitionEnrolledShort }
+            if row.team > 0 then
+                table.insert(meta, 1, L.competitionTeam:format(row.team))
+            end
+            control.cup:SetShown(row.won == true)
+            control:set({
+                name = self:member(participant.guid),
+                color = member and Theme.classColor(member.classID) or nil,
+                member = member or {},
+                meta = table.concat(meta, " · "),
+                points = row.won and L.competitionWinnerShort or "",
+                own = participant.guid == self.core.character,
+            }, width - 2)
+            control.badge:Hide()
+        end
+    end
+end
+
+-- How many took part in a closed race, and the names of who won it.
+function View:raceOutcome(result)
+    local count, winners = 0, {}
+    for guid, participant in pairs(result.participants) do
+        count = count + 1
+        if participant.won then
+            winners[#winners + 1] = self:member(guid)
+        end
+    end
+    table.sort(winners)
+    return count, winners
+end
+
+--- The closed races, under the points of the player in the guild.
+function View:drawHistoryList()
+    local archive = self.service:archives()
+    self.historyNotice:say(#archive == 0 and L.competitionHistoryEmpty or nil, L.competitionHistoryHint)
+    local points = self.service:pointHistoryAvailable() and self.service:pointTotal(self.core.character)
+        or nil
+    if points ~= nil then
+        self.historyHeading:SetText(L.competitionGuildPoints:format(points))
+    else
+        self.historyHeading:SetText(L.competitionPointsUnavailable)
+    end
+    self.historyHero:show(addon.Art.picture("EventTrophy"))
+    Theme.setText(self.historyHero.title, L.competitionHistory)
+    Theme.setTrail(self.historyBack, L.competitionHistory)
+    Theme.setText(self.historyPanel.title, L.competitionFinished)
+    self.historyPanel.count:SetText(#archive > 0 and tostring(#archive) or "")
+    local size = self:historySize(#archive, #self.historyList, historyRowHeight)
+    local offset = self:paginate(archive, size, self.historyPages)
+    self.historyRows = {}
+    for index, control in ipairs(self.historyList) do
+        local row = index <= size and archive[offset + index] or nil
+        self.historyRows[index] = row
+        control:SetShown(row ~= nil)
+        if row then
+            local count, winners = self:raceOutcome(row.result)
+            control:set({
+                file = addon.Art.competitionPicture(row.competitionKind),
+                title = row.title and Widget.display(row.title) or L.competitionHistoricTitle,
+                meta = Date.formatRome(row.result.at) .. " · " .. enrolled(count),
+                extra = #winners > 0 and L.competitionWonBy:format(table.concat(winners, ", ")) or "",
+                chips = L.competitionKinds[row.competitionKind] and {
+                    { "grey", L.competitionKinds[row.competitionKind] },
+                } or nil,
+            })
+        end
+    end
+end
+
+function View:refreshHistory()
+    local entry = self.historyEntry
+    if entry and (self.core.guild.competitionResults or {})[entry.key] ~= entry.result then
+        -- Deleted for the whole guild while it was open.
+        self.historyEntry, entry = nil, nil
+    end
+    self:placeHistoryActions(entry)
     self.historyPanel:SetPoint("TOPLEFT", 0, -34 - 64 - sizes.gap)
     for _, control in ipairs(entry and self.historyList or self.historyDetails) do
         control:Hide()
     end
     if entry then
-        self.historyNotice:say(nil)
-        local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
-        self.historyHero:show(addon.Art.competitionPicture(entry.competitionKind))
-        Theme.setText(self.historyHero.title, title)
-        self.historyHeading:SetText(L.competitionClosedOn:format(Date.formatRome(entry.result.at)))
-        Theme.setTrail(self.historyBack, title)
-        Theme.setText(self.historyPanel.title, L.competitionParticipants)
-        local participants = {}
-        for guid, participant in pairs(entry.result.participants) do
-            participants[#participants + 1] = { guid = guid, row = participant }
-        end
-        table.sort(participants, function(a, b)
-            if a.row.won ~= b.row.won then
-                return a.row.won
-            end
-            return a.guid < b.guid
-        end)
-        local size = self:historySize(#participants, #self.historyDetails, 44)
-        local offset = self:paginate(participants, size, self.historyPages)
-        self.historyPanel.count:SetText(tostring(#participants))
-        for index, control in ipairs(self.historyDetails) do
-            local participant = index <= size and participants[offset + index] or nil
-            control:SetShown(participant ~= nil)
-            if participant then
-                local row = participant.row
-                local member = self.core.roster.members[participant.guid]
-                local meta = { row.attended and L.competitionAttendedShort or L.competitionEnrolledShort }
-                if row.team > 0 then
-                    table.insert(meta, 1, L.competitionTeam:format(row.team))
-                end
-                control.cup:SetShown(row.won == true)
-                control:set({
-                    name = self:member(participant.guid),
-                    color = member and Theme.classColor(member.classID) or nil,
-                    member = member or {},
-                    meta = table.concat(meta, " · "),
-                    points = row.won and L.competitionWinnerShort or "",
-                    own = participant.guid == self.core.character,
-                }, width - 2)
-                control.badge:Hide()
-            end
-        end
+        self:drawHistoryRace(entry)
     else
-        local archive = self.service:archives()
-        self.historyNotice:say(#archive == 0 and L.competitionHistoryEmpty or nil, L.competitionHistoryHint)
-        local points = self.service:pointHistoryAvailable() and self.service:pointTotal(self.core.character)
-            or nil
-        if points ~= nil then
-            self.historyHeading:SetText(L.competitionGuildPoints:format(points))
-        else
-            self.historyHeading:SetText(L.competitionPointsUnavailable)
-        end
-        self.historyHero:show(addon.Art.picture("EventTrophy"))
-        Theme.setText(self.historyHero.title, L.competitionHistory)
-        Theme.setTrail(self.historyBack, L.competitionHistory)
-        Theme.setText(self.historyPanel.title, L.competitionFinished)
-        self.historyPanel.count:SetText(#archive > 0 and tostring(#archive) or "")
-        local size = self:historySize(#archive, #self.historyList, historyRowHeight)
-        local offset = self:paginate(archive, size, self.historyPages)
-        self.historyRows = {}
-        for index, control in ipairs(self.historyList) do
-            local row = index <= size and archive[offset + index] or nil
-            self.historyRows[index] = row
-            control:SetShown(row ~= nil)
-            if row then
-                local count, winners = 0, {}
-                for guid, participant in pairs(row.result.participants) do
-                    count = count + 1
-                    if participant.won then
-                        winners[#winners + 1] = self:member(guid)
-                    end
-                end
-                table.sort(winners)
-                control:set({
-                    file = addon.Art.competitionPicture(row.competitionKind),
-                    title = row.title and Widget.display(row.title) or L.competitionHistoricTitle,
-                    meta = Date.formatRome(row.result.at) .. " · " .. enrolled(count),
-                    extra = #winners > 0 and L.competitionWonBy:format(table.concat(winners, ", ")) or "",
-                    chips = L.competitionKinds[row.competitionKind]
-                            and { { "grey", L.competitionKinds[row.competitionKind] } }
-                        or nil,
-                })
-            end
-        end
+        self:drawHistoryList()
     end
 end
