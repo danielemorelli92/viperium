@@ -337,6 +337,7 @@ local handlers = {
             private:observeProgression(record, "spells", at)
         end
         addon.NoticeSession.checkpoint(core, platform:serverTime(), true)
+        addon.ReadCache.save(core)
         -- For the desktop companion; an unknown guild keeps the last calendar.
         _G.ViperiumExport = addon.DesktopData.export(core) or _G.ViperiumExport
     end,

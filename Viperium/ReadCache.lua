@@ -8,9 +8,10 @@ local _, addon = ...
 --   A read depends on the character (tooltip requirement lines are "met" or
 --   not for them, and the level line for the level), so it is kept per
 --   character and keyed by addon version, upgrade engine, client build and
---   level. Bounded to `itemLimit` entries (the Per me reads and the
---   reputation rewards Home compares, 3.2.4), least recently used first out,
---   and entries unused for `maxAge` are dropped.
+--   level. Bounded to `itemLimit` entries (what Equipaggiamento looks for with
+--   two builds, about 1,200 items at level 60, and the reputation rewards Home
+--   compares), least recently used first out, and entries unused for `maxAge`
+--   are dropped. The text of a read is written at logout (`save`).
 -- * recipe reads (`settings.recipeReads`, account-wide): the parsed recipe
 --   item of `RecipeItemReader.read` (taught spell, profession, skill rank,
 --   name, bind). Nothing in it depends on the character, so it is keyed by
@@ -22,12 +23,19 @@ local _, addon = ...
 --
 -- Everything stored is plain data (strings, numbers, booleans and tables of
 -- them); a stored value that does not validate is ignored and dropped.
-local ReadCache = { schema = 1, itemLimit = 600, nameLimit = 800, recipeLimit = 2000, maxAge = 14 * 86400 }
+local ReadCache = { schema = 1, itemLimit = 1500, nameLimit = 800, recipeLimit = 2000, maxAge = 14 * 86400 }
 addon.ReadCache = ReadCache
 
 -- The core of this session (its settings, client build and private record)
 -- and its open name store (locale and build do not change in a session).
 local active, openNames, openRecipes
+
+-- The items behind the entries of an item store in this session. A read of the
+-- client waits here for the logout: as text it costs as much as reading it, and
+-- nobody needs the text before the next login. A read back from the text is
+-- shared as long as somebody holds it.
+local unwritten = setmetatable({}, { __mode = "k" })
+local readBack = setmetatable({}, { __mode = "kv" })
 
 function ReadCache.attach(core)
     active, openNames, openRecipes = core, nil, nil
@@ -241,26 +249,34 @@ end
 -- Session statistics, shown by the diagnostics and the login test.
 ReadCache.stats = { itemHits = 0, itemStores = 0, nameHits = 0, recipeHits = 0, recipeStores = 0 }
 
---- The saved read of a plain item ID, as a fresh copy, or nil.
+local function drop(store, id)
+    store.items[id], store.count = nil, math.max(0, (store.count or 1) - 1)
+end
+
+--- The kept read of a plain item ID, or nil. Who changes it works on a copy.
 function ReadCache.item(core, id)
     local store = addon.Profile.id(id) and itemStore(core)
     local entry = store and store.items[id]
     if type(entry) ~= "table" then
         return nil
     end
-    local item = decode(entry.item, store.strings)
-    if not validItem(id, item) then
-        store.items[id], store.count = nil, math.max(0, (store.count or 1) - 1)
-        return nil
+    local item = unwritten[entry] or readBack[entry]
+    if not item then
+        item = decode(entry.item, store.strings)
+        if not validItem(id, item) then
+            drop(store, id)
+            return nil
+        end
+        -- Marks the read as restored: its CanUseItem answer may come from the
+        -- save too (the client may not have loaded the item this session).
+        item.savedRead = true
+        readBack[entry] = item
     end
     local at = now()
     if at > 0 then
         entry.at = at
     end
     ReadCache.stats.itemHits = ReadCache.stats.itemHits + 1
-    -- Marks the read as restored: its CanUseItem answer may come from the
-    -- save too (the client may not have loaded the item this session).
-    item.savedRead = true
     return item
 end
 
@@ -303,18 +319,36 @@ function ReadCache.rememberItem(core, id, item)
         return
     end
     local store = itemStore(core)
-    local copy = store and encode(item, store.strings, store.index)
-    if not copy then
+    if not store then
         return
     end
     if store.items[id] == nil then
         store.count = (store.count or 0) + 1
     end
-    store.items[id] = { at = now(), item = copy }
+    local entry = { at = now() }
+    store.items[id], unwritten[entry] = entry, item
     ReadCache.stats.itemStores = ReadCache.stats.itemStores + 1
     -- Trim in batches: a tenth over the bound, back to the bound.
     if store.count > ReadCache.itemLimit + math.floor(ReadCache.itemLimit / 10) then
         trimItems(store, ReadCache.itemLimit)
+    end
+end
+
+--- At logout: writes the item reads of the session in the saved variables.
+function ReadCache.save(core)
+    local record = existingRecord(core)
+    local store = record and record.itemReads
+    if type(store) ~= "table" or type(store.items) ~= "table" then
+        return
+    end
+    for id, entry in pairs(store.items) do
+        local item = unwritten[entry]
+        if item then
+            entry.item, unwritten[entry] = encode(item, store.strings, store.index), nil
+            if not entry.item then
+                drop(store, id)
+            end
+        end
     end
 end
 
@@ -327,8 +361,7 @@ function ReadCache.forgetItems(core, id, predicate)
     end
     for key, entry in pairs(store.items) do
         if key == id or predicate and type(entry) == "table" and predicate(entry) then
-            store.items[key] = nil
-            store.count = math.max(0, (store.count or 1) - 1)
+            drop(store, key)
         end
     end
 end
@@ -476,7 +509,7 @@ function ReadCache.recipe(core, id)
     end
     local recipe = decode(entry.recipe, store.strings)
     if not validRecipe(id, recipe) then
-        store.items[id], store.count = nil, math.max(0, (store.count or 1) - 1)
+        drop(store, id)
         return nil
     end
     local at = now()
@@ -535,8 +568,7 @@ function ReadCache.prune(core)
                     for id, entry in pairs(store.items) do
                         local used = type(entry) == "table" and tonumber(entry.at) or 0
                         if at - used > ReadCache.maxAge then
-                            store.items[id] = nil
-                            store.count = math.max(0, (store.count or 1) - 1)
+                            drop(store, id)
                         end
                     end
                     trimItems(store, ReadCache.itemLimit)
