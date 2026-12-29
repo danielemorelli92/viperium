@@ -443,6 +443,7 @@ addon.DungeonWalkData.scholomance = {
 -- After a wipe: the doors and the stairs from a map to the next one.
 local walk = addon.DungeonWalkData.scholomance
 walk.back = {
+    portal = { "entry", 391, 428 },
     links = {
         { "entry", 676, 232, "hall", 630, 175 },
         { "hall", 264, 262, "jandice", 290, 137 },

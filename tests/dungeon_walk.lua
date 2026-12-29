@@ -1994,7 +1994,7 @@ test("On the way back the page turns with every room that belongs to one map", f
     equal(page(2, "The Viewing Room"), 3)
     equal(page(3, "Headmaster's Study"), 4)
     page = way("scholomance", "gandling", "jandice")
-    equal(page(1, "The Great Ossuary"), 3, "the room she is reached from")
+    equal(page(1, "The Great Ossuary"), 2, "off her way: the hall it is drawn on")
     page, list = way("lowerBlackrockSpire", nil, "wyrmthalak")
     equal(list, "ogres trollsUp trollsDown worgs arena")
     equal(page(1, "Hordemar City"), 1, "the hall of the entrance has the name of a later one")
