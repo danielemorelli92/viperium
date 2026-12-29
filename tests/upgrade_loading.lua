@@ -1,383 +1,25 @@
 -- Standalone: lua tests/upgrade_loading.lua [--measure] (run by scripts/check.sh).
 --
--- Boots the real addon on the preview client as a level-49 Feral Druid whose
--- client knows no item yet: GetItemInfo answers nil until the item data has
--- arrived, a request or a read schedules the arrival a little later and the
--- arrival fires GET_ITEM_INFO_RECEIVED, as the game does. Opens Progressione ›
--- Equipaggiamento › Per me and follows the page frame by frame.
+-- The real addon as the level-49 Feral Druid of tests/druid_world.lua, whose
+-- client knows only the worn items yet. Opens Progressione › Equipaggiamento ›
+-- Per me and follows the page frame by frame.
 --
 -- Checks the loading behaviour (one loading phase, then a list that is only
 -- updated in place) and the dungeon candidate pool (level-appropriate
 -- dungeons of the whole catalogue, named in the "Per fonte" groups).
 -- --measure prints the counts instead of failing.
-bit = require("bit")
-
 local measure = arg and arg[1] == "--measure"
-local addon = {}
-local files = {}
-do
-    assert(loadfile("tests/database.lua"))()()
-    local toc = assert(io.open("Viperium/Viperium.toc", "r"))
-    for line in toc:lines() do
-        if line:match("%.lua$") then
-            files[#files + 1] = line
-            if line ~= "Main.lua" then
-                assert(loadfile("Viperium/" .. line))("Viperium", addon)
-            end
-        end
-    end
-    toc:close()
-end
-local World = assert(loadfile("tests/world.lua"))(addon)
-local Client = assert(loadfile("tests/preview_client.lua"))()
-local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
-
-local client = Client.new({ width = 1600, height = 1000 })
-local world = World.new()
-local player = world:administrator(world:player("Muzio Visconti", 1))
-local env = world:api(player)
-for key, value in pairs(client.env) do
-    env[key] = value
-end
-setmetatable(env, { __index = _G })
-env._G = env
-env.SlashCmdList = {}
-env.print = function() end
-env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-env.Minimap:SetSize(140, 140)
-env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-env.GameTooltip:Hide()
-env.GameTooltip.SetOwner = function(self, owner)
-    self.owner = owner
-end
-env.GameTooltip.IsOwned = function(self, owner)
-    return self.owner == owner
-end
-env.GetCursorPosition = function()
-    return 0, 0
-end
-env.ViperiumDB = nil
-local profileClock = 0
-env.debugprofilestop = function()
-    return profileClock
-end
-
-fixtures.prepare(world, player, env, addon)
-
--- The character -----------------------------------------------------------------------
-
-player.classID, player.level = 11, 49
-env.UnitLevel = function()
-    return player.level
-end
-env.UnitClass = function()
-    return "Druido", "DRUID", 11
-end
-player.combatRole = "DAMAGER"
--- Feral talents (Ferocity 5, Sharpened Claws 3, Predatory Strikes 3).
-player.talentConfigs = {
-    {
-        nodeIDs = { 1, 2, 3 },
-        nodes = {
-            [1] = { ID = 1, activeRank = 5, maxRanks = 5, activeEntry = { entryID = 16934, rank = 5 } },
-            [2] = { ID = 2, activeRank = 3, maxRanks = 3, activeEntry = { entryID = 16942, rank = 3 } },
-            [3] = { ID = 3, activeRank = 3, maxRanks = 3, activeEntry = { entryID = 16972, rank = 3 } },
-        },
-    },
-}
-
--- Items ---------------------------------------------------------------------------------
-
--- Catalogue facts. Every equipment ID of the real dungeon catalogue answers
--- with deterministic data: the slot and armor kind follow from the ID, the
--- required level from the first dungeon that lists it and the stats from that
--- level. Worn items are leather of about level 40.
+local Game = assert(loadfile("tests/game.lua"))()
+local addon, World = Game.library()
 local Data = addon.DungeonData
-local firstDungeon = {}
-for key, entry in pairs(Data.instances) do
-    for _, id in ipairs(entry.equipment or {}) do
-        local known = firstDungeon[id]
-        if not known or (entry.level and Data.instances[known].level[1] > entry.level[1]) then
-            firstDungeon[id] = key
-        end
-    end
-end
-local armorSlots = {
-    "INVTYPE_HEAD",
-    "INVTYPE_SHOULDER",
-    "INVTYPE_CHEST",
-    "INVTYPE_WAIST",
-    "INVTYPE_LEGS",
-    "INVTYPE_FEET",
-    "INVTYPE_WRIST",
-    "INVTYPE_HAND",
-    "INVTYPE_CLOAK",
-    "INVTYPE_NECK",
-}
--- Catalogue items whose ID falls on these get a ring, trinket or weapon
--- slot instead (one in eight), so the pool also covers the rings, trinkets
--- and hands of Per me. Weapons alternate a kind the druid trains (staff,
--- one-hand mace) with a sword, which the class cannot use.
-local otherSlots =
-    { "INVTYPE_FINGER", "INVTYPE_TRINKET", "INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_HOLDABLE" }
-local function otherSlot(id)
-    if id % 8 == 3 then
-        return otherSlots[math.floor(id / 8) % #otherSlots + 1]
-    end
-end
-local wornOther = {
-    MainHandSlot = { 900011, "INVTYPE_2HWEAPON" },
-    Finger0Slot = { 900012, "INVTYPE_FINGER" },
-    Finger1Slot = { 900013, "INVTYPE_FINGER" },
-    Trinket0Slot = { 900014, "INVTYPE_TRINKET" },
-    Trinket1Slot = { 900015, "INVTYPE_TRINKET" },
-}
-local worn = {
-    HeadSlot = { 900001, "INVTYPE_HEAD" },
-    ShoulderSlot = { 900002, "INVTYPE_SHOULDER" },
-    ChestSlot = { 900003, "INVTYPE_CHEST" },
-    WaistSlot = { 900004, "INVTYPE_WAIST" },
-    LegsSlot = { 900005, "INVTYPE_LEGS" },
-    FeetSlot = { 900006, "INVTYPE_FEET" },
-    WristSlot = { 900007, "INVTYPE_WRIST" },
-    HandsSlot = { 900008, "INVTYPE_HAND" },
-    BackSlot = { 900009, "INVTYPE_CLOAK" },
-    NeckSlot = { 900010, "INVTYPE_NECK" },
-}
-local slotTypes = {
-    HeadSlot = "INVTYPE_HEAD",
-    ShoulderSlot = "INVTYPE_SHOULDER",
-    ChestSlot = "INVTYPE_CHEST",
-    WaistSlot = "INVTYPE_WAIST",
-    LegsSlot = "INVTYPE_LEGS",
-    FeetSlot = "INVTYPE_FEET",
-    WristSlot = "INVTYPE_WRIST",
-    HandsSlot = "INVTYPE_HAND",
-    BackSlot = "INVTYPE_CLOAK",
-    NeckSlot = "INVTYPE_NECK",
-}
--- The reviewed per-slot list keeps the slot it names.
-local declared = {}
-for slot, entries in pairs(Data.personalEquipmentSlots or {}) do
-    for _, entry in ipairs(entries) do
-        declared[entry.id] = slotTypes[slot]
-    end
-end
-local function describe(id)
-    local dungeon = firstDungeon[id]
-    local level, slot, subclass, name, required
-    if dungeon then
-        local range = Data.instances[dungeon].level
-        level = range[1] + id % math.max(1, range[2] - range[1] + 1)
-        -- The required level is a few levels under the item's level.
-        required = math.max(1, level - 4)
-        slot = declared[id] or otherSlot(id) or armorSlots[id % #armorSlots + 1]
-        subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or id % 4 + 1
-        name = ("Catalogue %d"):format(id)
-    elseif id >= 900001 and id <= 900010 then
-        level = 40
-        slot = armorSlots[id - 900000]
-        subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 2
-        name = ("Worn %d"):format(id)
-    elseif id == 900016 then
-        -- The bracers swapped in by the equipment change of the event sequence.
-        level, slot, subclass, name = 42, "INVTYPE_WRIST", 2, "Worn 900016"
-    elseif id >= 900011 and id <= 900015 then
-        level = 40
-        for _, row in pairs(wornOther) do
-            slot = row[1] == id and row[2] or slot
-        end
-        subclass = 0
-        name = ("Worn %d"):format(id)
-    elseif id > 0 and id < 900000 then
-        -- Quest rewards and crafted pieces named by the reader: plain level-30
-        -- items of the slot the reviewed list gives them, or of their ID.
-        level = 30
-        slot = declared[id] or armorSlots[id % #armorSlots + 1]
-        subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 1
-        name = ("Reward %d"):format(id)
-    else
-        return nil
-    end
-    local weapon = slot == "INVTYPE_2HWEAPON" or slot == "INVTYPE_WEAPON"
-    if weapon then
-        -- Staff or two-hand sword, one-hand mace or one-hand sword.
-        local sword = id % 2 == 0
-        subclass = slot == "INVTYPE_2HWEAPON" and (sword and 8 or 10) or (sword and 7 or 4)
-    elseif slot == "INVTYPE_FINGER" or slot == "INVTYPE_TRINKET" or slot == "INVTYPE_HOLDABLE" then
-        subclass = 0
-    end
-    return {
-        id = id,
-        name = name,
-        slot = slot,
-        level = level,
-        required = required or level,
-        class = weapon and 2 or 4,
-        subclass = subclass,
-        quality = 3,
-        stats = {
-            ITEM_MOD_AGILITY_SHORT = math.floor(level / 4),
-            ITEM_MOD_STRENGTH_SHORT = math.floor(level / 6),
-            ITEM_MOD_STAMINA_SHORT = math.floor(level / 5),
-            RESISTANCE0_NAME = not weapon and subclass == 2 and level * 2 or nil,
-            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = weapon
-                    and (slot == "INVTYPE_2HWEAPON" and level * 0.9 or level * 0.7)
-                or nil,
-        },
-    }
-end
 
-for slot, row in pairs(wornOther) do
-    worn[slot] = row
-end
--- The druid has trained staves and one-hand maces.
-player.weaponSkills = {}
-for id, label in pairs({ [136] = "Staves", [54] = "Maces" }) do
-    player.weaponSkills[id] = { skillID = id, name = label, rank = 245, maxRank = 245, isHeader = false }
-end
-for slot, row in pairs(worn) do
-    player.equipment[slot] = {
-        id = row[1],
-        link = World.itemLink(row[1], "Worn " .. row[1]),
-    }
-end
-
--- The client's item cache: nothing is known at login. A read or a request of
--- an unknown item schedules its arrival 0.3 to 1.5 seconds later.
-local cached, arriving = {}, {}
-local stats = { requests = 0, arrivals = 0 }
-local now = 0
-local function want(id)
-    if not cached[id] and not arriving[id] and describe(id) then
-        arriving[id] = now + 0.3 + (id % 13) * 0.1
-        stats.requests = stats.requests + 1
-    end
-end
-local function lookup(query)
-    local id = type(query) == "number" and query or addon.Order.item(query)
-    id = tonumber(id)
-    local item = id and describe(id)
-    if item and not cached[id] then
-        want(id)
-        return nil, id
-    end
-    return item, id
-end
-local function link(item)
-    return "|cff0070dd" .. World.itemLink(item.id, item.name) .. "|r"
-end
-env.C_Item = env.C_Item or {}
-local items = env.C_Item
-items.GetItemInfo = function(query)
-    local item = lookup(query)
-    if item then
-        return item.name,
-            link(item),
-            item.quality,
-            item.level,
-            item.required,
-            nil,
-            nil,
-            1,
-            item.slot,
-            134400 + item.id % 50,
-            item.level * 10,
-            item.class,
-            item.subclass,
-            2
-    end
-end
-items.GetItemInfoInstant = function(query)
-    local id = type(query) == "number" and query or tonumber(addon.Order.item(query))
-    local item = id and describe(id)
-    if item then
-        return item.id, nil, nil, item.slot, 134400 + item.id % 50, item.class, item.subclass
-    end
-end
-items.GetItemStats = function(query)
-    local item = lookup(query)
-    return item and item.stats
-end
-items.GetItemQualityByID = function(query)
-    local item = lookup(query)
-    return item and item.quality
-end
-items.GetItemIconByID = function(query)
-    local id = type(query) == "number" and query or tonumber(addon.Order.item(query))
-    return id and 134400 + id % 50
-end
-items.GetItemNameByID = function(query)
-    local item = lookup(query)
-    return item and item.name
-end
-items.IsItemDataCachedByID = function(id)
-    return cached[id] == true
-end
-items.RequestLoadItemDataByID = function(id)
-    want(id)
-end
-env.GetItemInfo = items.GetItemInfo
--- No oil or sharpening stone on the worn weapon.
-env.Enum.WeaponSlot = env.Enum.WeaponSlot or { MainHand = 0, OffHand = 1 }
-items.GetWeaponEnchantInfo = function()
-    return { { hasEnchant = false } }
-end
--- Every catalogue belt has an "Equip:" effect the model does not weigh: its
--- comparison stays partial, and a likely gain is listed as an estimate
--- ("Stima") in the waist group.
-local function unweighedEffect(item)
-    return firstDungeon[item.id] and item.slot == "INVTYPE_WAIST"
-end
-env.C_TooltipInfo = {
-    GetHyperlink = function(query)
-        local item = lookup(query)
-        local lines = item and { { type = 0, leftText = item.name } }
-        if item and unweighedEffect(item) then
-            lines[2] = { type = 45, leftText = "Equip: Improves your chance to dodge by 1%." }
-        end
-        return lines and { lines = lines }
-    end,
-}
-env.C_PlayerInfo = {
-    CanUseItem = function(query)
-        return (lookup(query)) ~= nil
-    end,
-}
--- The fixture bags hold items of the generic preview catalogue; keep them
--- empty here so only the catalogue and the worn items are read.
-env.C_Container.GetContainerNumSlots = function()
-    return 0
-end
-
--- Boot -------------------------------------------------------------------------------------
-
-local runtime = {}
-local mainUi
-assert(loadfile("tests/database.lua"))()(env)
-for _, file in ipairs(files) do
-    local chunk = assert(loadfile("Viperium/" .. file))
-    setfenv(chunk, env)("Viperium", runtime)
-    if file == "Base.lua" then
-        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        runtime.administratorName = player.name
-    elseif file == "UI.lua" then
-        local construct = runtime.UI.new
-        runtime.UI.new = function(...)
-            local made = construct(...)
-            mainUi = mainUi or made
-            return made
-        end
-    end
-end
-
--- Count the inventory scans the page starts and the work each slice does.
+-- The inventory scans that the page starts and the work of each slice.
 local scans, slices, longest = 0, 0, 0
-do
-    local Suggestions = runtime.UpgradeSuggestions
+local function countScans(game)
+    local Suggestions = game.runtime.UpgradeSuggestions
     local inventory = Suggestions.inventory
     Suggestions.inventory = function(service, scan, ...)
-        local before = profileClock
+        local before = game.clock()
         local result = inventory(service, scan, ...)
         if result ~= scan and result and result.worker then
             scans = scans + 1
@@ -385,7 +27,7 @@ do
                 print(
                     ("scan %d at %.1f passes=%s retries=%s prev=%s bags=%s loadout=%s rev=%s"):format(
                         scans,
-                        now,
+                        game.world.now,
                         tostring(result.passes),
                         tostring(result.retries),
                         tostring(scan ~= nil),
@@ -399,100 +41,24 @@ do
         if result and result.worker or result ~= scan then
             slices = slices + 1
         end
-        longest = math.max(longest, profileClock - before)
+        longest = math.max(longest, game.clock() - before)
         return result
     end
 end
--- Every item read costs simulated profile time, so time slices are visible.
-do
-    local info = items.GetItemInfo
-    items.GetItemInfo = function(...)
-        profileClock = profileClock + 0.05
-        return info(...)
-    end
-    env.GetItemInfo = items.GetItemInfo
-end
 
-local root
-for _, object in ipairs(client.objects) do
-    if object._events.PLAYER_ENTERING_WORLD then
-        root = object
-    end
-end
-assert(root, "Main.lua registered no event frame")
-local function fire(event, ...)
-    if root._events[event] then
-        root._scripts.OnEvent(root, event, ...)
-    end
-end
-local elapsed, noise = 0, 0
-local function frame()
-    now = now + 0.1
-    world.now = world.now + 0.1
-    profileClock = profileClock + 100
-    local ready = {}
-    for id, at in pairs(arriving) do
-        if now >= at then
-            ready[#ready + 1] = id
-        end
-    end
-    table.sort(ready)
-    for _, id in ipairs(ready) do
-        arriving[id], cached[id] = nil, true
-        stats.arrivals = stats.arrivals + 1
-        fire("GET_ITEM_INFO_RECEIVED", id, true)
-    end
-    -- Another addon (a tooltip, a gear advisor) reads items the client
-    -- already knows: the game fires the event for those too.
-    noise = noise + 1
-    if noise % 15 == 0 then
-        local id = 900001 + (noise / 15) % 10
-        fire("GET_ITEM_INFO_RECEIVED", id, true)
-    end
-    -- A skill-up (weapon, defense or Skinning) every ten seconds: the client
-    -- fires SKILL_LINES_CHANGED although nothing the comparisons use changed.
-    if noise % 100 == 50 then
-        fire("SKILL_LINES_CHANGED")
-    end
-    elapsed = elapsed + 0.1
-    if elapsed >= 0.5 - 1e-9 then
-        elapsed = 0
-        for _, ticker in ipairs(client.tickers or {}) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        world:deliver()
-    end
-    client.settle(1)
-end
-local function run(seconds)
-    for _ = 1, math.floor(seconds * 10 + 0.5) do
-        frame()
-    end
-end
-
-fire("ADDON_LOADED", "Viperium")
-fire("PLAYER_ENTERING_WORLD")
-local core = assert(mainUi, "Main.lua built no UI").core
-player.core = core
+local Druid = assert(loadfile("tests/druid_world.lua"))()
+local game = Druid.start(Game, addon, World, { loaded = countScans })
+local client, player, runtime, ui = game.client, game.player, game.runtime, game.ui
+local core, fire, frame, stats = game.core, game.fire, game.frame, game.stats
 -- This test follows a first open from scratch: the login preload, which
 -- would have read Per me before the open, is stopped at once (it has its
 -- own test, tests/login_preload.lua).
 core.preload:finish("test")
-fire("GUILD_ROSTER_UPDATE")
-run(3)
+game.tick(5)
 assert(core:ready(), "the fixture guild did not become ready: " .. tostring(core.reason))
--- The worn items are in the client's cache from the login, like in game.
-for _, row in pairs(worn) do
-    cached[row[1]] = true
-end
-core.profiles:equipmentChanged()
-run(2)
 
 -- Open Per me and follow it -------------------------------------------------------------
 
-local ui = mainUi
 ui:show()
 ui:navigate("upgrades")
 client.settle()
@@ -570,7 +136,7 @@ for _ = 1, 900 do
             )
         )
     end
-    if not settledAt and state == "list" and (view.pending or 0) == 0 and not next(arriving) then
+    if not settledAt and state == "list" and (view.pending or 0) == 0 and not next(game.arriving) then
         settledAt = sinceOpen
     end
 end
@@ -659,7 +225,7 @@ for _, slot in ipairs({
 }) do
     local _, _, _, candidates = reader.catalogueCandidate(slot, true, core)
     for _, candidate in ipairs(candidates or {}) do
-        local item = describe(candidate.id)
+        local item = game.describe(candidate.id)
         if not poolIDs[candidate.id] and item and item.class == 2 then
             weapons = weapons + 1
             swords = swords + ((item.subclass == 7 or item.subclass == 8) and 1 or 0)
@@ -672,7 +238,7 @@ local suggestedWeapons, suggestedSwords, jewels = 0, 0, 0
 for _, page in ipairs(listPages()) do
     for _, entry in ipairs(page) do
         local result = not entry.section and (entry.comparisonResult or entry.comparison)
-        local item = result and result.item and describe(result.item.id)
+        local item = result and result.item and game.describe(result.item.id)
         if item and item.class == 2 then
             suggestedWeapons = suggestedWeapons + 1
             suggestedSwords = suggestedSwords + ((item.subclass == 7 or item.subclass == 8) and 1 or 0)
@@ -1017,8 +583,8 @@ for index, slot in ipairs(runtime.Profile.slots) do
 end
 local equipment = event("equipment", function()
     player.equipment.WristSlot = {
-        id = 900016,
-        link = World.itemLink(900016, "Worn 900016"),
+        id = Druid.otherBracers,
+        link = World.itemLink(Druid.otherBracers, "Worn " .. Druid.otherBracers),
     }
     fire("PLAYER_EQUIPMENT_CHANGED", slotIndex, true)
 end, 8)
