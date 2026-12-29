@@ -972,6 +972,27 @@ assert(admin.visible and action.visible and action.enabled)
 assert(not adminStatus.visible)
 equal(detail.text, previouslyShown)
 equal(action.text, runtime.L.defaultRanks)
+do
+    -- Scaglie given and taken by hand, each with its sign.
+    local core, page = mainUi.core, mainUi.admin
+    local kept, rows = core.guild.adjustments, {}
+    for index, scaglie in ipairs({ 40, -30 }) do
+        rows[index] = {
+            kind = "C",
+            key = core.character .. ":" .. ("0"):rep(16),
+            title = "Fuori",
+            target = core.character,
+            at = index,
+            points = 0,
+            scaglie = scaglie,
+        }
+    end
+    core.guild.adjustments = rows
+    page:refresh()
+    assert(page.awards:GetText():find(" · Fuori · -30\n", 1, true))
+    assert(page.awards:GetText():find(" · Fuori · +40", 1, true))
+    core.guild.adjustments = kept
+end
 
 local function findControl(label)
     for _, widget in ipairs(widgets) do

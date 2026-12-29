@@ -426,6 +426,29 @@ function AdminView:layout(width, visible)
     return height
 end
 
+-- The latest Scaglie given or taken: the newest race first, its places in order.
+function AdminView:latestAwards()
+    local guild = self.core.guild
+    local latest, list = {}, guild and addon.Scaglie.ledger(guild) or {}
+    for index = #list, 1, -1 do
+        local race, rows = list[index], {}
+        for guid, award in pairs(race.awards) do
+            local place = award.place or 0
+            rows[#rows + 1] = { guid = guid, title = race.title, amount = award.amount, place = place }
+        end
+        table.sort(rows, function(left, right)
+            return left.place < right.place or left.place == right.place and left.guid < right.guid
+        end)
+        for position = 1, math.min(#rows, 4 - #latest) do
+            latest[#latest + 1] = rows[position]
+        end
+        if #latest == 4 then
+            break
+        end
+    end
+    return latest
+end
+
 function AdminView:refresh()
     if not self.pane then
         return
@@ -498,23 +521,14 @@ function AdminView:refresh()
         end
         Theme.setText(self.debugList, #lines > 0 and table.concat(lines, "\n") or L.releaseDebugNone)
     end
-    -- Latest race prizes, newest first.
     local awards = {}
-    if core.guild and addon.Scaglie then
-        local list = addon.Scaglie.ledger(core.guild)
-        for index = #list, 1, -1 do
-            local race = list[index]
-            for guid, award in pairs(race.awards) do
-                if #awards < 4 then
-                    local member = roster and roster.members[guid]
-                    awards[#awards + 1] = L.adminScaglieAward:format(
-                        addon.Widgets.display(member and (member.target or member.name) or L.none),
-                        addon.Widgets.display(race.title or ""),
-                        addon.ScaglieUI.signed(award.amount)
-                    )
-                end
-            end
-        end
+    for index, award in ipairs(self:latestAwards()) do
+        local member = roster and roster.members[award.guid]
+        awards[index] = L.adminScaglieAward:format(
+            addon.Widgets.display(member and (member.target or member.name) or L.none),
+            addon.Widgets.display(award.title or ""),
+            (award.amount > 0 and "+" or "") .. addon.ScaglieUI.signed(award.amount)
+        )
     end
     Theme.setText(self.awards, #awards > 0 and table.concat(awards, "\n") or L.adminScaglieNone)
     local sizes = Theme.sizes
