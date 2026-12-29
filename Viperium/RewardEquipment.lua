@@ -143,16 +143,15 @@ function Rewards.project(cache, kind)
                 sources[#sources + 1] = source
             end
         end
-        local bestSource = sources[1]
-        if bestSource then
+        local best = sources[1]
+        if best then
             local view = {
                 key = variant.key,
                 item = variant.item,
                 name = variant.name,
                 sources = sources,
-                bestSource = bestSource,
-                state = bestSource.state,
-                effort = bestSource.effort,
+                state = best.state,
+                effort = best.effort,
                 comparison = variant.comparison,
             }
             if variant.verify or view.state == "unknown" then

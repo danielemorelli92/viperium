@@ -107,7 +107,6 @@ local function bench(loadout)
     end
     context.capState = nil
     copy.context, copy.equipment = context, equipment
-    copy.comparisonEvidence = nil
     return copy
 end
 
@@ -129,7 +128,7 @@ local function wear(copy, slot, result)
         equipment[replaced] = false
     end
     equipment[slot] = result.item
-    copy.equipment, copy.comparisonEvidence = equipment, nil
+    copy.equipment = equipment
 end
 
 local function wornID(loadout, slot)
@@ -203,7 +202,7 @@ local function fitHands(upgrades, copy, loadout, main, off, state)
         end
     end
     if total > 0 and changed[1] then
-        copy.equipment, copy.comparisonEvidence = trial.equipment, nil
+        copy.equipment = trial.equipment
         state.gaps[#state.gaps + 1] = {
             slot = changed[1].slot,
             id = changed[1].id,

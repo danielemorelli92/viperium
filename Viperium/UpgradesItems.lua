@@ -22,8 +22,6 @@ local arrivalInterval = 1
 -- An arrival that makes it readable brings it back.
 local itemWait = 10
 
-Service.itemWait = itemWait
-
 --- Whether the active character can use an item (C_PlayerInfo.CanUseItem),
 --- kept with the saved read of the item for this level until eligibility
 --- changes (a trained skill, talents, a level).
@@ -138,7 +136,7 @@ function Service:resolve(query, request)
     elseif pending and errorKey == "upgradeLoading" and id then
         -- The Per me scan waits a bounded time for an item, from the first
         -- read that found it loading: past it, the item is no longer
-        -- loading for the scan (Service.itemWait).
+        -- loading for the scan (itemWait).
         local asked, now = self.askedAt[id], self.core.platform:time()
         if self.unavailable[id] or (asked and now and now - asked >= itemWait) then
             self.unavailable[id] = true
@@ -264,7 +262,6 @@ function Service:itemChanged(id)
     end
     if relevant or changed then
         self.arrivalRevision = (self.arrivalRevision or 0) + 1
-        self.lastArrivalAt = self.core.platform:time()
         if changed or returned then
             -- Comparisons made with the earlier read are made again.
             self.rereadAt = self.rereadAt or {}

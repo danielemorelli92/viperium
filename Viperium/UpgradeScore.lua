@@ -76,8 +76,6 @@ local kindStats = {
     strike = { stat = "attackPower", all = true },
 }
 
-Upgrade.kindStats = kindStats
-
 -- What one point of `strike` weighs: the attack power or the spell damage that
 -- would deal the same damage (ItemEffects).
 local function directDamageWeight(weights)

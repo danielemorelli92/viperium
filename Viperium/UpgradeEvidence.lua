@@ -211,8 +211,7 @@ function Upgrade.describe(result, context, deferred)
     result.replacementSlots = result.replace or { result.item.bagKind .. ":" .. result.bag.ordinal }
     result.equippedIdentities = {}
     if not capacity then
-        result.itemLevels =
-            { candidate = result.item.itemLevel, replacedAverage = result.gearLevel, slots = {} }
+        result.itemLevels = { candidate = result.item.itemLevel, slots = {} }
     end
     for _, slot in ipairs(result.replacementSlots) do
         local old = capacity and result.bag.id and result.bag or result.equipped and result.equipped[slot]
