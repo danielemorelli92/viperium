@@ -524,9 +524,7 @@ end
 --- The standings panel: rank, name, a short meta line and the points.
 function View:refreshStandings(record)
     local visible = self.service:canSeeScores(record)
-    local final = record.seal
-        and self.core.guild.competitionResults
-        and self.core.guild.competitionResults[Model.key(record.event)]
+    local final = self:outcome(record)
     Theme.setText(
         self.standings.title,
         record.seal and (final and L.competitionResults or L.competitionWaiting) or L.competitionLive

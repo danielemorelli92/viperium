@@ -126,18 +126,9 @@ function View:buildAdjustment()
     end)
 end
 
---- The pane size, with a fallback from the window before the first layout.
+--- The room of the page, in whole units.
 function View:size()
-    local width, height = self.pane:GetWidth(), self.pane:GetHeight()
-    if type(width) ~= "number" or width <= 0 then
-        width = (self.parent:GetWidth() or sizes.window[1]) - sizes.contentLeft - sizes.padX - sizes.frame
-    end
-    if type(height) ~= "number" or height <= 0 then
-        height = (self.parent:GetHeight() or sizes.window[2])
-            - sizes.contentTop
-            - sizes.padBottom
-            - sizes.frame
-    end
+    local width, height = PageParts.size(self)
     return math.floor(width), math.floor(height)
 end
 
@@ -204,15 +195,11 @@ function View:pagesAtFoot(panelBody)
     return controls
 end
 
+--- Shows the open page of `rows`; returns how many come before it.
 function View:paginate(rows, size, controls)
-    local pages = math.max(1, math.ceil(#rows / size))
-    self.page = math.max(1, math.min(self.page, pages))
-    controls.prev:SetShown(pages > 1)
-    controls.next:SetShown(pages > 1)
-    controls.prev:SetEnabled(self.page > 1)
-    controls.next:SetEnabled(self.page < pages)
-    controls.count:SetText(pages > 1 and ("%d / %d"):format(self.page, pages) or "")
-    return (self.page - 1) * size
+    local page, before = PageParts.turnPages(controls, self.page, #rows, size)
+    self.page = page
+    return before
 end
 
 function View:openAdjustment(key)
@@ -262,6 +249,22 @@ function View:zoneName(zone, kind)
     return addon.NameCatalog.zoneName(self.core.platform, zone) or L.pickerUnknownZone
 end
 
+-- What draws each screen: the ones that show the open race, which leave when it
+-- is no longer there, and the ones that stand by themselves.
+local raceScreens = {
+    detail = "refreshDetail",
+    unfinished = "refreshUnfinished",
+    results = "refreshResults",
+    score = "refreshScore",
+    final = "refreshFinal",
+}
+local ownScreens = {
+    form = "refreshForm",
+    lootRules = "refreshLootRules",
+    history = "refreshHistory",
+    historyReprice = "refreshHistoryReprice",
+}
+
 --- `quiet` marks the refresh of every half second. The pages of the loot are
 --- always drawn again: it shows what their search has found meanwhile.
 function View:refresh(quiet)
@@ -277,17 +280,7 @@ function View:refresh(quiet)
         self.repriceDraft = nil
     end
     local record = ready and self.key and self.service:get(self.key)
-    if
-        ready
-        and not record
-        and self.screen ~= "board"
-        and self.screen ~= "form"
-        and self.screen ~= "lootRules"
-        and self.screen ~= "fishingLoot"
-        and self.screen ~= "history"
-        and self.screen ~= "historyReprice"
-        and self.screen ~= "adjustment"
-    then
+    if ready and not record and raceScreens[self.screen] then
         self.screen = "board"
     end
     if ready and (self.screen == "board" or self.screen == "detail") then
@@ -301,34 +294,16 @@ function View:refresh(quiet)
     self:showBuilt(ready and self.screen or nil)
     if ready then
         self.service:touch()
-        if self.screen == "history" then
-            self:refreshHistory()
-        elseif self.screen == "historyReprice" then
-            self:refreshHistoryReprice()
-        elseif self.screen == "form" then
-            self:refreshForm()
-        elseif self.screen == "lootRules" then
-            self:refreshLootRules()
+        if raceScreens[self.screen] then
+            self[raceScreens[self.screen]](self, record, at)
+        elseif ownScreens[self.screen] then
+            self[ownScreens[self.screen]](self)
         elseif self.screen == "fishingLoot" then
             self.fishingLoot:refresh()
-        elseif self.screen == "adjustment" then
-            if not self.adjustment:refresh(self:size()) then
-                self:show(self.historyEntry and "history" or "board")
-                return
-            end
-        elseif self.screen == "detail" then
-            self:refreshDetail(record, at)
-        elseif self.screen == "unfinished" then
-            self:refreshUnfinished(record)
-        elseif self.screen == "results" then
-            self:refreshResults(record)
-        elseif self.screen == "score" then
-            self:refreshScore(record)
-        elseif self.screen == "final" then
-            self:refreshFinal(record)
+        elseif self.screen == "adjustment" and not self.adjustment:refresh(self:size()) then
+            self:show(self.historyEntry and "history" or "board")
+            return
         end
-    end
-    if ready then
         self.rules:requestNames()
     end
     self.status:SetText(ready and (L[self.message] or "") or L.unavailable)

@@ -45,6 +45,12 @@ local function clockMenu(parent, caption, x, field, key, count)
     return menu
 end
 
+--- The day of a moment in Rome, short: "1 dic".
+function Picker.shortDay(at)
+    local _, month, dayOfMonth = Date.parts(Date.toRome(at))
+    return ("%d %s"):format(dayOfMonth, L.calendarMonths[month]:sub(1, 3):lower())
+end
+
 --- The label of a civil day: "lun 21 dic", with the year when it is not
 --- the current one.
 function Picker.label(civil, now)

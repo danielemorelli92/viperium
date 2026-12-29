@@ -347,6 +347,9 @@ TreasuryView.lua
 AwardLogView.lua
 AdjustmentView.lua
 TournamentView.lua
+TournamentBoardView.lua
+TournamentListView.lua
+TournamentEditorView.lua
 CompetitionRuleDraft.lua
 FishingLootView.lua
 CompetitionView.lua

@@ -66,6 +66,12 @@ local function matchesText(record, guid)
     return played > 0 and text .. " · " .. table.concat(scores, " / ") or text
 end
 
+--- The outcome of a closed race, once the guild has it.
+function View:outcome(record)
+    local results = self.core.guild.competitionResults
+    return record.seal and results and results[Model.key(record.event)]
+end
+
 --- What a closed race really gave, by member or team: the Scaglie held before
 --- it decide the ties. Read again every five seconds, like UI:scaglieStanding.
 function View:credited(record)
@@ -84,9 +90,7 @@ end
 
 --- The rows of a standings panel. `inner` is the width of a row.
 function View:drawStandings(rows, record, board, offset, size, inner)
-    local final = record.seal
-        and self.core.guild.competitionResults
-        and self.core.guild.competitionResults[Model.key(record.event)]
+    local final = self:outcome(record)
     local winners = final and Model.winners(record, record.seal.winner)
     local credited = final and record.event.prizes and self:credited(record) or nil
     local me = self.core.character
@@ -147,80 +151,85 @@ function View:concealedText(record)
         .. L.competitionOwnPoints:format(self.service:personalPoints(record))
 end
 
+--- What gave and took points in a race, the newest first: its ledger and what
+--- was decided by hand.
+function View:pointsRegister(record)
+    local entries = {}
+    for index = record.head, 1, -1 do
+        entries[#entries + 1] = record.ledger[index]
+    end
+    for _, row in ipairs(addon.Adjustments.of(self.core.guild, "C", self.key)) do
+        if row.points ~= 0 then
+            entries[#entries + 1] = {
+                delta = row.points,
+                target = row.target,
+                reason = row.reason,
+                source = "A",
+                at = row.at,
+            }
+        end
+    end
+    table.sort(entries, function(a, b)
+        if a.at ~= b.at then
+            return a.at > b.at
+        end
+        return (a.sequence or math.huge) > (b.sequence or math.huge)
+    end)
+    return entries
+end
+
+--- A line of the register: the points, to whom, why and how they came.
+function View:drawRegisterRow(control, row)
+    Theme.setText(control.delta, ("%+d"):format(row.delta))
+    control.delta:SetTextColor(unpack(row.delta < 0 and colors.danger or colors.successText))
+    Theme.setText(control.name, self:member(row.target))
+    Theme.setText(control.reason, Widget.display(row.reason))
+    local reasoned = control.reason:GetText() ~= nil and control.reason:GetText() ~= ""
+    control.name:ClearAllPoints()
+    control.name:SetPoint(reasoned and "TOPLEFT" or "LEFT", 88, reasoned and -6 or 0)
+    control.name:SetPoint("RIGHT", control.source, "LEFT", -8, 0)
+    Theme.setChip(control.source, "grey", L.competitionSources[row.source] or "")
+end
+
 function View:refreshResults(record)
-    local visible = self.service:canSeeScores(record)
+    local visible, audit = self.service:canSeeScores(record), self.audit
     Theme.setTrail(self.resultsBack, Widget.display(record.event.title))
     self.toggleAudit:SetShown(visible)
-    self.toggleAudit:SetText(self.audit and L.competitionResults or L.competitionAudit)
+    self.toggleAudit:SetText(audit and L.competitionResults or L.competitionAudit)
     self.toggleAudit:SetWidth(math.ceil(Theme.textWidth(self.toggleAudit.label, 7)) + 26)
-    Theme.setText(self.resultsPanel.title, self.audit and L.competitionAudit or L.competitionResults)
-    local final = record.seal
-        and self.core.guild.competitionResults
-        and self.core.guild.competitionResults[Model.key(record.event)]
+    Theme.setText(self.resultsPanel.title, audit and L.competitionAudit or L.competitionResults)
     local entries = {}
-    if visible and self.audit then
-        for index = record.head, 1, -1 do
-            local entry = record.ledger[index]
-            if entry then
-                entries[#entries + 1] = entry
-            end
-        end
-        for _, row in ipairs(addon.Adjustments.of(self.core.guild, "C", self.key)) do
-            if row.points ~= 0 then
-                -- The newest first, like the ledger.
-                entries[#entries + 1] = {
-                    delta = row.points,
-                    target = row.target,
-                    reason = row.reason,
-                    source = "A",
-                    at = row.at,
-                }
-            end
-        end
-        table.sort(entries, function(a, b)
-            if a.at ~= b.at then
-                return a.at > b.at
-            end
-            return (a.sequence or math.huge) > (b.sequence or math.huge)
-        end)
-    elseif visible then
-        entries = self.service:standings(record)
+    if visible then
+        entries = audit and self:pointsRegister(record) or self.service:standings(record)
     end
+    local final = self:outcome(record)
     local heading = record.seal and (final and L.competitionFinalized or L.competitionWaiting)
         or L.competitionLive
     if final and record.seal.reason ~= "" then
         heading = heading .. " " .. Widget.display(record.seal.reason)
     end
     self.resultHeading:SetText(heading)
-    self.resultHeading:SetShown(#entries > 0 and not self.audit)
+    self.resultHeading:SetShown(#entries > 0 and not audit)
     self.resultsEmpty:say(
         not visible and self:concealedText(record) or (#entries == 0 and L.competitionNoScores or nil)
     )
     self.resultsPanel.count:SetText(#entries > 0 and tostring(#entries) or "")
-    local top = self.audit and -sizes.panelPadding or 24
+    local top = audit and -sizes.panelPadding or 24
     local size = self:rowsThatFit(#entries, #self.resultRows, top, 44)
     local offset = self:paginate(entries, size, self.resultPages)
     for index, control in ipairs(self.resultRows) do
-        for _, row in ipairs({ control, self.auditRows[index] }) do
+        local register = self.auditRows[index]
+        for _, row in ipairs({ control, register }) do
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, -top - (index - 1) * 44)
             row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -top - (index - 1) * 44)
         end
-        local row = self.audit and index <= size and entries[offset + index] or nil
-        local entry = self.auditRows[index]
-        entry:SetShown(row ~= nil)
-        if row then
-            Theme.setText(entry.delta, ("%+d"):format(row.delta))
-            entry.delta:SetTextColor(unpack(row.delta < 0 and colors.danger or colors.successText))
-            Theme.setText(entry.name, self:member(row.target))
-            Theme.setText(entry.reason, Widget.display(row.reason))
-            local reasoned = entry.reason:GetText() ~= nil and entry.reason:GetText() ~= ""
-            entry.name:ClearAllPoints()
-            entry.name:SetPoint(reasoned and "TOPLEFT" or "LEFT", 88, reasoned and -6 or 0)
-            entry.name:SetPoint("RIGHT", entry.source, "LEFT", -8, 0)
-            Theme.setChip(entry.source, "grey", L.competitionSources[row.source] or "")
+        local entry = audit and index <= size and entries[offset + index] or nil
+        register:SetShown(entry ~= nil)
+        if entry then
+            self:drawRegisterRow(register, entry)
         end
     end
     local width = self:size()
-    self:drawStandings(self.resultRows, record, self.audit and {} or entries, offset, size, width - 2)
+    self:drawStandings(self.resultRows, record, audit and {} or entries, offset, size, width - 2)
 end
