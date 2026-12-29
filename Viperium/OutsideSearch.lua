@@ -25,7 +25,7 @@ function Search:reset()
     self.pending, self.nextSearch, self.nextAction = nil, nil, nil
     self.asked, self.heldRoles = {}, {}
     self.chats, self.unread = {}, 0
-    self.publishing, self.finished = nil, nil
+    self.publishing, self.refused, self.finished = nil, nil, nil
     self.members, self.membersAt, self.size, self.sent = nil, nil, nil, {}
 end
 
@@ -215,6 +215,7 @@ function Search:select(key)
     self.key, self.offer, self.wanted = key, nil, nil
     self.filter = row and Model.filter(row) or nil
     self.listings, self.searched, self.failed, self.pending = {}, nil, nil, nil
+    self.refused = nil
 end
 
 local languages = { "itIT", "enUS", "deDE", "frFR", "esES", "esMX", "ptBR", "ruRU", "koKR", "zhCN", "zhTW" }
