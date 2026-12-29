@@ -122,7 +122,7 @@ function View:refresh(force)
     local member = core.roster and core.roster.members[owner]
     local level = member and member.level
     if self.owner ~= owner or self.guild ~= core.guild then
-        self.showRecipe, self.selectedSkill, self.combined = nil, nil, nil
+        self.selectedSkill, self.combined = nil, nil
         self.lastOpenedSkill, self.choiceFocus = nil, nil
         self.guidamiStarted, self.lastGuided, self.guidamiState = nil, nil, nil
         self:setGuidamiActive(false)
@@ -191,8 +191,6 @@ function View:refresh(force)
         self:presentSkills({})
         self:presentArtisan(false)
         self:presentEvidence({})
-        self.details:Hide()
-        self.materials:Hide()
         self:layout()
         return
     end
@@ -562,32 +560,5 @@ function View:presentPath(selected, profile, faction, level, captured)
     self.stepFacts:setFacts(facts)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
     Theme.setText(self.body, detailsText)
-    local smithSelected = belowCap and selected.id == 164
-    self.details:SetShown(smithSelected == true)
-    self.materials:SetShown(smithSelected == true and self.showRecipe == true)
-    Theme.setText(
-        self.details,
-        self.showRecipe and L.rewardProfessionHideMaterials or L.rewardProfessionMaterialCheck
-    )
-    if not smithSelected or not self.showRecipe then
-        self:layout()
-        return
-    end
-    local result = model.blacksmith(profile, platform)
-    lines = { L.rewardRecipeExample, L.rewardRecipeState[result.recipeState] }
-    for _, item in ipairs(result.materials) do
-        local name = L.rewardMaterialNames[item.itemID]
-        local detail = item.state == "missing" and L.rewardMaterialShort:format(item.missing)
-            or L.rewardMaterialState[item.state]
-        lines[#lines + 1] = L.rewardMaterialLine:format(name, item.required, detail)
-    end
-    local hint = result.hint
-    if hint then
-        lines[#lines + 1] = hint.action and L[hint.action]:format(addon.Widgets.display(hint.name))
-            or L[hint.reason]
-    elseif result.materialsState == "known" and not result.requirementsMet then
-        lines[#lines + 1] = L.rewardCraftRequirementsUnknown
-    end
-    Theme.setText(self.materials, table.concat(lines, "\n"))
     self:layout()
 end

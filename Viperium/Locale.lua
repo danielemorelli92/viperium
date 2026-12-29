@@ -1124,8 +1124,6 @@ addon.L = {
         [356] = "Pesce per la {Cucina|Cooking} o da vendere",
         [393] = "Pelli per la {Conciatura|Leatherworking} o da vendere",
     },
-    rewardProfessionMaterialCheck = "Controlla i materiali",
-    rewardProfessionHideMaterials = "Nascondi i materiali",
     rewardProfessionProgressState = {
         observationUnknown = "Apri la finestra delle competenze per leggere grado e limite.",
         gatherLevel = "Per il prossimo bersaglio consigliato, raggiungi il livello %d del personaggio.",
@@ -1138,19 +1136,6 @@ addon.L = {
         level = "Raggiungi il livello %d del personaggio per il prossimo grado.",
         levelUnknown = "Chiedi all’istruttore quale livello serve per il prossimo grado.",
     },
-    rewardRecipeExample = "{Forgiatura|Blacksmithing}: {Elmo di piastre d’acciaio|Steel Plate Helm}",
-    rewardRecipeState = {
-        known = "Ricetta appresa.",
-        missing = "Ricetta da sbloccare.",
-        unknown = "Apri {Forgiatura|Blacksmithing} per leggere se la conosci.",
-    },
-    rewardMaterialNames = {
-        [3859] = "{Barra d’acciaio|Steel Bar}",
-        [7966] = "{Pietra di molatura solida|Solid Grinding Stone}",
-    },
-    rewardMaterialState = { known = "Nelle borse", unknown = "Apri le borse per contarli" },
-    rewardMaterialShort = "Mancanti nelle borse: %d",
-    rewardMaterialLine = "%s ×%d · %s",
     experienceLevel = "livello %d",
     experiencePercent = "%d%% verso il livello %d",
     experienceBar = "%s / %s esperienza",

@@ -648,32 +648,13 @@ function View.new(core, frame, heading)
     Board.button(self.trainerMap, "primary")
     self.trainerMap:Hide()
     self.readProfession = self:openerButton(guide)
-    local details = Theme.button(guide, L.rewardProfessionMaterialCheck, 200, 26, function()
-        self.showRecipe = not self.showRecipe
-        self:refresh(true)
-    end)
-    Board.button(details, "secondary")
-    local materials = Theme.label(guide, "GameFontHighlight", Theme.colors.muted)
-    materials:SetJustifyH("LEFT")
-    materials:SetWordWrap(true)
-    self.details, self.materials = details, materials
-    board.buttons = {
-        self.gather,
-        self.openMap,
-        self.trainerMap,
-        self.readProfession,
-        details,
-    }
-    local function text(widget)
-        return widget:GetStringHeight() + 8
-    end
+    board.buttons = { self.gather, self.openMap, self.trainerMap, self.readProfession }
     local function item(row)
         return math.max(row == self.recipeRow and 58 or 34, row.label:GetStringHeight() + 8)
     end
     board.extras = {
         { widget = self.recipeRow, height = item },
         { widget = self.patternRow, height = item },
-        { widget = materials, height = text },
     }
     pane:HookScript("OnHide", function()
         self:closeFarmingMap()
@@ -709,7 +690,6 @@ end
 -- Shows one guide from its top, or the cards without an id.
 function View:openSkill(id)
     self.selectedSkill, self.lastOpenedSkill = id, id or self.lastOpenedSkill
-    self.showRecipe = nil
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
 end

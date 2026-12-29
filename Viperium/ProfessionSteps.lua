@@ -517,8 +517,6 @@ function View:presentCombined(result, choice, limit)
         Theme.setText(self.recipeRow.label, addon.Widgets.display(name))
         self.recipeRow:Show()
     end
-    self.details:Hide()
-    self.materials:Hide()
     self:layout()
 end
 
@@ -689,8 +687,6 @@ function View:presentRoute(skill, step, recipes, stock)
     Theme.setText(self.body, table.concat(lines, "\n"))
     self.stepFacts:setFacts(facts)
     self:presentStages(skill, step, choice, recipes)
-    self.details:Hide()
-    self.materials:Hide()
     self:layout()
 end
 
