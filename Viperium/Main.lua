@@ -173,15 +173,15 @@ local function initialize(loadedName)
             end
             local report = addon.LiveChecks and _G.ViperiumTestReport
             local started = report and addon.LiveChecks.measureStart(report, platform)
-            core:tick()
+            addon.guard(core.tick, core)
             if addon.releaseBlocked then
                 return
             end
-            local farmRead = private:tick()
+            local farmRead = addon.guard(private.tick, private)
             local guidamiInputsChanged = farmRead or core.guidamiInputsChanged
             core.guidamiInputsChanged = nil
-            ui:releaseNotices()
-            ui:refresh(guidamiInputsChanged, true)
+            addon.guard(ui.releaseNotices, ui)
+            addon.guard(ui.refresh, ui, guidamiInputsChanged, true)
             if report then
                 addon.LiveChecks.sampleSurfaces(report, core)
             end

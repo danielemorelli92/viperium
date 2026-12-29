@@ -8,6 +8,14 @@
 -- Every file gets the same values: `addon` with all its files loaded, `World`
 -- (tests/world.lua), `equal`, `test`, `copy` and the list of the addon's files.
 bit = require("bit")
+-- What the addon contains so that the rest goes on (addon.guard, addon.fault)
+-- fails the test in which it happens.
+local function strict(problem)
+    error(problem, 0)
+end
+rawset(_G, "geterrorhandler", function()
+    return strict
+end)
 
 local suites = {
     "core",
@@ -19,6 +27,7 @@ local suites = {
     "profession_routes",
     "profession_pairs",
     "slices",
+    "faults",
     "reply_turns",
     "saved_reads",
     "auction_prices",
@@ -133,6 +142,7 @@ for line in io.lines("Viperium/Viperium.toc") do
         end
     end
 end
+addon.fault = strict
 assert(addon.configuredGuildHash == nil)
 local World = assert(loadfile("tests/world.lua"))(addon)
 

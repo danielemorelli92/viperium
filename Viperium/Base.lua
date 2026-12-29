@@ -63,6 +63,38 @@ function addon.asciiLower(value)
     end))
 end
 
+-- The client hears of a message once: a broken part can fail at every tick.
+local told, messages = {}, 0
+local function tellClient(issue)
+    local handler = type(_G.geterrorhandler) == "function" and _G.geterrorhandler()
+    issue = tostring(issue)
+    if handler and not told[issue] and messages < 50 then
+        told[issue], messages = true, messages + 1
+        handler(issue)
+    end
+end
+
+--- Reports an error that was caught where the code goes on without the result:
+--- in the log of a debug build, otherwise to the client as any other error.
+function addon.fault(issue)
+    if addon.DebugLog then
+        addon.DebugLog.capture(issue, true)
+    else
+        tellClient(issue)
+    end
+end
+
+--- Runs one part of the addon: its failure is told to the client and does not
+--- stop the parts after it. Gives back the first result, nil after a failure.
+--- Not around code that calls `breathe`: Lua 5.1 cannot yield across pcall.
+function addon.guard(run, ...)
+    local ok, result = pcall(run, ...)
+    if ok then
+        return result
+    end
+    tellClient(result)
+end
+
 --- A new table with the same fields; the values are not copied.
 function addon.copy(source)
     local result = {}

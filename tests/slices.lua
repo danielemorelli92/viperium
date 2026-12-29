@@ -76,7 +76,11 @@ end)
 
 test("an error or a suspended version never leaves a job behind", function()
     local world = fixture()
-    local done
+    local done, heard
+    local fault = addon.fault
+    function addon.fault(issue)
+        heard = issue
+    end
     world.slices:run("a", function()
         error("expected")
     end, function()
@@ -88,6 +92,8 @@ test("an error or a suspended version never leaves a job behind", function()
         done = "b"
     end)
     world.update()
+    addon.fault = fault
+    assert(heard:find("expected", 1, true))
     equal(done, nil)
     world.update()
     equal(done, "b")
