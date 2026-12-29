@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.50.0
+
 - New **Gilda › Reclutamento**, a campaign that members run together in the General channel. Whoever can invite to the guild starts it, the members online get one invitation, and only who accepts sees anything. In the zone where you are a button says when it is your turn: a click sends the next text. A message holds the zone for everybody (5 minutes in the cities, 15 elsewhere); with more members in a zone the turn passes every ten seconds.
 - The button has three looks (**Riquadro**, **Barra**, **Tasto tondo**), chosen the first time and changed from its gear, always with **Esci**. While you take part there is also a button beside the minimap.
 - Who answers by whisper: a helper passes them to a recruiter with a click, a recruiter writes and invites. Whoever is still in another guild has a phrase of their own and can be invited again later.

@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.50.0",
+        lines = {
+            "Gilda › Reclutamento: chi può invitare avvia una campagna, chi accetta scrive in General a turno con un clic.",
+            "Chi risponde in privato viene passato a un reclutatore, che lo contatta e lo invita.",
+            "Quadro › Reclutamento: le campagne passate, per capogilda, vice e Muzio.",
+        },
+    },
+    {
         version = "3.49.0",
         lines = {
             "Equipaggiamento: 90 pezzi venduti solo a chi ha una certa reputazione ora mostrano il grado richiesto e portano alla guida di quella reputazione.",
