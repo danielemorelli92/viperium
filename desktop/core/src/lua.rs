@@ -51,7 +51,8 @@ impl Value {
     }
 }
 
-/// Reads one global of a SavedVariables file.
+/// Reads one global of a SavedVariables file. The others, megabytes for an active
+/// guild, are only passed over: whatever they hold, the wanted one is read.
 pub fn global(source: &[u8], name: &str) -> Result<Option<Value>> {
     let mut reader = Reader { source, at: 0 };
     let mut found = None;
@@ -63,9 +64,10 @@ pub fn global(source: &[u8], name: &str) -> Result<Option<Value>> {
         let key = reader.word().ok_or_else(|| reader.error("atteso un nome"))?;
         reader.space()?;
         reader.expect(b'=')?;
-        let value = reader.value(0)?;
         if key == name {
-            found = Some(value);
+            found = Some(reader.value(0)?);
+        } else {
+            reader.skip()?;
         }
         reader.space()?;
         reader.accept(b';');
@@ -159,6 +161,35 @@ impl Reader<'_> {
                 Some("nil") => Ok(Value::Nil),
                 _ => Err(self.error("valore sconosciuto")),
             },
+        }
+    }
+
+    /// Goes past a value: a word, a text, or a table with all that is inside.
+    fn skip(&mut self) -> Result<()> {
+        let mut depth = 0;
+        loop {
+            self.space()?;
+            let first = self.peek().ok_or_else(|| self.error("valore non chiuso"))?;
+            self.at += 1;
+            match first {
+                b'{' => depth += 1,
+                b'}' if depth > 0 => depth -= 1,
+                b'"' => loop {
+                    let byte = self.peek().ok_or_else(|| self.error("testo non chiuso"))?;
+                    self.at += if byte == b'\\' { 2 } else { 1 };
+                    if byte == b'"' {
+                        break;
+                    }
+                },
+                _ => {
+                    while self.peek().is_some_and(|b| !b.is_ascii_whitespace() && !b"{}\";".contains(&b)) {
+                        self.at += 1;
+                    }
+                }
+            }
+            if depth == 0 {
+                return Ok(());
+            }
         }
     }
 
@@ -272,6 +303,29 @@ mod tests {
         let rows: Vec<_> = value.get("rows").unwrap().values().cloned().collect();
         assert_eq!(rows, [Value::Text("x".into()), Value::Nil, Value::Number(-3.5)]);
         assert_eq!(global(source, "Altro").unwrap(), None);
+    }
+
+    #[test]
+    fn other_globals_do_not_matter() {
+        let wanted = "ViperiumExport = { 1 }";
+        for other in [
+            "A = 5",
+            "A = -nan(ind);",
+            "A = nil -- [1]",
+            r#"A = "} \" { \\""#,
+            r#"A = { ["}"] = inf, { 1; 2 }, "\\", -- [1]
+            [3] = { -1.#IND, "\"{" }, }"#,
+            "A = {}",
+        ] {
+            for source in [format!("{other}\n{wanted}\n"), format!("{wanted}\n{other}\n")] {
+                let value = global(source.as_bytes(), "ViperiumExport").unwrap().unwrap();
+                assert_eq!(value.values().count(), 1, "{source}");
+            }
+        }
+        // Cut in the middle: nothing is read, also when the wanted one is whole.
+        for other in ["A = { 1, { 2 }", "A = \"x", "A = \"x\\"] {
+            assert!(global(format!("{wanted}\n{other}").as_bytes(), "ViperiumExport").is_err(), "{other}");
+        }
     }
 
     #[test]
