@@ -3654,6 +3654,82 @@ do
     view:itemInfoUpdated(13446)
     assert(named("Pozione") and not named(L.classGuideItemLoading))
 end
+do
+    -- A class quest with work in several zones: the card and the map follow the
+    -- objective still to do, where the map button leads.
+    local L = runtime.L
+    local objectives, marked = {}, nil
+    for index = 1, 3 do
+        objectives[index] = { type = "item", text = "Oggetto", finished = false }
+    end
+    local platform = runtime.Platform.new({
+        C_QuestLog = {
+            IsQuestFlaggedCompleted = function(id)
+                return id < 1712
+            end,
+            IsOnQuest = function(id)
+                return id == 1712
+            end,
+            GetQuestObjectives = function()
+                return objectives
+            end,
+            GetQuestsOnMap = function()
+                return { { questID = 1712, x = 0.5, y = 0.5 } }
+            end,
+        },
+        GetQuestUiMapID = function()
+            return marked
+        end,
+        C_Map = {
+            GetMapInfo = function(map)
+                return { name = "Zona " .. map }
+            end,
+        },
+    })
+    local core = {
+        character = "warrior",
+        roster = { members = { warrior = { classID = 1, raceID = 2, level = 40 } } },
+        platform = platform,
+        profiles = {
+            localProfile = function()
+                return {}
+            end,
+            scoringProfile = function() end,
+        },
+    }
+    local frame = makeWidget()
+    local page = runtime.ClassGuideView.new(core, frame, frame)
+    page.pane:SetSize(900, 700)
+    page:refresh()
+    page:arrange(900, 700)
+    page:openQuest(1712)
+    local function leads(goal, onMap)
+        page:refresh()
+        equal(
+            page.blocks.pools.questNow[1].where:GetText(),
+            L.classQuestNowText.active[1]:format("Zona " .. goal)
+        )
+        equal(page.questMapPane.marks[1].place.map, onMap or goal)
+        if not marked then
+            equal(runtime.Navigation.questPlace(platform, 1712).map, goal)
+        end
+    end
+    leads(1416)
+    objectives[1].finished = true
+    leads(1434)
+    objectives[2].finished = true
+    leads(1417)
+    -- The mark of the client wins; on a map the step does not list, the map
+    -- stays on the first zone of the work.
+    marked = 1434
+    leads(1434)
+    marked = 1411
+    leads(1411, 1416)
+    -- Who takes the quest back is not where it begins, even without a name.
+    equal(page:questPlaceName({}, { kind = "finish" }), L.classQuestGive)
+    equal(page:questPlaceName({}, { kind = "start" }), L.classQuestTake)
+    equal(page:questPlaceName({}, { kind = "work" }), L.classQuestWork)
+end
 -- Panoramica: the followed guides, what else could be followed and the guild
 -- below. The list belongs to the character and starts from the addon's choice.
 do

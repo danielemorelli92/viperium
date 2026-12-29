@@ -29,6 +29,15 @@ function View:hasQuests()
     return #Quests.list(self.classID, self:race()) > 0
 end
 
+-- Where a step leads now. In progress it is the objective still to do, which
+-- its map button opens too.
+function View:questGoal(state)
+    if state.state == "active" then
+        return (addon.Navigation.questPlace(self.core.platform, state.quest))
+    end
+    return addon.QuestPlaces[state.state == "ready" and "finish" or "start"](state.quest)
+end
+
 -- Reads the journal again: rows of Quests.list with the way the player is on
 -- (or chose), its progress and a mark that changes with it.
 function View:readQuests()
@@ -53,7 +62,10 @@ function View:readQuests()
         row.way = row.picked or best.number
         rows[index] = row
         self.sizeOfQuest(row)
-        marks[index] = row.mark
+        -- A step in progress moves to another zone when an objective ends.
+        local now = row.reading.states[row.reading.current]
+        local goal = now and now.state == "active" and self:questGoal(now)
+        marks[index] = row.mark .. (goal and goal.map or "")
     end
     self.quests = rows
     local mark = table.concat(marks, "|")
@@ -392,8 +404,6 @@ local function newNow(self)
     end
 end
 
-local whereNow = { offer = "start", active = "work", ready = "finish" }
-
 -- What to do now, on top: the step, where and how far the quest is.
 function View:questNow(row)
     local blocks, reading = self.blocks, row.reading
@@ -420,8 +430,8 @@ function View:questNow(row)
         card.quest = state.quest
         Theme.setText(card.caption, L.classQuestNow:format(index, #row.steps))
         Theme.setText(card.name, self:questName(step, state.quest))
-        local place = addon.QuestPlaces[whereNow[state.state]](state.quest)
-        local where = state.state == "offer" and self:questGivers(step) or self:questWhere(place)
+        local where = state.state == "offer" and self:questGivers(step)
+            or self:questWhere(self:questGoal(state))
         text = L.classQuestNowText[state.state]
         text = where and text[1]:format(where) or text[2]
     end
@@ -455,7 +465,9 @@ function View:questPlaceName(step, place)
         )
     end
     if not place.name then
-        return place.kind == "work" and L.classQuestWork or L.classQuestTake
+        return place.kind == "work" and L.classQuestWork
+            or place.kind == "finish" and L.classQuestGive
+            or L.classQuestTake
     end
     return display(addon.GameNames.npc(place.name))
 end
@@ -482,6 +494,14 @@ local function newMapSteps(self)
     end
 end
 
+local function zoneOf(zones, map)
+    for _, zone in ipairs(zones) do
+        if zone.map == map then
+            return zone
+        end
+    end
+end
+
 -- The map of one step, a zone at a time: at first the step to do now, in the
 -- zone where it goes on. The numbers are the places, named under the map.
 function View:questMap(row)
@@ -503,13 +523,12 @@ function View:questMap(row)
     if #zones == 0 then
         return
     end
-    local chosen
-    for _, zone in ipairs(zones) do
-        chosen = chosen or zone.map == self.questZone and zone
-    end
-    local place = addon.QuestPlaces[whereNow[state.state] or "start"](state.quest)
-    for _, zone in ipairs(zones) do
-        chosen = chosen or place and zone.map == place.map and zone
+    local place = self:questGoal(state)
+    local chosen = zoneOf(zones, self.questZone) or place and zoneOf(zones, place.map)
+    if not chosen and state.state == "active" then
+        -- The mark of the client can be on a map that the step does not list.
+        place = addon.QuestPlaces.work(state.quest)
+        chosen = place and zoneOf(zones, place.map)
     end
     chosen = chosen or zones[1]
     if #zones > 1 then
