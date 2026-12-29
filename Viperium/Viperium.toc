@@ -240,6 +240,7 @@ SignalCopies.lua
 GroupNeeds.lua
 GroupQuests.lua
 Groups.lua
+GroupInterests.lua
 OutsideSearch.lua
 Scaglie.lua
 CompetitionModel.lua
