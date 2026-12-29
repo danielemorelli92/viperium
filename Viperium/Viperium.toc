@@ -104,6 +104,7 @@ LocaleGroups.lua
 LocaleCompetitions.lua
 LocaleCalendar.lua
 LocaleGuild.lua
+LocaleRecruiting.lua
 LocaleGuides.lua
 LocaleDiagnostics.lua
 LocaleReputations.lua
@@ -347,6 +348,11 @@ GuildCopies.lua
 LiveCheckNetwork.lua
 LiveCheckShare.lua
 QuestShares.lua
+RecruitWire.lua
+Recruiting.lua
+RecruitTexts.lua
+RecruitContacts.lua
+RecruitHistory.lua
 GuildTransport.lua
 Preload.lua
 Core.lua

@@ -73,6 +73,14 @@ local routes = {
         end,
         whisperOnly = true,
     },
+    [addon.Recruiting.prefix] = {
+        service = function(core)
+            return core.recruiting.registered and core.recruiting
+        end,
+        broadcast = function(message)
+            return not isWhisperPacket("CM", message)
+        end,
+    },
     [addon.GearOffers.prefix] = {
         service = function(core)
             return core.gearOffers.outbox and core.gearOffers

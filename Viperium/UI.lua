@@ -62,6 +62,10 @@ end
 -- The windows that live outside the main one: the group search, its
 -- proposals and the race.
 function UI:refreshFloating()
+    if addon.RecruitHud then
+        self.recruitHud = self.recruitHud or addon.RecruitHud.new(self)
+        self.recruitHud:tick()
+    end
     if addon.GroupHud then
         self.groupHud = self.groupHud or addon.GroupHud.new(self)
         local at = self.core:ready() and self.core.platform:serverTime()
@@ -103,6 +107,20 @@ function UI:outsideEvent(event, ...)
         self:refreshSearch()
         if self.groupHud then
             self.groupHud:tick()
+        end
+    end
+    return wrote
+end
+
+--- A client event of the recruiting campaign, for the method of its service.
+function UI:recruitEvent(method, ...)
+    if self.core:ready() then
+        local answered = self.core.recruiting[method](self.core.recruiting, ...)
+        if self.recruitHud then
+            if answered then
+                addon.GroupParts.sound(self.core, "interest")
+            end
+            self.recruitHud:tick()
         end
     end
 end

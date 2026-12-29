@@ -33,11 +33,12 @@ local services = {
     { key = "dataReports", class = "DataReports", reset = true, start = "start" },
     { key = "publicRelay", class = "PublicRelay", reset = true, start = "start", turn = 12 },
     { key = "guildCopies", class = "GuildCopies", reset = true, start = "start", turn = 13 },
+    { key = "recruiting", class = "Recruiting", reset = true, start = "start", turn = 14 },
     { key = "upgrades", class = "Upgrades" },
     { key = "reputationGains", class = "ReputationGains" },
     { key = "prices", class = "AuctionPrices" },
-    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 14 },
-    { key = "liveCheckShare", class = "LiveCheckShare", turn = 15 },
+    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 15 },
+    { key = "liveCheckShare", class = "LiveCheckShare", turn = 16 },
     { key = "preload", class = "Preload" },
 }
 local turns = {}

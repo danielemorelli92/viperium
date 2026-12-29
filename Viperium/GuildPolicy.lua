@@ -64,6 +64,13 @@ function GuildPolicy:displayAdjusts()
     return core:verified() and Permissions.adjusts(core.roster, core.identity.guid, preview)
 end
 
+--- The same for the campaigns of the guild (Permissions.directs).
+function GuildPolicy:displayDirects()
+    local core = self.core
+    local preview = addon.DebugRole and addon.DebugRole.get(core)
+    return core:verified() and Permissions.directs(core.roster, self.record, core.identity.guid, preview)
+end
+
 -- Only the administrator sends its own record.
 function GuildPolicy:authoredPolicy()
     local record, me = self.record, self.core.identity.guid
