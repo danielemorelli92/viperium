@@ -312,6 +312,38 @@ do
     stage:finish(true)
 end
 
+-- «Indossa» only pretends: the pieces go on one after the other, the ring that
+-- the game refuses stays in the bags and the page says what to do.
+do
+    local equipped = 0
+    env.C_Item.EquipItemByName = function()
+        equipped = equipped + 1
+    end
+    list:start("gearAtHand")
+    local stage, L = list.rehearsal, runtime.L
+    local board = stage.window.views.upgrades.board
+    assert(stage.page == "upgrades" and board.model.ready == 3 and board.model.much == 2)
+    local on = {}
+    while board.model.ready > 1 do
+        local slot = board.slot
+        assert(not on[slot] and board.guide.label:GetText() == L.equipmentWear)
+        on[slot] = board.chosen.id
+        board.guide:Click()
+        assert(not board.guide:IsEnabled(), slot .. " is asked for once")
+        tick(2, stage.ticker)
+        assert(board.slot ~= slot and board.model.bySlot[slot].worn.id == on[slot], slot .. " is on")
+    end
+    board.guide:Click()
+    tick(4, stage.ticker)
+    assert(board.slot == "Finger1Slot" and board.guide:IsEnabled() and board.model.ready == 1)
+    assert(board.place:GetText() == L.equipmentNotWorn)
+    -- Another try at the same rehearsal starts again from its three pieces.
+    stage:open("gearAtHand")
+    assert(board.model.ready == 3 and board.slot ~= "Finger1Slot" and board.asked == nil)
+    assert(equipped == 0, "no real piece moves")
+    stage:finish(true)
+end
+
 -- Behind the raid that waits for an answer the agenda has an event for each.
 do
     list:start("raidAnswer")

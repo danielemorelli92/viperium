@@ -26,6 +26,7 @@ L.equipmentSlots = {
     RangedSlot = "{A distanza|Ranged}",
 }
 L.equipmentWorn = "Cosa indossi"
+L.equipmentReady = { "1 da indossare subito", "%d da indossare subito" }
 L.equipmentMuch = { "1 migliorabile di molto", "%d migliorabili di molto" }
 L.equipmentLittle = { "1 migliorabile di poco", "%d migliorabili di poco" }
 L.equipmentFine = { "1 già ottimo", "%d già ottimi" }
@@ -72,6 +73,14 @@ L.equipmentFilters = {
     auction = "Asta",
 }
 L.equipmentGuide = "Apri la guida"
+-- A piece that is already in the bags: over its slot, in its panel, its button.
+L.equipmentBagTag = "in borsa"
+L.equipmentAtHand = "Ce l'hai già: è nelle tue borse."
+L.equipmentAtHandPair =
+    "Ce l'hai già: è nelle tue borse. Il miglioramento vale insieme a %s: indossa tutti e due."
+L.equipmentNotWorn =
+    "Non è ancora indosso. Se il gioco ti chiede conferma, accetta. Se no trascinalo dalle borse al personaggio."
+L.equipmentWear = "Indossa"
 L.equipmentCompanions = "Cerca compagni"
 L.equipmentMakes = "Lo fa %s"
 L.equipmentOffers = "Lo offre %s"

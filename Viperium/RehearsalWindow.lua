@@ -48,6 +48,7 @@ end
 
 local pages = {
     "overview",
+    "upgrades",
     "competitions",
     "tournaments",
     "groups",
@@ -172,6 +173,8 @@ local function makeView(self, page)
         return addon.Dashboard.new(core, window, window.anchor, function(target, _, key)
             self:openPage(target, key)
         end)
+    elseif page == "upgrades" then
+        return addon.RehearsalCases.equipment(self)
     elseif page == "competitions" then
         return addon.CompetitionView.new(core, window, window.anchor)
     elseif page == "tournaments" then

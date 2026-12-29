@@ -107,6 +107,8 @@ local function guidePages(ui)
                 return target.zone ~= nil or target.letter ~= nil
             elseif name == "reputation" then
                 return addon.ReputationGuide.faction(target) ~= nil
+            elseif name == "wear" then
+                return core.platform:canWear() and not core.platform:inCombat()
             end
             return true
         end,
@@ -131,6 +133,12 @@ local function guidePages(ui)
         end,
         order = function()
             ui:navigate("crafting")
+        end,
+        -- A piece of the bags: in the slot it was advised for, else where the
+        -- client puts it.
+        wear = function(id, _, choice)
+            local held = choice and choice.held
+            core.platform:wear(held and choice.link or id, held and choice.slot or nil)
         end,
         quest = function(id)
             local start = place(id)

@@ -274,17 +274,63 @@ function Choices.read(core, entry, pieces)
     }
 end
 
+--- A piece of the bags to put on now (a row of OwnedGear.toWear) as a choice of
+--- the page. `with` is the weapon it is better with, and only with it.
+function Choices.held(row, pieces)
+    local item, result = row.item, row.result
+    return {
+        entry = { id = item.id, input = item.link or item.id, kind = "bags", comparison = result },
+        held = true,
+        with = row.with,
+        result = result,
+        id = item.id,
+        bis = pieces and pieces[item.id],
+        link = item.link,
+        slot = row.slot,
+        value = result.deltaRaw,
+        percent = result.gainPercent,
+        share = Choices.share(result),
+        effort = "now",
+        place = addon.L.upgradePilotSourceKinds.bags,
+        ways = { { kind = "bags", effort = "now", data = {}, order = 0 } },
+        filters = { all = true },
+    }
+end
+
+--- Whether the piece only has to be put on: it is in the bags.
+function Choices.atHand(choice)
+    for _, way in ipairs(choice.ways) do
+        if way.kind == "bags" then
+            return true
+        end
+    end
+    return false
+end
+
+--- Whether two pieces ({ id, link }) are the same one, with its enchant and its
+--- suffix as far as both links tell them.
+function Choices.same(a, b)
+    if not a or not b or a.id ~= b.id then
+        return false
+    end
+    local _, left = addon.Order.item(a.link)
+    local _, right = addon.Order.item(b.link)
+    return not left or not right or left == right
+end
+
 local function score(choice)
     return choice.value * (weights[choice.effort] or 0.6)
 end
 
 --- The choices worth showing: what one gets alone comes first, the best one of
 --- the guild comes second and is never left out, nor is a best piece of
---- the build.
-function Choices.pick(list, limit)
+--- the build. `lead`, one of the list, comes before all.
+function Choices.pick(list, limit, lead)
     local alone, guild = {}, {}
     for _, choice in ipairs(list) do
-        table.insert(choice.effort == "guild" and guild or alone, choice)
+        if choice ~= lead then
+            table.insert(choice.effort == "guild" and guild or alone, choice)
+        end
     end
     local function best(a, b)
         local first, second = score(a), score(b)
@@ -295,6 +341,9 @@ function Choices.pick(list, limit)
     end
     table.sort(alone, best)
     table.sort(guild, best)
+    if lead then
+        table.insert(alone, 1, lead)
+    end
     local picked, offer = {}, table.remove(guild, 1)
     for _, choice in ipairs(alone) do
         if #picked == 1 and offer then
@@ -385,16 +434,40 @@ local function judgeStronger(model, worth)
     end
 end
 
---- The page: { slots = { { slot, worn, choices, much } }, bySlot, much,
---- little, fine, dungeons }. `rows` are the rows of the scan, `worn` the worn
---- equipment by slot, `states` what the scan says of a slot without gains,
+-- The pieces to put on now, by slot, and whether a choice of the scan says
+-- nothing new beside them: it is one of them, or it is already on.
+local function readyPieces(wear, worn, pieces)
+    local ready = {}
+    for _, row in ipairs(wear or {}) do
+        local choice = row.result and Choices.held(row, pieces)
+        if choice and not Choices.same(worn[row.slot], choice) then
+            ready[row.slot] = choice
+        end
+    end
+    return ready,
+        function(choice)
+            for _, held in pairs(ready) do
+                if Choices.same(held, choice) then
+                    return true
+                end
+            end
+            return Choices.same(worn[choice.slot], choice)
+        end
+end
+
+--- The page: { slots = { { slot, worn, choices, level, wear } }, bySlot, ready,
+--- much, little, fine, dungeons }. `rows` are the rows of the scan, `worn` the
+--- worn equipment by slot, `states` what the scan says of a slot without gains,
 --- `pieces` the best ones of the build, `worth` what each worn ring and
---- trinket adds by itself.
-function Choices.build(core, rows, worn, states, pieces, worth)
+--- trinket adds by itself, `wear` the pieces of the bags to put on now
+--- (OwnedGear.toWear): each is the first choice of its slot, its `wear`, and
+--- such a slot counts as `ready` alone.
+function Choices.build(core, rows, worn, states, pieces, worth, wear)
     local pools, seen = {}, {}
+    local ready, known = readyPieces(wear, worn, pieces)
     for _, entry in ipairs(rows) do
         local choice = not entry.section and Choices.read(core, entry, pieces)
-        if choice and choice.slot then
+        if choice and choice.slot and not known(choice) then
             local key = choice.slot .. ":" .. tostring(choice.link or choice.id)
             if not seen[key] then
                 seen[key] = true
@@ -403,7 +476,7 @@ function Choices.build(core, rows, worn, states, pieces, worth)
             end
         end
     end
-    local model = { slots = {}, bySlot = {}, much = 0, little = 0, fine = 0 }
+    local model = { slots = {}, bySlot = {}, ready = 0, much = 0, little = 0, fine = 0 }
     local slots = {}
     for _, slot in ipairs(Choices.slots) do
         slots[#slots + 1] = slot
@@ -414,7 +487,11 @@ function Choices.build(core, rows, worn, states, pieces, worth)
     for _, slot in ipairs(slots) do
         local piece = worn[slot]
         local row = { slot = slot, worn = piece, all = pools[slot] or {}, state = states and states[slot] }
-        row.choices = Choices.pick(row.all)
+        row.wear = ready[slot]
+        if row.wear then
+            table.insert(row.all, 1, row.wear)
+        end
+        row.choices = Choices.pick(row.all, nil, row.wear)
         row.wornBis = piece and pieces and pieces[piece.id] or nil
         if row.choices[1] then
             local gain = 0
@@ -423,7 +500,8 @@ function Choices.build(core, rows, worn, states, pieces, worth)
             end
             row.quality = quality(row)
             row.level = (gain >= Choices.much or not piece) and "much" or "little"
-            model[row.level] = model[row.level] + 1
+            local count = row.wear and "ready" or row.level
+            model[count] = model[count] + 1
         elseif piece and row.state ~= "rewardComparisonIncomplete" then
             row.level, row.quality = "fine", 1
             model.fine = model.fine + 1

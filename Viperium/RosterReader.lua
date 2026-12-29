@@ -23,7 +23,8 @@ function RosterReader.away(member)
 end
 
 -- Presence hidden by the native API remains unknown; only a fully identical
--- observed roster can reuse its previous indexes and UI caches.
+-- observed roster can reuse its previous indexes and UI caches. The zones do
+-- not count: see `takeZones`.
 function RosterReader.same(left, right)
     if
         left == nil
@@ -165,6 +166,12 @@ local function readRanks(platform, roster)
     end
 end
 
+-- A zone as the guild list of the client writes it.
+local function zoneName(platform, value)
+    value = platform:plain(value)
+    return type(value) == "string" and #value > 0 and #value <= 100 and value or nil
+end
+
 -- One member of the community: what the client says of the character, without
 -- the values it keeps secret. `classNames` holds the names already read.
 local function readMember(platform, row, guid, ranks, classNames)
@@ -192,8 +199,30 @@ local function readMember(platform, row, guid, ranks, classNames)
         rankOrder = rankKey and rank or nil,
         rankLabel = rankKey and label or nil,
         presence = presence,
+        zone = presence == "memberStatusOnline" and zoneName(platform, row.zone) or nil,
         lastOnline = presence == "memberStatusOffline" and readLastOnline(platform, row) or nil,
     }
+end
+
+-- The zones from the older guild list, for a client whose list of the community
+-- leaves them out: the zone is its sixth value, the GUID the seventeenth.
+local function readZones(platform, roster)
+    local method = platform.api.GetGuildRosterInfo
+    for index = 1, type(method) == "function" and roster.size or 0 do
+        local row = { pcall(method, index) }
+        local member = row[1] and roster.members[platform:plain(row[18])]
+        if member and member.presence == "memberStatusOnline" then
+            member.zone = zoneName(platform, row[7])
+        end
+    end
+end
+
+--- The members move all the time and nothing is worked out from where they are:
+--- the roster in use takes the zones of the `same` one just read.
+function RosterReader.takeZones(kept, read)
+    for guid, member in pairs(read.members) do
+        kept.members[guid].zone = member.zone
+    end
 end
 
 -- The members who can be written to, in the order of their names: a name that
@@ -245,7 +274,7 @@ function RosterReader.read(platform, identity)
     end
     local roster = { members = {}, byName = {}, byClubMember = {}, ranks = {}, size = 0 }
     local classNames = {}
-    local leaders, repeatedMember = 0, false
+    local leaders, repeatedMember, zoned = 0, false, false
     local nativeLeader = platform:read(platform.api.IsGuildLeader)
     readRanks(platform, roster)
     for _, memberId in ipairs(list) do
@@ -256,6 +285,7 @@ function RosterReader.read(platform, identity)
         elseif addon.isGUID(guid) then
             local member = readMember(platform, row, guid, roster.ranks, classNames)
             roster.members[guid] = member
+            zoned = zoned or member.zone ~= nil
             local opaqueID = platform:plain(memberId)
             if type(opaqueID) == "string" or addon.isInteger(opaqueID, 0, 9007199254740991) then
                 roster.byClubMember[opaqueID] = guid
@@ -274,6 +304,9 @@ function RosterReader.read(platform, identity)
     sortNamed(roster)
     if not roster.members[identity.guid] then
         return nil
+    end
+    if not zoned then
+        readZones(platform, roster)
     end
     if
         repeatedMember

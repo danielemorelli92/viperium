@@ -322,6 +322,129 @@ test("equipment pages: what only the guild has is asked for from the first look 
     noErrors()
 end)
 
+test("equipment pages: a better piece of the bags is put on from the page", function()
+    open()
+    local board, items, asked = view.board, core.platform.api.C_Item, {}
+    local equip = items.EquipItemByName
+    function items.EquipItemByName(piece, slot)
+        asked[#asked + 1] = { piece, runtime.Profile.slots[slot] }
+    end
+    local Theme = runtime.Theme
+    local showTooltip, said = Theme.showTooltip, nil
+    function Theme.showTooltip(_, title, lines)
+        said = title and lines and lines[1]
+    end
+    local function button(caption, enabled, why)
+        equal(board.guide.label:GetText(), caption)
+        equal(board.guide:IsEnabled(), enabled)
+        said = nil
+        local point = board.guide:GetScript("OnEnter")
+        if point then
+            point(board.guide)
+        end
+        equal(said, why)
+    end
+    -- It opens on the piece at hand that gains most, and counts them all.
+    local ready = view.boardModel.ready
+    assert(ready > 1, ready)
+    local slot, choice = board.slot, board.chosen
+    equal(choice, view.boardModel.bySlot[slot].wear)
+    equal(board.counts[1]:GetText(), L.equipmentReady[2]:format(ready))
+    equal(board.place:GetText(), L.equipmentAtHand)
+    local tags = 0
+    for _, cell in ipairs(board.cells) do
+        tags = tags + (visible(cell.tag) and 1 or 0)
+    end
+    equal(tags, ready)
+    button(L.equipmentWear, true)
+    -- Asked once, with the very piece and its slot.
+    press(board.guide)
+    equal(#asked, 1)
+    equal(asked[1][1], choice.link)
+    equal(asked[1][2], slot)
+    button(L.equipmentWear, false, L.why.wearing)
+    -- The client did nothing: the page says what to do and tries another way.
+    tick(4)
+    button(L.equipmentWear, true)
+    equal(board.place:GetText(), L.equipmentNotWorn)
+    press(board.guide)
+    equal(asked[2][1], choice.id)
+    button(L.equipmentWear, false, L.why.wearing)
+    -- In a fight nothing is put on.
+    world.players[1].combat = true
+    tick(1)
+    button(L.equipmentWear, false, L.why.combat)
+    board:wear()
+    equal(#asked, 2)
+    world.players[1].combat = nil
+    -- Once it is on the page goes to the next one.
+    local old = wear(slot, choice)
+    settle()
+    equal(view.boardModel.ready, ready - 1)
+    equal(board.asked, nil)
+    assert(board.slot ~= slot and board.chosen.held)
+    button(L.equipmentWear, true)
+    -- While the client reads what was just put on, the others stay on screen.
+    local rows = view:readyPieces()
+    core.profiles.equipmentComparisonPending = true
+    equal(view:readyPieces(), rows)
+    core.profiles.equipmentComparisonPending, core.private.due.bags = nil, math.huge
+    core.upgrades:dirty(true)
+    equal(view:readyPieces(), rows)
+    core.private.due.bags = nil
+    assert(view:readyPieces() ~= rows)
+    settle()
+    -- What is to get has its guide.
+    board:select("NeckSlot")
+    button(L.equipmentGuide, true)
+    -- And so has everything where an addon may not put pieces on.
+    local go = board.go.wear
+    board.go.wear = nil
+    board:select(nil)
+    equal(board.chosen.held, true)
+    button(L.equipmentGuide, true)
+    equal(board.place:GetText(), L.equipmentAtHand)
+    board.go.wear, items.EquipItemByName, Theme.showTooltip = go, equip, showTooltip
+    wear(slot, old)
+    noErrors()
+end)
+
+test("equipment pages: the guide of a piece of the bags ends with putting it on", function()
+    open()
+    local items, asked = core.platform.api.C_Item, {}
+    local equip = items.EquipItemByName
+    function items.EquipItemByName(piece, slot)
+        asked[#asked + 1] = { piece, runtime.Profile.slots[slot] }
+    end
+    local choice = view.board.chosen
+    -- From the page it goes in the slot it is advised for, from elsewhere
+    -- wherever the client puts it.
+    for index, from in ipairs({ choice, false }) do
+        view:openGuide(choice.id, from or nil)
+        if not from then
+            view.guideChoice, view.guide.choice = nil, nil
+            view.guide:refresh()
+        end
+        local steps = view.guide.data.steps
+        local last = steps[#steps]
+        equal(last.title, L.itemStepWear)
+        equal(last.buttons[1][1], L.equipmentWear)
+        last.buttons[1][2]()
+        equal(#asked, index)
+    end
+    equal(asked[1][1], choice.link)
+    equal(asked[1][2], choice.slot)
+    equal(asked[2][1], choice.id)
+    equal(asked[2][2], nil)
+    world.players[1].combat = true
+    view.guide:refresh()
+    equal(#view.guide.data.next.buttons, 0)
+    world.players[1].combat = nil
+    items.EquipItemByName = equip
+    view:showBoard()
+    noErrors()
+end)
+
 test("equipment pages: the open guide of a piece follows the gear that changes", function()
     open()
     local row = view.boardModel.bySlot.LegsSlot

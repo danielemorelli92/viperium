@@ -244,6 +244,7 @@ L.why = {
     noReports = "Non c’è niente da copiare.",
     noLog = "Il registro è già vuoto.",
     updating = "Sto aggiornando questo pezzo.",
+    wearing = "Lo stai indossando.",
     unknownWay = "Questa strada adesso non si può seguire.",
 }
 

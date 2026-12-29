@@ -85,14 +85,21 @@ local function contextFor(context, moved)
     return copy
 end
 
+-- `steps` are the pieces put on so far, by slot: the comparison and its context.
 local function bench(loadout)
-    return { equipment = loadout.equipment, base = loadout.context, context = loadout.context, moved = {} }
+    return {
+        equipment = loadout.equipment,
+        base = loadout.context,
+        context = loadout.context,
+        moved = {},
+        steps = {},
+    }
 end
 
 -- Puts a compared piece on. The equipment is a new table each time, because
 -- its score is kept by table.
 local function wear(state, result)
-    local equipment, moved = shallow(state.equipment), shallow(state.moved)
+    local equipment, moved, steps = shallow(state.equipment), shallow(state.moved), shallow(state.steps)
     local function move(item, sign)
         for stat in pairs(item and item.stats and state.base.capState or none) do
             moved[stat] = (moved[stat] or 0) + sign * Upgrade.capAmount(item.stats, stat, state.base)
@@ -104,11 +111,13 @@ local function wear(state, result)
     end
     move(result.item, 1)
     equipment[result.slot] = result.item
+    steps[result.slot] = { result = result, context = state.context }
     return {
         equipment = equipment,
         base = state.base,
         context = contextFor(state.base, moved),
         moved = moved,
+        steps = steps,
     }
 end
 
@@ -289,6 +298,7 @@ local function solve(service, loadout, list, entry)
         end
     end
     entry.swaps, entry.moved, entry.key = swaps, state.moved, table.concat(names, ";")
+    entry.steps = state.steps
 end
 
 local function current(service, entry, loadout)
@@ -337,6 +347,15 @@ local function solution(service, id, loadout)
     return entry
 end
 
+--- The name of the owned set of a build: the one in play, the second one, the
+--- one of a role, or one chosen by hand.
+function Owned.id(mode, selection, build)
+    return selection and "profile:" .. selection.key
+        or build and "second"
+        or mode and "role:" .. mode
+        or "active"
+end
+
 --- The loadout with the best owned pieces on, or the same one when nothing
 --- owned is better, or when it is not the player's own. `id` tells apart the
 --- builds of the character.
@@ -363,29 +382,79 @@ function Owned.best(service, loadout, id)
     return copy
 end
 
---- The pieces in the bags that the build in play would put on now: { slot, item }
---- in the order of the slots, as last solved (Owned.best). Two weapons count
---- only when both are at hand.
-function Owned.toWear(service)
-    local entry, rows = service.ownedSets and service.ownedSets.active, {}
-    if
-        not entry
-        or entry.worn
-        or entry.owner ~= service.core.character
-        or entry.personalRevision ~= (service.personalRevision or 0)
-    then
+-- Whether a set is of the character as it is now.
+local function present(service, entry)
+    return entry.owner == service.core.character and entry.personalRevision == (service.personalRevision or 0)
+end
+
+-- The comparison of a piece put on, as the pages read it.
+local function described(step)
+    local result = step.result
+    return result.comparisonMetric and result or Upgrade.describe(result, step.context, true)
+end
+
+-- Two weapons that are better only together: what the pair changes is said of
+-- each of them.
+local function pairUp(main, off, equipment)
+    local a, b = main.result, off.result
+    if not Upgrade.coversOffhand(equipment) and a.delta > 0 and b.delta > 0 then
+        return
+    end
+    local total, changes = a.equippedScore, {}
+    for _, result in ipairs({ a, b }) do
+        for stat, change in pairs(result.changes) do
+            local sum = changes[stat] or { delta = 0, points = 0 }
+            changes[stat] = { delta = sum.delta + change.delta, points = sum.points + change.points }
+        end
+    end
+    for index, row in ipairs({ main, off }) do
+        local result = setmetatable(shallow(row.result), getmetatable(row.result))
+        result.baseline, result.value = a.baseline + b.baseline, a.value + b.value
+        result.delta = a.delta + b.delta
+        result.deltaRaw, result.changes = result.delta, changes
+        result.gainPercent = total and total > 0 and result.delta / total * 100 or nil
+        row.result, row.with = result, (index == 1 and off or main).item
+    end
+end
+
+--- The pieces in the bags to put on now for the build in play, or for the one
+--- chosen by hand: { slot, item, result, with } in the order of the slots, with
+--- the comparison of each and, for two weapons better only together, the other
+--- one. Two weapons count only when both are at hand. The second value is the set
+--- they come from, another one as soon as something of it changes. Nothing
+--- while the worn pieces are being read.
+function Owned.toWear(core, selection)
+    local service, member, rows = core.upgrades, core.roster.members[core.character], {}
+    if not service or not member or core.profiles.equipmentComparisonPending then
         return rows
     end
+    local id = Owned.id(nil, selection)
+    local entry = service.ownedSets and service.ownedSets[id]
+    -- A set that waits for an item is worked out again when something arrives.
+    local late = entry and (entry.pending or entry.worn) and entry.arrivals ~= (service.arrivalRevision or 0)
+    if not entry or late or not present(service, entry) or entry.level ~= member.level then
+        service:loadoutOwned(member, nil, nil, nil, selection)
+        entry = service.ownedSets and service.ownedSets[id]
+    end
+    if not entry or entry.worn or not present(service, entry) then
+        return rows
+    end
+    local bySlot, steps = {}, entry.steps or none
     local main, off = entry.swaps.MainHandSlot, entry.swaps.SecondaryHandSlot
     local apart = main and main.held == "bank" or off and off.held == "bank"
     for _, slot in ipairs(addon.Profile.slots) do
         local item = entry.swaps[slot]
         local weapon = slot == "MainHandSlot" or slot == "SecondaryHandSlot"
         if item and item.held == "bags" and not (weapon and apart) then
-            rows[#rows + 1] = { slot = slot, item = item }
+            local row = { slot = slot, item = item, result = steps[slot] and described(steps[slot]) }
+            rows[#rows + 1], bySlot[slot] = row, row
         end
     end
-    return rows
+    main, off = bySlot.MainHandSlot, bySlot.SecondaryHandSlot
+    if main and off and main.result and off.result then
+        pairUp(main, off, entry.loadout.equipment)
+    end
+    return rows, entry
 end
 
 --- Looks at bags and bank that changed, one build at a time so that no frame
@@ -396,10 +465,7 @@ function Owned.refresh(service, now)
         return false
     end
     for id, entry in pairs(service.ownedSets) do
-        if
-            entry.owner ~= service.core.character
-            or entry.personalRevision ~= (service.personalRevision or 0)
-        then
+        if not present(service, entry) then
             service.ownedSets[id] = nil
         else
             local fresh = solution(service, id, entry.loadout)

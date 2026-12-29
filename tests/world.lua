@@ -325,6 +325,7 @@ function World:api(player)
                     race = candidate.raceID,
                     level = candidate.level,
                     presence = candidate.presence,
+                    zone = candidate.zone,
                     lastOnlineYear = candidate.lastOnlineYear,
                     lastOnlineMonth = candidate.lastOnlineMonth,
                     lastOnlineDay = candidate.lastOnlineDay,

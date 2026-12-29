@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Equipaggiamento**: a better piece that is already in the bags is marked **in borsa** on its slot, the line on top counts them ("4 da indossare subito") and **Indossa** puts it on. Then the next one opens. In a fight the button is off, and the pointer says why.
+- If the game does not put the piece on (one that binds asks first), the page says what to do and **Indossa** can be pressed again.
+- Two weapons that are better only together say so: "indossa tutti e due".
+- The guide of a piece that is in the bags ends with **Indossa**.
+- The names of the slots in **Equipaggiamento** are whole.
+- **Gilda › Membri** shows the zone of every member online, from the guild list of the game. Before, only of those who share their quests. **Vicino a me** lists who is in your zone, and a profile says it beside "Online".
+- **Diagnostica › Prove**: "Pezzi migliori già nelle borse" shows the new button on an invented character.
+
 ## 3.56.0
 
 - **Aiuto** in the menu is now called **Compagni**, with the same two pages.

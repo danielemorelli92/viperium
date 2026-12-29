@@ -125,8 +125,20 @@ function ProfileView:placeHeader(width)
     end
     local room = math.max(120, width - right - 12)
     self.name:SetWidth(room)
+    local bio, zone = math.ceil(Theme.textWidth(self.bio, 7)) + 2, self.selected and self.selected.zone
     local status = math.ceil(Theme.textWidth(self.status, 7)) + 2
-    self.bio:SetWidth(math.max(60, math.min(math.ceil(Theme.textWidth(self.bio, 7)) + 2, room - status)))
+    if zone then
+        -- Where they are, when class and race stay whole beside it.
+        local plain = self.status:GetText()
+        setText(self.status, plain .. " · " .. display(zone))
+        local whole = math.ceil(Theme.textWidth(self.status, 7)) + 2
+        if bio + whole > room then
+            setText(self.status, plain)
+        else
+            status = whole
+        end
+    end
+    self.bio:SetWidth(math.max(60, math.min(bio, room - status)))
 end
 
 function ProfileView:clear()

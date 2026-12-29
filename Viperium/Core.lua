@@ -66,7 +66,6 @@ function Core.new(platform, saved)
         state = "unknown",
         reason = issue or "checking",
         retry = 1,
-        requestAt = 0,
     }, Core)
     Notifications.migrate(self.settings)
     for _, service in ipairs(services) do
@@ -334,6 +333,15 @@ local function openGuild(self, identity)
     end
 end
 
+--- Asks the server for the guild list, unless it was asked less than `wait`
+--- seconds ago; the client ignores who asks more than once in ten.
+function Core:askRoster(now, wait)
+    if now >= (self.rosterAskedAt or -math.huge) + wait then
+        self.rosterAskedAt = now
+        self.platform:requestRoster()
+    end
+end
+
 -- The roster as the client gives it now; nil when it is not ready.
 local function readRoster(self, identity, now)
     local roster = addon.RosterReader.read(self.platform, identity)
@@ -342,10 +350,7 @@ local function readRoster(self, identity, now)
             self.roster, self.rosterStaleAt = nil, nil
             self.policy:invalidateRoster()
         end
-        if now >= self.requestAt then
-            self.requestAt = now + 10
-            self.platform:requestRoster()
-        end
+        self:askRoster(now, 10)
         retryLater(self, now)
         return nil
     end
@@ -353,6 +358,8 @@ local function readRoster(self, identity, now)
         self.roster = roster
         self.upgrades:dirty()
         self.policy:readRoster()
+    else
+        addon.RosterReader.takeZones(self.roster, roster)
     end
     self.rosterStaleAt = nil
     return roster

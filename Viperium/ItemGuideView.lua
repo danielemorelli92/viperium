@@ -116,6 +116,7 @@ local captions = {
     map = "howToMap",
     source = "howToMap",
     order = "itemStepOrderOpen",
+    wear = "equipmentWear",
 }
 
 -- The buttons of a step: only for the actions the page can do now.

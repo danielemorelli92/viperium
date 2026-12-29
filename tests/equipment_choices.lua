@@ -225,6 +225,95 @@ test("equipment choices: the worn pieces are counted by how much they gain", fun
     equal(#model.slots, #Choices.slots)
 end)
 
+test("equipment choices: what is already in the bags comes first and is counted apart", function()
+    local core = connected(11)
+    local function link(id)
+        return "item:" .. id .. ":0"
+    end
+    -- A piece to put on, as OwnedGear says it.
+    local function held(slot, id, gain, with)
+        local item = { id = id, link = link(id), name = "Held " .. id, held = "bags" }
+        local result = entry(slot, gain, nil, { id = id }).comparisonResult
+        result.item = item
+        return { slot = slot, item = item, result = result, with = with }
+    end
+    local better = entry("HeadSlot", 90, vendor)
+    local bags = { kind = "bags", key = "bags", data = { key = "bags", kind = "bags", state = "ready" } }
+    -- The scan has the same helm, and a second one of the bags.
+    local same, second = entry("HeadSlot", 41, bags, { id = 501 }), entry("HeadSlot", 20, bags)
+    local made = entry("HeadSlot", 70, nil, crafted("Zulrin"))
+    local tome = { id = 505, name = "Tome" }
+    local worn = { HeadSlot = { id = 1 }, NeckSlot = { id = 2 }, FeetSlot = { id = 504, link = link(504) } }
+    local model = Choices.build(
+        core,
+        {
+            better,
+            same,
+            second,
+            made,
+            entry("NeckSlot", 9, vendor),
+            entry("FeetSlot", 30, bags, { id = 504 }),
+        },
+        worn,
+        {},
+        nil,
+        nil,
+        {
+            held("HeadSlot", 501, 40),
+            held("MainHandSlot", 503, 25, tome),
+            -- Put on a moment ago, while its bag is not read again.
+            held("FeetSlot", 504, 30),
+        }
+    )
+    local head = model.bySlot.HeadSlot
+    equal(#head.all, 4)
+    equal(#head.choices, 4)
+    -- What gains more to get stays after what costs nothing, the guild second.
+    equal(head.choices[1], head.wear)
+    equal(head.choices[1].id, 501)
+    equal(head.choices[1].value, 40)
+    equal(head.choices[2].effort, "guild")
+    equal(head.choices[3].entry, better)
+    equal(Choices.atHand(head.choices[1]), true)
+    equal(Choices.atHand(head.choices[3]), false)
+    equal(Choices.atHand(head.choices[4]), true)
+    equal(head.choices[4].held, nil)
+    equal(model.bySlot.MainHandSlot.wear.with, tome)
+    -- Counted once: to put on now, or to improve.
+    equal(model.ready, 2)
+    equal(model.much, 0)
+    equal(model.little, 1)
+    -- The piece already on is not advised any more.
+    equal(#model.bySlot.FeetSlot.all, 0)
+    equal(model.bySlot.FeetSlot.wear, nil)
+    equal(model.bySlot.FeetSlot.level, "fine")
+    -- The first one keeps its place in a longer list, and with a best piece.
+    local rows = {}
+    for index = 1, 9 do
+        rows[index] = entry("HeadSlot", 90 - index, vendor)
+    end
+    local last = rows[9].comparisonResult.item.id
+    head =
+        Choices.build(core, rows, {}, {}, { [last] = "pre" }, nil, { held("HeadSlot", 501, 3) }).bySlot.HeadSlot
+    equal(#head.choices, Choices.limit)
+    equal(head.choices[1].id, 501)
+    equal(head.choices[Choices.limit].id, last)
+end)
+
+test("equipment choices: two copies of a piece are told apart by their enchant", function()
+    local function piece(id, link)
+        return { id = id, link = link }
+    end
+    local plain, enchanted = "item:7:0:0:0:0:0:0:0:58", "item:7:911:0:0:0:0:0:0:58"
+    equal(Choices.same(piece(7, plain), piece(7, plain)), true)
+    -- The level of who wrote the link says nothing of the piece.
+    equal(Choices.same(piece(7, plain), piece(7, "item:7:0:0:0:0:0:0:0:60")), true)
+    equal(Choices.same(piece(7, plain), piece(7, enchanted)), false)
+    equal(Choices.same(piece(7), piece(7, enchanted)), true)
+    equal(Choices.same(piece(7), piece(8)), false)
+    equal(Choices.same(nil, piece(8)), false)
+end)
+
 test("equipment choices: the bar of a slot is the worn piece against the best choice", function()
     local core = connected(11)
     local worn =

@@ -124,6 +124,7 @@ Theme.textStyles = {
     meta = { "body", 12 },
     label = { "body", 11 },
     chip = { "body", 11 },
+    tag = { "body", 10 },
     badge = { "body", 11, "OUTLINE" },
 }
 

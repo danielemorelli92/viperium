@@ -92,6 +92,13 @@ local function sandboxPlatform(core, sandbox)
     function platform.inviteToParty()
         return false, "rehearsalNothingSent"
     end
+    -- The real pieces stay where they are: the page of the case pretends.
+    function platform.canWear()
+        return true
+    end
+    function platform.wear()
+        return false
+    end
     function platform.inOwnGroup(_, guid)
         for _, member in ipairs(sandbox.invented.party or {}) do
             if guid ~= nil and guid == member.guid then
@@ -241,9 +248,10 @@ local services = { "groups", "calendar", "competitions", "announcements", "recru
 -- back.
 local LEAD, PAUSE = 2, 4
 
---- What the invented group finder and party show from now on.
+--- What the invented group finder and party show from now on, and what the
+--- invented character owns.
 function Rehearsal:invent(scene)
-    for _, field in ipairs({ "listings", "party", "reply" }) do
+    for _, field in ipairs({ "listings", "party", "reply", "gear" }) do
         self.invented[field] = scene[field]
     end
     self.finder.entry = scene.entry

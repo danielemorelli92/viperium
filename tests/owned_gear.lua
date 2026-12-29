@@ -93,9 +93,24 @@ local function fixture(worn, items)
             context = Upgrade.context(member, { combat = { role = "TANK" } }, nil, false, mode),
         }
     end
+    -- The build in play is the healing one, a chosen one the defense.
+    service.core.upgrades = service
+    service.core.roster = { members = { me = member } }
+    function service:loadoutOwned(_, mode, _, _, selection, build)
+        local read = loadout(selection and "TANK" or mode or "HEALER")
+        return Owned.best(self, read, Owned.id(mode, selection, build))
+    end
     return service, loadout, own, function(value)
         combat = value
     end
+end
+
+local function named(rows)
+    local names = {}
+    for index, row in ipairs(rows) do
+        names[index] = row.slot .. "=" .. row.item.id
+    end
+    return table.concat(names, " ")
 end
 
 test("owned gear: each role is compared with its own set, wherever it is", function()
@@ -205,30 +220,77 @@ test("owned gear: the pieces to put on now are the better ones in the bags", fun
     local belt = piece(4, "INVTYPE_WAIST", { spellPower = 30 })
     local mace = weapon(5, "INVTYPE_WEAPONMAINHAND", { spellPower = 40 })
     local tome = piece(6, "INVTYPE_HOLDABLE", { spellPower = 20 })
-    local service, loadout, own = fixture({ ChestSlot = plate }, {
+    local service, _, own = fixture({ ChestSlot = plate }, {
         { belt, "bank" },
         { robe, "bags" },
         { helm, "bags" },
     })
-    local function toWear()
-        Owned.best(service, loadout("HEALER"), "active")
-        local names = {}
-        for index, row in ipairs(Owned.toWear(service)) do
-            names[index] = row.slot .. "=" .. row.item.id
-        end
-        return table.concat(names, " ")
+    local core = service.core
+    local function toWear(selection)
+        -- What changed in the bags is seen at the next look.
+        Owned.refresh(service, (service.nextOwnedAt or 0) + 1)
+        return named((Owned.toWear(core, selection)))
     end
-    -- Nothing is known before the first look.
-    equal(#Owned.toWear(service), 0)
-    equal(toWear(), "HeadSlot=3 ChestSlot=2")
+    local rows, set = Owned.toWear(core)
+    equal(named(rows), "HeadSlot=3 ChestSlot=2")
+    -- Each says what it gains over the worn piece.
+    equal(rows[2].result.item.id, 2)
+    equal(rows[2].result.equipped.ChestSlot.id, 1)
+    equal(rows[2].result.deltaRaw > rows[1].result.deltaRaw, true)
+    equal(rows[2].result.gainPercent > 0, true)
+    equal(rows[2].with, nil)
+    -- The same set while nothing changes, for who keeps what it drew.
+    equal(select(2, Owned.toWear(core)), set)
     own({ { mace, "bags" }, { tome, "bags" } })
     equal(toWear(), "MainHandSlot=5 SecondaryHandSlot=6")
+    equal(select(2, Owned.toWear(core)) == set, false)
     -- A weapon whose other half is in the bank waits for it.
     own({ { mace, "bags" }, { tome, "bank" }, { helm, "bags" } })
     equal(toWear(), "HeadSlot=3")
-    -- Once worn, what was solved for the old equipment says nothing.
+    -- A build chosen by hand has its own.
+    local shell = piece(7, "INVTYPE_CHEST", { stamina = 90, armor = 900 })
+    own({ { shell, "bags" }, { robe, "bags" } })
+    equal(toWear(), "ChestSlot=2")
+    equal(named((Owned.toWear(core, { key = "generic:TANK" }))), "ChestSlot=7")
+    -- What is being put on is not said again.
+    core.profiles.equipmentComparisonPending = true
+    equal(#Owned.toWear(core), 0)
+    core.profiles.equipmentComparisonPending = nil
+    -- For another equipment it is worked out again, and never for nobody.
     service.personalRevision = 2
-    equal(#Owned.toWear(service), 0)
+    equal(named((Owned.toWear(core))), "ChestSlot=2")
+    core.roster.members.me = nil
+    equal(#Owned.toWear(core), 0)
+end)
+
+test("owned gear: two weapons better only together share what they gain", function()
+    local staff = weapon(1, "INVTYPE_2HWEAPON", { spellPower = 50 })
+    local mace = weapon(2, "INVTYPE_WEAPONMAINHAND", { spellPower = 40 })
+    local tome = piece(3, "INVTYPE_HOLDABLE", { spellPower = 30, intellect = 5 })
+    local service = fixture({ MainHandSlot = staff }, { { mace, "bags" }, { tome, "bags" } })
+    local rows = Owned.toWear(service.core)
+    equal(named(rows), "MainHandSlot=2 SecondaryHandSlot=3")
+    local main, off = rows[1], rows[2]
+    equal(main.with.id, 3)
+    equal(off.with.id, 2)
+    -- Alone the mace loses to the staff: both say what the pair gains.
+    equal(main.result.deltaRaw, off.result.deltaRaw)
+    equal(main.result.deltaRaw > 0, true)
+    equal(main.result.changes.spellPower.delta, 20)
+    equal(main.result.item.id, 2)
+    equal(off.result.item.id, 3)
+    -- In place of two weapons each stands on its own.
+    local sword = weapon(4, "INVTYPE_WEAPONMAINHAND", { spellPower = 10 })
+    local orb = piece(5, "INVTYPE_HOLDABLE", { spellPower = 10 })
+    service = fixture(
+        { MainHandSlot = sword, SecondaryHandSlot = orb },
+        { { mace, "bags" }, { tome, "bags" } }
+    )
+    rows = Owned.toWear(service.core)
+    equal(named(rows), "MainHandSlot=2 SecondaryHandSlot=3")
+    equal(rows[1].with, nil)
+    equal(rows[1].result.changes.spellPower.delta, 30)
+    equal(rows[2].result.changes.spellPower.delta, 20)
 end)
 
 test("owned gear: only a different best set retires the comparisons", function()

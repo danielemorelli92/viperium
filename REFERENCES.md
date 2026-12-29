@@ -655,3 +655,13 @@ Ragefire Chasm, the Stockade and the Scarlet Monastery (read on 2026-12-28, `Wal
 - [Discord OAuth2](https://docs.discord.com/developers/topics/oauth2): PKCE with S256, exchange without a client secret, "Public Client" to renew. [User](https://docs.discord.com/developers/resources/user) and [Guild](https://docs.discord.com/developers/resources/guild) resources: scopes, and the widget with anonymous identifiers and at most 100 members. [Account linking](https://docs.discord.com/developers/discord-social-sdk/development-guides/account-linking-with-discord) lists `http://127.0.0.1/callback` for the desktop; that a port may follow is not written there.
 - [wow-ai](https://github.com/chelinho139/wow-ai/blob/main/docs/ARCHITECTURE.md), read for behaviour only, no code copied: on Forever `C_AddOns.LoadAddOn` reads the file of a LoadOnDemand addon from disk at that moment, once for each session, and only addons present at the start of the game are known. Not verified by us in the game.
 - [UI Add-On Development Policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534) and [Blizzard EULA](https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement), section 1.C.
+
+## Wearing a piece and the zones of the guild (read on 2026-12-29)
+
+`Platform:wear`, `RosterReader`. Nothing was tried in the game by us. Behaviour only: no code or text was copied.
+
+- [C_Item.EquipItemByName](https://warcraft.wiki.gg/wiki/API_C_Item.EquipItemByName): `(itemInfo [, dstSlot])`, on Forever since 1.60.1, without a note about protected or combat use. The older [EquipItemByName](https://warcraft.wiki.gg/wiki/API_EquipItemByName) picks the piece up instead of putting it on when it is called in combat (since 3.3.0), so Viperium never calls it there.
+- [GearMenu](https://www.curseforge.com/wow/addons/gearmenu-rg) 3.0.0 for Forever changes pieces out of combat: the call works for addons. High certainty, still to see in our own page.
+- [C_Club.GetMemberInfo](https://warcraft.wiki.gg/wiki/API_C_Club.GetMemberInfo): `zone` may be missing, and is secret while the client locks the chat. [GetGuildRosterInfo](https://warcraft.wiki.gg/wiki/API_GetGuildRosterInfo): the zone is the sixth value. Both on Forever since 1.60.1.
+- [C_GuildInfo.GuildRoster](https://warcraft.wiki.gg/wiki/API_C_GuildInfo.GuildRoster): a request less than ten seconds after another is ignored.
+- [Broker TinyGuild](https://www.curseforge.com/wow/addons/broker-tinyguild) 1.4.2 for Forever shows the zones of the members online: high certainty that the client gives them.

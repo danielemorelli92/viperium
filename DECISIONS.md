@@ -730,7 +730,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - Owner: he keeps a tank set and a healing set, and asked whether bags and bank count. They were listed as candidates, but every gain was measured against the worn pieces. Of the choices offered (share the sets with the guild, only for oneself, leave it) he chose **only for oneself**: the profile and the wire are unchanged.
 - **`OwnedGear`** puts the best owned pieces on a copy of the loadout, for each build: worn, bags, and bank as last seen. Rings and trinkets count as pairs, weapons as one choice. The candidates of a slot are ordered by their own score and only the first few are compared (`Upgrade.trial`, without evidence). Set bonuses count only as far as single swaps show them.
-- **What is compared with what.** A piece still to get: with the owned set (`Service:loadoutOwned`, `loadoutBoth`, `compare` with `recommended`). A piece in the bags: with the worn one of the active build only, because it just has to be put on; pieces of the other set are not improvements. Asked by hand: with the worn piece.
+- **What is compared with what.** A piece still to get: with the owned set (`Service:loadoutOwned`, `loadoutBoth`, `compare` with `recommended`). A piece in the bags: with the worn one of the active build only, because it just has to be put on; pieces of the other set are not improvements. The ones to put on now are those of the owned set (`OwnedGear.toWear`). Asked by hand: with the worn piece.
 - An owned piece counts whatever the age of the bank visit. The hit and expertise the client reads are those of the worn pieces, so the difference is added or taken.
 - Comparisons are retired only when the best owned set of a build changes (`OwnedGear.refresh`, at most every two seconds, never in combat): ordinary loot costs a look at the list.
 - **Obiettivi** takes the role of the sign-up for the next raid: the build in play, else the second specialization, else the role alone.
@@ -1891,7 +1891,7 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 
 ## What waits for the player (owner choice on the design proposals, 2026-12-29)
 
-The design review proposed sixteen changes with pictures. Owner: the four about raids first in trial versions, then the others; the buttons that wear a piece and the zone of who is online only after a try in the game.
+The design review proposed sixteen changes with pictures. Owner: the four about raids first in trial versions, then the others; the buttons that wear a piece and the zone of who is online only after a try in the game. Later the same day he let these two go on without it: see "Wearing a piece and the zone of who is online".
 
 - **An event has one set of words** (`CalendarWords`): date, length, levels, who is missing, the answer. A page asks for them and never writes its own. An hour alone is always two digits; a date is never without its month.
 - **The question before the data.** The page of an event says who is missing, then asks for the answer. One click answers with the role in play; another role or another answer replaces it at once, without a second confirmation. What cannot be chosen is off and a line says why.
@@ -1905,7 +1905,7 @@ The design review proposed sixteen changes with pictures. Owner: the four about 
 
 ## The rest of the design proposals (owner choice, 2026-12-29)
 
-Second group of the proposals above, from 6 to 16 without 5 and 12.
+Second group of the proposals above, from 6 to 16 without 5 and 12, which have a section of their own below.
 
 - **A button that is off has one look**, whatever its kind: `Theme.styleButton` paints by kind and by state, and paints again when the state changes, so the order of the calls no longer matters. `Theme.allow` gives the reason, one sentence that says what is missing. No page dims a button by hand. Arrows of a list that ends and answers already explained by a line beside them have no reason of their own.
 - **One gold button in Cerca compagni**: the search with something the player needs, a dungeon before the rest, among those they can join. Once answered no other takes the gold: the main thing is done. With nothing to join the gold is on "Crea un gruppo".
@@ -1927,3 +1927,18 @@ Second group of the proposals above, from 6 to 16 without 5 and 12.
 - **A name gets smaller before it is cut** (`Theme.fitText`), one style at a time and only when it does not fit. What is cut all the same is whole under the pointer. Diagnostics and the announcement rows were left as they are.
 - **No empty scroll bar**: the bar is there only when the page is longer than its window (`Theme.styleScrollBar`, for every page).
 - The experience written on top of Missioni is the one of every finished quest, in any zone: before, it was of the zone shown and read as if it were all.
+
+## Wearing a piece and the zone of who is online (owner, 2026-12-29)
+
+Proposals 5 and 12. The owner first wanted them after a try in the game, then told us to go on, choose what seems right, look online and publish a trial that he checks himself. Other addons already use both calls on Forever (REFERENCES.md). If the game refuses one, the page stays in order.
+
+- **"In borsa" says the same as Panoramica** (`OwnedGear.toWear`): the pieces of the best owned set that are in the bags, never those in the bank. One list feeds the line of Panoramica, the tags, the count and the button, so the numbers agree. A slot counts once: with something to put on it is no longer among those to improve.
+- **What is at hand comes first** in its slot, also when a piece still to get is worth more: it costs nothing. The page opens on one of these slots.
+- **One click, one piece.** No "wear all": a piece may bind, and the game asks for each. Viperium never puts anything on without a click.
+- **Two weapons** better only together say so on both, with the gain of the pair. With one of the two in the bank neither is offered.
+- **Nothing is asked in a fight**: there the game would pick the piece up instead of putting it on. The button is off and says why.
+- **The button never claims a success.** Once pressed it waits for the worn piece to change. After 3 seconds it says what to do and can be pressed again, this time with the ID of the item in place of its link. When the piece is on, the next one opens.
+- **While the game is read again the former rows stay**, or the other tags would go off for a moment at every piece.
+- **The zone comes from the guild list of the game**, so everybody online has one, not only who shares their quests: `ClubMemberInfo.zone`, else the sixth value of `GetGuildRosterInfo`. The zone that the addon of a member sends with its quests is used only when the game gives none. Who is in the list has not changed: a member sees those with Viperium, the administrator everybody. "Vicino a me" compares the two zones as the game writes them.
+- **The list is asked for again every 30 seconds, only while Membri is open** (`Core:askRoster`): the game ignores who asks more than once in ten. A member who moves is not a changed roster: only the zones are taken, nothing else is worked out again.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

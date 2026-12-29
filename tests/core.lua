@@ -690,6 +690,48 @@ test("local talent reader rejects staged, changing and incomplete captures", fun
     rejected(platform, "unavailable")
 end)
 
+test(
+    "a piece is put on only out of combat, in the slot asked for, by a client that lets addons do it",
+    function()
+        local world = World.new()
+        local player = world:player("Wearer", 1)
+        player.equipment = {}
+        local api = world:api(player)
+        local platform, asked = addon.Platform.new(api), {}
+        local function equip(...)
+            asked[#asked + 1] = { select("#", ...), ... }
+        end
+        -- No function, on a client that took it away from addons.
+        equal(platform:canWear(), false)
+        equal(platform:wear(1500, "HeadSlot"), false)
+        api.C_Item = { EquipItemByName = equip }
+        equal(platform:canWear(), true)
+        equal(platform:wear("item:1500", "Finger1Slot"), true)
+        equal(asked[1][2], "item:1500")
+        equal(addon.Profile.slots[asked[1][3]], "Finger1Slot")
+        -- Without a slot the client finds the place.
+        equal(platform:wear(1500), true)
+        equal(asked[2][3], nil)
+        -- A slot this client does not know is not left to it.
+        equal(platform:wear(1500, "BagSlot"), false)
+        equal(platform:wear(nil, "HeadSlot"), false)
+        player.combat = true
+        equal(platform:wear(1500, "HeadSlot"), false)
+        player.combat = false
+        equal(#asked, 2)
+        -- An error of the client stays there.
+        api.C_Item.EquipItemByName = function()
+            error("blocked")
+        end
+        equal(platform:wear(1500, "HeadSlot"), false)
+        -- Older clients have it among the globals.
+        api.C_Item, api.EquipItemByName = nil, equip
+        equal(platform:canWear(), true)
+        equal(platform:wear(1500, "HeadSlot"), true)
+        equal(#asked, 3)
+    end
+)
+
 test("main and alt links require explicit local ownership and support promotion and departure", function()
     local world = World.new()
     local main, alt, outsider = world:player("Main", 1), world:player("Alt", 6), world:player("Outsider", 6)
@@ -1221,6 +1263,75 @@ test("roster loading and prefix enum failures recover without a visible chat fal
     world:step(34)
     assert(core:transportReady())
     assert(#world.traffic > 0)
+end)
+
+test("the roster tells the zone of who is online, and a new zone is no new roster", function()
+    local world = World.new()
+    local player, mate, gone = world:player("Alpha", 1), world:player("Beta", 6), world:player("Gone", 6)
+    player.presence, mate.presence, gone.presence = 1, 4, 3
+    player.zone, mate.zone, gone.zone = "Orgrimmar", "Tanaris", "Durotar"
+    local core = world:connect(player)
+    world:step(2)
+    local roster, revision = core.roster, core.upgrades.revision
+    local function zones(expected)
+        core:rosterChanged(false)
+        world:step(1)
+        local found = {}
+        for index, row in ipairs({ player, mate, gone }) do
+            found[index] = tostring(core.roster.members[row.guid].zone)
+        end
+        equal(table.concat(found, ", "), expected)
+        equal(core.roster, roster)
+        equal(core.upgrades.revision, revision)
+    end
+    zones("Orgrimmar, Tanaris, nil")
+    mate.zone = "Winterspring"
+    zones("Orgrimmar, Winterspring, nil")
+    -- What the client hides, or what is no name, is no zone.
+    world.secret = {}
+    mate.zone = world.secret
+    zones("Orgrimmar, nil, nil")
+    player.zone, mate.zone = 14, ""
+    zones("nil, nil, nil")
+    -- The older list answers when the community one names no zone at all.
+    local old = { { "Tanaris", mate }, { "Durotar", gone }, { "Orgrimmar", player } }
+    core.platform.api.GetGuildRosterInfo = function(index)
+        local zone, row = old[index][1], old[index][2]
+        return row.name,
+            "Rank",
+            5,
+            60,
+            "Class",
+            zone,
+            nil,
+            nil,
+            true,
+            0,
+            "CLASS",
+            0,
+            0,
+            false,
+            false,
+            4,
+            row.guid
+    end
+    zones("Orgrimmar, Tanaris, nil")
+    core.platform.api.GetGuildRosterInfo = function()
+        error("refused")
+    end
+    zones("nil, nil, nil")
+end)
+
+test("the guild list is asked for once in the seconds given", function()
+    local world = World.new()
+    local player = world:player("Alpha", 1)
+    local core = world:connect(player)
+    world:step(2)
+    local asked = player.rosterRequests or 0
+    for _, now in ipairs({ 5000, 5010, 5029, 5030, 5031 }) do
+        core:askRoster(now, 30)
+    end
+    equal(player.rosterRequests, asked + 2)
 end)
 
 test("normal roster events keep the active session and precise authority updates", function()

@@ -362,11 +362,7 @@ function Service:loadoutOwned(member, mode, observedItems, trace, selection, bui
 end
 
 function Service:withOwned(loadout, mode, selection, build)
-    local id = selection and "profile:" .. selection.key
-        or build and "second"
-        or mode and "role:" .. mode
-        or "active"
-    return addon.OwnedGear.best(self, loadout, id)
+    return addon.OwnedGear.best(self, loadout, addon.OwnedGear.id(mode, selection, build))
 end
 
 --- The player's owned loadout for the automatic build. With a dual

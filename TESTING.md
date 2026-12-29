@@ -1140,3 +1140,16 @@ Automated: `tests/window.lua` (a button that is off, names that fit, the button 
 14. **Equipaggiamento**, page of a comparison, chat and tooltips: the same piece has the same percentage everywhere, with the comma. Slots without QuestIT read **Weapon**, **Off Hand**, **Ranged**.
 15. The calendar with a Raid of 40: a square for each place, whole inside its row. Pages with a short list have no scroll bar; one long enough has it from the first opening, not only after the wheel.
 16. The narrowest window with QuestIT and without: long names (dungeon, recipe, boss, slot) get smaller before being cut, and what is still cut is whole under the pointer.
+
+## Wearing a piece and the zone of who is online (owner, 2026-12-29)
+
+Automated: `tests/owned_gear.lua`, `tests/equipment_choices.lua`, `tests/upgrade_pages.lua` (the button on the page, the step of a guide), `tests/core.lua` (`Platform:wear`, the zones of the roster), `tests/window.lua` (Membri), `tests/rehearsals.lua`, the previews. On Forever: **NOT RUN**.
+
+1. Out of a fight, with better pieces in the bags: **Equipaggiamento** has a green "in borsa" on their slots and "N da indossare subito" on top, the same number as the line on Panoramica. Press **Indossa**: the piece is on the character, the tag goes away and the next one opens. Try a cape, a ring, a trinket and a weapon: rings and trinkets go in the slot of the page.
+2. A piece that binds when worn: the game asks. Accept: as above. Refuse, or wait 3 seconds: the page says what to do and **Indossa** can be pressed again.
+3. In a fight **Indossa** is off and the pointer says why. After the fight it lights up without a `/reload`. The game never says that Viperium did something forbidden.
+4. A two-handed weapon worn and a better pair in the bags: both say "indossa tutti e due". Put the first one on: the second is still offered.
+5. Choose the other build on top: the pieces at hand are those for it.
+6. The guide of a piece that is in the bags: the last step has **Indossa**.
+7. **Gilda › Membri** with at least two members online in different zones: the zone of each; for the administrator also of who has no addon. When one moves the page follows within a minute, without touching it. **Vicino a me** lists who is in the zone of the player. A profile says "Online · zone" where there is room.
+8. **Diagnostica › Prove › Pezzi migliori già nelle borse**: an invented warrior with three pieces at hand. Two are put on, the ring is refused and the page says what to do. Close it: nothing has moved in the real bags.

@@ -56,6 +56,7 @@ Rehearsal.order = {
     "fullGuild",
     "emptyGuild",
     "homeWaiting",
+    "gearAtHand",
     "raidAnswer",
     "raidEvent",
     "raidSquad",

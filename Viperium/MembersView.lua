@@ -4,6 +4,8 @@ local Theme, colors = addon.Theme, addon.Theme.colors
 local Widgets, ProfileView = addon.Widgets, addon.ProfileView
 local display, memberStatus = Widgets.display, ProfileView.memberStatus
 local rowHeight, titleHeight, menuRows = 44, 36, 14
+-- Seconds between two requests of the guild list while the page is open.
+local zoneInterval = 30
 local advancedKeys = {
     "memberClassFilter",
     "memberRankFilter",
@@ -451,11 +453,12 @@ function MembersView:updateNeeds(members)
     })
     self.presence:select(self.memberFilter)
     local signals, context = self:questSignals()
-    self.signals, self.questContext = signals, context
+    local own = members and self.core.roster.members[self.core.character]
+    self.signals, self.questContext, self.ownZone = signals, context, own and own.zone
     for _, key in ipairs(needs) do
         local available = key ~= "artisan" or addon.pageAvailable("crafting")
         if key == "near" or key == "quests" then
-            available = context ~= nil
+            available = context ~= nil or key == "near" and self.ownZone ~= nil
         end
         if not available then
             self.needs[key] = nil
@@ -464,12 +467,21 @@ function MembersView:updateNeeds(members)
     end
 end
 
+-- Whether a member is where the player is: as the guild list says, else as told
+-- with the quests they share.
+function MembersView:isNear(member, signal)
+    if self.ownZone and member.zone then
+        return member.zone == self.ownZone and member.guid ~= self.core.character
+    end
+    return signal ~= nil and signal.near
+end
+
 function MembersView:needMatch(member, signal)
     local profile = (self.needs.tank or self.needs.healer) and self.profileFor(member.guid)
     return (self.needs.tank and Directory.hasRole(profile, "TANK"))
         or (self.needs.healer and Directory.hasRole(profile, "HEALER"))
         or (self.needs.artisan and addon.pageAvailable("crafting") and self.artisanFor(member.guid))
-        or (self.needs.near and signal and signal.near)
+        or (self.needs.near and self:isNear(member, signal))
         or (self.needs.quests and signal and #signal.shared > 0)
 end
 
@@ -573,10 +585,11 @@ function MembersView:drawMember(row, member)
     row:put("level", member.level and tostring(member.level) or L.none)
     row:put("class", member.className and display(member.className) or "")
     row:put("crafts", self:craftLine(member))
-    local zone = online and self:zoneName(signal)
+    local zone = online and (member.zone or self:zoneName(signal))
+    local close = self:isNear(member, signal)
     local shared = signal and #signal.shared or 0
     local near = {}
-    if signal and signal.near then
+    if close then
         near[#near + 1] = L.membersNearChip
     end
     if shared > 0 then
@@ -591,7 +604,7 @@ function MembersView:drawMember(row, member)
         zone and colors.text or ProfileView.presenceColor(member),
         table.concat(near, " · ")
     )
-    row.metas.place:SetTextColor(unpack(signal and signal.near and colors.mint or colors.muted))
+    row.metas.place:SetTextColor(unpack(close and colors.mint or colors.muted))
 end
 
 function MembersView:refresh()
@@ -604,6 +617,10 @@ function MembersView:refresh()
         return
     end
     local members, full = self.core:visibleMembers()
+    if members then
+        -- The members move: the list is asked for again while someone looks.
+        self.core:askRoster(self.core.platform:time(), zoneInterval)
+    end
     local selected
     if self.memberGuid and members then
         for _, member in ipairs(members) do

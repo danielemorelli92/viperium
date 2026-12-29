@@ -128,6 +128,13 @@ function View:addBoard()
         lists = function()
             self:showLists()
         end,
+        wear = core.platform:canWear()
+                and function(choice, again)
+                    -- That very piece, with its enchant; any of its kind when that did
+                    -- nothing.
+                    return core.platform:wear(not again and choice.link or choice.id, choice.slot)
+                end
+            or nil,
         current = function(choice)
             return personalRowCurrent(self, choice.entry)
         end,
@@ -185,6 +192,23 @@ function View:wornPieces()
         end
     end
     return worn
+end
+
+-- The pieces of the bags to put on now (OwnedGear.toWear), the same table while
+-- they stay the same. What was just put on is being read, first on the
+-- character and then in the bags: until then the former ones stay.
+function View:readyPieces()
+    local core, selection, kept = self.core, self.manualSelection, self.ready
+    local key = selection and selection.key or ""
+    local reading = core.profiles.equipmentComparisonPending or core.private and core.private.due.bags
+    if not kept or kept.key ~= key or kept.owner ~= core.character or not reading then
+        local rows, set = addon.OwnedGear.toWear(core, selection)
+        if not kept or kept.set ~= set or kept.key ~= key or kept.owner ~= core.character then
+            kept = { rows = rows, set = set, key = key, owner = core.character }
+            self.ready = kept
+        end
+    end
+    return kept.rows
 end
 
 -- The board as a list with a heading for each slot, to be kept.
@@ -249,16 +273,17 @@ function View:refreshBoard()
         end
     end
     local working = (self.pending or 0) > 0 or buildPending and true or false
-    local key = pages
+    local key, wear = pages, self:readyPieces()
     if
         not self.boardModel
         or self.boardKey ~= key
         or self.boardStates ~= pilot
         or self.boardWorking ~= working
         or self.boardWorn ~= self.core.upgrades.revision
+        or self.boardWear ~= wear
     then
         self.boardKey, self.boardStates, self.boardWorking = key, pilot, working
-        self.boardWorn = self.core.upgrades.revision
+        self.boardWorn, self.boardWear = self.core.upgrades.revision, wear
         local inventory = not self.snapshotPages
             and self.personalProjection
             and self.personalProjection.inventory
@@ -268,7 +293,8 @@ function View:refreshBoard()
             self:wornPieces(),
             states,
             self:preRaidPieces(),
-            inventory and inventory.worth
+            inventory and inventory.worth,
+            wear
         )
         if not working and not self.snapshotPages and pages then
             self:saveSnapshot(boardPages(self.boardModel), true)

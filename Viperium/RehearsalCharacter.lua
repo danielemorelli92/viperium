@@ -1,19 +1,143 @@
 local _, addon = ...
-local Cases = addon.RehearsalCases
+local Cases, Rehearsal, Theme = addon.RehearsalCases, addon.Rehearsal, addon.Theme
 local add, clock, me, profiles = Cases.add, Cases.clock, Cases.me, Cases.profiles
 
--- Rehearsals of one character: what waits on Panoramica, gathering, the first
--- professions and dungeons, Collezione and Reputazioni.
+-- Rehearsals of one character: what waits on Panoramica, the pieces to put on,
+-- gathering, the first professions and dungeons, Collezione and Reputazioni.
+
+-- The gear of an invented warrior, who wears the best pieces but here: { slot,
+-- the better piece, the worn one, points, percentage, what changes }.
+local build = "warriorFury"
+local inBags = {
+    { "BackSlot", 13340, nil, 14.2, 3.1, { agility = 15, attackPower = 20, armor = 45 } },
+    { "HandsSlot", 15063, 11730, 9.6, 2.1, { attackPower = 28, stamina = 9, armor = -190 } },
+    { "Finger1Slot", 13098, nil, 8.4, 1.8, { attackPower = 16, stamina = 7 } },
+}
+local toGet = {
+    { "HeadSlot", 12587, 11729, 13.1, 2.9, { strength = 13, stamina = 7, armor = -120 } },
+    { "ShoulderSlot", 12927, nil, 11.7, 2.6, { attackPower = 24, armor = 129 } },
+}
+-- The game says nothing and does not put it on.
+local refused = 13098
+
+local function comparison(core, row)
+    local slot, id, worn, gain, share, stats = unpack(row, 1, 6)
+    local function piece(item)
+        local name = addon.NameCatalog.itemName(core.platform, item) or addon.L.pickerUnknownItem
+        return { id = item, link = "item:" .. item, name = name }
+    end
+    local changes, base = {}, worn and gain or 0
+    for stat, delta in pairs(stats) do
+        changes[stat] = { delta = delta, points = 0 }
+    end
+    return {
+        contractVersion = 1,
+        comparisonMetric = "score",
+        item = piece(id),
+        slot = slot,
+        baseline = base,
+        value = base + gain,
+        deltaRaw = gain,
+        gainPercent = share,
+        replacementSlots = { slot },
+        equipped = { [slot] = worn and piece(worn) or false },
+        changes = changes,
+    }
+end
+
+-- What it wears, and what is still in its bags.
+local function inventGear(stage)
+    local gear = { worn = {}, bags = {} }
+    for _, slot in ipairs(addon.EquipmentChoices.slots) do
+        local id = addon.PreRaid.piece(build, slot)
+        gear.worn[slot] = id and { id = id, link = "item:" .. id }
+    end
+    for _, list in ipairs({ inBags, toGet }) do
+        for _, row in ipairs(list) do
+            gear.worn[row[1]] = row[3] and { id = row[3], link = "item:" .. row[3] } or nil
+        end
+    end
+    for index, row in ipairs(inBags) do
+        gear.bags[index] = row
+    end
+    stage.invented.gear = gear
+    return gear
+end
+
+-- A moment after «Indossa» the piece is on, as in the game.
+local function pretend(stage, choice)
+    if choice.id == refused then
+        return true
+    end
+    local gear = stage.invented.gear
+    stage:after(stage.core.platform:time() - stage.startedAt + 1, function()
+        for index, row in ipairs(gear.bags) do
+            if row[2] == choice.id then
+                table.remove(gear.bags, index)
+                gear.worn[row[1]] = { id = choice.id, link = choice.link }
+                break
+            end
+        end
+    end)
+    return true
+end
+
+--- Equipaggiamento without its lists and its scan, which are of the real pieces:
+--- the first look alone, on the invented ones.
+function Cases.equipment(stage)
+    local core, window = stage.core, stage.window
+    local pane = CreateFrame("Frame", nil, window)
+    pane:SetPoint("TOPLEFT", window.anchor, "BOTTOMLEFT", 0, -Theme.sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    local board = addon.EquipmentBoard.new(core, pane, {
+        guide = Rehearsal.unavailable,
+        dungeon = Rehearsal.unavailable,
+        lists = Rehearsal.unavailable,
+        action = function() end,
+        current = function()
+            return true
+        end,
+        wear = function(choice)
+            return pretend(stage, choice)
+        end,
+    })
+    local view, shown = { pane = pane, board = board }, nil
+    function view.refresh()
+        local gear = stage.invented.gear or inventGear(stage)
+        if shown ~= gear then
+            shown, board.slot, board.asked = gear, nil, nil
+        end
+        local rows, wear = {}, {}
+        for index, row in ipairs(toGet) do
+            local sources = {}
+            for at, source in ipairs(addon.ItemSteps.sources(core, row[2])) do
+                sources[at] = { kind = source.kind, data = source }
+            end
+            rows[index] = { comparisonResult = comparison(core, row), pilotSources = sources }
+        end
+        for index, row in ipairs(gear.bags) do
+            local result = comparison(core, row)
+            wear[index] = { slot = row[1], item = result.item, result = result }
+        end
+        local pieces = addon.PreRaid.pieces(build)
+        local model = addon.EquipmentChoices.build(core, rows, gear.worn, {}, pieces, nil, wear)
+        board:draw(model, false, core.platform:time() or 0)
+    end
+    return view
+end
+
+add("scenes", "gearAtHand", function(stage)
+    stage:openPage("upgrades")
+end)
 
 -- All that Panoramica may have on top: a raid to answer, better pieces in the
 -- bags and a new version.
 add("scenes", "homeWaiting", function(stage)
-    local core = stage.core
+    local core, swaps = stage.core, {}
     Cases.openRaid(stage, 1)
-    local function piece(id)
-        return { id = id, identity = "rehearsal " .. id, held = "bags" }
+    for _, row in ipairs(inBags) do
+        swaps[row[1]] = { id = row[2], identity = "item:" .. row[2], held = "bags" }
     end
-    local swaps = { HeadSlot = piece(1), LegsSlot = piece(2) }
     stage:replace(
         core,
         "upgrades",

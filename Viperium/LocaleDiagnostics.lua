@@ -404,6 +404,10 @@ L.rehearsalTexts = {
 }
 -- Each case is { title, what happens and what to look at }.
 L.rehearsalCases = {
+    gearAtHand = {
+        "Pezzi migliori già nelle borse",
+        "Premi «Indossa»: ogni pezzo finisce addosso e la pagina passa al prossimo. L'anello il gioco lo rifiuta, e la pagina dice cosa fare.",
+    },
     recruitInvite = {
         "Invito a una campagna di reclutamento",
         "Un reclutatore ha avviato una campagna. «Partecipa» la prima volta chiede lo stile del pulsante.",

@@ -376,7 +376,9 @@ function Steps.build(core, id, way)
             build(core, id, data, list, needed, addon.ItemSources.read(id))
         end
     end
-    add(list, L.itemStepWear, nil, owned == "worn")
+    local own = level(core)
+    local ready = owned == "bags" and own and own >= (needed or 1)
+    add(list, L.itemStepWear, nil, owned == "worn", ready and { "wear", id } or nil)
     return list, owned
 end
 

@@ -52,15 +52,10 @@ local function identity(row)
     return row.item.identity or tostring(row.item.id)
 end
 
---- The better pieces already in the bags ({ slot, item }), while there is one
+--- The better pieces already in the bags (OwnedGear.toWear), while there is one
 --- the player has not been shown yet.
 function Waiting.pieces(core)
-    local service, member = core.upgrades, core.roster.members[core.character]
-    if not service or not member or core.profiles.equipmentComparisonPending then
-        return {}
-    end
-    service:loadoutOwned(member)
-    local rows, seen = addon.OwnedGear.toWear(service), {}
+    local rows, seen = addon.OwnedGear.toWear(core), {}
     local shown = core.settings.shownPieces
     for _, name in ipairs(type(shown) == "table" and shown[core.character] or {}) do
         seen[name] = true

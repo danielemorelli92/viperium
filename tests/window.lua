@@ -3,8 +3,10 @@ local Game = assert(loadfile("tests/game.lua"))()
 
 -- The whole addon as a member of a small guild sees it: the window, the menu
 -- and the notices, with real frames and clicks.
-local function boot()
-    local game = Game.start(addon, World, { alone = true, frames = 1 })
+local function boot(options)
+    options = options or {}
+    options.alone, options.frames = true, 1
+    local game = Game.start(addon, World, options)
     game.tick(3)
     assert(game.core:ready(), "the guild is read")
     return game
@@ -622,6 +624,69 @@ test("the one-pixel lines are sized again only when their scale or the screen ch
     Theme.refreshLines()
     equal(line:GetHeight(), 768 / 1080 / 2)
     equal(other:GetHeight(), 768 / 1080)
+end)
+
+test("Membri says where who is online is, and who is in the same zone", function()
+    local people = { { "Aldo", 1, "Orgrimmar" }, { "Bice", 4, "Tanaris" }, { "Carla", 3, "Tanaris" } }
+    local game = boot({
+        before = function(game)
+            game.player.presence, game.player.zone = 1, "Tanaris"
+            for _, row in ipairs(people) do
+                local member = game.world:player(row[1], 6)
+                member.presence, member.zone = row[2], row[3]
+            end
+        end,
+        loaded = function(game)
+            game.runtime.administratorName = game.player.name
+        end,
+    })
+    local ui, L = game.ui, game.runtime.L
+    ui:show()
+    game.tick(60)
+    ui:navigate("members")
+    game.tick(1)
+    local view = ui.members
+    local function places()
+        local found = {}
+        for _, row in ipairs(view.table.rows) do
+            if row:IsShown() then
+                local name = row.cells.name:GetText():match("^%a+")
+                local place, note = row.cells.place:GetText(), row.metas.place:GetText()
+                found[#found + 1] = name .. " " .. place .. (note ~= "" and " " .. note or "")
+            end
+        end
+        return table.concat(found, ", ")
+    end
+    equal(places(), "Aldo Orgrimmar, Bice Tanaris vicino, Muzio Tanaris")
+    game.press(view.needChips.near)
+    equal(places(), "Bice Tanaris vicino")
+    game.press(view.needChips.near)
+    -- The list is asked for while the page is open, and who moves is followed.
+    local asked, aldo = game.player.rosterRequests or 0, game.world.players[2]
+    game.tick(61)
+    equal(game.player.rosterRequests, asked + 2)
+    aldo.zone = "Tanaris"
+    game.fire("GUILD_ROSTER_UPDATE")
+    game.tick(1)
+    equal(places(), "Aldo Tanaris vicino, Bice Tanaris vicino, Muzio Tanaris")
+    view:openMember(aldo.guid)
+    equal(view.profileView.status:GetText(), L.memberStatusOnline .. " · Tanaris")
+    -- No room for all of it: class and race come first.
+    view.profileView:render(view.profileView.selected, 360)
+    equal(view.profileView.status:GetText(), L.memberStatusOnline)
+    view:clearSelection()
+    ui.frame:Hide()
+    asked = game.player.rosterRequests
+    game.tick(61)
+    equal(game.player.rosterRequests, asked)
+    -- A client that tells no zone: the page is the one of before.
+    ui.frame:Show()
+    for _, member in ipairs(game.world.players) do
+        member.zone = nil
+    end
+    game.fire("GUILD_ROSTER_UPDATE")
+    game.tick(1)
+    equal(places(), "Aldo Online, Bice Online, Muzio Online")
 end)
 
 test("a skill-up starts the advice again only when a profession has a new rank", function()

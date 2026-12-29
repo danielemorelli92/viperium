@@ -10,14 +10,18 @@ Board.__index = Board
 addon.EquipmentBoard = Board
 
 local headHeight, gap, pad = 40, 14, 18
-local cellHeight, cellIcon, cellMinimum = 98, 48, 50
+-- The narrowest cell that still holds the whole name of its slot.
+local cellHeight, cellIcon, cellMinimum = 98, 48, 56
 local choiceHeight, statHeight = 54, 26
 local cardHeight, cardIcon = 108, 24
 -- Below this width the panel is one column with the choices under it.
 local oneColumn = 700
 -- Seconds the same choices stay before they are drawn again.
 local redraw = 3
+-- Seconds the client has to put a piece on before the page says what to do.
+local patience = 3
 local negative = Theme.hex("#F2A08F")
+local tagText = Theme.hex("#0C1510")
 
 local function line(parent, style, color, wrap)
     local region = Theme.text(parent, style, color)
@@ -55,8 +59,10 @@ local function slotTexture(core, slot)
     return (type(texture) == "string" or type(texture) == "number") and texture or nil
 end
 
---- go = { guide(choice), action(choice), companions(dungeon), dungeon(key),
---- place(how), lists(), current(choice) }.
+--- go = { guide(choice), action(choice), dungeon(key), lists(),
+--- current(choice), wear(choice, again) }. `wear` asks the client to put a
+--- piece of the bags on, `again` when a first time did nothing; without it such
+--- a piece has its guide as the others.
 function Board.new(core, parent, go)
     local self = setmetatable({
         core = core,
@@ -74,7 +80,7 @@ function Board.new(core, parent, go)
     self.title:SetPoint("TOPLEFT", 0, -7)
     self.title:SetText(L.equipmentWorn)
     self.counts = {}
-    for index, color in ipairs({ colors.goldTitle, colors.gold, colors.successText }) do
+    for index, color in ipairs({ colors.mint, colors.goldTitle, colors.gold, colors.secondary }) do
         self.counts[index] = line(frame, "body", color)
     end
     self.lists = Theme.actionButton(frame, "secondary", L.equipmentLists, 110, function()
@@ -138,11 +144,12 @@ function Board:buildPanel(content)
     self.place = line(panel, "body", colors.text, true)
     self.facts = addon.Facts.new(panel)
     self.guide = Theme.actionButton(panel, "primary", L.equipmentGuide, 130, function()
-        if self.chosen then
+        if self.wearing then
+            self:wear()
+        elseif self.chosen then
             go.guide(self.chosen)
         end
     end, 34)
-    self.guide:SetWidth(math.ceil(Theme.textWidth(self.guide.label, 7)) + 32)
     self.action = Theme.actionButton(panel, "secondary", "", 130, function()
         if self.chosen and self.act then
             self.act()
@@ -183,6 +190,19 @@ function Board:cell(index)
     cell.name:SetPoint("TOPLEFT", 1, -(cellIcon + 17))
     cell.name:SetPoint("TOPRIGHT", -1, -(cellIcon + 17))
     cell.name:SetJustifyH("CENTER")
+    -- A better piece for this slot is in the bags.
+    cell.tag = CreateFrame("Frame", nil, cell)
+    cell.tag:SetSize(cellIcon, 15)
+    cell.tag:SetPoint("BOTTOM", cell.icon)
+    cell.tag:SetFrameLevel(cell.icon:GetFrameLevel() + 2)
+    Theme.rectangle(cell.tag, colors.success):SetAllPoints()
+    cell.tag.text = line(cell.tag, "tag", tagText)
+    -- The shadow is for light letters.
+    if cell.tag.text.SetShadowColor then
+        cell.tag.text:SetShadowColor(0, 0, 0, 0)
+    end
+    cell.tag.text:SetPoint("CENTER")
+    cell.tag.text:SetText(L.equipmentBagTag)
     cell.bar = Theme.progress(cell, 6, colors.gold)
     cell.bar:SetPoint("BOTTOMLEFT", 6, 6)
     self.cells[index] = cell
@@ -252,29 +272,86 @@ end
 --- the scan is still at work. The page asks twice a second: the same model is
 --- drawn again only now and then, for prices, names and bags that changed.
 function Board:draw(model, reading, now)
-    local current = self.chosen and not self.chosen.entry.cached and self.go.current(self.chosen)
     self.frame:Show()
     if
         self.model == model
         and self.reading == reading
-        and self.current == current
+        and self.current == self:isCurrent(self.chosen)
+        and self.wearing == self:wearState(self.chosen)
         and now < (self.drawnAt or 0) + redraw
         and now >= (self.drawnAt or 0)
     then
         return
     end
     self.model, self.reading, self.drawnAt = model, reading, now
+    self:afterWearing()
     self:render()
-    self.current = self.chosen and not self.chosen.entry.cached and self.go.current(self.chosen)
 end
 
--- The slot to open first: the one with the most to gain.
+-- Whether what is said of a choice still holds: a kept row waits for the scan.
+-- What is to be put on comes from the bags as they are.
+function Board:isCurrent(choice)
+    if not choice or choice.entry.cached then
+        return false
+    end
+    return choice.held or self.go.current(choice) and true or false
+end
+
+-- Where the button of a choice stands: nil for the guide, else "combat",
+-- "asked" (just pressed), "late" (pressed, and still not worn), "updating" or
+-- "ready".
+function Board:wearState(choice)
+    if not choice or not self.go.wear or choice.slot == "bags" or not Choices.atHand(choice) then
+        return nil
+    elseif self.core.platform:inCombat() then
+        return "combat"
+    end
+    local asked = self.asked
+    if asked and asked.slot == choice.slot and Choices.same(asked, choice) then
+        local since = (self.core.platform:time() or 0) - asked.at
+        return since >= 0 and since < patience and "asked" or "late"
+    end
+    return self:isCurrent(choice) and "ready" or "updating"
+end
+
+--- The button «Indossa».
+function Board:wear()
+    local choice = self.chosen
+    local state = self:wearState(choice)
+    if state == "ready" or state == "late" then
+        if self.go.wear(choice, state == "late") then
+            local now = self.core.platform:time() or 0
+            self.asked = { id = choice.id, link = choice.link, slot = choice.slot, at = now }
+        end
+    end
+    self:render()
+end
+
+-- A piece asked for and now worn leaves its place to the next one in the bags,
+-- while the page is still on its slot.
+function Board:afterWearing()
+    local asked = self.asked
+    local row = asked and self.model.bySlot[asked.slot]
+    if row and Choices.same(row.worn, asked) then
+        self.asked = nil
+        if self.slot == asked.slot and self.model.ready > 0 and not row.wear then
+            self.slot, self.filter, self.picked, self.pickedID = nil, "all", nil, nil
+        end
+    end
+end
+
+-- The slot to open first: the one with the most to gain, what is already in
+-- the bags before the rest.
 local function firstSlot(model)
     local found
     for _, row in ipairs(model.slots) do
         local best = row.choices[1]
-        if best and (not found or best.value > found.value) then
-            found = { slot = row.slot, value = best.value }
+        local ready = row.wear ~= nil
+        if
+            best
+            and (not found or ready and not found.ready or ready == found.ready and best.value > found.value)
+        then
+            found = { slot = row.slot, value = best.value, ready = ready }
         end
     end
     return found and found.slot or model.slots[1].slot
@@ -328,6 +405,7 @@ end
 function Board:renderCounts()
     local model = self.model
     local texts = {
+        model.ready > 0 and counted(L.equipmentReady, model.ready) or "",
         model.much > 0 and counted(L.equipmentMuch, model.much) or "",
         model.little > 0 and counted(L.equipmentLittle, model.little) or "",
         model.fine > 0 and counted(L.equipmentFine, model.fine) or "",
@@ -354,6 +432,7 @@ function Board:renderStrip()
         end
         cell.icon:SetAlpha((worn or row.slot == "bags") and 1 or 0.55)
         cell.name:SetTextColor(unpack(selected and colors.text or colors.secondary))
+        cell.tag:SetShown(row.wear ~= nil)
         cell.quality = row.quality
         cell:Show()
     end
@@ -380,6 +459,31 @@ function Board:renderFilters()
     self.filters:select(self.filter)
 end
 
+-- The main button: what is in the bags is put on from here, the rest has a
+-- guide.
+function Board:renderButton(choice)
+    local state = self:wearState(choice)
+    self.wearing = state
+    Theme.setText(self.guide.label, state and L.equipmentWear or L.equipmentGuide)
+    self.guide:SetWidth(math.max(120, math.ceil(Theme.textWidth(self.guide.label, 7)) + 32))
+    if state then
+        local why = state == "asked" and L.why.wearing or L.why[state]
+        Theme.allow(self.guide, state == "ready" or state == "late", why)
+    else
+        Theme.allow(self.guide, not choice.entry.cached, L.why.updating)
+    end
+end
+
+-- Where the piece is, or what to do when the client did not put it on.
+function Board:placeText(choice)
+    if self.wearing == "late" then
+        return L.equipmentNotWorn
+    elseif choice.with then
+        return L.equipmentAtHandPair:format(Widgets.display(addon.GameNames.item(choice.with.name)))
+    end
+    return Choices.atHand(choice) and L.equipmentAtHand or choice.place or ""
+end
+
 -- What stands beside the guide button: the shortest way to act on the choice.
 function Board:renderAction(choice)
     local caption, act = self.go.action(choice)
@@ -394,6 +498,7 @@ end
 function Board:renderChosen()
     local choice, row = self.chosen, self.row
     local shown = choice ~= nil
+    self.current, self.wearing = self:isCurrent(choice), nil
     for _, region in ipairs({
         self.icon,
         self.kicker,
@@ -444,7 +549,7 @@ function Board:renderChosen()
     local cached = choice.entry.cached
     local item = choice.result and choice.result.item or {}
     Theme.setItemSlot(self.icon, choice.id, choice.link)
-    local current = cached == nil and self.go.current(choice)
+    local current = self.current
     Theme.setText(
         self.kicker,
         not current and L.equipmentUpdating
@@ -475,7 +580,8 @@ function Board:renderChosen()
         choice.effort == "guild" and "gold" or "green",
         L.equipmentEffort[choice.effort]
     )
-    Theme.setText(self.place, choice.place or "")
+    self:renderButton(choice)
+    Theme.setText(self.place, self:placeText(choice))
     -- The first facts say where to go; the guide has the rest.
     local way = choice.ways[1]
     local how = way and not way.who and addon.ItemSources.describe(self.core, choice.id, way.data)
@@ -489,7 +595,6 @@ function Board:renderChosen()
     end
     self.facts:setFacts(facts)
     self.facts:SetShown(#facts > 0)
-    Theme.allow(self.guide, cached == nil, L.why.updating)
     self:renderAction(choice)
     self.changed = choice.result and P.statChanges(choice.result) or {}
     self.changes:SetShown(#self.changed > 0)

@@ -4,28 +4,28 @@
 local Fixtures = {}
 
 local members = {
-    { "Aurelia Sforza", 2, 2, 60, 1 },
-    { "Bruno Malatesta", 3, 1, 58, 1 },
-    { "Caterina Orsini", 3, 8, 60, 1 },
-    { "Dante Colonna", 4, 4, 52, 1 },
-    { "Elena Farnese", 4, 5, 60, 1 },
-    { "Filippo Gonzaga", 5, 3, 47, 1 },
-    { "Giulia Estense", 5, 9, 60, 1 },
+    { "Aurelia Sforza", 2, 2, 60, 1, "Orgrimmar" },
+    { "Bruno Malatesta", 3, 1, 58, 1, "Un'Goro Crater" },
+    { "Caterina Orsini", 3, 8, 60, 1, "Blackrock Depths" },
+    { "Dante Colonna", 4, 4, 52, 1, "Tanaris" },
+    { "Elena Farnese", 4, 5, 60, 1, "Eastern Plaguelands" },
+    { "Filippo Gonzaga", 5, 3, 47, 1, "Feralas" },
+    { "Giulia Estense", 5, 9, 60, 1, "Blackrock Depths" },
     { "Ippolito Medici", 5, 11, 44, 2 },
-    { "Lucrezia Borgia", 5, 7, 60, 1 },
-    { "Marco Polo", 5, 1, 39, 1 },
-    { "Niccolo Doria", 6, 8, 31, 1 },
-    { "Ottavia Savelli", 6, 2, 27, 1 },
-    { "Pietro Aretino", 6, 4, 60, 1 },
-    { "Renata Valois", 6, 5, 55, 1 },
-    { "Silvio Pellico", 6, 3, 60, 4 },
+    { "Lucrezia Borgia", 5, 7, 60, 1, "Orgrimmar" },
+    { "Marco Polo", 5, 1, 39, 1, "Dustwallow Marsh" },
+    { "Niccolo Doria", 6, 8, 31, 1, "Desolace" },
+    { "Ottavia Savelli", 6, 2, 27, 1, "The Barrens" },
+    { "Pietro Aretino", 6, 4, 60, 1, "Winterspring" },
+    { "Renata Valois", 6, 5, 55, 1, "Un'Goro Crater" },
+    { "Silvio Pellico", 6, 3, 60, 4, "Stranglethorn Vale" },
     { "Tommaso Campanella", 6, 9, 22, 3 },
     { "Ugo Foscolo", 6, 1, 18, 3 },
     { "Vittoria Colonna", 6, 11, 60, 3 },
 }
 
 function Fixtures.prepare(world, player, env, addon)
-    player.presence = 1
+    player.presence, player.zone = 1, "Un'Goro Crater"
     player.classID, player.raceID, player.level = 1, 1, 58
     player.professionSlots = { [1] = 4, [4] = 9 }
     player.professions = {
@@ -44,7 +44,7 @@ function Fixtures.prepare(world, player, env, addon)
     player.talentConfigs = { { nodeIDs = {}, nodes = {} } }
     for _, row in ipairs(members) do
         local member = world:player(row[1], row[2])
-        member.classID, member.level, member.presence = row[3], row[4], row[5]
+        member.classID, member.level, member.presence, member.zone = row[3], row[4], row[5], row[6]
         member.raceID = 1
         if row[5] == 3 then
             member.lastOnlineYear, member.lastOnlineDay = 0, 2
@@ -446,6 +446,8 @@ function Fixtures.items(env, addon)
             return true
         end,
         RequestLoadItemDataByID = function() end,
+        -- Allowed to an addon, as on Forever; a test that needs it does it.
+        EquipItemByName = function() end,
         GetItemCount = function(query)
             local item = lookup(query)
             -- Gemshard Heart is not in the bags: its loot page has "Lo voglio".
@@ -1018,7 +1020,13 @@ function Fixtures.views(ui, client)
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
     page("gilda-membri-mi-serve", "members", { "Guaritore" })
-    page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
+    page("gilda-membri-vicino", "members", { "Vicino a me" })
+    page("gilda-membri-nessuno", "members", {
+        "Tank",
+        function()
+            ui.members.membersSearch:SetText("Zora")
+        end,
+    })
     page("gilda-membri-profilo", "members", { "Caterina Orsini" })
     page("gilda-membri-mio-profilo", "members", {
         function()
@@ -1043,7 +1051,24 @@ function Fixtures.views(ui, client)
         ui.core.discord:setName("Muzio")
     end
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
-    page("progressione-equipaggiamento-guida", "upgrades", { "Apri la guida" }, upgradesReady)
+    -- A piece to put on when the client did nothing, and one to go and get.
+    page("progressione-equipaggiamento-non-indossato", "upgrades", {
+        function()
+            ui.upgrades.board:select(nil)
+        end,
+        "Indossa",
+        function()
+            local board = ui.upgrades.board
+            board.asked.at = -100
+            board:render()
+        end,
+    }, upgradesReady)
+    page("progressione-equipaggiamento-guida", "upgrades", {
+        function()
+            ui.upgrades.board:select("NeckSlot")
+        end,
+        "Apri la guida",
+    }, upgradesReady)
     page("progressione-equipaggiamento-elenco", "upgrades", { "Altri elenchi" }, upgradesReady)
     page("progressione-equipaggiamento-offerte", "upgrades", { "Altri elenchi", "In gilda" }, upgradesReady)
     page("progressione-equipaggiamento-slot", "upgrades", { "Altri elenchi", "Per slot" }, upgradesReady)
@@ -1264,9 +1289,11 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-dettaglio", "recipeExchange", { missingPatterns, "?Pattern: Swift Boots" })
     -- In mio possesso: one pattern in the bags, two in the bank and one in
     -- the inbox, the last two as seen at the last visit.
+    local ownBags, ownBank
     local function ownedPatterns()
         missingPatterns()
         local record = ui.core.private:record()
+        ownBags, ownBank = record.bags, record.bank
         local at = ui.core.platform:serverTime()
         local function copies(...)
             local owned = {}
@@ -1283,6 +1310,10 @@ function Fixtures.views(ui, client)
         ui.recipeExchange:refresh()
     end
     page("artigianato-ricette-borse", "recipeExchange", { "In mio possesso", ownedPatterns })
+    list[#list].after = function()
+        local record = ui.core.private:record()
+        record.bags, record.bank = ownBags, ownBank
+    end
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
@@ -5640,6 +5671,7 @@ function Fixtures.views(ui, client)
     for _, page in ipairs({ "competitions", "tournaments", "groups", "notifications" }) do
         scene("prova-gilda-vuota-" .. page, "emptyGuild", page)
     end
+    scene("prova-pezzi-in-borsa", "gearAtHand")
     scene("prova-registro", "awardLog")
     scene("prova-fuori-gilda", "outsidePlayers")
     -- Its other states: groups, a conversation, the listing to publish.

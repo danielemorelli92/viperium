@@ -244,6 +244,35 @@ function Platform:inviteToParty(target, seats)
     return called and result ~= false, "calendarInviteClient"
 end
 
+local function equipCall(api)
+    local call = api.C_Item and api.C_Item.EquipItemByName or api.EquipItemByName
+    return type(call) == "function" and call or nil
+end
+
+--- Whether this client lets an addon put a piece on.
+function Platform:canWear()
+    return equipCall(self.api) ~= nil
+end
+
+--- Asks the client to put on a piece of the bags, a link or an id, in `slot`
+--- when it is given. True only says that it was asked: the client may want a
+--- confirmation (a piece that binds) or refuse, and the worn pieces tell. In
+--- combat it would pick the piece up instead of putting it on.
+function Platform:wear(piece, slot)
+    local api, place = self.api, nil
+    local call, paper = equipCall(api), api.C_PaperDollInfo
+    if not call or not piece or self:inCombat() then
+        return false
+    end
+    if slot then
+        place = self:read(paper and paper.GetInventorySlotInfo or api.GetInventorySlotInfo, slot)
+        if not addon.isInteger(place, 1, 64) then
+            return false
+        end
+    end
+    return (pcall(call, piece, place))
+end
+
 function Platform:nonce(salt)
     local seed = ("%s:%s:%d:%d"):format(salt, self:time(), math.random(0, 65535), math.random(0, 65535))
     return addon.sha256(seed):sub(1, 16)
