@@ -434,6 +434,7 @@ DungeonShare.lua
 DungeonShareCard.lua
 GatheringMapView.lua
 GuidamiFrame.lua
+GuidamiFrameContent.lua
 RaceHud.lua
 DungeonWalkHud.lua
 RehearsalFinder.lua

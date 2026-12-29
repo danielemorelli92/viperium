@@ -60,6 +60,7 @@ local divided = {
     },
     ProfessionChoice = { "ProfessionChoice", "ProfessionChoiceCompare", "ProfessionChoiceAdvice" },
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
+    GuidamiFrame = { "GuidamiFrame", "GuidamiFrameContent" },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",
