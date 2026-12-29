@@ -15,12 +15,15 @@ const CHECK: u64 = 15 * 60;
 #[derive(Default)]
 pub struct Updates {
     asked: bool,
+    /// The address and the content of a verified package that could not be put in
+    /// place. A folder may stay in use for hours: it is not downloaded again.
+    waiting: Option<(String, Vec<u8>)>,
 }
 
 impl Updates {
     /// An installation requested by the user, who sees the window already.
     pub fn asked() -> Updates {
-        Updates { asked: true }
+        Updates { asked: true, waiting: None }
     }
 }
 
@@ -53,6 +56,14 @@ fn download(context: &Context, url: &str) -> Result<Vec<u8>> {
     } else {
         Err(format!("Il pacchetto non si scarica (codice {})", reply.status))
     }
+}
+
+/// A package that is really ours.
+fn package(context: &Context, archive: &str, signature: &str) -> Result<Vec<u8>> {
+    let archive = download(context, archive)?;
+    let signature = String::from_utf8(download(context, signature)?).unwrap_or_default();
+    release::verify(&archive, &signature, context.key)?;
+    Ok(archive)
 }
 
 impl Feature for Updates {
@@ -95,12 +106,17 @@ impl Feature for Updates {
                 None => Err("Non c'è ancora una versione da installare".into()),
             };
         };
-        let (archive, signature) =
+        release::replaceable(&addons)?;
+        let (address, signature) =
             split(offer).unwrap_or_else(|| (offer.archive.clone(), offer.signature.clone()));
-        let archive = download(context, &archive)?;
-        let signature = String::from_utf8(download(context, &signature)?).unwrap_or_default();
-        release::verify(&archive, &signature, context.key)?;
-        release::install(&archive, offer.version, &addons)?;
+        let archive = match self.waiting.take().filter(|(known, _)| *known == address) {
+            Some((_, archive)) => archive,
+            None => package(context, &address, &signature)?,
+        };
+        if let Err(e) = release::install(&archive, offer.version, &addons) {
+            self.waiting = Some((address, archive));
+            return Err(e);
+        }
         context.feed.suspended = suspended(&offers);
         let version = offer.version.to_string();
         if !newer {
@@ -122,6 +138,10 @@ impl Feature for Updates {
         }
         context.memory.update = Some(update);
         Ok(Outcome { text: format!("Viperium {version} installato"), again: CHECK })
+    }
+
+    fn stop(&mut self, _: &mut Context) {
+        self.waiting = None;
     }
 }
 

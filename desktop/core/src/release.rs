@@ -181,6 +181,14 @@ fn development_folder(target: &Path) -> bool {
     linked || target.join(".git").exists()
 }
 
+/// Refuses the folder of who develops the addon, also before a download.
+pub fn replaceable(addons: &Path) -> Result<()> {
+    if development(addons) {
+        return Err("La cartella di Viperium è una copia di sviluppo: non la aggiorno".into());
+    }
+    Ok(())
+}
+
 /// Held by who changes the folders of the addon. Two copies of the app may run
 /// together, from GitHub and from the Store or for two users of the PC: in the
 /// same folder they would leave an addon with files missing.
@@ -277,9 +285,7 @@ fn put_back(addons: &Path) -> Result<()> {
 /// Replaces the addon with a verified package, of one folder or two. The old
 /// folders come back if anything fails.
 pub fn install(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
-    if development(addons) {
-        return Err("La cartella di Viperium è una copia di sviluppo: non la aggiorno".into());
-    }
+    replaceable(addons)?;
     fs::create_dir_all(addons).map_err(|e| io("Cartella degli addon", e))?;
     let _turn = Turn::take(addons)?;
     put_back(addons)?;

@@ -589,3 +589,29 @@ fn an_update_cut_by_the_pc_is_put_back() {
     bench.later(5);
     assert!(!addons.join("Viperium").exists());
 }
+
+#[test]
+fn a_package_that_cannot_be_put_in_place_is_downloaded_once() {
+    let mut bench = started();
+    bench.publish(&[("3.6.0", "")]);
+    // A file in the place of a folder: it cannot be emptied.
+    let blocked = bench.file("Interface/AddOns/Viperium.vecchio");
+    fs::write(&blocked, "").unwrap();
+    let mut downloads = Vec::new();
+    for _ in 0..3 {
+        bench.later(900);
+        assert!(bench.engine.view().features["updates"].failed);
+        downloads.push(bench.requests().iter().filter(|line| line.ends_with(".zip")).count());
+    }
+    assert_eq!(downloads, [1, 0, 0]);
+    fs::remove_file(&blocked).unwrap();
+    bench.later(900);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.6.0"));
+    // A copy of who develops the addon needs no package at all.
+    bench.requests();
+    bench.publish(&[("3.7.0", "")]);
+    fs::create_dir(bench.file("Interface/AddOns/Viperium/.git")).unwrap();
+    bench.later(900);
+    assert!(bench.engine.view().features["updates"].text.contains("sviluppo"));
+    assert!(!bench.requests().iter().any(|line| line.contains(".zip")));
+}
