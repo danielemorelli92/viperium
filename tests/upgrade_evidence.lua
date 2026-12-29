@@ -1,5 +1,4 @@
 local addon, World, equal, test = ...
-addon.Upgrade.keepsEvidence = true
 local Upgrade = addon.Upgrade
 
 local function gear(id, slot, stats)
@@ -592,17 +591,19 @@ test(
         core.private:record().bags =
             { observedAt = at, containers = { { slots = { { id = 1210 }, { id = 1211 } } } } }
         local service = core.upgrades
+        local function scored()
+            return service:loadout(core.roster.members[player.guid]).context.buildIdentity.talents
+        end
         for rank = 0, 2 do
             if rank > 0 then
                 node.activeRank = rank
                 core.profiles:markProfileDirty("talents")
-                local pending = assert(service:compare(1210))
-                equal(#pending.context.buildIdentity.talents, 0)
-                equal(Upgrade.isRecommendation(pending), false)
+                equal(#scored(), 0)
+                equal(Upgrade.isRecommendation(assert(service:compare(1210))), false)
                 world:step(1)
             end
             local compare = assert(service:compare(1210))
-            local talent = compare.context.buildIdentity.talents[1]
+            local talent = scored()[1]
             if rank == 0 then
                 equal(talent, nil)
             else
@@ -1368,7 +1369,6 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(both.temporary.MainHandSlot, "active")
     equal(both.temporary.SecondaryHandSlot, "inactive")
     equal(both.itemDelta, both.delta)
-    equal(both.effectDelta, 0)
     local view = addon.UpgradeComparisonView
     local function visible(result, key, slot)
         local lines = table.concat(view:effects(result), "\n")
@@ -1385,10 +1385,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     local held = service:loadout(core.roster.members[player.guid])
     local heldResult = assert(service:measure(24, held))
     equal(heldResult.temporary.MainHandSlot, "active")
-    equal(rawget(heldResult, "context"), nil)
-    local prepared = held.comparisonEvidence.prepared
     equal(assert(service:measure(24, held)).temporary.MainHandSlot, "active")
-    equal(held.comparisonEvidence.prepared, prepared)
     equal(temporaryReads, beforeTemporary + 2)
 
     -- Existing equipment signal, including an unchanged item link: no stale sample
@@ -1397,10 +1394,7 @@ test("real hand comparisons account for both losses and never assume unknown slo
     core.profiles:equipmentChanged()
     local retiredResult = assert(service:measure(24, held))
     equal(retiredResult.temporary.MainHandSlot, "unknown")
-    assert(held.comparisonEvidence.prepared ~= prepared)
-    equal(heldResult.context.temporaryHands.MainHandSlot, "active")
-    equal(retiredResult.context.temporaryHands.MainHandSlot, "unknown")
-    assert(heldResult.contextFingerprint ~= retiredResult.contextFingerprint)
+    equal(heldResult.temporary.MainHandSlot, "active")
     equal(check(24, 2.5, 30, 1, true).temporary.MainHandSlot, "unknown")
     equal(temporaryReads, beforeTemporary + 2)
     world:step(1)
@@ -1706,7 +1700,6 @@ test(
         equal(offline.referenceAt, at + 42)
         equal(offline.modelConfidence, "generic")
         equal(offline.dataConfidence, "partial")
-        equal(offline.provenance.equipment, "otherCharacterProfile")
         equal(offline.modelSource, "fallback")
         equal(offline.modelSupported, false)
         local reads = 0
@@ -1946,15 +1939,12 @@ test("rating fallbacks and cache provenance survive level changes through compar
     equal(#inventory(802), 1)
     local newHeld = assert(service:loadout(member))
     local cachedResult = assert(service:measure(802, newHeld))
-    equal(rawget(cachedResult, "context"), nil)
-    local prepared = newHeld.comparisonEvidence.prepared
     service:invalidateEligibility()
     local invalidated = assert(service:measure(802, newHeld))
     assert(invalidated.capUnknown)
-    assert(newHeld.comparisonEvidence.prepared ~= prepared)
-    equal(cachedResult.context.ratingFactors.hit, 0.04)
-    equal(invalidated.context.ratingFactors.hit, 0.1)
-    assert(cachedResult.contextFingerprint ~= invalidated.contextFingerprint)
+    -- The earlier result keeps the conversion it was made with.
+    equal(cachedResult.ratingFactors.hit, 0.04)
+    equal(invalidated.ratingFactors.hit, 0.1)
     equal(check(802, false).ratingFactors.hit, 0.04)
     equal(factorReads, beforeFactors + 4)
 
@@ -2266,11 +2256,8 @@ local function bagEvidence(render)
     equal(generic.baselineScore, nil)
     equal(generic.itemLevels, nil)
     equal(generic.deltaRaw, 8)
-    equal(generic.contributions[1].unit, "slots")
-    equal(generic.contributions[1].weightedChange, 8)
     equal(generic.explanationConsistent, true)
     equal(generic.equippedIdentities[generic.replacementSlots[1]].id, 200)
-    equal(generic.context.bagSlots.Bag_1.size, 10)
     equal(generic.delta, 8)
     equal(generic.bag.id, 200)
     equal(generic.bag.used, 9)
@@ -2463,7 +2450,6 @@ test(
         equal(result.item.effects[2].trigger, "onEquip")
         equal(result.item.effects[2].source, "C_TooltipInfo.GetHyperlink")
         equal(result.effectPartial, true)
-        equal(result.effectDelta, 0)
         assert(not Upgrade.isRecommendation(result))
         equal(result.item.upgradeRank.maximum, 4)
         equal(result.sets[1].before, 2)
@@ -2732,25 +2718,14 @@ local function knownEquipment()
     return equipment
 end
 
-local function syntheticSets()
-    return {
-        [syntheticSet] = {
-            source = "syntheticFixture",
-            complete = true,
-            members = { [900011] = true, [900012] = true, [900013] = true, [900014] = true },
-            bonuses = {
-                {
-                    threshold = 2,
-                    stat = "stamina",
-                    amount = 5,
-                    unit = "points",
-                    excludedFromItemStats = true,
-                },
-                { threshold = 3, stat = "stamina", amount = 7, unit = "points" },
-            },
-        },
-    }
+-- With the set valued as those of the game are (ItemSetBonuses).
+local function withSet(bonuses, run)
+    addon.ItemSetBonuses[syntheticSet] = bonuses
+    local ok, problem = pcall(run)
+    addon.ItemSetBonuses[syntheticSet] = nil
+    assert(ok, problem)
 end
+local staminaSet = { [2] = { stamina = 5 }, [3] = { stamina = 7 } }
 
 local function setContext()
     return Upgrade.context({ classID = 1, level = 40 }, { combat = { role = "TANK" } }, 1, true, "TANK")
@@ -2770,142 +2745,119 @@ local function checkSetAccounting(result)
     closeScore(sum, result.delta)
 end
 
-test("synthetic set thresholds add and subtract only distinct newly active flat bonuses", function()
-    local context, definitions = setContext(), syntheticSets()
-    local equipment = knownEquipment()
+test("set thresholds add and subtract only the bonuses that start or stop", function()
+    local context, equipment = setContext(), knownEquipment()
     local old = gear(900020, "INVTYPE_CHEST", { stamina = 2 })
     local candidate = setPiece(900012, "INVTYPE_CHEST", { stamina = 4 })
+    local sameThreshold = setPiece(900013, "INVTYPE_CHEST", { stamina = 6 })
     equipment.HeadSlot = setPiece(900011, "INVTYPE_HEAD", { stamina = 1 })
     equipment.ChestSlot = old
-    local gain = assert(Upgrade.compare(candidate, equipment, context, definitions))
-    equal(gain.sets[1].id, syntheticSet)
-    equal(gain.sets[1].before, 1)
-    equal(gain.sets[1].after, 2)
-    equal(gain.sets[1].complete, true)
-    equal(gain.sets[1].state, "modeled")
-    local bonus = gain.sets[1].bonuses[1]
-    equal(#gain.sets[1].bonuses, 1)
-    equal(bonus.threshold, 2)
-    equal(bonus.before, false)
-    equal(bonus.after, true)
-    equal(bonus.source, "syntheticFixture")
-    closeScore(bonus.points, 5 * context.weights.stamina)
-    equal(gain.changes.stamina.delta, 7)
-    closeScore(gain.itemDelta, 2 * context.weights.stamina)
-    closeScore(gain.setDelta, 5 * context.weights.stamina)
-    equal(gain.setPartial, false)
-    equal(gain.deltaPartial, false)
-    assert(Upgrade.isRecommendation(gain))
-    checkSetAccounting(gain)
-    equal(equipment.ChestSlot, old)
-    equal(candidate.stats.stamina, 4)
-    local view = addon.UpgradeComparisonView:effects(gain)
-    equal(view[2], addon.L.upgradeSetThreshold:format(2, addon.L.upgradeSetActivated))
-    equal(view[3], addon.L.upgradeSetContribution:format("+7.00"))
+    withSet(staminaSet, function()
+        local gain = assert(Upgrade.compare(candidate, equipment, context))
+        equal(gain.sets[1].id, syntheticSet)
+        equal(gain.sets[1].before, 1)
+        equal(gain.sets[1].after, 2)
+        equal(gain.sets[1].complete, true)
+        equal(gain.sets[1].state, "modeled")
+        local bonus = gain.sets[1].bonuses[1]
+        equal(#gain.sets[1].bonuses, 1)
+        equal(bonus.threshold, 2)
+        equal(bonus.before, false)
+        equal(bonus.after, true)
+        equal(bonus.source, "ItemSetBonuses")
+        closeScore(bonus.points, 5 * context.weights.stamina)
+        equal(gain.changes.stamina.delta, 7)
+        closeScore(gain.itemDelta, 2 * context.weights.stamina)
+        closeScore(gain.setDelta, 5 * context.weights.stamina)
+        equal(gain.setPartial, false)
+        equal(gain.deltaPartial, false)
+        assert(Upgrade.isRecommendation(gain))
+        checkSetAccounting(gain)
+        equal(equipment.ChestSlot, old)
+        equal(candidate.stats.stamina, 4)
+        local view = addon.UpgradeComparisonView:effects(gain)
+        equal(view[2], addon.L.upgradeSetThreshold:format(2, addon.L.upgradeSetActivated))
+        equal(view[3], addon.L.upgradeSetContribution:format("+7.00"))
 
-    equipment.ChestSlot = candidate
-    local loss = assert(Upgrade.compare(old, equipment, context, definitions))
-    equal(loss.sets[1].before, 2)
-    equal(loss.sets[1].after, 1)
-    equal(loss.sets[1].bonuses[1].before, true)
-    equal(loss.sets[1].bonuses[1].after, false)
-    closeScore(loss.setDelta, -gain.setDelta)
-    closeScore(loss.delta, -gain.delta)
-    equal(loss.changes.stamina.delta, -7)
-    checkSetAccounting(loss)
-    local sameThreshold = setPiece(900013, "INVTYPE_CHEST", { stamina = 6 })
-    local unchanged = assert(Upgrade.compare(sameThreshold, equipment, context, definitions))
-    equal(unchanged.sets[1].state, "unchanged")
-    equal(#unchanged.sets[1].bonuses, 0)
-    equal(unchanged.setDelta, 0)
-    equal(unchanged.changes.stamina.delta, 2)
-    equal(unchanged.setPartial, false)
-    assert(Upgrade.isRecommendation(unchanged))
-    -- Without a verified definition, same count of different pieces is not proof.
+        equipment.ChestSlot = candidate
+        local loss = assert(Upgrade.compare(old, equipment, context))
+        equal(loss.sets[1].before, 2)
+        equal(loss.sets[1].after, 1)
+        equal(loss.sets[1].bonuses[1].before, true)
+        equal(loss.sets[1].bonuses[1].after, false)
+        closeScore(loss.setDelta, -gain.setDelta)
+        closeScore(loss.delta, -gain.delta)
+        equal(loss.changes.stamina.delta, -7)
+        checkSetAccounting(loss)
+        local unchanged = assert(Upgrade.compare(sameThreshold, equipment, context))
+        equal(unchanged.sets[1].state, "unchanged")
+        equal(#unchanged.sets[1].bonuses, 0)
+        equal(unchanged.setDelta, 0)
+        equal(unchanged.changes.stamina.delta, 2)
+        equal(unchanged.setPartial, false)
+        assert(Upgrade.isRecommendation(unchanged))
+    end)
+    -- Of a set nobody valued, the same count of different pieces is not proof.
     local noCatalogue = assert(Upgrade.compare(sameThreshold, equipment, context))
     equal(noCatalogue.sets[1].state, "unknownBonuses")
     equal(noCatalogue.setPartial, true)
     equal(noCatalogue.setDelta, 0)
 end)
 
-test(
-    "synthetic set multislot loss retains supported contribution but gates unknown effect and inclusion",
-    function()
-        local context, definitions = setContext(), syntheticSets()
-        local equipment = knownEquipment()
-        equipment.HeadSlot = setPiece(900011, "INVTYPE_HEAD", { stamina = 1 })
-        equipment.MainHandSlot = setPiece(900012, "INVTYPE_WEAPON", { stamina = 2 })
-        equipment.SecondaryHandSlot = setPiece(900013, "INVTYPE_WEAPON", { stamina = 3 })
-        local candidate = gear(900020, "INVTYPE_2HWEAPON", { stamina = 30 })
-        local result = assert(Upgrade.compare(candidate, equipment, context, definitions))
+test("a two-hander that replaces two pieces of a set loses every bonus they gave", function()
+    local context, equipment = setContext(), knownEquipment()
+    equipment.HeadSlot = setPiece(900011, "INVTYPE_HEAD", { stamina = 1 })
+    equipment.MainHandSlot = setPiece(900012, "INVTYPE_WEAPON", { stamina = 2 })
+    equipment.SecondaryHandSlot = setPiece(900013, "INVTYPE_WEAPON", { stamina = 3 })
+    local candidate = gear(900020, "INVTYPE_2HWEAPON", { stamina = 30 })
+    withSet(staminaSet, function()
+        local result = assert(Upgrade.compare(candidate, equipment, context))
         equal(#result.replace, 2)
         equal(result.sets[1].before, 3)
         equal(result.sets[1].after, 1)
-        equal(result.sets[1].state, "unknownEffect")
+        equal(result.sets[1].state, "modeled")
         equal(#result.sets[1].bonuses, 2)
-        equal(result.sets[1].bonuses[1].state, "modeled")
-        equal(result.sets[1].bonuses[2].threshold, 3)
-        equal(result.sets[1].bonuses[2].state, "unknownEffect")
-        equal(result.sets[1].bonuses[2].points, nil)
-        equal(result.sets[1].bonuses[2].amount, nil)
+        for index, threshold in ipairs({ 2, 3 }) do
+            local bonus = result.sets[1].bonuses[index]
+            equal(bonus.threshold, threshold)
+            equal(bonus.after, false)
+            closeScore(bonus.points, -staminaSet[threshold].stamina * context.weights.stamina)
+        end
         closeScore(result.itemDelta, 25 * context.weights.stamina)
-        closeScore(result.setDelta, -5 * context.weights.stamina)
-        equal(result.changes.stamina.delta, 20)
-        equal(result.setPartial, true)
-        equal(result.deltaPartial, true)
-        assert(result.delta > 0 and not Upgrade.isRecommendation(result))
+        closeScore(result.setDelta, -12 * context.weights.stamina)
+        equal(result.changes.stamina.delta, 13)
+        assert(Upgrade.isRecommendation(result))
         checkSetAccounting(result)
-        local lines = addon.UpgradeComparisonView:effects(result)
-        -- The bonus nobody can value is named by its threshold, without a note.
-        equal(lines[#lines], addon.L.upgradeSetThreshold:format(3, addon.L.upgradeSetDeactivated))
-        -- A source without evidence of exclusion cannot add its apparent stat twice.
-        definitions[syntheticSet].bonuses[1].excludedFromItemStats = false
-        local noDouble = assert(Upgrade.compare(candidate, equipment, context, definitions))
-        equal(noDouble.setDelta, 0)
-        equal(noDouble.changes.stamina.delta, 25)
-        equal(noDouble.setPartial, true)
-        checkSetAccounting(noDouble)
-        -- A non-synthetic or wrong-unit definition is never admitted.
-        definitions[syntheticSet].source = "historicalReference"
-        local historic = assert(Upgrade.compare(candidate, equipment, context, definitions))
-        equal(historic.sets[1].state, "unknownBonuses")
-        equal(historic.setDelta, 0)
-        definitions[syntheticSet].source = "syntheticFixture"
-        definitions[syntheticSet].bonuses[1].excludedFromItemStats = true
-        definitions[syntheticSet].bonuses[1].unit = "rating"
-        local wrongUnit = assert(Upgrade.compare(candidate, equipment, context, definitions))
-        equal(wrongUnit.setDelta, 0)
-        equal(wrongUnit.sets[1].bonuses[1].state, "unknownEffect")
-    end
-)
+    end)
+end)
 
-test(
-    "synthetic set membership deduplicates item IDs and leaves unknown slots and conflicts inconclusive",
-    function()
-        local context, definitions = setContext(), syntheticSets()
-        local equipment = knownEquipment()
-        local ring = setPiece(900011, "INVTYPE_FINGER", { stamina = 1 })
-        local copy = setPiece(900011, "INVTYPE_FINGER", { stamina = 2 })
-        copy.identity = "synthetic:second-copy"
-        equipment.Finger0Slot, equipment.Finger1Slot = ring, copy
-        local candidate = setPiece(900012, "INVTYPE_FINGER", { stamina = 4 })
-        local gain = assert(Upgrade.compare(candidate, equipment, context, definitions))
+test("set membership counts an item ID once and leaves unknown slots and conflicts inconclusive", function()
+    local context, equipment = setContext(), knownEquipment()
+    local ring = setPiece(900011, "INVTYPE_FINGER", { stamina = 1 })
+    local copy = setPiece(900011, "INVTYPE_FINGER", { stamina = 2 })
+    copy.identity = "synthetic:second-copy"
+    equipment.Finger0Slot, equipment.Finger1Slot = ring, copy
+    local candidate = setPiece(900012, "INVTYPE_FINGER", { stamina = 4 })
+    local variant = setPiece(900011, "INVTYPE_FINGER", { stamina = 4 })
+    variant.identity = "synthetic:third-copy"
+    withSet(staminaSet, function()
+        local gain = assert(Upgrade.compare(candidate, equipment, context))
         equal(gain.sets[1].before, 1)
         equal(gain.sets[1].after, 2)
         equal(gain.setPartial, false)
         closeScore(gain.setDelta, 5 * context.weights.stamina)
-        local variant = setPiece(900011, "INVTYPE_FINGER", { stamina = 4 })
-        variant.identity = "synthetic:third-copy"
-        local same = assert(Upgrade.compare(variant, equipment, context))
-        equal(same.sets[1].before, 1)
-        equal(same.sets[1].after, 1)
-        equal(same.sets[1].state, "unchanged")
-        equal(same.setPartial, false)
-        equal(same.setDelta, 0)
-        -- Distinct counts match, but an unread retained slot could duplicate either piece.
-        equipment.Finger1Slot = setPiece(900013, "INVTYPE_FINGER", { stamina = 2 })
-        equipment.HeadSlot = nil
-        local unknown = assert(Upgrade.compare(candidate, equipment, context, definitions))
+    end)
+    local same = assert(Upgrade.compare(variant, equipment, context))
+    equal(same.sets[1].before, 1)
+    equal(same.sets[1].after, 1)
+    equal(same.sets[1].state, "unchanged")
+    equal(same.setPartial, false)
+    equal(same.setDelta, 0)
+    -- Distinct counts match, but an unread retained slot could duplicate either piece.
+    equipment.Finger1Slot = setPiece(900013, "INVTYPE_FINGER", { stamina = 2 })
+    equipment.HeadSlot = nil
+    withSet(staminaSet, function()
+        local unknown = assert(Upgrade.compare(candidate, equipment, context))
         equal(unknown.sets[1].before, 2)
         equal(unknown.sets[1].after, 2)
         equal(unknown.sets[1].complete, false)
@@ -2915,18 +2867,18 @@ test(
         assert(not Upgrade.isRecommendation(unknown))
         -- A genuine same-piece variant can retain its independent delta even if an
         -- unchanged slot was not read. A different set ID for that base item cannot.
-        local independent = assert(Upgrade.compare(variant, equipment, context, definitions))
+        local independent = assert(Upgrade.compare(variant, equipment, context))
         equal(independent.slot, "Finger0Slot")
         equal(independent.sets[1].state, "unchanged")
         equal(independent.setPartial, false)
         assert(Upgrade.isRecommendation(independent))
         variant.setID = syntheticSet + 1
-        local conflicting = assert(Upgrade.compare(variant, equipment, context, definitions))
+        local conflicting = assert(Upgrade.compare(variant, equipment, context))
         equal(conflicting.setPartial, true)
         equal(conflicting.setDelta, 0)
         assert(not Upgrade.isRecommendation(conflicting))
-    end
-)
+    end)
+end)
 
 test("a complete independent slot beats a larger unknown set-dependent estimate", function()
     local context = setContext()
@@ -3192,29 +3144,8 @@ test("every set row holds thresholds and stats the score knows", function()
     end
 end)
 
--- U11-2: invented effects and scenario; not a Forever catalogue.
-local function effectFixture()
-    return {
-        scenario = "singleUseWindow",
-        window = 60,
-        definitions = {
-            [900101] = {
-                source = "syntheticFixture",
-                members = { [900111] = true, [900112] = true },
-                trigger = "onUse",
-                scenario = "singleUseWindow",
-                duration = 15,
-                cooldown = 90,
-                unit = "points",
-                stat = "strength",
-                amount = 20,
-                excludedFromItemStats = true,
-                independent = true,
-            },
-        },
-    }
-end
-local function effectGear(id, strength)
+-- An item with one effect; `state` is what the reader made of its text.
+local function effectGear(id, strength, state)
     local item = gear(id, "INVTYPE_FINGER", { strength = strength })
     item.name = "Synthetic item"
     item.effects = {
@@ -3222,67 +3153,55 @@ local function effectGear(id, strength)
             kind = "trigger",
             trigger = "onUse",
             source = "syntheticFixture",
-            fixtureID = 900101,
             text = "Synthetic effect",
+            state = state,
         },
     }
     return item
 end
 
-test("synthetic on-use comparison requires explicit applicable scenario and exclusion from stats", function()
+test("an effect the reader weighed leaves the gain sure, any other leaves it open", function()
     local context = Upgrade.context({ classID = 1, level = 40 }, { combat = { role = "DAMAGER" } }, 1, true)
-    local item = effectGear(900111, 10)
-    local equipment = { Finger0Slot = gear(900113, "INVTYPE_FINGER", { strength = 2 }), Finger1Slot = false }
-    local fixture = effectFixture()
-    local result = assert(Upgrade.compare(item, equipment, context, nil, fixture))
-    equal(result.effectPartial, false)
-    equal(result.changes.strength.delta, 15)
-    closeScore(result.delta, result.itemDelta + result.setDelta + result.effectDelta)
-    assert(result.effectDelta > 0 and Upgrade.isRecommendation(result))
-    equal(result.effects[1].duration, 15)
-    equal(result.effects[1].cooldown, 90)
-    equal(result.effects[1].source, "syntheticFixture")
-    local lines = addon.UpgradeComparisonView:effects(result)
-    assert(table.concat(lines, "\n"):find("Synthetic effect", 1, true))
-    for _, field in ipairs({
-        "duration",
-        "cooldown",
-        "excludedFromItemStats",
-        "unit",
-        "amount",
-        "independent",
-    }) do
-        fixture = effectFixture()
-        fixture.definitions[900101][field] = nil
-        result = assert(Upgrade.compare(item, equipment, context, nil, fixture))
-        equal(result.effectPartial, true)
-        equal(result.effectDelta, 0)
-        assert(not Upgrade.isRecommendation(result))
+    local function check(result, state, after)
+        local weighed = state == "counted" or state == "neutral"
+        equal(result.effects[1].after, after)
+        equal(result.effects[1].state, weighed and state or "unknown")
+        equal(result.effectPartial, not weighed)
+        equal(result.deltaPartial, not weighed)
+        equal(Upgrade.isRecommendation(result), weighed)
+        -- The effect is named once with its item; only a counted one has a line
+        -- of its own.
+        local lines = addon.UpgradeComparisonView:effects(result)
+        assert(table.concat(lines, "\n"):find("Synthetic effect", 1, true))
+        for _, line in ipairs(lines) do
+            assert(state == "counted" or not line:find("^[+-] "), line)
+        end
     end
-    fixture = effectFixture()
-    fixture.scenario = "other"
-    result = assert(Upgrade.compare(item, equipment, context, nil, fixture))
+    local plain = gear(900113, "INVTYPE_FINGER", { strength = 2 })
+    for _, state in ipairs({ "counted", "neutral", "unread" }) do
+        local new = effectGear(900111, 10, state)
+        check(
+            assert(Upgrade.compare(new, { Finger0Slot = plain, Finger1Slot = false }, context)),
+            state,
+            true
+        )
+        local strong = gear(900114, "INVTYPE_FINGER", { strength = 30 })
+        local worn = { Finger0Slot = effectGear(900112, 1, state), Finger1Slot = strong }
+        check(assert(Upgrade.compare(plain, worn, context)), state, false)
+    end
+    -- More effects than the reader keeps.
+    local crowded = gear(900111, "INVTYPE_FINGER", { strength = 10 })
+    crowded.triggerOverflow = true
+    local result = assert(Upgrade.compare(crowded, { Finger0Slot = plain, Finger1Slot = false }, context))
     equal(result.effectPartial, true)
-    -- The effect is named once with its item; no line says it is not counted.
-    assert(#addon.UpgradeComparisonView:effects(result) > 0)
-    for _, line in ipairs(addon.UpgradeComparisonView:effects(result)) do
-        assert(not line:find("^[+-] "), line)
-    end
-    fixture = effectFixture()
-    context.remoteHands = true
-    equal(assert(Upgrade.compare(item, equipment, context, nil, fixture)).effectPartial, true)
+    assert(not Upgrade.isRecommendation(result))
 end)
 
-test("effect cancellation needs verified identity and preserves independent ranking", function()
+test("two unknown effects do not cancel out, and a sure slot comes before an open one", function()
     local context = Upgrade.context({ classID = 1, level = 40 }, { combat = { role = "DAMAGER" } }, 1, true)
     local candidate, old = effectGear(900111, 12), effectGear(900112, 3)
     local equipment = { Finger0Slot = old, Finger1Slot = gear(900114, "INVTYPE_FINGER", { strength = 30 }) }
-    local result = assert(Upgrade.compare(candidate, equipment, context, nil, effectFixture()))
-    equal(result.effectPartial, false)
-    equal(result.effectDelta, 0)
-    equal(result.effects[1].state, "unchanged")
-    assert(Upgrade.isRecommendation(result))
-    result = assert(Upgrade.compare(candidate, equipment, context))
+    local result = assert(Upgrade.compare(candidate, equipment, context))
     equal(result.effectPartial, true)
     equal(#result.effects, 2)
     assert(not Upgrade.isRecommendation(result))
@@ -3293,10 +3212,6 @@ test("effect cancellation needs verified identity and preserves independent rank
     equal(result.effectPartial, false)
     equal(result.partialAlternative.effectPartial, true)
     assert(Upgrade.isRecommendation(result))
-    equipment.Finger1Slot.stats.strength = 30
-    result = assert(Upgrade.compare(candidate, equipment, context, nil, effectFixture()))
-    assert(result.effectDelta < 0)
-    equal(result.effectPartial, false)
 end)
 
 test("synthetic permanent enchant variants preserve modifiers and native score", function()
@@ -3378,21 +3293,19 @@ end)
 
 -- U12-1: the existing signed result is the only arithmetic authority.
 local function contract(result)
-    Upgrade.materializeEvidence(result)
     equal(result.contractVersion, 1)
     equal(result.deltaRaw, result.delta)
     equal(result.deltaRaw, result.value - result.baseline)
     equal(result.explanationConsistent, true)
-    local sum = 0
-    for _, line in ipairs(result.contributions) do
-        sum = sum + line.weightedChange
-        assert(line.stat and line.unit and line.rule and line.source)
-    end
-    assert(
-        math.abs(sum - result.deltaRaw)
-            <= 1e-9 * math.max(1, math.abs(result.baseline), math.abs(result.value))
-    )
     if result.comparisonMetric == "score" then
+        local sum = 0
+        for _, line in pairs(result.changes) do
+            sum = sum + line.points
+        end
+        assert(
+            math.abs(sum - result.deltaRaw)
+                <= 1e-9 * math.max(1, math.abs(result.baseline), math.abs(result.value))
+        )
         equal(result.metric, nil)
         equal(result.baselineScore, result.baseline)
         equal(result.candidateScore, result.value)
@@ -3458,7 +3371,7 @@ local function hasReason(result, reason)
     return false
 end
 
-test("U12 canonical results preserve raw sign, zero, deterministic contributions and snapshot", function()
+test("U12 canonical results preserve raw sign, zero and the measured input", function()
     local member = { classID = 1, level = 40 }
     local profile = {
         buildStatus = "committed",
@@ -3487,26 +3400,15 @@ test("U12 canonical results preserve raw sign, zero, deterministic contributions
         assert(math.abs(a.deltaRaw - 1.1 * (i - 20)) < 1e-9)
         equal(a.modelKind, "generic")
         equal(a.modelConfidence, "generic")
-        equal(a.buildId, b.buildId)
-        equal(a.contextFingerprint, b.contextFingerprint)
         equal(a.itemLevels.candidate, 200)
         equal(a.itemLevels.slots.ChestSlot, 100)
         equal(a.equippedIdentities.ChestSlot.identity, old.identity)
         assert(Upgrade.isRecommendation(a) == (i > 20))
         sameTree(item, originalItem)
-        a.context.weights.strength = 99
-        a.provenance.candidate.identity.id = 99
-        equal(item.id, 200)
     end
     sameTree(equipment, snapshot)
     sameTree(profile, originalProfile)
     sameTree(context, originalContext)
-    local item = gear(201, "INVTYPE_CHEST", { strength = 30 })
-    local a = assert(Upgrade.compare(item, equipment, context))
-    equipment.HeadSlot = nil
-    local b = assert(Upgrade.compare(item, equipment, context))
-    assert(a.contextFingerprint ~= b.contextFingerprint)
-    equal(a.buildId, b.buildId)
     equal(Upgrade.compare(old, { ChestSlot = old }, context), nil)
 end)
 
@@ -3545,17 +3447,20 @@ test("U12 separates data confidence from model evidence and rejects nonfinite ar
     equal(Upgrade.compare(item, equipment, context), nil)
 end)
 
-test("U12 keeps set and effect accounting, unsupported alternatives and fixture scenarios", function()
-    local context, definitions = setContext(), syntheticSets()
-    local equipment = knownEquipment()
+test("U12 keeps the set accounting, and an open alternative beside a sure gain", function()
+    local context, equipment = setContext(), knownEquipment()
     equipment.HeadSlot = setPiece(900011, "INVTYPE_HEAD", { stamina = 1 })
     equipment.ChestSlot = gear(900020, "INVTYPE_CHEST", { stamina = 2 })
     local candidate = setPiece(900012, "INVTYPE_CHEST", { stamina = 4 })
-    local result = assert(Upgrade.compare(candidate, equipment, context, definitions))
-    contract(result)
-    assert(result.scoreBreakdown.set > 0)
-    equal(result.setChanges[1].state, "modeled")
-    sameTree(result.setChanges, result.sets)
+    local input = { context, equipment, candidate, staminaSet }
+    local original = copyTree(input)
+    withSet(staminaSet, function()
+        local result = assert(Upgrade.compare(candidate, equipment, context))
+        contract(result)
+        assert(result.scoreBreakdown.set > 0)
+        equal(result.sets[1].state, "modeled")
+    end)
+    sameTree(input, original)
     local incomplete = assert(Upgrade.compare(candidate, equipment, context))
     contract(incomplete)
     assert(hasReason(incomplete, "setPartial"))
@@ -3563,20 +3468,9 @@ test("U12 keeps set and effect accounting, unsupported alternatives and fixture 
     local active = Upgrade.context({ classID = 1, level = 40 }, { combat = { role = "DAMAGER" } }, 1, true)
     candidate = effectGear(900111, 12)
     equipment = { Finger0Slot = gear(900113, "INVTYPE_FINGER", { strength = 2 }), Finger1Slot = false }
-    local fixture = effectFixture()
-    result = assert(Upgrade.compare(candidate, equipment, active, nil, fixture))
-    contract(result)
-    assert(result.scoreBreakdown.effect > 0)
-    equal(result.context.fixtureEffects.scenario, "singleUseWindow")
-    equal(result.context.fixtureEffects.window, 60)
-    fixture.window = 30
-    local different = assert(Upgrade.compare(candidate, equipment, active, nil, fixture))
-    contract(different)
-    assert(different.contextFingerprint ~= result.contextFingerprint)
-    equal(result.context.fixtureEffects.window, 60)
     incomplete = assert(Upgrade.compare(candidate, equipment, active))
     contract(incomplete)
-    equal(#incomplete.unsupportedEffects, 1)
+    equal(#incomplete.effects, 1)
     assert(hasReason(incomplete, "effectPartial"))
     equipment = {
         Finger0Slot = effectGear(900112, 3),
@@ -3587,146 +3481,10 @@ test("U12 keeps set and effect accounting, unsupported alternatives and fixture 
     contract(selected)
     equal(selected.slot, "Finger1Slot")
     equal(selected.partialAlternative.slot, "Finger0Slot")
-    equal(selected.partialAlternative.contextFingerprint, selected.contextFingerprint)
     equal(selected.partialAlternative.effectPartial, true)
     assert(selected.partialAlternative.deltaRaw > selected.deltaRaw)
     assert(Upgrade.isRecommendation(selected))
-end)
-
--- R1: evidence must survive input mutation before the first detail read.
-test("U12 R1 deferred details preserve the measured input and do not alias it", function()
-    local context, definitions = setContext(), syntheticSets()
-    local equipment = knownEquipment()
-    equipment.HeadSlot = setPiece(900011, "INVTYPE_HEAD", { stamina = 1 })
-    equipment.ChestSlot = gear(900020, "INVTYPE_CHEST", { stamina = 2 })
-    equipment.ChestSlot.statData = { stamina = { value = 2, state = "known" } }
-    local candidate = setPiece(900012, "INVTYPE_CHEST", { stamina = 4 })
-    candidate.statData = { stamina = { value = 4, state = "known" } }
-    candidate.metadata = { set = { state = "known", value = syntheticSet } }
-    candidate.eligibility = { state = "known", value = true }
-    local originalContext, originalEquipment, originalCandidate, originalDefinitions =
-        copyTree(context), copyTree(equipment), copyTree(candidate), copyTree(definitions)
-    local prepared = Upgrade.prepareEvidence(context, definitions, nil, equipment)
-    local result = assert(Upgrade.compare(candidate, equipment, context, definitions, nil, prepared))
-    local sibling = assert(Upgrade.compare(candidate, equipment, context, definitions, nil, prepared))
-    local reference = assert(
-        Upgrade.compare(copyTree(candidate), copyTree(equipment), copyTree(context), copyTree(definitions))
-    )
-    contract(reference)
-    local details = {
-        "context",
-        "buildId",
-        "contextFingerprint",
-        "provenance",
-        "contributions",
-        "setChanges",
-        "unsupportedEffects",
-    }
-    for _, field in ipairs(details) do
-        equal(rawget(result, field), nil)
-        equal(rawget(sibling, field), nil)
-    end
-    sameTree(context, originalContext)
-    sameTree(equipment, originalEquipment)
-    sameTree(candidate, originalCandidate)
-    sameTree(definitions, originalDefinitions)
-    equal(result.deltaRaw, reference.deltaRaw)
-    equal(result.comparisonMetric, reference.comparisonMetric)
-    equal(result.dataConfidence, reference.dataConfidence)
-    equal(result.modelConfidence, reference.modelConfidence)
-    sameTree(result.unknownReasons, reference.unknownReasons)
-    -- Change the original profile/gear/fixture before requesting any details.
-    context.weights.stamina = 99
-    context.buildIdentity.role = "changed"
-    equipment.HeadSlot.id = 42
-    equipment.NeckSlot = nil
-    equipment.ChestSlot.statData.stamina.value = 100
-    candidate.statData.stamina.value = 200
-    candidate.metadata.set.value = 99
-    definitions[syntheticSet].bonuses[1].amount = 999
-    result.changes.stamina.points = 1000
-    result.sets[1].bonuses[1].points = 1000
-    Upgrade.materializeEvidence(result)
-    for _, field in ipairs(details) do
-        sameTree(result[field], reference[field])
-    end
-    equal(result.context.loadout.NeckSlot, false)
-    result.context.weights.stamina = 111
-    result.context.loadout.HeadSlot.identity.id = 111
-    result.provenance.candidate.statData.stamina.value = 111
-    result.contributions[1].weightedChange = 111
-    result.setChanges[1].bonuses[1].points = 111
-    Upgrade.materializeEvidence(sibling)
-    for _, field in ipairs(details) do
-        sameTree(sibling[field], reference[field])
-    end
-    local fresh =
-        assert(Upgrade.compare(originalCandidate, originalEquipment, originalContext, originalDefinitions))
-    contract(fresh)
-    sameTree(fresh, reference)
-end)
-
-test("a comparison made in the game keeps no evidence and has the same outcome", function()
-    local function compare()
-        local context, equipment = setContext(), knownEquipment()
-        equipment.Finger0Slot = effectGear(900112, 3)
-        equipment.Finger1Slot = gear(900115, "INVTYPE_FINGER", { strength = 5 })
-        return assert(Upgrade.compare(gear(900114, "INVTYPE_FINGER", { strength = 10 }), equipment, context))
-    end
-    local kept = compare()
-    Upgrade.keepsEvidence = false
-    local ok, plain = pcall(compare)
-    Upgrade.keepsEvidence = true
-    assert(ok, plain)
-    for _, field in ipairs({
-        "context",
-        "buildId",
-        "contextFingerprint",
-        "provenance",
-        "contributions",
-        "setChanges",
-        "unsupportedEffects",
-    }) do
-        assert(kept[field] ~= nil, field)
-        equal(plain[field], nil)
-        equal(plain.partialAlternative[field], nil)
-        kept[field], kept.partialAlternative[field] = nil, nil
-    end
-    -- What is left is the same, field by field.
-    setmetatable(kept, nil)
-    setmetatable(kept.partialAlternative, nil)
-    equal(plain.explanationConsistent, true)
-    sameTree(plain, kept)
-end)
-
-test("U12 R1 alternative detail stays independent and captures the original unknown effects", function()
-    local context = Upgrade.context({ classID = 1, level = 40 }, { combat = { role = "DAMAGER" } }, 1, true)
-    local item = gear(900114, "INVTYPE_FINGER", { strength = 10 })
-    local equipment = {
-        Finger0Slot = effectGear(900112, 3),
-        Finger1Slot = gear(900115, "INVTYPE_FINGER", { strength = 5 }),
-        HeadSlot = false,
-    }
-    local selected = assert(Upgrade.compare(item, equipment, context))
-    local alternative = assert(selected.partialAlternative)
-    equal(selected.slot, "Finger1Slot")
-    equal(alternative.slot, "Finger0Slot")
-    equal(rawget(selected, "context"), nil)
-    equal(rawget(alternative, "context"), nil)
-    local original = assert(Upgrade.compare(copyTree(item), copyTree(equipment), copyTree(context)))
-    contract(original)
-    equipment.HeadSlot = nil
-    equipment.Finger0Slot.effects = nil
-    context.weights.strength = 500
-    equal(selected.contextFingerprint, original.contextFingerprint)
-    equal(alternative.contextFingerprint, original.partialAlternative.contextFingerprint)
-    selected.context.weights.strength = 200
-    equal(alternative.context.weights.strength, original.partialAlternative.context.weights.strength)
-    sameTree(alternative.unsupportedEffects, original.partialAlternative.unsupportedEffects)
-    equal(alternative.deltaRaw, original.partialAlternative.deltaRaw)
-    equal(alternative.dataConfidence, original.partialAlternative.dataConfidence)
-    assert(Upgrade.isRecommendation(selected))
-    assert(not Upgrade.isRecommendation(alternative))
+    assert(not Upgrade.isRecommendation(selected.partialAlternative))
 end)
 
 test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown evidence", function()
@@ -3834,7 +3592,6 @@ test("recipient ranking uses replacement level and uniform group tie rules", fun
             equal(ranked[3], third)
             for _, value in ipairs(ranked) do
                 equal(value.rankMethod, method)
-                equal(rawget(value.comparison, "contextFingerprint"), nil)
             end
         end
     end
@@ -3966,7 +3723,6 @@ test("recipient tick rejects mixed revisions and keeps exact variants and expiry
     local other = assert(service:recipientComparison(second, otherRows[1]))
     equal(other.item.link, second)
     assert(other ~= result)
-    equal(rawget(result, "contextFingerprint"), nil)
     now = 4
     equal(#service:recipientStatus(first), 0)
     equal(service:recipientComparison(first, rows[1]), nil)
@@ -4149,7 +3905,7 @@ test("U14 Arms evidence: generic equal DPS is not a weapon-speed ranking", funct
     world:step(1)
     local switched = compare(802)
     equal(switched.buildStatus, "committed")
-    assert(switched.buildId ~= slow.buildId)
+    equal(core.profiles.buildSnapshot.talents.group, 2)
     local received = addon.Store.remoteProfile(core.guild, peer.guid, true)
     received.equipment = copyTree(profile.equipment)
     received.combat = { role = "DAMAGER", skills = { [55] = { rank = 100 } }, observedAt = at }
@@ -4237,7 +3993,7 @@ test("U14 Fury evidence: sequential hand changes and remote skill uncertainty", 
     world:step(1)
     local switched = assert(service:compare(813))
     equal(switched.buildStatus, "committed")
-    assert(switched.buildId ~= main.buildId)
+    equal(core.profiles.buildSnapshot.talents.group, 2)
     local remote = addon.Store.remoteProfile(core.guild, peer.guid, true)
     remote.equipment = copyTree(profile.equipment)
     remote.combat = { role = "DAMAGER", skills = { [43] = { rank = 100 } }, observedAt = at }

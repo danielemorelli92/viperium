@@ -359,7 +359,7 @@ function Owned.best(service, loadout, id)
         copy.equipment[slot] = item
     end
     copy.context = contextFor(loadout.context, entry.moved)
-    copy.comparisonEvidence, copy.heldKey = nil, entry.key
+    copy.heldKey = entry.key
     return copy
 end
 

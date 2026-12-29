@@ -682,7 +682,6 @@ function Service:loadout(member, mode, observedItems, trace, selection, build)
             equipment = equipment,
             context = context,
             manualSelection = selection,
-            evidenceOwned = true,
             own = own,
             personalRevision = personalRevision,
             personalOwner = personalOwner,
@@ -872,47 +871,14 @@ function Service:measure(input, loadout, manual, slotTrace)
     if options and (options[1] == "MainHandSlot" or options[1] == "SecondaryHandSlot") then
         self:temporaryHands(loadout)
     end
-    -- Only Service-created loadouts can reuse a prepared projection. The
-    -- existing revision retires it, and held loadouts may lose rating factors
-    -- or temporary hand evidence even without a new loadout object.
-    local prepared
-    if loadout.evidenceOwned then
-        local context = loadout.context
-        local hands = context.temporaryHands
-        local main = hands and hands.MainHandSlot
-        local off = hands and hands.SecondaryHandSlot
-        local evidence = loadout.comparisonEvidence
-        if
-            not evidence
-            or evidence.revision ~= self.revision
-            or evidence.ratingFactors ~= context.ratingFactors
-            or evidence.hadHands ~= (hands ~= nil)
-            or evidence.main ~= main
-            or evidence.off ~= off
-        then
-            evidence = {
-                revision = self.revision,
-                ratingFactors = context.ratingFactors,
-                hadHands = hands ~= nil,
-                main = main,
-                off = off,
-                prepared = Upgrade.prepareEvidence(context, nil, nil, loadout.equipment),
-            }
-            loadout.comparisonEvidence = evidence
-        end
-        prepared = evidence.prepared
-    end
     local result = Upgrade.compare(
         candidate,
         loadout.equipment,
         loadout.context,
-        nil,
-        nil,
-        prepared,
-        true,
         manual,
         slotTrace,
-        loadout.onlySlot
+        loadout.onlySlot,
+        true
     )
     if candidate.eligibility.state ~= "known" then
         candidate.partial = true

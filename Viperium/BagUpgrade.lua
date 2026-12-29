@@ -133,14 +133,11 @@ function Bag.compare(platform, item, level)
     if not ids then
         return nil, "upgradeBagUnknown"
     end
-    local best, unknown, observations = nil, false, {}
+    local best, unknown = nil, false
     for _, kind in ipairs({ "regular", "reagent" }) do
         local keys = kind == "reagent" and { "ReagentBag" } or bagKeys
         for index, key in ipairs(keys) do
             local old = equippedBag(platform, ids[key], index)
-            if old then
-                observations[key] = { id = old.id, link = old.link, size = old.size, family = old.family }
-            end
             if item.unique and old and old.id == item.id then
                 return nil, "upgradeIneligible"
             end
@@ -170,5 +167,5 @@ function Bag.compare(platform, item, level)
         metric = "capacity",
         deltaPartial = false,
         partial = unknown,
-    }, { level = level, bagKind = item.bagKind, family = item.family, bagSlots = observations })
+    }, { level = level })
 end
