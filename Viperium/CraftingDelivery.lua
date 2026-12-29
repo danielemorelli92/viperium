@@ -19,6 +19,13 @@ function Crafting:canDraft(order)
     return at and core:verified() and mailCandidate(core, order, at)
 end
 
+--- Whether the bags hold the item of an order. True when they can not be read.
+function Crafting:inBags(order)
+    local platform, api = self.core.platform, self.core.platform.api
+    local count = platform:read(api.C_Item and api.C_Item.GetItemCount or api.GetItemCount, order.item)
+    return type(count) ~= "number" or count > 0
+end
+
 function Crafting:singleMailOrder()
     local core = self.core
     local at = core.platform:serverTime()

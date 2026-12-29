@@ -1790,7 +1790,133 @@ do
     click(runtime.L.craftWholeOrder)
     equal(craftingView.screen, "detail")
     assert(shown(craftingView.timeline[1]) and shown(craftingView.nodes[1]))
+    -- An action that records an amount is chosen among the others and done in
+    -- the box of the next step, where the amount can be changed.
+    local service, me, serial = mainUi.core.crafting, mainUi.core.character, 0
+    local function open(fields)
+        serial = serial + 1
+        local at = env.GetServerTime()
+        local made = {
+            id = ("%016x"):format(serial),
+            owner = supplier,
+            item = 101,
+            recipe = 410,
+            profession = 165,
+            quantity = 5,
+            method = 1,
+            status = "assigned",
+            reason = "",
+            notes = "",
+            created = at,
+            changed = at,
+            expires = at + 86400,
+            revision = 1,
+            generation = 1,
+            sent = 0,
+            received = 0,
+            materials = {},
+        }
+        for key, value in pairs(fields) do
+            made[key] = value
+        end
+        craftData.shared[runtime.Order.key(made.owner, made.id)] = made
+        service.listCache = nil
+        craftingView:selectOrder(made)
+        return made
+    end
+    local function box()
+        local step = shown(craftingView.nextBox) and craftingView.detailStep
+        local amount = shown(craftingView.quantity) and craftingView.quantity:GetText()
+        return step and step.action, amount or nil
+    end
+    local function record()
+        craftingView.detailPrimary.scripts.OnClick(craftingView.detailPrimary)
+    end
+    local function intent(made)
+        return service:pendingFor(made).packet:match("^A|%x+|%d+|(%a+|%d+|%d+)|")
+    end
+    local actionNames = runtime.L.craftActionNames
+    -- The requester got two of five in person; on a narrow page the button is
+    -- under the other link.
+    pane.scripts.OnSizeChanged(pane, 470, 500)
+    local handed = open({ owner = me, assignee = supplier })
+    equal(box(), false)
+    click(runtime.L.craftHistoryTitle)
+    click(actionNames.receive)
+    local current, amount = box()
+    equal(current .. amount, "receive5")
+    craftingView.quantity:SetText("2")
+    record()
+    equal(handed.received, 2)
+    equal(craftingView.chosenAction, nil)
+    pane.scripts.OnSizeChanged(pane, 900, 500)
+    -- The artisan hands over at once; what came back is recorded the same way.
+    local made = open({ assignee = me })
+    equal(box(), "work")
+    click(actionNames.sent)
+    equal(select(2, box()), "5")
+    record()
+    equal(intent(made), "sent|5|0")
+    made = open({ assignee = me, method = 2, sent = 5 })
+    equal(select(2, craftingView.nodes[4].mark.text:gsub("ReadyCheck%-Ready", "")), 1)
+    click(actionNames.returned)
+    craftingView.quantity:SetText("1")
+    record()
+    equal(intent(made), "returned|1|0")
+    -- A claim takes nothing from the box of the order seen before.
+    open({ assignee = me, status = "working" })
+    equal(select(2, box()), "5")
     backToOrders()
+    local claimed = open({ status = "open" })
+    service.eligible = function()
+        return true
+    end
+    craftingView:show("board")
+    craftingView:runStep(claimed, craftingView:nextStep(claimed), true)
+    service.eligible = nil
+    equal(intent(claimed), "claim|0|0")
+    -- Materials: what went back is missing again, and the selected one rules.
+    local function needs(item, needed, promised, received, returned)
+        return { item = item, needed = needed, promised = promised, received = received, returned = returned }
+    end
+    made = open({ assignee = me, materials = { needs(102, 10, 10, 10, 10), needs(103, 4, 1, 0, 0) } })
+    equal(runtime.CraftingBoardView.materialState(made), runtime.L.craftMaterialsArrived:format(0, 11))
+    equal(craftingView.materialRows[1].count.text, "0/10")
+    current, amount = box()
+    equal(current .. amount, "material10")
+    craftingView.materialRows[2].scripts.OnClick(craftingView.materialRows[2])
+    equal(select(2, box()), "1")
+    equal(craftingView.nextText.text, runtime.L.craftStepMissingOne:format(names[103]))
+    record()
+    equal(intent(made), "material|1|2")
+    -- Released with materials outstanding: they come back before anybody else
+    -- takes the order.
+    made = open({
+        owner = me,
+        status = "open",
+        materialHolder = supplier,
+        materials = { needs(102, 10, 10, 10, 4) },
+    })
+    current, amount = box()
+    equal(current .. amount, "refund6")
+    record()
+    equal(made.materials[1].returned, 10)
+    equal(box(), false)
+    -- The mail waits for something to ship.
+    for _, case in ipairs({ { "assigned", 0, "work" }, { "assigned", 1, "mail" }, { "working", 0, "mail" } }) do
+        env.C_Item.GetItemCount = function()
+            return case[2]
+        end
+        open({ assignee = me, method = 0, status = case[1] })
+        equal(box(), case[3])
+    end
+    backToOrders()
+    for key, order in pairs(craftData.shared) do
+        if order.id:match("^0000") then
+            craftData.shared[key], service.pending[key] = nil, nil
+        end
+    end
+    service.listCache = nil
     env.C_Item, env.Enum.ItemBind = nativeItems, nativeBind
 end
 player.registerCode = 0

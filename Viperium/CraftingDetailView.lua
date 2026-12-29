@@ -8,6 +8,8 @@ local Board = addon.CraftingBoardView
 local ui = View.ui
 local sideWidth, partsGap, headHeight, timelineRows, materialHeight = 280, 32, 54, 6, 32
 local redActions = { release = true, cancel = true, moderate = true }
+-- These record an amount: they go through the box of the next step.
+local countedActions = { sent = true, receive = true, material = true, refund = true, returned = true }
 
 function View:canViewAudit()
     if not self.core.rosterStaleAt then
@@ -33,8 +35,7 @@ function View:selectOrder(order)
     self:need("detail")
     self.selected = { owner = order.owner, id = order.id }
     self.reference:ClearFocus()
-    self.quantity:SetText("")
-    self.quantityFor, self.selectedMaterial = nil, nil
+    self.chosenAction, self.quantityFor, self.selectedMaterial = nil, nil, nil
     self.detailTab = "progress"
     self.service:request(order)
     self:show("detail")
@@ -61,13 +62,11 @@ function View:selectedOrder()
     return key and self.service:get(key.owner, key.id)
 end
 
-function View:run(action, argument, order)
+function View:run(action, argument, order, material)
     order = order or self:selectedOrder()
     if not order then
         return
     end
-    -- An order acted on from the list may be the first one of the session.
-    self:need("detail")
     if action == "public" and not self.confirmPublic then
         self.confirmPublic = true
         printLine(L.craftConfirmPublic)
@@ -75,14 +74,96 @@ function View:run(action, argument, order)
         return
     end
     self.confirmPublic = nil
-    local quantity = argument or tonumber(self.quantity:GetText())
-    local status = self.service:act(order, action, quantity, self.selectedMaterial)
+    local status = self.service:act(order, action, argument, material)
     if status == "craftSaved" or status == "craftAwaiting" then
-        self.quantity:SetText("")
-        self.quantityFor, self.selectedMaterial = nil, nil
+        self.chosenAction, self.quantityFor, self.selectedMaterial = nil, nil, nil
     end
     self:setStatus(status)
     self:refresh()
+end
+
+--- Puts an action that records an amount in the box of the next step, where
+--- the amount can be changed before the button records it.
+function View:choose(action)
+    local order = self:selectedOrder()
+    if order and self.service:pendingFor(order) then
+        self:setStatus("craftAwaiting")
+        return
+    end
+    -- On a narrow page the box is under the other link.
+    self.chosenAction, self.detailTab = action, "progress"
+    self:setStatus(nil)
+    self:refresh()
+end
+
+local function promisedLeft(material)
+    return material.promised - Order.held(material)
+end
+
+-- What the requester promised comes first; more than that can arrive too.
+local function materialLeft(material)
+    local promised = promisedLeft(material)
+    return promised > 0 and promised or material.needed - Order.held(material)
+end
+
+-- The material with something left to record: the selected one, else the first.
+local function materialWith(order, selected, left, before)
+    local material = order.materials[selected]
+    if material and left(material) > 0 then
+        return selected
+    end
+    for _, amount in ipairs({ before or left, left }) do
+        for index, row in ipairs(order.materials) do
+            if amount(row) > 0 then
+                return index
+            end
+        end
+    end
+end
+
+--- An action that records an amount, as the box of the next step shows it: all
+--- that is left, for one material when it is about them. Nil when the player
+--- can not do it now.
+function View:countedStep(order, action)
+    local now = self.core.platform:serverTime()
+    local quantity, row, text
+    if action == "sent" then
+        quantity = order.quantity - order.sent
+        text = L.craftStepSend:format(quantity)
+    elseif action == "receive" then
+        quantity = (order.sent > order.received and order.sent or order.quantity) - order.received
+        text = L.craftStepReceive:format(quantity)
+    elseif action == "returned" then
+        quantity = order.sent - order.received
+        text = L.craftStepReceive:format(quantity)
+    elseif action == "material" then
+        row = materialWith(order, self.selectedMaterial, materialLeft, promisedLeft)
+        local material = order.materials[row]
+        if material then
+            local name = display(self:itemName(material.item))
+            quantity = materialLeft(material)
+            text = quantity == 1 and L.craftStepMissingOne:format(name)
+                or L.craftStepMissing:format(quantity, name)
+        end
+    elseif action == "refund" then
+        row = materialWith(order, self.selectedMaterial, Order.held)
+        local material = order.materials[row]
+        quantity = material and Order.held(material)
+        text = L.craftMaterialsOutstanding:format(
+            Order.materialBalance(order),
+            display(self:name(order.materialHolder))
+        )
+    end
+    local argument = { quantity = quantity, row = row or 0 }
+    if quantity and Order.canApply(order, self.core.character, action, argument, now) then
+        return {
+            action = action,
+            caption = self:actionName(order, action),
+            text = text,
+            quantity = quantity,
+            material = row,
+        }
+    end
 end
 
 -- The single next step of an order for the player, or nil.
@@ -120,6 +201,11 @@ function View:nextStep(order)
     then
         return { action = "claim", caption = L.craftTakeOrder, text = L.craftStepClaim }
     end
+    -- Who held it before still has materials: nobody else can take it until
+    -- the requester confirms that they came back.
+    if owner and Order.open(order, now) and not order.assignee and Order.materialBalance(order) > 0 then
+        return self:countedStep(order, "refund")
+    end
     if Order.open(order, now) and owner and service:candidate(order) then
         return {
             action = "confirm",
@@ -128,43 +214,30 @@ function View:nextStep(order)
         }
     end
     if artisan and service:canDraft(order) then
-        return { action = "mail", caption = L.craftDraftMail, text = L.craftStepMail }
+        local ready = service:inBags(order)
+        if ready or order.status == "working" or order.sent > 0 then
+            return {
+                action = "mail",
+                caption = L.craftDraftMail,
+                text = ready and L.craftStepMail or L.craftStepSend:format(order.quantity - order.sent),
+            }
+        end
     end
     if artisan and Order.open(order, now) then
         if order.status == "assigned" or order.status == "materials" then
-            for index, material in ipairs(order.materials) do
-                if material.promised > material.received then
-                    return {
-                        action = "material",
-                        caption = L.craftActionNames.material,
-                        text = L.craftStepMissing:format(
-                            material.promised - material.received,
-                            display(self:itemName(material.item))
-                        ),
-                        quantity = material.promised - material.received,
-                        material = index,
-                    }
+            for _, material in ipairs(order.materials) do
+                if promisedLeft(material) > 0 then
+                    return self:countedStep(order, "material")
                 end
             end
             return { action = "work", caption = L.craftActionNames.work, text = L.craftStepWork }
         end
-        local left = order.quantity - order.sent
-        if left > 0 then
-            return {
-                action = "sent",
-                caption = self:actionName(order, "sent"),
-                text = L.craftStepSend:format(left),
-                quantity = left,
-            }
+        if order.sent < order.quantity then
+            return self:countedStep(order, "sent")
         end
     end
     if owner and Order.receivable(order, now) and order.sent > order.received then
-        return {
-            action = "receive",
-            caption = self:actionName(order, "receive"),
-            text = L.craftStepReceive:format(order.sent - order.received),
-            quantity = order.sent - order.received,
-        }
+        return self:countedStep(order, "receive")
     end
     if owner and Order.revivable(order, now) then
         return {
@@ -174,21 +247,8 @@ function View:nextStep(order)
             text = L.craftExpiredExtend,
         }
     end
-    if owner and not Order.open(order, now) and Order.materialBalance(order) > 0 then
-        for index, material in ipairs(order.materials) do
-            if material.received > material.returned then
-                return {
-                    action = "refund",
-                    caption = L.craftActionNames.refund,
-                    text = L.craftMaterialsOutstanding:format(
-                        Order.materialBalance(order),
-                        display(self:name(order.materialHolder))
-                    ),
-                    quantity = material.received - material.returned,
-                    material = index,
-                }
-            end
-        end
+    if owner and not Order.open(order, now) then
+        return self:countedStep(order, "refund")
     end
 end
 
@@ -205,12 +265,10 @@ function View:runStep(order, step, fromList)
         self:refresh()
     elseif step.quantity and fromList then
         self:selectOrder(order)
+    elseif step.quantity then
+        self:run(step.action, tonumber(self.quantity:GetText()) or step.quantity, order, step.material)
     else
-        self:need("detail")
-        if step.material and not self.selectedMaterial then
-            self.selectedMaterial = step.material
-        end
-        self:run(step.action, step.argument or tonumber(self.quantity:GetText()) or step.quantity, order)
+        self:run(step.action, step.argument, order)
     end
 end
 
@@ -232,11 +290,12 @@ function View:otherActions(order, primary)
     if Order.open(order, now) then
         add("claim", not owner and order.status == "open" and service:eligible(me, order))
         add("confirm", owner and service:candidate(order) ~= nil)
-        add("wait", artisan)
-        add("work", artisan)
+        local none = { quantity = 0, row = 0 }
+        add("wait", order.status ~= "materials" and Order.canApply(order, me, "wait", none, now))
+        add("work", order.status ~= "working" and Order.canApply(order, me, "work", none, now))
         add("release", artisan and order.sent == 0 and order.received == 0)
-        add("sent", artisan)
-        add("material", artisan and #order.materials > 0)
+        add("sent", self:countedStep(order, "sent") ~= nil)
+        add("material", self:countedStep(order, "material") ~= nil)
         local manages = owner or (not order.target and service:canModerate(me))
         if manages then
             extend = true
@@ -249,9 +308,9 @@ function View:otherActions(order, primary)
     if owner and Order.revivable(order, now) then
         extend = true
     end
-    add("receive", owner and Order.receivable(order, now))
-    add("refund", owner and Order.materialBalance(order) > 0)
-    add("returned", artisan and order.sent > order.received)
+    add("receive", self:countedStep(order, "receive") ~= nil)
+    add("refund", self:countedStep(order, "refund") ~= nil)
+    add("returned", self:countedStep(order, "returned") ~= nil)
     return rows, extend, method
 end
 
@@ -362,8 +421,6 @@ function View:buildDetail(detail)
     for index = 1, Order.maxMaterials do
         local row = Theme.tableRow(body, function()
             self.selectedMaterial = index
-            self.quantity:SetText("")
-            self.quantityFor = nil
             self:refresh()
         end)
         row:SetHeight(materialHeight)
@@ -499,6 +556,8 @@ local function actionButton(self, index)
                     self:setStatus(self.service:draftMail(order))
                     self:refresh()
                 end
+            elseif countedActions[action] then
+                self:choose(action)
             else
                 self:run(action)
             end
@@ -586,10 +645,7 @@ function View:refreshDetail()
 
     -- Steps.
     self.progressPanel.count:SetText(owner and L.craftYouRequester or artisan and L.craftYouArtisan or "")
-    local reached = Board.steps[order.status] or Board.steps[state] or 1
-    if state == "completed" then
-        reached = 5
-    end
+    local reached = Board.steps[state] or Board.steps[order.status] or 1
     local open = Order.open(order, now)
     for index, circle in ipairs(self.nodes) do
         setNode(
@@ -620,8 +676,11 @@ function View:refreshDetail()
     self.detailNote:SetShown(note ~= nil)
     Theme.setText(self.detailNote, note or "")
 
-    -- The next step.
-    local step = self:nextStep(order)
+    -- The next step, or the action chosen among the others.
+    local step = self.chosenAction and not pending and self:countedStep(order, self.chosenAction)
+    if not step then
+        self.chosenAction, step = nil, self:nextStep(order)
+    end
     self.detailStep = step
     self.nextBox:SetShown(step ~= nil)
     if step then
@@ -631,14 +690,11 @@ function View:refreshDetail()
         self.detailPrimary:SetWidth(
             math.max(120, math.ceil(Theme.textWidth(self.detailPrimary.label, 7)) + 28)
         )
-        local needsQuantity = step.quantity ~= nil and not step.argument
-        self.quantity:SetShown(needsQuantity)
-        if needsQuantity and self.quantityFor ~= step.action then
-            self.quantityFor = step.action
+        self.quantity:SetShown(step.quantity ~= nil)
+        local subject = table.concat({ step.action, step.material or 0, step.quantity or 0 }, "/")
+        if step.quantity and self.quantityFor ~= subject then
+            self.quantityFor = subject
             self.quantity:SetText(tostring(step.quantity))
-        end
-        if step.material and not self.selectedMaterial then
-            self.selectedMaterial = step.material
         end
     end
     local top = step and 134 or 68
@@ -663,12 +719,11 @@ function View:refreshDetail()
             local source = material.promised > 0 and L.craftMaterialsFrom:format(ownerName)
                 or L.craftMaterialsArtisan
             Theme.setText(row.source, source)
-            Theme.setText(row.count, ("%d/%d"):format(material.received, material.needed))
-            row.count:SetTextColor(
-                unpack(material.received >= material.needed and colors.mint or Theme.hex("#F2A08F"))
-            )
+            local held = Order.held(material)
+            Theme.setText(row.count, ("%d/%d"):format(held, material.needed))
+            row.count:SetTextColor(unpack(held >= material.needed and colors.mint or Theme.hex("#F2A08F")))
             Theme.stripeRow(row, index)
-            Theme.selectRow(row, self.selectedMaterial == index)
+            Theme.selectRow(row, (step and step.material or self.selectedMaterial) == index)
         end
     end
 
