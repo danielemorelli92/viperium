@@ -1445,7 +1445,7 @@ local function effectChanges(item, replaced)
     local rows, partial = {}, false
     local function collect(owner, after)
         if owner.triggerOverflow then
-            rows[#rows + 1] = { after = after, source = "reader", state = "unknown" }
+            rows[#rows + 1] = { after = after, state = "unknown" }
             partial = true
         end
         for _, effect in ipairs(owner.effects or {}) do
@@ -1454,7 +1454,6 @@ local function effectChanges(item, replaced)
                 rows[#rows + 1] = {
                     after = after,
                     text = effect.text,
-                    source = effect.source,
                     trigger = effect.trigger,
                     duration = effect.duration,
                     cooldown = effect.cooldown,
@@ -1489,7 +1488,6 @@ local uncertaintyFlags = {
     "uniquePartial",
     "rangedPartial",
     "ratingPartial",
-    "healingPowerPartial",
     "buildTransitionPartial",
     "setPartial",
     "effectPartial",
@@ -1516,8 +1514,7 @@ function Upgrade.completeEvidence(result, referenceAt)
         if item.partialStats then
             reasons[#reasons + 1] = "statProjectionPartial:" .. key
         end
-        local set = item.metadata and item.metadata.set
-        if result.comparisonMetric == "score" and set and set.state ~= "known" then
+        if result.comparisonMetric == "score" and (item.setState or "known") ~= "known" then
             reasons[#reasons + 1] = "setIdentityUnverified:" .. key
         end
         local enchant = item.permanentEnchant
@@ -1694,20 +1691,6 @@ local function breaksMutilate(item, slot, equipment, context)
     end
 end
 
--- An ambiguous damage alias alone does not establish a benefit to healing.
--- Equal explicit general power already establishes the projected value; unequal
--- aliases are handled by the reader as a conflict. Do not reinterpret either key.
-local function ambiguousHealingPower(item)
-    local power = item.statData and item.statData.spellPower
-    local aliases = power and power.aliases
-    if not aliases or power.state ~= "known" or power.value == 0 then
-        return false
-    end
-    return (aliases.SPELL_DAMAGE_DONE ~= nil or aliases.ITEM_MOD_SPELL_DAMAGE_DONE_SHORT ~= nil)
-        and aliases.SPELL_POWER ~= power.value
-        and aliases.ITEM_MOD_SPELL_POWER_SHORT ~= power.value
-end
-
 -- A manual caster comparison can show observed wand DPS separately even when
 -- the scoring model gives it no weight. Do not infer this from item names.
 local function wandDps(item)
@@ -1719,7 +1702,6 @@ local function wandDps(item)
         and not item.dpsDisagreement
         and observed
         and observed.state == "known"
-        and observed.unit == "damagePerSecond"
         and finite(observed.value)
         and observed.value >= 0
     then
@@ -1729,7 +1711,7 @@ end
 
 function Upgrade.shieldBlockValue(item)
     local observed = item and item.invType == "INVTYPE_SHIELD" and item.statData and item.statData.blockValue
-    if observed and observed.state == "known" and observed.unit == "points" and finite(observed.value) then
+    if observed and observed.state == "known" and finite(observed.value) then
         return observed.value
     end
 end
@@ -1769,8 +1751,6 @@ local function evaluate(item, slot, equipment, context, manual)
     local deltaPartial = combinationPartial
         or item.partial
         or (item.invType == speedRequired and not item.speed)
-    local healer = context.scale == "HEALER" and (context.weights.spellPower or 0) > 0
-    local healingPowerPartial = healer and ambiguousHealingPower(item)
     local temporary, temporaryPartial = {}, false
     local levels, levelCount = 0, 0
     for _, key in ipairs(replace) do
@@ -1793,7 +1773,6 @@ local function evaluate(item, slot, equipment, context, manual)
                 return nil
             end
             baseline = baseline + score(equipped, key, context, changes, -1)
-            healingPowerPartial = healingPowerPartial or (healer and ambiguousHealingPower(equipped))
             deltaPartial = deltaPartial
                 or equipped.partial
                 or (equipped.invType == speedRequired and not equipped.speed)
@@ -1937,7 +1916,7 @@ local function evaluate(item, slot, equipment, context, manual)
             break
         end
     end
-    deltaPartial = deltaPartial or ratingPartial or healingPowerPartial or capUnknown
+    deltaPartial = deltaPartial or ratingPartial or capUnknown
     local result = {
         slot = slot,
         replace = replace,
@@ -1966,7 +1945,6 @@ local function evaluate(item, slot, equipment, context, manual)
         uniquePartial = not not uniquePartial,
         rangedPartial = not not rangedPartial,
         ratingPartial = ratingPartial,
-        healingPowerPartial = healingPowerPartial,
         mentalDexterityRatio = context.mentalDexterityRatio,
         ancestralKnowledgeRatio = context.ancestralKnowledgeRatio,
         spiritualGuidanceRatio = context.spiritualGuidanceRatio,
@@ -2212,7 +2190,7 @@ local function unknownMembership(item)
 end
 
 local function missingMembership(item)
-    return item and item.metadata and item.metadata.set and item.metadata.set.state == "missing"
+    return item and item.setState == "missing"
 end
 
 -- Never read for a comparison: worn, they say nothing about the sets.

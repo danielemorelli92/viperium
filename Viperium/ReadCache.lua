@@ -23,7 +23,15 @@ local _, addon = ...
 --
 -- Everything stored is plain data (strings, numbers, booleans and tables of
 -- them); a stored value that does not validate is ignored and dropped.
-local ReadCache = { schema = 1, itemLimit = 1500, nameLimit = 800, recipeLimit = 2000, maxAge = 14 * 86400 }
+local ReadCache = {
+    schema = 1,
+    -- Raised when the fields of an item read change.
+    itemSchema = 2,
+    itemLimit = 1500,
+    nameLimit = 800,
+    recipeLimit = 2000,
+    maxAge = 14 * 86400,
+}
 addon.ReadCache = ReadCache
 
 -- The core of this session (its settings, client build and private record)
@@ -54,8 +62,8 @@ end
 
 -- An item read is stored as one compact string: SavedVariables write every
 -- table key on its own indented line, which would make a read several
--- kilobytes. Keys and short values (API names, units, states, slot names)
--- repeat in every read and are stored once per store as numbers.
+-- kilobytes. Keys and short values (stats, states, slot names) repeat in
+-- every read and are stored once per store as numbers.
 --   n<number>;  s<length>:<bytes>  r<string index>;  T  F  { key value ... }
 local internLimit = 64
 
@@ -217,13 +225,13 @@ local function itemStore(core)
     local store = record.itemReads
     if
         type(store) ~= "table"
-        or store.schema ~= ReadCache.schema
+        or store.schema ~= ReadCache.itemSchema
         or store.key ~= key
         or type(store.items) ~= "table"
         or type(store.strings) ~= "table"
         or #store.strings > 2000
     then
-        store = { schema = ReadCache.schema, key = key, items = {}, count = 0, strings = {} }
+        store = { schema = ReadCache.itemSchema, key = key, items = {}, count = 0, strings = {} }
         record.itemReads = store
     end
     if not store.index then
@@ -563,7 +571,7 @@ function ReadCache.prune(core)
             local store = record.itemReads
             if type(store) == "table" then
                 local key = type(store.key) == "string" and store.key or ""
-                local stale = store.schema ~= ReadCache.schema or key:sub(1, #build + 1) ~= build .. "|"
+                local stale = store.schema ~= ReadCache.itemSchema or key:sub(1, #build + 1) ~= build .. "|"
                 if not stale and at > 0 and type(store.items) == "table" then
                     for id, entry in pairs(store.items) do
                         local used = type(entry) == "table" and tonumber(entry.at) or 0

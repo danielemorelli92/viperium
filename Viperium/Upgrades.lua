@@ -281,7 +281,7 @@ function Service:resolve(query, request)
         self:remember(query, saved)
         return saved
     end
-    local item, errorKey, id, diagnostic = Reader.item(self.core.platform, query)
+    local item, errorKey, id = Reader.item(self.core.platform, query)
     if item and plainID and tostring(plainID) == query then
         addon.ReadCache.rememberItem(self.core, plainID, item)
     end
@@ -295,7 +295,7 @@ function Service:resolve(query, request)
         local asked, now = self.askedAt[id], self.core.platform:time()
         if self.unavailable[id] or (asked and now and now - asked >= itemWait) then
             self.unavailable[id] = true
-            return nil, "upgradeItemUnreadable", diagnostic
+            return nil, "upgradeItemUnreadable"
         end
         self.askedAt[id] = asked or now
     end
@@ -323,7 +323,7 @@ function Service:resolve(query, request)
             end
         end
     end
-    return item, errorKey, diagnostic
+    return item, errorKey
 end
 
 -- What a comparison reads from an item, as one string: an arrival whose read
@@ -768,42 +768,13 @@ function Service:temporaryHands(loadout)
     loadout.context.temporaryHands = temporary
 end
 
--- 71346: Shaman TraitDefinition 134205, curves 85302/85303 (15%, 30%).
--- Marginal contribution of the replacement's observed Intellect; not DPS or HPS.
-local function mentalQuicknessDelta(result, build)
-    local rank
-    for _, talent in ipairs(build.talents) do
-        if talent.nodeID == 104744 and talent.entryID == 129404 and talent.spellID == 30812 then
-            if rank or not addon.isInteger(talent.rank, 1, 2) then
-                return nil
-            end
-            rank = talent.rank
-        end
-    end
-    if not rank or #result.replace ~= 1 or result.combinationPartial then
-        return nil
-    end
-    local function intellect(item)
-        local observation = item and item.statData and item.statData.intellect
-        return observation
-                and observation.state == "known"
-                and observation.unit == "points"
-                and observation.value
-            or nil
-    end
-    local before, after = intellect(result.equipped[result.replace[1]]), intellect(result.item)
-    if before ~= nil and after ~= nil then
-        return (after - before) * (rank * 0.15)
-    end
-end
-
 function Service:measure(input, loadout, manual, slotTrace)
     if not loadout then
         return nil, "upgradeNoEquipment"
     end
-    local item, problem, diagnostic = self:resolve(input, true)
+    local item, problem = self:resolve(input, true)
     if not item then
-        return nil, problem, nil, diagnostic
+        return nil, problem
     end
     local platform = self.core.platform
     -- A profile chosen by hand is measured by the automatic build's rules:
@@ -854,7 +825,7 @@ function Service:measure(input, loadout, manual, slotTrace)
         -- A piece of the list of the member's class (PreRaid): it can be worn,
         -- at worst after training a weapon.
         candidate.eligible = true
-        candidate.eligibility = { value = true, state = "known", source = "pre-raid list" }
+        candidate.eligibility = { value = true, state = "known" }
     elseif loadout.own then
         candidate.savedUsable = self:usable(candidate)
         candidate.eligible, candidate.eligibility = Reader.player(platform, candidate, loadout.level)
@@ -952,20 +923,6 @@ function Service:measure(input, loadout, manual, slotTrace)
         -- Verified on 1.60.1.71346; later builds of the same client keep it.
         if addon.buildAtLeast(client, "1.60.1", 71346) and not platform:inCombat() then
             result.activeFormSpellID = addon.ProfileReader.activeFormSpellID(platform)
-        end
-    end
-    if
-        manual
-        and loadout.own
-        and build
-        and build.classID == 7
-        and not context.simulation
-        and context.buildStatus == "committed"
-    then
-        local client = platform:build()
-        -- Verified on 1.60.1.71346; later builds of the same client keep it.
-        if addon.buildAtLeast(client, "1.60.1", 71346) then
-            result.mentalQuicknessPowerDelta = mentalQuicknessDelta(result, build)
         end
     end
     result.outsideArmorPreference = not preferred
@@ -1082,11 +1039,11 @@ end
 
 --- As `measure`, for a loadout of `loadoutBoth`.
 function Service:measureBoth(input, loadout, manual)
-    local result, reason, candidate, diagnostic = self:measure(input, loadout, manual)
+    local result, reason, candidate = self:measure(input, loadout, manual)
     if reason ~= "upgradeLoading" and reason ~= "upgradeIneligible" then
         result = self:pairBuilds(input, result, loadout, manual)
     end
-    return result, reason, candidate, diagnostic
+    return result, reason, candidate
 end
 
 function Service:compare(input, guid, mode, recommended, selection)

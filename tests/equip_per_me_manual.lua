@@ -249,7 +249,7 @@ return function(runtime, ui, fire)
             assert(parsedID == id and identity, "fixture requires an exact variant")
             local data = {}
             for key, value in pairs(stats) do
-                data[key] = { state = "known", value = value, unit = "points" }
+                data[key] = { state = "known", value = value }
             end
             return {
                 id = id,
@@ -261,7 +261,7 @@ return function(runtime, ui, fire)
                 itemLevel = 10,
                 stats = stats,
                 statData = data,
-                metadata = { set = { state = "known" } },
+                setState = "known",
                 permanentEnchant = { state = "known", value = 0 },
                 unique = false,
                 partial = false,
@@ -494,7 +494,7 @@ return function(runtime, ui, fire)
         for key, value in pairs(stats) do
             local amount = math.floor(value / 2)
             old.stats[key] = amount
-            old.statData[key] = { state = "known", value = amount, unit = "points" }
+            old.statData[key] = { state = "known", value = amount }
         end
         items[old.id] = old
         local function observeNeck(link, observedAt)

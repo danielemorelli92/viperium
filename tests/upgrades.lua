@@ -910,7 +910,7 @@ test("gear offers withdrawn leave their place to the others", function()
     equal(#service:list(at), 1)
 end)
 
-test("Forever item metadata preserves uncertainty, restrictions and asynchronous loading", function()
+test("a Forever item read keeps uncertainty, restrictions and asynchronous loading", function()
     local world = World.new()
     local player = world:player("Observer", 1)
     player.classID, player.level = 1, 40
@@ -1807,7 +1807,7 @@ test("Serpent Gloves are a downgrade from Glyphed Mitts for a level-48 Feral Dru
     -- and an item outside any set is a verified absence: the comparison is
     -- complete, a confirmed (negative) result rather than an estimate.
     equal(cat.effectPartial, false)
-    equal(cat.item.metadata.set.state, "known")
+    equal(cat.item.setState, "known")
     equal(cat.dataConfidence, "observed")
     equal(cat.deltaPartial, false)
     assert(not Upgrade.isRecommendation(cat))

@@ -439,7 +439,6 @@ local diagnosticReasons = {
     "uniquePartial",
     "rangedPartial",
     "ratingPartial",
-    "healingPowerPartial",
     "buildTransitionPartial",
     "setPartial",
     "effectPartial",
