@@ -32,8 +32,10 @@ end
 function Service:acceptRace(row, actor, at, channel)
     local key, data, copied = Model.key(row), self:data(true), channel == "COPY"
     self:prune(at)
-    if data[key] and not copied and self:settle(data[key], row, actor) then
-        return true
+    if data[key] and not copied then
+        return self:settle(data[key], row, actor)
+            or (data[key].lost and self:revise(data[key], row, actor, at))
+            or false
     end
     if data[key] or not self:can(actor, "createRestrictedEvent") or count(data) >= 96 then
         return false
@@ -127,18 +129,20 @@ local function supersedes(row, event)
     return table.concat(Codec.revision(row)) > table.concat(Codec.revision(event))
 end
 
--- Applies a revision. The highest one wins; an edit after a cancellation or a
--- seal is refused. `live` when it is told as it is made: an answer or a copy
--- tells the race as the others have it, and the one here can be another edit
--- with the number before.
+-- Applies a revision. The highest one wins, except when the organizer lost the
+-- one here (see `hearVersion`): then its own does, also as it was created. An
+-- edit after a cancellation or a seal is refused. `live` when it is told as it
+-- is made: an answer or a copy tells the race as the others have it, and the
+-- one here can be another edit with the number before.
 function Service:revise(record, row, actor, at, live)
     local event = record.event
-    local current = event.revision or 0
+    local current, edited = event.revision or 0, row.edited or event.created
+    local lost = record.lost and actor == event.owner
     if
-        not supersedes(row, event)
-        or row.edited < event.created
-        or (record.cancelled and row.edited >= record.cancelled.at)
-        or (record.seal and row.edited >= record.seal.at)
+        not (lost or supersedes(row, event))
+        or edited < event.created
+        or (record.cancelled and edited >= record.cancelled.at)
+        or (record.seal and edited >= record.seal.at)
     then
         return false
     end
@@ -146,13 +150,13 @@ function Service:revise(record, row, actor, at, live)
     local candidate = Model.revise(event, row)
     if
         not Model.valid(candidate, at)
-        or not Model.revisionAllowed(record, candidate, row.edited, live and row.revision == current + 1)
+        or not Model.revisionAllowed(record, candidate, edited, live and row.revision == current + 1)
         -- An organizer who may no longer create races cannot raise the prizes.
         or (not self:managesRaces(actor) and not addon.Scaglie.same(event.prizes, candidate.prizes))
     then
         return false
     end
-    record.event = candidate
+    record.event, record.lost = candidate, nil
     if record.seal then
         -- Heard after the closing: the outcome has the prizes of before.
         self:restoreOutcome(record)
@@ -172,10 +176,10 @@ function Service:revise(record, row, actor, at, live)
             end,
             "noticeCompetitionChanged",
             candidate.title,
-            key .. ":" .. candidate.revision,
+            key .. ":" .. (candidate.revision or 0),
             "competitions",
             key,
-            candidate.edited
+            lost and at or candidate.edited
         )
     end
     return true

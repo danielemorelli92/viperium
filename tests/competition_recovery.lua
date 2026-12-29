@@ -792,3 +792,115 @@ test("a last result missed on a loading screen is asked for once the organizer s
     agree(p, key)
     equal(service(p[4]):get(key).head, 2)
 end)
+
+-- An edit that the organizer loses in a crash: the managers who have it give
+-- it back, otherwise its older version is the race for everybody.
+
+-- A race and what its organizer had saved, also after an edit; `change` then
+-- edits it twice.
+local function editedTwice(others)
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    if others then
+        edit(p[1], key, { title = "Gara di prima" })
+        world:step(4)
+    end
+    local saved = copy(p[1].core.db)
+    local function change()
+        edit(p[1], key, { prizes = { 1, 51, 15 } })
+        world:step(4)
+        edit(p[1], key, { prizes = { 7, 5, 3 }, duration = 12 })
+        world:step(4)
+    end
+    return world, p, key, saved, change
+end
+
+local function prizes(player, key)
+    return table.concat(service(player):get(key).event.prizes or {}, "/")
+end
+
+for _, before in ipairs({ false, true }) do
+    test(
+        ("the prizes changed before a crash of the organizer are the old ones for everybody (%s)"):format(
+            before and "edited before" or "as created"
+        ),
+        function()
+            local world, p, key, saved, change = editedTwice(before)
+            local deputy = away(world, p[2])
+            change()
+            local bruno = away(world, p[4])
+            crash(world, p[1], saved)
+            equal(prizes(p[1], key), "100/50/25")
+            back(world, p[2], deputy)
+            ask(world, p[3])
+            equal(prizes(p[3], key), "100/50/25")
+            -- Who was away when the organizer came back.
+            back(world, p[4], bruno)
+            world:step(20)
+            equal(prizes(p[4], key), "100/50/25")
+            begin(world, key, { p[3], p[4] })
+            catch(p[3], 5)
+            catch(p[4], 3)
+            world:step(8)
+            close(world, p[1], key)
+            closedBy(p, key)
+        end
+    )
+end
+
+test("the organizer who changes the race again after a crash is heard by everybody", function()
+    local world, p, key, saved, change = editedTwice()
+    away(world, p[2])
+    change()
+    crash(world, p[1], saved)
+    edit(p[1], key, { prizes = { 9, 8, 7 } })
+    world:step(6)
+    equal(prizes(p[3], key), "9/8/7")
+    equal(prizes(p[4], key), "9/8/7")
+end)
+
+test("a race closed with the prizes of before a crash gives the same Scaglie to everybody", function()
+    local world, p, key, saved, change = editedTwice(true)
+    away(world, p[2])
+    begin(world, key, { p[3], p[4] })
+    change()
+    local bruno = away(world, p[4])
+    crash(world, p[1], saved)
+    catch(p[3], 5)
+    world:step(8)
+    close(world, p[1], key)
+    back(world, p[4], bruno)
+    world:step(40)
+    ask(world, p[3])
+    closedBy({ p[1], p[3], p[4] }, key)
+end)
+
+test("an edit of a deputy is not undone by an organizer who has not heard it", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    local leader = away(world, p[1])
+    edit(p[2], key, { prizes = { 7, 5, 3 } })
+    world:step(4)
+    local deputy = away(world, p[2])
+    back(world, p[1], leader)
+    world:step(20)
+    ask(world, p[3])
+    equal(prizes(p[1], key), "100/50/25")
+    equal(prizes(p[3], key), "7/5/3")
+    back(world, p[2], deputy)
+    world:step(20)
+    ask(world, p[1])
+    equal(prizes(p[1], key), "7/5/3")
+    equal(prizes(p[3], key), "7/5/3")
+end)
+
+test("a deputy gives an edit back to the organizer who lost it, and nobody goes back", function()
+    local world, p, key, saved, change = editedTwice()
+    change()
+    crash(world, p[1], saved)
+    ask(world, p[3])
+    for _, player in ipairs(p) do
+        equal(prizes(player, key), "7/5/3")
+        equal(service(player):get(key).event.duration, 12)
+    end
+end)

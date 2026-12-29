@@ -160,13 +160,15 @@ end
 -- for everybody. `other` when it was said to this client alone, because what
 -- is here is not the same (see `recoverRace`): all of it comes again.
 function Service:rewind(record, held, other)
+    -- Nil when some of those results are not here.
+    local prefix = ledgerSum(record, { head = held.head, holes = {} })
+    other = other and prefix ~= held.sum
     if other and record.seal and record.seal.at == held.sealed then
         self:reopen(record)
     end
     if record.seal or record.event.hidden or (record.head < held.head and not other) then
         return
     end
-    local prefix = record.head >= held.head and ledgerSum(record, { head = held.head, holes = {} })
     local first, lost = held.head + 1, false
     if prefix ~= held.sum and (prefix or other) then
         first = 1
@@ -268,6 +270,18 @@ function Service:rules(record, held, actor, other)
         and self:managesRaces(actor)
 end
 
+-- An edit that the organizer made, and does not have any more, was lost in a
+-- crash of its game. A manager gives it back (see `recoverRace`); for the other
+-- members the race is again as the organizer says: see `revise`.
+function Service:hearVersion(record, held)
+    local edited = record.event.edited or 0
+    if held.edited >= edited then
+        record.lost = nil
+    elseif held.at > edited and not record.editor and not self:managesRaces(self.core.character) then
+        record.lost = true
+    end
+end
+
 -- What a member has of a race. On the guild channel it comes before its
 -- greeting, and is kept in memory until that is answered. The organizer says
 -- it of its own race, also to one member alone: see `recoverRace`.
@@ -282,6 +296,9 @@ function Service:hearHolding(row, actor, channel)
         self.holds[actor] = self.holds[actor] or {}
         self.holds[actor][key] = row
         row.missing = answers and self:missing(record, row, nil, actor)
+    end
+    if actor == record.event.owner then
+        self:hearVersion(record, row)
     end
     if self:rules(record, row, actor, other) then
         self:rewind(record, row, other)
@@ -335,15 +352,27 @@ function Service:recoverRace(key, record, recipient, since)
     end
     local revised = not held or held.edited ~= (row.edited or 0)
     local behind = held and row.owner == recipient and held.edited < (row.edited or 0)
+    local later = held and held.edited > (row.edited or 0)
     if (record.editor or behind) and row.owner ~= me and self:managesRaces(me) and revised then
         tell(Codec.revision(row))
     end
+    -- What this client has. What the guild heard after the question stays.
+    local function tellHolding()
+        local own = self:holding(key, record)
+        own.at = since
+        tell({ Codec.holding(row, own) })
+    end
     if row.created <= since and self:answersFor(record) then
         if row.owner == me then
-            if not held then
+            local changed = (row.revision or 0) > 0
+            if later then
+                -- An edit lost in a crash of this game: see `hearVersion`.
+                tellHolding()
+            end
+            if not held or (later and not changed) then
                 tell(Codec.event(row))
             end
-            if (row.revision or 0) > 0 and revised then
+            if changed and revised then
                 tell(Codec.revision(row))
             end
         end
@@ -364,10 +393,7 @@ function Service:recoverRace(key, record, recipient, since)
         if other then
             self.holds[recipient][key], held = nil, nil
             if not row.hidden then
-                local own = self:holding(key, record)
-                -- What the guild heard after the question stays.
-                own.at = since
-                tell({ Codec.holding(row, own) })
+                tellHolding()
             end
         end
         if seal then
