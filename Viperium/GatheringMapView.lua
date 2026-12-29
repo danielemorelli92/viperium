@@ -117,7 +117,7 @@ function Map.new(core)
         local state = saved(core)
         self.small = not self.small
         state.small = self.small or nil
-        self:present()
+        self:draw()
     end)
     self.shrink:SetPoint("RIGHT", self.close, "LEFT", -4, 0)
     self.heading:SetPoint("RIGHT", self.shrink, "LEFT", -8, 0)
@@ -409,28 +409,36 @@ function Map:presentMarks()
     end
 end
 
---- Works the zones out again and draws everything.
+--- Works the zones and the lap out again and draws everything.
 function Map:present()
     local core = self.core
     local goal = Advisor.goal(core, self.skill, self.mode, self.item)
-    self.goal = goal
-    self.zones = Advisor.zones(core, goal)
-    Theme.setText(self.heading, L.gatherMapTitle:format(L.gatherMapSkills[self.skill]))
-    local first = self.zones[1]
-    self.empty:SetShown(first == nil)
-    Theme.setText(self.empty, first and "" or L.gatherMapEmpty)
-    local current
+    self.goal, self.zones = goal, Advisor.zones(core, goal)
+    self.zone = self.zones[1]
     for _, zone in ipairs(self.zones) do
-        current = zone.map == self.map and zone or current
+        self.zone = zone.map == self.map and zone or self.zone
     end
-    current = current or first
-    self.map = current and current.map
+    self.map, self.route = self.zone and self.zone.map, nil
+    if self.zone then
+        local x, y = self:position()
+        self.route = Advisor.areas(core, goal, self.map, x and { x = x, y = y })
+    end
+    self:draw()
+end
+
+--- Draws what `present` worked out, in the size of now. A lap worked out again
+--- starts from where the player is: its areas would get other numbers, and the
+--- one to reach would no longer be the one of the arrow.
+function Map:draw()
+    local core, goal, current, route = self.core, self.goal, self.zone, self.route
+    Theme.setText(self.heading, L.gatherMapTitle:format(L.gatherMapSkills[self.skill]))
+    self.empty:SetShown(current == nil)
+    Theme.setText(self.empty, current and "" or L.gatherMapEmpty)
     self:layout()
     for _, region in ipairs({ self.canvas, self.zoneTitle, self.zoneMeta, self.loop, self.go, self.world }) do
-        region:SetShown(first ~= nil)
+        region:SetShown(current ~= nil)
     end
-    if not first then
-        self.route = nil
+    if not current then
         self.look:Hide()
         self.note:Hide()
         for _, row in ipairs(self.rows) do
@@ -442,9 +450,6 @@ function Map:present()
     Theme.selectChoice(self.modes, goal.mode == "rank" and 1 or goal.mode == "gold" and 2 or nil)
     Theme.layoutChoices(self.modes, LIST)
     self:presentRows()
-    local x, y = self:position()
-    self.route = Advisor.areas(core, goal, self.map, x and { x = x, y = y })
-    local route = self.route
     Theme.setText(self.zoneTitle, zoneName(core.platform, self.map))
     Theme.setText(self.zoneMeta, L.gatherMapPlaces:format(current.places))
     Theme.setText(self.look, L.guidamiLookFor:format(named(route.names, self.skill == 393)))

@@ -334,6 +334,35 @@ guided("the names that arrive together redraw the page once", function()
     end)
 end)
 
+guided("the gathering window keeps the area to reach when its size changes", function()
+    learn({ { id = 182, name = "Erbalismo", rank = 170, maximum = 225 } })
+    assert(ui:openGathering({ skill = 182 }))
+    local window, maps = ui.gatheringMap, api.C_Map
+    local best, position = maps.GetBestMapForUnit, maps.GetPlayerMapPosition
+    window:reach(3)
+    local wanted = window.route.areas[3]
+    -- The player is nearly there: a lap from here would start with that area.
+    maps.GetBestMapForUnit = function()
+        return window.map
+    end
+    maps.GetPlayerMapPosition = function()
+        return {
+            GetXY = function()
+                return wanted.x + 0.01, wanted.y
+            end,
+        }
+    end
+    window.shrink:Click()
+    local small, now = window.small, window.route.areas[window.target]
+    window.shrink:Click()
+    local again = window.route.areas[window.target]
+    maps.GetBestMapForUnit, maps.GetPlayerMapPosition = best, position
+    window.frame:Hide()
+    equal(small, true)
+    equal(now, wanted)
+    equal(again, wanted)
+end)
+
 guided("a later step with a name on its way does not break the page", function()
     -- The stage after this one takes four materials: the second has no name yet.
     local nameOf, infoOf = api.C_Item.GetItemNameByID, api.C_Item.GetItemInfo
