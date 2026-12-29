@@ -225,6 +225,9 @@ RewardEquipment.lua
 GatheringPlaces.lua
 GatheringAdvisor.lua
 RewardRecipeMaterials.lua
+RewardRecipeMaterialsProgress.lua
+RewardRecipeMaterialsPoints.lua
+RewardRecipeMaterialsPlaces.lua
 AuctionPrices.lua
 AuctionPricesPlan.lua
 AuctionPricesChoice.lua

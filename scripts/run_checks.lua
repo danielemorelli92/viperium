@@ -46,6 +46,12 @@ local divided = {
         "UINotices",
         "DiagnosticsReport",
     },
+    RewardRecipeMaterials = {
+        "RewardRecipeMaterials",
+        "RewardRecipeMaterialsProgress",
+        "RewardRecipeMaterialsPoints",
+        "RewardRecipeMaterialsPlaces",
+    },
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
