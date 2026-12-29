@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.53.0",
+        lines = {
+            "Menu laterale: nel riquadro di ogni voce la descrizione è separata dalle pagine, che ora hanno l'aspetto di pulsanti.",
+        },
+    },
+    {
         version = "3.52.0",
         lines = {
             "Reclutamento: il tasto tondo si sposta anche durante l'attesa e mostra il tuo turno con un anello che pulsa.",

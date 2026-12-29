@@ -4226,12 +4226,14 @@ do
     assert(shown(flyout) and flyout.title:GetText() == names.dungeons)
     local last = flyout.rows[2]
     assert(shown(last) and last.page)
+    -- The description is parted from the pages, which look like buttons.
+    assert(shown(flyout.line) and last.edges and last.sign)
     last.scripts.OnClick(last)
     equal(mainUi.page, last.page)
     assert(not shown(flyout))
     -- A page of its own has no list, and the card leaves with the mouse.
     mainUi.railItems.equipment.scripts.OnEnter(mainUi.railItems.equipment)
-    assert(shown(flyout) and not shown(flyout.rows[1]))
+    assert(shown(flyout) and not shown(flyout.rows[1]) and not shown(flyout.line))
     flyout.scripts.OnUpdate(flyout, 1)
     assert(not shown(flyout))
     -- What can be ordered and the artisan profile are tabs of Artigianato.

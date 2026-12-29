@@ -13,7 +13,7 @@ local clear = { 0, 0, 0, 0 }
 -- narrow whatever the player chose.
 local wideMinimum = 880
 local headHeight, footHeight = 58, 44
-local flyoutWidth, flyoutRow = 292, 32
+local flyoutWidth, flyoutRow, flyoutGap = 292, 32, 4
 -- How long the flyout waits for the mouse on its way from the menu.
 local flyoutGrace = 0.16
 
@@ -127,10 +127,14 @@ function UI:buildFlyout(frame)
     Theme.outline(flyout, colors.frame)
     flyout.title = Theme.text(flyout, "bar", colors.goldTitle)
     flyout.title:SetPoint("TOPLEFT", 16, -12)
-    flyout.about = Theme.text(flyout, "body", colors.secondary)
+    -- What is read and what is clicked look different: the description is small
+    -- and dim, then a line, then the pages as buttons.
+    flyout.about = Theme.text(flyout, "meta", colors.muted)
     flyout.about:SetPoint("TOPLEFT", 16, -38)
     flyout.about:SetWidth(flyoutWidth - 32)
     flyout.about:SetWordWrap(true)
+    flyout.line = Theme.rectangle(flyout, colors.barLine, "BORDER")
+    Theme.pixelSize(flyout.line, "SetHeight", 1)
     flyout.rows = {}
     -- The card stays while the mouse is on it or on the entry it belongs to.
     flyout:SetScript("OnUpdate", function(card, elapsed)
@@ -155,6 +159,24 @@ function UI:hideFlyout()
     if self.flyout then
         self.flyout:Hide()
     end
+end
+
+local function flyoutButton(flyout, onClick)
+    local row = Shell.menuRow(flyout, onClick)
+    row:SetHeight(flyoutRow)
+    row.edges = Theme.outline(row, colors.panelEdge)
+    row.marker = Theme.rectangle(row, colors.goldTitle, "ARTWORK")
+    row.marker:SetPoint("TOPLEFT")
+    row.marker:SetPoint("BOTTOMLEFT")
+    row.marker:SetWidth(3)
+    row.label:SetPoint("LEFT", 12, 0)
+    row.label:SetPoint("RIGHT", -58, 0)
+    Theme.buttonFont(row, "body")
+    row.sign = Theme.icon(row, "right", 10, colors.gold)
+    row.sign:SetPoint("RIGHT", -10, 0)
+    row.badge = Theme.countBadge(row)
+    row.badge:SetPoint("RIGHT", -28, 0)
+    return row
 end
 
 --- Closes what the menu and the bar opened over the page: with the window
@@ -184,20 +206,20 @@ function UI:showFlyout(owner, title, about, group)
         pages = {}
     end
     local y = 38 + math.ceil(flyout.about:GetStringHeight() or 16) + 10
+    flyout.line:SetShown(#pages > 0)
+    if #pages > 0 then
+        flyout.line:SetPoint("TOPLEFT", 16, -y)
+        flyout.line:SetPoint("TOPRIGHT", -16, -y)
+        y = y + 11
+    end
     for index = 1, math.max(#pages, #flyout.rows) do
         local page, row = pages[index], flyout.rows[index]
         if page and not row then
-            row = Shell.menuRow(flyout, function(control)
+            row = flyoutButton(flyout, function(control)
                 local target = control.page
                 self:hideFlyout()
                 self:openTab(target)
             end)
-            row:SetHeight(flyoutRow)
-            row.label:SetPoint("LEFT", 16, 0)
-            row.label:SetPoint("RIGHT", -44, 0)
-            Theme.buttonFont(row, "body")
-            row.badge = Theme.countBadge(row)
-            row.badge:SetPoint("RIGHT", -14, 0)
             flyout.rows[index] = row
         end
         if row then
@@ -206,12 +228,15 @@ function UI:showFlyout(owner, title, about, group)
         end
         if page then
             row:SetText(Shell.tabCaption(page))
-            row.fill:SetColorTexture(unpack(page == self:currentTab() and colors.selected or clear))
+            local open = page == self:currentTab()
+            row.fill:SetColorTexture(unpack(open and colors.selected or colors.header))
+            Theme.setOutline(row.edges, open and colors.selectedEdge or colors.panelEdge)
+            row.marker:SetShown(open)
             Theme.setCountBadge(row.badge, self.pageCounts and self.pageCounts[page])
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 1, -y)
-            row:SetPoint("TOPRIGHT", -1, -y)
-            y = y + flyoutRow
+            row:SetPoint("TOPLEFT", 12, -y)
+            row:SetPoint("TOPRIGHT", -12, -y)
+            y = y + flyoutRow + flyoutGap
         end
     end
     flyout:SetHeight(y + 6)

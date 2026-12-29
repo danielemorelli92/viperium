@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.53.0
+
+- The card beside an entry of the left menu tells what is read from what is clicked: the description is small and dim, then a line, then the pages as buttons with an arrow. The open page has the gold edge.
+
 ## 3.52.0
 
 - The round recruiting button shows your turn with a smooth ring that pulses, no longer with the small lights: those stay for the wait.
