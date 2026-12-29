@@ -925,7 +925,6 @@ local automatic = switch(nil)
 -- list back to loading or empty it, and the partial and estimate rows stay
 -- until a fresher result replaces them. Each event reports the item reads and
 -- comparisons it cost.
-local Presentation = runtime.ComparisonPresentation
 local function partialMemo()
     local kept = 0
     for _, entry in pairs(view.inventory and view.inventory.memo or {}) do
@@ -938,7 +937,7 @@ local function partialRows()
     for _, page in ipairs(listPages()) do
         for _, entry in ipairs(page) do
             local result = not entry.section and (entry.comparisonResult or entry.comparison)
-            if result and (entry.estimate or Presentation.isPartial(result)) then
+            if result and (entry.estimate or result.dataConfidence ~= "observed") then
                 partial = partial + 1
             end
         end

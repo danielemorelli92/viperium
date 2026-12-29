@@ -1554,7 +1554,7 @@ evidence(function(core, id, expected, partial)
     local result = entry.comparison
     equal(result.deltaRaw, expected.deltaRaw)
     equal(result.dataConfidence, expected.dataConfidence)
-    equal(runtime.ComparisonPresentation.isPartial(result), partial)
+    equal(result.partial or result.deltaPartial, partial)
     local widget = view.rows[index]
     assert(widget.control:IsShown() and widget.title:IsShown() and widget.detail:IsShown())
     local title, rowDetail = widget.title:GetText(), widget.detail:GetText()

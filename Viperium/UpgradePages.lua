@@ -334,13 +334,13 @@ function View:personalPilotPages(saved)
                         }
                     end
                 end
-                local projected = addon.RewardEquipment.project(group.cache, kind, true)
+                local projected = addon.RewardEquipment.project(group.cache, kind)
                 gather(projected.slots[slot] or {})
                 gather(projected.verify)
                 if kind then
                     -- An actionable route from Attività, Gilda or Artigiani
                     -- may not have an equivalent route in the catalogue.
-                    local all = addon.RewardEquipment.project(group.cache, nil, true)
+                    local all = addon.RewardEquipment.project(group.cache)
                     gather(all.slots[slot] or {}, true)
                     gather(all.verify, true)
                 end

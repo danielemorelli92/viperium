@@ -7,32 +7,6 @@ local display = addon.Widgets.display
 local Steps = {}
 addon.ItemSteps = Steps
 
-local slotOf = {
-    INVTYPE_HEAD = "HeadSlot",
-    INVTYPE_NECK = "NeckSlot",
-    INVTYPE_SHOULDER = "ShoulderSlot",
-    INVTYPE_CLOAK = "BackSlot",
-    INVTYPE_CHEST = "ChestSlot",
-    INVTYPE_ROBE = "ChestSlot",
-    INVTYPE_WRIST = "WristSlot",
-    INVTYPE_HAND = "HandsSlot",
-    INVTYPE_WAIST = "WaistSlot",
-    INVTYPE_LEGS = "LegsSlot",
-    INVTYPE_FEET = "FeetSlot",
-    INVTYPE_FINGER = "Finger0Slot",
-    INVTYPE_TRINKET = "Trinket0Slot",
-    INVTYPE_WEAPON = "MainHandSlot",
-    INVTYPE_2HWEAPON = "MainHandSlot",
-    INVTYPE_WEAPONMAINHAND = "MainHandSlot",
-    INVTYPE_WEAPONOFFHAND = "SecondaryHandSlot",
-    INVTYPE_HOLDABLE = "SecondaryHandSlot",
-    INVTYPE_SHIELD = "SecondaryHandSlot",
-    INVTYPE_RANGED = "RangedSlot",
-    INVTYPE_RANGEDRIGHT = "RangedSlot",
-    INVTYPE_THROWN = "RangedSlot",
-    INVTYPE_RELIC = "RangedSlot",
-}
-
 local function level(core)
     local members = core.roster and core.roster.members
     local member = members and members[core.character]
@@ -317,20 +291,15 @@ function builders.world(core, id, source, list, needed, entry)
     local L, Sources = addon.L, addon.ItemSources
     levelStep(core, list, needed)
     local tradable = addon.EquipmentChoices.tradable(id)
-    local random = source.letter == "w" and Sources.fact(entry, "w")
+    local random = Sources.random(entry, source)
     if random then
         if tradable then
             add(list, L.itemStepAuction, money(core, id) or L.itemStepAuctionHint, false)
         end
-        local low, high = random[1]:match("(%d+)%-(%d+)")
-        local zones = {}
-        for map in random[2]:gmatch("%d+") do
-            zones[#zones + 1] = Sources.zoneName(core, tonumber(map))
-        end
         add(
             list,
             tradable and L.itemStepOrHunt or L.itemStepHunt,
-            joined(Sources.levels(tonumber(low), tonumber(high)), table.concat(zones, ", ")),
+            joined(Sources.levels(random.low, random.high), Sources.zones(core, random.maps)),
             false,
             { "source", source }
         )
@@ -389,7 +358,8 @@ end
 --- The slot an item goes in, from what the client knows of it.
 function Steps.slot(core, id)
     local facts = addon.DungeonCatalogue.itemFacts(core.platform, id)
-    return facts and slotOf[facts.invType]
+    local slots = facts and addon.Upgrade.slotOptions(facts.invType)
+    return slots and slots[1]
 end
 
 --- The steps of one way, the last one always wearing the piece.

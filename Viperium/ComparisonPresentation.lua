@@ -80,17 +80,6 @@ function Presentation.buildNote(result)
     return builds[2] and addon.L.activityLootBoth:format(builds[1], builds[2]) or builds[1]
 end
 
-function Presentation.isPartial(result)
-    local raw, baseline, candidate = values(result)
-    return not finite(raw)
-        or not finite(baseline)
-        or not finite(candidate)
-        or result.deltaPartial
-        or result.partial
-        or result.dataConfidence ~= "observed"
-        or result.explanationConsistent == false
-end
-
 function Presentation.gain(result)
     local raw, capacity = result.deltaRaw, result.comparisonMetric == "capacity"
     if not finite(raw) then

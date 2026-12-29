@@ -1663,7 +1663,6 @@ test(
         -- impossible rank adds no two-handed damage.
         equal(invalid.delta, 10 * 8.35 + 10 * 0.125)
         equal(invalid.partial, true)
-        equal(addon.ComparisonPresentation.isPartial(invalid), true)
         -- Partial evidence shows its value without a label.
         assert(
             addon.ComparisonPresentation
@@ -3573,8 +3572,6 @@ test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown e
     owned = addon.UpgradeSuggestions.merge({ low, partial })
     equal(#owned, 1)
     equal(owned[1], low)
-    -- What is not a whole comparison is never called sure.
-    assert(P.isPartial({ comparisonMetric = "score", deltaRaw = 2 }))
 end)
 
 test("recipient ranking uses replacement level and uniform group tie rules", function()
@@ -4672,7 +4669,6 @@ local function protectionEvidence(_, renderShield)
         equal(zeroItem.statData.blockValue.value, 0)
         local summary, sign = presentation.summary(result)
         equal(result.dataConfidence, "partial")
-        equal(presentation.isPartial(result), true)
         equal(sign, 1)
         assert(summary:find(addon.L.upgradePositive, 1, true))
         -- Not a recommendation, so it is not a bag suggestion; the manual
@@ -4690,7 +4686,6 @@ local function protectionEvidence(_, renderShield)
     equal(opaque.item.partialStats, true)
     equal(opaque.deltaPartial, true)
     assert(not Upgrade.isRecommendation(opaque))
-    equal(presentation.isPartial(opaque), true)
     world.secret = nil
     local invalid = compare(834)
     equal(invalid.item.partialStats, true)

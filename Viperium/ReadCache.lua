@@ -549,11 +549,6 @@ function ReadCache.rememberRecipe(core, id, recipe)
     end
 end
 
-function ReadCache.recipeCount(core)
-    local store = core and core.settings and core.settings.recipeReads
-    return type(store) == "table" and store.count or 0
-end
-
 -- Pruning ----------------------------------------------------------------------------
 
 --- At login: drops item stores of every character saved for another addon
