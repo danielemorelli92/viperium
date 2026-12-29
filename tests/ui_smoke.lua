@@ -2927,6 +2927,14 @@ do
     -- The map would open behind the window: map buttons close it.
     assert(not mainUi.frame:IsShown(), "the quest map closes the window")
     mainUi:show()
+    -- Drawn during a fight, the buttons of the quest come back at its end.
+    player.combat = true
+    tick()
+    assert(not experience.trackQuest:IsEnabled() and not experience.journal:IsEnabled())
+    player.combat = false
+    tick()
+    assert(experience.trackQuest:IsEnabled() and experience.journal:IsEnabled())
+    player.combat = combat
     local offerRow
     for _, row in ipairs(experience.rows) do
         if shown(row) and row.quest and row.quest.id == 102 then

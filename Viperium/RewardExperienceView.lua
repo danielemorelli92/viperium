@@ -575,11 +575,14 @@ end
 
 function View:refresh(force, keepScroll)
     local snapshot, loading = self.core.activities:snapshot()
+    local open, fighting = self.selectedQuest, inCombat(self.core.platform)
     if
         not force
         and self.snapshot == snapshot
         and self.loading == loading
         and self.drawnMode == self.mode
+        and self.fighting == fighting
+        and self.wasTracked == (open and self:isTracked(open))
     then
         return
     end
@@ -669,6 +672,9 @@ function View:refresh(force, keepScroll)
         end
     end
     self.selectedQuest = selected
+    -- The buttons of the open quest wait for the end of a fight and follow the
+    -- tracker of the client: drawn again when one of the two changes.
+    self.fighting, self.wasTracked = fighting, selected and self:isTracked(selected)
     self.trackNext:SetShown(selected == nil and self:nextStop(snapshot) ~= nil)
     self:arrange()
     local height = self:fill(entries)
