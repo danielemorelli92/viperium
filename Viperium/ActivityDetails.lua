@@ -312,7 +312,7 @@ local function lootPanel(row, sections, service, expanded)
             link = result and result.item and result.item.link,
             value = lootValue(item, service),
             note = addon.DungeonLoot.note(item, loot.dual),
-            soft = item.kind == "role" or item.kind == "estimate",
+            soft = addon.DungeonLoot.soft(item),
         }
     end
     if #items > lootShown + 1 then

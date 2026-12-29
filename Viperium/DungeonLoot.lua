@@ -166,6 +166,11 @@ end
 
 local ranks = { gain = 1, estimate = 2, role = 3 }
 
+--- Whether the gain of a row is not sure: an estimate, or for the companion role.
+function Loot.soft(row)
+    return row.kind == "estimate" or row.kind == "role"
+end
+
 local function moreUseful(a, b)
     if ranks[a.kind] ~= ranks[b.kind] then
         return ranks[a.kind] < ranks[b.kind]

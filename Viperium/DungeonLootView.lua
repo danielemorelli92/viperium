@@ -11,7 +11,6 @@ View.__index = View
 addon.DungeonLootView = View
 
 local itemHeight, itemGap, sectionHeight = 52, 8, 28
-local drawerHeight = 114
 -- Item names requested per refresh (0.5 s).
 local requestsPerRefresh = 20
 -- The search reads the names the client had to load a batch per refresh, each
@@ -19,6 +18,14 @@ local requestsPerRefresh = 20
 local shortestSearch, namesPerRefresh, nameTries, resultLimit = 3, 100, 6, 200
 
 local softStyle, gainStyle = Theme.chipStyles.gold, Theme.chipStyles.green
+
+local function itemCount(count)
+    return count == 1 and L.dungeonLootOneItem or L.dungeonLootItems:format(count)
+end
+
+-- What the pieces of the page share: the drawer takes its space from the list.
+View.ui = { itemCount = itemCount, drawerHeight = 114 }
+local ui = View.ui
 
 --- go: the navigation between the pages of a dungeon (UI.dungeonPages).
 function View.new(core, frame, heading, go)
@@ -35,6 +42,7 @@ function View.new(core, frame, heading, go)
         names = {},
         nameKeys = {},
         requested = {},
+        requests = requestsPerRefresh,
         itemRows = {},
         sectionRows = {},
         resultBosses = {},
@@ -174,7 +182,7 @@ function View:buildDrawer()
     local drawer = CreateFrame("Frame", nil, self.loot)
     drawer:SetPoint("BOTTOMLEFT", 1, 1)
     drawer:SetPoint("BOTTOMRIGHT", -1, 1)
-    drawer:SetHeight(drawerHeight)
+    drawer:SetHeight(ui.drawerHeight)
     drawer:SetFrameLevel((self.loot:GetFrameLevel() or 1) + 6)
     drawer:EnableMouse(true)
     Theme.rectangle(drawer, Theme.hex("#101815")):SetAllPoints()
@@ -415,10 +423,6 @@ function View:layoutPage()
     self.lootHeight = self.height - top
 end
 
-local function itemCount(count)
-    return count == 1 and L.dungeonLootOneItem or L.dungeonLootItems:format(count)
-end
-
 function View:layoutHead()
     if self.picking or not self.width then
         return
@@ -503,7 +507,7 @@ end
 
 -- The list ends above the drawer when an item is selected.
 function View:placeList()
-    local bottom = self.selected and drawerHeight + 8 or 0
+    local bottom = self.selected and ui.drawerHeight + 8 or 0
     self.list:ClearAllPoints()
     self.list:SetPoint("TOPLEFT", 0, 0)
     self.list:SetPoint("BOTTOMRIGHT", 0, bottom)
@@ -623,7 +627,6 @@ function View:draw()
     if not self.listWidth or not self.listHeight then
         return
     end
-    self.requests = self.requests or requestsPerRefresh
     local from = self.scroll:GetVerticalScroll() or 0
     local to = from + self.listHeight
     local items, headers, bosses = 0, 0, 0
@@ -641,7 +644,7 @@ function View:draw()
                 row.group, row.dungeon = line.group, line.section.dungeon
                 Portrait.set(row.face, self.core.platform, line.group)
                 Theme.setText(row.name, Widgets.display(Catalogue.sourceName(line.group)))
-                Theme.setText(row.sub, itemCount(#line.group.items))
+                Theme.setText(row.sub, ui.itemCount(#line.group.items))
             else
                 headers = headers + 1
                 row = self:sectionRow(headers)
@@ -667,10 +670,6 @@ function View:draw()
     end
 end
 
-local function soft(value)
-    return value.kind == "estimate" or value.kind == "role"
-end
-
 function View:showName(label, id)
     local name = self:itemName(id)
     if not name then
@@ -692,7 +691,7 @@ function View:drawItem(row, line)
     local value = self.upgrades.values[item.id]
     row.gain:SetShown(value and true or false)
     if value then
-        local style = soft(value) and softStyle or gainStyle
+        local style = Loot.soft(value) and softStyle or gainStyle
         row.gain.fill:SetColorTexture(unpack(style[1]))
         Theme.setOutline(row.gain.edges, style[2])
         row.gain.arrow:SetVertexColor(unpack(style[3]))
@@ -777,7 +776,6 @@ function View:layoutDrawer()
     if not item or not self.lootWidth then
         return
     end
-    self.requests = self.requests or requestsPerRefresh
     local side = math.floor((self.lootWidth - 70) / 2)
     drawer.item:ClearAllPoints()
     drawer.item:SetPoint("TOPLEFT", 12, -10)
@@ -819,7 +817,7 @@ function View:layoutDrawer()
         elseif note then
             gain = gain and gain .. " · " .. note or note
         end
-        color = soft(value) and colors.goldTitle or colors.successText
+        color = Loot.soft(value) and colors.goldTitle or colors.successText
     elseif not wearable then
         gain = L.dungeonLootNotWorn
     else
