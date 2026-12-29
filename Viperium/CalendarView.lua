@@ -49,6 +49,12 @@ local function kindOf(row)
     return row.competition and "competition" or row.record.current.kind
 end
 
+-- The title of an event in a list, where a cancelled one says so.
+local function listed(event)
+    local title = display(event.title)
+    return event.cancelled and L.calendarCancelledRow:format(title) or title
+end
+
 local function buildPips(parent)
     local pips = CreateFrame("Frame", nil, parent)
     pips:SetSize(250, 12)
@@ -518,14 +524,16 @@ function View:refreshOffline()
         control:SetShown(row ~= nil)
         if row then
             local event = row.event
-            local name = event.cancelled and L.calendarCancelledRow:format(display(event.title))
-                or display(event.title)
             local _, _, day, hour, minute, weekday = Date.parts(Date.toRome(event.start))
-            control:SetText(L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name))
+            control:SetText(
+                L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, listed(event))
+            )
         end
     end
     local rest = #rows - #self.offlineButtons
-    self.offlineMore:SetText(rest > 0 and L.calendarOfflineMore:format(rest) or "")
+    self.offlineMore:SetText(
+        rest == 1 and L.calendarOfflineMoreOne or rest > 1 and L.calendarOfflineMore:format(rest) or ""
+    )
     return true
 end
 
@@ -727,9 +735,9 @@ end
 --- Lay out the role seat markers: one square per reserved seat, filled
 --- when taken. Returns whether any role has a reservation.
 local function setPips(pips, event, counts)
-    local x, any = 0, false
+    local x, any, quotas = 0, false, Event.quotas(event)
     for _, role in ipairs(Event.roles) do
-        local group, quota = pips.groups[role], event[({ T = "tanks", H = "healers", D = "damage" })[role]]
+        local group, quota = pips.groups[role], quotas[role]
         local shown = quota > 0
         group.label:SetShown(shown)
         for box, swatch in ipairs(group.boxes) do
@@ -1074,11 +1082,7 @@ function View:refreshGrid(at, width, height)
                     local _, _, _, hour, minute = Date.parts(Date.toRome(event.start))
                     row.bar:SetColorTexture(unpack(color))
                     Theme.setText(row.time, ("%02d:%02d"):format(hour, minute))
-                    local name = display(event.title)
-                    if event.cancelled then
-                        name = L.calendarCancelledRow:format(name)
-                    end
-                    Theme.setText(row.title, name)
+                    Theme.setText(row.title, listed(event))
                     local joined = not entry.competition
                         and entry.record.responses
                         and entry.record.responses[me]
@@ -1137,8 +1141,9 @@ local function missingRole(event, counts, at, roles)
     if not Event.reserving(event, at) then
         return nil
     end
+    local quotas = Event.quotas(event)
     for _, role in ipairs({ "H", "T", "D" }) do
-        local quota = event[({ T = "tanks", H = "healers", D = "damage" })[role]]
+        local quota = quotas[role]
         if counts[role] < quota and (not roles or addon.SignalModel.hasRole(roles, roleBits[role])) then
             return role, quota - counts[role]
         end
@@ -1158,8 +1163,7 @@ function View:describe(row, at)
     local kind = kindOf(row)
     local _, _, _, hour, minute = Date.parts(Date.toRome(event.start))
     view.time = ("%02d:%02d"):format(hour, minute)
-    view.title = event.cancelled and L.calendarCancelledRow:format(display(event.title))
-        or display(event.title)
+    view.title = listed(event)
     view.color = View.kindColors[kind] or colors.gold
     local kindName = ("|cff%02x%02x%02x%s|r"):format(
         view.color[1] * 255,
@@ -1188,13 +1192,7 @@ function View:describe(row, at)
     if role and not event.cancelled then
         view.warn = short == 1 and L.calendarMissingOne[role] or L.calendarMissingMany[role]:format(short)
         local member = self.core.roster.members[self.core.character]
-        if
-            not mine
-            and at <= event.cutoff
-            and member
-            and Event.eligible(event, member.level)
-            and self.service:canAct(event, true) ~= nil
-        then
+        if not mine and at <= event.cutoff and member and Event.eligible(event, member.level) then
             view.join = missingRole(event, counts, at, self.core.groups:myRoles())
         end
     end
@@ -1251,7 +1249,7 @@ function View:refreshSide(day, at, height)
     for index, row in ipairs(entries) do
         local view = self:describe(row, at)
         view.height = 50
-            + (view.counts and view.event.tanks + view.event.healers + view.event.damage > 0 and 18 or 0)
+            + (view.counts and Event.reserved(view.event) > 0 and 18 or 0)
             + (view.warn and 18 or 0)
             + (view.native and 0 or 34)
         if used > 0 and used + view.height > available then
@@ -1314,11 +1312,7 @@ function View:refreshSide(day, at, height)
             )
             Theme.setText(entry.meta, view.meta)
             local lineY = -48
-            if
-                not entry.pips
-                and view.counts
-                and view.event.tanks + view.event.healers + view.event.damage > 0
-            then
+            if not entry.pips and view.counts and Event.reserved(view.event) > 0 then
                 entry.pips = buildPips(entry)
             end
             local pips = entry.pips and view.counts and setPips(entry.pips, view.event, view.counts)
@@ -1370,7 +1364,7 @@ function View:refreshSide(day, at, height)
                     nextDay,
                     hour,
                     minute,
-                    display(event.title)
+                    listed(event)
                 )
             )
         end
@@ -1553,7 +1547,7 @@ function View:refreshDetail(record, at)
         end
     end
     local notes = {}
-    if event.tanks + event.healers + event.damage > 0 and not Event.reserving(event, at) then
+    if Event.reserved(event) > 0 and not Event.reserving(event, at) then
         notes[#notes + 1] = L.calendarQuotaReleased
     end
     if event.description ~= "" then

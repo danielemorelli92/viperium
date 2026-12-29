@@ -96,7 +96,7 @@ end
 function Event.stepCapacity(kind, capacity, delta, reserved)
     local floor = math.max(1, reserved)
     if kind ~= "raid" then
-        return math.max(floor, math.min(40, capacity + delta))
+        return math.min(40, math.max(floor, capacity + delta))
     end
     local best
     for _, size in ipairs(Event.raidSizes) do
@@ -161,10 +161,20 @@ function Event.newer(record, previous)
     return false
 end
 
+--- The seats reserved for each role.
+function Event.quotas(event)
+    return { T = event.tanks, H = event.healers, D = event.damage }
+end
+
+--- The seats reserved for a role, all together.
+function Event.reserved(event)
+    return event.tanks + event.healers + event.damage
+end
+
 --- Whether the role quotas still reserve seats at `at`. Reservations hold
 --- while signups are open and lapse once the signup deadline has passed.
 function Event.reserving(event, at)
-    return event.tanks + event.healers + event.damage > 0 and not (at and at > event.cutoff)
+    return Event.reserved(event) > 0 and not (at and at > event.cutoff)
 end
 
 --- Seats the queue. Role quotas are seats reserved for that role until the
@@ -209,7 +219,7 @@ function Event.lineup(event, responses, decisions, members, at)
         return a.at < b.at or (a.at == b.at and a.guid < b.guid)
     end)
     local seated, counts = 0, { T = 0, H = 0, D = 0 }
-    local quotas = { T = event.tanks, H = event.healers, D = event.damage }
+    local quotas = Event.quotas(event)
     -- Seats still reserved for roles other than `role`.
     local function heldFor(role)
         local held = 0

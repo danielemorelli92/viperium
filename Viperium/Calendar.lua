@@ -14,7 +14,7 @@ end
 
 function Calendar:reset()
     self.transport, self.guild = nil, nil
-    self.pending, self.reply = {}, {}
+    self.pending, self.reply, self.answer = {}, {}, nil
     self.requestAt, self.maintainAt, self.nextRecovery, self.startProbe = 0, 0, 0, nil
 end
 
@@ -431,21 +431,28 @@ function Calendar:cancelFollowing(record)
     return "calendarSeriesCancelled"
 end
 
+-- Answers that arrive before their event wait for it: at a login everybody
+-- answers at once, and the organizer of many events is the slowest.
+local waitingRows, waitingOwn, waitingSeconds = 600, 40, 600
+
 function Calendar:defer(key, lead, payload, sender, at)
     local slot = table.concat({ key, lead, sender, payload.target or "" }, "|")
     local previous = self.pending[slot]
     if previous and previous.expires >= at and payload.revision <= previous.payload.revision then
         return
     end
-    self:prune(at)
     local count, own = 0, 0
-    for _, row in pairs(self.pending) do
-        count = count + 1
-        own = own + (row.sender == sender and 1 or 0)
+    for waiting, row in pairs(self.pending) do
+        if row.expires < at then
+            self.pending[waiting] = nil
+        else
+            count = count + 1
+            own = own + (row.sender == sender and 1 or 0)
+        end
     end
-    if previous or (count < 64 and own < 40) then
+    if previous or (count < waitingRows and own < waitingOwn) then
         self.pending[slot] =
-            { key = key, lead = lead, payload = payload, sender = sender, expires = at + 120 }
+            { key = key, lead = lead, payload = payload, sender = sender, expires = at + waitingSeconds }
     end
 end
 
@@ -907,22 +914,20 @@ function Calendar:list(first, last)
     return rows
 end
 
-function Calendar:recover(recipient, now, at)
-    if (self.reply[recipient] and self.reply[recipient] >= at) or now < (self.nextRecovery or 0) then
-        return false
-    end
-    self.nextRecovery, self.reply[recipient] = now + 3, at + 25
+-- What this character wrote about the events, in the order in which it is
+-- told: the events first, then its answers and its choices of the lineup.
+function Calendar:statement(at)
     local me = self.core.character
-    local previousQueueSize = #self.transport.queue
+    local rows = {}
     local events = self:list(math.max(0, at - Event.retention), at + Event.horizon)
     for _, row in ipairs(events) do
         local record = row.record
         local authored = record.authored or record.origin
         if authored.actor == me then
-            self.transport:enqueue(Codec.fragments(authored), recipient)
+            rows[#rows + 1] = Codec.fragments(authored)
         end
         if record.current ~= authored and record.current.actor == me then
-            self.transport:enqueue(Codec.fragments(record.current), recipient)
+            rows[#rows + 1] = Codec.fragments(record.current)
         end
     end
     for _, row in ipairs(events) do
@@ -930,17 +935,67 @@ function Calendar:recover(recipient, now, at)
         if not record.current.cancelled then
             local event, response = record.current, record.responses[me]
             if response then
-                self.transport:enqueue({ Codec.action("R", event, response) }, recipient)
+                rows[#rows + 1] = { Codec.action("R", event, response) }
             end
             for _, decision in pairs(record.decisions) do
                 if decision.actor == me then
-                    self.transport:enqueue({ Codec.action("P", event, decision) }, recipient)
+                    rows[#rows + 1] = { Codec.action("P", event, decision) }
                 end
             end
         end
     end
-    if addon.DebugLog and #self.transport.queue > previousQueueSize then
-        addon.DebugLog.event("calendar_recovered")
+    return rows
+end
+
+--- Answers who has just come back, or opened the page, at the server time
+--- `since`. Returns false when it must be called again later: see ReplyTurns.
+--- Members who wait together are answered once, on the channel of the guild.
+function Calendar:recover(recipient, now, at, since)
+    since = since or at
+    local transport, answer = self.transport, self.answer
+    local function finished()
+        return answer
+            and answer.sent == #answer.rows
+            and since <= answer.since
+            and (answer.recipient or recipient) == recipient
+    end
+    if finished() then
+        return
+    end
+    -- What does not fit in the queue goes on once it is nearly empty again.
+    if now < (self.nextRecovery or 0) or #transport.queue > 12 then
+        return false
+    end
+    local waiting = transport.turns.waiting
+    if
+        not answer
+        or answer.sent == #answer.rows
+        or (answer.recipient and waiting[answer.recipient] ~= answer.since)
+    then
+        if (self.reply[recipient] or 0) >= at then
+            return false
+        end
+        answer = { recipient = recipient, since = since, rows = self:statement(at), sent = 0 }
+        for guid in pairs(waiting) do
+            if guid ~= recipient then
+                answer.recipient, answer.since = nil, at
+                break
+            end
+        end
+        self.answer, self.reply[recipient] = answer, at + 25
+        if addon.DebugLog and #answer.rows > 0 then
+            addon.DebugLog.event("calendar_recovered")
+        end
+    end
+    self.nextRecovery = now + 3
+    while
+        answer.sent < #answer.rows
+        and transport:enqueue(answer.rows[answer.sent + 1], answer.recipient, false)
+    do
+        answer.sent = answer.sent + 1
+    end
+    if not finished() then
+        return false
     end
 end
 

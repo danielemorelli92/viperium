@@ -107,8 +107,7 @@ function Form:chooseKind(kind)
     if kind == "raid" and before ~= "raid" and counts.capacity == partySeats then
         counts.capacity = Event.raidSizes[1]
     elseif before == "raid" and kind ~= "raid" and counts.capacity == Event.raidSizes[1] then
-        local reserved = counts.tanks + counts.healers + counts.damage
-        counts.capacity = math.max(partySeats, reserved)
+        counts.capacity = math.max(partySeats, Event.reserved(counts))
     end
     self.kindChoice = kind
 end
@@ -135,8 +134,8 @@ function Form:buildSeats(frame)
     self.capacityCaption = Theme.text(content, "body", colors.muted)
     self.capacityCaption:SetText(L.calendarCapacity)
     self.capacity = Theme.stepper(content, function(delta)
-        local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-        self.counts.capacity = Event.stepCapacity(self.kindChoice, self.counts.capacity, delta, reserved)
+        local counts = self.counts
+        counts.capacity = Event.stepCapacity(self.kindChoice, counts.capacity, delta, Event.reserved(counts))
         self:refresh()
     end)
     self.fields.minimum = field(content, L.calendarMinimum, 3)
@@ -206,21 +205,6 @@ function Form.previewDates(start, cutoff, pattern, count, at)
         return nil
     end
     return rows
-end
-
---- "Prossime date: …" for the occurrences a new series would create.
-function Form.previewText(start, cutoff, pattern, count, at)
-    local rows = Form.previewDates(start, cutoff, pattern, count, at)
-    if not rows then
-        return L.calendarPreviewInvalid
-    end
-    local dates = {}
-    for index, row in ipairs(rows) do
-        local _, month, dayOfMonth, hour, minute, weekday = Date.parts(Date.toRome(row.start))
-        dates[index] =
-            L.calendarPreviewDate:format(L.calendarWeekdays[weekday], dayOfMonth, month, hour, minute)
-    end
-    return L.calendarPreview:format(table.concat(dates, ", "))
 end
 
 function Form:open(record, at, day)
@@ -422,8 +406,14 @@ function Form:refresh()
         local key = quotaFields[role]
         Theme.setStepper(self.roleRows[role].stepper, self.counts[key], 0, self.counts.capacity)
     end
-    local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-    Theme.setStepper(self.capacity, self.counts.capacity, math.max(1, reserved), 40)
+    -- The buttons stop where a press changes nothing: a raid has few sizes.
+    local capacity, reserved = self.counts.capacity, Event.reserved(self.counts)
+    Theme.setStepper(
+        self.capacity,
+        capacity,
+        Event.stepCapacity(kind, capacity, -1, reserved),
+        Event.stepCapacity(kind, capacity, 1, reserved)
+    )
     Theme.setStepper(self.repeatStepper, self.repeatCount, 2, maximumRepeats)
     self:refreshPreview()
     self:layout()

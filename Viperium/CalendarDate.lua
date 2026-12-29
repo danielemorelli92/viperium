@@ -144,10 +144,6 @@ function Date.addRomeDays(at, days)
     return Date.fromRomeForward(Date.toRome(at) + days * Date.day, at)
 end
 
-function Date.addRomeWeeks(at, weeks)
-    return Date.addRomeDays(at, weeks * 7)
-end
-
 --- The weekday (Monday is 1) and its ordinal in the civil month: 1 to 4, or
 --- 5 for a date from the 29th, which is always the last such weekday.
 function Date.weekdayOrdinal(civil)

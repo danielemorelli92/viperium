@@ -262,8 +262,11 @@ function Service:touch()
     end
 end
 
+--- Answers who has just come back with every announcement of this character.
+--- Returns false when it must be called again later: see ReplyTurns.
 function Service:recover(recipient, now, at)
-    if now < (self.nextReply or 0) then
+    -- With a nearly empty queue there is room for all of them.
+    if now < (self.nextReply or 0) or #self.transport.queue > 12 then
         return false
     end
     self.nextReply = now + 5
@@ -276,14 +279,9 @@ function Service:recover(recipient, now, at)
     table.sort(rows, function(a, b)
         return key(a) < key(b)
     end)
-    local cursor = self.replyCursor or 0
-    for _ = 1, math.min(8, #rows) do
-        cursor = cursor % #rows + 1
-        if not self.transport:enqueue(Codec.fragments(rows[cursor]), recipient) then
-            break
-        end
+    for _, row in ipairs(rows) do
+        self.transport:enqueue(Codec.fragments(row), recipient)
     end
-    self.replyCursor = cursor
 end
 
 function Service:tick(now, allowed)
