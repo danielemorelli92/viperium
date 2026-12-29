@@ -1,6 +1,9 @@
 local addon, World, equal, test = ...
 local Model, Codec, Honor = addon.CompetitionModel, addon.CompetitionWire, addon.BattlegroundHonor
 
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local setTime = tools.setTime
+
 -- Global strings of the 1.60.1 (71139) client, from the runtime dump.
 local strings = {
     COMBATLOG_HONORAWARD = "You have been awarded %d Honor.",
@@ -9,11 +12,6 @@ local strings = {
     COMBATLOG_HONORGAIN_NO_RANK = "%s dies (Honorable Kill). You gain %d Honor.",
     COMBATLOG_HONORGAIN_NO_RANK_EXHAUSTION1 = "%s dies (Honorable Kill). You gain %d Honor (%s %s bonus).",
 }
-
-local function setTime(world, core, at)
-    world.now = world.now + at - core.platform:serverTime()
-    world:step(2)
-end
 
 -- Mocks the native battleground surface on one client. `player.instance`
 -- is the instance type IsInInstance reports; nil means the open world.

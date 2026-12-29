@@ -2,16 +2,11 @@ local addon, World, equal, test = ...
 local Model, Wire = addon.TournamentModel, addon.TournamentWire
 local Competition = addon.CompetitionModel
 
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local collect = tools.collect
+
 local function guid(index)
     return ("Player-12345-%019x"):format(index)
-end
-
-local function collect(frames)
-    local body = {}
-    for i, frame in ipairs(frames) do
-        body[i] = select(4, addon.RecordWire.fragment(frame, addon.CompetitionWire.maxParts))
-    end
-    return table.concat(body)
 end
 
 test("stages give points by place with ties, a floor of one and a double value", function()

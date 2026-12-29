@@ -2,6 +2,9 @@ local addon, World, equal, test = ...
 local Model, Wire = addon.TournamentModel, addon.TournamentWire
 local Competition = addon.CompetitionModel
 
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local collect = tools.collect
+
 local function score(record, service, first, finish)
     local stages, complete = Model.stages(record, first, finish)
     assert(complete)
@@ -9,17 +12,6 @@ local function score(record, service, first, finish)
         return service:points(stage)
     end)
     return rows, byMember
-end
-
-local function collect(frames)
-    local body = {}
-    for i, frame in ipairs(frames) do
-        local _, index, total, part = addon.RecordWire.fragment(frame, addon.CompetitionWire.maxParts)
-        equal(index, i)
-        equal(total, #frames)
-        body[i] = part
-    end
-    return table.concat(body)
 end
 
 test(

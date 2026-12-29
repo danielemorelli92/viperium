@@ -2,7 +2,14 @@ local addon, World, equal, test = ...
 local Model, Wire = addon.TournamentModel, addon.TournamentWire
 local Competition = addon.CompetitionModel
 
-local function draft(at, changes)
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local changes, collect = tools.changed, tools.collect
+
+local function notices(core, key)
+    return #tools.notices(core, key)
+end
+
+local function draft(at, values)
     local row = {
         title = "PvP collegato",
         description = "",
@@ -17,41 +24,10 @@ local function draft(at, changes)
         maximum = 0,
         rules = { { id = 1, points = 10 } },
     }
-    for key, value in pairs(changes or {}) do
+    for key, value in pairs(values or {}) do
         row[key] = value
     end
     return row
-end
-
-local function changes(event, values)
-    local row = {}
-    for _, key in ipairs(Competition.editable) do
-        row[key] = event[key]
-    end
-    for key, value in pairs(values) do
-        row[key] = value
-    end
-    return row
-end
-
-local function notices(core, key)
-    local total = 0
-    for _, entry in
-        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
-    do
-        if entry.key == key then
-            total = total + 1
-        end
-    end
-    return total
-end
-
-local function collect(frames)
-    local body = {}
-    for i, frame in ipairs(frames) do
-        body[i] = select(4, addon.RecordWire.fragment(frame, addon.CompetitionWire.maxParts))
-    end
-    return table.concat(body)
 end
 
 -- The tournament organizer (Leader), a different competition organizer

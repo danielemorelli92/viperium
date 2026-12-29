@@ -46,6 +46,8 @@ local suites = {
     "class_coverage",
     "pvp_builds",
     "competitions",
+    "competition_catches",
+    "fishing_loot",
     "competition_changes",
     "competition_recovery",
     "competition_points",

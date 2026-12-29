@@ -16,13 +16,17 @@ local function copy(value)
     return result
 end
 
--- Every catch leaves at once: these tests are not about their number.
-local function connect(world, player, db)
-    local core = world:connect(player, db)
-    core.competitions.catchInterval = 0
-    core.competitions.catchAllowance = function()
+-- Sends every catch at once, for tests that are not about their number.
+local function everyCatch(service)
+    service.catchInterval = 0
+    service.catchAllowance = function()
         return Model.maximumLedger
     end
+end
+
+local function connect(world, player, db)
+    local core = world:connect(player, db)
+    everyCatch(core.competitions)
     return core
 end
 
@@ -78,32 +82,57 @@ local function at(player)
     return player.core.platform:serverTime()
 end
 
-local function jump(world, player, time)
-    world.now = world.now + time - at(player)
+local function setTime(world, core, time)
+    world.now = world.now + time - core.platform:serverTime()
     world:step(2)
 end
 
-local function create(world, player, changes)
+local function jump(world, player, time)
+    setTime(world, player.core, time)
+end
+
+-- A race that the service accepts, with some fields changed.
+local function draft(core, changes)
     local row = {
-        title = "Gara di pesca",
-        description = "",
-        prize = "",
-        prizes = { 100, 50, 25 },
-        start = at(player) + 60,
-        duration = 10,
-        kind = 1,
+        title = "Gara di prova",
+        description = "Regole e risultati verificabili è | %",
+        prize = "Premio manuale",
+        start = core.platform:serverTime() + 90,
+        duration = 5,
+        kind = 5,
         zone = 41,
         hidden = false,
         teams = 0,
         minimum = 0,
         maximum = 0,
+        rules = { { id = 77, points = 10 } },
+    }
+    for key, value in pairs(changes or {}) do
+        row[key] = value
+    end
+    return row
+end
+
+local function publish(core, changes)
+    local status, key = core.competitions:create(draft(core, changes))
+    equal(status, "competitionSaved")
+    return assert(key)
+end
+
+-- A fishing race with prizes, that everybody has received.
+local function create(world, player, changes)
+    local row = {
+        title = "Gara di pesca",
+        prizes = { 100, 50, 25 },
+        start = at(player) + 60,
+        duration = 10,
+        kind = 1,
         rules = { { id = 77, points = 1 } },
     }
     for key, value in pairs(changes or {}) do
         row[key] = value
     end
-    local status, key = service(player):create(row)
-    equal(status, "competitionSaved")
+    local key = publish(player.core, row)
     world:step(4)
     return key
 end
@@ -124,15 +153,21 @@ local function catch(player, amount)
     return service(player):lootScore(1, 77, amount, 41, at(player), "catch" .. serial)
 end
 
-local function edit(player, key, changes)
-    local record, row = service(player):get(key), {}
+-- What the form of the race gives to save it with other values.
+local function changed(event, values)
+    local row = {}
     for _, field in ipairs(Model.editable) do
-        row[field] = record.event[field]
+        row[field] = event[field]
     end
-    for field, value in pairs(changes) do
+    for field, value in pairs(values or {}) do
         row[field] = value
     end
-    equal(service(player):edit(record, row), "competitionEdited")
+    return row
+end
+
+local function edit(player, key, values)
+    local record = service(player):get(key)
+    equal(service(player):edit(record, changed(record.event, values)), "competitionEdited")
 end
 
 local function close(world, player, key, winner)
@@ -145,6 +180,43 @@ local function close(world, player, key, winner)
     local reason = winner and "Spareggio" or ""
     equal(service(player):finalize(record, winner, reason), "competitionFinalized")
     world:step(12)
+end
+
+-- The game says where the player is.
+local function location(core, player)
+    core.platform.api.C_Map = {
+        GetBestMapForUnit = function()
+            return player.zone
+        end,
+    }
+end
+
+local function notices(core, key)
+    local rows = {}
+    for _, entry in
+        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
+    do
+        if entry.key == key then
+            rows[#rows + 1] = entry
+        end
+    end
+    return rows
+end
+
+local function scoreNotices(core)
+    return notices(core, "noticeCompetitionPoints")
+end
+
+-- The text that some fragments carry together.
+local function collect(frames)
+    local body = {}
+    for index, frame in ipairs(frames) do
+        local _, place, total, part = addon.RecordWire.fragment(frame, Codec.maxParts)
+        equal(place, index)
+        equal(total, #frames)
+        body[index] = part
+    end
+    return table.concat(body)
 end
 
 -- Opens the page of the races.
@@ -206,6 +278,15 @@ end
 
 return {
     copy = copy,
+    draft = draft,
+    publish = publish,
+    changed = changed,
+    setTime = setTime,
+    location = location,
+    everyCatch = everyCatch,
+    notices = notices,
+    scoreNotices = scoreNotices,
+    collect = collect,
     guild = guild,
     away = away,
     back = back,
