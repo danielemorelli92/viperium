@@ -11,25 +11,6 @@ local PAD, FACE = Hud.pad, Hud.face
 local size = { default = 264, least = 232, most = 420 }
 local clear = { most = 70, step = 10 }
 
-local function fraction(value)
-    return type(value) == "number" and value >= -0.5 and value <= 0.5 and value or nil
-end
-
-function Hud:place()
-    local card = self.card
-    if card.dragging then
-        return
-    end
-    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local saved = self:saved()
-    -- By default at the left, under the group's frames.
-    local x = (fraction(saved.x) or -0.5) * width
-    local top = (fraction(saved.y) or 0.12) * height
-    local side = math.max(0, width / 2 - self.width / 2 - 16)
-    card:ClearAllPoints()
-    card:SetPoint("TOP", UIParent, "CENTER", math.max(-side, math.min(side, x)), top)
-end
-
 local function bounded(value, least, most, default)
     return type(value) == "number" and value == value and math.max(least, math.min(most, value)) or default
 end
@@ -131,37 +112,21 @@ local function buildHeader(self, card)
         end,
     })
     Window.addStep(card)
-    local function finishDrag()
-        if not card.dragging then
-            return
-        end
-        card:StopMovingOrSizing()
-        card.dragging = false
-        local x = card:GetCenter()
-        local cx, cy = UIParent:GetCenter()
-        local top, width, height = card:GetTop(), UIParent:GetWidth(), UIParent:GetHeight()
-        if x and cx and top and width > 0 and height > 0 then
-            local saved = self:saved()
-            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / width))
-            saved.y = math.max(-0.5, math.min(0.5, (top - cy) / height))
-        end
-        self:place()
-    end
-    header:SetScript("OnDragStart", function()
-        Theme.hideTooltip()
-        card.dragging = true
-        card:StartMoving()
-    end)
-    header:SetScript("OnDragStop", finishDrag)
-    card:SetScript("OnHide", finishDrag)
+    -- By default at the left, under the group's frames.
+    card.place = Window.movable(card, header, {
+        saved = function()
+            return self:saved()
+        end,
+        x = -0.5,
+        y = 0.12,
+        side = 16,
+    })
 end
 
 function Hud:build()
     local card = CreateFrame("Frame", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
     Theme.solid(card)
-    card:SetClampedToScreen(true)
-    card:SetMovable(true)
     Window.ground(card)
     buildHeader(self, card)
     card.kind = Theme.text(card, "label", colors.goldTitle)
@@ -213,11 +178,6 @@ function Hud:build()
     end)
     card.change = Hud.button(card, texts.change, texts.changeTip, function()
         self:choose(nil)
-    end)
-    card:RegisterEvent("DISPLAY_SIZE_CHANGED")
-    card:RegisterEvent("UI_SCALE_CHANGED")
-    card:SetScript("OnEvent", function()
-        self:place()
     end)
     card:Hide()
     self.card = card
@@ -293,6 +253,6 @@ function Hud:settle(height)
     local card = self.card
     card:SetHeight(height)
     card.title:SetShown(self:saved().collapsed ~= true)
-    self:place()
+    card.place()
     card:Show()
 end

@@ -519,6 +519,25 @@ test("groups: the small windows stay where the player puts them, on every screen
     end, function(x)
         return x
     end)
+    check("dungeon-seguimi-ingresso", function()
+        return ui.dungeonWalk.card
+    end, function()
+        return ui.dungeonWalk:saved()
+    end, function(across, down)
+        return 264 / 2 + 16 - across / 2, 0.12 * down
+    end, function(x, across)
+        return math.min(x, across / 2 - 264 / 2 - 16)
+    end)
+    check("entrata-chiave", function()
+        return ui.entrance.card.frame
+    end, function()
+        return ui.entrance:record().entranceCard
+    end, function(_, down)
+        return 0, 0.26 * down
+    end, function(x)
+        return x
+    end)
     core.private:record().groupHud, core.settings.dungeonShareCard = nil, nil
+    ui.dungeonWalk:record().dungeonWalkHud, ui.entrance:record().entranceCard = nil, nil
     noErrors()
 end)
