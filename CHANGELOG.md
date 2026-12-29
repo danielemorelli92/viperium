@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.49.0
+
 - **Equipaggiamento**: 90 pieces sold only from a rank of a reputation (Warsong Outriders, Frostwolf Clan and two more) looked open to everybody, as Rune of Perfection did. They now ask for the rank, count as a long effort until the character has it, and lead to the guide of that reputation. Another 67 pieces that already asked for a rank no longer show a second way without it.
 
 ## 3.48.0
