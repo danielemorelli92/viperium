@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Dati e diagnostica › Prove**: the rehearsal of the level 5 character is called "Personaggio di livello 5: quanto manca al primo dungeon": the old title read as if a dungeon could be done at that level.
+
 ## 3.53.0
 
 - The card beside an entry of the left menu tells what is read from what is clicked: the description is small and dim, then a line, then the pages as buttons with an arrow. The open page has the gold edge.

@@ -617,7 +617,7 @@ L.rehearsalCases = {
         "Maraudon con prequest a metà e missioni già prese. In alto deve dire cosa manca prima di cercare gruppo; ogni «Mappa» porta dove si prende o si consegna.",
     },
     firstDungeon = {
-        "Personaggio di livello 5: il primo dungeon",
+        "Personaggio di livello 5: quanto manca al primo dungeon",
         "La pagina del dungeon mostra il primo da fare, quanti livelli mancano e da che livello si prendono le sue missioni.",
     },
     reputationsLoading = {

@@ -893,7 +893,7 @@ Automated tests (`tests/competition_catches.lua`, `tests/ui_smoke.lua`) cover ow
 ## Pages of a new character
 
 1. Impostazioni › Diagnostica › Prove › "Personaggio senza professioni": nine main professions with two marked "Consigliata" for your class, then the three secondary ones. "Mappa" opens the city with a pin on the trainer.
-2. Prove › "Personaggio di livello 5: il primo dungeon": Ragefire Chasm, "ti mancano 8 livelli" and its quests with who gives them.
+2. Prove › "Personaggio di livello 5: quanto manca al primo dungeon": Ragefire Chasm, "ti mancano 8 livelli" and its quests with who gives them.
 3. With a character of level 1–10: Progressione › Esperienza with an empty log shows quests to take; "Portami qui" leads to the giver. After learning the first profession, Professioni shows its card and the second to choose.
 4. Dungeon & Raid › Bottini: until a face loads there is a skull, never a letter.
 
