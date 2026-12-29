@@ -254,6 +254,7 @@ pub struct Engine {
     app_manifest: Option<String>,
     playing: bool,
     played_at: u64,
+    ticked_at: u64,
     exports: BTreeMap<PathBuf, (SystemTime, Export)>,
     calendar: Export,
     /// The memory or the feed could not be written: the next run tries again.
@@ -307,6 +308,7 @@ impl Engine {
             app_manifest: None,
             playing: false,
             played_at: 0,
+            ticked_at: 0,
             exports: BTreeMap::new(),
             calendar: Export::default(),
             unsaved: false,
@@ -396,6 +398,12 @@ impl Engine {
             self.client = self.settings.folder.as_deref().and_then(Client::open);
         }
         let Some(addons) = self.client.as_ref().map(Client::addons) else { return };
+        if now < self.ticked_at {
+            // The clock of the PC went back: nothing waits for the old time.
+            self.played_at = 0;
+            self.wake();
+        }
+        self.ticked_at = now;
         if now >= self.played_at + GAME_CHECK {
             self.look_for_game(now);
         }

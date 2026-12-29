@@ -680,3 +680,15 @@ fn an_uninstalled_addon_leaves_nothing_in_the_game() {
     bench.engine.command(Command::Install).unwrap();
     assert!(bench.data().contains("name = \"\" }"), "{}", bench.data());
 }
+
+#[test]
+fn goes_on_when_the_clock_of_the_pc_goes_back() {
+    let mut bench = started();
+    bench.later(5);
+    bench.world.borrow_mut().now -= 86_400;
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(5);
+    let view = bench.engine.view();
+    assert_eq!((view.installed.as_deref(), view.playing), (Some("3.6.0"), true));
+}
