@@ -57,6 +57,18 @@ local _, addon = ...
 -- `passage` seconds, fights left out.
 -- entrance: that hall as seen when coming in: its doors from the left, each
 -- with its `path` from the middle, and the portal.
+-- back: the way back after a wipe (DungeonWalkReturn.lua) goes over the ways of the
+-- steps; this adds what they do not draw. { portal, roads, links, walls }:
+--   portal   { level, x, y }, the entrance; without it, where the first step
+--            starts. A route may have its own
+--   roads    { level, path }
+--   links    { level, x, y, level, x, y, way, item, gives, need }: from a map to another,
+--            with a caption; only with the item, or once the step `gives` is over;
+--            only once the step `need` is over. They replace those worked out
+--            for the map they lead to
+--   walls    { level, x, y, by }: a road shut there when the step `by` is over
+-- A step may say `at`, the room where it is when it has no `rooms`; a level `name`
+-- shows on the way back when it is not in `floors`.
 -- Level: { ground, height, shapes, tokens } as in DungeonGuideDiagram, and
 -- rooms = { name = { x, y, width, height } }. A token `with` another boss fades
 -- when that one dies.

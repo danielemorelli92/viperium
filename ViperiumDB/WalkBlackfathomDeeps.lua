@@ -215,3 +215,9 @@ addon.DungeonWalkData.blackfathomDeeps = {
         },
     },
 }
+
+-- After a wipe: beyond Gelihast, to the temple.
+addon.DungeonWalkData.blackfathomDeeps.back = {
+    roads = { { "pool", { 0.84, 0.71, 0.84, 0.84, 0.92, 0.84 } } },
+    links = { { "pool", 0.92, 0.84, "shrine", 0.33, 0.19 } },
+}

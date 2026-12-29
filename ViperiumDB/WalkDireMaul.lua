@@ -509,3 +509,42 @@ addon.DungeonWalkData.direMaulNorth = {
     floors = { { "commons", "Cortile" }, { "halls", "Halls e trono" } },
     levels = { commons = map(maps.commons), halls = map(maps.halls) },
 }
+
+-- After a wipe. East: over the pool, or again the jump from the edge. West: the prison
+-- opens in the court of Tendris. North: the door
+-- west of the courtyard.
+addon.DungeonWalkData.direMaulEast.back = {
+    roads = { { "quarter", { 0.56, 0.7, 0.61, 0.69 } } },
+    links = {
+        { "quarter", 0.61, 0.69, "pool", 0.82, 0.76 },
+        {
+            "quarter",
+            0.2,
+            0.45,
+            "pool",
+            0.13,
+            0.84,
+            need = "jump",
+            way = "Saltate giù dal bordo, a vita piena",
+        },
+        { "pool", 0.13, 0.84, "conservatory", 0.24, 0.66 },
+        {
+            "quarter",
+            0.2,
+            0.45,
+            "conservatory",
+            0.24,
+            0.66,
+            need = "jump",
+            way = "Saltate giù dal bordo, a vita piena",
+        },
+    },
+}
+addon.DungeonWalkData.direMaulWest.back = {
+    roads = { { "court", { 0.42, 0.62, 0.26, 0.52 } } },
+    links = { { "court", 0.26, 0.52, "prison", 0.88, 0.37 } },
+}
+addon.DungeonWalkData.direMaulNorth.back = {
+    roads = { { "commons", { 0.64, 0.42, 0.45, 0.5, 0.05, 0.53 } } },
+    links = { { "commons", 0.05, 0.53, "halls", 0.6, 0.89 } },
+}

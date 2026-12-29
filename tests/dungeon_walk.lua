@@ -1666,4 +1666,104 @@ return function(addon, test, equal)
         assert(state.done[3977], "one encounter for both")
         shown("Crusader's Chapel", nil)
     end)
+
+    local Return = addon.DungeonWalkReturn
+    local function levels(pages)
+        local list = {}
+        for index, page in ipairs(pages) do
+            list[index] = page.level
+        end
+        return table.concat(list, " ")
+    end
+
+    test("After a wipe every step has a way from the entrance", function()
+        for name, data in pairs(addon.DungeonWalkData) do
+            local active = {}
+            for _, id in ipairs(Walk.questIDs(name)) do
+                active[id] = "on"
+            end
+            for _, link in ipairs(data.back and data.back.links or {}) do
+                assert(data.levels[link[1]] and data.levels[link[4]], name)
+                assert(not link.way or #link.way <= 40, link.way)
+            end
+            for _, route in ipairs(data.routes or { {} }) do
+                local state = Walk.run({}, name, 1000)
+                state.route = route.id
+                local first
+                for _, entry in ipairs(Walk.steps(state, active)) do
+                    local step = entry.step
+                    local where = name .. " " .. (route.id or "") .. " " .. step.id
+                    local pages = Return.pages(state, step, active, {})
+                    if data.entrance then
+                        equal(pages, nil, where)
+                    else
+                        assert(pages and #pages > 0, where)
+                        first = first or pages[1].level
+                        equal(pages[1].level, first, where)
+                        for index, page in ipairs(pages) do
+                            local level = data.levels[page.level]
+                            assert(#page.path >= 2 and #page.path % 2 == 0, where)
+                            equal(page.next ~= nil or page.way ~= nil, index < #pages, where)
+                            assert(#pages == 1 or page.name, where .. " " .. page.level)
+                            for point = 1, #page.path, 2 do
+                                local x, y = page.path[point], page.path[point + 1]
+                                assert(x >= 0 and x <= 1 and y >= 0 and y <= 1, where)
+                                assert(not level.plan or onRoad(level, x, y), where .. " " .. point)
+                            end
+                        end
+                        equal(pages[#pages].goal, step.title)
+                    end
+                    for _, boss in ipairs(step.bosses) do
+                        state.done[boss[1]] = 1000
+                    end
+                end
+            end
+        end
+    end)
+
+    test("The way back in Blackrock Depths minds the key and the shut door", function()
+        local state = Walk.run({}, "blackrockDepths", 1000)
+        local steps = {}
+        for _, step in ipairs(Walk.data("blackrockDepths").steps) do
+            steps[step.id] = step
+        end
+        Walk.choose(state, "key")
+        state.done[9018], state.done.arena, state.done[9056] = 1, 1, 1
+        local function way(id, held)
+            return levels(Return.pages(state, steps[id], {}, held))
+        end
+        equal(way("incendius", {}), "prison arena city highway")
+        equal(way("incendius", { [11000] = true }), "prison highway")
+        state.done.lock = 1
+        equal(way("incendius", { [11000] = true }), "prison city highway", "the giant door is shut")
+        equal(way("baelgar", { [11000] = true }), "prison highway")
+        Walk.choose(state, "emperor")
+        equal(way("magmus", {}), "prison garrison tavern throne", "one of the group has the key")
+        Walk.choose(state, "all")
+        equal(way("magmus", {}), "prison arena garrison tavern throne")
+    end)
+
+    test("Coming back in keeps the step of the wipe until the next kill", function()
+        local record = {}
+        local state = Walk.run(record, "blackrockDepths", 1000)
+        Walk.leave(state)
+        equal(state.back, nil, "nothing done yet: the first way starts from the entrance")
+        Walk.choose(state, "emperor")
+        for _, id in ipairs({ "lock", 9033, 8983, 9502, 9156 }) do
+            state.done[id] = 1000
+        end
+        Walk.leave(state, "seven")
+        state = Walk.run(record, "blackrockDepths", 1200)
+        equal(state.back.step, "seven")
+        local pages = Return.pages(state, Walk.plan(state, "", {}).step, {}, {})
+        equal(Return.page(state, pages, 1, ""), 1)
+        equal(Return.page(state, pages, 1, "East Garrison"), 2)
+        equal(Return.page(state, pages, 2, "The Grim Guzzler"), 3)
+        equal(Return.page(state, pages, 3, "Detention Block"), 3, "never back by itself")
+        equal(Walk.plan(state, "The Lyceum", {}).step.id, "seven", "a room passed through changes nothing")
+        equal(Walk.plan(state, "Summoners' Tomb", {}).arrived, true)
+        local step, boss = Walk.encounter("blackrockDepths", 243)
+        Walk.kill(state, step, boss[1], 1300)
+        equal(state.back, nil)
+    end)
 end

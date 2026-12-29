@@ -319,3 +319,18 @@ addon.DungeonWalkData.maraudon = {
         }),
     },
 }
+
+-- After a wipe: with the scepter there is a portal, without it the pool of Celebras.
+local scepter = "Con lo scettro usate il portale"
+addon.DungeonWalkData.maraudon.back = {
+    links = {
+        { "caves", 0.1, 0.7, "falls", 0.16, 0.26 },
+        { "caves", 0.78, 0.18, "falls", 0.16, 0.26, need = "ritual", way = scepter },
+        { "caves", 0.92, 0.71, "falls", 0.16, 0.26, need = "ritual", way = scepter },
+    },
+}
+for _, route in ipairs(addon.DungeonWalkData.maraudon.routes) do
+    if route.id == "purple" then
+        route.portal = { "caves", 0.92, 0.71 }
+    end
+end

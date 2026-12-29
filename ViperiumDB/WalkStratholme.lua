@@ -542,3 +542,10 @@ addon.DungeonWalkData.stratholme = {
         arrival = map(arrival, quarters),
     },
 }
+
+-- After a wipe, on the way through both sides: the gate east of the city.
+addon.DungeonWalkData.stratholme.back = {
+    roads = { { "undead", { 0.5, 0.745, 0.62, 0.745, 0.69, 0.76 } } },
+    links = { { "city", 0.87, 0.28, "undead", 0.5, 0.745 } },
+}
+addon.DungeonWalkData.stratholme.levels.arrival.name = "Elders' Square"

@@ -274,3 +274,26 @@ addon.DungeonWalkData.blackmawHold = {
         depths = map(maps.depths, {}),
     },
 }
+
+-- After a wipe: from the valley over the hanging bridge.
+addon.DungeonWalkData.blackmawHold.back = {
+    portal = { "outside", 0.08, 0.6 },
+    roads = {
+        { "outside", { 0.08, 0.6, 0.08, 0.4, 0.48, 0.4, 0.48, 0.45, 0.92, 0.45 } },
+        { "hold", { 0.83, 0.17, 0.72, 0.12, 0.61, 0.12 } },
+    },
+    links = {
+        { "outside", 0.92, 0.45, "hold", 0.05, 0.53 },
+        { "hold", 0.61, 0.12, "depths", 0.86, 0.1 },
+        {
+            "hold",
+            0.2,
+            0.53,
+            "depths",
+            0.86,
+            0.1,
+            need = "jump",
+            way = "Dalla sporgenza di fronte, tutti insieme",
+        },
+    },
+}

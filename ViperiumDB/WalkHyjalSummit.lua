@@ -408,3 +408,18 @@ addon.DungeonWalkData.hyjalSummit = {
         }),
     },
 }
+
+-- After a wipe: every wing starts from the platform of Bandalar.
+addon.DungeonWalkData.hyjalSummit.back = {
+    portal = { "summit", 0.07, 0.56 },
+    roads = {
+        { "summit", { 0.07, 0.56, 0.25, 0.56, 0.25, 0.84 } },
+        { "summit", { 0.25, 0.56, 0.12, 0.32 } },
+        { "undergrove", { 0.1, 0.22, 0.27, 0.34 } },
+    },
+    links = {
+        { "summit", 0.25, 0.84, "peaks", 0.77, 0.1 },
+        { "summit", 0.12, 0.32, "rootspire", 0.87, 0.36, way = "Rampa sotto la piattaforma di Bandalar" },
+        { "summit", 0.53, 0.21, "undergrove", 0.1, 0.22, way = "Voragine a sud-est del lago: salta giù" },
+    },
+}

@@ -3,6 +3,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, texts = Theme.colors, L.dungeonWalk
 local Window = addon.GuideWindow
 local Walk, Guide, Diagram = addon.DungeonWalk, addon.DungeonGuide, addon.DungeonGuideDiagram
+local Return = addon.DungeonWalkReturn
 -- The window that follows the group in a dungeon. It speaks with drawings and
 -- captions of a few words: the way on the map from the room the player is in
 -- and, at a boss, where everyone stands with the abilities to answer. The full
@@ -133,7 +134,7 @@ local function build(self)
     card.tip:SetWordWrap(true)
     card.phase = Theme.text(card, "meta", colors.goldTitle)
     card.phase:SetWordWrap(true)
-    card.abilities, card.floors, card.quests, card.phases = {}, {}, {}, {}
+    card.abilities, card.floors, card.quests, card.phases, card.pages = {}, {}, {}, {}, {}
     card.asides, card.routes, card.steps = {}, {}, {}
     card.back = Window.signButton(card, "left", texts.back, texts.backTip, function()
         self:back()
@@ -159,6 +160,12 @@ local function build(self)
     end
     card.list = button(card, texts.steps, texts.stepsTip, list)
     card.shut = button(card, texts.map, texts.mapTip, list)
+    card.forward = button(card, texts.forward, texts.forwardTip, function()
+        self:turn(self.run.back and self.run.back.page + 1 or 1)
+    end)
+    card.whole = button(card, texts.whole, texts.wholeTip, function()
+        self:fromEntrance()
+    end)
     card.change = button(card, texts.change, texts.changeTip, function()
         self:choose(nil)
     end)
@@ -354,6 +361,9 @@ end
 
 local function currentFloor(plan)
     local step = plan.step
+    if plan.page then
+        return plan.page.level
+    end
     return step.floors and step.floors[plan.room] or step.level
 end
 
@@ -370,7 +380,8 @@ end
 -- Whether the map shown has a way: of another floor, only the one of the boss.
 function Hud:wayHere(plan)
     local step = plan.step
-    return not self.floor
+    return plan.page ~= nil
+        or not self.floor
         or self.floor == currentFloor(plan)
         or step.floors ~= nil and self.floor == (step.stay and step.floors[step.stay] or step.level)
 end
@@ -393,7 +404,15 @@ function Hud:drawMap(plan, y)
         shapes[#shapes + 1] = { "ring", here[1], here[2], here[3], here[4], "safe" }
     end
     local paths, signs = step.path or {}, step.signs or {}
-    if self:wayHere(plan) then
+    local page = plan.page
+    if page then
+        dots(shapes, page.path, level.height, level.plan and colors.goldBright)
+        shapes[#shapes + 1] = { "ring", page.path[1], page.path[2], 58, 58, "safe" }
+        if page.next then
+            local path = page.path
+            shapes[#shapes + 1] = { "ring", path[#path - 1], path[#path], 58, 58, "gold" }
+        end
+    elseif self:wayHere(plan) then
         dots(shapes, paths[room or 1] or paths[1] or {}, level.height, level.plan and colors.goldBright)
         for _, sign in ipairs(signs[room or 1] or signs[1] or {}) do
             shapes[#shapes + 1] = sign
@@ -549,12 +568,15 @@ local function hideAll(card)
         card.change,
         card.again,
         card.shut,
+        card.forward,
+        card.whole,
     }) do
         region:Hide()
     end
     for _, list in ipairs({
         card.abilities,
         card.floors,
+        card.pages,
         card.phases,
         card.quests,
         card.asides,
@@ -565,6 +587,84 @@ local function hideAll(card)
             region:Hide()
         end
     end
+end
+
+-- After a wipe: the maps from the entrance to the step, in order, the one shown
+-- in evidence.
+function Hud:pageButtons(plan, y)
+    local card, shown = self.card, {}
+    for index, page in ipairs(#plan.pages > 1 and plan.pages or {}) do
+        local control = card.pages[index]
+        if not control then
+            control = button(card, "", texts.pageTip, function()
+                self:turn(index)
+            end)
+            card.pages[index] = control
+        end
+        Theme.setText(control.label, ("%d · %s"):format(index, page.name or texts.stretch))
+        Window.styleTab(control, page == plan.page)
+        shown[index] = control
+    end
+    while #shown > 3 do
+        local rows = math.ceil(#shown / 3)
+        local width = math.ceil(#shown / rows)
+        y = placeButtons(y, { unpack(shown, 1, width) }) + 4
+        shown = { unpack(shown, width + 1) }
+    end
+    return #shown > 0 and placeButtons(y, shown) + 8 or y
+end
+
+--- Shows a page of the way back; past the last one the group has arrived.
+function Hud:turn(index)
+    if self.run.back and self.plan.pages then
+        self.run.back.page = index
+        if index > #self.plan.pages then
+            self.run.back = nil
+        end
+        self:update()
+    end
+end
+
+--- The way from the entrance to the step in front, asked for by hand.
+function Hud:fromEntrance()
+    Theme.hideTooltip()
+    self.listing, self.pagesRoom = nil, self.room
+    self.run.back = { step = self.plan.step and self.plan.step.id, page = 1 }
+    self:update()
+end
+
+-- After a wipe: the pages of the way back and the one to show. Over once in the
+-- room of the step.
+function Hud:wayBack(plan)
+    local back = self.run.back
+    if not back or not plan.step then
+        return
+    end
+    local key = table.concat({ self.key, self.run.route or "", plan.step.id, self.own }, "|")
+    for creature in pairs(self.run.done) do
+        key = key .. "|" .. creature
+    end
+    if self.pagesKey ~= key then
+        self.pagesKey = key
+        self.pages = Return.pages(self.run, plan.step, self.active, self.held)
+    end
+    -- The first room is that of the portal, even with the name of the boss's one.
+    local moved = self.pagesRoom ~= nil and self.pagesRoom ~= self.room
+    if not self.pages or plan.arrived and moved then
+        self.run.back = nil
+        return
+    end
+    if self.pagesRoom ~= self.room then
+        self.pagesRoom = self.room
+        back.page = Return.page(self.run, self.pages, back.page, self.room)
+    end
+    plan.pages = self.pages
+    plan.page = plan.pages[math.min(back.page, #plan.pages)]
+    plan.last = plan.page == plan.pages[#plan.pages]
+    plan.way = plan.page.way
+        or plan.page.next and texts.onward:format(plan.page.next)
+        or texts.upTo:format(plan.page.goal)
+    plan.door, plan.strategy, plan.below, plan.asides = nil, false, false, {}
 end
 
 -- The floors of the dungeon, the one on the map in evidence.
@@ -668,8 +768,11 @@ function Hud:stepList(plan, y)
     end
     y = y + 7
     local shown = { card.shut }
+    if plan.step and Return.pages(self.run, plan.step, self.active, self.held) then
+        shown[2] = card.whole
+    end
     if Walk.data(self.key).routes then
-        shown[2] = card.change
+        shown[#shown + 1] = card.change
     end
     return Window.placeActions(card, shown, PAD, y, WIDTH - 2 * PAD, card.shut) + PAD
 end
@@ -731,6 +834,9 @@ function Hud:refresh()
     local plan = Walk.plan(self.run, self.room, self.active)
     local collapsed = self:saved().collapsed == true
     self.plan = plan
+    if not self.fight then
+        self:wayBack(plan)
+    end
     hideAll(card)
     card.collapse.tooltip = collapsed and texts.expand or texts.collapse
     if card.collapse.icon then
@@ -782,6 +888,7 @@ function Hud:refresh()
         or not step and texts.over
         or self.fight and texts.fight
         or asked and texts.ahead
+        or plan.page and texts.returning
         or step.list and plan.arrived and texts.kill
         or plan.way and (plan.optional and texts.optional or texts.go)
         or texts.here
@@ -832,8 +939,8 @@ function Hud:refresh()
         y = self:strategy(boss, y, true)
     elseif step then
         y = y + self:drawMap(plan, y)
-        y = self:floorButtons(plan, y)
-        y = self:notes(plan, y)
+        y = plan.page and self:pageButtons(plan, y) or self:floorButtons(plan, y)
+        y = (not plan.page or plan.last) and self:notes(plan, y) or y
         y = plan.below and self:strategy(boss, y) or y
     end
     if fight then
@@ -856,6 +963,16 @@ function Hud:actions(plan, y, ahead, strategy)
         end
         shown[#shown + 1] = card.list
         return Window.placeActions(card, shown, PAD, y, WIDTH - 2 * PAD, card.again)
+    end
+    if plan.page then
+        Theme.setText(card.forward.label, plan.last and texts.there or texts.forward)
+        shown[1] = card.forward
+        if ahead then
+            Theme.setText(card.peek.label, strategy and texts.toMap or texts.peek)
+            shown[2] = card.peek
+        end
+        shown[#shown + 1] = card.list
+        return Window.placeActions(card, shown, PAD, y, WIDTH - 2 * PAD, card.forward)
     end
     shown[1] = card.done
     if ahead then
@@ -983,9 +1100,10 @@ end
 
 function Hud:leave()
     if self.run then
-        Walk.leave(self.run)
+        Walk.leave(self.run, self.plan and self.plan.step and self.plan.step.id)
     end
     self.key, self.run, self.fight, self.room = nil, nil, nil, ""
+    self.pagesRoom, self.pagesKey = nil, nil
     if self.card then
         self.card:Hide()
     end
@@ -1155,6 +1273,7 @@ end
 
 --- Reopens the last step that is over; at the end it starts from the top.
 function Hud:back()
+    self.run.back = nil
     if not self.plan.step then
         self.run.done, self.run.skipped, self.run.route, self.run.target = {}, {}, nil, nil
     else

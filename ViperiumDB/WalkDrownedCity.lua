@@ -272,3 +272,9 @@ addon.DungeonWalkData.drownedCity = {
         },
     },
 }
+
+-- After a wipe: the dive at the end of the alley.
+addon.DungeonWalkData.drownedCity.back = {
+    roads = { { "city", { 0.56, 0.84, 0.6, 0.85 } } },
+    links = { { "city", 0.6, 0.85, "pool", 0.14, 0.82 } },
+}

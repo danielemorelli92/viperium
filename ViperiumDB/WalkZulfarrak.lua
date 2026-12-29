@@ -181,3 +181,11 @@ addon.DungeonWalkData.zulfarrak = {
     floors = { { "loop", "Il giro" }, { "pyramid", "Piramide" } },
     levels = { loop = map(maps.loop), pyramid = map(maps.pyramid) },
 }
+
+-- After a wipe: the city is a ring, so the pool is near the entrance.
+addon.DungeonWalkData.zulfarrak.back = {
+    roads = {
+        { "loop", { 0.77, 0.87, 0.77, 0.56, 0.61, 0.58, 0.6, 0.68, 0.32, 0.68, 0.32, 0.6, 0.27, 0.46 } },
+        { "loop", { 0.53, 0.16, 0.35, 0.18, 0.21, 0.18 } },
+    },
+}

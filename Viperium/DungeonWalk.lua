@@ -163,6 +163,9 @@ function Walk.run(record, key, now)
     if run.route and not Walk.route(run) then
         run.route = nil
     end
+    if type(run.back) ~= "table" or type(run.back.page) ~= "number" then
+        run.back = nil
+    end
     for _, field in ipairs({ "trail", "skipped" }) do
         if type(run[field]) ~= "table" then
             run[field] = {}
@@ -181,6 +184,7 @@ function Walk.finished(run, step)
 end
 
 function Walk.kill(run, step, creature, now)
+    run.back = nil
     run.done[creature] = run.done[creature] or now
     run.stay = step.stay or run.stay
     if Walk.finished(run, step) then
@@ -205,16 +209,18 @@ function Walk.reach(run, room, now, active)
     for _, entry in ipairs(Walk.steps(run, active)) do
         local step = entry.step
         if contains(step.over, room) and not Walk.finished(run, step) then
+            local back = run.back
             for _, boss in ipairs(step.bosses) do
                 Walk.kill(run, step, boss[1], now)
             end
+            run.back = back
         end
     end
 end
 
 --- Chooses the way; the kills stay.
 function Walk.choose(run, id)
-    run.route, run.target = id, nil
+    run.route, run.target, run.back = id, nil, nil
 end
 
 --- Puts a step in front whatever the room, until it is over. One that was over
@@ -227,6 +233,9 @@ function Walk.go(run, step)
     end
     run.skipped[step.id] = nil
     run.target = step.id
+    if run.back then
+        run.back = { step = step.id, page = 1 }
+    end
 end
 
 --- The step and the boss of an encounter, by its ID or its name.
@@ -262,7 +271,7 @@ function Walk.pull(run, id, name, now)
     local died = boss and run.done[boss[1]]
     if died and now - died >= Walk.again then
         run.done, run.trail, run.skipped = {}, {}, {}
-        run.base, run.seen, run.stay, run.target = nil, nil, nil, nil
+        run.base, run.seen, run.stay, run.target, run.back = nil, nil, nil, nil, nil
         return true
     end
     return false
@@ -326,14 +335,20 @@ function Walk.note(run, room, step)
 end
 
 --- The group has gone out, after a death too: it comes back in through the
---- entrance hall. A reload does not pass from here.
-function Walk.leave(run)
+--- entrance hall. A reload does not pass from here. `step` is the one that was
+--- in front: once back inside the way to it starts from the entrance
+--- (DungeonWalkReturn.lua). `run.back` is { step, page }.
+function Walk.leave(run, step)
     run.base, run.stay = nil, nil
+    if next(run.done) ~= nil or run.target ~= nil or type(run.skipped) == "table" and next(run.skipped) then
+        run.back = { step = step or type(run.back) == "table" and run.back.step or nil, page = 1 }
+    end
 end
 
 --- Passes over a step that is not needed.
 function Walk.skip(run, step, now)
     run.skipped[step.id] = now
+    run.back = nil
     run.target = run.target ~= step.id and run.target or nil
 end
 
@@ -359,6 +374,9 @@ function Walk.plan(run, room, active)
     local place, below = Walk.place(run, room)
     local plan, here = { done = 0, total = 0, asides = {}, strategy = false, room = place }, nil
     local first, target
+    -- After a wipe the step where it happened stays in front, whatever the rooms
+    -- passed through.
+    local front = run.back and run.back.step or run.target
     room = place
     plan.steps = Walk.steps(run, active)
     plan.choose = Walk.data(run.key).routes and not Walk.route(run) and Walk.data(run.key).routes or nil
@@ -370,7 +388,7 @@ function Walk.plan(run, room, active)
             plan.done = plan.done + (finished and 1 or 0)
         end
         if not finished and not run.skipped[step.id] then
-            if step.id == run.target then
+            if step.id == front then
                 target = step
             end
             if contains(step.rooms, room) and not waits(run, step, plan.steps) then
