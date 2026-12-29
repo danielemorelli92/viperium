@@ -1,4 +1,7 @@
 local _, addon = ...
+-- What the documents say of the professions: where a rank and a recipe are
+-- learned, the zone that raises a gathering one; and the plan of Home, one row
+-- for each profession of the character (`Advice.plan`).
 local Advice = {}
 addon.ProfessionAdvice = Advice
 

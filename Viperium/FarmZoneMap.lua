@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The map of a zone inside the guided Leatherworking batch, opened by "Apri
+-- mappa": the ground, the leather and the creatures that give it.
 local L, Theme = addon.L, addon.Theme
 local ZoneMap = {}
 ZoneMap.__index = ZoneMap

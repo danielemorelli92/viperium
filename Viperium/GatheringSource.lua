@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What a looted item came out of: the object or the creature of its loot slot,
+-- and whether that is a herb or a vein, also a cultivated one.
 local Source = {}
 addon.GatheringSource = Source
 
