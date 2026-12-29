@@ -11,6 +11,7 @@ bit = require("bit")
 
 local suites = {
     "core",
+    "load_order",
     "milestone09",
     "notifications",
     "crafting",

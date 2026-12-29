@@ -242,7 +242,6 @@ FarmLeatherworkingZones.lua
 FarmLeatherworkingBatch.lua
 FarmLeatherworkingLater.lua
 MapArt.lua
-FarmZoneMap.lua
 RewardEquipmentReader.lua
 DungeonPlan.lua
 Activities.lua
@@ -378,6 +377,7 @@ ProfessionBoard.lua
 RewardRecipeMaterialsView.lua
 ProfessionCards.lua
 ProfessionSteps.lua
+FarmZoneMap.lua
 GuidedBatch.lua
 ProfessionFacts.lua
 GuidedBatchPage.lua

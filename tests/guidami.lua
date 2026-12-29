@@ -385,3 +385,31 @@ guided("a later step with a name on its way does not break the page", function()
     api.C_Item.GetItemNameByID, api.C_Item.GetItemInfo = nameOf, infoOf
     assert(ok, message)
 end)
+
+guided("a gathering step of the guided batch opens the map of its zone", function()
+    local route = runtime.RewardRecipeMaterials.leatherworkingRoute(leather, "Horde")
+    local reagents = route.materials or runtime.FarmLeatherworkingSliceData.verifiedReagents[route.recipe.id]
+    local recipe, cloth = food(route.recipe.id, route.recipe.name, 5966), reagents[2][1]
+    for index, row in ipairs(reagents) do
+        recipe.materials[index] = { quantity = row[2], options = { { id = row[1] } } }
+    end
+    learn({ leather, { id = 393, name = "Scuoiatura", rank = 225, maximum = 225 } }, { [165] = { recipe } })
+    -- Everything read, and only the leather to skin is missing.
+    local function read(slots)
+        return { complete = true, observedAt = world.now, containers = { [0] = { slots = slots } } }
+    end
+    core.private:record().farmInventory = {
+        bags = read({ { id = cloth, count = 200 } }),
+        bank = read({}),
+        mailbox = { complete = true, observedAt = world.now, slots = {} },
+    }
+    local view = open(165)
+    view:setGuidamiActive(true, true)
+    local farm = view.farmingPanel
+    local button = farm.mapButtons[1]
+    assert(button:IsShown(), "the step has a zone")
+    button:Click()
+    equal(farm.zone.frame:IsShown(), true)
+    button:Click()
+    equal(farm.zone.frame:IsShown(), false)
+end)
