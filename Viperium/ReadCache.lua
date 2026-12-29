@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Reads of the game client kept across sessions, so a login or a page open
 -- does not ask the client (and through it the server) again for data it
--- already gave. Two stores live in the SavedVariables:
+-- already gave. Three stores live in the SavedVariables:
 --
 -- * item reads of the active character (`record.itemReads` in the private
 --   record): the parsed item of `UpgradeReader.item` for a plain item ID.

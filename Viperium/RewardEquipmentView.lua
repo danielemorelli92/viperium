@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The words of a way to a piece of equipment, and the lines of the debug report
+-- on the reviewed pieces (RewardEquipmentReader).
 local L = addon.L
 local View = {}
 View.__index = View
