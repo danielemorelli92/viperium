@@ -316,7 +316,7 @@ function View:refresh()
     end
     local measured = row and self.key and self:readLoot(row)
     local service = self.core.upgrades
-    local revision, bag = service and service.personalRevision, service and service.bagRevision
+    local revision, bag = service and service.personalRevision, service and service:wornBagRevision()
     local inside = addon.DungeonWalkHud.offered(self.core.platform, self.key)
     local changed = self.personalService ~= service
         or self.personalRevision ~= revision

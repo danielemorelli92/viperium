@@ -58,7 +58,7 @@ function Service:currentPersonalResult(result, selection)
         return false
     end
     if result.comparisonMetric == "capacity" then
-        return result.personalBagRevision == (self.bagRevision or 0)
+        return result.personalBagRevision == self:wornBagRevision()
     end
     local profiles = self.core.profiles
     return not (profiles and (profiles.equipmentComparisonPending or selection and profiles.buildTransition))
@@ -67,7 +67,7 @@ end
 function Service:stampPersonalResult(result, loadout)
     if result and loadout.own then
         result.personalRevision = loadout.personalRevision or (self.personalRevision or 0)
-        result.personalBagRevision = self.bagRevision or 0
+        result.personalBagRevision = self:wornBagRevision()
         result.personalOwner = loadout.personalOwner or self.core.character
         result.manualSelection = loadout.manualSelection
         if not self:currentPersonalResult(result, loadout.manualSelection) then
@@ -83,6 +83,20 @@ function Service:dirty(loadout)
         self.loadoutRevision = (self.loadoutRevision or 0) + 1
         self.temporaryCache = {}
     end
+end
+
+--- Changes when a bag worn is swapped, not at every loot: what a bag is worth
+--- depends on the ones worn alone.
+function Service:wornBagRevision()
+    local bags = self.bagRevision or 0
+    if self.wornReadAt ~= bags then
+        local worn = Bag.worn(self.core.platform)
+        if not worn or worn ~= self.wornBags then
+            self.wornRevision = (self.wornRevision or 0) + 1
+        end
+        self.wornBags, self.wornReadAt = worn, bags
+    end
+    return self.wornRevision
 end
 
 function Service:bagChanged()

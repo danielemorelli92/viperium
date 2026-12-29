@@ -530,6 +530,151 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     equal(drops[10776], true)
 end)
 
+-- A Horde character at level 30 with four bags, a leather recipe read and a
+-- scan that yields often. `scans` counts how many started.
+local function looter()
+    local world = World.new()
+    local player = world:player("Looter", 1)
+    player.classID, player.raceID, player.level = 1, 2, 30
+    local core = world:connect(player)
+    local api = core.platform.api
+    local state = { bags = { 6, 8, 10, 10 }, stock = {}, done = {}, scans = 0, clock = 0 }
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    api.Enum.BagIndex = { Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    api.C_Container = {
+        ContainerIDToInventoryID = function(bag)
+            return bag + 19
+        end,
+        GetContainerNumSlots = function(bag)
+            return state.bags[bag]
+        end,
+        GetContainerNumFreeSlots = function()
+            return 0, 0
+        end,
+    }
+    local worn = api.GetInventoryItemID
+    api.GetInventoryItemID = function(unit, slot)
+        return state.bags[slot - 19] and 800 + slot or worn and worn(unit, slot)
+    end
+    api.C_Item = {
+        GetItemCount = function(id)
+            return state.stock[id] or 0
+        end,
+    }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return 0
+        end,
+        GetInfo = function() end,
+        IsOnQuest = function()
+            return false
+        end,
+        IsQuestFlaggedCompleted = function(id)
+            return state.done[id] == true
+        end,
+    }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 32 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function()
+            return activity("Abissi", 25, 35)
+        end,
+    }
+    api.debugprofilestop = function()
+        state.clock = state.clock + 3
+        return state.clock
+    end
+    world:step(2)
+    local activities = core.activities
+    activities.professionOwner = core.character
+    activities.professionRecipes = {
+        [165] = {
+            rank = 150,
+            maximum = 225,
+            recipes = {
+                {
+                    id = 31,
+                    difficulty = 0,
+                    materials = { { quantity = 4, options = { { id = 4234 } } } },
+                },
+            },
+        },
+    }
+    activities.scan = function(...)
+        state.scans = state.scans + 1
+        return addon.Activities.scan(...)
+    end
+    function state.loot()
+        core.upgrades:bagChanged()
+        activities:bagChanged()
+    end
+    -- Half seconds with a page open; `each` runs before every look.
+    function state.watch(seconds, each)
+        for _ = 1, seconds * 2 do
+            world:step(0.5)
+            if each then
+                each()
+            end
+            state.result, state.loading = activities:snapshot()
+        end
+    end
+    state.watch(60)
+    assert(state.result and not state.loading)
+    assert(activities.publishedBagRevision, "a bag quest compares the bags worn")
+    return activities, state
+end
+
+test("a loot restarts the advice only when it changes something the advice counts", function()
+    local activities, state = looter()
+    local result, scans = state.result, state.scans
+    state.watch(60, state.loot)
+    equal(state.scans, scans)
+    equal(state.result, result)
+    -- One more leather, a special reward obtained, another bag on.
+    state.stock[4234] = 3
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 1)
+    assert(state.result ~= result)
+    state.stock[211527] = 1
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 2)
+    state.bags[1] = 16
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 3)
+    equal(state.loading, false)
+    assert(activities.nextRead == nil)
+end)
+
+test("new advice arrives while the character keeps looting", function()
+    local activities, state = looter()
+    local result, scans = state.result, state.scans
+    activities:invalidate()
+    state.watch(60, state.loot)
+    equal(state.scans, scans + 1)
+    assert(state.result ~= result and not state.loading)
+    -- Each loot changes the count of a material: what was read is still shown,
+    -- and read again afterwards.
+    result, scans = state.result, state.scans
+    state.watch(60, function()
+        state.stock[4234] = (state.stock[4234] or 0) + 1
+        state.loot()
+    end)
+    assert(state.result ~= result)
+    assert(state.scans > scans)
+end)
+
 test("the built-in catalogue connects eligible dungeon quests and rewards without external addons", function()
     local world = World.new()
     local player = world:player("Scout", 1)
@@ -675,6 +820,92 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     offers = select(2, read())
     equal(offers[95776], nil)
     equal(offers[1048], nil)
+end)
+
+test("a quest that only asks to reach who takes it back is ready, inside a dungeon or out", function()
+    local world = World.new()
+    local player = world:player("Scout", 1)
+    player.classID, player.raceID, player.level = 1, 2, 22
+    local core = world:connect(player)
+    local api = core.platform.api
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    local journal = {
+        { title = "Silverpine Forest", isHeader = true },
+        { title = "Deathstalkers in Shadowfang", questID = 1098 },
+        { title = "Ashenvale", isHeader = true },
+        { title = "Trouble in the Deeps", questID = 6562 },
+        { title = "Amongst the Ruins", questID = 6921 },
+    }
+    local objectives = { [1098] = {}, [6562] = {}, [6921] = { { text = "Fathom Core: 0/1" } } }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return #journal
+        end,
+        GetInfo = function(index)
+            return journal[index]
+        end,
+        IsOnQuest = function(id)
+            return objectives[id] ~= nil
+        end,
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
+        ReadyForTurnIn = function()
+            return false
+        end,
+        GetQuestObjectives = function(id)
+            return objectives[id]
+        end,
+    }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 31, 32 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function(id)
+            return id == 31 and activity("Shadowfang Keep", 18, 25) or activity("Blackfathom Deeps", 20, 27)
+        end,
+    }
+    world:step(2)
+    local result, loading
+    for _ = 1, 60 do
+        world:step(0.5)
+        result, loading = core.activities:snapshot()
+        if result and not loading then
+            break
+        end
+    end
+    local quests, dungeons = {}, {}
+    for _, row in ipairs(result.quests) do
+        quests[row.id] = row
+    end
+    for _, row in ipairs(result.dungeons) do
+        dungeons[row.dungeonKey] = row
+    end
+    equal(quests[1098].ready, true)
+    equal(quests[6562].ready, true)
+    equal(quests[6921].ready, false)
+    -- Deathstalker Vincent waits inside Shadowfang Keep: still a reason to go.
+    local keep, deeps = dungeons.shadowfangKeep, dungeons.blackfathomDeeps
+    equal(#keep.quests, 1)
+    equal(keep.quests[1].id, 1098)
+    equal(#keep.plan.deliver, 1)
+    equal(#keep.plan.inside, 0)
+    -- Handed in at Zoram'gar: nothing to do for it in the dungeon.
+    equal(#deeps.quests, 1)
+    equal(deeps.quests[1].id, 6921)
+    for _, quest in ipairs(deeps.preparation) do
+        assert(quest.id ~= 6562)
+    end
+    equal(#deeps.turnIn, 1)
+    equal(deeps.turnIn[1].id, 6562)
 end)
 
 test("the dungeon journal resolves named sources and prerequisite destinations", function()
