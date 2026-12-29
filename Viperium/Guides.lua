@@ -211,7 +211,7 @@ function Guides:automatic()
         end
     end
     for _, status in ipairs(addon.ReputationGuide.read(self.core) or {}) do
-        if status.state == "now" and status.known and status.standing > 0 then
+        if status.state == "now" and addon.ReputationGuide.earned(status) > 0 then
             add(Guides.id("reputation", status.faction.id))
         end
     end

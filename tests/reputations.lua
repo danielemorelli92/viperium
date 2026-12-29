@@ -79,6 +79,20 @@ test("a reputation counts the missing points and the completions to the next use
     equal(Guide.status(faction, standing(8, 42000), { level = 60, skills = {} }).complete, true)
 end)
 
+test("a reputation is under way once it moved from the standing it starts from", function()
+    local function earned(id, row)
+        return Guide.earned(Guide.status(Guide.faction(id), row, { level = 60, skills = {} }))
+    end
+    -- Timbermaw Hold starts at Unfriendly: the points up to Neutral count.
+    equal(earned(576, standing(3, -3000)), 0)
+    equal(earned(576, standing(3, -1000)), 2000)
+    -- Gelkis starts with 2,000 points: nothing was earned yet.
+    equal(earned(92, standing(4, 2000)), 0)
+    equal(earned(21, standing(4, 300)), 300)
+    equal(earned(21, standing(3, -500)), -500)
+    equal(earned(21, nil), 0)
+end)
+
 test("reputations follow the level, the professions and what was started", function()
     local rows = plan(12)
     local _, supply = position(rows, 2587)

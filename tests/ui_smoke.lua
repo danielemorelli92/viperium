@@ -3642,6 +3642,42 @@ do
     home.discoveries = nil
     home:refresh(true)
 end
+-- Reputazioni: a faction that starts below Neutral is under way as soon as
+-- its standing moves, and its card shows it.
+do
+    local standings = env.C_Reputation
+    env.C_Reputation = {
+        GetFactionDataByID = function(id)
+            return id == 576
+                    and {
+                        factionID = id,
+                        name = "Timbermaw Hold",
+                        reaction = 3,
+                        currentReactionThreshold = -3000,
+                        nextReactionThreshold = 0,
+                        currentStanding = -1000,
+                    }
+                or nil
+        end,
+    }
+    runtime.ReputationGuide.invalidate()
+    mainUi:navigate("reputations")
+    tick()
+    local page = mainUi.reputations
+    page:choose("started")
+    local cards = 0
+    for _, card in ipairs(page.cards) do
+        cards = cards + (card.visible and 1 or 0)
+    end
+    equal(cards, 1)
+    equal(page.cards[1].title:GetText(), "Timbermaw Hold")
+    equal(page.cards[1].count:GetText(), runtime.HomeAdvice.standingName(3))
+    equal(page.cards[1].data.fraction, 2 / 3)
+    env.C_Reputation = standings
+    runtime.ReputationGuide.invalidate()
+    page:choose(nil)
+    overview.scripts.OnClick(overview)
+end
 -- Home has no goal shortcuts: Equipaggiamento opens from the menu.
 do
     local progression = assert(activeControl(runtime.L.navigationNames.equipment))
