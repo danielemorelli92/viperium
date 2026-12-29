@@ -236,6 +236,7 @@ FarmZoneMap.lua
 RewardEquipmentReader.lua
 DungeonPlan.lua
 Activities.lua
+ActivitiesScan.lua
 RewardExperience.lua
 SignalCopies.lua
 GroupNeeds.lua

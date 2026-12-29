@@ -35,6 +35,7 @@ local loadfile51 = loadfile
 -- Files that were divided after the fixtures were written: a fixture names only
 -- the old one and gets them all, in the order of Viperium.toc.
 local divided = {
+    Activities = { "Activities", "ActivitiesScan" },
     Theme = { "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" },
     UI = {
         "UI",
