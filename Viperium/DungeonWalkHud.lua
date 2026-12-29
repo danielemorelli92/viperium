@@ -1321,17 +1321,13 @@ function Hud:choose(route)
 end
 
 function Hud:tick(boss)
-    local done = self.run.done
-    done[boss[1]] = not done[boss[1]] and self:now() or nil
+    Walk.tick(self.run, boss[1], self:now())
     self:update()
 end
 
 function Hud:finish()
-    local step = self.plan.step
-    if step then
-        for _, boss in ipairs(step.bosses) do
-            Walk.kill(self.run, step, boss[1], self:now())
-        end
+    if self.plan.step then
+        Walk.finish(self.run, self.plan.step, self:now())
         self:update()
     end
 end

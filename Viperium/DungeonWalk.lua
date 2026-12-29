@@ -145,7 +145,8 @@ function Walk.fresh(run, now)
 end
 
 --- The run saved in `record` (the character's private data), or a new one.
---- A run is { key, at, done = { [creature] = time }, trail }.
+--- A run is { key, at, done = { [creature] = time }, trail }; `guessed` says which
+--- of those done the client did not tell.
 function Walk.run(record, key, now)
     local run = record.dungeonWalk
     if
@@ -166,7 +167,7 @@ function Walk.run(record, key, now)
     if type(run.back) ~= "table" or type(run.back.page) ~= "number" then
         run.back = nil
     end
-    for _, field in ipairs({ "trail", "skipped" }) do
+    for _, field in ipairs({ "trail", "skipped", "guessed" }) do
         if type(run[field]) ~= "table" then
             run[field] = {}
         end
@@ -183,9 +184,19 @@ function Walk.finished(run, step)
     return true
 end
 
-function Walk.kill(run, step, creature, now)
+-- Notes a boss as dead. `guess` for one the client did not tell: ticked by hand,
+-- or proven by a room or by another boss.
+local function close(run, creature, now, guess)
+    if not run.done[creature] then
+        run.done[creature], run.guessed[creature] = now, guess
+    elseif not guess then
+        run.guessed[creature] = nil
+    end
+end
+
+function Walk.kill(run, step, creature, now, guess)
     run.back = nil
-    run.done[creature] = run.done[creature] or now
+    close(run, creature, now, guess)
     run.stay = step.stay or run.stay
     if Walk.finished(run, step) then
         for _, id in ipairs(step.leaves or {}) do
@@ -196,10 +207,26 @@ function Walk.kill(run, step, creature, now)
         for _, other in ipairs(Walk.data(run.key).steps) do
             if other.id == id then
                 for _, boss in ipairs(other.bosses) do
-                    run.done[boss[1]] = run.done[boss[1]] or now
+                    close(run, boss[1], now, true)
                 end
             end
         end
+    end
+end
+
+--- Closes a step that the client did not tell: the player says so, or a room beyond it.
+function Walk.finish(run, step, now)
+    for _, boss in ipairs(step.bosses) do
+        Walk.kill(run, step, boss[1], now, true)
+    end
+end
+
+--- Marks one boss as dead, or alive again.
+function Walk.tick(run, creature, now)
+    if run.done[creature] then
+        run.done[creature] = nil
+    else
+        close(run, creature, now, true)
     end
 end
 
@@ -210,9 +237,7 @@ function Walk.reach(run, room, now, active)
         local step = entry.step
         if contains(step.over, room) and not Walk.finished(run, step) then
             local back = run.back
-            for _, boss in ipairs(step.bosses) do
-                Walk.kill(run, step, boss[1], now)
-            end
+            Walk.finish(run, step, now)
             run.back = back
         end
     end
@@ -264,13 +289,16 @@ function Walk.of(key, creature)
     end
 end
 
---- A fight has started. A boss already dead is alive only in a new copy of
---- the instance: the run starts again. Returns whether it did.
+--- A fight has started. A boss the client gave as dead is alive only in a new
+--- copy of the instance: the run starts again. One that was only taken for dead
+--- is open again, and the rest stays. Returns whether the run started again.
 function Walk.pull(run, id, name, now)
     local _, boss = Walk.encounter(run.key, id, name)
     local died = boss and run.done[boss[1]]
-    if died and now - died >= Walk.again then
-        run.done, run.trail, run.skipped = {}, {}, {}
+    if died and run.guessed[boss[1]] then
+        run.done[boss[1]] = nil
+    elseif died and now - died >= Walk.again then
+        run.done, run.guessed, run.trail, run.skipped = {}, {}, {}, {}
         run.base, run.seen, run.stay, run.target, run.back = nil, nil, nil, nil, nil
         return true
     end
