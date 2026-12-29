@@ -680,12 +680,15 @@ function Hud:pageButtons(plan, y)
     return #shown > 0 and placeButtons(y, shown) + 8 or y
 end
 
---- Shows a page of the way back; past the last one the group has arrived.
+--- Shows a page of the way back, also from the strategy; past the last one the
+--- group has arrived.
 function Hud:turn(index)
     if self.run.back and self.plan.pages then
         self.run.back.page = index
         if index > #self.plan.pages then
             self.run.back = nil
+        else
+            self.view = nil
         end
         self:update()
     end
@@ -694,7 +697,7 @@ end
 --- The way from the entrance to the step in front, asked for by hand.
 function Hud:fromEntrance()
     Theme.hideTooltip()
-    self.listing, self.pagesRoom = nil, self.room
+    self.listing, self.viewStep, self.pagesRoom = nil, nil, self.room
     self.run.back = { step = self.plan.step and self.plan.step.id, page = 1 }
     self:update()
 end
@@ -1106,8 +1109,8 @@ function Hud:arrive(key, room)
     self.run = Walk.run(self:record(), key, self:now())
     Walk.reach(self.run, self.room, self:now(), self.active)
     self.own = self:readOwn()
-    local plan = Walk.plan(self.run, self.room, self.active)
-    Walk.note(self.run, self.room, plan.step and plan.step.id)
+    self.plan = Walk.plan(self.run, self.room, self.active)
+    Walk.note(self.run, self.room, self.plan.step and self.plan.step.id)
     if not self.dismissed then
         self:refresh()
     end
@@ -1180,10 +1183,13 @@ end
 
 function Hud:leave()
     if self.run then
-        Walk.leave(self.run, self.plan and self.plan.step and self.plan.step.id)
+        -- Worked out now: a closed window keeps no plan up to date.
+        local step = Walk.plan(self.run, self.room, self.active).step
+        Walk.leave(self.run, step and step.id)
     end
     self.key, self.run, self.fight, self.room = nil, nil, nil, ""
-    self.pagesRoom, self.pagesKey = nil, nil
+    -- What was on the window stays outside: the way in starts from its map.
+    self.viewStep, self.pagesRoom, self.pagesKey = nil, nil, nil
     if self.card then
         self.card:Hide()
     end

@@ -605,6 +605,61 @@ do
     walk.now = now
 end
 
+-- Coming back in after a wipe the way is what shows, whatever was on the window
+-- before; and it leads to the step really in front, also with the window closed.
+do
+    local walk, key = ui.dungeonWalk, "blackrockDepths"
+    local card = walk.card
+    walk:record().dungeonWalk = nil
+    walk:arrive(key, "")
+    walk:choose("emperor")
+    walk:finish()
+    assert(walk.plan.step.id == "angerforge")
+    card.peek:Click()
+    assert(card.abilities[1]:IsShown(), "the strategy, asked for")
+    walk:leave()
+    walk:arrive(key, "Detention Block")
+    assert(card.kind:GetText() == runtime.L.dungeonWalk.returning)
+    assert(walk.plan.page.level == "prison" and card.way:IsShown() and not card.abilities[1]:IsShown())
+    -- The strategy covers the pages: going on shows the next one.
+    card.peek:Click()
+    assert(card.abilities[1]:IsShown())
+    card.forward:Click()
+    assert(walk.plan.page.level == "garrison" and card.way:IsShown() and not card.abilities[1]:IsShown())
+    walk:turn(#walk.plan.pages + 1)
+    assert(walk.plan.page == nil)
+    -- Another floor looked at does not stay under the way from the entrance.
+    card.floors[1]:Click()
+    assert(walk.floor == "prison")
+    walk:fromEntrance()
+    assert(walk.floor == nil and walk.plan.page.level == "prison")
+    walk:turn(#walk.plan.pages + 1)
+    card.floors[1]:Click()
+    walk:leave()
+    walk:arrive(key, "")
+    assert(walk.floor == nil)
+
+    walk:turn(#walk.plan.pages + 1)
+    walk:dismiss()
+    walk:arrive(key, "The Manufactory")
+    walk:ended(236, nil, true)
+    walk:leave()
+    assert(walk:record().dungeonWalk.back.step == "argelmach", "closed, it still knows the step")
+    -- Closed in a place without a name, nothing is worked out again and again.
+    walk:arrive(key, "The Manufactory")
+    walk:dismiss()
+    walk:arrive(key, "")
+    local arrived = 0
+    walk.arrive = function()
+        arrived = arrived + 1
+    end
+    walk:pass()
+    walk.arrive = nil
+    assert(arrived == 0)
+    walk:leave()
+    walk:record().dungeonWalk = nil
+end
+
 -- A step that an item closes goes on as soon as the item is in the bags.
 do
     local walk, api = ui.dungeonWalk, core.platform.api
