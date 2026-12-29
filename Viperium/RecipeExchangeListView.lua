@@ -27,17 +27,16 @@ local function tierOf(skill)
     return #tierCaps
 end
 
-function View:buildTable(pane)
-    local list = Theme.area(pane)
-    list:SetPoint("TOPLEFT", 0, -48)
-    self.list = list
+-- The captions of the columns: a click on one sorts the list by it, a second
+-- click the other way round.
+local function buildHeader(self, list)
     local header = Theme.tableHeader(list)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
     local function sortable(field, caption, width)
         local control = Theme.sortCaption(header, caption, function()
             local sort = self.sort
-            if sort and sort.field == field then
+            if sort.field == field then
                 sort.descending = not sort.descending
             else
                 self.sort = { field = field, descending = false }
@@ -74,48 +73,48 @@ function View:buildTable(pane)
     self.columns.where:SetPoint("RIGHT", self.columns.action, "LEFT", -8, 0)
     self.columns.skill:SetPoint("RIGHT", self.columns.where, "LEFT", -8, 0)
     self.header = header
-    for index = 1, maxRows do
-        local function pick()
-            local entry = self.visible[index]
-            if entry and entry.tier then
-                self:toggleTier(entry.tier)
-            elseif entry then
-                self:open(entry.recipe.item, entry.owner, entry.row, self.mode == "missing")
-            end
+end
+
+local function buildRow(self, index)
+    local header = self.header
+    local function pick()
+        local entry = self.visible[index]
+        if entry and entry.tier then
+            self:toggleTier(entry.tier)
+        elseif entry then
+            self:open(entry.recipe.item, entry.owner, entry.row, self.mode == "missing")
         end
-        local row = Theme.tableRow(list, pick)
-        row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * sizes.row)
-        row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * sizes.row)
-        row.slot = Theme.itemSlot(row, 22)
-        row.slot:SetPoint("LEFT", 10, 0)
-        row.slot:SetScript("OnClick", pick)
-        -- Rank group rows: an arrow instead of the item.
-        row.chevron = Theme.icon(row, "down", 14, colors.gold)
-        row.chevron:SetPoint("LEFT", 14, 0)
-        row.chevron:Hide()
-        row.name = Theme.text(row, "body", colors.text)
-        row.name:SetPoint("LEFT", 40, 0)
-        row.name:SetWordWrap(false)
-        row.action = Theme.actionButton(row, "secondary", "", actionWidth, function()
-            self:act(self.visible[index])
-        end, 28)
-        row.action:SetPoint("RIGHT", -12, 0)
-        row.where = Theme.text(row, "meta", colors.secondary)
-        row.where:SetWidth(whereWidth)
-        row.where:SetPoint("RIGHT", -(actionWidth + 20), 0)
-        row.where:SetWordWrap(false)
-        row.skill = Theme.text(row, "body", colors.text)
-        row.skill:SetWidth(skillWidth)
-        row.skill:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
-        row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
-        row:SetFontString(row.name)
-        self.rows[index] = row
     end
-    self.body = addon.PageParts.notice(list, "crafting", Theme.sizes.tableHeader)
-    self.loading = addon.LoadingView.new(list)
-    self.loading.pane:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -12)
-    self.loading.pane:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", -12, -12)
-    self.loading.pane:SetHeight(108)
+    local row = Theme.tableRow(self.list, pick)
+    row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * sizes.row)
+    row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * sizes.row)
+    row.slot = Theme.itemSlot(row, 22)
+    row.slot:SetPoint("LEFT", 10, 0)
+    row.slot:SetScript("OnClick", pick)
+    -- Rank group rows: an arrow instead of the item.
+    row.chevron = Theme.icon(row, "down", 14, colors.gold)
+    row.chevron:SetPoint("LEFT", 14, 0)
+    row.chevron:Hide()
+    row.name = Theme.text(row, "body", colors.text)
+    row.name:SetPoint("LEFT", 40, 0)
+    row.name:SetWordWrap(false)
+    row.action = Theme.actionButton(row, "secondary", "", self.actionWidth, function()
+        self:act(self.visible[index])
+    end, 28)
+    row.action:SetPoint("RIGHT", -12, 0)
+    row.where = Theme.text(row, "meta", colors.secondary)
+    row.where:SetWidth(whereWidth)
+    row.where:SetPoint("RIGHT", -(self.actionWidth + 20), 0)
+    row.where:SetWordWrap(false)
+    row.skill = Theme.text(row, "body", colors.text)
+    row.skill:SetWidth(skillWidth)
+    row.skill:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
+    row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
+    row:SetFontString(row.name)
+    return row
+end
+
+local function buildPager(self, pane)
     self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
         self.page = self.page + 1
         self:refresh()
@@ -128,6 +127,45 @@ function View:buildTable(pane)
         self:refresh()
     end)
     self.previous:SetPoint("RIGHT", self.pageLabel, "LEFT", -8, 0)
+end
+
+function View:buildTable(pane)
+    local list = Theme.area(pane)
+    list:SetPoint("TOPLEFT", 0, -48)
+    self.list = list
+    buildHeader(self, list)
+    for index = 1, maxRows do
+        self.rows[index] = buildRow(self, index)
+    end
+    self.body = addon.PageParts.notice(list, "crafting", sizes.tableHeader)
+    self.loading = addon.LoadingView.new(list)
+    self.loading.pane:SetPoint("TOPLEFT", self.header, "BOTTOMLEFT", 12, -12)
+    self.loading.pane:SetPoint("TOPRIGHT", self.header, "BOTTOMRIGHT", -12, -12)
+    self.loading.pane:SetHeight(108)
+    buildPager(self, pane)
+end
+
+-- A narrow page gives up "Dove trovarla" first, then the skill.
+function View:layoutColumns(width)
+    local narrow = width < 560
+    self.columns.where:SetShown(not narrow)
+    self.columns.skill:SetShown(width >= 480)
+    for _, row in ipairs(self.rows) do
+        row.where:SetShown(not narrow)
+        row.skill:SetShown(width >= 480)
+        row.skill:ClearAllPoints()
+        if narrow then
+            row.skill:SetPoint("RIGHT", -(self.actionWidth + 20), 0)
+        else
+            row.skill:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
+        end
+    end
+    self.columns.skill:ClearAllPoints()
+    if narrow then
+        self.columns.skill:SetPoint("RIGHT", self.columns.action, "LEFT", -8, 0)
+    else
+        self.columns.skill:SetPoint("RIGHT", self.columns.where, "LEFT", -8, 0)
+    end
 end
 
 -- "Dove trovarla" takes up to two fifths of what the fixed columns leave,
@@ -201,9 +239,6 @@ end
 
 -- Sorts a copy of entries by the chosen column; ties keep name, then item.
 local function sorted(entries, sort, missing, core)
-    if not sort then
-        return entries
-    end
     local keys, rows = {}, {}
     for index, entry in ipairs(entries) do
         rows[index] = entry
@@ -282,6 +317,103 @@ function View:grouped(entries, searching)
     return rows
 end
 
+-- The entries with the text of the search in their name, in the order of the
+-- column clicked. Made again only when one of these changes.
+function View:arranged(entries, query, missing)
+    local sort, cache = self.sort, self.filtered
+    if
+        cache
+        and cache.source == entries
+        and cache.query == query
+        and cache.sort == sort
+        and cache.descending == sort.descending
+    then
+        return cache.rows
+    end
+    local found = entries
+    if query ~= "" then
+        found = {}
+        for _, entry in ipairs(entries) do
+            local name = entry.recipe.name
+            if addon.GameNames.searchKey(addon.GameNames.item(name), name):find(query, 1, true) then
+                found[#found + 1] = entry
+            end
+        end
+    end
+    self.filtered = {
+        source = entries,
+        query = query,
+        sort = sort,
+        descending = sort.descending,
+        rows = sorted(found, sort, missing, self.core),
+    }
+    return self.filtered.rows
+end
+
+local function showOrder(self)
+    local sort = self.sort
+    for field, control in pairs(self.columns) do
+        if control.arrow then
+            Theme.setSortCaption(
+                control,
+                sort.field == field and (sort.descending and "desc" or "asc") or nil
+            )
+        end
+    end
+end
+
+-- What an empty list says.
+local function emptyText(query, status)
+    if query ~= "" and (not status or status == "recipeEmpty") then
+        return L.recipeSearchEmpty
+    end
+    return status and L[status] or ""
+end
+
+local function drawRows(self, shown, missing)
+    self.visible = {}
+    local selected = self.selection and self.selection.item
+    for index, row in ipairs(self.rows) do
+        local entry = index <= self.capacity and shown[(self.page - 1) * self.capacity + index]
+        row:SetShown(not not entry)
+        if entry then
+            self.visible[index] = entry
+            if entry.tier then
+                View.fillTier(row, entry)
+            else
+                View.fillRecipe(row, entry, missing, self.core)
+            end
+            Theme.stripeRow(row, index)
+            Theme.selectRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
+        end
+    end
+end
+
+-- The missing checklist keeps its status line even with rows; the owned list
+-- says that bank and inbox are as the last visit left them.
+local function noteOf(mode, entries, status)
+    if mode == "missing" then
+        return status and #entries > 0 and L[status] or nil
+    elseif mode == "bags" then
+        for _, entry in ipairs(entries) do
+            for _, place in ipairs(entry.places or {}) do
+                if place.place ~= "bags" then
+                    return L.recipeOwnedNote
+                end
+            end
+        end
+    end
+end
+
+local function drawPager(self, pages)
+    for _, widget in ipairs({ self.previous, self.next, self.pageLabel }) do
+        widget:SetShown(pages > 1)
+    end
+    self.previous:SetEnabled(self.page > 1)
+    self.next:SetEnabled(self.page < pages)
+    Theme.setText(self.pageLabel, ("%d / %d"):format(self.page, pages))
+end
+
 function View:refreshList(at)
     local missing = self.mode == "missing"
     local entries, status, initial
@@ -295,90 +427,25 @@ function View:refreshList(at)
         entries, status = {}, nil
     end
     local query = Catalog.key(self.search:GetText())
-    local sort = self.sort
-    local cache = self.filtered
-    if
-        not cache
-        or cache.source ~= entries
-        or cache.query ~= query
-        or cache.sort ~= sort
-        or (sort and cache.descending ~= sort.descending)
-    then
-        local filtered = entries
-        if query ~= "" then
-            filtered = {}
-            for _, entry in ipairs(entries) do
-                if
-                    addon.GameNames
-                        .searchKey(addon.GameNames.item(entry.recipe.name), entry.recipe.name)
-                        :find(query, 1, true)
-                then
-                    filtered[#filtered + 1] = entry
-                end
-            end
-        end
-        cache = {
-            source = entries,
-            query = query,
-            sort = sort,
-            descending = sort and sort.descending,
-            rows = sorted(filtered, sort, missing, self.core),
-        }
-        self.filtered = cache
-    end
-    entries = cache.rows
-    for field, control in pairs(self.columns) do
-        if control.arrow then
-            Theme.setSortCaption(
-                control,
-                sort and sort.field == field and (sort.descending and "desc" or "asc") or nil
-            )
-        end
-    end
+    entries = self:arranged(entries, query, missing)
+    showOrder(self)
     local shown = missing and #entries > 0 and self:grouped(entries, query ~= "") or entries
-    local pageSize = self.capacity
-    local pages = math.max(1, math.ceil(#shown / pageSize))
+    local pages = math.max(1, math.ceil(#shown / self.capacity))
     self.page = math.max(1, math.min(self.page, pages))
-    self.visible = {}
-    local message = (#entries == 0 and query ~= "" and (not status or status == "recipeEmpty"))
-            and L.recipeSearchEmpty
-        or status and #entries == 0 and L[status]
-        or ""
-    self.body:say(#entries == 0 and not initial and message or nil)
-    local selected = self.selection and self.selection.item
-    for index, row in ipairs(self.rows) do
-        local entry = index <= pageSize and shown[(self.page - 1) * pageSize + index]
-        row:SetShown(not not entry)
-        if entry then
-            self.visible[index] = entry
-            if entry.tier then
-                View.fillTier(row, entry)
-            else
-                View.fillRecipe(row, entry, missing, self.core)
-            end
-            Theme.stripeRow(row, index)
-            Theme.selectRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
-        end
-    end
-    -- The missing checklist keeps its status line even with rows; the owned
-    -- list says that bank and inbox are as the last visit left them.
-    self.listNote = missing and status and #entries > 0 and L[status] or nil
-    if self.mode == "bags" then
-        for _, entry in ipairs(entries) do
-            for _, place in ipairs(entry.places or {}) do
-                if place.place ~= "bags" then
-                    self.listNote = L.recipeOwnedNote
-                end
-            end
-        end
-    end
+    self.body:say(#entries == 0 and not initial and emptyText(query, status) or nil)
+    drawRows(self, shown, missing)
+    self.listNote = noteOf(self.mode, entries, status)
     self.listStatus = missing and status or nil
-    for _, widget in ipairs({ self.previous, self.next, self.pageLabel }) do
-        widget:SetShown(pages > 1)
+    drawPager(self, pages)
+end
+
+function View:hideRows()
+    for _, row in ipairs(self.rows) do
+        row:Hide()
     end
-    self.previous:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page < pages)
-    Theme.setText(self.pageLabel, ("%d / %d"):format(self.page, pages))
+    self.previous:Hide()
+    self.next:Hide()
+    self.pageLabel:Hide()
 end
 
 function View.fillTier(row, entry)
