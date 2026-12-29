@@ -124,9 +124,9 @@ function MembersView:buildMemberFilters(pane)
         field:SetWidth(34)
         field:SetNumeric(true)
     end
-    local reset = Widgets.button(pane, L.membersResetFilters, 85, function()
+    local reset = Theme.actionButton(pane, "plain", L.membersResetFilters, 100, function()
         self:resetFilters()
-    end)
+    end, 24)
     local recipeLabel = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
     recipeLabel:SetText(L.membersRecipeSearch)
     local recipe = self:input(pane, 160, function(value)
@@ -486,7 +486,7 @@ function MembersView:renderDirectory(members, full, width)
     self.filtersToggle.label:SetTextColor(
         unpack((self.filtersOpen or count > 0) and colors.goldTitle or colors.secondary)
     )
-    self.resetButton:SetEnabled(count > 0)
+    Theme.allow(self.resetButton, count > 0, L.why.noFilters)
     local signals = self.signals
     local needed = false
     for _, key in ipairs(needs) do

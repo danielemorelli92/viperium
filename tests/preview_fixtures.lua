@@ -2083,6 +2083,28 @@ function Fixtures.views(ui, client)
             end
         end
     end
+    -- The board as a member of another level sees it, or once they answered.
+    local function boardAt(level)
+        return function()
+            local service = ui.core.groups
+            service.level = function()
+                return level
+            end
+            ui.groups:refresh()
+            ui.groups.refresh = function() end
+            service.level = nil
+        end
+    end
+    page("avventure-gruppi-livello-basso", "groups", { boardAt(16) })
+    page("avventure-gruppi-risposto", "groups", {
+        function()
+            local service, key = ui.core.groups, ui.groups.best.key
+            service:setInterest(key, true)
+            ui.groups:refresh()
+            ui.groups.refresh = function() end
+            service:setInterest(key, false)
+        end,
+    })
     page("avventure-gruppi-dungeon", "groups", { "Dungeon" })
     page("avventure-gruppi-dettaglio", "groups", { "Aiuto per quest", "Legends of Maraudon" })
     page("avventure-gruppi-dettaglio-dungeon", "groups", { scholomance })

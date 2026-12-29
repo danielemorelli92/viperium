@@ -388,16 +388,14 @@ function View:drawAnswer(record, seats, at, inner)
         -- After the deadline the answer given may still change its role.
         for code, control in pairs(self.answers) do
             local given = own ~= nil and own.status == code
-            control:SetEnabled(code == "N" or eligible and (given or at <= event.cutoff))
+            Theme.allow(
+                control,
+                code == "N" or eligible and (given or at <= event.cutoff),
+                not eligible and L.calendarLevelDenied or L.calendarClosed
+            )
         end
         local yes, coming = self.answers.C, own ~= nil and own.status == "C"
-        Theme.styleButton(
-            yes,
-            not yes:IsEnabled() and "off"
-                or not coming and "primary"
-                or seats.mine == "C" and "chosen"
-                or "waiting"
-        )
+        Theme.styleButton(yes, not coming and "primary" or seats.mine == "C" and "chosen" or "waiting")
         Theme.setText(yes.label, coming and Words.answer(event, seats.mine, own.role) or L.calendarAnswers.C)
         yes:SetWidth(inner)
         put(yes, 40, 8)

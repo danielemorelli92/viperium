@@ -161,7 +161,7 @@ local function drawOffer(self, recipe, row, at, lines)
     local bags = self.recipes:inventory("bags")
     local inBags = bags.items[recipe.item]
     self.offer:SetShown(inBags ~= nil and not (row and row.kind == "O" and self.cancel:IsShown()))
-    self.offer:SetEnabled(bags.available[recipe.item] == true)
+    Theme.allow(self.offer, bags.available[recipe.item] == true, L.recipeOfferBound)
     if inBags and not bags.available[recipe.item] then
         lines[#lines + 1] = L.recipeOfferBound
     end

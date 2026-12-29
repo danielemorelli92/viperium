@@ -128,8 +128,7 @@ function Picker:draw()
     self.others.fill(self.guides:others(), L.guideOthersNone)
     local full = #cards >= addon.Guides.limit
     for _, row in ipairs(self.others.rows) do
-        row.button:SetEnabled(not full)
-        row.button:SetAlpha(full and 0.4 or 1)
+        Theme.allow(row.button, not full, L.why.guides:format(addon.Guides.limit))
     end
     self.resetButton:SetShown(self.guides:own() ~= nil)
 end

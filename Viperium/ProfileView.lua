@@ -208,11 +208,11 @@ function ProfileView:render(member, width)
     self.contact:SetShown(not current)
     self.contact:SetEnabled(not not self.canContact)
     self.invite:SetShown(not current)
-    self.invite:SetEnabled(
-        self.canInvite
-                and member.presence == "memberStatusOnline"
-                and not core.platform:inOwnGroup(member.guid)
-            or false
+    local grouped = core.platform:inOwnGroup(member.guid)
+    Theme.allow(
+        self.invite,
+        self.canInvite and member.presence == "memberStatusOnline" and not grouped,
+        grouped and L.groupsAlreadyInGroup or L.why.offline
     )
     self.order:SetShown(
         addon.pageAvailable("crafting") and not current and core.crafting:hasArtisanRecipes(member.guid)

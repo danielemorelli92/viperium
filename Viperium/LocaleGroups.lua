@@ -65,7 +65,7 @@ L.signalSince = "Dalle %s"
 L.signalWithdraw = "Ferma la ricerca"
 L.signalPublished = "Ricerca avviata: la gilda è stata avvisata."
 L.signalInterested = "Mi interessa"
-L.signalInterestCancel = "Non mi interessa più"
+L.signalInterestCancel = "Rinuncia"
 L.signalInterestAdded = "Fatto: chi cerca sa che vuoi unirti."
 L.signalInterestRemoved = "Non risulti più tra gli interessati."
 L.signalWithdrawn = "Ricerca fermata."
@@ -136,8 +136,7 @@ L.groupsNobodySuggested = "Nessuno cerca compagni: consigliati per te"
 L.groupsColumns = {
     where = "Dove",
     leader = "Capogruppo",
-    places = "Posti",
-    state = "Stato",
+    state = "Chi manca e cosa ci trovi",
 }
 L.groupsSuggestedFind = "Cerca compagni"
 L.groupsAudience = "Avviserai %d gildani online del livello giusto"
@@ -162,7 +161,7 @@ L.groupsEmptyHint = "Inizia tu: chi è del livello giusto riceve subito un avvis
 L.groupsWaitingNow = "Appena avviata"
 L.groupsMinutes = "%d min"
 L.groupsHours = "%d h %02d min"
-L.groupsWhisper = "Sussurra"
+L.groupsWhisper = "Scrivi"
 
 -- What a group gives the player, its window and its proposal.
 L.groupNeedsReason = "Ti serve: %s"

@@ -94,19 +94,25 @@ function Theme.hideTooltip()
     end
 end
 
--- The words of each control, by control.
+-- The words of each control and why it is off, by control.
 local hints = setmetatable({}, { __mode = "k" })
+local reasons = setmetatable({}, { __mode = "k" })
 
 local function showHint(control)
     local hint = hints[control]
-    if type(hint.title) == "function" then
-        Theme.showTooltip(control, hint.title(control))
-    else
-        Theme.showTooltip(control, hint.title, hint.lines)
+    local title, lines = hint.title, hint.lines
+    if type(title) == "function" then
+        title, lines = title(control)
     end
+    local reason = reasons[control]
+    if reason then
+        title, lines = title or control:GetText(), { reason }
+    end
+    Theme.showTooltip(control, title, lines)
 end
 
-local function listen(control, event, handler)
+--- Adds a handler to a script of a control, after the one it may have.
+function Theme.listen(control, event, handler)
     if control.GetScript and control:GetScript(event) then
         control:HookScript(event, handler)
     else
@@ -119,8 +125,20 @@ end
 --- and the lines, or nothing when there is nothing to say.
 function Theme.hint(control, title, lines)
     if not hints[control] then
-        listen(control, "OnEnter", showHint)
-        listen(control, "OnLeave", Theme.hideTooltip)
+        Theme.listen(control, "OnEnter", showHint)
+        Theme.listen(control, "OnLeave", Theme.hideTooltip)
     end
     hints[control] = { title = title, lines = lines }
+end
+
+--- Why a button is off, shown in place of its hint; nothing takes it away.
+function Theme.offReason(control, reason)
+    reasons[control] = reason
+    if reason then
+        if not hints[control] then
+            Theme.hint(control)
+        end
+        -- The game says nothing of a button that is off unless asked to.
+        control:SetMotionScriptsWhileDisabled(true)
+    end
 end

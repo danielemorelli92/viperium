@@ -95,7 +95,16 @@ function View:refreshRecipe()
     local from = (self.page - 1) * perPage + 1
     self.recipeBody:SetText(table.concat(lines, "\n", from, math.min(from + perPage - 1, #lines)))
     self.recipeNext:SetShown(self.recipePages > 1)
-    self.recipeCompare:SetEnabled(row.item ~= nil)
-    self.recipePublic:SetEnabled((row.item ~= nil or row.service == true) and self.service:hasSupplier(row))
-    self.recipePersonal:SetEnabled(row.guid ~= self.core.character and self.service:eligible(row.guid, row))
+    local own = row.guid == self.core.character
+    Theme.allow(self.recipeCompare, row.item ~= nil, L.why.noCompare)
+    Theme.allow(
+        self.recipePublic,
+        (row.item ~= nil or row.service == true) and self.service:hasSupplier(row),
+        L.why.noArtisan
+    )
+    Theme.allow(
+        self.recipePersonal,
+        not own and self.service:eligible(row.guid, row),
+        own and L.why.ownRecipe or L.why.noOrders
+    )
 end

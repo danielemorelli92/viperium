@@ -495,7 +495,7 @@ function Board:renderChosen()
     end
     self.facts:setFacts(facts)
     self.facts:SetShown(#facts > 0)
-    self.guide:SetEnabled(cached == nil)
+    Theme.allow(self.guide, cached == nil, L.why.updating)
     self:renderAction(choice)
     self.changed = choice.result and P.statChanges(choice.result) or {}
     self.changes:SetShown(#self.changed > 0)

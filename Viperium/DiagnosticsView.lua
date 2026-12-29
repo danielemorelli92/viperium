@@ -454,7 +454,7 @@ function View:refreshLog()
     self.logLines = lines
     self.log.fill(rows)
     self.logEmpty:SetShown(#rows == 0)
-    self.clear:SetEnabled(#entries > 0)
+    Theme.allow(self.clear, #entries > 0, L.why.noLog)
     self.copy:SetShown(addon.DebugLog ~= nil and type(addon.DebugLog.showReport) == "function")
     local caption = self.narrow and L.diagnosticsLogShort or L.diagnosticsLog
     self.modes.rename("log", counts.all > 0 and L.diagnosticsLogCount:format(caption, counts.all) or caption)

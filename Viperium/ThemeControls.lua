@@ -49,7 +49,8 @@ end
 -- Button kinds: primary (gold gradient, dark bold text), secondary (dark
 -- green with a gold border) and red. `chosen` is an answer already given,
 -- `waiting` one that something else has to confirm, `remove` a secondary button
--- that takes something away, `off` one that does nothing now.
+-- that takes something away, `plain` a word without a box, for the second
+-- action of a row. `off` is the look of all of them while they do nothing.
 Theme.buttonStyles = {
     primary = { fill = hex("#C59A55"), top = hex("#F1D9A0"), edge = hex("#2A1F0E"), text = hex("#1A140A") },
     secondary = { fill = hex("#1B2A24"), edge = hex("#9C7F48"), text = hex("#F4EEDC") },
@@ -57,29 +58,62 @@ Theme.buttonStyles = {
     chosen = { fill = colors.selected, edge = colors.selectedEdge, text = colors.selectedText },
     waiting = { fill = hex("#3A3018"), edge = hex("#C1A36A"), text = hex("#F1DDA8") },
     remove = { fill = hex("#1B2A24"), edge = hex("#9C7F48"), text = colors.dangerText },
+    plain = { text = colors.goldTitle },
     off = { fill = hex("#121A16"), edge = colors.divider, text = colors.placeholder },
 }
 
-function Theme.styleButton(control, kind, keepFont)
-    local style = Theme.buttonStyles[kind] or Theme.buttonStyles.secondary
-    if style.top then
+-- Draws a button as its kind, or as one that is off.
+local function paint(control)
+    local styles = Theme.buttonStyles
+    local style = styles[control.kind] or styles.secondary
+    local boxed = style.fill ~= nil
+    if not control:IsEnabled() then
+        style = styles.off
+    end
+    if boxed and style.top then
         Theme.gradient(control.fill, style.fill, style.top)
     else
-        control.fill:SetColorTexture(unpack(style.fill))
+        -- The shades of a gradient stay on the texture until they are replaced.
+        control.fill:SetVertexColor(1, 1, 1, 1)
+        control.fill:SetColorTexture(unpack(boxed and style.fill or { 0, 0, 0, 0 }))
+    end
+    if boxed then
+        if control.edges then
+            Theme.setOutline(control.edges, style.edge)
+        else
+            control.edges = Theme.outline(control, style.edge)
+        end
     end
     if control.edges then
-        Theme.setOutline(control.edges, style.edge)
-    else
-        control.edges = Theme.outline(control, style.edge)
+        Theme.showOutline(control.edges, boxed)
     end
     control.edge:Hide()
-    control.lip:SetShown(style.top ~= nil)
+    control.lip:SetShown(boxed and style.top ~= nil)
+    control.label:SetTextColor(unpack(style.text))
+end
+
+-- The buttons that paint themselves again when they are turned on or off.
+local painted = setmetatable({}, { __mode = "k" })
+
+function Theme.styleButton(control, kind, keepFont)
     if not keepFont then
         Theme.buttonFont(control, "button")
     end
-    control.label:SetTextColor(unpack(style.text))
     control.kind = kind
+    if not painted[control] then
+        painted[control] = true
+        Theme.listen(control, "OnEnable", paint)
+        Theme.listen(control, "OnDisable", paint)
+    end
+    paint(control)
     return control
+end
+
+--- Turns a button on or off. `reason`, one sentence, says under the pointer
+--- why it is off and what turns it on.
+function Theme.allow(control, allowed, reason)
+    control:SetEnabled(allowed and true or false)
+    Theme.offReason(control, not allowed and reason or nil)
 end
 
 -- A token button: 36 high by default, compact buttons pass 28 to 32.
@@ -100,6 +134,11 @@ function Theme.iconButton(parent, name, caption, size, onClick)
     control.tooltip = caption
     control.icon = Theme.icon(control, name, size - 7)
     control.icon:SetPoint("CENTER")
+    local function dim(button)
+        button.icon:SetAlpha(button:IsEnabled() and 1 or 0.35)
+    end
+    control:SetScript("OnEnable", dim)
+    control:SetScript("OnDisable", dim)
     Theme.hint(control, function(button)
         return button.tooltip
     end)

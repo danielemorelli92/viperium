@@ -1107,3 +1107,11 @@ Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_w
 6. **Eventi** opens on **Agenda**. Choose **Mese**, close and open the window, then `/reload`: it is still the month. Make the window narrow: the days show the hour alone.
 7. Put a better piece in the bags: within a few seconds the line "in borsa" is in Panoramica, and **Vedi** opens Equipaggiamento on that piece. Come back: the line is gone until another piece arrives.
 8. Obiettivi › Raid e gilda with the raid above: one square for each seat, full when taken.
+
+## The rest of the design proposals (owner, 2026-12-29)
+
+Automated: `tests/window.lua` (a button that is off), `tests/group_pages.lua`, the previews `avventure-gruppi*` and `gruppo-proposta*`. On Forever: **NOT RUN**.
+
+1. A low level character opens **Cerca compagni** with a search for a higher dungeon: **Mi interessa** and **Scrivi** are dim, and the pointer on them reads the level it takes. Then a character of the right level: they light up without a `/reload`.
+2. With two or more searches that suit the player only one button is gold. Press it: it becomes **Rinuncia**, and no other turns gold.
+3. The notice of a search: **Mi interessa** is beside the name, the line below is whole. Press it without opening the card.

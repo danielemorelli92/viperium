@@ -9,6 +9,9 @@
 - The same words everywhere for an event: dates as "sabato 23 gennaio, 21:02", roles Tank, Guaritore and Danni, "Gara" for a competition.
 - **Diagnostica › Prove**: two more, "Panoramica: ciò che aspetta te" and "Un raid che aspetta la tua risposta".
 - **Dati e diagnostica › Prove**: the rehearsal of the level 5 character is called "Personaggio di livello 5: quanto manca al primo dungeon": the old title read as if a dungeon could be done at that level.
+- **Aiuto › Cerca compagni**: one gold button, on the search that gives you most. The other searches and **Crea un gruppo** are plain, and **Scrivi** is a word. "Chi manca e cosa ci trovi" has the room of the empty places. On the page of a search the buttons are at the top, beside who searches.
+- The notice of a group has **Mi interessa** (or **Invita**) in place of the check mark, and the line below is whole.
+- A button that does nothing now looks the same on every page, and the pointer reads why: "Livello richiesto: dal 44 in su. Tu sei al 16.", "Scegli prima il dungeon.".
 - New files: close and open the game again.
 
 ## 3.53.0

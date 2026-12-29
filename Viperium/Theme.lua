@@ -148,7 +148,8 @@ function Theme.fontObject(style)
     return object
 end
 
--- Callers set the label color after SetEnabled, which reapplies the font.
+-- The font of each state brings its own color to the label: a button of
+-- Theme.styleButton paints itself again, the others set it after SetEnabled.
 function Theme.buttonFont(control, style)
     local object = Theme.fontObject(style)
     if object then

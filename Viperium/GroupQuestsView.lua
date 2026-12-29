@@ -191,6 +191,8 @@ function View:questRow(index)
         hover:Hide()
         Theme.hideTooltip()
     end)
+    -- A quest still to take, or one too many, says its name and its note too.
+    row:SetMotionScriptsWhileDisabled(true)
     self.rows[index] = row
     return row
 end

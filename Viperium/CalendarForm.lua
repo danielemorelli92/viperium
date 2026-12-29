@@ -393,8 +393,7 @@ function Form:refresh()
     if not kind then
         Theme.selectChoice(self.kind, nil)
     end
-    self.saveButton:SetEnabled(kind ~= nil)
-    Theme.styleButton(self.saveButton, "primary")
+    Theme.allow(self.saveButton, kind ~= nil, L.why.eventKind)
     self.cutoff.frame:SetShown(self.customCutoff == true)
     Theme.selectChoice(self.cutoffToggle, self.customCutoff and 2 or 1)
     Theme.selectChoice(self.pattern, self.patternIndex and self.patternIndex + 1 or 1)

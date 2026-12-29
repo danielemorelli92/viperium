@@ -82,12 +82,10 @@ local function setSend(control, view, caption)
         control.shownCaption, control.shownOn = caption, view.on
         control:SetText(caption)
         Theme.setText(control.label, caption)
-        Theme.styleButton(control, view.on and "primary" or "secondary")
+        Theme.styleButton(control, "primary")
         control:SetEnabled(view.on)
         -- The hint says why it waits.
         control:SetMotionScriptsWhileDisabled(true)
-        control.label:SetTextColor(unpack(view.on and Theme.buttonStyles.primary.text or colors.muted))
-        Theme.setOutline(control.edges, view.on and Theme.buttonStyles.primary.edge or colors.dividerStrong)
     end
 end
 

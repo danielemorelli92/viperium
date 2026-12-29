@@ -215,7 +215,7 @@ end
 function View:refresh()
     self:read()
     local size = #self.list
-    self.copy:SetEnabled(size > 0)
+    Theme.allow(self.copy, size > 0, L.why.noReports)
     self.clear:SetShown(self.exported ~= nil and #self.exported > 0 and size > 0)
     self.empty:SetShown(size == 0)
     self.note:SetText(size > View.shown and L.reportNoteMany:format(View.shown, size) or L.reportNote)

@@ -32,12 +32,11 @@ function View:buildDetails()
     self.detailAuthor = label(band.top, 16, -72, colors.secondary)
     self.detailAuthor:SetWordWrap(false)
     self.detailTiming = Theme.text(band.top, "body", colors.successText)
-    self.detailTiming:SetPoint("BOTTOMRIGHT", -16, 19)
-    self.detailAuthor:SetPoint("RIGHT", self.detailTiming, "LEFT", -10, 0)
+    self.detailTiming:SetPoint("TOPRIGHT", -16, -15)
 
     local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 0, -(34 + detailBanner + Theme.sizes.gap))
-    scroll:SetPoint("BOTTOMRIGHT", -20, compact + 12)
+    scroll:SetPoint("BOTTOMRIGHT", -20, 4)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
@@ -75,10 +74,10 @@ function View:buildDetails()
     self.wantsPanel = Theme.panel(content, L.groupsAuthorWants)
     self.wants = {}
 
-    self.contact = Theme.actionButton(pane, "secondary", "", 220, function()
+    self.contact = Theme.actionButton(band.top, "secondary", "", 220, function()
         Parts.whisper(self.core, self.author)
     end, compact)
-    self.withdraw = Theme.actionButton(pane, "red", L.signalWithdraw, 170, function()
+    self.withdraw = Theme.actionButton(band.top, "red", L.signalWithdraw, 170, function()
         local status, listing
         if self.moderating then
             status = self.service:moderate(self.key)
@@ -91,7 +90,7 @@ function View:buildDetails()
         self.message = listing or status
         self:refresh()
     end, compact)
-    self.interest = Theme.actionButton(pane, "primary", L.signalInterested, 160, function()
+    self.interest = Theme.actionButton(band.top, "primary", L.signalInterested, 160, function()
         self.message = self.service:setInterest(self.key, not self.interested)
         self:refresh()
     end, compact)
@@ -262,14 +261,15 @@ function View:drawWants(row, at, warning)
     return y
 end
 
--- The buttons under the page: what this player can do with the search.
+-- The buttons beside who searches: what this player can do with the search.
 function View:drawActions(row, own, joinable, reason)
     local member = self.core.roster.members[row.owner]
     local interested = self.interested
     self.author = { guid = row.owner }
     self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
     local canJoin = joinable and not row.copy and not own
-    local x = 0
+    local refusal = not own and self:refusal(row, reason) or nil
+    local x = 16
     local function button(control, shown, caption, kind)
         control:SetShown(shown)
         if shown then
@@ -278,7 +278,7 @@ function View:drawActions(row, own, joinable, reason)
             control:SetText(caption)
             fit(control, 110)
             control:ClearAllPoints()
-            control:SetPoint("BOTTOMLEFT", x, 0)
+            control:SetPoint("BOTTOMRIGHT", -x, 14)
             x = x + control:GetWidth() + 8
         end
     end
@@ -288,16 +288,17 @@ function View:drawActions(row, own, joinable, reason)
         interested and L.signalInterestCancel or L.signalInterested,
         interested and "secondary" or "primary"
     )
-    self.interest:SetEnabled(canJoin and (interested or Model.fitsLevel(row, self.service:level())))
+    Theme.allow(self.interest, interested or not refusal, refusal)
     local canChat = not own and Parts.canWhisper(self.core) and member.target ~= nil
     button(self.contact, canChat, L.groupsWhisper, canJoin and "secondary" or "primary")
-    self.contact:SetEnabled(reason ~= "signalPvpMismatch" and reason ~= "signalLevelLow")
+    Theme.allow(self.contact, not refusal, refusal)
     button(
         self.withdraw,
         own or self.moderating,
         self.moderating and L.signalModerate or L.signalWithdraw,
         "red"
     )
+    self.detailAuthor:SetPoint("RIGHT", -x - 4, 0)
 end
 
 function View:refreshDetails(row, at)

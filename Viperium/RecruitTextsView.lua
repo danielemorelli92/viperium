@@ -239,10 +239,8 @@ function View:refresh()
     end
     Theme.setText(self.titles.texts.label, texts.texts:format(count))
     local changed = next(self.draft) ~= nil
-    self.save:SetEnabled(changed)
-    self.cancel:SetEnabled(changed)
-    self.save:SetAlpha(changed and 1 or 0.5)
-    self.cancel:SetAlpha(changed and 1 or 0.5)
+    Theme.allow(self.save, changed, L.why.unchanged)
+    Theme.allow(self.cancel, changed, L.why.unchanged)
     self:drawLog()
     self:arrange()
 end

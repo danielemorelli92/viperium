@@ -233,11 +233,11 @@ function View:refresh(markRead)
     local filterText = self.unreadOnly and L.noticeShowAll or L.noticeUnread:format(unread)
     self.filter:SetText(filterText)
     Theme.setText(self.filter.label, filterText)
-    self.markRead:SetEnabled(unread > 0)
+    Theme.allow(self.markRead, unread > 0, L.why.allRead)
     local deleteText = L.noticeDeleteRead:format(read)
     self.deleteRead:SetText(deleteText)
     Theme.setText(self.deleteRead.label, deleteText)
-    self.deleteRead:SetEnabled(read > 0)
+    Theme.allow(self.deleteRead, read > 0, L.why.noneRead)
     Theme.setText(
         self.summary,
         offline > 0 and L.noticeOffline:format(offline) or unread > 0 and L.noticeToRead:format(unread) or ""

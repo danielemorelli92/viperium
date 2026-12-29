@@ -475,8 +475,13 @@ function View:drawActions(race)
     self.joinTeam:SetShown(canJoin and row.teams > 0)
     self.joinTeam:SetText(L.competitionTeam:format(self.team))
     self.join:SetShown(canJoin)
-    self.join:SetEnabled(Model.eligible(row, self.core.roster.members[self.core.character]) == true)
-    Theme.styleButton(self.join, "primary")
+    local member = self.core.roster.members[self.core.character]
+    local levels = addon.CalendarWords.levels(row)
+    Theme.allow(
+        self.join,
+        Model.eligible(row, member) == true,
+        levels and member and member.level and L.why.level:format(levels, member.level) or L.why.levelUnknown
+    )
     self.duplicate:SetShown(self.service:canCreate(true) == true)
     self.leave:SetShown(joined ~= nil and race.active and at < Model.limit(row))
     self.leave.fullCaption = self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave
@@ -491,8 +496,7 @@ function View:drawActions(race)
     local ended = race.active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
     local waiting = ended and not Model.settled(record, at)
-    self.seal:SetEnabled(not waiting)
-    Theme.styleButton(self.seal, "primary")
+    Theme.allow(self.seal, not waiting, L.why.results)
     self.seal.fullCaption = (
         waiting and L.competitionReconciling
         or row.matches and L.competitionTerminate

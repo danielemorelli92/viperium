@@ -47,6 +47,7 @@ local function makeWidget()
         "GenerateMenu",
         "SetNonSpaceWrap",
         "SetHyperlinksEnabled",
+        "SetMotionScriptsWhileDisabled",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -147,7 +148,12 @@ local function makeWidget()
         return self.parent and self.parent:GetFrameLevel() + 1 or 0
     end
     widget.SetEnabled = function(self, enabled)
+        local before = self:IsEnabled()
         self.enabled, self.enabledSet = enabled, true
+        local script = self.scripts[enabled and "OnEnable" or "OnDisable"]
+        if script and before ~= self:IsEnabled() then
+            script(self)
+        end
     end
     widget.IsEnabled = function(self)
         return not self.enabledSet or not not self.enabled

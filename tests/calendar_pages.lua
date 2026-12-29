@@ -356,7 +356,7 @@ page("who cannot come reads why", function(core, _, view)
     local level = core.roster.members[core.character].level
     view:openEvent(receive(core, { kind = "raid", minimum = level + 1 }))
     equal(open(view), "N")
-    equal(view.answers.C.kind, "off")
+    equal(view.answers.C:IsEnabled(), false)
     equal(view.answerNote:GetText(), L.calendarNoteLevel:format(level, L.calendarLevelFrom:format(level + 1)))
 end)
 

@@ -221,6 +221,32 @@ L.homeRoles = { T = "Tank", H = "Guaritore", D = "Danni" }
 L.homeSeeks = "gioca come %s"
 L.homeWorkingMeta = "Da consegnare"
 
+-- Why a button is off, shown under the pointer: what is missing, in a sentence.
+L.why = {
+    level = "Livello richiesto: %s. Tu sei al %d.",
+    levelUnknown = "Sto ancora leggendo il tuo livello.",
+    combat = "Si può fare a combattimento finito.",
+    offline = "Adesso non è in linea.",
+    unchanged = "Non hai cambiato niente.",
+    eventKind = "Scegli prima il tipo di evento.",
+    noAnswer = "Prima deve rispondere che viene.",
+    noSeat = "Si invita chi ha già un posto.",
+    results = "Possono arrivare ancora risultati: aspetta 30 secondi.",
+    dungeon = "Scegli prima il dungeon.",
+    noCompare = "Questa ricetta non crea un oggetto da confrontare.",
+    noArtisan = "Nessun altro in gilda la fa su ordine.",
+    ownRecipe = "Questa ricetta è tua.",
+    noOrders = "Non accetta ordini per questa professione.",
+    guides = "Ne segui già %d: prima togline una.",
+    allRead = "Le hai già lette tutte.",
+    noneRead = "Non ci sono notifiche già lette.",
+    noFilters = "Non c’è nessun filtro da togliere.",
+    noReports = "Non c’è niente da copiare.",
+    noLog = "Il registro è già vuoto.",
+    updating = "Sto aggiornando questo pezzo.",
+    unknownWay = "Questa strada adesso non si può seguire.",
+}
+
 -- Search, and the choice of an item, a zone or a player.
 L.pickerSearch = "Cerca"
 L.pickerEmpty = "Nessuna corrispondenza. Prova con un altro nome."

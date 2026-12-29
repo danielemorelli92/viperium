@@ -41,15 +41,15 @@ local function build(self)
         return self.expanded and L.groupAlertLess or L.groupAlertMore, { L.noticeMove }
     end)
     -- The answer beside the texts, also on the small card.
-    card.answer = Theme.iconButton(card, "check", "", 24, function()
+    card.answer = Theme.actionButton(card, "primary", "", 88, function()
         self:accept()
-    end)
+    end, 24)
+    Theme.buttonFont(card.answer, "meta")
     Theme.styleButton(card.answer, "primary", true)
-    card.answer.icon:SetVertexColor(unpack(Theme.buttonStyles.primary.text))
-    card.answer:SetPoint("TOPRIGHT", -6, -34)
+    card.answer:SetPoint("TOPRIGHT", -8, -32)
     card.why = Theme.text(card, "meta", colors.successText)
     card.why:SetPoint("TOPLEFT", card.detail, "BOTTOMLEFT", 0, -4)
-    card.why:SetWidth(addon.NoticeCard.textWidth)
+    card.why:SetWidth(addon.NoticeCard.textWidth + 30)
     card.why:SetWordWrap(false)
 
     local more = CreateFrame("Frame", nil, card)
@@ -86,8 +86,7 @@ local function build(self)
     local function button(kind, caption, onClick)
         local control = Theme.actionButton(more, kind, caption, 84, onClick, 26)
         Theme.buttonFont(control, "meta")
-        control.label:SetTextColor(unpack(Theme.buttonStyles[kind].text))
-        return control
+        return Theme.styleButton(control, kind, true)
     end
     card.primary = button("primary", "", function()
         self:accept()
@@ -124,7 +123,12 @@ function Alert:expand(expanded)
     local card = self.card
     self.expanded = expanded
     card.more:SetShown(expanded)
-    card.answer:SetShown(self.answerable and not expanded)
+    local beside = self.answerable and not expanded
+    card.answer:SetShown(beside)
+    -- The title and the line under it stop at the answer.
+    local width = addon.NoticeCard.textWidth - (beside and card.answer:GetWidth() - 20 or 0)
+    card.title:SetWidth(width)
+    card.detail:SetWidth(width)
     card:SetHeight(card.compact + (expanded and self.extra or 0))
     -- Reading takes longer than answering.
     card.total = expanded and OPEN_SECONDS or SECONDS
@@ -185,24 +189,32 @@ local function applicant(people, entry)
     return person
 end
 
--- The line under the title: class, role and search of who wants to join, or
--- the author with the departure.
-local function detail(service, row, person, interest, at)
+-- The line under the title, short because the answer is beside it: the class of
+-- who wants to join; else the author, after the time of a group that leaves later.
+local function detail(row, person, interest, at)
+    local member = person.member
     if interest then
-        local role, class = Parts.roleNames(person.roles), person.member.className
-        local text = Widgets.display(service:label(row))
-        if role ~= "" then
-            text = role .. " · " .. text
-        end
-        if class then
-            text = L.membersClassLevel:format(Widgets.display(class), person.member.level or 0)
-                .. " · "
-                .. text
-        end
-        return text
+        return member.className
+                and L.membersClassLevel:format(Widgets.display(member.className), member.level or 0)
+            or ""
+    elseif row.start > at and member then
+        return addon.CalendarWords.sentence(addon.CalendarWords.shortMoment(row.start, at))
+            .. " · "
+            .. Parts.classed(member.target or member.name, member.classID)
     end
-    local author = Parts.author(person.member, false)
-    return row.start > at and author .. " · " .. service:timing(row, at) or author
+    return Parts.author(member, false, true)
+end
+
+-- The whole line below: what the player finds there, or the role that who wants
+-- to join can play, and in which group.
+local function whyLine(service, row, person, needs)
+    if not needs then
+        local role, where = Parts.roleNames(person.roles), service:label(row)
+        return role ~= "" and role .. " · " .. where or where
+    elseif needs.shared then
+        return L.groupNeedsShared
+    end
+    return table.concat(addon.GroupNeeds.phrases(needs, true), ", ")
 end
 
 -- The reasons and the items, measured from the top of their own part. Returns
@@ -261,7 +273,8 @@ function Alert:drawAnswers(row, person, interest)
     self.answerable = interest and Parts.canInvite(core) and not core.platform:inOwnGroup(person.guid)
         or not interest and Model.joinable(row) and joinable(core, self.key)
     local answer = interest and L.groupsInvite or L.signalInterested
-    card.answer.tooltip = answer
+    Theme.setText(card.answer, answer)
+    card.answer:SetWidth(math.ceil(Theme.textWidth(card.answer.label, 6)) + 20)
     card.primary:SetShown(self.answerable)
     Theme.setText(card.primary, answer)
     card.primary:SetWidth(math.ceil(Theme.textWidth(card.primary.label, 7)) + 24)
@@ -301,16 +314,12 @@ function Alert:show(notice, entry)
         card.slots:set(seats)
     end
     Theme.setText(card.places, seats and L.groupAlertPlaces or L.groupAlertNoPlaces)
-    local needs = not interest and service.needs:of(row, at)
-        or { quests = {}, pickup = {}, items = {}, recipes = {} }
-    local why = table.concat(not needs.shared and addon.GroupNeeds.phrases(needs, true) or {}, ", ")
-    if needs.shared then
-        why = L.groupNeedsShared
-    end
+    local needs = not interest and service.needs:of(row, at) or nil
+    local why = whyLine(service, row, person, needs)
     card:present({
         kicker = L[titles[notice]],
         title = Widgets.display(interest and person.name or service:label(row)),
-        detail = detail(service, row, person, interest, at),
+        detail = detail(row, person, interest, at),
         accent = addon.Notifications.tier(notice) == "high" and colors.goldTitle or colors.mint,
         icon = row.kind == "help" and "quest" or row.kind == "pvp" and "tournaments" or "groups",
         picture = addon.NoticeCard.dungeonPicture(core, row),
@@ -322,7 +331,10 @@ function Alert:show(notice, entry)
     card:setCompact(card.compact + (why ~= "" and 14 or 0))
 
     self:drawAnswers(row, person, interest)
-    self.extra = drawNeeds(card, needs) + 8 + 26 + PAD
+    self.extra = drawNeeds(card, needs or { quests = {}, pickup = {}, items = {}, recipes = {} })
+        + 8
+        + 26
+        + PAD
     card.more:SetHeight(self.extra)
     self:expand(false)
     return true

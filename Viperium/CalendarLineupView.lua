@@ -115,8 +115,17 @@ function View:refreshLineup(record, at)
     local response = selected and record.responses[selected.guid]
     for _, control in ipairs(self.lineupActions) do
         control:SetShown(canManage == true and selected ~= nil)
-        control:SetEnabled(response ~= nil and (response.status == "C" or response.status == "R"))
+        Theme.allow(
+            control,
+            response ~= nil and (response.status == "C" or response.status == "R"),
+            L.why.noAnswer
+        )
     end
     self.invite:SetShown(canManage == true and selected ~= nil and selected.guid ~= self.core.character)
-    self.invite:SetEnabled(selected ~= nil and selected.status == "C" and not self.core.platform:inCombat())
+    local seated = selected ~= nil and selected.status == "C"
+    Theme.allow(
+        self.invite,
+        seated and not self.core.platform:inCombat(),
+        seated and L.why.combat or L.why.noSeat
+    )
 end

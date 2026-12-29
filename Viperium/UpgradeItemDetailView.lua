@@ -358,15 +358,17 @@ function Detail:refresh()
     local current = not self.stale
     self.status:SetShown(not current)
     self.gainCaption:SetShown(current)
-    self.compare:SetEnabled(current and self.link ~= nil and cb.onCompare ~= nil)
+    Theme.allow(self.compare, current and self.link ~= nil and cb.onCompare ~= nil, L.why.updating)
     for _, row in ipairs(self.rows) do
         if row.route then
-            row.action:SetEnabled(
+            Theme.allow(
+                row.action,
                 row.action:IsShown()
                     and current
                     and cb.onRoute ~= nil
                     and cb.canRoute ~= nil
-                    and cb.canRoute(row.route, self.entry, self.saved, self.result) == true
+                    and cb.canRoute(row.route, self.entry, self.saved, self.result) == true,
+                current and L.why.unknownWay or L.why.updating
             )
         end
     end

@@ -239,7 +239,7 @@ function Draft:drawOptions()
     local quests = #input.quests
     self.drawnQuestCount = quests
     Theme.setText(self.quests, quests > 0 and L.signalQuestCount:format(quests) or L.signalChooseQuest)
-    self.quests:SetEnabled(input.activity ~= nil)
+    Theme.allow(self.quests, input.activity ~= nil, L.why.dungeon)
     self.clear:SetShown(quests > 0)
     self.xp:SetChecked(input.xp == true)
     self.loot:SetChecked(input.loot == true)

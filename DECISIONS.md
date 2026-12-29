@@ -1891,3 +1891,13 @@ The design review proposed sixteen changes with pictures. Owner: the four about 
 - A narrow day of the month has the hour alone: half a title said nothing.
 - The rehearsals have Panoramica too. The invented guild has its own orders and followed guides: `Guides.of` keeps one list for each core, so that "Segui" in a rehearsal does not touch the real one.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The rest of the design proposals (owner choice, 2026-12-29)
+
+Second group of the proposals above, from 6 to 16 without 5 and 12.
+
+- **A button that is off has one look**, whatever its kind: `Theme.styleButton` paints by kind and by state, and paints again when the state changes, so the order of the calls no longer matters. `Theme.allow` gives the reason, one sentence that says what is missing. No page dims a button by hand. Arrows of a list that ends and answers already explained by a line beside them have no reason of their own.
+- **One gold button in Cerca compagni**: the search with something the player needs, a dungeon before the rest, among those they can join. Once answered no other takes the gold: the main thing is done. With nothing to join the gold is on "Crea un gruppo".
+- The places of a group are no longer drawn on the board: "Manca: Tank, 2 Danni" already said it in words, and the squares are on the page of the search. The room goes to what the player finds there.
+- The small notice of a group has the answer beside the title, so the line under it is short: name and level, or the hour of a group that leaves later before the name. Who wants to join has role and dungeon on the whole line below.
+- To write to somebody is "Scrivi" everywhere.

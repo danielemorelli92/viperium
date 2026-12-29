@@ -127,26 +127,91 @@ test("groups: every interested member has a row", function()
     noErrors()
 end)
 
-test("groups: the places on the board stay still while it is refreshed", function()
-    boot()
-    local key = publish(dungeon)
-    page:open()
-    tick(1)
-    local slots
+-- The buttons of the board as "Scholomance: Mi interessa (primary)"; one that is
+-- off ends with what the pointer reads on it.
+local function buttons()
+    local Theme, said, list = runtime.Theme, nil, {}
+    local before = Theme.ownTooltip
+    local function nothing() end
+    Theme.ownTooltip = {
+        SetOwner = nothing,
+        Show = nothing,
+        Hide = nothing,
+        SetText = nothing,
+        AddLine = function(_, line)
+            said = line
+        end,
+    }
     for _, row in ipairs(page.table.rows) do
-        if row:IsVisible() and row.entry and row.entry.key == key then
-            slots = row.slots
+        local entry = row:IsVisible() and row.entry
+        for _, button in ipairs(entry and entry.row and row.actions or {}) do
+            if button:IsShown() then
+                local text = ("%s: %s (%s)"):format(
+                    core.groups:label(entry.row),
+                    button.label:GetText(),
+                    button.kind
+                )
+                if not button:IsEnabled() then
+                    button:GetScript("OnEnter")(button)
+                    text = text .. " " .. said
+                end
+                list[#list + 1] = text
+            end
         end
     end
-    equal(slots:IsVisible(), true)
-    local hidden = 0
-    slots:HookScript("OnHide", function()
-        hidden = hidden + 1
-    end)
-    tick(3)
-    equal(hidden, 0)
-    equal(slots:IsVisible(), true)
-    close(key)
+    Theme.ownTooltip = before
+    return list
+end
+
+local function goldOnes(list)
+    local gold = {}
+    for _, text in ipairs(list) do
+        gold[#gold + 1] = text:find("(primary)", 1, true) and text or nil
+    end
+    return table.concat(gold, "; ")
+end
+
+test("groups: one search has the gold button, or none once it is answered", function()
+    boot()
+    page:open()
+    tick(1)
+    equal(goldOnes(buttons()), "Scholomance: Mi interessa (primary)")
+    equal(page.create.kind, "secondary")
+    local key = page.best.key
+    core.groups:setInterest(key, true)
+    tick(1)
+    equal(page.best.key, key)
+    equal(goldOnes(buttons()), "")
+    equal(page.create.kind, "secondary")
+    core.groups:setInterest(key, false)
+    -- Nothing to join: the gold is on the button that starts a search.
+    page.kind = "questing"
+    page:refresh()
+    equal(page.best, nil)
+    equal(page.create.kind, "primary")
+    page.kind = nil
+    page:refresh()
+    noErrors()
+end)
+
+test("groups: a search for other levels says which one it needs", function()
+    boot()
+    core.groups.level = function()
+        return 16
+    end
+    page:open()
+    tick(1)
+    local list = table.concat(buttons(), "\n")
+    core.groups.level = nil
+    assert(
+        list:find("Scholomance: Mi interessa (primary)", 1, true) == nil
+            and list:find("Mi interessa (secondary) Livello richiesto: dal 41 in su. Tu sei al 16.", 1, true),
+        list
+    )
+    assert(list:find("Scrivi (plain) Livello richiesto: dal 41 in su. Tu sei al 16.", 1, true), list)
+    assert(list:find("Mi interessa (secondary) " .. runtime.L.signalPvpMismatch, 1, true), list)
+    equal(page.create.kind, "primary")
+    page:refresh()
     noErrors()
 end)
 

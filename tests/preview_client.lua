@@ -1032,13 +1032,18 @@ function Client.new(options)
         self._highlightFont = object
     end
 
+    -- As in the game: the font of the state first, then the script.
     function Region:SetEnabled(enabled)
         enabled = enabled and true or false
-        if (self._enabled ~= false) ~= enabled then
-            self._enabled = enabled
-            stateFont(self)
-        end
+        local changed = (self._enabled ~= false) ~= enabled
         self._enabled = enabled
+        if changed then
+            stateFont(self)
+            local script = self._scripts[enabled and "OnEnable" or "OnDisable"]
+            if script then
+                script(self)
+            end
+        end
     end
 
     function Region:Enable()

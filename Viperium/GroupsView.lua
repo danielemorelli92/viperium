@@ -1,6 +1,6 @@
 local _, addon = ...
 -- The page Gruppi. Here are the board, one table with what is searched, who
--- leads, the places of the group and what is missing, and the change of screen;
+-- leads and what the group lacks and gives, and the change of screen;
 -- GroupFormView adds the form of a new search, GroupDetailView the page of one.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Model, Parts = addon.SignalModel, addon.GroupParts
@@ -34,7 +34,7 @@ View.ui = {
 }
 
 local rowHeight, maxSuggestions = 56, 3
-local slotSize, buttonWidth, trail = 24, 104, 226
+local buttonWidth, wordWidth, trail = 104, 60, 186
 
 -- Entries of the chosen kind, or all of them grouped in category order. The
 -- player's own search leads, then the ones that matter to the player.
@@ -64,7 +64,7 @@ local function ordered(entries, kind, weight)
 end
 
 -- Fills the buttons of a row, from the right, with { kind, caption, run,
--- enabled } specs.
+-- reason } specs; the reason says why the button is off.
 local function setActions(row, specs)
     local right = 0
     for index = #row.actions, 1, -1 do
@@ -74,9 +74,10 @@ local function setActions(row, specs)
             Theme.styleButton(button, spec[1])
             Theme.setText(button.label, spec[2])
             button:SetText(spec[2])
-            button:SetWidth(math.max(buttonWidth, math.ceil(Theme.textWidth(button.label, 7)) + 20))
+            local least = spec[1] == "plain" and wordWidth or buttonWidth
+            button:SetWidth(math.max(least, math.ceil(Theme.textWidth(button.label, 7)) + 20))
             button.run = spec[3]
-            button:SetEnabled(spec[4] ~= false)
+            Theme.allow(button, not spec[4], spec[4])
             button:ClearAllPoints()
             button:SetPoint("RIGHT", -right, 0)
             right = right + button:GetWidth() + 8
@@ -181,14 +182,12 @@ function View:buildBoard()
     self.table = addon.ListTable.new(self.grid, {
         columns = {
             { key = "where", caption = L.groupsColumns.where, share = 32, meta = true },
-            { key = "leader", caption = L.groupsColumns.leader, share = 20, from = 560, meta = true },
-            { key = "places", caption = L.groupsColumns.places, width = 140, from = 700 },
-            { key = "state", caption = L.groupsColumns.state, share = 30, meta = true },
+            { key = "leader", caption = L.groupsColumns.leader, share = 17, from = 640, meta = true },
+            { key = "state", caption = L.groupsColumns.state, share = 40, meta = true },
         },
         rowHeight = rowHeight,
         trail = trail,
         build = function(row)
-            row.slots = Parts.slots(row, slotSize)
             row.actions = {}
             for index = 1, 2 do
                 row.actions[index] = action(row, "secondary", "", buttonWidth, function(control)
@@ -276,6 +275,19 @@ local function questCount(count)
     return count == 1 and L.groupsQuestOne or L.groupsQuestCount:format(count)
 end
 
+--- Why this player cannot join a search, in a sentence; nothing when they can.
+function View:refusal(row, reason)
+    local level = self.service:level()
+    if Model.fitsLevel(row, level) then
+        return
+    elseif not level then
+        return L.why.levelUnknown
+    elseif row.kind == "pvp" then
+        return self:warning({ row = row, reason = reason }) or L.signalPvpMismatch
+    end
+    return L.why.level:format(L.calendarLevelFrom:format(row.minimum), level)
+end
+
 -- The one meta line of a card: level range or bracket, quests, goals.
 function View.metaLine(_, row)
     local parts = {}
@@ -332,29 +344,29 @@ function View:cardActions(entry)
         }
     end
     local specs = {}
+    local refusal = self:refusal(row, entry.reason)
     if Model.joinable(row) and not row.copy then
         local _, interested = self.service:interestRoster(key)
-        local allowed = interested or Model.fitsLevel(row, self.service:level())
         specs[1] = {
-            interested and "secondary" or "primary",
+            entry == self.best and not interested and "primary" or "secondary",
             interested and L.signalInterestCancel or L.signalInterested,
             function()
                 self.message = self.service:setInterest(key, not interested)
                 self:refresh()
             end,
-            allowed,
+            not interested and refusal or nil,
         }
     end
     local member = self.core.roster.members[row.owner]
     local util = self.core.platform.api.ChatFrameUtil
     if member and member.target and util and type(util.SendTell) == "function" then
         specs[#specs + 1] = {
-            #specs == 0 and "primary" or "secondary",
+            #specs == 0 and "secondary" or "plain",
             L.groupsWhisper,
             function()
                 self.core.platform:read(util.SendTell, member.target)
             end,
-            entry.reason ~= "signalPvpMismatch" and entry.reason ~= "signalLevelLow",
+            refusal,
         }
     end
     return specs
@@ -363,9 +375,6 @@ end
 function View:drawRow(control, entry)
     control.tooltip = nil
     local row, at = entry.row, self.drawnAt
-    -- Hidden and shown again at every pass, the tooltips of the places blink.
-    local place = row and row.kind == "dungeon" and not row.copy and self.table.places.places or nil
-    control.slots:SetShown(place ~= nil)
     if entry.heading then
         setActions(control, {})
         return
@@ -409,11 +418,6 @@ function View:drawRow(control, entry)
             )
             or ""
     )
-    if place then
-        control.slots:ClearAllPoints()
-        control.slots:SetPoint("LEFT", place.x, 0)
-        control.slots:set((Model.seat(self.service:people(entry.key))))
-    end
     -- The second line decides: what stops the player, or what the group gives.
     local gives = not warning and not entry.own and Parts.needsLine(self.service.needs:of(row, at))
     if row.kind == "questing" and not entry.own and entry.reason then
@@ -453,6 +457,24 @@ function View:suggested(at)
     return rows
 end
 
+-- The search that gives this player most, the only one with a gold button: a
+-- dungeon with something they need, then any other they can join.
+function View:bestOf(entries, at)
+    local best, most
+    for _, entry in ipairs(entries) do
+        local row = entry.row
+        local open = row and not entry.own and not row.copy and Model.joinable(row)
+        if open and not L.signalShortWarning[entry.reason] and not self:refusal(row, entry.reason) then
+            local weight = (self.service.needs:of(row, at).strong and 2 or 0)
+                + (row.kind == "dungeon" and 1 or 0)
+            if not best or weight > most then
+                best, most = entry, weight
+            end
+        end
+    end
+    return best
+end
+
 function View:refreshBoard(at)
     local weights = {}
     local entries = ordered(self.service:board(at), self.kind, function(entry)
@@ -465,7 +487,8 @@ function View:refreshBoard(at)
         return weights[entry]
     end)
     selectKind(self.filters, self.kind or "all")
-    self.drawnAt = at
+    self.drawnAt, self.best = at, self:bestOf(entries, at)
+    Theme.styleButton(self.create, self.best and "secondary" or "primary")
     local searches = #entries
     if not self.kind or self.kind == "dungeon" then
         for index, row in ipairs(self:suggested(at)) do

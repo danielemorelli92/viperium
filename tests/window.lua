@@ -315,6 +315,65 @@ test("a button that is enabled again keeps its color", function()
     equal(color(ui.crumbs[2].label), wanted)
 end)
 
+test("a button that is off has one look, whatever its kind, and says why", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local styles = Theme.buttonStyles
+    local function shade(color)
+        return ("%.2f %.2f %.2f"):format(color[1], color[2], color[3])
+    end
+    local function look(control)
+        return shade({ control.label:GetTextColor() })
+    end
+    local pressed = 0
+    for _, kind in ipairs({ "primary", "secondary", "red", "plain" }) do
+        local control = Theme.actionButton(game.env.UIParent, kind, "Iscriviti", 120, function()
+            pressed = pressed + 1
+        end)
+        equal(look(control), shade(styles[kind].text))
+        Theme.allow(control, false, "Serve il livello 44.")
+        equal(control:IsEnabled(), false)
+        equal(look(control), shade(styles.off.text))
+        -- Painted again by its page while it is off, it stays off.
+        Theme.styleButton(control, kind)
+        equal(look(control), shade(styles.off.text))
+        equal(control.edges ~= nil and control.edges.TOP:IsShown() or false, kind ~= "plain")
+        Theme.allow(control, true, "Serve il livello 44.")
+        equal(look(control), shade(styles[kind].text))
+    end
+    equal(pressed, 0)
+    -- The pointer reads the reason in place of the hint, and only while it holds.
+    local control = Theme.actionButton(game.env.UIParent, "primary", "Iscriviti", 120)
+    local said
+    Theme.ownTooltip = {
+        SetOwner = function() end,
+        SetText = function(_, title)
+            said = title
+        end,
+        AddLine = function(_, line)
+            said = said .. ": " .. line
+        end,
+        Show = function() end,
+        Hide = function()
+            said = nil
+        end,
+    }
+    Theme.allow(control, false, "Serve il livello 44.")
+    run(control, "OnEnter")
+    equal(said, "Iscriviti: Serve il livello 44.")
+    run(control, "OnLeave")
+    equal(said, nil)
+    Theme.allow(control, true)
+    run(control, "OnEnter")
+    equal(said, nil)
+    Theme.hint(control, "La gara", "Vince chi pesca di più.")
+    run(control, "OnEnter")
+    equal(said, "La gara: Vince chi pesca di più.")
+    Theme.allow(control, false, "La gara è finita.")
+    run(control, "OnEnter")
+    equal(said, "La gara: La gara è finita.")
+end)
+
 test("the first opening makes Home alone, the other pages when they are asked for", function()
     local game = boot()
     local ui = game.ui

@@ -287,7 +287,7 @@ function View:drawGive(row, entry)
     row.needsLeft = needs.item and needSlot + 8 or needs.ready and 20 or 0
     Theme.setText(row.action, captions[entry.kind] or L.helpPropose)
     row.action:SetShown(captions[entry.kind] ~= nil or addon.GroupParts.canWhisper(self.core))
-    row.action:SetEnabled(captions[entry.kind] ~= nil or entry.online)
+    Theme.allow(row.action, captions[entry.kind] ~= nil or entry.online, L.why.offline)
     row.name:SetAlpha(entry.online and 1 or 0.65)
 end
 
