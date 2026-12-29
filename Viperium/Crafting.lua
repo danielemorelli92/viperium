@@ -201,6 +201,24 @@ function Crafting:acceptRegistration(guid, profession, revision, active)
         rows[profession] = { revision = revision, active = active }
         self:invalidateCatalogue()
         self.core.upgrades:dirty()
+        if active and guid ~= self.core.character then
+            self.core.profiles:invalidateRemote(guid, revision)
+        end
+    end
+end
+
+-- The revision of a registration is its date.
+local function laterRevision(core, row)
+    return math.max(core.platform:serverTime() or 0, (row and row.revision or 0) + 1)
+end
+
+--- The recipes of a profession changed: who is online hears it from the profile,
+--- who is not from the newer date of the registration, asked for at every login.
+function Crafting:renewRegistration(profession)
+    local data, guid = self:data(false), self.core.character
+    local row = data and data.artisans[guid] and data.artisans[guid][profession]
+    if row and row.active then
+        self:acceptRegistration(guid, profession, laterRevision(self.core, row), true)
     end
 end
 
@@ -226,7 +244,7 @@ function Crafting:setRegistration(profession, active)
     if previous and previous.active == active then
         return "craftSaved"
     end
-    local revision = math.max(core.platform:serverTime() or 0, (previous and previous.revision or 0) + 1)
+    local revision = laterRevision(core, previous)
     self:acceptRegistration(core.character, profession, revision, active)
     if self.transport then
         self.transport:enqueue(

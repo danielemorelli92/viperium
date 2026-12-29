@@ -12,6 +12,11 @@ function Notice.isPacket(message)
     return type(message) == "string" and #message <= 45 and message:match("^U|%d+|%d+|%d+|%d+$") ~= nil
 end
 
+--- The server time a notice of a recipe carries; nil for any other message.
+function Notice.learnedAt(message)
+    return tonumber(message:match("^U|%d+|%d+|%d+|(%d+)$"))
+end
+
 local function signal(key)
     if addon.DebugLog then
         addon.DebugLog.event(key)

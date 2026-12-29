@@ -46,7 +46,7 @@ local routes = {
             if channel == "WHISPER" then
                 service:receive(message, sender, now)
             else
-                service.profiles:invalidateRemote(sender)
+                service.profiles:invalidateRemote(sender, addon.UpgradeRecipeNotice.learnedAt(message))
                 if message ~= "I" then
                     addon.UpgradeRecipeNotice.receive(service.upgrades, message, sender)
                 end

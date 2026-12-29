@@ -580,10 +580,6 @@ local handlers = {
     end,
     TRADE_SKILL_SHOW = function()
         core.profiles:setRecipePane(true)
-        if core.profiles.recipeNoticePending then
-            core.profiles.recipeNoticePending = nil
-            core.profiles:announceChange()
-        end
     end,
     TRADE_SKILL_CLOSE = function()
         core.profiles:setRecipePane(false)
@@ -631,12 +627,8 @@ local handlers = {
             platform:plain(recipeID),
             platform:plain(baseRecipeID)
         )
+        -- The guild hears of it from the reading that finds the recipe.
         tradeSkillsChanged()
-        if core.profiles.recipePaneOpen then
-            core.profiles:announceChange()
-        else
-            core.profiles.recipeNoticePending = true
-        end
     end,
     ACTIVE_TALENT_GROUP_CHANGED = talentChanged,
     PLAYER_TALENT_UPDATE = talentChanged,

@@ -857,7 +857,8 @@ test("profile whispers retry lost chunks and relay original observations through
     equal(fresh.profiles:memberProfile(owner.guid), nil)
     for _, packet in ipairs(world.traffic) do
         if packet.prefix == addon.ProfileSync.prefix then
-            equal(packet.channel, "WHISPER")
+            -- The guild hears only that a profile changed.
+            equal(packet.channel, packet.message == "I" and "GUILD" or "WHISPER")
             assert(#packet.message <= addon.Wire.maxBytes)
             assert(not packet.message:find("PRIVATE BANK MARKER", 1, true))
         end
@@ -1819,6 +1820,7 @@ end)
 assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
 assert(loadfile("tests/notifications.lua"))(addon, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
+assert(loadfile("tests/profile_exchange.lua"))(addon, World, equal, test, copy)
 assert(loadfile("tests/services.lua"))(addon, World, equal, test)
 assert(loadfile("tests/profession_routes.lua"))(addon, equal, test)
 assert(loadfile("tests/profession_pairs.lua"))(addon, equal, test)
