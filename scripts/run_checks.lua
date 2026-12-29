@@ -56,6 +56,7 @@ local divided = {
         "GuidamiPath",
         "ProfessionPages",
     },
+    RewardExperienceView = { "RewardExperienceView", "RewardExperienceRows", "RewardExperienceQuest" },
 }
 -- The facts are in ViperiumDB: a file of Viperium finds those the fixture did
 -- not write itself.

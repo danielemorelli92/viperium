@@ -358,6 +358,8 @@ GuidePicker.lua
 StepList.lua
 RewardAccessView.lua
 RewardExperienceView.lua
+RewardExperienceRows.lua
+RewardExperienceQuest.lua
 CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
