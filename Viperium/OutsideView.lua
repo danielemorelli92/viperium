@@ -36,13 +36,7 @@ local function line(parent, style, color)
 end
 
 local function colored(person)
-    local color = Theme.classColor(person.classID or person.member and person.member.classID)
-    return ("|cff%02x%02x%02x%s|r"):format(
-        color[1] * 255,
-        color[2] * 255,
-        color[3] * 255,
-        Widgets.display(person.name or L.none)
-    )
+    return Parts.classed(person.name, person.classID or person.member and person.member.classID)
 end
 
 -- A scrolling list that makes and draws only the rows in sight.

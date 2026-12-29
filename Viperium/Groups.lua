@@ -1,7 +1,8 @@
 local _, addon = ...
--- The searches for companions: how the player's own are published and closed,
--- what this client keeps of those of the guild, their moderation and notices.
--- GroupInterests adds who is in for each of them.
+-- The searches for companions: how the player's own are published and closed
+-- and what this client keeps of those of the guild. GroupInterests adds who is
+-- in for each of them, GroupModeration who else may close one, GroupNotices
+-- what the player is told.
 local Model, Codec, Reader = addon.SignalModel, addon.SignalWire, addon.SignalReader
 local Groups = {}
 Groups.__index = Groups
@@ -11,16 +12,6 @@ local window, maxPerOwner, maxRows = 30, 16, 512
 local copy = addon.copy
 
 local noContext = { quests = {} }
-local notices = {
-    questing = "noticeSignalQuesting",
-    help = "noticeSignalHelp",
-    dungeon = "noticeSignalDungeon",
-    battleground = "noticeSignalBattleground",
-}
--- The same notices when the player has something to do there (GroupNeeds).
-local neededNotices = { help = "noticeSignalHelpNeeded", dungeon = "noticeSignalDungeonNeeded" }
--- How long a notice may wait for the recommendations still being read.
-local needsPatience, needsRetry = 20, 3
 
 function Groups.new(core)
     local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Groups)
@@ -104,6 +95,11 @@ function Groups:questContext(at)
     return self.context
 end
 
+--- What a search is matched with: only who is questing looks at the journal.
+function Groups:contextOf(row, at)
+    return row.kind == "questing" and self:questContext(at) or noContext
+end
+
 function Groups:label(row)
     local cached = self.labels[row]
     if cached then
@@ -165,8 +161,7 @@ function Groups:board(at)
     local rows, direct = {}, self:data() or {}
     local function collect(key, row)
         if self:active(row, at) then
-            local context = row.kind == "questing" and self:questContext(at) or noContext
-            local reason, dashboard = Model.relevance(row, level, context)
+            local reason, dashboard = Model.relevance(row, level, self:contextOf(row, at))
             local own = row.owner == self.core.character
             if own then
                 reason, dashboard = nil, true
@@ -233,29 +228,6 @@ local function sameQuests(a, b)
         end
     end
     return true
-end
-
--- Moderations received before their signal, bounded and kept for the
--- longest signal lifetime (seven days ahead plus two hours on the board).
-local maxModerations, moderationLifetime = 64, 8 * 86400
-
-function Groups:moderations(at)
-    local guild = self.core.guild
-    if not guild then
-        return {}
-    end
-    if type(guild.signalModerations) ~= "table" then
-        guild.signalModerations = {}
-    end
-    local pending = guild.signalModerations
-    if at then
-        for key, entry in pairs(pending) do
-            if type(entry) ~= "table" or entry.at + moderationLifetime <= at then
-                pending[key] = nil
-            end
-        end
-    end
-    return pending
 end
 
 function Groups:acceptSnapshot(row, actor, at, channel)
@@ -471,105 +443,6 @@ function Groups:withdraw(key)
     return "signalWithdrawn"
 end
 
--- Besides the author, the addon administrator, Signore and Vicario may
--- withdraw any signal (owner, 2026-12-21). Authority comes from the verified
--- native roster and the policy in force.
-function Groups:canModerate(actor)
-    local core = self.core
-    if not core:verified() or core.rosterStaleAt or not core.roster.members[actor] then
-        return false
-    end
-    local Permissions = addon.Permissions
-    local role = Permissions.roleFor(core.roster, core.policy and core.policy.record, actor)
-    return Permissions.isAdministrator(core.roster, actor) or role == 1 or role == 2
-end
-
---- Applies a moderator's withdrawal. The closed row keeps who moderated it
---- and when, until it expires like any other signal.
-function Groups:acceptModeration(key, moderatedAt, actor, at)
-    local data = self:data(true)
-    local row = data and (data[key] or self.copies.rows[key])
-    if
-        row
-        and row.closed
-        and not row.moderator
-        and not row.copy
-        and moderatedAt <= row.changed
-        and actor ~= row.owner
-        and self:ready()
-        and self:canModerate(actor)
-    then
-        -- The author's republished closure arrived first: keep the trace.
-        row.moderator, row.moderatedAt = actor, moderatedAt
-        return true
-    end
-    if not row then
-        -- The signal may reach this client later: keep the moderation.
-        local pending = self:moderations(at)
-        local owner = key:match("^([^:]+):")
-        local count = 0
-        for _ in pairs(pending) do
-            count = count + 1
-        end
-        if
-            not self:ready()
-            or actor == owner
-            or not self:canModerate(actor)
-            or moderatedAt > at + 300
-            or moderatedAt + moderationLifetime <= at
-            or pending[key]
-            or count >= maxModerations
-        then
-            return false
-        end
-        pending[key] = { moderator = actor, at = moderatedAt }
-        return true
-    end
-    if
-        not self:ready()
-        or row.closed
-        or actor == row.owner
-        or not self:canModerate(actor)
-        or moderatedAt < row.created
-        or moderatedAt > at + 300
-        or Model.expires(row) <= at
-    then
-        return false
-    end
-    local closed = copy(row)
-    closed.copy, closed.closed = nil, true
-    closed.moderator, closed.moderatedAt = actor, moderatedAt
-    data[key], self.copies.rows[key], self.listCache = closed, nil, nil
-    if addon.DebugLog then
-        addon.DebugLog.event("group_moderated")
-    end
-    -- The author's client republishes the closure, so peers that missed the
-    -- moderation converge through the author as for an ordinary withdrawal.
-    if row.owner == self.core.character then
-        local published = copy(closed)
-        published.moderator, published.moderatedAt = nil, nil
-        published.changed, published.revision = math.max(at, row.changed), row.revision + 1
-        if self:queue(published) then
-            closed.changed, closed.revision = published.changed, published.revision
-        end
-    end
-    return true
-end
-
-function Groups:moderate(key)
-    local at, me = self.platform:serverTime(), self.core.character
-    local row = self:get(key)
-    if not at or not self:ready() or not row or row.owner == me or not self:canModerate(me) then
-        return "signalUnavailable"
-    end
-    local packet = Codec.moderation(row.owner, row.id, at)
-    if not self.transport.outbox:canEnqueue(1, "M/" .. key) or not self:acceptModeration(key, at, me, at) then
-        return "signalRetry"
-    end
-    self.transport:enqueue({ packet }, nil, "M/" .. key)
-    return "signalModerated"
-end
-
 --- The player's own active searches, the oldest first.
 function Groups:own(at)
     local rows = {}
@@ -654,29 +527,33 @@ function Groups:recover(recipient, now, at)
     end
 end
 
--- The notice for a signal: everybody who fits it is told; who also needs
--- something there gets the important notice, with the reason. The third value
--- asks to wait for recommendations still being read.
-function Groups:noticeFor(key, row, announce, at)
-    local category = Model.category(row)
-    local needed = neededNotices[category]
-    if not needed or not Model.fitsLevel(row, self:level()) then
-        return announce and notices[category]
+-- The player's own questing search follows the zone, the journal and the level.
+function Groups:refreshQuesting(row, level, at)
+    local context = self:questContext(at)
+    if not context.available or context.zone <= 0 then
+        return
     end
-    local needs = self.needs:of(row, at)
-    local since = self.waiting[key] or at
-    self.waiting[key] = since
-    if needs.pending and at < since + needsPatience then
-        return nil, nil, true
-    elseif needs.strong then
-        return needed, addon.GroupNeeds.reason(needs)
+    local ids = { unpack(context.ids, 1, math.min(#context.ids, Model.maxQuests)) }
+    if
+        row.zone == context.zone
+        and sameQuests(row.quests, ids)
+        and (not Model.level(level) or row.level == level)
+    then
+        return
     end
-    return announce and notices[category]
+    local update = copy(row)
+    update.zone, update.quests = context.zone, ids
+    update.level = Model.level(level) and level or row.level
+    update.changed, update.revision = at, row.revision + 1
+    if self:queue(update) then
+        self:acceptSnapshot(update, self.core.character, at)
+    end
 end
 
+-- Every half minute, and soon after something arrived: drops what is over,
+-- keeps the own searches up to date and tells the player about the others.
 function Groups:maintain(at)
-    local core, me = self.core, self.core.character
-    local data = self:data()
+    local me, data = self.core.character, self:data()
     for key, entries in pairs(self:interests()) do
         local row = data and data[key]
         if not Model.active(row, at) then
@@ -693,62 +570,15 @@ function Groups:maintain(at)
     if not data or not next(data) then
         return
     end
-    local localState = core.settings and core.settings.signalNotices
-    if type(localState) ~= "table" then
-        localState = {}
-        core.settings.signalNotices = localState
-    end
-    if type(localState[me]) ~= "table" then
-        localState[me] = {}
-    end
-    local notified, level = localState[me], self:level()
-    for key, expiry in pairs(notified) do
-        if type(expiry) ~= "number" or expiry <= at then
-            notified[key] = nil
-        end
-    end
+    local notified, level = self:notified(at), self:level()
     for key, row in pairs(data) do
         if Model.expires(row) <= at then
             data[key] = nil
         elseif self:active(row, at) then
             if row.owner == me and row.kind == "questing" and row.changed + window <= at then
-                local context = self:questContext(at)
-                if context.available and context.zone > 0 then
-                    local ids = { unpack(context.ids, 1, math.min(#context.ids, Model.maxQuests)) }
-                    if
-                        row.zone ~= context.zone
-                        or not sameQuests(row.quests, ids)
-                        or (Model.level(level) and row.level ~= level)
-                    then
-                        local update = copy(row)
-                        update.zone, update.quests = context.zone, ids
-                        update.level = Model.level(level) and level or row.level
-                        update.changed, update.revision = at, row.revision + 1
-                        if self:queue(update) then
-                            self:acceptSnapshot(update, me, at)
-                        end
-                    end
-                end
+                self:refreshQuesting(row, level, at)
             elseif row.owner ~= me and not notified[key] then
-                local context = row.kind == "questing" and self:questContext(at) or noContext
-                local _, _, announce = Model.relevance(row, level, context)
-                local member = core.roster.members[row.owner]
-                local notice, reason, wait = self:noticeFor(key, row, announce, at)
-                if wait then
-                    local now = self.platform:time()
-                    self.nextScan = now and math.min(self.nextScan or now + needsRetry, now + needsRetry)
-                elseif notice then
-                    self.waiting[key] = nil
-                    notified[key] = Model.expires(row)
-                    local subject = (member.target or addon.L.none) .. " · " .. self:label(row)
-                    if row.start > 0 then
-                        subject = subject .. " · " .. self:timing(row, at)
-                    end
-                    if reason then
-                        subject = subject .. " · " .. reason
-                    end
-                    core:notify(notice, false, subject, key, "groups", key, at)
-                end
+                self:tell(key, row, level, notified, at)
             end
         end
     end

@@ -245,6 +245,8 @@ GroupNeeds.lua
 GroupQuests.lua
 Groups.lua
 GroupInterests.lua
+GroupModeration.lua
+GroupNotices.lua
 OutsideSearch.lua
 OutsideFinder.lua
 OutsideChats.lua

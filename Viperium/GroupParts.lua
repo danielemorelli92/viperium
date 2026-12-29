@@ -55,16 +55,23 @@ local function hideRole(texture)
     end
 end
 
+--- A name in the color of its class.
+function Parts.classed(name, classID)
+    local color = Theme.classColor(classID)
+    return ("|cff%02x%02x%02x%s|r"):format(
+        color[1] * 255,
+        color[2] * 255,
+        color[3] * 255,
+        Widgets.display(name or L.none)
+    )
+end
+
 --- "Name · Class 38" for a member, with the name in the class color.
 function Parts.author(member, own, brief)
     if not member and not own then
         return L.none
     end
-    local name = own and L.groupsYou or Widgets.display(member.target or member.name or L.none)
-    if not own then
-        local color = Theme.classColor(member.classID)
-        name = ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, name)
-    end
+    local name = own and L.groupsYou or Parts.classed(member.target or member.name, member.classID)
     if brief then
         return member and member.level and name .. " · " .. member.level or name
     elseif member and member.className then
