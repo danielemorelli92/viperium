@@ -145,6 +145,77 @@ return function(addon, test, equal)
         end
     end)
 
+    -- Where the page lists each quest, as "deliver", "step", "goal", ...
+    local function lists(key, journal, other)
+        local plan, found = Plan.build(client(journal), key, other or who), {}
+        for _, field in ipairs({ "pickup", "inside", "found", "deliver", "later" }) do
+            for _, entry in ipairs(plan[field]) do
+                assert(not found[entry.id], entry.id)
+                found[entry.id] = field
+            end
+        end
+        for _, group in ipairs(plan.groups) do
+            for field, entries in pairs({ step = group.steps, goal = group.goals }) do
+                for _, entry in ipairs(entries) do
+                    found[entry.id] = field
+                end
+            end
+        end
+        return found, plan
+    end
+
+    test("a quest between two others is on the page of its dungeon", function()
+        -- 2284 is taken in Orgrimmar and ends in Uldaman, where 2318 begins.
+        local found = lists("uldaman", { [2283] = "done" })
+        equal(found[2284], "step")
+        equal(found[2318], "goal")
+        equal(found[2339], "later")
+        found = lists("uldaman", { [2283] = "done", [2284] = "ready" })
+        equal(found[2284], "deliver")
+        equal(found[2318], nil)
+        found = lists("uldaman", { [2283] = "done", [2284] = "done", [2318] = "ready" })
+        equal(found[2318], "deliver")
+        -- Taken inside and done inside.
+        found = lists("razorfenDowns", { [3523] = "active" })
+        equal(found[3523], "inside")
+        equal(found[3525], "later")
+        -- Who takes 3981 back is inside: nothing to prepare outside for 3982.
+        local plan
+        found, plan = lists("blackrockDepths", { [3981] = "ready" })
+        equal(found[3981], "deliver")
+        equal(found[3982], "later")
+        for _, group in ipairs(plan.groups) do
+            assert(group.goals[1].id ~= 3982)
+        end
+        -- On the way to a quest of Scholomance, and handed in at Stratholme.
+        local old = { level = 60, faction = "Horde", class = 1, race = 2 }
+        equal(lists("stratholme", { [5463] = "ready" }, old)[5463], "deliver")
+        equal(lists("scholomance", { [5463] = "ready" }, old)[5463], "step")
+    end)
+
+    test("the advice counts the offers that the page shows", function()
+        local function kept(key, other, offers)
+            local ids = {}
+            for _, offer in ipairs(Plan.offers(Plan.build(client({}), key, other), offers)) do
+                ids[#ids + 1] = offer.id
+            end
+            return table.concat(ids, " ")
+        end
+        -- Its next quest is for Orcs and Undead alone.
+        local orc = { level = 20, faction = "Horde", class = 1, race = 2 }
+        local troll = { level = 20, faction = "Horde", class = 1, race = 8 }
+        local patrol = { { id = 356, chain = true }, { id = 999999, chain = true } }
+        equal(kept("ruinsOfLordaeron", orc, patrol), "356 999999")
+        equal(kept("ruinsOfLordaeron", troll, patrol), "999999")
+        -- Either quest leads to the next one, and three have one name: the
+        -- player takes one of them.
+        local warlock = { level = 54, faction = "Horde", class = 9, race = 2 }
+        local either = { { id = 8419, chain = true }, { id = 8420, chain = true } }
+        equal(kept("sunkenTemple", warlock, either), "8419")
+        equal(kept("gnomeregan", warlock, { { id = 2951 }, { id = 4602 } }), "2951")
+        equal(#Plan.offers(nil, patrol), 2)
+    end)
+
     test("the party is told only where the client answers", function()
         local api = {
             IsInGroup = function()

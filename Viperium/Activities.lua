@@ -637,8 +637,10 @@ function Service:scan(member, level, now)
     end
     local character = addon.DungeonPlan.character(platform, member, level, faction)
     for _, activity in ipairs(activityCache.rows or {}) do
+        local dungeonKey = activityCache.keys[activity.id]
+        local plan = dungeonKey and addon.DungeonPlan.build(platform, dungeonKey, character)
         local quests = byDungeon[activity.id] or {}
-        local prepare = preparation[activity.id] or {}
+        local prepare = addon.DungeonPlan.offers(plan, preparation[activity.id] or {})
         local count, best = #quests, nil
         for _, rows in ipairs({ quests, prepare }) do
             for _, quest in ipairs(rows) do
@@ -647,7 +649,6 @@ function Service:scan(member, level, now)
                 end
             end
         end
-        local dungeonKey = activityCache.keys[activity.id]
         local dungeon = {
             id = activity.id,
             name = activity.name,
@@ -666,10 +667,7 @@ function Service:scan(member, level, now)
                 - math.abs(level - (activity.low + activity.high) / 2) / 10,
             goal = "level",
         }
-        dungeon.plan = addon.DungeonPlan.with(
-            dungeonKey and addon.DungeonPlan.build(platform, dungeonKey, character),
-            dungeon
-        )
+        dungeon.plan = addon.DungeonPlan.with(plan, dungeon)
         result.dungeons[#result.dungeons + 1] = dungeon
         step()
     end

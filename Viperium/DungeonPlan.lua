@@ -9,24 +9,29 @@ local Plan = {}
 addon.DungeonPlan = Plan
 
 -- The quests of a dungeon that no other quest of it needs, or that are done
--- inside: what a player goes there for.
+-- inside: what a player goes there for. A step belongs to no dungeon: what it
+-- needs is on the way to something, whatever the page.
 local goalsByDungeon, needed = {}, {}
-local function note(quest)
+local function note(quest, dungeons)
     for _, list in ipairs({ quest.all or {}, quest.any or {} }) do
         for _, id in ipairs(list) do
-            needed[id] = true
+            needed[id] = needed[id] or {}
+            for _, key in ipairs(dungeons) do
+                needed[id][key] = true
+            end
         end
     end
 end
 for _, quest in pairs(Data.quests) do
-    note(quest)
+    note(quest, quest.dungeons)
 end
 for _, step in pairs(Data.steps) do
-    note(step)
+    note(step, { "any" })
 end
 for id, quest in pairs(Data.quests) do
-    if quest.objective or not needed[id] then
-        for _, key in ipairs(quest.dungeons) do
+    local by = needed[id] or {}
+    for _, key in ipairs(quest.dungeons) do
+        if quest.objective or not (by.any or by[key]) then
             goalsByDungeon[key] = goalsByDungeon[key] or {}
             table.insert(goalsByDungeon[key], id)
         end
@@ -245,6 +250,12 @@ local function group(groups, goal, path)
     end
 end
 
+-- Whether who takes a quest back stands in this dungeon.
+local function handedInside(id, key)
+    local place = addon.DungeonQuests.place({ id = id, stage = "ready" })
+    return place ~= nil and place.inside == key
+end
+
 local function byPlace(a, b)
     if (a.map or 0) ~= (b.map or 0) then
         return (a.map or 0) < (b.map or 0)
@@ -284,6 +295,22 @@ function Plan.build(platform, key, who)
             plan.found[#plan.found + 1] = reading:entry(id)
         end
     end
+    -- What a later quest waits for inside, when it is no goal of its own: in
+    -- the journal, to be prepared outside, or given there.
+    local function reach(id)
+        local quest, stage = facts(id), reading:stage(id)
+        local fresh = not plan.known[id]
+        local path = fresh and not stage and reading:path(id) or {}
+        if fresh and stage then
+            plan.known[id] = true
+            table.insert(stage == "ready" and plan.deliver or plan.inside, reading:entry(id))
+        elseif path[1] and facts(path[1]).minimum <= who.level then
+            plan.known[id] = true
+            group(plan.groups, reading:entry(id), path)
+        elseif quest.within == key and quest.minimum <= who.level then
+            find(id)
+        end
+    end
     for _, id in ipairs(goalsByDungeon[key] or {}) do
         local stage = reading:stage(id)
         plan.known[id] = true
@@ -314,7 +341,11 @@ function Plan.build(platform, key, who)
         local quest, inside = facts(id), nil
         for _, previous in ipairs(path) do
             local before = facts(previous)
-            if before.within == key or (before.objective and contains(before.dungeons, key)) then
+            if
+                before.within == key
+                or (before.objective and contains(before.dungeons, key))
+                or (reading:stage(previous) and handedInside(previous, key))
+            then
                 inside = inside or previous
             end
         end
@@ -326,9 +357,7 @@ function Plan.build(platform, key, who)
                 names[late] = true
                 entry.after = reading:entry(inside).name
                 plan.later[#plan.later + 1] = entry
-                if facts(inside).within == key and facts(inside).minimum <= who.level then
-                    find(inside)
-                end
+                reach(inside)
             elseif (first or quest).minimum > who.level then
                 names[quest.name] = true
                 entry.before = first and #path or nil
@@ -376,6 +405,34 @@ function Plan.build(platform, key, who)
         return a.id < b.id
     end)
     return count(plan)
+end
+
+--- The offers of a dungeon ({ id, chain?, ... }) that its plan shows too: of
+--- the quests with one name one counts, and a prequest must lead somewhere.
+function Plan.offers(plan, offers)
+    if not plan then
+        return offers
+    end
+    local ids, names, kept = {}, {}, {}
+    local function show(entries)
+        for _, entry in ipairs(entries) do
+            ids[entry.id], names[facts(entry.id).name] = true, true
+        end
+    end
+    for _, field in ipairs({ "pickup", "inside", "found", "deliver", "later" }) do
+        show(plan[field])
+    end
+    for _, job in ipairs(plan.groups) do
+        show(job.steps)
+        show(job.goals)
+    end
+    for _, offer in ipairs(offers) do
+        local quest = facts(offer.id)
+        if not quest or ids[offer.id] or not (offer.chain or names[quest.name]) then
+            kept[#kept + 1] = offer
+        end
+    end
+    return kept
 end
 
 --- One quest with the prequests still to finish (`before`, first to last), or
