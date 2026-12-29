@@ -1153,9 +1153,15 @@ function Theme.stepper(parent, onStep, width)
 end
 
 function Theme.setStepper(stepper, value, minimum, maximum)
+    local function allow(side, allowed)
+        side:SetEnabled(allowed)
+        if allowed then
+            side.label:SetTextColor(unpack(colors.goldTitle))
+        end
+    end
     Theme.setText(stepper.value, tostring(value))
-    stepper.less:SetEnabled(minimum == nil or value > minimum)
-    stepper.more:SetEnabled(maximum == nil or value < maximum)
+    allow(stepper.less, minimum == nil or value > minimum)
+    allow(stepper.more, maximum == nil or value < maximum)
 end
 
 -- A small colored square, as the calendar legend and role seats use.

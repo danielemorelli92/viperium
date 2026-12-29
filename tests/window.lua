@@ -299,3 +299,69 @@ test("dragging the minimap button takes its tooltip away", function()
     run(ui.minimap, "OnDragStart")
     assert(not tip:IsShown())
 end)
+
+test("a table brings the detail of its last row into sight after a longer list", function()
+    local game = boot()
+    local env, open = game.env, nil
+    local host = env.CreateFrame("Frame", nil, env.UIParent)
+    host:SetPoint("CENTER")
+    host:SetSize(600, 240)
+    local list = game.runtime.ListTable.new(host, {
+        columns = { { key = "name", share = 1 } },
+        headless = true,
+        rowHeight = 40,
+        draw = function(row, entry)
+            row:put("name", entry.name)
+        end,
+        detail = env.CreateFrame("Frame", nil, host),
+        openDetail = function()
+            return 100
+        end,
+    })
+    list.frame:SetAllPoints()
+    local function show(count)
+        local rows = {}
+        for index = 1, count do
+            rows[index] = { name = index }
+        end
+        list:set(rows, function(entry)
+            return entry.name == open
+        end)
+        game.client.settle(1)
+    end
+    show(30)
+    open = 6
+    show(6)
+    list:reveal()
+    -- Six rows of 40 and a detail of 100 in a room of 240.
+    equal(list.scroll:GetVerticalScroll(), 100)
+    open = 2
+    show(6)
+    list.scroll:SetVerticalScroll(0)
+    list:reveal()
+    equal(list.scroll:GetVerticalScroll(), 0)
+end)
+
+test("a button that is enabled again keeps its color", function()
+    local game = boot()
+    local Theme, ui = game.runtime.Theme, game.ui
+    local gold = Theme.colors.goldTitle
+    local stepper = Theme.stepper(game.env.UIParent, function() end)
+    local function color(label)
+        local red, green, blue = label:GetTextColor()
+        return ("%.2f %.2f %.2f"):format(red, green, blue)
+    end
+    local wanted = ("%.2f %.2f %.2f"):format(gold[1], gold[2], gold[3])
+    equal(color(stepper.less.label), wanted)
+    Theme.setStepper(stepper, 0, 0, 5)
+    assert(not stepper.less:IsEnabled() and color(stepper.less.label) ~= wanted)
+    Theme.setStepper(stepper, 1, 0, 5)
+    equal(color(stepper.less.label), wanted)
+    -- The last step of a path has nothing to open, then it has a list.
+    ui:show()
+    game.tick(60)
+    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon" } })
+    equal(color(ui.crumbs[2].label), wanted)
+    ui:layoutPath({ { text = "Dungeon" }, { text = "Maraudon", menu = function() end } })
+    equal(color(ui.crumbs[2].label), wanted)
+end)

@@ -905,12 +905,12 @@ function UI:layoutPath(path)
         local step, crumb = path[index], self:crumb(index)
         crumb.text, crumb.open, crumb.menu = step.text, step.open, step.menu
         crumb:SetText(step.text)
+        crumb:SetEnabled(step.open ~= nil or step.menu ~= nil)
         crumb.label:SetTextColor(unpack(index == count and colors.goldTitle or colors.railText))
         crumb.down:SetShown(step.menu ~= nil)
         crumb.back:Hide()
         crumb.label:Show()
         crumb.separator:SetShown(index > 1)
-        crumb:SetEnabled(step.open ~= nil or step.menu ~= nil)
         widths[index] = math.ceil(Theme.textWidth(crumb.label, 11)) + 16 + (step.menu and 20 or 0)
         sum = sum + widths[index] + (index > 1 and 12 or 0)
     end
