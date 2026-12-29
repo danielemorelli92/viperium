@@ -1285,7 +1285,6 @@ addon.L = {
         unknown = "Guarda i requisiti",
     },
     rewardEquipmentAllSources = "Tutte",
-    rewardSlotNotCovered = "Nessun oggetto trovato per questo slot.",
     rewardSourceKind = {
         dungeon = "Dungeon",
         craft = "Fabbricazione",
