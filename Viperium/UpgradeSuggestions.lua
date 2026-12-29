@@ -323,7 +323,6 @@ end
 function Suggestions.likelyGain(result, reason, candidate)
     if
         not result
-        or result.contractVersion ~= 1
         or not result.item
         or result.eligibility and result.eligibility.value == false
         or result.item.eligibility and result.item.eligibility.value == false

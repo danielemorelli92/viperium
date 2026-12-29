@@ -175,7 +175,6 @@ end
 -- Order actions still use canOrder, including its original fresh comparison.
 function Service:canPresentOrder(row, result)
     return result
-        and result.contractVersion == 1
         and not result.simulation
         and result.item.id == row.item
         and orderEligible(self, row)

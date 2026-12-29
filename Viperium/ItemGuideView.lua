@@ -191,8 +191,8 @@ end
 
 function View:renderSide(guide)
     local choice = self.choice
-    local Detail = addon.UpgradeItemDetailView
-    local changes = choice and choice.result and Detail.statChanges(choice.result) or {}
+    local P = addon.ComparisonPresentation
+    local changes = choice and choice.result and P.statChanges(choice.result) or {}
     self.statsHint:SetShown(#changes == 0)
     self.changes = changes
     for index = 1, math.max(#self.stats, #changes) do
@@ -212,7 +212,7 @@ function View:renderSide(guide)
         end
         if change then
             Theme.setText(row.name, change.label)
-            Theme.setText(row.value, Detail.delta(change.value))
+            Theme.setText(row.value, P.amount(change.value))
             row.value:SetTextColor(unpack(change.value < 0 and negative or colors.mint))
         end
     end

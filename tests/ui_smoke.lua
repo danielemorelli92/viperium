@@ -1337,6 +1337,15 @@ do
     }
     assert(loadfile("tests/recovery_ui_events.lua"))("equipment-active-hands")(ctx)
 end
+-- A comparison as the engine gives it, from the numbers that matter here.
+local function compared(fields, scale)
+    local result = { baseline = 10, changes = {}, replace = { fields.slot }, equipped = {}, temporary = {} }
+    for key, value in pairs(fields) do
+        result[key] = value
+    end
+    result.value = result.baseline + result.delta
+    return runtime.Upgrade.describe(result, { scale = scale, level = 60 }, true)
+end
 do
     local originalItems = env.C_Item
     env.C_Item = {
@@ -1347,8 +1356,8 @@ do
     local parent = makeWidget()
     local view = runtime.UpgradeView.new({ platform = runtime.Platform.new(env) }, parent, makeWidget())
     local link = "|Hitem:11:72:0|h[Stivali di prova]|h"
-    local owned = { comparison = { item = { id = 11, link = link, name = "Stivali" }, delta = 2 } }
-    local reward = { comparison = { item = { id = 13, name = "Bastone" }, delta = 1 } }
+    local owned = { comparison = compared({ item = { id = 11, link = link, name = "Stivali" }, delta = 2 }) }
+    local reward = { comparison = compared({ item = { id = 13, name = "Bastone" }, delta = 1 }) }
     view.personalProjection = {
         pages = {
             {
@@ -1396,7 +1405,7 @@ do
             input = "item:" .. id,
             kind = not source and "bags" or nil,
             source = source,
-            comparison = { slot = slot, item = { id = id, name = "Fixture " .. id }, delta = delta },
+            comparison = compared({ slot = slot, item = { id = id, name = "Fixture " .. id }, delta = delta }),
         }
     end
     local bag, small, big =
@@ -1434,7 +1443,7 @@ end
 do
     local parent = makeWidget()
     local comparison = runtime.UpgradeComparisonView.new(runtime.Platform.new(env), parent)
-    local result = {
+    local fields = {
         slot = "MainHandSlot",
         replace = { "MainHandSlot", "SecondaryHandSlot" },
         item = { id = 13, name = "Bastone", link = "|Hitem:13|h[Bastone]|h" },
@@ -1443,12 +1452,9 @@ do
             SecondaryHandSlot = { id = 12, name = "Scudo" },
         },
         delta = 9,
-        baseline = 10,
-        value = 19,
-        scale = "caster",
         changes = { spellPower = { delta = 28, points = 28 }, weaponDps = { delta = -11.5, points = 0 } },
     }
-    comparison:render(result)
+    comparison:render(compared(fields, "caster"))
     comparison:arrange(620)
     equal(comparison.current.rows[1].name:GetText(), "Spada")
     equal(comparison.current.rows[2].name:GetText(), "Scudo")
@@ -1463,38 +1469,38 @@ do
     comparison:arrange(440)
     equal(comparison.candidate.frame.point[2], 0)
     assert(comparison.candidate.frame.point[3] < comparison.current.frame.point[3])
-    result.replace[2], result.equipped.SecondaryHandSlot = nil, nil
-    result.equipped.MainHandSlot = { id = 14, name = "Martello", invType = "INVTYPE_2HWEAPON" }
-    result.item.invType = "INVTYPE_2HWEAPON"
-    result.offhandCovered, result.scale = true, "feralBear"
-    result.changes = { dodge = { delta = 12, points = 8.5 } }
-    result.ratingFactors = { dodge = 1 / 12 }
-    comparison:render(result)
+    fields.replace[2], fields.equipped.SecondaryHandSlot = nil, nil
+    fields.equipped.MainHandSlot = { id = 14, name = "Martello", invType = "INVTYPE_2HWEAPON" }
+    fields.item.invType = "INVTYPE_2HWEAPON"
+    fields.offhandCovered = true
+    fields.changes = { dodge = { delta = 12, points = 8.5 } }
+    fields.ratingFactors = { dodge = 1 / 12 }
+    comparison:render(compared(fields, "feralBear"))
     equal(comparison.current.rows[2].name:GetText(), runtime.L.upgradeOffhandCovered)
     equal(comparison.current.rows[2].detail:GetText(), runtime.L.equipmentSlots.SecondaryHandSlot)
     local twoHanded = runtime.L.upgradeTwoHanded
     equal(comparison.candidate.rows[1].detail:GetText():sub(1, #twoHanded), twoHanded)
     assert(comparison.body:GetText():find("Dodge: +1.00%", 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
-    result.caps = { hit = { current = 7.5, after = 8.5, cap = 8 } }
-    comparison:render(result)
+    fields.caps = { hit = { current = 7.5, after = 8.5, cap = 8 } }
+    comparison:render(compared(fields, "feralBear"))
     assert(
         comparison.body
             :GetText()
             :find(runtime.L.upgradeCapLine:format(runtime.L.upgradeCapStats.hit, 7.5, 8.5, 8), 1, true)
     )
-    result.caps, result.capUnknown = {}, true
-    comparison:render(result)
+    fields.caps, fields.capUnknown = {}, true
+    comparison:render(compared(fields, "feralBear"))
     assert(comparison.summary:IsShown())
-    result.caps, result.capUnknown = nil, nil
-    result.partialAlternative = {
+    fields.caps, fields.capUnknown = nil, nil
+    fields.partialAlternative = compared({
         slot = "SecondaryHandSlot",
+        item = fields.item,
         delta = 15,
         baseline = 3,
-        value = 18,
         combinationPartial = true,
-    }
-    comparison:render(result)
+    }, "feralBear")
+    comparison:render(compared(fields, "feralBear"))
     assert(
         comparison.body:GetText():find(
             runtime.L.comparisonAlternativeDetail:format(
@@ -1508,8 +1514,9 @@ do
         )
     )
     assert(comparison.body:GetText():find(runtime.L.upgradeHandConditional, 1, true))
-    result.partialAlternative = nil
-    result.combinationPartial, result.deltaPartial, result.partial = true, true, true
+    fields.partialAlternative = nil
+    fields.combinationPartial, fields.deltaPartial, fields.partial = true, true, true
+    local result = compared(fields, "feralBear")
     comparison:render(result)
     assert(comparison.summary:GetText():find(runtime.ComparisonPresentation.gain(result), 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeHandConditional, 1, true))
@@ -2025,21 +2032,24 @@ end
 local recipeExchange = assert(mainUi.tabs.recipeExchange)
 upgrades.scripts.OnClick(upgrades)
 do
-    -- From the 2.18 checkpoint: a personal row opens its comparison, which
-    -- keeps a link back to the activity that offers the item.
+    -- From the 2.18 checkpoint: the comparison of a personal row keeps a link
+    -- back to the activity that offers the item.
     local view = assert(mainUi.upgrades)
     local projection, initial = view.personalProjection, view.initial
     local source = { kind = "quest", id = 999495, name = "Fixture navigation quest" }
     local data = {
         input = "item:11",
         source = source,
-        comparison = { slot = "HeadSlot", item = { id = 11, name = "Fixture improvement" }, delta = 2 },
+        comparison = compared({
+            slot = "HeadSlot",
+            item = { id = 11, name = "Fixture improvement" },
+            delta = 2,
+        }),
     }
     view.personalProjection, view.initial = { pages = { { data } } }, nil
     view:refreshList()
-    local row = view.rows[1].control
-    assert(shown(row))
-    row.scripts.OnClick(row)
+    assert(shown(view.rows[1].control))
+    view:comparePersonalEntry(data)
     equal(view.screen, "compare")
     equal(view.origin, source)
     assert(shown(view.sourceButton))

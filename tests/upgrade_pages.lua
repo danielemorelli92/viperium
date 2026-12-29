@@ -545,6 +545,30 @@ test("equipment pages: the detail beside the list keeps its buttons while the li
     noErrors()
 end)
 
+test("equipment pages: the panel is drawn again only when what it shows changes", function()
+    open()
+    view:showLists()
+    tick(1)
+    local detail = view.itemDetail
+    local entry, saved, callbacks, shown = detail.entry, detail.saved, detail.callbacks, detail.shown
+    callbacks.isCurrent = function()
+        return true
+    end
+    -- The same row from a list made again.
+    local again = setmetatable({}, { __index = entry })
+    assert(detail:open(again, saved, callbacks))
+    equal(detail.entry, again)
+    equal(detail.shown, shown)
+    -- The same piece, worth more.
+    local result = detail.result
+    local better = setmetatable({ gainPercent = result.gainPercent + 5 }, { __index = result })
+    assert(detail:open(setmetatable({ comparisonResult = better }, { __index = entry }), saved, callbacks))
+    equal(detail.result, better)
+    assert(detail.shown ~= shown and detail.shown.gain ~= shown.gain)
+    equal(detail.gain:GetText(), detail.shown.gain)
+    noErrors()
+end)
+
 test("equipment pages: a gain of reputation keeps the source chosen in the lists", function()
     open()
     view:showLists()

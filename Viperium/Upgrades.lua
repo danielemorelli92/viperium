@@ -151,8 +151,6 @@ local function measureBag(service, item, loadout)
     end
     local comparison, reason = Bag.compare(platform, candidate, loadout.level)
     if comparison then
-        local bag = comparison.bag
-        comparison.previous = bag.name and { bag.name } or not bag.id and {} or nil
         service:stampPersonalResult(comparison, loadout)
         Upgrade.completeEvidence(comparison, loadout.referenceAt)
     end
@@ -231,20 +229,13 @@ local function ageOf(result, referenceAt)
     end
 end
 
--- How old and how sure a result is, and the names of the pieces it replaces.
+-- How old and how sure a result is.
 -- `armorConditional`: the kind of armor, or whether the member can wear it, is
 -- only inferred.
 local function completeResult(service, result, loadout, armorConditional)
     local referenceAt = loadout.referenceAt
     if armorConditional then
         result.armorConditional, result.deltaPartial, result.partial = true, true, true
-    end
-    result.previous = {}
-    for _, slot in ipairs(result.replace) do
-        local equipped = result.equipped[slot]
-        if equipped and equipped.name then
-            result.previous[#result.previous + 1] = equipped.name
-        end
     end
     result.observationAge = ageOf(result, referenceAt)
     if result.observationAge == nil or result.observationAge > 86400 then

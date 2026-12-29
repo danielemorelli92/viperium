@@ -1,6 +1,9 @@
 local _, addon = ...
-local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local P, colors = addon.ComparisonPresentation, Theme.colors
+-- The panel of one piece, beside the lists of Equipaggiamento or over them: what
+-- it gives, how to get it and what changes, as UpgradeItemDetail reads it.
+local L, Theme = addon.L, addon.Theme
+local Reading, colors = addon.UpgradeItemDetail, Theme.colors
+local worseColor = Theme.hex("#F2A08F")
 local Detail = {}
 Detail.__index = Detail
 addon.UpgradeItemDetailView = Detail
@@ -12,178 +15,11 @@ local function text(parent, font, color)
     return label
 end
 
-local function nonempty(value)
-    return type(value) == "string" and value ~= ""
-end
-
-local function exact(item)
-    if type(item) ~= "table" or not nonempty(item.link) or not nonempty(item.identity) then
-        return
-    end
-    local id, variant = addon.Order.item(item.link)
-    local identityID, identity = addon.Order.item(item.identity)
-    if id and id == item.id and id == identityID and variant and variant == identity then
-        return item.link, identity
-    end
-end
-
-local function matches(a, b)
-    if not a or not b or a.slot ~= b.slot or a.comparisonMetric ~= b.comparisonMetric then
-        return false
-    end
-    local _, ai = exact(a.item)
-    local _, bi = exact(b.item)
-    return ai ~= nil and ai == bi and a.item.id == b.item.id
-end
-
 local function hideTooltip(self)
     if GameTooltip and GameTooltip:IsOwned(self.header) then
         GameTooltip:Hide()
     end
 end
-
-local function line(lines, value)
-    if nonempty(value) then
-        lines[#lines + 1] = value
-    end
-end
-
--- A stat delta without trailing zeros: +7, +0,5.
-function Detail.delta(value)
-    local formatted = P.number(value, 2, true)
-    if formatted:find("%.") then
-        formatted = formatted:gsub("0+$", ""):gsub("%.$", "")
-    end
-    return (formatted:gsub("%.", ","))
-end
-
--- What changes: the stat deltas, largest first.
-function Detail.statChanges(result)
-    local rows = {}
-    for key, change in pairs(result.changes or {}) do
-        if L.upgradeStats[key] and type(change.delta) == "number" and change.delta ~= 0 then
-            rows[#rows + 1] = { label = L.upgradeStats[key], value = change.delta }
-        end
-    end
-    table.sort(rows, function(a, b)
-        if math.abs(a.value) ~= math.abs(b.value) then
-            return math.abs(a.value) > math.abs(b.value)
-        end
-        return a.label < b.label
-    end)
-    return rows
-end
-
--- A source: its kind and name, and one meta line with its state and the
--- facts that are known.
-local function routeText(route, facts, actionMatches)
-    local kind = L.upgradePilotSourceKinds[route.kind] or L.upgradeDetailUnknown
-    local action = route.action
-    local name
-    if action and actionMatches then
-        name = action.source and nonempty(action.source.name) and action.source.name
-            or action.offer and nonempty(action.offer.member) and action.offer.member
-            or action.gearListing and nonempty(action.member) and action.member
-            or nil
-    end
-    local heading = name and (kind .. " · " .. Widgets.display(name)) or kind
-    local parts = { L.rewardSourceState[route.state] or L.upgradeDetailUnknown }
-    for _, evidence in ipairs(route.evidence or {}) do
-        if type(evidence.data) == "table" and evidence.data.kind then
-            for _, value in ipairs(addon.RewardEquipmentView.sourceLines(evidence)) do
-                line(parts, value)
-            end
-        end
-    end
-    facts = type(facts) == "table" and facts or {}
-    if nonempty(facts.requirements) then
-        line(parts, L.upgradeDetailRequirements .. ": " .. Widgets.display(facts.requirements))
-    end
-    if nonempty(facts.materials) then
-        line(parts, L.upgradeDetailMaterials .. ": " .. Widgets.display(facts.materials))
-    end
-    return heading, table.concat(parts, " · ")
-end
-
--- The source of WorldGear or of the dungeon catalogue behind a route, nil for
--- the others.
-local function worldSource(route)
-    local function known(data)
-        return type(data) == "table" and (data.letter or data.dungeon and data.kind == "dungeon")
-    end
-    if known(route.data) then
-        return route.data
-    end
-    for _, evidence in ipairs(route.evidence or {}) do
-        if known(evidence.data) then
-            return evidence.data
-        end
-    end
-end
-
-local function describe(callbacks, id, route)
-    local source = callbacks.describe and worldSource(route)
-    return source and callbacks.describe(id, source) or nil
-end
-
--- What ItemSources says of a route, in place of its line of text.
-local function showHow(row, how, callbacks)
-    row.how = how
-    local places = how and callbacks and callbacks.places and callbacks.places(how)
-    row.places:set(places, how and how.rare)
-    row.body:SetShown(not how)
-    row.facts:setFacts(how and how.facts or {})
-    row.map:SetShown(how ~= nil and (how.place ~= nil or row.places.map ~= nil))
-    if how then
-        Theme.setText(row.map, how.mapCaption or L.howToMap)
-    end
-end
-
-local function howSignature(how)
-    local parts = {}
-    for _, fact in ipairs(how and how.facts or {}) do
-        parts[#parts + 1] = type(fact) == "table"
-                and table.concat(
-                    { fact.title or fact[1], fact[2] or "", fact.detail or "", fact.tone or "" },
-                    "="
-                )
-            or fact
-    end
-    return table.concat(parts, ";")
-end
-
--- The routes of the source groups that match the result, in the order the
--- panel lists them, with the keys seen.
-local function sourceRoutes(saved, result, link)
-    local list, seen = {}, {}
-    if link and not result.simulation then
-        for _, group in ipairs(saved.sourceGroups or {}) do
-            if matches(group.comparison, result) then
-                for _, route in ipairs(group.routes or {}) do
-                    local actionResult = route.action
-                        and (route.action.comparisonResult or route.action.comparison)
-                    local actionMatches = actionResult ~= nil and matches(actionResult, result)
-                    if
-                        type(route.key) == "string"
-                        and not seen[route.key]
-                        and (actionMatches or #(route.evidence or {}) > 0)
-                    then
-                        seen[route.key] = true
-                        list[#list + 1] = { route = route, actionMatches = actionMatches }
-                    end
-                end
-            end
-        end
-    end
-    return list, seen
-end
-
-local routeCaptions = {
-    dungeon = L.upgradeViewDungeon,
-    quest = L.upgradeViewQuest,
-    artisan = L.craftPersonalWith,
-    guild = L.recipeContact,
-}
 
 function Detail.new(platform, parent)
     local pane = CreateFrame("Frame", nil, parent)
@@ -213,7 +49,7 @@ function Detail.new(platform, parent)
     self.iconFrame:SetSize(42, 42)
     self.iconFrame:SetPoint("LEFT", 10, 0)
     Theme.rectangle(self.iconFrame, colors.frameShadow, "BORDER"):SetAllPoints()
-    self.iconEdges = Theme.outline(self.iconFrame, colors.frame)
+    Theme.outline(self.iconFrame, colors.frame)
     self.icon = self.iconFrame:CreateTexture(nil, "ARTWORK")
     self.icon:SetPoint("TOPLEFT", 1, -1)
     self.icon:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -262,6 +98,7 @@ function Detail.new(platform, parent)
     self.gainCaption = Theme.text(self.content, "meta", colors.secondary)
     self.status = text(self.content, "GameFontHighlightSmall", colors.muted)
     Theme.font(self.status, "meta")
+    self.status:SetText(L.comparisonUpdating)
     self.roleRows, self.statRows = {}, {}
     self.statsTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
     self.statsTitle:SetText(L.upgradeDetailChanges)
@@ -485,7 +322,7 @@ end
 function Detail:clear()
     hideTooltip(self)
     self.entry, self.saved, self.result, self.callbacks, self.link, self.stale = nil, nil, nil, nil, nil, nil
-    self.shownSignature = nil
+    self.shown = nil
     for _, row in ipairs(self.rows) do
         row.route, row.how = nil, nil
         row.action:SetEnabled(false)
@@ -517,11 +354,8 @@ function Detail:refresh()
         self.stale = true
         hideTooltip(self)
     end
+    -- "In aggiornamento" takes the line of the caption (no layout change).
     local current = not self.stale
-    local status = current and self.baseStatus or L.comparisonUpdating
-    Theme.setText(self.status, status)
-    -- The data confidence is a chip; the line only says the panel is updating,
-    -- in place of the caption (no layout change).
     self.status:SetShown(not current)
     self.gainCaption:SetShown(current)
     self.compare:SetEnabled(current and self.link ~= nil and cb.onCompare ~= nil)
@@ -555,323 +389,113 @@ function Detail:dispatch(route)
     end
 end
 
--- Whether the panel may show `entry`: current (actions enabled), or, when
--- the caller allows it with canShow, as updating (actions disabled).
-local function showable(entry, saved, callbacks)
-    local result = entry and (entry.comparisonResult or entry.comparison)
-    if
-        type(result) ~= "table"
-        or result.contractVersion ~= 1
-        or type(result.item) ~= "table"
-        or type(saved) ~= "table"
-        or type(callbacks) ~= "table"
-        or type(callbacks.isCurrent) ~= "function"
-    then
-        return nil
+-- What ItemSources says of a way, in place of its line of text.
+function Detail:showHow(row, how)
+    local places = how and self.callbacks.places and self.callbacks.places(how)
+    row.how = how
+    row.places:set(places, how and how.rare)
+    row.body:SetShown(not how)
+    row.facts:setFacts(how and how.facts or {})
+    row.map:SetShown(how ~= nil and (how.place ~= nil or row.places.map ~= nil))
+    if how then
+        Theme.setText(row.map, how.mapCaption or L.howToMap)
     end
-    local item = result.item
-    local link, identity = exact(item)
-    local inputID, inputIdentity = addon.Order.item(entry.input)
-    if (inputID and inputID ~= item.id) or (inputIdentity and inputIdentity ~= identity) then
-        return nil
-    end
-    local live = callbacks.isCurrent(entry, saved, result) == true
-    if not live and not (callbacks.canShow and callbacks.canShow(entry, saved, result) == true) then
-        return nil
-    end
-    return result, link, live
 end
 
--- What the panel shows for `entry`, as one string: the panel is drawn again
--- only when this changes.
-function Detail:signature(entry, saved, callbacks)
-    local result = entry.comparisonResult or entry.comparison
-    local item = result.item
-    local link = exact(item)
-    local icon
-    local api = self.platform and self.platform.api and self.platform.api.C_Item
-    if link and api and type(api.GetItemIconByID) == "function" then
-        icon = self.platform:read(api.GetItemIconByID, item.id)
-    end
-    local parts = {
-        tostring(item.id),
-        tostring(link),
-        tostring(item.name),
-        tostring(icon),
-        tostring(addon.Profile.id(item.id) and Theme.itemQuality(item.id)),
-        tostring(result.slot),
-        tostring(P.percent(result) or P.gain(result)),
-        P.gainMeaning(result),
-        tostring((result.deltaRaw or 0) < 0),
-        tostring(result.simulation and true or P.isPartial(result)),
-        tostring(P.itemLevel(result)),
-        tostring(result.dataConfidence),
-        tostring(result.partial),
-        tostring(result.deltaPartial),
-        tostring(P.replaced(result)),
-        tostring(entry.kind),
-        tostring(entry.observedAt),
-    }
-    local roles = callbacks.rolePercents and callbacks.rolePercents(entry, result)
-    for _, role in ipairs(type(roles) == "table" and roles or {}) do
-        parts[#parts + 1] = tostring(role.label)
-            .. "="
-            .. tostring(P.percent(role.percent))
-            .. tostring(role.mode)
-    end
-    for _, change in ipairs(Detail.statChanges(result)) do
-        parts[#parts + 1] = tostring(change.label) .. "=" .. Detail.delta(change.value)
-    end
-    for _, listed in ipairs((sourceRoutes(saved, result, link))) do
-        local heading, body = routeText(listed.route, nil, listed.actionMatches)
-        parts[#parts + 1] = listed.route.key
-            .. ":"
-            .. heading
-            .. ":"
-            .. body
-            .. ":"
-            .. tostring(listed.actionMatches)
-            .. howSignature(describe(callbacks, item.id, listed.route))
-    end
-    for _, route in ipairs(entry.pilotSources or {}) do
-        local data = type(route.data) == "table" and route.data or {}
-        parts[#parts + 1] = tostring(route.kind)
-            .. ":"
-            .. tostring(route.key)
-            .. ":"
-            .. tostring(data.name)
-            .. ":"
-            .. tostring(data.dungeon)
-            .. ":"
-            .. tostring(data.observedAt)
-            .. howSignature(describe(callbacks, item.id, route))
-    end
-    return table.concat(parts, "\031")
+function Detail:showItem(shown)
+    self.icon:SetTexture(shown.icon)
+    self.name:SetText(shown.name)
+    self.name:SetTextColor(unpack(shown.quality and Theme.qualityColor(shown.quality) or colors.goldTitle))
+    Theme.setText(self.meta, shown.meta)
+    Theme.setText(self.why, shown.why)
+    Theme.setText(self.gain, shown.gain)
+    self.gain:SetTextColor(unpack(shown.worse and worseColor or colors.mint))
+    Theme.setText(self.gainCaption, shown.meaning)
 end
 
--- The same item again, from a list made again: when what the panel shows
--- has not changed, it only takes the new entry (and its routes) without
--- being drawn again. Returns false when the caller has to open it again.
-function Detail:rebind(entry, saved, callbacks)
-    if not self.entry or not self.pane:IsShown() then
-        return false
+function Detail:showRoles(roles)
+    for index, role in ipairs(roles) do
+        local row = self:roleRow(index)
+        row.icon:SetTexture(role.icon)
+        Theme.setText(row.label, role.label)
+        row.label:SetTextColor(unpack(role.own and colors.text or colors.muted))
+        row.value:SetText(role.value)
+        row.value:SetTextColor(unpack(role.worse and worseColor or colors.mint))
+        row.fraction = role.fraction
+        row.bar.fill:SetColorTexture(unpack(role.worse and colors.danger or colors.success))
+        row.frame:SetAlpha(role.own and 1 or 0.8)
+        row.frame:Show()
     end
-    local result, link, live = showable(entry, saved, callbacks)
-    if
-        not result
-        or link ~= self.link
-        or result.slot ~= self.result.slot
-        or result.item.id ~= self.result.item.id
-        or self:signature(entry, saved, callbacks) ~= self.shownSignature
-    then
-        return false
-    end
-    self.entry, self.saved, self.result, self.callbacks = entry, saved, result, callbacks
-    for index, listed in ipairs((sourceRoutes(saved, result, link))) do
-        self.rows[index].route = listed.route
-    end
-    self.stale = not live or nil
-    self:refresh()
-    return true
-end
-
-function Detail:open(entry, saved, callbacks, appearance, routeFacts)
-    local result, link, live = showable(entry, saved, callbacks)
-    if not result then
-        self:close()
-        return false
-    end
-    -- The same item opened again keeps its place in the panel; the pane is
-    -- not hidden in between.
-    local scroll = self.pane:IsShown()
-        and self.link ~= nil
-        and self.link == link
-        and self.scroll:GetVerticalScroll()
-    self:clear()
-    local item = result.item
-    self.entry, self.saved, self.result, self.callbacks, self.link = entry, saved, result, callbacks, link
-    self.stale = not live or nil
-    local knownAppearance = link and type(appearance) == "table" and appearance.link == link
-    local icon = knownAppearance and appearance.icon
-    if type(icon) ~= "number" and type(icon) ~= "string" then
-        icon = nil
-    end
-    local baseIcon
-    if not icon and link and self.platform and self.platform.api and self.platform.api.C_Item then
-        local method = self.platform.api.C_Item.GetItemIconByID
-        if type(method) == "function" then
-            icon = self.platform:read(method, item.id)
-            baseIcon = icon ~= nil
-        end
-    end
-    self.icon:SetTexture(icon or 134400)
-    self.name:SetText(
-        nonempty(item.name) and Widgets.display(addon.GameNames.item(item.name)) or L.pickerUnknownItem
-    )
-    self.name:SetTextColor(unpack(colors.goldTitle))
-    local quality = knownAppearance and appearance.quality
-    if type(quality) ~= "number" and addon.Profile.id(item.id) then
-        quality = Theme.itemQuality(item.id)
-    end
-    local qualityText
-    if type(quality) == "number" and quality >= 0 and quality <= 8 and quality % 1 == 0 then
-        qualityText = _G["ITEM_QUALITY" .. quality .. "_DESC"]
-        self.name:SetTextColor(unpack(Theme.qualityColor(quality)))
-    end
-    local percent = P.percent(result)
-    Theme.setText(self.gain, percent or P.gain(result))
-    self.gain:SetTextColor(unpack((result.deltaRaw or 0) < 0 and Theme.hex("#F2A08F") or colors.mint))
-    Theme.setText(self.gainCaption, P.gainMeaning(result))
-    local parts = { L.equipmentSlots[result.slot] }
-    local level = P.itemLevel(result)
-    if level then
-        parts[#parts + 1] = level
-    end
-    if qualityText then
-        parts[#parts + 1] = qualityText
-    end
-    Theme.setText(self.meta, table.concat(parts, " · "))
-    self.icon:SetShown(true)
-    self.baseIcon = baseIcon
-    self.baseStatus = not result.simulation
-            and result.dataConfidence == "observed"
-            and not result.partial
-            and not result.deltaPartial
-            and L.comparisonDataObserved
-        or ""
-    Theme.setText(self.why, L.upgradeDetailInstead:format(P.replaced(result)))
-    -- One bar per role; the role closest to this result is the player's.
-    local roles = callbacks.rolePercents and callbacks.rolePercents(entry, result)
-    local shownRoles, largest, mine = 0, 0.1, nil
-    if type(roles) == "table" and #roles > 1 then
-        for index, role in ipairs(roles) do
-            largest = math.max(largest, math.abs(role.percent or 0))
-            local distance = math.abs((role.percent or 0) - (result.gainPercent or 0))
-            if not mine or distance < mine[2] then
-                mine = { index, distance }
-            end
-        end
-        for index, role in ipairs(roles) do
-            local value = P.percent(role.percent)
-            if value then
-                shownRoles = shownRoles + 1
-                local row = self:roleRow(shownRoles)
-                local own = mine and mine[1] == index
-                row.icon:SetTexture(addon.Art.roleIcon(role.mode, role.classID))
-                Theme.setText(row.label, Widgets.display(role.label))
-                row.label:SetTextColor(unpack(own and colors.text or colors.muted))
-                local negative = role.percent < 0
-                row.value:SetText(value)
-                row.value:SetTextColor(unpack(negative and Theme.hex("#F2A08F") or colors.mint))
-                row.fraction = math.abs(role.percent) / largest
-                row.bar.fill:SetColorTexture(unpack(negative and colors.danger or colors.success))
-                row.frame:SetAlpha(own and 1 or 0.8)
-                row.frame:Show()
-            end
-        end
-    end
-    for index = shownRoles + 1, #self.roleRows do
+    for index = #roles + 1, #self.roleRows do
         self.roleRows[index].frame:Hide()
     end
-    local changes = Detail.statChanges(result)
+end
+
+function Detail:showChanges(changes)
     for index, change in ipairs(changes) do
         local row = self:statRow(index)
         Theme.setText(row.label, change.label)
-        row.value:SetText(Detail.delta(change.value))
-        row.value:SetTextColor(unpack(change.value < 0 and Theme.hex("#F2A08F") or colors.mint))
+        row.value:SetText(addon.ComparisonPresentation.amount(change.value))
+        row.value:SetTextColor(unpack(change.value < 0 and worseColor or colors.mint))
         row.frame:Show()
     end
     for index = #changes + 1, #self.statRows do
         self.statRows[index].frame:Hide()
     end
     self.statsTitle:SetShown(#changes > 0)
-    local routes, seen = sourceRoutes(saved, result, link)
-    local count = 0
-    for _, listed in ipairs(routes) do
-        local route, actionMatches = listed.route, listed.actionMatches
-        count = count + 1
-        local row = self:row(count)
-        row.route = route
-        local heading, body = routeText(route, routeFacts and routeFacts[route], actionMatches)
-        row.heading:SetText(heading)
-        row.body:SetText(body)
-        showHow(row, describe(callbacks, item.id, route), callbacks)
-        local actionable = actionMatches and callbacks.onRoute ~= nil and callbacks.canRoute ~= nil
-        row.action:SetShown(actionable)
-        Theme.setText(row.action, routeCaptions[route.kind] or L.upgradeDetailOpenRoute)
-        row.bullet:SetColorTexture(unpack(actionable and colors.gold or Theme.chipStyles.grey[2]))
+end
+
+function Detail:showSources(sources)
+    for index, source in ipairs(sources) do
+        local row = self:row(index)
+        row.route = source.route
+        row.heading:SetText(source.heading)
+        row.body:SetText(source.body)
+        self:showHow(row, source.how)
+        row.action:SetShown(source.button ~= nil)
+        Theme.setText(row.action, source.button or "")
+        row.bullet:SetColorTexture(unpack(source.faded and Theme.chipStyles.grey[2] or colors.gold))
         row.frame:Show()
     end
-    -- A copy already in the bags or the bank is a source without an action.
-    local copies = {}
-    for _, route in ipairs(entry.pilotSources or {}) do
-        if route.kind == "bags" or route.kind == "bank" then
-            copies[#copies + 1] = route
+    self.howTitle:SetShown(#sources > 0)
+end
+
+--- Shows an entry of the lists. The same piece from a list made again is drawn
+--- again only when something the panel shows has changed: otherwise the panel
+--- just takes the new entry and its routes. Closes the panel, and returns
+--- false, when the entry cannot be shown.
+function Detail:open(entry, saved, callbacks)
+    local result, link, current = Reading.check(entry, saved, callbacks)
+    if not result then
+        self:close()
+        return false
+    end
+    local shown = Reading.read(self.platform, entry, saved, callbacks)
+    local open = self.pane:IsShown()
+    local same = open and Reading.same(shown, self.shown)
+    -- The same piece keeps its place in the panel, and the pane is not hidden
+    -- in between.
+    local scroll = open and link and self.link == link and self.scroll:GetVerticalScroll() or 0
+    if not same then
+        self:clear()
+    end
+    self.entry, self.saved, self.result, self.callbacks, self.link = entry, saved, result, callbacks, link
+    self.stale = not current or nil
+    if same then
+        for index, source in ipairs(shown.sources) do
+            self.rows[index].route = source.route
         end
+        self:refresh()
+        return true
     end
-    if #copies == 0 and (entry.kind == "bags" or entry.kind == "bank") then
-        copies[1] = { kind = entry.kind, data = { observedAt = entry.observedAt } }
-    end
-    -- Catalogue routes of an estimate row (a dungeon boss, a quest) without
-    -- a matching activity route: where to look, without an action.
-    for _, route in ipairs(entry.pilotSources or {}) do
-        local data = type(route.data) == "table" and route.data or nil
-        if
-            data
-            and route.kind ~= "bags"
-            and route.kind ~= "bank"
-            and type(route.key) == "string"
-            and not seen[route.key]
-        then
-            seen[route.key] = true
-            count = count + 1
-            local row = self:row(count)
-            row.route = nil
-            local instance = data.dungeon and addon.DungeonData.instances[data.dungeon]
-            local place = instance and instance.names[1]
-            row.heading:SetText(
-                place and Widgets.display(place)
-                    or L.upgradePilotSourceKinds[route.kind]
-                    or L.upgradeDetailUnknown
-            )
-            row.body:SetText(nonempty(data.name) and Widgets.display(addon.GameNames.source(data)) or "")
-            showHow(row, describe(callbacks, item.id, route), callbacks)
-            row.action:Hide()
-            row.bullet:SetColorTexture(unpack(colors.gold))
-            row.frame:Show()
-        end
-    end
-    for _, route in ipairs(copies) do
-        if not seen[route.kind] then
-            seen[route.kind] = true
-            count = count + 1
-            local row = self:row(count)
-            row.route = nil
-            local at = route.kind == "bank" and type(route.data) == "table" and route.data.observedAt
-            row.heading:SetText(L.upgradePilotSourceKinds[route.kind])
-            showHow(row, nil)
-            row.body:SetText(at and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(at)) or "")
-            row.action:Hide()
-            row.bullet:SetColorTexture(unpack(colors.gold))
-            row.frame:Show()
-        end
-    end
-    -- An activity row without a route: at least the dungeon or the quest.
-    if count == 0 and type(entry.source) == "table" and nonempty(entry.source.name) then
-        count = 1
-        local row = self:row(count)
-        showHow(row, nil)
-        row.heading:SetText(L.upgradePilotSourceKinds[entry.source.kind] or L.upgradeDetailUnknown)
-        row.body:SetText(Widgets.display(entry.source.name))
-        row.action:Hide()
-        row.bullet:SetColorTexture(unpack(colors.gold))
-        row.frame:Show()
-    end
-    self.howTitle:SetShown(count > 0)
+    self.shown = shown
+    self:showItem(shown)
+    self:showRoles(shown.roles)
+    self:showChanges(shown.changes)
+    self:showSources(shown.sources)
     self.pane:Show()
     self:refresh()
     self:arrange(self.scroll:GetWidth())
-    self.scroll:SetVerticalScroll(scroll or 0)
-    self.shownSignature = self:signature(entry, saved, callbacks)
+    self.scroll:SetVerticalScroll(scroll)
     return true
 end

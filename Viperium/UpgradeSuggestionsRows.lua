@@ -46,7 +46,6 @@ end
 local function sourceGroup(groups, result, current)
     if
         not result
-        or result.contractVersion ~= 1
         or result.simulation
         or result.partial
         or result.dataConfidence ~= "observed"
@@ -289,7 +288,6 @@ local function addActivity(list, kind, source, item, use)
             partial = item.partial,
             deltaPartial = item.deltaPartial,
             metric = item.metric,
-            previous = item.previous,
         },
     }, key, use == "sourcesOnly")
 end

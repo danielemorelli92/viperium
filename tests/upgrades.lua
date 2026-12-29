@@ -320,7 +320,7 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     local spear = assert(core.upgrades:compare(harpoon))
     equal(spear.scale, "feralBear")
     equal(spear.offhandCovered, true)
-    equal(#spear.previous, 1)
+    equal(#spear.replace, 1)
     equal(staff.changes.intellect.points, 0)
     equal(staff.changes.armor.delta, -60)
     assert(staff.changes.attackPower.points < 0 and staff.changes.weaponDps.points > 0)
@@ -780,7 +780,7 @@ test("personal upgrades reuse private observations and deduplicate equipment acr
         {}
     )
     equal(owned[1].kind, "bags")
-    equal(owned[1].comparison.previous[1], worn.name)
+    equal(owned[1].comparison.equipped[owned[1].comparison.slot].name, worn.name)
     equal(owned[2].kind, "bank")
     equal(owned[2].observedAt, at - 90)
     equal(#acquire, 1)

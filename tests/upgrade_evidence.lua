@@ -1290,7 +1290,6 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(two.temporary.MainHandSlot, "inactive")
     equal(two.temporary.SecondaryHandSlot, "inactive")
     equal(two.temporaryPartial, false)
-    equal(#two.previous, 2)
     equal(check(28, 10 * off, 15 * off, 1, false).slot, "SecondaryHandSlot")
     equal(check(24, 25, 30, 1, false).slot, "MainHandSlot")
     wear(20, 25)
@@ -2380,7 +2379,6 @@ local function bagEvidence(render)
     equal(empty.bag.ordinal, 1)
     equal(empty.bag.id, nil)
     equal(empty.delta, 18)
-    equal(#empty.previous, 0)
     equal(#inventory(210), 1)
     -- Same missing ID, but without a successful capacity read: no assumed empty slot.
     currentSizes[1] = nil
@@ -3575,10 +3573,8 @@ test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown e
     owned = addon.UpgradeSuggestions.merge({ low, partial })
     equal(#owned, 1)
     equal(owned[1], low)
-    local legacy = { delta = 2, baseline = 1, value = 3 }
-    assert(P.isPartial(legacy))
-    equal(P.labels(legacy)[1], L.comparisonLegacy)
-    equal(#P.labels(legacy), 1)
+    -- What is not a whole comparison is never called sure.
+    assert(P.isPartial({ comparisonMetric = "score", deltaRaw = 2 }))
 end)
 
 test("recipient ranking uses replacement level and uniform group tie rules", function()

@@ -324,7 +324,9 @@ CraftingDetailView.lua
 CraftingProfileView.lua
 ComparisonPresentation.lua
 UpgradeComparisonView.lua
+UpgradeComparisonText.lua
 SourceMapView.lua
+UpgradeItemDetail.lua
 UpgradeItemDetailView.lua
 PreRaid.lua
 EquipmentChoices.lua

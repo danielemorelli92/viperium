@@ -496,7 +496,7 @@ function Board:renderChosen()
     self.facts:SetShown(#facts > 0)
     self.guide:SetEnabled(cached == nil)
     self:renderAction(choice)
-    self.changed = choice.result and addon.UpgradeItemDetailView.statChanges(choice.result) or {}
+    self.changed = choice.result and P.statChanges(choice.result) or {}
     self.changes:SetShown(#self.changed > 0)
     for index = 1, math.max(#self.stats, #self.changed) do
         local change = self.changed[index]
@@ -505,7 +505,7 @@ function Board:renderChosen()
         stat.value:SetShown(change ~= nil)
         if change then
             Theme.setText(stat.name, change.label)
-            Theme.setText(stat.value, addon.UpgradeItemDetailView.delta(change.value))
+            Theme.setText(stat.value, P.amount(change.value))
             stat.value:SetTextColor(unpack(change.value < 0 and negative or colors.mint))
         end
     end
