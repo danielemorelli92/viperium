@@ -5,23 +5,16 @@ local L, Names, View = addon.L, addon.GameNames, addon.RewardRecipeMaterialsView
 local ui = View.ui
 local bagCount, itemLabel, skillName = ui.bagCount, ui.itemLabel, ui.skillName
 
--- What is left to do for a batch, by kind: { kind, item, missing, total, have,
--- map, vendor, place, facts, detail, inputs }. `facts` are the rows of the window
--- when the step is about this item alone, `detail` is its line among others.
-function View:procurement(result, skillID)
-    local platform, prices = self.core.platform, self.core.prices
-    local plan = result.plan or self:batchPlan(result, skillID)
-    local groups = {}
-    local function add(row)
-        groups[row.kind] = groups[row.kind] or {}
-        table.insert(groups[row.kind], row)
-    end
-    if not plan then
-        return groups
-    end
+local function add(groups, kind, row)
+    groups[kind] = groups[kind] or {}
+    table.insert(groups[kind], row)
+end
+
+-- What the bank and the mail hold of the batch.
+local function addStocks(groups, plan)
     for id, units in pairs(plan.bank) do
         local total = plan.used[id]
-        add({
+        add(groups, "withdraw", {
             kind = "withdraw",
             item = id,
             missing = units,
@@ -36,8 +29,7 @@ function View:procurement(result, skillID)
         short[entry[1]] = true
     end
     for id, units in pairs(plan.mail) do
-        groups.mail = groups.mail or {}
-        table.insert(groups.mail, {
+        add(groups, "mail", {
             kind = "withdraw",
             mail = true,
             short = short[id],
@@ -48,69 +40,98 @@ function View:procurement(result, skillID)
         })
     end
     for _, rows in pairs(groups) do
-        table.sort(rows, function(a, b)
-            return a.item < b.item
+        table.sort(rows, function(x, y)
+            return x.item < y.item
         end)
     end
+end
+
+-- Where a missing material comes from, one function for each source of the plan.
+-- `price` is what the missing units cost in the auction house, as text.
+local from = {}
+
+function from.vendor(view, row)
+    local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(view.core.platform, row.item)
+    row.vendor, row.detail, row.facts = vendor, L.professionSourceVendor, {}
+    if vendor then
+        row.place = vendor.city and addon.Widgets.display(vendor.city) or nil
+        row.detail = Names.npc(vendor.name)
+        row.facts = view:vendorFacts(vendor, { { id = row.item, quantity = row.missing } })
+    end
+end
+
+function from.gather(view, row, price, result)
+    local place, labels = result.places[row.item], L.guidamiFacts
+    local ground = place.how .. " · " .. place.zones
+    row.kind, row.place, row.map = "gather", place.zone, place.map
+    row.facts = {
+        { labels.gather, ground },
+        { labels.auction, price or labels.auctionUnread },
+        unpack(view:finishedFacts(result)),
+    }
+    row.detail = ground .. (price and " · " .. L.professionSourceAuction .. " " .. price or "")
+end
+
+function from.auction(view, row, price, result)
+    local labels = L.guidamiFacts
+    row.auction, row.detail = true, L.professionSourceAuction .. (price and " · " .. price or "")
+    row.facts = { { labels.auction, price or labels.auctionUnread } }
+    -- Chosen on the page: where to gather it stays in sight.
+    local ground = result.plan.chosen[row.item] and view:materialPlace(row.item)
+    row.facts[2] = ground and { labels.orGather, ground.how .. " · " .. ground.zones } or nil
+end
+
+local function missingRow(view, result, plan, id, missing)
+    local prices, have = view.core.prices, plan.used[id] or 0
+    local row = { kind = "purchase", item = id, missing = missing, have = have, total = have + missing }
+    row.waiting = plan.mail[id]
+    local unit = prices:purchase(id, missing)
+    row.price = unit and unit.price * missing
+    local source = from[plan.sources[id]] or from.auction
+    source(view, row, unit and prices:money(row.price), result)
+    return row
+end
+
+-- What the character makes for the batch, or swaps at a merchant.
+local function madeRow(view, entry, skillID)
+    local platform, make = view.core.platform, entry.make
+    local skill, inputs = make.skill or skillID, {}
+    for index, input in ipairs(make.materials) do
+        inputs[index] = {
+            id = input[1],
+            name = itemLabel(platform, input[1]),
+            have = bagCount(platform, input[1]),
+            need = input[2] * math.ceil(entry.quantity / make.quantity),
+        }
+    end
+    local fact = skill ~= skillID and { L.guidamiFacts.profession, skillName(view:ownSkill(skill)) }
+        or L.guidamiFacts.cheaper
+    return {
+        kind = "convert",
+        item = entry.item,
+        missing = entry.quantity,
+        skill = skill,
+        swap = make.swap,
+        inputs = inputs,
+        facts = not make.swap and { fact } or nil,
+    }
+end
+
+-- What is left to do for a batch, by kind: { kind, item, missing, total, have,
+-- map, vendor, place, facts, detail, inputs }. `facts` are the rows of the window
+-- when the step is about this item alone, `detail` is its line among others.
+function View:procurement(result, skillID)
+    local plan, groups = result.plan or self:batchPlan(result, skillID), {}
+    if not plan then
+        return groups
+    end
+    addStocks(groups, plan)
     for _, entry in ipairs(plan.missing) do
-        local id, missing = entry[1], entry[2]
-        local have, unit = plan.used[id] or 0, prices:purchase(id, missing)
-        local row = { item = id, missing = missing, have = have, total = have + missing, kind = "purchase" }
-        row.waiting = plan.mail[id]
-        local source, place, labels = plan.sources[id], result.places[id], L.guidamiFacts
-        local facts, price = {}, unit and prices:money(unit.price * missing)
-        if source == "vendor" then
-            local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(platform, id)
-            row.vendor, row.detail = vendor, L.professionSourceVendor
-            row.place = vendor and vendor.city and addon.Widgets.display(vendor.city) or nil
-            if vendor then
-                facts = self:vendorFacts(vendor, { { id = id, quantity = missing } })
-                row.detail = Names.npc(vendor.name)
-            end
-        elseif source == "gather" then
-            row.kind, row.place, row.map = "gather", place.zone, place.map
-            row.detail = place.how .. " · " .. place.zones
-            facts[1] = { labels.gather, row.detail }
-            facts[2] = { labels.auction, price or labels.auctionUnread }
-            for _, fact in ipairs(self:finishedFacts(result)) do
-                facts[#facts + 1] = fact
-            end
-            row.detail = row.detail .. (price and " · " .. L.professionSourceAuction .. " " .. price or "")
-        else
-            row.auction, row.detail = true, L.professionSourceAuction .. (price and " · " .. price or "")
-            facts[1] = { labels.auction, price or labels.auctionUnread }
-            -- Chosen on the page: where to gather it stays in sight.
-            local ground = plan.chosen[id] and self:materialPlace(id)
-            facts[2] = ground and { labels.orGather, ground.how .. " · " .. ground.zones } or nil
-        end
-        row.facts, row.price = facts, unit and unit.price * missing
-        add(row)
+        local row = missingRow(self, result, plan, entry[1], entry[2])
+        add(groups, row.kind, row)
     end
     for _, entry in ipairs(plan.made) do
-        local inputs = {}
-        for index, input in ipairs(entry.make.materials) do
-            inputs[index] = {
-                id = input[1],
-                name = itemLabel(platform, input[1]),
-                have = bagCount(platform, input[1]),
-                need = input[2] * math.ceil(entry.quantity / entry.make.quantity),
-            }
-        end
-        local skill = entry.make.skill or skillID
-        add({
-            kind = "convert",
-            item = entry.item,
-            missing = entry.quantity,
-            skill = skill,
-            swap = entry.make.swap,
-            inputs = inputs,
-            facts = not entry.make.swap
-                    and {
-                        skill ~= skillID and { L.guidamiFacts.profession, skillName(self:ownSkill(skill)) }
-                            or L.guidamiFacts.cheaper,
-                    }
-                or nil,
-        })
+        add(groups, "convert", madeRow(self, entry, skillID))
     end
     return groups
 end
