@@ -1,12 +1,14 @@
 local _, addon = ...
 -- The ways through the four wings of the Scarlet Monastery for the window that
--- follows the group. Format in WalkSunkenTemple.lua. The maps are ours, drawn from
--- the relative places in the client's data, north up; the guides show them too.
+-- follows the group. Format in WalkSunkenTemple.lua. The maps are floor plans in
+-- pixels of the client's own, uiMapID 302 to 305 (DungeonPlans in GuideContents.lua),
+-- so are the ways; the guides show them too.
 --
 -- The wings are one instance for the client: DungeonLootModel tells them apart. The
 -- rooms are the names of its building data; none was seen in the game yet. The
 -- first hall of each wing has no name.
 local guides, walks = addon.DungeonGuideContent.entries, addon.DungeonWalkData
+local Plans = addon.DungeonPlans
 
 -- The guide of a wing shows its way as one part with the map.
 local function part(key, map)
@@ -23,32 +25,38 @@ local key = 7146
 -- Graveyard ------------------------------------------------------------------
 
 local atonement, cloister, tomb = "Chamber of Atonement", "Forlorn Cloister", "Honor's Tomb"
-local graveyard = {
-    ground = "stone",
-    height = 330,
-    rooms = {
-        [atonement] = { 0.74, 0.43, 110, 100 },
-        [cloister] = { 0.4, 0.5, 200, 190 },
-        [tomb] = { 0.13, 0.27, 100, 150 },
-    },
-    shapes = {
-        { "wall", 0.4, 0.5, 190, 180, "stone", 0.5 },
-        { "wall", 0.74, 0.43, 100, 90, "stone", 0.5 },
-        { "wall", 0.13, 0.27, 90, 140, "stone", 0.5 },
-        { "wall", 0.855, 0.8, 100, 26, "path" },
-        { "wall", 0.8, 0.68, 26, 105, "path" },
-        { "wall", 0.655, 0.34, 100, 26, "path" },
-        { "wall", 0.255, 0.4, 100, 26, "path" },
-    },
-    tokens = {
-        { 3983, 0.74, 0.4, text = "Vishas" },
-        { 4543, 0.13, 0.38, text = "Thalnos" },
-        { 6488, 0.13, 0.12, text = "Champion" },
-        { 6489, 0.46, 0.64, text = "Ironspine" },
-        { 6490, 0.29, 0.64, text = "Azshir" },
-        { "door", 0.93, 0.79, text = "Entrata" },
-    },
-}
+local graveyard = Plans.drawing({ 160, 235, 720, 360 }, "stone", {
+    { 14, 845, 553, 834, 545, 830, 528, 765, 528 },
+    { 20, 760, 430, 760, 546 },
+    { 14, 762, 437, 738, 437 },
+    { 28, 682, 382, 682, 456, room = atonement },
+    { 28, 725, 382, 725, 456, room = atonement },
+    { 24, 667, 397, 743, 397, room = atonement },
+    { 24, 667, 437, 743, 437, room = atonement },
+    { 14, 672, 398, 648, 398 },
+    { 20, 646, 356, 646, 418 },
+    { 13, 648, 377, 560, 377 },
+    { 203, 297, 376, 443, 376, room = cloister },
+    { 57, 237, 304, 300, 304, room = cloister },
+    { 57, 237, 449, 300, 449, room = cloister },
+    { 172, 440, 376, 535, 376, room = cloister },
+    { 104, 532, 377, 567, 377, room = cloister },
+    { 44, 298, 376, 400, 376, tint = "path", over = true },
+    { 24, 400, 377, 567, 377, tint = "path", over = true },
+    { 16, 208, 345, 286, 345, room = tomb },
+    { 24, 208, 402, 286, 402, room = tomb },
+    { 14, 218, 340, 218, 410, room = tomb },
+    { 14, 272, 340, 272, 410, room = tomb },
+    { 12, 215, 377, 300, 377, room = tomb },
+    { 24, 242, 377, room = tomb },
+}, {
+    { 3983, 725, 396, text = "Vishas" },
+    { 4543, 248, 390, text = "Thalnos" },
+    { 6488, 208, 302, text = "Champion" },
+    { 6489, 440, 432, text = "Ironspine" },
+    { 6490, 292, 462, text = "Azshir" },
+    { "door", 843, 552, text = "Entrata" },
+})
 part("scarletGraveyard", graveyard)
 
 walks.scarletGraveyard = {
@@ -62,7 +70,7 @@ walks.scarletGraveyard = {
             rooms = { atonement },
             quests = { hearts },
             way = { "Segui il corridoio, prima sala" },
-            path = { { 0.93, 0.8, 0.8, 0.8, 0.8, 0.5 } },
+            path = { { 843, 552, 834, 545, 830, 528, 760, 528, 760, 437, 727, 437, 725, 408 } },
             tip = "Vorrel Sengutz, nella sala di Vishas, dà la missione Vorrel's Revenge.",
         },
         {
@@ -79,7 +87,7 @@ walks.scarletGraveyard = {
                 { 6488, name = "Fallen Champion" },
             },
             way = { "Fra le tombe. Clicca chi è morto", [cloister] = "Fra le tombe. Clicca chi è morto" },
-            path = { { 0.52, 0.45, 0.46, 0.56, 0.29, 0.56 } },
+            path = { { 560, 377, 500, 395, 430, 430, 425, 455, 330, 458, 262, 462 } },
             tip = "Non ci sono mai tutti e tre: finito il giro, «Fatto».",
         },
         {
@@ -94,55 +102,61 @@ walks.scarletGraveyard = {
                 [cloister] = "La cripta è in fondo, a ovest",
             },
             path = {
-                { 0.74, 0.34, 0.56, 0.34, 0.5, 0.5, 0.3, 0.5, 0.3, 0.4, 0.18, 0.4 },
-                [cloister] = { 0.56, 0.34, 0.5, 0.5, 0.3, 0.5, 0.3, 0.4, 0.18, 0.4 },
+                { 725, 397, 646, 397, 646, 377, 560, 377, 400, 377, 300, 377, 256, 377 },
+                [cloister] = { 560, 377, 400, 377, 300, 377, 256, 377 },
             },
         },
     },
-    levels = { graveyard = graveyard },
+    levels = { graveyard = Plans.map(graveyard) },
 }
+Plans.place(walks.scarletGraveyard)
 
 -- Library --------------------------------------------------------------------
 
 local huntsman, gallery, athenaeum = "Huntsman's Cloister", "Gallery of Treasures", "Athenaeum"
-local library = {
-    ground = "stone",
-    height = 380,
-    rooms = {
-        [huntsman] = { 0.298, 0.6, 112, 116 },
-        [gallery] = { 0.528, 0.282, 62, 148 },
-        [athenaeum] = { 0.884, 0.5, 100, 330 },
-    },
-    shapes = {
-        { "wall", 0.089, 0.18, 26, 60, "path" },
-        { "wall", 0.129, 0.147, 68, 26, "path" },
-        { "wall", 0.168, 0.327, 26, 162, "path" },
-        { "wall", 0.196, 0.506, 56, 26, "path" },
-        { "wall", 0.278, 0.791, 26, 80, "path" },
-        { "wall", 0.412, 0.629, 62, 26, "path" },
-        { "wall", 0.446, 0.512, 26, 115, "path" },
-        { "wall", 0.488, 0.394, 70, 26, "path" },
-        { "wall", 0.708, 0.167, 215, 26, "path" },
-        { "wall", 0.886, 0.449, 26, 240, "path" },
-        { "wall", 0.298, 0.6, 106, 110, "stone", 0.5 },
-        { "wall", 0.278, 0.86, 90, 80, "stone", 0.5 },
-        { "wall", 0.528, 0.282, 56, 142, "stone", 0.5 },
-        { "wall", 0.884, 0.282, 56, 142, "stone", 0.5 },
-        { "area", 0.883, 0.77, 100, 100, "stone" },
-    },
-    tokens = {
-        { 3974, 0.278, 0.84, text = "Loksey" },
-        { 6487, 0.883, 0.74, text = "Doan" },
-        { "door", 0.089, 0.24, text = "Entrata" },
-    },
-}
+local library = Plans.drawing({ 86, 65, 835, 580 }, "stone", {
+    { 14, 130, 163, 147, 160, 148, 118, 205, 118 },
+    { 34, 205, 84, 205, 368 },
+    { 16, 205, 333, 250, 333 },
+    { 156, 240, 400, 400, 400, room = huntsman },
+    { 98, 270, 400, 370, 400, tint = "hall", over = true },
+    { 14, 308, 470, 308, 530 },
+    { 74, 262, 563, 332, 563 },
+    { 14, 395, 411, 445, 411 },
+    { 34, 453, 230, 453, 455 },
+    { 34, 383, 270, 415, 270 },
+    { 10, 412, 270, 440, 270 },
+    { 12, 465, 268, 500, 266 },
+    { 66, 527, 92, 527, 310, room = gallery },
+    { 38, 436, 131, 474, 131, room = gallery },
+    { 10, 470, 131, 500, 131, room = gallery },
+    { 38, 436, 200, 474, 200, room = gallery },
+    { 10, 470, 200, 500, 200, room = gallery },
+    { 12, 555, 131, 580, 131 },
+    { 104, 576, 131, 674, 131 },
+    { 12, 670, 131, 692, 131 },
+    { 104, 688, 131, 785, 131 },
+    { 12, 780, 131, 805, 131 },
+    { 74, 837, 90, 837, 308, room = athenaeum },
+    { 12, 837, 300, 837, 326, room = athenaeum },
+    { 104, 837, 320, 837, 418, room = athenaeum },
+    { 14, 837, 412, 837, 440, room = athenaeum },
+    { 130, 835, 499, room = athenaeum },
+}, {
+    { 3974, 297, 562, text = "Loksey" },
+    { 6487, 835, 497, text = "Doan" },
+    { "door", 132, 163, text = "Entrata" },
+})
 part("scarletLibrary", library)
 
 -- The two side rooms with the books of the quests.
-local books = {
-    { "ring", 0.452, 0.293, 44, 44, "gold" },
-    { "ring", 0.884, 0.1, 44, 44, "gold" },
-}
+local function books(from)
+    local signs = {
+        { "ring", 456, 200, 44, 44, "gold" },
+        { "ring", 837, 112, 44, 44, "gold" },
+    }
+    return { unpack(signs, from) }
+end
 
 walks.scarletLibrary = {
     known = { huntsman, gallery, athenaeum },
@@ -162,25 +176,29 @@ walks.scarletLibrary = {
                 [athenaeum] = "Torna al cortile, poi a sud",
             },
             path = {
-                { 0.089, 0.24, 0.089, 0.147, 0.168, 0.147, 0.168, 0.506, 0.224, 0.506 },
-                [huntsman] = { 0.224, 0.528, 0.224, 0.71, 0.278, 0.71, 0.278, 0.79 },
+                { 132, 163, 147, 160, 148, 118, 205, 118, 205, 333, 250, 334 },
+                [huntsman] = { 250, 334, 256, 462, 307, 464, 308, 530, 299, 550 },
                 [gallery] = {
-                    0.529,
-                    0.282,
-                    0.529,
-                    0.394,
-                    0.446,
-                    0.394,
-                    0.446,
-                    0.629,
-                    0.378,
-                    0.629,
-                    0.278,
-                    0.71,
-                    0.278,
-                    0.79,
+                    527,
+                    200,
+                    524,
+                    265,
+                    455,
+                    268,
+                    453,
+                    411,
+                    392,
+                    411,
+                    340,
+                    455,
+                    308,
+                    464,
+                    308,
+                    530,
+                    299,
+                    550,
                 },
-                [athenaeum] = { 0.886, 0.167, 0.529, 0.167, 0.529, 0.394, 0.446, 0.394, 0.446, 0.629 },
+                [athenaeum] = { 837, 200, 837, 131, 524, 131, 524, 265, 455, 268, 453, 411, 392, 411 },
             },
         },
         {
@@ -203,29 +221,33 @@ walks.scarletLibrary = {
             },
             path = {
                 {
-                    0.278,
-                    0.79,
-                    0.278,
-                    0.71,
-                    0.378,
-                    0.629,
-                    0.446,
-                    0.629,
-                    0.446,
-                    0.394,
-                    0.529,
-                    0.394,
-                    0.529,
-                    0.167,
-                    0.886,
-                    0.167,
-                    0.886,
-                    0.67,
+                    299,
+                    550,
+                    308,
+                    530,
+                    308,
+                    464,
+                    340,
+                    455,
+                    392,
+                    411,
+                    453,
+                    411,
+                    455,
+                    268,
+                    524,
+                    265,
+                    524,
+                    131,
+                    837,
+                    131,
+                    837,
+                    480,
                 },
-                [gallery] = { 0.529, 0.282, 0.529, 0.167, 0.886, 0.167, 0.886, 0.67 },
-                [athenaeum] = { 0.886, 0.22, 0.886, 0.67 },
+                [gallery] = { 524, 200, 524, 131, 837, 131, 837, 480 },
+                [athenaeum] = { 837, 200, 837, 480 },
             },
-            signs = { books, [athenaeum] = { books[2] } },
+            signs = { books(1), [athenaeum] = books(2) },
             tip = "A metà vita prepara Detonation: tutti ai bordi o dietro un pilastro.",
         },
         {
@@ -234,67 +256,66 @@ walks.scarletLibrary = {
             level = "library",
             bosses = { { "key", item = key } },
             way = { "Nel forziere, dietro Arcanist Doan" },
-            signs = { { { "ring", 0.883, 0.87, 50, 50, "gold" } } },
+            signs = { { { "ring", 835, 545, 50, 50, "gold" } } },
             tip = "Apre Armory e Cathedral: prendetela tutti.",
         },
     },
-    levels = { library = library },
+    levels = { library = Plans.map(library) },
 }
+Plans.place(walks.scarletLibrary)
 
 -- Armory ---------------------------------------------------------------------
 
 local training, footman = "Training Grounds", "Footman's Armory"
 local crusader, champions = "Crusader's Armory", "Hall of Champions"
-local armory = {
-    ground = "stone",
-    height = 380,
-    rooms = {
-        [training] = { 0.405, 0.791, 132, 84 },
-        [footman] = { 0.562, 0.555, 182, 62 },
-        [crusader] = { 0.562, 0.35, 190, 72 },
-        [champions] = { 0.76, 0.14, 116, 104 },
-    },
-    shapes = {
-        { "wall", 0.405, 0.791, 127, 78, "stone", 0.5 },
-        { "wall", 0.562, 0.555, 178, 58, "stone", 0.5 },
-        { "wall", 0.562, 0.35, 186, 68, "stone", 0.5 },
-        { "wall", 0.346, 0.901, 88, 26, "path" },
-        { "wall", 0.404, 0.76, 26, 130, "path" },
-        { "wall", 0.483, 0.619, 110, 26, "path" },
-        { "wall", 0.562, 0.555, 26, 73, "path" },
-        { "wall", 0.633, 0.491, 101, 26, "path" },
-        { "wall", 0.703, 0.436, 26, 67, "path" },
-        { "wall", 0.605, 0.381, 129, 26, "path" },
-        { "wall", 0.508, 0.35, 26, 49, "path" },
-        { "wall", 0.561, 0.319, 83, 26, "path" },
-        { "wall", 0.615, 0.27, 26, 63, "path" },
-        { "wall", 0.519, 0.23, 128, 26, "path" },
-        { "wall", 0.423, 0.185, 26, 60, "path" },
-        { "wall", 0.571, 0.14, 183, 26, "path" },
-        { "area", 0.76, 0.14, 110, 100, "stone" },
-    },
-    tokens = {
-        { 3975, 0.76, 0.12, text = "Herod" },
-        { "door", 0.27, 0.89, text = "Entrata" },
-    },
-}
+local armory = Plans.drawing({ 425, 20, 575, 655 }, "stone", {
+    { 22, 595, 629, 652, 629 },
+    { 14, 634, 622, 634, 600 },
+    { 86, 673, 480, 673, 604, room = training },
+    { 14, 677, 486, 677, 434 },
+    { 66, 729, 322, 729, 436, room = footman },
+    { 32, 668, 421, 700, 421, room = footman },
+    { 32, 758, 337, 796, 337, room = footman },
+    { 16, 731, 357, tint = "dark", over = true },
+    { 16, 731, 401, tint = "dark", over = true },
+    { 14, 783, 328, 783, 264 },
+    { 66, 729, 158, 729, 274, room = crusader },
+    { 32, 758, 258, 796, 258, room = crusader },
+    { 32, 664, 173, 700, 173, room = crusader },
+    { 16, 731, 194, tint = "dark", over = true },
+    { 16, 731, 237, tint = "dark", over = true },
+    { 14, 677, 164, 677, 135 },
+    { 20, 660, 134, 812, 134 },
+    { 14, 788, 130, 788, 100 },
+    { 74, 788, 70, room = champions },
+}, {
+    { 3975, 788, 68, text = "Herod" },
+    { "door", 608, 630, text = "Entrata" },
+})
 part("scarletArmory", armory)
 
 local toHerod = {
-    { 0.27, 0.901 },
-    { 0.404, 0.901 },
-    { 0.404, 0.619 },
-    { 0.562, 0.619 },
-    { 0.562, 0.491 },
-    { 0.703, 0.491 },
-    { 0.703, 0.381 },
-    { 0.508, 0.381 },
-    { 0.508, 0.319 },
-    { 0.615, 0.319 },
-    { 0.615, 0.23 },
-    { 0.423, 0.23 },
-    { 0.423, 0.14 },
-    { 0.7, 0.14 },
+    { 608, 630 },
+    { 634, 624 },
+    { 636, 598 },
+    { 672, 518 },
+    { 677, 480 },
+    { 677, 432 },
+    { 690, 419 },
+    { 712, 384 },
+    { 748, 376 },
+    { 762, 340 },
+    { 783, 330 },
+    { 783, 262 },
+    { 716, 257 },
+    { 708, 230 },
+    { 748, 212 },
+    { 748, 182 },
+    { 736, 173 },
+    { 677, 172 },
+    { 677, 136 },
+    { 788, 134 },
+    { 788, 86 },
 }
 -- The rest of the way from one of its corners.
 local function from(corner)
@@ -322,67 +343,72 @@ walks.scarletArmory = {
                 [footman] = "Attraversa la sala, poi a nord",
                 [crusader] = "Attraversa la sala, poi a nord",
             },
-            path = { from(1), [training] = from(2), [footman] = from(4), [crusader] = from(7) },
+            path = { from(1), [training] = from(3), [footman] = from(7), [crusader] = from(12) },
             tip = "Quando gira su sé stesso scappate tutti, anche il tank. Chi attacca a distanza stia sulle scale.",
         },
     },
-    levels = { armory = armory },
+    levels = { armory = Plans.map(armory) },
 }
+Plans.place(walks.scarletArmory)
 
 -- Cathedral ------------------------------------------------------------------
 
 local gardens, chapel = "Chapel Gardens", "Crusader's Chapel"
-local cathedral = {
-    ground = "stone",
-    height = 420,
-    rooms = {
-        [gardens] = { 0.46, 0.65, 400, 210 },
-        [chapel] = { 0.471, 0.24, 210, 196 },
-    },
-    shapes = {
-        { "wall", 0.46, 0.54, 390, 100, "stone", 0.5 },
-        { "wall", 0.453, 0.78, 300, 80, "stone", 0.5 },
-        { "wall", 0.471, 0.28, 200, 130, "stone", 0.5 },
-        { "area", 0.471, 0.12, 110, 90, "stone" },
-        { "wall", 0.646, 0.9, 212, 26, "path" },
-        { "wall", 0.471, 0.84, 26, 74, "path" },
-        { "wall", 0.522, 0.78, 80, 26, "path" },
-        { "wall", 0.573, 0.7, 26, 92, "path" },
-        { "wall", 0.617, 0.62, 73, 26, "path" },
-        { "wall", 0.661, 0.56, 26, 76, "path" },
-        { "wall", 0.566, 0.5, 127, 26, "path" },
-        { "wall", 0.471, 0.44, 26, 76, "path" },
-        { "wall", 0.72, 0.34, 100, 20, "path" },
-        { "wall", 0.815, 0.29, 20, 60, "path" },
-    },
-    tokens = {
-        { 3976, 0.471, 0.31, text = "Mograine" },
-        { 3977, 0.471, 0.1, text = "Whitemane" },
-        { 4542, 0.815, 0.2, text = "Fairbanks" },
-        { "door", 0.84, 0.89, text = "Entrata" },
-    },
-}
+local cathedral = Plans.drawing({ 245, 72, 500, 588 }, "stone", {
+    { 14, 622, 614, 604, 608, 600, 585 },
+    { 18, 478, 583, 618, 583 },
+    { 14, 492, 583, 492, 556 },
+    { 122, 492, 452, 492, 562, room = gardens },
+    { 172, 492, 325, 492, 430, room = gardens },
+    { 14, 520, 424, 520, 458, room = gardens },
+    { 14, 464, 424, 464, 458, room = gardens },
+    { 60, 492, 390, tint = "water", over = true },
+    { 28, 492, 395, 492, 506, tint = "water", over = true },
+    { 40, 492, 292, 492, 330 },
+    { 88, 490, 212, 490, 298, room = chapel },
+    { 38, 398, 198, 585, 198, room = chapel },
+    { 84, 490, 155, 490, 200, room = chapel },
+    { 13, 408, 158, 408, 184 },
+    { 13, 434, 158, 434, 184 },
+    { 11, 492, 158, 492, 125, room = chapel },
+    { 40, 493, 109, room = chapel },
+    { 22, 544, 163, 582, 163 },
+    { 9, 573, 166, 573, 184 },
+}, {
+    { 3976, 489, 190, text = "Mograine" },
+    { 3977, 493, 110, text = "Whitemane" },
+    { 4542, 566, 160, text = "Fairbanks" },
+    { "door", 620, 613, text = "Entrata" },
+})
 part("scarletCathedral", cathedral)
 
 local toChapel = {
-    0.84,
-    0.9,
-    0.471,
-    0.9,
-    0.471,
-    0.78,
-    0.573,
-    0.78,
-    0.573,
-    0.62,
-    0.661,
-    0.62,
-    0.661,
-    0.5,
-    0.471,
-    0.5,
-    0.471,
-    0.41,
+    620,
+    613,
+    604,
+    608,
+    600,
+    585,
+    492,
+    582,
+    492,
+    556,
+    526,
+    535,
+    521,
+    480,
+    520,
+    424,
+    552,
+    408,
+    555,
+    385,
+    545,
+    350,
+    505,
+    330,
+    492,
+    306,
 }
 
 walks.scarletCathedral = {
@@ -401,7 +427,7 @@ walks.scarletCathedral = {
                 [gardens] = "Entra nella cappella, poi a destra",
             },
             path = {
-                { 0.471, 0.41, 0.6, 0.34, 0.815, 0.34, 0.815, 0.28 },
+                { 492, 306, 505, 280, 530, 215, 566, 204, 573, 182, 570, 166 },
                 [gardens] = toChapel,
             },
             tip = "La torcia al muro apre la porta. Lui sembra morto finché non lo toccate.",
@@ -425,7 +451,8 @@ walks.scarletCathedral = {
             tip = "Morto lui arriva Whitemane: vi addormenta e lo resuscita. Poi uccidete lei e interrompete le cure.",
         },
     },
-    levels = { cathedral = cathedral },
+    levels = { cathedral = Plans.map(cathedral) },
 }
 
-addon.DungeonWalkData.scarletCathedral.back = { portal = { "cathedral", 0.84, 0.9 } }
+walks.scarletCathedral.back = { portal = { "cathedral", 620, 613 } }
+Plans.place(walks.scarletCathedral)
