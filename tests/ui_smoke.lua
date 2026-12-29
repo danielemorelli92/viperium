@@ -1724,8 +1724,12 @@ do
     assert(activeControl("Tela di lino"))
     local material = mainUi.crafting.draftRows[1]
     equal(material.mine.value.text, "0")
+    env.C_Item.GetItemCount = function()
+        return 0
+    end
     material.mine.more.scripts.OnClick(material.mine.more)
     equal(material.mine.value.text, "1")
+    equal(material.have.text, runtime.L.craftHaveSomeOne:format(0))
     material.mine.less.scripts.OnClick(material.mine.less)
     equal(material.have.text, runtime.L.craftArtisanCovers)
     local create = assert(activeControl(runtime.L.craftCreateSubmit))
@@ -1764,6 +1768,7 @@ do
     equal(craftingView.detailName.text, "Guanti artigiani")
     equal(craftingView.nodes[1].mark.text, "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
     equal(craftingView.nodes[2].mark.text, "2")
+    equal(craftingView.materialsFor.text, runtime.L.craftMaterialsForOne)
     -- The narrow page shows one panel at a time: the history is a link away.
     assert(not shown(craftingView.timeline[1]))
     click(runtime.L.craftHistoryTitle)
@@ -2831,6 +2836,23 @@ assert(settingsShortcut).scripts.OnClick(settingsShortcut)
 local customize = assert(activeControl(runtime.L.optionsHomeCustomize))
 customize.scripts.OnClick(customize)
 equal(mainUi.page, "overview")
+do
+    -- The footer says when the guild was last heard.
+    local sync = mainUi.core.sync
+    local heardAt = sync.heardAt
+    for seconds, text in pairs({
+        [59] = runtime.L.shellSyncedNow,
+        [60] = runtime.L.shellSyncedMinute,
+        [3599] = runtime.L.shellSyncedMinutes:format(59),
+        [3600] = runtime.L.shellSyncedHour,
+        [7200] = runtime.L.shellSyncedHours:format(2),
+    }) do
+        sync.heardAt = mainUi.core.platform:time() - seconds
+        mainUi:refreshChrome(mainUi.dashboard)
+        equal(mainUi.footerSync.text, text)
+    end
+    sync.heardAt = heardAt
+end
 local homeSettings = assert(mainUi.dashboard.settings)
 assert(homeSettings.shade:IsShown())
 homeSettings.done.scripts.OnClick(homeSettings.done)

@@ -263,11 +263,13 @@ local function remaining(source, status, phase)
     if not count or count < 1 then
         return nil
     end
-    local advice = addon.HomeAdvice
-    local ends = math.min(phase.to, source.upTo or phase.to)
-    return L.reputationSourceTimes:format(advice.number(count), standingName(ends)),
+    local number = addon.HomeAdvice.number
+    local ends = standingName(math.min(phase.to, source.upTo or phase.to))
+    local left = count == 1 and L.reputationSourceTimesOne:format(ends)
+        or L.reputationSourceTimes:format(number(count), ends)
+    return left,
         items and source.unit and L.reputationSourceItems:format(
-            advice.number(items),
+            number(items),
             addon.GameNames.item(source.unit)
         ) or nil,
         count
@@ -307,7 +309,8 @@ function Detail:pathCards(add)
                     card.lines[#card.lines + 1] = {
                         text = texts.sources[use][1],
                         right = joined({
-                            L.reputationTimesShort:format(addon.HomeAdvice.number(count)),
+                            count == 1 and L.reputationTimesShortOne
+                                or L.reputationTimesShort:format(addon.HomeAdvice.number(count)),
                             items,
                         }),
                         action = function()

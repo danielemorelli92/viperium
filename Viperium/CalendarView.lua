@@ -525,7 +525,9 @@ function View:refreshOffline()
         end
     end
     local rest = #rows - #self.offlineButtons
-    self.offlineMore:SetText(rest > 0 and L.calendarOfflineMore:format(rest) or "")
+    self.offlineMore:SetText(
+        rest > 1 and L.calendarOfflineMore:format(rest) or rest == 1 and L.calendarOfflineMoreOne or ""
+    )
     return true
 end
 

@@ -389,7 +389,9 @@ function Rewards:redraw()
     local rewards = #status.faction.rewards
     Theme.setText(
         self.count,
-        self.mine and L.reputationMineCount:format(total, rewards) or L.reputationAllCount:format(rewards)
+        self.mine and L.reputationMineCount:format(total, rewards)
+            or rewards == 1 and L.reputationAllCountOne
+            or L.reputationAllCount:format(rewards)
     )
     local chosen
     for _, section in ipairs(sections) do

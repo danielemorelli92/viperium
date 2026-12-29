@@ -133,15 +133,15 @@ function View:nextStep(order)
     if artisan and Order.open(order, now) then
         if order.status == "assigned" or order.status == "materials" then
             for index, material in ipairs(order.materials) do
-                if material.promised > material.received then
+                local short = material.promised - material.received
+                if short > 0 then
+                    local name = display(self:itemName(material.item))
                     return {
                         action = "material",
                         caption = L.craftActionNames.material,
-                        text = L.craftStepMissing:format(
-                            material.promised - material.received,
-                            display(self:itemName(material.item))
-                        ),
-                        quantity = material.promised - material.received,
+                        text = short == 1 and L.craftStepMissingOne:format(name)
+                            or L.craftStepMissing:format(short, name),
+                        quantity = short,
                         material = index,
                     }
                 end
@@ -651,7 +651,12 @@ function View:refreshDetail()
     self.materialStrip:SetShown(#materials > 0)
     self.materialStrip:SetPoint("TOPLEFT", 0, -top)
     self.materialStrip:SetPoint("TOPRIGHT", 0, -top)
-    Theme.setText(self.materialsFor, order.service and "" or L.craftMaterialsForCount:format(order.quantity))
+    Theme.setText(
+        self.materialsFor,
+        order.service and ""
+            or order.quantity == 1 and L.craftMaterialsForOne
+            or L.craftMaterialsForCount:format(order.quantity)
+    )
     local panelHeight = (self.progressPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - top - 26) / materialHeight))
     for index, row in ipairs(self.materialRows) do

@@ -712,7 +712,7 @@ test("the guide's recipe steps aside when it is grey or surely dearer", function
     local choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe.id, 11)
     equal(choice.guideCost, nil)
-    assert(reason(prices, choice):find(addon.L.priceSkipped:format(1), 1, true))
+    assert(reason(prices, choice):find(addon.L.priceSkippedOne, 1, true))
     -- What can be worked out wins over a guide's recipe without a price.
     guide.materials[1][1] = 1
     equal(Choice.compare(prices, skill, capture, guide, none).recipe.id, 11)
