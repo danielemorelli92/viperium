@@ -164,7 +164,7 @@ end
 local hidden = { db = true, sync = true, noticeSession = true, debugRole = true, rosterStaleAt = true }
 
 function Rehearsal.new(core)
-    local self = setmetatable({ real = core, steps = {} }, Rehearsal)
+    local self = setmetatable({ real = core, steps = {}, replaced = {} }, Rehearsal)
     local sandbox = setmetatable({ rehearsal = true, rosterDirty = false }, {
         __index = function(_, key)
             if not hidden[key] then
@@ -246,10 +246,24 @@ function Rehearsal:invent(scene)
     self.finder.entry = scene.entry
 end
 
+--- Puts something invented in place of `target[name]` for this rehearsal only.
+--- What outlives it, such as the client of the sandbox and the pages, goes
+--- through here: the next rehearsal finds it as it was.
+function Rehearsal:replace(target, name, value)
+    self.replaced[#self.replaced + 1] = { target, name, rawget(target, name) }
+    target[name] = value
+end
+
 --- Empties the sandbox: a fresh guild with `count` invented members.
 function Rehearsal:reset(count)
     local core, real = self.core, self.real
     self:hide()
+    -- The last one first: the same thing may have been replaced twice.
+    for index = #self.replaced, 1, -1 do
+        local target, name, original = unpack(self.replaced[index], 1, 3)
+        target[name] = original
+        self.replaced[index] = nil
+    end
     self.steps, self.shown, self.combat, self.needs, self.message = {}, nil, nil, nil, nil
     self.quiet, self.quietSince, self.over = nil, nil, nil
     core.settings = self.isolate(real.settings, {
@@ -267,7 +281,8 @@ function Rehearsal:reset(count)
     core.character, core.identity = real.character, real.identity
     -- A case may invent the character's professions and the places found.
     core.profiles, core.fieldData, core.activities, core.crafting = nil, nil, nil, nil
-    core.platform.api.UnitLevel = nil
+    -- The squads compared for the guild before.
+    addon.Squads.of(core).fits = {}
     core.guild = { members = { [real.character] = true }, competitions = {}, calendar = {} }
     core.roster, self.guests = sandboxRoster(real, core.platform, count or 12)
     self.startedAt = core.platform:time()

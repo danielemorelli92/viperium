@@ -365,6 +365,29 @@ quests:choose(nil)
 assert(quests.list:IsShown() and #quests.rows > 6)
 list.rehearsal:finish(true)
 
+-- What a rehearsal invents ends with it: the party, the journal and what the
+-- pages were told to show are not there in the next one.
+do
+    for _, id in ipairs({ "helpMates", "guildBoard", "raidSquad", "dungeonQuest" }) do
+        list:start(id)
+        list.rehearsal:finish(true)
+    end
+    list:start("outsideSearch")
+    local stage = list.rehearsal
+    local views, api = stage.window.views, stage.core.platform.api
+    assert(not api.C_QuestLog.IsOnQuest(7067) and api.UnitName == env.UnitName)
+    assert(views.groups.help.service.done == nil and #views.groups.help.service.found == 0)
+    assert(rawget(views.groups.help.service, "advance") == nil)
+    assert(rawget(views.guildBoard.board, "itemLevel") == nil)
+    local squads = runtime.Squads.of(stage.core)
+    assert(rawget(squads, "advance") == nil and next(squads.fits) == nil)
+    -- The two from outside take the last places of the invented party.
+    tick(15, stage.ticker)
+    local party = stage.core.outside:party()
+    assert(#party == 4 and party[4].name == "Rokhan Vale" and party[4].level == 60)
+    stage:finish(true)
+end
+
 -- Reputazioni stays behind its panel for the time of the rehearsal.
 list:start("reputationsLoading")
 local reputations = list.rehearsal.window.views.reputations
