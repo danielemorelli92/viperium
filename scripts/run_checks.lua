@@ -36,6 +36,7 @@ local loadfile51 = loadfile
 -- the old one and gets them all, in the order of Viperium.toc.
 local divided = {
     MemberProfiles = { "MemberProfiles", "MemberProfilesOwn" },
+    Store = { "Store", "StoreDeparture" },
     Theme = { "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" },
     UI = {
         "UI",

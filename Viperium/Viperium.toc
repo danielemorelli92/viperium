@@ -101,6 +101,7 @@ Terms.lua
 DebugLog.lua
 Digest.lua
 Store.lua
+StoreDeparture.lua
 ReadCache.lua
 Auth.lua
 Wire.lua

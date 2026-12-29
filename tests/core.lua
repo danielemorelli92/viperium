@@ -403,6 +403,120 @@ test("a departed organizer's open tournaments leave the saved data, the awarded 
     equal(guild.tournaments.open, nil)
     assert(guild.tournaments.closed and guild.tournaments.other)
 end)
+test("a character that leaves takes its own data out of every part of the guild", function()
+    local world = World.new()
+    local alice, alt = world:player("Alpha", 5), world:player("Alt", 6)
+    local a = world:connect(alice)
+    world:step(1)
+    local key, me, other = a.identity.key, alice.guid, alt.guid
+    -- One row of the character that leaves and one of the other.
+    local function both(make)
+        return { [me] = make(me), [other] = make(other) }
+    end
+    local function rows(make)
+        return { mine = make(me), theirs = make(other) }
+    end
+    local function own(guid)
+        return { owner = guid }
+    end
+    local function acted(guid)
+        return { actor = guid }
+    end
+    local function mark()
+        return { at = 1 }
+    end
+    local settings = a.settings
+    local guild = {
+        members = both(function()
+            return true
+        end),
+        outbound = both(mark),
+        crafting = {
+            personal = both(mark),
+            artisans = both(mark),
+            prepared = both(mark),
+            intents = both(mark),
+            observations = both(mark),
+            closedPersonal = both(mark),
+            incompatible = both(mark),
+            closed = rows(own),
+            shared = rows(own),
+        },
+        recipeExchange = both(mark),
+        recipeArchive = both(mark),
+        calendar = rows(function(guid)
+            return { current = own(guid), responses = both(mark), decisions = rows(acted) }
+        end),
+        signals = rows(own),
+        groups = rows(function(guid)
+            return { current = own(guid), applications = both(mark), decisions = both(mark) }
+        end),
+        competitions = rows(function(guid)
+            return {
+                event = own(guid),
+                personalGains = both(mark),
+                honorRuns = both(mark),
+                personalMatches = both(mark),
+                matchesPlayed = both(mark),
+                pending = rows(acted),
+                receipts = rows(acted),
+            }
+        end),
+        announcements = rows(own),
+        discord = { identities = both(mark), alts = both(mark) },
+        privateFinalizations = both(mark),
+        finalizationBackfill = both(mark),
+        audit = { acted(me), acted(other), acted(me) },
+        characterLinks = { main = other, alts = { [me] = true } },
+    }
+    a.db.guilds[key] = guild
+    settings.profiles = { [key] = both(mark) }
+    settings.noticeSessions, settings.eventBoundaries = { [me] = { [key] = 5 } }, { [me] = { [key] = 5 } }
+    settings.notices = { [me] = { { key = "a", guild = key }, { key = "b", guild = "another" } } }
+    addon.Store.retire(a.db, me, nil, a.identity.region)
+
+    -- Where the character that left is still named, as a key or as a value.
+    local left = {}
+    local function look(value, path)
+        if value == me then
+            left[#left + 1] = path
+        end
+        for name, child in pairs(type(value) == "table" and value or {}) do
+            if name == me then
+                left[#left + 1] = path .. "." .. tostring(name)
+            end
+            look(child, path .. "." .. tostring(name))
+        end
+    end
+    look(guild, "guild")
+    look(settings.profiles, "profiles")
+    equal(table.concat(left, " "), "")
+    equal(a.db.guilds[key], guild)
+    -- What the other one has done is all there.
+    for _, part in ipairs({ "calendar", "groups", "competitions", "signals", "announcements" }) do
+        assert(guild[part].theirs, part)
+        equal(guild[part].mine, nil)
+    end
+    assert(guild.calendar.theirs.responses[other] and guild.calendar.theirs.decisions.theirs)
+    assert(guild.competitions.theirs.pending.theirs and guild.competitions.theirs.receipts.theirs)
+    assert(guild.competitions.theirs.matchesPlayed[other] and guild.groups.theirs.applications[other])
+    for _, part in ipairs({ "personal", "artisans", "prepared", "intents", "observations", "closedPersonal" }) do
+        assert(guild.crafting[part][other], part)
+    end
+    assert(guild.crafting.shared.theirs and guild.crafting.closed.theirs)
+    assert(guild.discord.identities[other] and guild.recipeArchive[other] and settings.profiles[key][other])
+    equal(#guild.audit, 1)
+    equal(guild.characterLinks.main, other)
+    equal(settings.noticeSessions[me][key], nil)
+    equal(settings.eventBoundaries[me][key], nil)
+    equal(#settings.notices[me], 1)
+    equal(settings.notices[me][1].key, "b")
+
+    -- The last character takes the whole partition away.
+    addon.Store.retire(a.db, other, nil, a.identity.region)
+    equal(a.db.guilds[key], nil)
+    equal(settings.profiles[key], nil)
+end)
 test("a login that reports no guild keeps guild data until absence is confirmed", function()
     local world = World.new()
     local alice = world:player("Alpha", 5)
