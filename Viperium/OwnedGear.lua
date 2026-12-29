@@ -94,8 +94,8 @@ end
 local function wear(state, result)
     local equipment, moved = shallow(state.equipment), shallow(state.moved)
     local function move(item, sign)
-        for stat in pairs(state.base.capState or none) do
-            moved[stat] = (moved[stat] or 0) + sign * (item and item.stats and item.stats[stat] or 0)
+        for stat in pairs(item and item.stats and state.base.capState or none) do
+            moved[stat] = (moved[stat] or 0) + sign * Upgrade.capAmount(item.stats, stat, state.base)
         end
     end
     for _, slot in ipairs(result.replace) do

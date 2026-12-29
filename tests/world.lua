@@ -37,6 +37,19 @@ function World.administrator(_, player)
     return player
 end
 
+-- An item link as the client writes it: a field that is zero stays empty, the
+-- level is the one of who reads the link, and what a player made carries the
+-- maker (`World.maker`).
+World.maker = "Player-1-00000001"
+function World.itemLink(id, name, enchant, maker)
+    return ("|Hitem:%d:%s:::::::60:::::::::%s:|h[%s]|h"):format(
+        id,
+        enchant or "",
+        maker or "",
+        name or "Fixture"
+    )
+end
+
 -- What the correction form of versions before 3.10 did: an entry out of the
 -- rules in the ledger of the race. `honest` keeps the checks of this version.
 function World.correct(core, record, target, delta, reason, honest)

@@ -10,6 +10,8 @@ local _, addon = ...
 --   because the game never shows it;
 -- * damage or mana that spells or attacks may trigger counts at the same rate;
 --   its damage becomes spell damage or attack power, by what triggers it;
+-- * damage that needs neither, as a "Use:" bolt, is `strike`: the score weighs
+--   it as the better of the two for the build;
 -- * damage to who strikes the wearer counts for tanks only (`reflected`);
 -- * a bonus that needs a place, a time of day or a creature type counts only
 --   for the part that always works;
@@ -597,9 +599,7 @@ local function sentence(text, facts, values)
             end
             local burst = facts.trigger == "onUse" and strike(text)
             if burst then
-                -- Each model weighs one of the two.
-                add(values, "spellDamage", burst * Effects.castTime / every)
-                add(values, "attackPower", burst * Effects.attackPowerPerDps / every)
+                add(values, "strike", burst * Effects.attackPowerPerDps / every)
                 return true
             end
             if facts.trigger == "onProc" and facts.weapon then

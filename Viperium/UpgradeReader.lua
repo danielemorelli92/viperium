@@ -184,8 +184,7 @@ end
 -- The 3.2.1 probe (1.60.1.71619) read CR_DEFENSE_SKILL per100 = 100 (one
 -- rating is one defense point) but GetCombatRating = 0 with 9 rating worn,
 -- and UnitDefense is missing from that client: the skill pair below stays NA
--- there. Defense keeps its sourced per-rating weight until the pending
--- in-game test confirms what a point gives (Upgrade.defensePerPoint).
+-- there. What a point gives was measured in game (Upgrade.defensePerPoint).
 local defenseGlobals = {
     { "defense", "CR_DEFENSE_SKILL" },
     { "parry", "CR_PARRY" },
@@ -410,6 +409,22 @@ local function coveredByStats(item, text)
     return found
 end
 
+-- Whether a line limits the copies of the item by itself ("Unique-Equipped":
+-- "alone") or together with others ("Unique-Equipped: Name (1)": "group").
+local function uniqueLine(text, api)
+    for _, key in ipairs({ "ITEM_UNIQUE_EQUIPPABLE", "ITEM_UNIQUE" }) do
+        local word = api[key]
+        if type(text) == "string" and type(word) == "string" and word ~= "" then
+            if text == word then
+                return "alone"
+            elseif text:sub(1, #word) == word then
+                return "group"
+            end
+        end
+    end
+end
+
+-- Reads the text of the item, and returns what it says of its copies.
 local function readTooltip(platform, link, item)
     local api = platform.api
     local reader, enum = api.C_TooltipInfo, api.Enum
@@ -423,6 +438,7 @@ local function readTooltip(platform, link, item)
     item.requirementsRead = type(types.UsageRequirement) == "number"
     item.tooltipComplete = true
     local requirements = enum.TooltipDataUsageRequirementType
+    local copies
     for _, raw in ipairs(lines) do
         local line = platform:plain(raw)
         if type(line) ~= "table" then
@@ -519,6 +535,7 @@ local function readTooltip(platform, link, item)
             if type(left) == "string" and left:find("%(%d+/%d+%)%s*$") then
                 item.setLineSeen = true
             end
+            copies = copies ~= "group" and uniqueLine(left, api) or copies
             tooltipStat(item, "armor", amountIn(left, api.ARMOR_TEMPLATE))
             if item.invType == "INVTYPE_SHIELD" and type(api.SHIELD_BLOCK_TEMPLATE) == "string" then
                 -- "%d Block": the shield's block value when GetItemStats has none.
@@ -560,9 +577,10 @@ local function readTooltip(platform, link, item)
             end
         end
     end
+    return item.tooltipComplete and copies or nil
 end
 
-local function readUnique(platform, item)
+local function readUnique(platform, item, copies)
     local get = platform.api.C_Item.GetItemUniquenessByID
     if type(get) ~= "function" then
         return
@@ -581,6 +599,9 @@ local function readUnique(platform, item)
             if addon.isInteger(limit, 1, 255) or addon.Profile.id(category) then
                 item.uniqueCategoryIncomplete = true
             end
+        elseif unique == true and copies == "alone" then
+            -- No category from the API and none in the text: it has none.
+            item.uniqueAlone = true
         end
     end
 end
@@ -920,7 +941,7 @@ function Reader.item(platform, input)
     if not bagKind then
         readEnhancements(platform, item, stats)
     end
-    readTooltip(platform, variantLink, item)
+    local copies = readTooltip(platform, variantLink, item)
     if item.permanentEnchant and item.permanentEnchant.value == 0 then
         for _, effect in ipairs(item.effects) do
             if effect.kind == "enchant" then
@@ -930,7 +951,7 @@ function Reader.item(platform, input)
             end
         end
     end
-    readUnique(platform, item)
+    readUnique(platform, item, copies)
     if item.weapon then
         for key, skill in pairs(weaponSkills) do
             if enum.ItemWeaponSubclass and enum.ItemWeaponSubclass[key] == subclass then

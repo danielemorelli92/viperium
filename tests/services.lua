@@ -270,7 +270,7 @@ test("a service order is claimed, reported and confirmed by the requester in per
     end
     api.GetTradePlayerItemLink = function(slot)
         if slot == 7 then
-            return "|Hitem:2000:0|h[Bracers]|h"
+            return World.itemLink(2000, "Bracers")
         end
     end
     api.GetTradePlayerItemInfo = function(slot)
@@ -317,7 +317,7 @@ test("an enchant-slot trade offers nothing for item orders or unrelated partners
     api.GetTradePlayerItemInfo = function() end
     api.GetTradeTargetItemLink = function(slot)
         if slot == 7 then
-            return "|Hitem:2000:0|h[Bracers]|h"
+            return World.itemLink(2000, "Bracers")
         end
     end
     api.GetTradeTargetItemInfo = function(slot)

@@ -111,6 +111,26 @@ test("item effects: a weapon proc is damage per second at the rate of the weapon
     )
 end)
 
+test("item effects: a chance on hit that is not of a weapon goes off like an effect of any item", function()
+    local proc = { trigger = "onProc", weapon = false }
+    local equip = { trigger = "onEquip", itemLevel = 1000 }
+    check(
+        "Chance on hit: Quickens the mind, increasing the Mage's casting speed by 33% for 6 sec.",
+        proc,
+        "counted",
+        { spellDamage = 28.88 }
+    )
+    for _, line in ipairs({
+        "Blasts up to 3 targets for 120 Nature damage.",
+        "Increases Frost and Shadow spell damage done by up to 40 for 10 sec.",
+        "Chance on harmful spell cast to summon an Imp for 30 sec.",
+        "Has a chance when struck in combat to increase your chance to block by 25% for 10 sec.",
+    }) do
+        local _, expected = Effects.read("Equip: " .. line, equip)
+        check("Chance on hit: " .. line, proc, "counted", expected)
+    end
+end)
+
 test("item effects: what the score does not weigh is neutral, what it cannot read stays open", function()
     local equip = { trigger = "onEquip" }
     check("Equip: Increases your effective stealth level by 1.", equip, "neutral")
@@ -144,7 +164,7 @@ test("item effects: creatures, healing, weaknesses and class spells get an estim
         {
             "Use: Summons a Skeleton that will protect you for 1 min. (15 Min Cooldown)",
             { trigger = "onUse", level = 60 },
-            { attackPower = 36.4, spellDamage = 9.1 },
+            { strike = 36.4 },
         },
         {
             "Chance on hit: Calls forth an Emerald Dragon Whelp to protect you in battle for a short period of time.",
@@ -312,7 +332,7 @@ test("item effects: what spells, blows and blocks set off counts once a minute",
         {
             "Use: Inflict 100 Fire damage to your current target and an additional 140 damage over 10 sec.",
             use,
-            { attackPower = 28, spellDamage = 7 },
+            { strike = 28 },
         },
         {
             "Chance on hit: Drains target for 21 Shadow damage every 1 sec and transfers it to the caster. Lasts for 10 sec.",
@@ -486,6 +506,42 @@ test("bonuses of one attack kind count only for a model that attacks that way", 
     assert(gain(4, "generic:physical", { offhandHit = 5 }) > 0)
     equal(gain(3, "generic:physical", { offhandHit = 5 }), 0)
     assert(gain(1, "generic:TANK", { survival = 5 }) > gain(1, "generic:physical", { survival = 5 }))
+end)
+
+test("direct damage of an item weighs once, for who strikes and for who casts", function()
+    -- 500 damage every five minutes: 1.67 a second.
+    local _, values = Effects.read("Use: Inflicts 500 Fire damage.", { trigger = "onUse", itemLevel = 1000 })
+    equal(values.strike, 23.33)
+    equal(values.attackPower, nil)
+    equal(values.spellDamage, nil)
+    local function worth(classID, key, stats)
+        local context = assert(Upgrade.manualContext({ classID = classID, level = 60 }, key, false))
+        local item = { id = 1, invType = "INVTYPE_TRINKET", eligible = true, minLevel = 1, unique = false }
+        item.identity, item.stats = "item:1", stats
+        local empty = { Trinket0Slot = false, Trinket1Slot = false }
+        local result = assert(Upgrade.compare(item, empty, context))
+        local line = result.changes.strike
+        assert(not line or line.points == result.delta and line.delta == stats.strike)
+        return result.delta
+    end
+    local function close(actual, expected)
+        assert(math.abs(actual - expected) < 1e-9, ("%s instead of %s"):format(actual, expected))
+    end
+    local blows, spells = { attackPower = values.strike }, { spellDamage = values.strike / 4 }
+    -- Who weighs only one of the two gets what that one is worth.
+    close(worth(1, "generic:physical", values), worth(1, "generic:physical", blows))
+    close(worth(8, "generic:caster", values), worth(8, "generic:caster", spells))
+    -- Who weighs both gets the better, never the sum.
+    for _, case in ipairs({
+        { 2, "model:retribution" },
+        { 2, "model:paladinProtection" },
+        { 7, "model:shamanEnhancement" },
+        { 2, "model:pvpRetribution" },
+    }) do
+        local strikes, casts = worth(case[1], case[2], blows), worth(case[1], case[2], spells)
+        assert(strikes > 0 and casts > 0, case[2])
+        close(worth(case[1], case[2], values), math.max(strikes, casts))
+    end
 end)
 
 test("equipment never shows incomplete data or partial estimates", function()

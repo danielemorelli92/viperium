@@ -1,6 +1,6 @@
 -- What a new piece has to beat (OwnedGear): the best of what is worn, in the
 -- bags and in the bank, for each role of the character.
-local addon, _, equal, test = ...
+local addon, World, equal, test = ...
 local Owned, Upgrade = addon.OwnedGear, addon.Upgrade
 
 local member = { classID = 2, level = 60 }
@@ -9,7 +9,7 @@ local function piece(id, invType, stats, extra)
     local item = {
         id = id,
         identity = "item:" .. id,
-        link = ("|Hitem:%d:0|h[Piece]|h"):format(id),
+        link = World.itemLink(id, "Piece"),
         name = "Piece " .. id,
         invType = invType,
         stats = stats,
@@ -139,6 +139,22 @@ test("owned gear: a piece not known in full does not take the place of the worn 
     equal(Owned.best(service, loadout("HEALER"), "role:HEALER").equipment.ChestSlot.id, 4)
 end)
 
+test("owned gear: a kind of armor never suggested is not what a suggestion has to beat", function()
+    -- A Paladin of level 60 is advised plate, or mail when it scores higher.
+    local function chest(id, stamina, kind)
+        return piece(id, "INVTYPE_CHEST", { stamina = stamina }, { armor = true, subclass = kind })
+    end
+    local plate, mail, leather = chest(1, 10, 4), chest(2, 40, 3), chest(3, 90, 2)
+    local function toBeat(worn, rows)
+        local service, loadout = fixture({ ChestSlot = worn }, rows)
+        return Owned.best(service, loadout("TANK"), "role:TANK").equipment.ChestSlot.id
+    end
+    equal(toBeat(plate, { { leather, "bags" } }), 1)
+    equal(toBeat(plate, { { leather, "bags" }, { mail, "bank" } }), 2)
+    -- Really worn, it stays the piece to beat.
+    equal(toBeat(leather, { { plate, "bags" } }), 3)
+end)
+
 test("owned gear: rings keep the two best, weapons count together", function()
     local function ring(id, power)
         return piece(id, "INVTYPE_FINGER", { spellPower = power }, { category = nil })
@@ -168,15 +184,18 @@ test("owned gear: rings keep the two best, weapons count together", function()
 end)
 
 test("owned gear: the hit of the worn pieces does not count for the owned ones", function()
-    local plate = piece(1, "INVTYPE_CHEST", { spellPower = 10, hit = 20 })
-    local robe = piece(2, "INVTYPE_CHEST", { spellPower = 200, hit = 5 })
-    local service, loadout = fixture({ ChestSlot = plate }, { { robe, "bags" } })
-    local worn = loadout("HEALER")
-    worn.context.capState = { hit = { current = 3, factor = 0.1 } }
-    local held = Owned.best(service, worn, "role:HEALER")
-    equal(held.equipment.ChestSlot.id, 2)
-    equal(held.context.capState.hit.current, 1.5)
-    equal(worn.context.capState.hit.current, 3)
+    -- The hit of one kind of attack moves the percentage of who attacks so.
+    for stat, left in pairs({ hit = 1.5, spellHit = 1.5, feralHit = 3 }) do
+        local plate = piece(1, "INVTYPE_CHEST", { spellPower = 10, [stat] = 20 })
+        local robe = piece(2, "INVTYPE_CHEST", { spellPower = 200, [stat] = 5 })
+        local service, loadout = fixture({ ChestSlot = plate }, { { robe, "bags" } })
+        local worn = loadout("HEALER")
+        worn.context.capState = { hit = { current = 3, factor = 0.1 } }
+        local held = Owned.best(service, worn, "role:HEALER")
+        equal(held.equipment.ChestSlot.id, 2)
+        equal(held.context.capState.hit.current, left, stat)
+        equal(worn.context.capState.hit.current, 3)
+    end
 end)
 
 test("owned gear: only a different best set retires the comparisons", function()

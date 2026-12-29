@@ -1779,6 +1779,7 @@ addon.L = {
         offhandHit = "{Precisione della mano secondaria|Off Hand Hit}",
         petAttack = "Danni del tuo famiglio",
         petSpell = "Danni del tuo famiglio",
+        strike = "Danni diretti dell’oggetto",
     },
     noticeCraftOpportunity = "Hai creato un oggetto. Apri Equipaggiamento › Dagli artigiani per vedere a chi può servire.",
     noticeRecipeUpgrade = "Un artigiano ha imparato una ricetta per un possibile miglioramento. Apri le offerte per confrontarlo.",

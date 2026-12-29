@@ -47,8 +47,8 @@ local function base()
 end
 
 -- Damage per second of the wearer or of who fights for them. A weapon carries
--- it as its own; a line only casters use gives spell damage; otherwise each
--- model weighs one of the two.
+-- it as its own; a line only casters use gives spell damage; the rest is
+-- `strike`, which the score weighs once, by what the build does best.
 local function damage(perSecond, facts, spell)
     if spell then
         return { spellDamage = perSecond * base().castTime }
@@ -56,10 +56,7 @@ local function damage(perSecond, facts, spell)
     if facts.weapon and facts.trigger == "onProc" then
         return { weaponDps = perSecond }
     end
-    return {
-        spellDamage = perSecond * base().castTime,
-        attackPower = perSecond * base().attackPowerPerDps,
-    }
+    return { strike = perSecond * base().attackPowerPerDps }
 end
 
 local function survival(perSecond)
@@ -1240,8 +1237,8 @@ local rules = {
     },
     {
         "^grants a chance on striking the enemy for " .. number .. " %a+ damage$",
-        function(facts, every, hit)
-            return { attackPower = damage(n(hit) / every, facts).attackPower }
+        function(_, every, hit)
+            return { attackPower = n(hit) / every * base().attackPowerPerDps }
         end,
     },
     {
@@ -1743,8 +1740,18 @@ local sides = {
         tankPower = 0.5,
         reflected = 0.5,
         petAttack = 0.5,
+        strike = 0.5,
     },
-    { intellect = 1, spirit = 1, spellDamage = 0.86, petSpell = 0.86, mana = 2.5, fightMana = 2.5 },
+    {
+        intellect = 1,
+        spirit = 1,
+        spellDamage = 0.86,
+        petSpell = 0.86,
+        mana = 2.5,
+        fightMana = 2.5,
+        -- Four points of attack power are the damage of one of spell damage.
+        strike = 0.215,
+    },
     { intellect = 1, spirit = 1, healing = 0.45, mana = 2.5, healerMana = 2.5 },
 }
 local shared = {

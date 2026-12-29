@@ -277,7 +277,7 @@ local function boot(savedDB, options)
     for slot, row in pairs(worn) do
         player.equipment[slot] = {
             id = row[1],
-            link = ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0:49:::::|h[Worn %d]|h|r"):format(row[1], row[1]),
+            link = World.itemLink(row[1], "Worn " .. row[1]),
         }
     end
 
@@ -304,7 +304,7 @@ local function boot(savedDB, options)
         return item, id
     end
     local function link(item)
-        return ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0:49:::::|h[%s]|h|r"):format(item.id, item.name)
+        return "|cff0070dd" .. World.itemLink(item.id, item.name) .. "|r"
     end
     env.C_Item = env.C_Item or {}
     local items = env.C_Item

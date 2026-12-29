@@ -1,4 +1,4 @@
-# Value of item effects (engine version 15)
+# Value of item effects (engine version 18)
 
 - **Scope/build:** WoW Forever 1.60.1; item and spell facts from build 1.60.1.71427, read on 2026-12-25.
 - **Evidence:** Third-party client export (read only), rates and summons measured in combat logs by WoWSims, assumptions of this addon, simulated tests. **NOT RUN** on Forever.
@@ -16,7 +16,8 @@
 | "Chance on hit:" of a weapon | At the measured rate of the weapon (`ItemEffectRates`), else two procs per minute: damage as weapon DPS, bonuses for their share of the time |
 | Bonuses tied to a place, a time or a creature type | Only the part that always works |
 | Damage that spells may set off ("chance on harmful spell cast") | Once per minute, as spell damage: 3.5 points for each damage per second |
-| Damage that attacks may set off, "Use:" damage | Once per minute, or per cooldown, as attack power: 14 points for each damage per second (as weapon DPS when a weapon carries it) |
+| Damage that attacks may set off | Once per minute, as attack power: 14 points for each damage per second (as weapon DPS when a weapon carries it) |
+| Damage that needs no blow and no spell of the wearer: "Use:" damage, a creature called to fight, an effect that goes off by itself | `strike`: per cooldown or once per minute, 14 points for each damage per second. It counts once, as the attack power or the spell damage of the same worth (3.5 points), whichever the build values more |
 | Mana from attacks or spells that hit | Once per minute; not for healers |
 | Damage to who strikes the wearer | Tanks only, as attack power: one blow every 2 seconds, one in five blocked |
 | Damage added to every spell or melee blow | In full; a swing of 2.5 seconds when the weapon is not known |
