@@ -253,6 +253,16 @@ Removals.lua
 Adjustments.lua
 Tournaments.lua
 Competitions.lua
+CompetitionEdits.lua
+CompetitionPlayers.lua
+CompetitionPackets.lua
+CompetitionResults.lua
+CompetitionCatches.lua
+CompetitionBattlegrounds.lua
+CompetitionPoints.lua
+CompetitionOutcome.lua
+CompetitionArchive.lua
+CompetitionRecovery.lua
 AwardLog.lua
 CompetitionEvidence.lua
 BattlegroundHonor.lua
