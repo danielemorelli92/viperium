@@ -106,6 +106,8 @@ pub struct Memory {
     pub announced: Announced,
     pub update: Option<Update>,
     pub account: Option<Account>,
+    /// Suspended versions of the addon, as last read.
+    pub suspended: BTreeMap<String, String>,
 }
 
 /// The last version put in place, shown with its news.
@@ -254,7 +256,9 @@ pub struct Engine {
     app_manifest: Option<String>,
     playing: bool,
     played_at: u64,
-    exports: BTreeMap<PathBuf, (SystemTime, Export)>,
+    ticked_at: u64,
+    /// What each saved file said, with its time and length when it was read.
+    exports: BTreeMap<PathBuf, ((SystemTime, u64), Export)>,
     calendar: Export,
     /// The memory or the feed could not be written: the next run tries again.
     unsaved: bool,
@@ -293,6 +297,7 @@ impl Engine {
             .collect();
         let memory: Memory = load(&store.join("memoria.json"));
         let me = memory.account.as_ref().map(|known| Me { at: known.changed, name: known.name.clone() });
+        let suspended = memory.suspended.clone();
         let mut engine = Engine {
             memory,
             system,
@@ -303,10 +308,11 @@ impl Engine {
             settings,
             client,
             slots,
-            feed: Feed { app: app.to_string(), me, ..Feed::default() },
+            feed: Feed { app: app.to_string(), me, suspended, ..Feed::default() },
             app_manifest: None,
             playing: false,
             played_at: 0,
+            ticked_at: 0,
             exports: BTreeMap::new(),
             calendar: Export::default(),
             unsaved: false,
@@ -342,6 +348,9 @@ impl Engine {
         self.settings.folder = Some(client.root.clone());
         self.client = Some(client);
         self.exports.clear();
+        self.calendar = Export::default();
+        // The addon in the new folder knows nothing yet.
+        self.unsaved = true;
         self.wake();
         self.save_settings()
     }
@@ -369,15 +378,18 @@ impl Engine {
         let mut changed = self.exports.len() != files.len();
         self.exports.retain(|path, _| files.iter().any(|(_, file)| file == path));
         for (_, file) in files {
-            let Ok(time) = fs::metadata(&file).and_then(|m| m.modified()) else { continue };
-            if self.exports.get(&file).is_some_and(|(seen, _)| *seen == time) {
+            let Ok(stamp) = fs::metadata(&file).and_then(|m| Ok((m.modified()?, m.len()))) else { continue };
+            let known = self.exports.get(&file);
+            if known.is_some_and(|(seen, _)| *seen == stamp) {
                 continue;
             }
-            // A file caught while the game writes it is read at the next turn.
-            let Some(export) = fs::read(&file).ok().and_then(|text| events::read_export(&text).ok()) else {
-                continue;
+            let Ok(text) = fs::read(&file) else { continue };
+            let export = match events::read_export(&text) {
+                Ok(export) => export.unwrap_or_default(),
+                // Caught while the game writes it: whole, it has another length.
+                Err(_) => known.map(|(_, export)| export.clone()).unwrap_or_default(),
             };
-            self.exports.insert(file, (time, export.unwrap_or_default()));
+            self.exports.insert(file, (stamp, export));
             changed = true;
         }
         if changed {
@@ -389,18 +401,37 @@ impl Engine {
     pub fn tick(&mut self) {
         let now = self.system.now();
         if self.client.is_none() {
-            return;
+            // The disk of the game may be ready only after the app.
+            self.client = self.settings.folder.as_deref().and_then(Client::open);
         }
+        let Some(addons) = self.client.as_ref().map(Client::addons) else { return };
+        if now < self.ticked_at {
+            // The clock of the PC went back: nothing waits for the old time.
+            self.played_at = 0;
+            self.wake();
+        }
+        self.ticked_at = now;
         if now >= self.played_at + GAME_CHECK {
             self.look_for_game(now);
         }
-        if !self.settings.started || self.installed().is_none() {
+        if !self.settings.started {
+            return;
+        }
+        let _ = release::recover(&addons);
+        if self.installed().is_none() {
             return;
         }
         self.read_calendar();
         for index in 0..self.slots.len() {
-            if self.slots[index].status.on && now >= self.slots[index].due {
+            if now < self.slots[index].due {
+                continue;
+            }
+            if self.slots[index].status.on {
                 let _ = self.run(index);
+            } else if self.slots[index].feature.name() == features::updates::NAME {
+                // The app has versions of its own, also for who updates the addon by hand.
+                self.slots[index].due = now + features::updates::CHECK;
+                let _ = self.with(index, |_, context| features::updates::look_for_app(context));
             }
         }
     }
@@ -452,15 +483,19 @@ impl Engine {
         if unsaved || self.memory != memory {
             store(&self.store.join("memoria.json"), &self.memory)?;
         }
+        let mut waits = false;
         if unsaved || self.feed != feed {
+            let addons = client.addons();
+            // Without the addon nobody reads the feed: it waits for the installation.
+            waits = !self.feed.is_empty() && release::installed(&addons).is_none();
             self.feed.written = now;
-            if self.feed.is_empty() {
-                feed::remove(&client.addons())?;
+            if waits || self.feed.is_empty() {
+                feed::remove(&addons)?;
             } else {
-                self.feed.save(&client.addons(), self.playing)?;
+                self.feed.save(&addons, self.playing)?;
             }
         }
-        self.unsaved = false;
+        self.unsaved = waits;
         Ok(result)
     }
 
@@ -509,6 +544,11 @@ impl Engine {
             }
             Command::Waiting(on) => {
                 self.waiting = on;
+                // The browser is done and only the name is missing: that access is given up.
+                let nameless = self.memory.account.is_none() && self.system.secret(Secret::Account).is_some();
+                if !on && nameless {
+                    return self.command(Command::SignOut);
+                }
                 Ok(())
             }
             Command::SignIn(grant) => {
@@ -615,6 +655,7 @@ impl Engine {
             slot.status.text.clear();
         }
         self.memory.update = None;
+        self.memory.suspended.clear();
         store(&self.store.join("memoria.json"), &self.memory)?;
         self.settings.started = false;
         self.save_settings()

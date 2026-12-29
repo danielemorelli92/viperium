@@ -4,32 +4,55 @@
 use crate::engine::{Context, Feature, Method, Outcome, Update};
 use crate::release::{self, Offer};
 use crate::Result;
-use std::collections::BTreeMap;
 
 pub const NAME: &str = "updates";
 const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=100";
+const MOST_PAGES: usize = 10;
 /// Four requests an hour, against the sixty that GitHub allows to an address.
-const CHECK: u64 = 15 * 60;
+pub const CHECK: u64 = 15 * 60;
 
 #[derive(Default)]
 pub struct Updates {
     asked: bool,
+    /// The address and the content of a verified package that could not be put in
+    /// place. A folder may stay in use for hours: it is not downloaded again.
+    waiting: Option<(String, Vec<u8>)>,
 }
 
 impl Updates {
     /// An installation requested by the user, who sees the window already.
     pub fn asked() -> Updates {
-        Updates { asked: true }
+        Updates { asked: true, waiting: None }
     }
 }
 
+/// The published versions, newest first. The last stable one may come after more
+/// trials than a page holds: without it everybody would get the trials.
 fn offers(context: &Context) -> Result<Vec<Offer>> {
-    let reply = context.system.request(Method::Get, RELEASES, None)?;
-    match reply.status {
-        200 => release::read_offers(&reply.text()),
-        403 | 429 => Err("GitHub chiede di aspettare: riprovo più tardi".into()),
-        status => Err(format!("GitHub non risponde come previsto (codice {status})")),
+    let mut offers = Vec::new();
+    for page in 1..=MOST_PAGES {
+        let reply = context.system.request(Method::Get, &format!("{RELEASES}&page={page}"), None)?;
+        let found = match reply.status {
+            200 => release::read_offers(&reply.text())?,
+            403 | 429 => return Err("GitHub chiede di aspettare: riprovo più tardi".into()),
+            status => return Err(format!("GitHub non risponde come previsto (codice {status})")),
+        };
+        let stable = found.iter().any(|offer| !offer.trial && offer.suspended.is_none());
+        let last = found.is_empty() || stable || context.settings.trials;
+        offers.extend(found);
+        if last {
+            break;
+        }
     }
+    offers.sort_by_key(|offer| std::cmp::Reverse(offer.version));
+    Ok(offers)
+}
+
+/// Tells the app where its own next version is, with the addon left as it is.
+pub fn look_for_app(context: &mut Context) -> Result<()> {
+    let offers = offers(context)?;
+    *context.app = release::best(&offers, context.settings.trials).and_then(|offer| offer.app.clone());
+    Ok(())
 }
 
 fn download(context: &Context, url: &str) -> Result<Vec<u8>> {
@@ -39,6 +62,14 @@ fn download(context: &Context, url: &str) -> Result<Vec<u8>> {
     } else {
         Err(format!("Il pacchetto non si scarica (codice {})", reply.status))
     }
+}
+
+/// A package that is really ours.
+fn package(context: &Context, archive: &str, signature: &str) -> Result<Vec<u8>> {
+    let archive = download(context, archive)?;
+    let signature = String::from_utf8(download(context, signature)?).unwrap_or_default();
+    release::verify(&archive, &signature, context.key)?;
+    Ok(archive)
 }
 
 impl Feature for Updates {
@@ -71,7 +102,7 @@ impl Feature for Updates {
         }) && !release::development(&addons);
         let Some(offer) = best.filter(|_| newer || incomplete) else {
             // Suspended versions matter only while nothing newer replaces them.
-            context.feed.suspended = suspended(&offers);
+            tell_suspended(context, &offers);
             return match installed {
                 Some(version) if context.feed.suspended.contains_key(&version.to_string()) => Ok(Outcome {
                     text: format!("La versione {version} è sospesa: appena esce la prossima la installo"),
@@ -81,13 +112,18 @@ impl Feature for Updates {
                 None => Err("Non c'è ancora una versione da installare".into()),
             };
         };
-        let (archive, signature) =
+        release::replaceable(&addons)?;
+        let (address, signature) =
             split(offer).unwrap_or_else(|| (offer.archive.clone(), offer.signature.clone()));
-        let archive = download(context, &archive)?;
-        let signature = String::from_utf8(download(context, &signature)?).unwrap_or_default();
-        release::verify(&archive, &signature, context.key)?;
-        release::install(&archive, offer.version, &addons)?;
-        context.feed.suspended = suspended(&offers);
+        let archive = match self.waiting.take().filter(|(known, _)| *known == address) {
+            Some((_, archive)) => archive,
+            None => package(context, &address, &signature)?,
+        };
+        if let Err(e) = release::install(&archive, offer.version, &addons) {
+            self.waiting = Some((address, archive));
+            return Err(e);
+        }
+        tell_suspended(context, &offers);
         let version = offer.version.to_string();
         if !newer {
             // The same version, now in two folders: nothing new to tell.
@@ -109,11 +145,17 @@ impl Feature for Updates {
         context.memory.update = Some(update);
         Ok(Outcome { text: format!("Viperium {version} installato"), again: CHECK })
     }
+
+    fn stop(&mut self, _: &mut Context) {
+        self.waiting = None;
+    }
 }
 
-fn suspended(offers: &[Offer]) -> BTreeMap<String, String> {
-    offers
+/// For the addon, and for the next start of the app, which may find no network.
+fn tell_suspended(context: &mut Context, offers: &[Offer]) {
+    context.feed.suspended = offers
         .iter()
         .filter_map(|offer| Some((offer.version.to_string(), offer.suspended.clone()?)))
-        .collect()
+        .collect();
+    context.memory.suspended = context.feed.suspended.clone();
 }

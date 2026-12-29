@@ -558,3 +558,199 @@ fn the_name_is_the_one_that_the_list_shows() {
     bench.later(1801);
     assert_eq!(bench.engine.view().discord_me.unwrap().name, "Alba R");
 }
+
+#[test]
+fn many_trial_versions_do_not_hide_the_stable_one() {
+    let mut bench = started();
+    let row = |version: &str, trial: bool| {
+        let name = format!("Viperium-{version}.zip");
+        let asset = |name: &str| format!(r#"{{"name":"{name}","browser_download_url":"https://github.com/x/{name}"}}"#);
+        format!(r#"{{"prerelease":{trial},"assets":[{},{}]}}"#, asset(&name), asset(&format!("{name}.sig")))
+    };
+    let trials: Vec<String> = (0..100).map(|index| row(&format!("3.7.{index}"), true)).collect();
+    bench.reply("/releases?", 200, &format!("[{}]", trials.join(",")));
+    // The fake answers in alphabetical order, so this one comes first.
+    bench.reply("&page=2", 200, &format!("[{}]", row("3.5.0", false)));
+    bench.later(15 * 60);
+    let status = &bench.engine.view().features["updates"];
+    assert_eq!((status.failed, status.text.as_str()), (false, "Viperium 3.5.0 è aggiornato"));
+}
+
+#[test]
+fn an_update_cut_by_the_pc_is_put_back() {
+    let mut bench = started();
+    bench.world.borrow_mut().replies.clear();
+    let addons = bench.file("Interface/AddOns");
+    fs::rename(addons.join("Viperium"), addons.join("Viperium.vecchio")).unwrap();
+    bench.later(5);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"), "also without network");
+    // What is left of an uninstalled addon does not come back.
+    fs::rename(addons.join("Viperium"), addons.join("Viperium.tolto")).unwrap();
+    bench.later(5);
+    assert!(!addons.join("Viperium").exists());
+}
+
+#[test]
+fn a_package_that_cannot_be_put_in_place_is_downloaded_once() {
+    let mut bench = started();
+    bench.publish(&[("3.6.0", "")]);
+    // A file in the place of a folder: it cannot be emptied.
+    let blocked = bench.file("Interface/AddOns/Viperium.vecchio");
+    fs::write(&blocked, "").unwrap();
+    let mut downloads = Vec::new();
+    for _ in 0..3 {
+        bench.later(900);
+        assert!(bench.engine.view().features["updates"].failed);
+        downloads.push(bench.requests().iter().filter(|line| line.ends_with(".zip")).count());
+    }
+    assert_eq!(downloads, [1, 0, 0]);
+    fs::remove_file(&blocked).unwrap();
+    bench.later(900);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.6.0"));
+    // A copy of who develops the addon needs no package at all.
+    bench.requests();
+    bench.publish(&[("3.7.0", "")]);
+    fs::create_dir(bench.file("Interface/AddOns/Viperium/.git")).unwrap();
+    bench.later(900);
+    assert!(bench.engine.view().features["updates"].text.contains("sviluppo"));
+    assert!(!bench.requests().iter().any(|line| line.contains(".zip")));
+}
+
+#[test]
+fn who_updates_the_addon_by_hand_hears_of_a_new_app() {
+    let mut bench = started();
+    bench.later(1);
+    bench.engine.take_app_manifest();
+    bench.toggle("updates", false);
+    bench.publish(&[("3.6.0", "")]);
+    for wait in [1, 15 * 60] {
+        bench.later(wait);
+        assert!(bench.engine.take_app_manifest().is_some(), "after {wait} s");
+    }
+    let view = bench.engine.view();
+    assert_eq!(view.installed.as_deref(), Some("3.5.0"));
+    assert_eq!(view.features["updates"], Status { on: false, failed: false, text: String::new() });
+    bench.requests();
+    bench.later(60);
+    assert!(bench.requests().is_empty());
+}
+
+#[test]
+fn the_disk_of_the_game_may_appear_after_the_app() {
+    let mut bench = started();
+    let (place, away) = (bench.root.path().join("World of Warcraft"), bench.root.path().join("via"));
+    fs::rename(&place, &away).unwrap();
+    let key = bench.engine.key.clone();
+    bench.engine = Bench::engine(&bench.root, &bench.world, &key);
+    assert!(!bench.engine.locate());
+    bench.later(5);
+    assert_eq!(bench.engine.view().installed, None);
+    fs::rename(&away, &place).unwrap();
+    bench.requests();
+    bench.later(5);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"));
+    assert!(!bench.requests().is_empty());
+}
+
+#[test]
+fn another_game_folder_gets_what_the_app_knows() {
+    let mut bench = signed_in();
+    bench.save_calendar(bench.world.borrow().now + 40_000);
+    bench.later(30);
+    assert!(bench.engine.view().next.is_some());
+    let other = tempfile::tempdir().unwrap();
+    let addons = other.path().join("_forever_/Interface/AddOns");
+    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &addons).unwrap();
+    bench.engine.command(Command::Folder(other.path().into())).unwrap();
+    bench.later(5);
+    let written = fs::read_to_string(addons.join("Viperium_Dati/Dati.lua")).unwrap_or_default();
+    assert!(written.contains("name = \"Alba\""), "{written}");
+    assert_eq!(bench.engine.view().next, None, "the calendar was of the other folder");
+}
+
+#[test]
+fn an_uninstalled_addon_leaves_nothing_in_the_game() {
+    let mut bench = signed_in();
+    let addons = bench.file("Interface/AddOns");
+    bench.engine.command(Command::Uninstall { data: false }).unwrap();
+    // "Togli anche questa app" ends the access after the addon is gone.
+    bench.engine.command(Command::SignOut).unwrap();
+    assert_eq!(fs::read_dir(&addons).unwrap().count(), 0);
+    // The addon hears of it when it comes back.
+    bench.engine.command(Command::Install).unwrap();
+    assert!(bench.data().contains("name = \"\" }"), "{}", bench.data());
+}
+
+#[test]
+fn goes_on_when_the_clock_of_the_pc_goes_back() {
+    let mut bench = started();
+    bench.later(5);
+    bench.world.borrow_mut().now -= 86_400;
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(5);
+    let view = bench.engine.view();
+    assert_eq!((view.installed.as_deref(), view.playing), (Some("3.6.0"), true));
+}
+
+#[test]
+fn a_suspension_is_remembered_without_github() {
+    let mut bench = started();
+    bench.engine.settings.server = SERVER.into();
+    bench.reply("/widget.json", 200, r#"{"id":"1","name":"Gilda","members":[]}"#);
+    bench.toggle("discord", true);
+    bench.publish(&[("3.5.0", "SOSPESA: non parte")]);
+    bench.later(6 * 3600);
+    assert!(bench.data().contains("non parte"));
+    bench.reply("/releases?", 403, "");
+    bench.engine = Bench::engine(&bench.root, &bench.world, "x");
+    bench.later(60);
+    assert!(bench.data().contains("Gilda") && bench.data().contains("non parte"), "{}", bench.data());
+    assert_eq!(bench.engine.view().suspended.as_deref(), Some("non parte"));
+}
+
+#[test]
+fn a_file_caught_while_the_game_writes_it_is_read_when_it_changes() {
+    let mut bench = started();
+    let now = bench.world.borrow().now;
+    let file = bench.file("WTF/Account/ACC/SavedVariables/Viperium.lua");
+    let saved = |start: u64| {
+        bench.save_calendar(start);
+        fs::read(&file).unwrap()
+    };
+    let (first, second, third) = (saved(now + 40_000), saved(now + 50_000), saved(now + 60_000));
+    let cut = |text: &[u8]| [&text[..text.len() - 3], b"   "].concat();
+    let time = SystemTime::now();
+    for (text, second_of_clock, expected) in [
+        (first.clone(), 0, 40_000),
+        // Half written: what the file said before stays.
+        (second[..second.len() - 3].to_vec(), 1, 40_000),
+        // The clock of the files is coarse: the length tells that it is whole.
+        (second.clone(), 1, 50_000),
+        // A broken file is not read again every few seconds.
+        (cut(&third), 2, 50_000),
+        (third.clone(), 2, 50_000),
+        (third, 3, 60_000),
+    ] {
+        fs::write(&file, text).unwrap();
+        let stamp = time + std::time::Duration::from_secs(second_of_clock);
+        fs::File::options().write(true).open(&file).unwrap().set_modified(stamp).unwrap();
+        bench.later(5);
+        assert_eq!(bench.engine.view().next.map(|event| event.start - now), Some(expected));
+    }
+}
+
+#[test]
+fn an_access_without_a_name_can_be_given_up() {
+    let mut bench = started();
+    bench.engine.settings.server = SERVER.into();
+    bench.reply("/oauth2/token", 200, TOKEN);
+    bench.reply("/member", 500, "");
+    assert!(bench.engine.command(grant()).is_err());
+    let state = |bench: &Bench| bench.engine.view().discord_me.unwrap().state;
+    assert_eq!(state(&bench), Access::Waiting);
+    // "Annulla" in the window.
+    bench.engine.command(Command::Waiting(false)).unwrap();
+    assert_eq!(state(&bench), Access::Out);
+    assert!(bench.requests().iter().any(|line| line.ends_with("/oauth2/token/revoke")));
+}

@@ -265,5 +265,9 @@ for (const box of $$("[data-secret]")) {
   });
 }
 
-listen("page", (event) => { if (!busy) render(event.payload); });
-invoke("state").then(render);
+// During an action the page waits, and shows the change with the answer. The state
+// is asked once the changes are heard, or one in between would be lost.
+listen("page", (event) => {
+  if (busy) page = event.payload;
+  else render(event.payload);
+}).then(() => invoke("state")).then((first) => { if (!page) render(first); });

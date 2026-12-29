@@ -36,6 +36,10 @@ const QUIET: &str = "riavvio-nascosto";
 /// the one downloaded from GitHub and offer to replace it.
 const APART: &str = ".store";
 const TICK: Duration = Duration::from_secs(5);
+/// How long the app waits for its own manifest and for its installer. Without a
+/// limit a connection lost while the PC sleeps would stop the features forever.
+const CHECKING: Duration = Duration::from_secs(60);
+const DOWNLOADING: Duration = Duration::from_secs(600);
 
 struct Request {
     command: Command,
@@ -370,7 +374,12 @@ fn updates_itself(shared: &Shared) -> bool {
 /// Finds a newer version of the app. The user installs it from the window,
 /// unless the app may do it alone.
 fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), Box<dyn std::error::Error>> {
-    let updater = app.updater_builder().pubkey(KEY.unwrap_or_default()).endpoints(vec![manifest.parse()?])?.build()?;
+    let updater = app
+        .updater_builder()
+        .pubkey(KEY.unwrap_or_default())
+        .endpoints(vec![manifest.parse()?])?
+        .timeout(CHECKING)
+        .build()?;
     let found = tauri::async_runtime::block_on(updater.check())?;
     let shared = app.state::<Shared>();
     let version = found.as_ref().map(|update| update.version.clone());
@@ -398,7 +407,8 @@ where
 /// Installs the version found. `mark` tells the next start whether to open the
 /// window again.
 fn renew(app: &AppHandle, shared: &Shared, mark: &str) -> Result<()> {
-    let update = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    let mut update = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    update.timeout = Some(DOWNLOADING);
     let package = wait(update.download(|_, _| {}, || {}))
         .map_err(|_| "L'aggiornamento non si scarica: riprova tra qualche minuto")?;
     // On Windows the installer closes the app and opens it again.
