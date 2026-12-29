@@ -102,6 +102,93 @@ function Comparison.new(platform, parent)
     return self
 end
 
+-- The two cards side by side, or one under the other in a narrow pane. Each
+-- step of the layout takes the top it starts from and gives the next one.
+function Comparison:arrangeCards(width, top)
+    if not self.hasCandidate then
+        self.versus:Hide()
+        return top
+    end
+    local gap, height = 32, self.replacements == 2 and 108 or 72
+    local split = self.hasResult and width >= 480
+    local half = math.floor((width - gap) / 2)
+    self.versus:SetShown(split)
+    if split then
+        self.current.frame:SetPoint("TOPLEFT", 0, -top)
+        self.current.frame:SetSize(half, height)
+        self.candidate.frame:SetPoint("TOPLEFT", half + gap, -top)
+        self.candidate.frame:SetSize(width - half - gap, height)
+        self.versus:ClearAllPoints()
+        self.versus:SetPoint("CENTER", self.content, "TOPLEFT", half + gap / 2, -(top + height / 2))
+        return top + height + 10
+    end
+    if self.hasResult then
+        self.current.frame:SetPoint("TOPLEFT", 0, -top)
+        self.current.frame:SetSize(width, height)
+        top = top + height + 8
+    end
+    self.candidate.frame:SetPoint("TOPLEFT", 0, -top)
+    self.candidate.frame:SetSize(width, 72)
+    return top + 72 + 10
+end
+
+local function arrangeLine(label, top, gap)
+    if not label:IsShown() then
+        return top
+    end
+    label:ClearAllPoints()
+    label:SetPoint("TOPLEFT", 0, -top)
+    label:SetPoint("TOPRIGHT", 0, -top)
+    return top + label:GetStringHeight() + gap
+end
+
+function Comparison:arrangeStats(width, top)
+    local count = self.statCount or 0
+    self.statsTitle:SetShown(count > 0)
+    self.statsHeader.frame:SetShown(count > 0)
+    if count == 0 then
+        return top
+    end
+    self.statsTitle:ClearAllPoints()
+    self.statsTitle:SetPoint("TOPLEFT", 0, -top)
+    top = top + 18
+    for index = 0, count do
+        local row = index == 0 and self.statsHeader or self.statLines[index]
+        row.frame:ClearAllPoints()
+        row.frame:SetPoint("TOPLEFT", 0, -top)
+        row.frame:SetWidth(width)
+        row.points:SetWidth(math.min(110, width / 4))
+        row.delta:SetWidth(math.min(110, width / 4))
+        top = top + 22
+    end
+    return top + 10
+end
+
+-- The verdict: one line for each role of the class.
+function Comparison:arrangeRoles(left, width, top)
+    local roles = self.roleCount or 0
+    self.verdictTitle:SetShown(roles > 0)
+    self.verdict:SetShown(roles > 0)
+    if roles == 0 then
+        return top
+    end
+    self.verdictTitle:ClearAllPoints()
+    self.verdictTitle:SetPoint("TOPLEFT", left, -top)
+    top = top + 18
+    self.verdict:ClearAllPoints()
+    self.verdict:SetPoint("TOPLEFT", left, -top)
+    self.verdict:SetWidth(width)
+    top = top + self.verdict:GetStringHeight() + 8
+    for index = 1, roles do
+        local line = self.roleLines[index]
+        line.frame:ClearAllPoints()
+        line.frame:SetPoint("TOPLEFT", left, -top)
+        line.frame:SetWidth(width)
+        top = top + 40
+    end
+    return top + 8
+end
+
 function Comparison:arrange(width)
     if not width or width < 1 then
         return
@@ -109,94 +196,16 @@ function Comparison:arrange(width)
     self.width = width
     self.content:SetWidth(width)
     local top = self.note:IsShown() and self.note:GetStringHeight() + 10 or 0
-    local current, candidate = self.current, self.candidate
-    if self.hasCandidate then
-        local leftHeight, rightHeight = self.replacements == 2 and 108 or 72, 72
-        local split = self.hasResult and width >= 480
-        local gap = 32
-        local leftWidth = split and math.floor((width - gap) / 2) or width
-        if self.hasResult then
-            current.frame:SetPoint("TOPLEFT", 0, -top)
-            current.frame:SetSize(leftWidth, leftHeight)
-        end
-        local rightTop = self.hasResult and not split and top + leftHeight + 8 or top
-        candidate.frame:SetPoint("TOPLEFT", split and leftWidth + gap or 0, -rightTop)
-        candidate.frame:SetSize(
-            split and width - leftWidth - gap or width,
-            split and leftHeight or rightHeight
-        )
-        top = (split and top + leftHeight or rightTop + rightHeight) + 10
-        self.versus:SetShown(self.hasResult and split)
-        if self.versus:IsShown() then
-            self.versus:ClearAllPoints()
-            self.versus:SetPoint(
-                "CENTER",
-                self.content,
-                "TOPLEFT",
-                leftWidth + gap / 2,
-                -(top - 10 - leftHeight / 2)
-            )
-        end
+    top = self:arrangeCards(width, top)
+    top = arrangeLine(self.summary, top, 2)
+    top = arrangeLine(self.caption, top, 12)
+    -- The verdict is beside the table on a wide pane, under it on a narrow one.
+    if (self.roleCount or 0) > 0 and width >= 600 then
+        local tableWidth = width - 236
+        local bottom = self:arrangeStats(tableWidth, top)
+        top = math.max(bottom, self:arrangeRoles(tableWidth + 16, width - tableWidth - 16, top))
     else
-        self.versus:Hide()
-    end
-    if self.summary:IsShown() then
-        self.summary:ClearAllPoints()
-        self.summary:SetPoint("TOPLEFT", 0, -top)
-        self.summary:SetPoint("TOPRIGHT", 0, -top)
-        top = top + self.summary:GetStringHeight() + 2
-    end
-    if self.caption:IsShown() then
-        self.caption:ClearAllPoints()
-        self.caption:SetPoint("TOPLEFT", 0, -top)
-        self.caption:SetPoint("TOPRIGHT", 0, -top)
-        top = top + self.caption:GetStringHeight() + 12
-    end
-    local count = self.statCount or 0
-    local roles = self.roleCount or 0
-    local side = roles > 0 and width >= 600
-    local tableWidth = side and width - 236 or width
-    self.statsTitle:SetShown(count > 0)
-    self.statsHeader.frame:SetShown(count > 0)
-    local sectionTop = top
-    if count > 0 then
-        self.statsTitle:ClearAllPoints()
-        self.statsTitle:SetPoint("TOPLEFT", 0, -top)
-        top = top + 18
-        for index = 0, count do
-            local row = index == 0 and self.statsHeader or self.statLines[index]
-            row.frame:ClearAllPoints()
-            row.frame:SetPoint("TOPLEFT", 0, -top)
-            row.frame:SetWidth(tableWidth)
-            row.points:SetWidth(math.min(110, tableWidth / 4))
-            row.delta:SetWidth(math.min(110, tableWidth / 4))
-            top = top + 22
-        end
-        top = top + 10
-    end
-    -- The verdict: one line per role of the class, beside the table on a
-    -- wide pane and under it on a narrow one.
-    self.verdictTitle:SetShown(roles > 0)
-    self.verdict:SetShown(roles > 0)
-    if roles > 0 then
-        local left = side and tableWidth + 16 or 0
-        local verdictWidth = side and width - left or width
-        local y = side and sectionTop or top
-        self.verdictTitle:ClearAllPoints()
-        self.verdictTitle:SetPoint("TOPLEFT", left, -y)
-        y = y + 18
-        self.verdict:ClearAllPoints()
-        self.verdict:SetPoint("TOPLEFT", left, -y)
-        self.verdict:SetWidth(verdictWidth)
-        y = y + self.verdict:GetStringHeight() + 8
-        for index = 1, roles do
-            local line = self.roleLines[index]
-            line.frame:ClearAllPoints()
-            line.frame:SetPoint("TOPLEFT", left, -y)
-            line.frame:SetWidth(verdictWidth)
-            y = y + 40
-        end
-        top = math.max(top, y + 8)
+        top = self:arrangeRoles(0, width, self:arrangeStats(width, top))
     end
     if self.howButton:IsShown() then
         self.howButton:ClearAllPoints()
