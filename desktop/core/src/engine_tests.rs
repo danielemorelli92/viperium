@@ -692,3 +692,19 @@ fn goes_on_when_the_clock_of_the_pc_goes_back() {
     let view = bench.engine.view();
     assert_eq!((view.installed.as_deref(), view.playing), (Some("3.6.0"), true));
 }
+
+#[test]
+fn a_suspension_is_remembered_without_github() {
+    let mut bench = started();
+    bench.engine.settings.server = SERVER.into();
+    bench.reply("/widget.json", 200, r#"{"id":"1","name":"Gilda","members":[]}"#);
+    bench.toggle("discord", true);
+    bench.publish(&[("3.5.0", "SOSPESA: non parte")]);
+    bench.later(6 * 3600);
+    assert!(bench.data().contains("non parte"));
+    bench.reply("/releases?", 403, "");
+    bench.engine = Bench::engine(&bench.root, &bench.world, "x");
+    bench.later(60);
+    assert!(bench.data().contains("Gilda") && bench.data().contains("non parte"), "{}", bench.data());
+    assert_eq!(bench.engine.view().suspended.as_deref(), Some("non parte"));
+}

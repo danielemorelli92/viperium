@@ -106,6 +106,8 @@ pub struct Memory {
     pub announced: Announced,
     pub update: Option<Update>,
     pub account: Option<Account>,
+    /// Suspended versions of the addon, as last read.
+    pub suspended: BTreeMap<String, String>,
 }
 
 /// The last version put in place, shown with its news.
@@ -294,6 +296,7 @@ impl Engine {
             .collect();
         let memory: Memory = load(&store.join("memoria.json"));
         let me = memory.account.as_ref().map(|known| Me { at: known.changed, name: known.name.clone() });
+        let suspended = memory.suspended.clone();
         let mut engine = Engine {
             memory,
             system,
@@ -304,7 +307,7 @@ impl Engine {
             settings,
             client,
             slots,
-            feed: Feed { app: app.to_string(), me, ..Feed::default() },
+            feed: Feed { app: app.to_string(), me, suspended, ..Feed::default() },
             app_manifest: None,
             playing: false,
             played_at: 0,
@@ -643,6 +646,7 @@ impl Engine {
             slot.status.text.clear();
         }
         self.memory.update = None;
+        self.memory.suspended.clear();
         store(&self.store.join("memoria.json"), &self.memory)?;
         self.settings.started = false;
         self.save_settings()

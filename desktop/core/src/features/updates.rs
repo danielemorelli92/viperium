@@ -4,7 +4,6 @@
 use crate::engine::{Context, Feature, Method, Outcome, Update};
 use crate::release::{self, Offer};
 use crate::Result;
-use std::collections::BTreeMap;
 
 pub const NAME: &str = "updates";
 const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=100";
@@ -103,7 +102,7 @@ impl Feature for Updates {
         }) && !release::development(&addons);
         let Some(offer) = best.filter(|_| newer || incomplete) else {
             // Suspended versions matter only while nothing newer replaces them.
-            context.feed.suspended = suspended(&offers);
+            tell_suspended(context, &offers);
             return match installed {
                 Some(version) if context.feed.suspended.contains_key(&version.to_string()) => Ok(Outcome {
                     text: format!("La versione {version} è sospesa: appena esce la prossima la installo"),
@@ -124,7 +123,7 @@ impl Feature for Updates {
             self.waiting = Some((address, archive));
             return Err(e);
         }
-        context.feed.suspended = suspended(&offers);
+        tell_suspended(context, &offers);
         let version = offer.version.to_string();
         if !newer {
             // The same version, now in two folders: nothing new to tell.
@@ -152,9 +151,11 @@ impl Feature for Updates {
     }
 }
 
-fn suspended(offers: &[Offer]) -> BTreeMap<String, String> {
-    offers
+/// For the addon, and for the next start of the app, which may find no network.
+fn tell_suspended(context: &mut Context, offers: &[Offer]) {
+    context.feed.suspended = offers
         .iter()
         .filter_map(|offer| Some((offer.version.to_string(), offer.suspended.clone()?)))
-        .collect()
+        .collect();
+    context.memory.suspended = context.feed.suspended.clone();
 }
