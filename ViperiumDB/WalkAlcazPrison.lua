@@ -7,23 +7,8 @@ local _, addon = ...
 -- the steps follow the kills, and the window never knows that the group has
 -- arrived.
 local maximum = "Maximum Security"
-local parts = addon.DungeonGuideContent.entries.alcazPrison.parts
-
--- A map without the marks that belong to one part of the guide.
-local function map(drawing, count, room)
-    local shapes = {}
-    for index = 1, count or #drawing.shapes do
-        shapes[index] = drawing.shapes[index]
-    end
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = shapes,
-        tokens = drawing.tokens,
-        rooms = {},
-        room = room,
-    }
-end
+local maps, map = addon.AlcazPrisonMaps, addon.DungeonPlans.map
+addon.AlcazPrisonMaps = nil
 
 local below = { [maximum] = "lower" }
 
@@ -39,10 +24,7 @@ addon.DungeonWalkData.alcazPrison = {
             bosses = { { 255997, 3410, name = "Tidemistress Ca'zass" } },
             quests = { { 96332, "la testa di Ca'zass, 15 Soldier e 8 Enchantress" } },
             way = { "Sempre dritto dall'entrata", [maximum] = "Risali le scale" },
-            path = {
-                { 0.637, 0.79, 0.637, 0.28 },
-                [maximum] = { 0.571, 0.45, 0.571, 0.62, 0.776, 0.62, 0.776, 0.76 },
-            },
+            path = { { 355, 112, 355, 436 }, [maximum] = { 392, 440, 390, 370, 246, 370, 246, 352 } },
         },
         {
             id = "wrex",
@@ -51,16 +33,13 @@ addon.DungeonWalkData.alcazPrison = {
             floors = below,
             bosses = { { 255391, 3403, name = "Overseer Wrex" } },
             quests = { { 96334, "8 Blood Red Bandana dalle guardie umane" } },
-            way = { "A sinistra entrando. Prima le 3 celle", [maximum] = "Risali le scale" },
-            path = {
-                { 0.637, 0.573, 0.32, 0.573 },
-                [maximum] = { 0.571, 0.45, 0.571, 0.62, 0.776, 0.62, 0.776, 0.76 },
-            },
+            way = { "A est. Prima svuotate le tre celle", [maximum] = "Risali le scale" },
+            path = { { 355, 229, 606, 229 }, [maximum] = { 392, 440, 390, 370, 246, 370, 246, 352 } },
             signs = {
                 {
-                    { "ring", 0.226, 0.79, 62, 62, "danger" },
-                    { "ring", 0.226, 0.355, 62, 62, "danger" },
-                    { "ring", 0.075, 0.573, 62, 62, "danger" },
+                    { "ring", 643, 128, 62, 62, "danger" },
+                    { "ring", 643, 328, 62, 62, "danger" },
+                    { "ring", 744, 228, 62, 62, "danger" },
                 },
             },
         },
@@ -74,12 +53,12 @@ addon.DungeonWalkData.alcazPrison = {
             rooms = { maximum },
             stay = maximum,
             way = {
-                "A destra entrando, poi giù a sinistra",
+                "A ovest, poi giù per le scale",
                 [maximum] = "Apri con le chiavi di Wrex",
             },
             path = {
-                { 0.637, 0.573, 0.79, 0.573, 0.79, 0.37 },
-                [maximum] = { 0.776, 0.76, 0.776, 0.62, 0.571, 0.62, 0.571, 0.45 },
+                { 355, 229, 247, 229, 247, 296 },
+                [maximum] = { 246, 352, 246, 370, 390, 370, 390, 428 },
             },
         },
         {
@@ -91,13 +70,10 @@ addon.DungeonWalkData.alcazPrison = {
             rooms = { maximum },
             stay = maximum,
             way = {
-                "A destra entrando, poi giù a sinistra",
+                "A ovest, poi giù per le scale",
                 [maximum] = "Parla con Folkar, poi sala in fondo",
             },
-            path = {
-                { 0.637, 0.573, 0.79, 0.573, 0.79, 0.37 },
-                [maximum] = { 0.5, 0.31, 0.27, 0.31 },
-            },
+            path = { { 355, 229, 247, 229, 247, 296 }, [maximum] = { 400, 478, 620, 478 } },
         },
         {
             id = "questioner",
@@ -111,20 +87,18 @@ addon.DungeonWalkData.alcazPrison = {
                 [maximum] = "Nota a terra, Mason, Folkar, poi sali",
             },
             path = {
-                { 0.79, 0.37, 0.79, 0.7 },
-                [maximum] = { 0.186, 0.56, 0.186, 0.31, 0.571, 0.31, 0.571, 0.62, 0.776, 0.62, 0.776, 0.76 },
+                { 247, 306, 247, 146 },
+                [maximum] = { 660, 410, 640, 478, 400, 478, 390, 370, 246, 370, 246, 352 },
             },
             signs = {
-                [maximum] = {
-                    { "ring", 0.186, 0.68, 62, 62, "gold" },
-                    { "ring", 0.7, 0.2, 62, 62, "gold" },
-                },
+                [maximum] = { { "ring", 660, 394, 62, 62, "gold" }, { "ring", 396, 514, 62, 62, "gold" } },
             },
         },
     },
     floors = { { "upper", "Piano di sopra" }, { "lower", "Piano di sotto" } },
     levels = {
-        upper = map(parts[1].draw, #parts[1].draw.shapes - 4),
-        lower = map(parts[2].draw, nil, maximum),
+        upper = map(maps.upper),
+        lower = map(maps.lower, maximum),
     },
 }
+addon.DungeonPlans.place(addon.DungeonWalkData.alcazPrison)

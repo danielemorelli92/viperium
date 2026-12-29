@@ -7,6 +7,38 @@ local add = addon.DungeonGuideContent.add
 -- Phase: { title, text, abilities..., draw }.
 -- Part of the way: { title, steps..., draw }. Drawings: DungeonGuideDiagram.
 
+-- The floor of the dragons, in the pixels of the client's own map (uiMapID 220): the
+-- roads and the distances are the real ones, north at the top. The format is in
+-- GuideContents.lua. Each way to a room to the east or west goes around by the south
+-- or by the north. WalkSunkenTemple.lua uses the same map.
+local sacrifice, chosen = "The Pit of Sacrifice", "Lair of the Chosen"
+local fallen, dreamer = "Sanctum of the Fallen God", "Chamber of the Dreamer"
+local pit = addon.DungeonPlans.drawing({ 180, 132, 640, 510 }, "temple", {
+    { 22, 500, 140, 500, 210 },
+    { 204, 501, 304, room = sacrifice },
+    { 52, 440, 262, 300, 178, 236, 178, 236, 264 },
+    { 52, 440, 346, 300, 428, 236, 428, 236, 348 },
+    { 52, 562, 346, 702, 428, 766, 428, 766, 348 },
+    { 52, 562, 262, 622, 226 },
+    { 104, 240, 256, 240, 354, room = fallen },
+    { 104, 762, 240, 762, 354, room = chosen },
+    { 52, 501, 390, 501, 550 },
+    { 74, 420, 581, 576, 581 },
+    { 50, 570, 583, 626, 583 },
+    { 100, 670, 530, 670, 636, room = dreamer },
+    { 56, 501, 304, tint = "dark", over = true },
+}, {
+    { 5721, 444, 296, text = "Dreamscythe" },
+    { 5720, 558, 296, text = "Weaver" },
+    { 5710, 762, 276, text = "Jammal'an" },
+    { 5711, 762, 336, text = "Ogom", with = 5710 },
+    { 8443, 240, 300, text = "Avatar" },
+    { 5719, 456, 578, text = "Morphaz" },
+    { 5722, 540, 578, text = "Hazzas" },
+    { 5709, 670, 580, text = "Eranikus" },
+})
+addon.SunkenTemplePit = pit
+
 -- A drake against the wall, the hole of the hall behind the group.
 local drake = {
     ground = "temple",
@@ -80,32 +112,10 @@ add("sunkenTemple", {
             "3 · La fossa dei draghi",
             "Dal balcone di un difensore salta giù tutti insieme, il tank per primo: i draghi attaccano subito. In alternativa, dall'ingresso prendi il corridoio a sinistra: la scala a chiocciola sale alla fossa.",
             "Non cadere nel buco al centro: porta al sotterraneo e la caduta può uccidere.",
-            "A est uccidi Jammal'an e Ogom. Solo allora scendono Dreamscythe e Weaver, al centro.",
-            "A ovest c'è la sala di Avatar of Hakkar, facoltativo.",
-            "A sud Morphaz e Hazzas chiudono il corridoio verso lo Shade of Eranikus. Prima di lui uccidi ogni draconico del piano.",
-            draw = {
-                ground = "temple",
-                height = 330,
-                shapes = {
-                    { "wall", 0.5, 0.29, 390, 34, "path" },
-                    { "wall", 0.5, 0.68, 40, 150, "path" },
-                    { "area", 0.5, 0.29, 176, 176, "stone" },
-                    { "area", 0.862, 0.29, 140, 104, "stone" },
-                    { "area", 0.14, 0.29, 104, 104, "stone" },
-                    { "area", 0.5, 0.85, 92, 92, "stone" },
-                    { "pit", 0.5, 0.29, 56, 56, "dark" },
-                },
-                tokens = {
-                    { 5721, 0.41, 0.27, text = "Dreamscythe" },
-                    { 5720, 0.59, 0.27, text = "Weaver" },
-                    { 5710, 0.79, 0.25, text = "Jammal'an" },
-                    { 5711, 0.935, 0.25, text = "Ogom" },
-                    { 8443, 0.14, 0.27, text = "Avatar" },
-                    { 5719, 0.41, 0.63, text = "Morphaz" },
-                    { 5722, 0.59, 0.63, text = "Hazzas" },
-                    { 5709, 0.5, 0.84, text = "Eranikus" },
-                },
-            },
+            "Esci a sud-est e gira fino alla sala a est: uccidi Jammal'an e Ogom. Solo allora scendono Dreamscythe e Weaver, al centro.",
+            "A ovest c'è la sala di Avatar of Hakkar, facoltativo: si gira da sud-ovest.",
+            "In fondo al corridoio a sud Morphaz e Hazzas chiudono la strada, a est, verso lo Shade of Eranikus. Prima di lui uccidi ogni draconico del piano.",
+            draw = pit,
         },
     },
     tips = {

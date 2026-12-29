@@ -1740,6 +1740,16 @@ The owner asked for a page for each dungeon quest, as DungeonJournal has or bett
 - **The raids and four dungeons below 44** (2026-12-29, owner: "cerca di rendere le varie immagini precise rispetto alla mappa che sennò faccio fatica a ritrovarmici"): Hyjal Summit, The Barrow Deeps, Onyxia's Lair, The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs. Every floor of the client is a map of its own, so the platform of The Wild King and The Forgotten Pool have one too. Labels are short, because the window is getting narrower.
 - Where the map and our captions disagreed, the written guides decided (REFERENCES.md): Gnomeregan was wrong. In The Barrow Deeps the map also has a tunnel from Blackmaw Den up to Amethrax, which no guide names: it is drawn and mentioned, but no way uses it.
 
+## Eight more dungeons on their real plans (owner, 2026-12-29)
+
+- Owner: the pictures of every dungeon must be precise against the map, otherwise it is hard to find one's way. Zul'Farrak, the three wings of Dire Maul, Blackmaw Hold, Shaper's Terrace, Uldaman, Krol'dok, Sunken Temple and Alcaz Prison now use `DungeonPlans`.
+- **One floor, one map, unless levels overlap.** Dire Maul West has the corridor of the ghosts on its own, North its throne; Blackmaw Hold has six maps. Shaper's Terrace is one wide map cut in three, otherwise it would be too small.
+- **Sunken Temple**: only the floor of the dragons changed, because its rooms were in the wrong places. Entrance, statues and ring stay as the owner tried and approved them, and so does that floor without names.
+- **Captions follow the drawing**: with north up, "left" and "right" became compass points where a turn could be misread.
+- **Steps ticked by hand** were added where one way crosses two maps and nothing dies in between: `portico` and `cell` in Dire Maul West, `north` and `descent` in Blackmaw Hold.
+- Uncertain places, drawn as the sources say: the Krol'dok Gate, the cell of Mason, Katerina and Folkar in Alcaz Prison.
+- Links between rooms checked on written guides as well as on the pictures (REFERENCES.md). Previews laid over the maps only: **NOT RUN** on Forever.
+
 ## Seguimi leads to the merchant (owner, 2026-12-28)
 
 - Owner, on a step that named a merchant with only "Percorso" below: a button that takes him there. He chose the captions **Portami qui** and **Torna alla guida** (it was "Percorso").

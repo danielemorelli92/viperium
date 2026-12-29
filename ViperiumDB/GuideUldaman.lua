@@ -2,112 +2,122 @@ local _, addon = ...
 local add = addon.DungeonGuideContent.add
 
 -- Complete guide of Uldaman. Format in GuideSunkenTemple.lua.
--- The maps keep the north at the top, as the map of the game does: the portal is
--- on the right of the first one. WalkUldaman.lua uses the same four maps.
+-- The maps are floor plans in the pixels of the client's own maps, uiMapID 230 and
+-- 231, so roads and distances are the real ones; north is at the top. The format is
+-- in GuideContents.lua. WalkUldaman.lua uses the same four maps.
+local drawing = addon.DungeonPlans.drawing
+local keepers, model = "Hall of the Keepers", "Map Chamber"
 
-local hall = {
-    ground = "stone",
-    height = 370,
-    shapes = {
-        { "wall", 0.64, 0.373, 330, 32, "path" },
-        { "wall", 0.67, 0.155, 260, 28, "path" },
-        { "wall", 0.67, 0.59, 260, 28, "path" },
-        { "wall", 0.58, 0.373, 28, 190, "path" },
-        { "wall", 0.78, 0.373, 28, 190, "path" },
-        { "wall", 0.66, 0.72, 28, 110, "path" },
-        { "area", 0.67, 0.373, 100, 100, "stone" },
-        { "area", 0.67, 0.86, 180, 96, "stone" },
-        { "wall", 0.29, 0.39, 150, 160, "stone", 0.6 },
-        { "area", 0.075, 0.4, 76, 96, "gold" },
-        { "wall", 0.25, 0.18, 28, 90, "path" },
-        { "wall", 0.17, 0.1, 110, 28, "path" },
-    },
-    tokens = {
-        { "door", 0.91, 0.36, text = "Entrata" },
-        { 6906, 0.61, 0.85, text = "Baelog" },
-        { "watch", 0.77, 0.85, text = "Urna" },
-        { "watch", 0.5, 0.13, text = "{Paladino|Paladin}", task = "paladin" },
-        { 6910, 0.49, 0.36, text = "Revelosh" },
-        { "watch", 0.29, 0.38, text = "Modello", color = "gold" },
-        { 7228, 0.075, 0.39, text = "Ironaya" },
-        { "arrow", 0.09, 0.09, text = "Caverne" },
-    },
-}
+-- The halls have no straight way through: two corridors go around each block.
+local hall = drawing({ 344, 394, 350, 258 }, "stone", {
+    { 28, 655, 465, 655, 506, room = keepers },
+    { 13, 656, 470, 656, 425, 621, 425, 621, 462, room = keepers },
+    { 24, 638, 406, 638, 430, room = keepers },
+    { 13, 656, 500, 656, 543, 621, 543, 621, 506, room = keepers },
+    { 24, 638, 538, 638, 562, room = keepers },
+    { 52, 562, 484, 628, 484, room = keepers },
+    { 13, 569, 462, 569, 425, 534, 425, 534, 470, room = keepers },
+    { 13, 569, 506, 569, 543, 534, 543, 534, 498, room = keepers },
+    { 32, 518, 484, 553, 484, room = keepers },
+    { 28, 534, 463, 534, 505, room = keepers },
+    { 11, 482, 484, 520, 484 },
+    { 12, 568, 543, 570, 564, 590, 576, 597, 590, 592, 604, room = "Dig Two" },
+    { 42, 562, 615, 612, 615, room = "Dig Two" },
+    { 20, 600, 604, 627, 600, room = "Dig Two" },
+    { 54, 402, 504, 484, 482, room = model },
+    { 40, 438, 474, 484, 474, room = model },
+    { 24, 446, 474, 430, 450, 405, 434, 364, 420, 360, 398 },
+    { 14, 388, 491, 408, 491, tint = "hall" },
+    { 28, 353, 490, 392, 490, tint = "hall" },
+    { 26, 370, 469, 370, 511, tint = "hall" },
+}, {
+    { "door", 664, 484, text = "Entrata" },
+    { 6906, 574, 612, text = "Baelog" },
+    { "watch", 612, 618, text = "Urna" },
+    { "watch", 530, 419, text = "{Paladino|Paladin}", task = "paladin" },
+    { 6910, 534, 482, text = "Revelosh" },
+    { "watch", 446, 492, text = "Modello", color = "gold" },
+    { 7228, 370, 488, text = "Ironaya" },
+    { "arrow", 392, 428, text = "Caverne" },
+})
 
-local caves = {
-    ground = "cave",
-    height = 400,
-    shapes = {
-        { "wall", 0.46, 0.8, 150, 28, "path" },
-        { "wall", 0.36, 0.64, 28, 150, "path" },
-        { "wall", 0.27, 0.49, 120, 28, "path" },
-        { "wall", 0.39, 0.38, 28, 100, "path" },
-        { "wall", 0.55, 0.3, 190, 28, "path" },
-        { "wall", 0.59, 0.47, 240, 26, "path" },
-        { "wall", 0.81, 0.55, 26, 90, "path" },
-        { "wall", 0.12, 0.82, 28, 90, "path" },
-        { "wall", 0.65, 0.09, 180, 28, "path" },
-        { "area", 0.13, 0.62, 136, 130, "stone" },
-        { "wall", 0.78, 0.25, 180, 110, "stone", 0.6 },
-        { "area", 0.81, 0.68, 96, 96, "gold" },
-    },
-    tokens = {
-        { "door", 0.64, 0.79, text = "Map Chamber" },
-        { "door", 0.12, 0.87, text = "Retro" },
-        { 7023, 0.13, 0.6, text = "Sentinel" },
-        { 7206, 0.79, 0.22, text = "Stone Keeper" },
-        { "watch", 0.81, 0.67, text = "Annora", task = "annora" },
-        { "arrow", 0.47, 0.08, text = "Dig Three" },
-    },
-}
+local caves = drawing({ 248, 232, 270, 282 }, "cave", {
+    { 10, 287, 463, 287, 424 },
+    { 46, 286, 396, 286, 426, room = "Echomok Cavern" },
+    { 46, 286, 394, room = "Echomok Cavern" },
+    { 26, 292, 398, 312, 400, room = "Echomok Cavern" },
+    { 14, 298, 386, 318, 364, 332, 361, 346, 368, 360, 382 },
+    { 16, 330, 364, 332, 334, 312, 310, 306, 294, 314, 276, 332, 266, 342, 250 },
+    { 18, 360, 378, 360, 420, 385, 428, 410, 436, 432, 450, 448, 474 },
+    { 60, 420, 494, 480, 480 },
+    { 16, 360, 376, 366, 360, 362, 340 },
+    { 26, 356, 344, 364, 326, 384, 324 },
+    { 14, 380, 324, 400, 324 },
+    { 36, 396, 326, 440, 326 },
+    { 12, 438, 325, 456, 325 },
+    { 52, 475, 266, 475, 334, room = "Temple Hall" },
+    { 16, 486, 328, 498, 344, 482, 360, 466, 364 },
+    { 14, 474, 363, 446, 362, 422, 372 },
+    { 40, 404, 387, 438, 387 },
+    { 14, 364, 385, 408, 385 },
+    { 16, 412, 398, 400, 416, 384, 426 },
+    { 14, 462, 352, 472, 384, 484, 398 },
+    { 27, 487, 387, 487, 418, tint = "hall" },
+    { 12, 452, 273, 418, 273, 414, 262, 412, 246, 402, 241, 384, 250, 368, 259, 330, 256 },
+}, {
+    { "door", 440, 484, text = "Map Chamber" },
+    { "door", 287, 456, text = "Retro" },
+    { 7023, 286, 396, text = "Sentinel" },
+    { 7206, 476, 294, text = "Stone Keeper" },
+    { "watch", 487, 404, text = "Annora", task = "annora" },
+    { "arrow", 346, 252, text = "Dig Three" },
+})
 
-local vault = {
-    ground = "stone",
-    height = 390,
-    shapes = {
-        { "wall", 0.51, 0.86, 200, 28, "path" },
-        { "wall", 0.34, 0.75, 28, 110, "path" },
-        { "wall", 0.45, 0.64, 130, 28, "path" },
-        { "wall", 0.55, 0.69, 28, 60, "path" },
-        { "wall", 0.65, 0.73, 150, 28, "path" },
-        { "wall", 0.75, 0.52, 28, 90, "path" },
-        { "wall", 0.7, 0.06, 130, 26, "path" },
-        { "wall", 0.83, 0.25, 26, 150, "path" },
-        { "area", 0.22, 0.79, 120, 120, "fire" },
-        { "area", 0.33, 0.58, 124, 104, "stone" },
-        { "area", 0.25, 0.42, 82, 82, "stone" },
-        { "area", 0.1, 0.54, 100, 100, "stone" },
-        { "area", 0.77, 0.67, 112, 110, "stone" },
-        { "area", 0.65, 0.34, 126, 120, "gold" },
-        { "wall", 0.6, 0.15, 70, 80, "stone", 0.6 },
-    },
-    tokens = {
-        { "arrow", 0.66, 0.85, text = "Temple Hall" },
-        { 7291, 0.22, 0.76, text = "Galgann" },
-        { 4854, 0.1, 0.52, text = "Grimlok" },
-        { "door", 0.77, 0.66, text = "Crafters" },
-        { "watch", 0.65, 0.32, text = "Altare", task = "keepers" },
-        { "stairs", 0.83, 0.42, text = "Archaedas" },
-    },
-}
+local vault = drawing({ 200, 22, 324, 286 }, "stone", {
+    { 38, 268, 199, 268, 236, room = "Dig Three" },
+    { 14, 280, 222, 300, 231, 336, 234, room = "Dig Three" },
+    { 22, 322, 286, 332, 266, 340, 246, 334, 232 },
+    { 24, 334, 250, 376, 262 },
+    { 12, 368, 260, 384, 250, 402, 241, 412, 246, 414, 262, 418, 274, 446, 274 },
+    { 18, 357, 258, 357, 196 },
+    { 12, 316, 234, 322, 204, 322, 182 },
+    { 32, 324, 182, 384, 180 },
+    { 14, 322, 182, 302, 162, 288, 150, room = "The Stone Vault" },
+    { 34, 268, 152, 296, 128, room = "The Stone Vault" },
+    { 16, 272, 153, 240, 182, 222, 176, room = "The Stone Vault" },
+    { 28, 221, 170, room = "The Stone Vault" },
+    { 14, 214, 164, 230, 144, room = "The Stone Vault" },
+    { 14, 380, 190, 396, 204, 410, 221, 430, 222, 460, 214 },
+    { 42, 466, 180, 466, 224, room = "Hall of the Crafters" },
+    { 13, 460, 196, 440, 155, 428, 132, room = "Hall of the Crafters" },
+    { 72, 417, 110, room = "Hall of the Crafters" },
+    { 12, 402, 84, 396, 62, room = "Hall of the Crafters" },
+    { 24, 380, 64, 404, 56, room = "Hall of the Crafters" },
+    { 12, 398, 58, 420, 46, 448, 34, 470, 80, 491, 132, 474, 146, room = "Hall of the Crafters" },
+}, {
+    { "arrow", 440, 274, text = "Temple Hall" },
+    { 7291, 266, 212, text = "Galgann" },
+    { 4854, 222, 170, text = "Grimlok" },
+    { "door", 466, 204, text = "Crafters" },
+    { "watch", 417, 108, text = "Altare", task = "keepers" },
+    { "stairs", 484, 138, text = "Archaedas" },
+})
 
-local seat = {
-    ground = "temple",
-    height = 380,
-    shapes = {
-        { "wall", 0.72, 0.42, 90, 120, "stone", 0.6 },
-        { "wall", 0.8, 0.66, 170, 120, "stone", 0.6 },
-        { "wall", 0.56, 0.83, 150, 90, "path" },
-        { "wall", 0.2, 0.17, 130, 100, "gold", 0.6 },
-        { "corridor", 0.37, 0.53, 260, 240, "stone" },
-    },
-    tokens = {
-        { "stairs", 0.72, 0.36, text = "Crafters" },
-        { "door", 0.52, 0.8, text = "Porta" },
-        { 2748, 0.37, 0.5, text = "Archaedas" },
-        { "watch", 0.2, 0.14, text = "Dischi", color = "gold" },
-    },
-}
+local seat = drawing({ 452, 186, 272, 282 }, "temple", {
+    { 24, 642, 272, 660, 310 },
+    { 17, 657, 300, 694, 382 },
+    { 26, 626, 411, 709, 378 },
+    { 44, 574, 437, 630, 412 },
+    { 22, 584, 424, 574, 392, room = "Khaz'goroth's Seat" },
+    { 130, 555, 336, room = "Khaz'goroth's Seat" },
+    { 22, 516, 254, 532, 286 },
+    { 46, 478, 249, 541, 215, tint = "hall" },
+}, {
+    { "stairs", 650, 288, text = "Crafters" },
+    { "door", 594, 412, text = "Porta" },
+    { 2748, 555, 330, text = "Archaedas" },
+    { "watch", 508, 230, text = "Dischi", color = "gold" },
+})
 
 addon.UldamanMaps = { hall = hall, caves = caves, vault = vault, seat = seat }
 
@@ -117,8 +127,8 @@ add("uldaman", {
     parts = {
         {
             "1 · Hall of the Keepers e Map Chamber",
-            "Attraversa la sala d'ingresso: in fondo a sinistra si scende dai tre nani. Nel baule di Baelog c'è il Gni'kiv Medallion.",
-            "Risali e vai sempre dritto: Revelosh lascia The Shaft of Tsol.",
+            "Dall'entrata gira attorno al muro: la sala grande è a ovest. Nel suo angolo a sud-ovest si scende dai tre nani. Nel baule di Baelog c'è il Gni'kiv Medallion.",
+            "Risali e prendi il corridoio a ovest: Revelosh lascia The Shaft of Tsol.",
             "Unisci i due pezzi con un clic: diventano lo Staff of Prehistoria. Usalo sul modello della città, nella Map Chamber: si apre la stanza di Ironaya.",
             "Per proseguire esci dal lato nord della Map Chamber. Ironaya è facoltativa.",
             draw = hall,
@@ -127,7 +137,7 @@ add("uldaman", {
             "2 · Le caverne e il Temple Hall",
             "In fondo alla galleria, a sinistra, c'è l'Echomok Cavern con Obsidian Sentinel. Alle sue spalle c'è l'ingresso sul retro.",
             "Torna nella galleria e vai a nord, poi a est: è il Temple Hall. Ancient Stone Keeper è in fondo.",
-            "Annora, la maestra di {incantamento|Enchanting}, è a est della galleria e poi a sud. Compare quando gli scorpioni della sua stanza sono tutti morti.",
+            "Annora, la maestra di {incantamento|Enchanting}, è a est della galleria, sotto il Temple Hall. Compare quando gli scorpioni della sua stanza sono tutti morti.",
             draw = caves,
         },
         {
