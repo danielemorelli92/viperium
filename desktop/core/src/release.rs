@@ -181,19 +181,58 @@ fn development_folder(target: &Path) -> bool {
     linked || target.join(".git").exists()
 }
 
+/// Held by who changes the folders of the addon. Two copies of the app may run
+/// together, from GitHub and from the Store or for two users of the PC: in the
+/// same folder they would leave an addon with files missing.
+struct Turn {
+    path: PathBuf,
+    /// Closed after `drop`, which frees the turn.
+    _file: fs::File,
+}
+
+impl Turn {
+    fn take(addons: &Path) -> Result<Turn> {
+        let path = addons.join(format!("{FOLDER}.turno"));
+        let file = fs::File::options()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)
+            .map_err(|e| io("Cartella degli addon", e))?;
+        match file.try_lock() {
+            Err(fs::TryLockError::WouldBlock) => {
+                Err("Un'altra copia dell'app sta cambiando l'addon: riprova tra poco".into())
+            }
+            // A disk that knows no locks works without.
+            _ => Ok(Turn { path, _file: file }),
+        }
+    }
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
 /// Takes the addon out of the game.
 pub fn uninstall(addons: &Path) -> Result<()> {
     if development(addons) {
         return Err("La cartella di Viperium è una copia di sviluppo: non la tolgo".into());
     }
+    if !addons.is_dir() {
+        return Ok(());
+    }
+    let _turn = Turn::take(addons)?;
     for name in [FOLDER, DATA] {
+        let (target, gone) = (addons.join(name), gone(addons, name));
+        clear(&old(addons, name))?;
+        clear(&gone)?;
         // Moved away first: a file in use stops the removal before it starts.
-        let (target, old) = (addons.join(name), old(addons, name));
         if target.exists() {
-            clear(&old)?;
-            fs::rename(&target, &old).map_err(|e| io("La cartella dell'addon è in uso", e))?;
+            fs::rename(&target, &gone).map_err(|e| io("La cartella dell'addon è in uso", e))?;
         }
-        clear(&old)?;
+        clear(&gone)?;
     }
     Ok(())
 }
@@ -207,6 +246,34 @@ fn old(addons: &Path, name: &str) -> PathBuf {
     addons.join(format!("{name}.vecchio"))
 }
 
+/// Not `old`: what is left of an uninstalled addon is never put back.
+fn gone(addons: &Path, name: &str) -> PathBuf {
+    addons.join(format!("{name}.tolto"))
+}
+
+/// Puts back an addon that has nothing in its place, because the PC stopped in
+/// the middle of an update.
+pub fn recover(addons: &Path) -> Result<()> {
+    if ![FOLDER, DATA].iter().any(|name| interrupted(addons, name)) {
+        return Ok(());
+    }
+    let _turn = Turn::take(addons)?;
+    put_back(addons)
+}
+
+fn interrupted(addons: &Path, name: &str) -> bool {
+    !addons.join(name).exists() && old(addons, name).exists()
+}
+
+fn put_back(addons: &Path) -> Result<()> {
+    for name in [FOLDER, DATA] {
+        if interrupted(addons, name) {
+            fs::rename(old(addons, name), addons.join(name)).map_err(|e| io("Ripristino dell'addon", e))?;
+        }
+    }
+    Ok(())
+}
+
 /// Replaces the addon with a verified package, of one folder or two. The old
 /// folders come back if anything fails.
 pub fn install(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
@@ -214,17 +281,12 @@ pub fn install(archive: &[u8], expected: Version, addons: &Path) -> Result<()> {
         return Err("La cartella di Viperium è una copia di sviluppo: non la aggiorno".into());
     }
     fs::create_dir_all(addons).map_err(|e| io("Cartella degli addon", e))?;
+    let _turn = Turn::take(addons)?;
+    put_back(addons)?;
     for name in [FOLDER, DATA] {
         clear(&fresh(addons, name))?;
-        let (target, old) = (addons.join(name), old(addons, name));
-        if old.exists() {
-            if target.exists() {
-                clear(&old)?;
-            } else {
-                // A previous update stopped halfway.
-                fs::rename(&old, &target).map_err(|e| io("Ripristino dell'addon", e))?;
-            }
-        }
+        clear(&old(addons, name))?;
+        let _ = clear(&gone(addons, name));
     }
     let result = extract(archive, expected, addons).and_then(|()| {
         if fresh(addons, DATA).exists() {
@@ -500,6 +562,25 @@ pub(crate) mod tests {
         assert_eq!(data_installed(path), Some(Version(3, 22, 0)));
         uninstall(path).unwrap();
         assert_eq!(fs::read_dir(path).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn two_copies_of_the_app_take_turns() {
+        let addons = tempfile::tempdir().unwrap();
+        let path = addons.path();
+        install(&addon("3.4.1"), Version(3, 4, 1), path).unwrap();
+        // The other copy is between the two renames.
+        let turn = Turn::take(path).unwrap();
+        fs::rename(path.join("Viperium"), path.join("Viperium.vecchio")).unwrap();
+        fs::create_dir(path.join("Viperium.nuovo")).unwrap();
+        for result in [install(&addon("3.5.0"), Version(3, 5, 0), path), uninstall(path), recover(path)] {
+            assert!(result.unwrap_err().contains("Un'altra copia"));
+        }
+        assert!(path.join("Viperium.vecchio").exists() && path.join("Viperium.nuovo").exists());
+        drop(turn);
+        install(&addon("3.5.0"), Version(3, 5, 0), path).unwrap();
+        let names: Vec<_> = fs::read_dir(path).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, ["Viperium"]);
     }
 
     #[test]

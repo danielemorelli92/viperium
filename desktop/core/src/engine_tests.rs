@@ -575,3 +575,17 @@ fn many_trial_versions_do_not_hide_the_stable_one() {
     let status = &bench.engine.view().features["updates"];
     assert_eq!((status.failed, status.text.as_str()), (false, "Viperium 3.5.0 è aggiornato"));
 }
+
+#[test]
+fn an_update_cut_by_the_pc_is_put_back() {
+    let mut bench = started();
+    bench.world.borrow_mut().replies.clear();
+    let addons = bench.file("Interface/AddOns");
+    fs::rename(addons.join("Viperium"), addons.join("Viperium.vecchio")).unwrap();
+    bench.later(5);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"), "also without network");
+    // What is left of an uninstalled addon does not come back.
+    fs::rename(addons.join("Viperium"), addons.join("Viperium.tolto")).unwrap();
+    bench.later(5);
+    assert!(!addons.join("Viperium").exists());
+}

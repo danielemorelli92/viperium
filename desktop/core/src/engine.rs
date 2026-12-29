@@ -388,13 +388,15 @@ impl Engine {
     /// Runs the features that are due. The caller calls it every few seconds.
     pub fn tick(&mut self) {
         let now = self.system.now();
-        if self.client.is_none() {
-            return;
-        }
+        let Some(addons) = self.client.as_ref().map(Client::addons) else { return };
         if now >= self.played_at + GAME_CHECK {
             self.look_for_game(now);
         }
-        if !self.settings.started || self.installed().is_none() {
+        if !self.settings.started {
+            return;
+        }
+        let _ = release::recover(&addons);
+        if self.installed().is_none() {
             return;
         }
         self.read_calendar();
