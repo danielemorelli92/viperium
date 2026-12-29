@@ -600,42 +600,53 @@ function MemberProfiles:scoringProfile(guid, profile)
     }
 end
 
+-- Who can be asked for a member's profile: the member in the game, or the
+-- character of the same account that is there now. When nobody is known, a few
+-- others are asked whether they play that character too.
+local function whoKnows(self, member)
+    local core, guid = self.core, member.guid
+    if member.presence == "memberStatusOnline" then
+        return { guid }
+    end
+    local source = core.roster.members[self.sources[guid]]
+    if member.presence == "memberStatusOffline" and source and source.presence ~= "memberStatusOffline" then
+        return { source.guid }
+    end
+    local candidates = {}
+    if member.presence ~= "memberStatusOffline" then
+        candidates[1] = guid
+    end
+    for _, other in ipairs(core.roster.namedMembers) do
+        if
+            other.guid ~= guid
+            and core.sync.peers[other.guid]
+            and other.presence ~= "memberStatusOffline"
+            and #candidates < 4
+        then
+            candidates[#candidates + 1] = other.guid
+        end
+    end
+    return candidates, candidates[1] ~= guid
+end
+
 function MemberProfiles:requestMemberProfile(guid, background)
     local core = self.core
     local now = self.platform:time()
     if not now or not self.transport or not core:transportReady() or localProfile(core, guid) then
         return
     end
-    if background and self.transport.pending then
-        return
-    end
     local member = core.roster.members[guid]
-    if not member or not member.target or guid == core.identity.guid then
+    if
+        not member
+        or not member.target
+        or guid == core.identity.guid
+        -- No client was heard that could answer.
+        or (background and not core.sync.peers[guid])
+    then
         return
     end
-    local candidates = {}
-    if member.presence ~= "memberStatusOffline" then
-        candidates[#candidates + 1] = guid
-    end
-    local source = self.sources[guid]
-    if source and core.roster.members[source] and source ~= guid then
-        candidates[#candidates + 1] = source
-    end
-    for _, candidate in ipairs(core.roster.namedMembers) do
-        local other = candidate.guid
-        if
-            other ~= guid
-            and other ~= source
-            and core.sync.peers[other]
-            and candidate.presence ~= "memberStatusOffline"
-        then
-            candidates[#candidates + 1] = other
-            if #candidates >= 4 then
-                break
-            end
-        end
-    end
-    self.transport:request(guid, now, candidates)
+    local candidates, guess = whoKnows(self, member)
+    self.transport:request(guid, now, candidates, guess and "guess" or background and "background" or "page")
 end
 
 function MemberProfiles:outgoingProfile(owner, offset)

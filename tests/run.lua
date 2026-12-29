@@ -1761,14 +1761,15 @@ test("queued profile replies extend the requester wait and preserve the original
         end,
     })
     local requester = addon.ProfileSync.new({})
-    requester.pending = { peer = owner, ticket = secondTicket, count = 0, expires = 15, requestedAt = 0 }
+    local request = { peer = owner, ticket = secondTicket, count = 0, expires = 15, requestedAt = 0 }
+    requester.requests = { request }
     server:reply(firstTicket, owner, 0, first, 0, true)
     server:reply(secondTicket, owner, 0, second, 0, true)
     server:tick(1, true)
     equal(hits[1][1], second)
     equal(hits[1][2], "B|" .. secondTicket)
     requester:receive(hits[1][2], owner, 1)
-    assert(requester.pending.expires > 15)
+    assert(request.expires > 15)
     profile.recipes[171].values[1] = nil
     equal(server.sessions[first].profile.recipes[171].values[1].observedAt, at)
     for now = 2, 650 do

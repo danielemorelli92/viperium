@@ -175,3 +175,137 @@ test("a learned recipe makes an artisan's profile read once, not twice", functio
     equal(sent(world, maker, from, "^U|197|13|"), 1)
     equal(sent(world, reader, from, "^V|"), 1)
 end)
+
+-- So many members in the game, each with a profile to read.
+local function gathering(names)
+    local world, players = World.new(), {}
+    for index, name in ipairs(names) do
+        local player = world:player(name, index == 1 and 1 or 6)
+        player.presence, player.combatRole = 1, "DAMAGER"
+        world:connect(player)
+        players[name] = player
+    end
+    world:step(40)
+    return world, players
+end
+
+-- The question about a member's profile, as a pattern.
+local function question(player)
+    return "^V|%x+|" .. player.guid:gsub("%-", "%%-")
+end
+
+-- Seconds until a member's profile has arrived, up to a limit.
+local function waited(world, core, player, limit)
+    for seconds = 0, limit do
+        if core.profiles:memberProfile(player.guid) then
+            return seconds
+        end
+        world:step(1)
+    end
+end
+
+test("the page of a member in the game does not wait for the absent ones", function()
+    for _, absent in ipairs({ 1, 9 }) do
+        local names = { "Reader", "Present", "Other", "Third", "Fourth" }
+        for index = 1, absent do
+            names[#names + 1] = "Absent" .. index
+        end
+        local world, players = gathering(names)
+        for index = 1, absent do
+            world:logout(players["Absent" .. index])
+        end
+        world:step(5)
+        local core, from = players.Reader.core, world.now
+        for index = 1, absent do
+            core.profiles:requestMemberProfile(players["Absent" .. index].guid)
+            world:step(1)
+        end
+        core.profiles:requestMemberProfile(players.Other.guid)
+        assert(assert(waited(world, core, players.Other, 20)) <= 5)
+        -- The first to be asked for the absent ones: silent for a while.
+        core.profiles:requestMemberProfile(players.Fourth.guid)
+        assert(assert(waited(world, core, players.Fourth, 20)) <= 16)
+        world:step(600)
+        -- The last page opened was not left out: the first one gave its place.
+        assert(sent(world, players.Reader, from, question(players["Absent" .. absent])) > 0)
+        equal(#core.profiles.transport.requests, 0)
+        -- Nobody is asked twice while they still ignore the reader.
+        local last = {}
+        for _, packet in ipairs(world.traffic) do
+            if packet.from == players.Reader and packet.prefix == prefix and packet.at > from then
+                assert(not last[packet.target] or packet.at - last[packet.target] >= 14)
+                last[packet.target] = packet.at
+            end
+        end
+    end
+end)
+
+test("an absent member who comes in is asked at once", function()
+    local world, players = gathering({ "Reader", "Present", "Absent" })
+    local own = copy(players.Absent.core.db)
+    world:logout(players.Absent)
+    world:step(5)
+    local core = players.Reader.core
+    core.profiles:requestMemberProfile(players.Absent.guid)
+    world:step(3)
+    equal(core.profiles:memberProfile(players.Absent.guid), nil)
+    world:connect(players.Absent, own, false)
+    world:setPresence(players.Absent, 1)
+    world:step(3)
+    core.profiles:requestMemberProfile(players.Absent.guid)
+    assert(assert(waited(world, core, players.Absent, 20)) <= 5)
+    equal(#core.profiles.transport.requests, 0)
+end)
+
+test("a member who does not answer does not keep the background from the others", function()
+    local world, players = gathering({ "Reader", "Silent", "Artisan" })
+    local core = players.Reader.core
+    players.Silent.core = nil -- In the game, but the client answers no more.
+    local from, read = world.now, nil
+    for second = 0, 1200, 2 do
+        for _, name in ipairs({ "Silent", "Artisan" }) do
+            if not core.profiles:memberProfile(players[name].guid) then
+                core.profiles:requestMemberProfile(players[name].guid, true)
+            elseif not read then
+                read = second
+            end
+        end
+        world:step(2)
+    end
+    assert(read and read <= 40)
+    -- Two attempts each time, with a pause that grows up to ten minutes.
+    local attempts = sent(world, players.Reader, from, question(players.Silent))
+    assert(attempts >= 8 and attempts <= 12, attempts)
+end)
+
+test("the queue of a busy member keeps nobody else waiting", function()
+    local world, players = gathering({ "Reader", "Busy", "Second", "Artisan", "Page", "Absent" })
+    world:logout(players.Absent)
+    local profile = players.Busy.core.profiles:localProfile(players.Busy.guid)
+    profile.recipes = { [197] = { name = "Tailoring", values = {} } }
+    for id = 1, 200 do
+        profile.recipes[197].values[id] = { name = string.rep("a", 100) .. id, observedAt = 1800000000 }
+    end
+    players.Second.core.profiles:requestMemberProfile(players.Busy.guid)
+    world:step(3)
+    local core = players.Reader.core
+    core.profiles:requestMemberProfile(players.Busy.guid, true)
+    world:step(4)
+    assert(core.profiles.transport.requests[1].queued)
+    core.profiles:requestMemberProfile(players.Page.guid)
+    core.profiles:requestMemberProfile(players.Artisan.guid, true)
+    assert(assert(waited(world, core, players.Page, 20)) <= 5)
+    assert(assert(waited(world, core, players.Artisan, 20)) <= 5)
+    equal(core.profiles:memberProfile(players.Busy.guid), nil)
+    -- And the busy one answers in the end.
+    assert(waited(world, core, players.Busy, 400))
+    world:step(60)
+    -- Who may know nothing of an absent member is not waited for either.
+    local from = world.now
+    players.Second.core.profiles:requestMemberProfile(players.Busy.guid)
+    world:step(3)
+    core.profiles:requestMemberProfile(players.Absent.guid)
+    world:step(130)
+    equal(sent(world, players.Busy, from, "^B|"), 1)
+    equal(#core.profiles.transport.requests, 0)
+end)

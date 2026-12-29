@@ -351,7 +351,8 @@ local cases = {
             sync:request(owner, 1, { artisan })
             sync:request(artisan, 1, { owner })
             sync:request(artisan, 2, { owner })
-            verify(sync.pending.owner == owner and #sync.requests == 1 and sync.requests[1].owner == artisan)
+            verify(#sync.requests == 2)
+            verify(sync.requests[1].owner == owner and sync.requests[2].owner == artisan)
         end,
     },
     {
