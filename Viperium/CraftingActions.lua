@@ -96,6 +96,11 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
             return false
         end
         if not self:eligible(actor, order) then
+            -- Who claims is registered. Versions before 3.43 tell it only to
+            -- who asks.
+            if not self:registered(actor, order.profession) then
+                self:touch()
+            end
             core.profiles:requestMemberProfile(actor, true)
             return false
         end

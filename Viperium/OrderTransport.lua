@@ -11,6 +11,9 @@ function Transport.new(core, service)
         queue = {},
         fragments = addon.FragmentBuffer.new(32, 4),
         outbox = addon.Outbox.new(core, Codec.prefix),
+        turns = addon.ReplyTurns.new(core, function(...)
+            return service:reply(...)
+        end),
     }, Transport)
 end
 
@@ -26,6 +29,7 @@ function Transport:enqueue(packets, recipient, key)
 end
 
 function Transport:tick(now, allowed)
+    self.turns:tick(now)
     return allowed and self.outbox:drain(self.queue, now)
 end
 
@@ -103,6 +107,6 @@ function Transport:receive(message, channel, sender, now)
             self.service:acceptRegistration(sender, profession, revision, flag == "1")
         end
     elseif message == "H" and channel == "GUILD" then
-        self.service:reply(sender, now)
+        self.turns:ask(sender, now, serverTime)
     end
 end

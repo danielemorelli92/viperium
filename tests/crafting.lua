@@ -211,6 +211,13 @@ local function get(core, owner, id)
     return assert(core.crafting:get(owner.character, id))
 end
 
+-- A member comes back, or comes for the first time.
+local function login(world, player, saved)
+    local core = world:connect(player, saved)
+    world:setPresence(player, 1)
+    return core
+end
+
 test("officers edit public delivery terms and retrieve a scoped audited history", function()
     local world, cores = setup()
     local owner, artisan, _, officer = unpack(cores)
@@ -948,6 +955,13 @@ test("mail pickup and returned attachment are reconciled without trusting partia
     equal(order.received, 2)
     equal(order.sent, 3)
     equal(order.history[3].source, "return")
+    -- The mail is still there in the next session, and is not counted again.
+    artisan.crafting:observe("MAIL_CLOSED")
+    senderInbox.quantity = 0
+    artisan.crafting:observe("MAIL_SHOW")
+    senderInbox.quantity = 2
+    artisan.crafting:observe("MAIL_INBOX_UPDATE")
+    equal(#artisan.crafting:deliverySuggestions(get(artisan, owner, order.id)), 0)
 end)
 
 test(
@@ -1285,6 +1299,76 @@ test("ordinary mail completes at send and independently records a witnessed one-
     equal(second.sent, 0)
     equal(second.received, 5)
     equal(Order.state(second, owner.platform:serverTime()), "completed")
+end)
+
+test("a claim is confirmed when the registration was made while the customer was away", function()
+    for _, older in ipairs({ false, true }) do
+        local world, cores, players = setup()
+        local owner, artisan = cores[1], cores[2]
+        local order = assert(owner.crafting:create(input()))
+        world:step(10)
+        world:logout(players[1])
+        world:logout(players[2])
+        owner.crafting:data(false).artisans[artisan.character] = nil
+        world:step(700)
+        -- Versions before 3.43 do not announce their registrations at login.
+        world.drop = older
+                and function(packet)
+                    return packet.channel == "GUILD" and packet.message:match("^R|") ~= nil
+                end
+            or nil
+        owner = login(world, players[1], owner.db)
+        world:step(30)
+        artisan = login(world, players[2], artisan.db)
+        world:step(60)
+        equal(owner.crafting:registered(artisan.character, 197), not older)
+        equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+        world:step(60)
+        equal(get(owner, owner, order.id).assignee, artisan.character)
+    end
+end)
+
+test("members who log in together all get the orders and the registrations", function()
+    local world, cores, players = setup()
+    local artisan, contender = cores[2], cores[3]
+    artisan.profiles:requestMemberProfile(contender.character)
+    world:step(12)
+    local orders = {}
+    for index = 1, 9 do
+        orders[index] = assert(artisan.crafting:create(input(index == 9 and contender.character or nil)))
+        world:step(11)
+    end
+    world:logout(players[3])
+    contender.crafting:data(false).shared, contender.crafting:data(false).personal = {}, {}
+    world:step(700)
+    local from, newcomers = #world.traffic, { login(world, players[3], contender.db) }
+    for index = 2, 12 do
+        newcomers[index] = login(world, world:player("Login" .. index, 6))
+    end
+    world:step(180)
+    for index, core in ipairs(newcomers) do
+        equal(core.crafting:registered(artisan.character, 197), true)
+        for number, order in ipairs(orders) do
+            equal(core.crafting:get(artisan.character, order.id) ~= nil, number < 9 or index == 1)
+        end
+    end
+    -- The first ones are answered at once, the others by one message to the guild.
+    local alone, count = {}, 0
+    for index = from + 1, #world.traffic do
+        local packet = world.traffic[index]
+        if packet.from == players[2] and packet.prefix == Codec.prefix then
+            if packet.message:match("^P|") then
+                equal(packet.target, contender.roster.members[contender.character].target)
+            elseif
+                packet.message:match("^S|")
+                and packet.channel == "WHISPER"
+                and not alone[packet.target]
+            then
+                alone[packet.target], count = true, count + 1
+            end
+        end
+    end
+    assert(count <= 2, count .. " members were answered one by one")
 end)
 
 test("an answer cut short by a full queue is given again at the next request", function()

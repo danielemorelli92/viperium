@@ -51,20 +51,19 @@ local stateColors = {
 }
 
 --- How the materials of an order stand: what was promised while it waits for
---- an artisan, what arrived once somebody took it.
+--- an artisan, what the artisan holds once somebody took it.
 function Board.materialState(order)
-    local needed, promised, received = 0, 0, 0
+    local needed, promised, held = 0, 0, Order.materialBalance(order)
     for _, material in ipairs(order.materials) do
         needed = needed + material.needed
         promised = promised + material.promised
-        received = received + material.received
     end
     if needed == 0 then
         return L.craftMaterialsNone, false
-    elseif received >= needed then
+    elseif held >= needed then
         return L.craftMaterialsAll, true
     elseif order.assignee and promised > 0 then
-        return L.craftMaterialsArrived:format(received, promised), received >= promised
+        return L.craftMaterialsArrived:format(held, promised), held >= promised
     elseif promised >= needed then
         return L.craftMaterialsGiven, true
     elseif promised > 0 then
@@ -528,7 +527,7 @@ function Board:drawDetail(order, width)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", left, -y)
         row:SetWidth(column)
-        local have = order.assignee and material.received or material.promised
+        local have = order.assignee and Order.held(material) or material.promised
         Theme.setText(row.name, display(view:itemName(material.item)))
         Theme.setText(row.count, L.goalsOf:format(have, material.needed))
         row.count:SetTextColor(unpack(have >= material.needed and colors.mint or colors.text))

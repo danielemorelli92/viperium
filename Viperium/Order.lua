@@ -171,10 +171,15 @@ function Order.boardVisible(order, viewer, now)
     return true
 end
 
+--- What the artisan holds of a material: what arrived and was not given back.
+function Order.held(material)
+    return material.received - material.returned
+end
+
 function Order.materialBalance(order)
     local pending = 0
     for _, material in ipairs(order.materials) do
-        pending = pending + material.received - material.returned
+        pending = pending + Order.held(material)
     end
     return pending
 end
@@ -296,7 +301,7 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
         and artisan
         and material
         and count
-        and quantity <= material.needed - (material.received - material.returned)
+        and quantity <= material.needed - Order.held(material)
         and material.received + quantity <= Order.maxQuantity
     then
         material.received = material.received + quantity
@@ -307,7 +312,7 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
         and order.materialHolder
         and material
         and count
-        and quantity <= material.received - material.returned
+        and quantity <= Order.held(material)
     then
         material.returned = material.returned + quantity
     elseif

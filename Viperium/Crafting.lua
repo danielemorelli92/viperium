@@ -31,7 +31,7 @@ function Crafting:reset()
     self.probeAt = nil
     self.pending, self.claims, self.replies, self.queries, self.retries = {}, {}, {}, {}, {}
     self.outcomes, self.nextCompaction, self.reconcileAt = {}, nil, nil
-    self.publicClaims, self.served = {}, {}
+    self.publicClaims, self.served, self.sharedAt = {}, {}, nil
     self.audit, self.auditReplies = nil, nil
     self.preparedBags, self.preparedCounts = nil, nil
     self.deliveries = addon.DeliveryObservations.new(self.core)
@@ -46,6 +46,12 @@ function Crafting:start(now)
                 data.intents = data.intents or {}
                 self.pending = data.intents[self.core.character] or {}
                 self:touch()
+                -- Who was away when they were made refuses the claims of this
+                -- artisan until it knows them.
+                local registrations = self:registrationPackets()
+                if #registrations > 0 then
+                    self.transport:enqueue(registrations)
+                end
             else
                 self.probeAt = now + self.core.platform:probeDelay()
             end
