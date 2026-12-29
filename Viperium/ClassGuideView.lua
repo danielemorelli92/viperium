@@ -463,12 +463,16 @@ function View:spell(id, text, place, chip, from)
     entry.itemIcon:SetTexture(texture)
 end
 
-function View:item(id, text)
+-- The name of an item; itemInfoUpdated draws again when it arrives.
+function View:itemName(id)
     local name = addon.NameCatalog.itemName(self.core.platform, id)
-    -- The name arrives a moment later: itemInfoUpdated draws again.
     self.missing = self.missing or {}
     self.missing[id] = not name or nil
-    Widgets.setItem(self:entry(Widgets.display(name or L.classGuideItemLoading), text), id)
+    return name or L.classGuideItemLoading
+end
+
+function View:item(id, text)
+    Widgets.setItem(self:entry(Widgets.display(self:itemName(id)), text), id)
 end
 
 local function newStat(parent)
@@ -518,10 +522,7 @@ function View:pictures(step)
     local platform, list = self.core.platform, {}
     for index, id in ipairs(type(step[1]) == "table" and step[1] or { step[1] }) do
         if step.item then
-            list[index] = {
-                name = addon.NameCatalog.itemName(platform, id) or L.classGuideItemLoading,
-                texture = Widgets.itemTexture(id),
-            }
+            list[index] = { name = self:itemName(id), texture = Widgets.itemTexture(id) }
         else
             local name, texture = Guide.spell(platform, id)
             list[index] = { name = name, texture = texture }
@@ -627,16 +628,25 @@ function draw.talents(self, build)
     end
 end
 
+-- What the player has now of hit, of the `kind` the build needs, and of expertise.
+function View:ownCaps(kind)
+    if self.classID ~= self.ownClass then
+        return nil
+    end
+    local state = addon.UpgradeReader.combatState(self.core.platform)
+    return state.hit[kind], state.expertise
+end
+
 function View:caps(caps, texts)
     if not caps.hit and not caps.expertise then
         return
     end
     self.blocks:title(L.classGuideCaps)
-    local state = self.classID == self.ownClass and addon.UpgradeReader.combatState(self.core.platform)
-        or { hit = {} }
+    local hit, expertise = self:ownCaps(caps.kind)
+    self.shownCaps = { kind = caps.kind, hit = hit, expertise = expertise }
     for _, cap in ipairs({
-        { caps.hit, texts.hit, state.hit[caps.kind], "hit" },
-        { caps.expertise, texts.expertise or L.classGuideExpertiseCap, state.expertise, "expertise" },
+        { caps.hit, texts.hit, hit, "hit" },
+        { caps.expertise, texts.expertise or L.classGuideExpertiseCap, expertise, "expertise" },
     }) do
         if cap[1] then
             local text = cap[2]:format(number(cap[1]))
@@ -765,7 +775,7 @@ function View:layoutPanel()
     local names = L.classGuideSections[self.section]
     Theme.setText(self.title, names[1])
     Theme.setText(self.meta, self.build.name .. " · " .. names[2])
-    self.missing = nil
+    self.missing, self.shownCaps = nil, nil
     self.blocks:begin(self.bodyWidth)
     draw[self.section](self, self.build)
     self.blocks:text(L.classGuideSource, true)
@@ -777,6 +787,17 @@ function View:itemInfoUpdated(id)
     if self.missing and self.missing[id] and self.pane:IsVisible() then
         self:layoutPanel()
     end
+end
+
+-- Whether the statistics on screen say something else than the player has: a
+-- piece was put on or taken off.
+function View:capsChanged()
+    local shown = self.shownCaps
+    if not shown then
+        return false
+    end
+    local hit, expertise = self:ownCaps(shown.kind)
+    return hit ~= shown.hit or expertise ~= shown.expertise
 end
 
 function View:refresh()
@@ -793,12 +814,17 @@ function View:refresh()
         self.band:show(addon.Art.addonFile(Guide.get(self.classID).cover))
         Theme.setText(self.className, L.classGuideClassNames[self.classID])
     end
-    if not self.build or (talents and not self.settled) then
-        -- The talents may be read after the page opens.
-        self.settled = talents ~= nil
+    local own
+    if not self.build or (changed and talents and self.build.id == self.ownBuild) then
+        -- The guide follows the talents and the level of the player until
+        -- another one is chosen. The talents may be read after the page opens.
         local variant = profile and addon.Upgrade.resolveBuild(member, profile).variant
-        self:chooseBuild(Guide.own(self.classID, variant, level).id)
-    elseif changed and not self.questMode then
+        own = Guide.own(self.classID, variant, level).id
+    end
+    if own and own ~= self.ownBuild then
+        self.ownBuild = own
+        self:chooseBuild(own)
+    elseif not self.questMode and (changed or self:capsChanged()) then
         self:layoutPanel()
     end
     if self.questMode and self.quests and self:readQuests() and self.width then
