@@ -6,10 +6,6 @@ MemberProfiles.__index = MemberProfiles
 addon.MemberProfiles = MemberProfiles
 local equipmentNoticeInterval = 5 * 60
 
-local profileReaders = {
-    professions = Reader.professions,
-}
-
 function MemberProfiles.new(core)
     local self = setmetatable({ core = core, platform = core.platform }, MemberProfiles)
     self:reset()
@@ -381,13 +377,14 @@ function MemberProfiles:readRecipes(at)
     end
     local before = saved(false)
     before = before and before.recipes
-    core.slices:run("recipes", function()
+    local function read()
         return addon.RecipeReader.scan(self.platform, at, before, function(skill, rows)
             if core.character == owner then
                 core.activities:observeProfession(skill, rows)
             end
         end)
-    end, function(data)
+    end
+    local function keep(data)
         if not data or not core:ready() or core.character ~= owner or core.identity.key ~= guild then
             return
         end
@@ -398,170 +395,152 @@ function MemberProfiles:readRecipes(at)
             return
         end
         self:recipesRead(profile, data, at)
-    end)
+    end
+    if core.slices then
+        core.slices:run("recipes", read, keep)
+    else
+        keep(read())
+    end
 end
 
+-- The saved profile of the player's own character.
+local function ownProfile(core, create)
+    return Store.profile(core.db, core.identity.key, core.identity.guid, create)
+end
+
+-- What was read in the window of a profession that is gone says nothing any more.
+local function forgetCaptures(activities, former, data, retired)
+    local gone = {}
+    for id in pairs(activities:professionCaptures() or {}) do
+        -- The reader retains old removal markers for transport; an unchanged
+        -- marker is not a new local removal, even in the same second.
+        local removed = data.removed
+            and data.removed[id]
+            and not (former and former.removed and former.removed[id])
+        if removed or (retired and retired[id]) then
+            gone[#gone + 1] = id
+        end
+    end
+    for _, id in ipairs(gone) do
+        activities:forgetProfessionCaptures(id)
+    end
+end
+
+-- One reading for each part of the player's own profile: it saves what it finds
+-- and retires what was worked out with the old one. Each is called with the
+-- saved profile (nil when there is none), the server time and the clock.
+local readings = {}
+
+function readings.equipment(self, profile, at, now)
+    local core = self.core
+    local data, complete = Reader.equipment(self.platform, at, self.equipmentSlots)
+    if complete or not self.equipmentComparisonPending then
+        self.equipmentSlots = nil
+    end
+    if complete then
+        self.equipmentRetries, self.equipmentRetryAt = 0, nil
+    elseif self.equipmentChangedByPlayer then
+        self:retryEquipment(now)
+    end
+    local changed = data and Profile.observeEquipment(profile or ownProfile(core, true), data, at)
+    if changed and self.equipmentChangedByPlayer then
+        self.equipmentAnnouncementAt = now + 2
+    end
+    -- A complete read can confirm no change. Consumers that saw the transition
+    -- still need to rebuild, without adding a timer.
+    local settled = complete and self.equipmentComparisonPending
+    if settled then
+        self.equipmentComparisonPending = nil
+    end
+    if changed or settled or self.temporaryEquipmentPending then
+        core.upgrades:dirty(true)
+        core.activities:invalidate()
+    end
+    self.temporaryEquipmentPending, self.equipmentChangedByPlayer = nil, nil
+end
+
+-- The build in play: talents and role, and the build of the second group.
+function readings.combat(self, profile, at)
+    local core = self.core
+    local talents, combat, status = Reader.build(self.platform, at, profile and profile.combat)
+    if talents or combat then
+        profile = profile or ownProfile(core, true)
+        profile.talents = talents or profile.talents
+        profile.combat = combat or profile.combat
+    end
+    self.buildStatus = status
+    self.buildSnapshot = status == "committed" and { talents = talents, combat = combat } or nil
+    self.otherBuild, self.otherBuildStatus = nil, nil
+    if self.buildSnapshot then
+        self.buildTransition = nil
+        self.otherBuild, self.otherBuildStatus = Reader.otherBuild(self.platform, at, combat)
+    end
+    core.upgrades:dirty(true)
+    core.activities:invalidate()
+end
+
+-- Ranks only: the trained skills were checked unchanged, so the build and every
+-- comparison stay as they are. True when they did change: the build is due.
+function readings.skills(self, profile, at)
+    local combat = profile and Reader.combat(self.platform, at, profile.combat)
+    if not combat then
+        return false
+    elseif learnedSkills(combat) ~= learnedSkills(profile.combat) then
+        return true
+    end
+    profile.combat = combat
+    if self.buildSnapshot and self.buildSnapshot.combat then
+        self.buildSnapshot.combat = combat
+    end
+    return false
+end
+
+function readings.professions(self, profile, at)
+    local core = self.core
+    local data = Reader.professions(self.platform, at, profile and profile.professions)
+    if not data then
+        return
+    end
+    profile = profile or ownProfile(core, true)
+    local former = profile.professions
+    forgetCaptures(core.activities, former, data, Profile.retireReplacedProfessions(profile, data))
+    profile.professions = data
+    if not Profile.sameProfessions(former, data) then
+        core.crafting:invalidateCatalogue()
+        core.guidamiInputsChanged = true
+        core.upgrades:dirty(false)
+        core.activities:invalidate()
+    end
+end
+
+function readings.recipes(self, _, at)
+    self:readRecipes(at)
+end
+
+local readingOrder = { "equipment", "professions", "combat", "skills", "recipes" }
+
+--- Reads the parts of the player's own profile that are due.
 function MemberProfiles:refreshProfile(now)
     if self.equipmentRetryAt and now >= self.equipmentRetryAt then
         self.equipmentRetryAt = nil
         self:equipmentChanged()
     end
-    if not next(self.due) or not self.core:ready() then
+    local core = self.core
+    if not next(self.due) or not core:ready() then
         return
     end
-    -- New keys are not added to self.due while it is traversed.
-    local retrain = false
-    for category, due in pairs(self.due) do
-        if now >= due then
-            self.due[category] = nil
+    local retrained = false
+    for _, part in ipairs(readingOrder) do
+        local due = self.due[part]
+        if due and now >= due then
+            self.due[part] = nil
             local at = self.platform:serverTime()
-            if at and self.platform:matches(self.core.identity) then
-                local profile =
-                    Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, false)
-                local data, changed, equipmentComplete
-                if category == "equipment" then
-                    data, equipmentComplete = Reader.equipment(self.platform, at, self.equipmentSlots)
-                    if equipmentComplete or not self.equipmentComparisonPending then
-                        self.equipmentSlots = nil
-                    end
-                    if equipmentComplete then
-                        self.equipmentRetries, self.equipmentRetryAt = 0, nil
-                    elseif self.equipmentChangedByPlayer then
-                        self:retryEquipment(now)
-                    end
-                elseif category == "talents" or category == "combat" then
-                    local paired = category == "combat" and "talents" or "combat"
-                    if self.due[paired] then
-                        self.due[paired] = nil
-                    end
-                    local talents, combat, status =
-                        Reader.build(self.platform, at, profile and profile.combat)
-                    if talents or combat then
-                        profile = profile
-                            or Store.profile(
-                                self.core.db,
-                                self.core.identity.key,
-                                self.core.identity.guid,
-                                true
-                            )
-                        if talents then
-                            profile.talents = talents
-                        end
-                        if combat then
-                            profile.combat = combat
-                        end
-                    end
-                    self.buildStatus = status
-                    self.buildSnapshot = status == "committed" and { talents = talents, combat = combat }
-                        or nil
-                    self.otherBuild, self.otherBuildStatus = nil, nil
-                    if self.buildSnapshot then
-                        self.buildTransition = nil
-                        self.otherBuild, self.otherBuildStatus = Reader.otherBuild(self.platform, at, combat)
-                    end
-                    self.core.upgrades:dirty(true)
-                    self.core.activities:invalidate()
-                elseif category == "skills" then
-                    -- Ranks only: the trained skills were checked unchanged, so
-                    -- the build and every comparison stay as they are.
-                    local combat = profile and Reader.combat(self.platform, at, profile.combat)
-                    if combat and learnedSkills(combat) == learnedSkills(profile.combat) then
-                        profile.combat = combat
-                        if self.buildSnapshot and self.buildSnapshot.combat then
-                            self.buildSnapshot.combat = combat
-                        end
-                    elseif combat then
-                        retrain = true
-                    end
-                elseif category == "recipes" and self.core.slices then
-                    self:readRecipes(at)
-                elseif category == "recipes" then
-                    data = addon.RecipeReader.scan(
-                        self.platform,
-                        at,
-                        profile and profile.recipes,
-                        function(skill, rows)
-                            self.core.activities:observeProfession(skill, rows)
-                        end
-                    )
-                else
-                    data = profileReaders[category](self.platform, at, profile and profile[category])
-                end
-                if data then
-                    profile = profile
-                        or Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, true)
-                    if category == "equipment" then
-                        changed = Profile.observeEquipment(profile, data, at)
-                        if changed and self.equipmentChangedByPlayer then
-                            self.equipmentAnnouncementAt = now + 2
-                        end
-                    else
-                        if category == "professions" then
-                            changed = not Profile.sameProfessions(profile.professions, data)
-                            local retired = Profile.retireReplacedProfessions(profile, data)
-                            local activity = self.core.activities
-                            local captures = type(activity.professionCaptures) == "function"
-                                    and activity:professionCaptures()
-                                or (
-                                    activity.professionOwner == self.core.character
-                                    and activity.professionRecipes
-                                )
-                            if captures then
-                                local former = profile.professions
-                                local dropped = {}
-                                for id in pairs(captures) do
-                                    -- The reader retains old removal markers for transport; an unchanged
-                                    -- marker is not a new local removal, even in the same second.
-                                    local newlyRemoved = data.removed
-                                        and data.removed[id]
-                                        and not (former and former.removed and former.removed[id])
-                                    if (retired and retired[id]) or newlyRemoved then
-                                        dropped[#dropped + 1] = id
-                                    end
-                                end
-                                for _, id in ipairs(dropped) do
-                                    if type(activity.forgetProfessionCaptures) == "function" then
-                                        activity:forgetProfessionCaptures(id)
-                                    else
-                                        captures[id] = nil
-                                        activity:invalidate()
-                                    end
-                                end
-                            end
-                        end
-                        if category == "recipes" then
-                            self:recipesRead(profile, data, at)
-                        else
-                            profile[category] = data
-                        end
-                        if category == "professions" and changed then
-                            self.core.crafting:invalidateCatalogue()
-                            self.core.guidamiInputsChanged = true
-                        end
-                    end
-                    if changed then
-                        self.core.upgrades:dirty(category == "equipment")
-                        self.core.activities:invalidate()
-                    end
-                end
-                if category == "equipment" then
-                    -- A complete read can confirm no change. Consumers that saw
-                    -- the transition still need to rebuild, without adding a timer.
-                    local completedTransition = self.equipmentComparisonPending and equipmentComplete
-                    if completedTransition then
-                        self.equipmentComparisonPending = nil
-                    end
-                    if (self.temporaryEquipmentPending or completedTransition) and not changed then
-                        self.core.upgrades:dirty(true)
-                        self.core.activities:invalidate()
-                    end
-                    self.temporaryEquipmentPending = nil
-                    self.equipmentChangedByPlayer = nil
-                end
+            if at and self.platform:matches(core.identity) then
+                retrained = readings[part](self, ownProfile(core, false), at, now) or retrained
             end
         end
     end
-    if retrain then
+    if retrained then
         self:markProfileDirty("combat", true)
     end
 end
