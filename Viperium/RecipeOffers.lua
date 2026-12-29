@@ -20,10 +20,10 @@ local ARTISAN = 200
 -- Leatherworking recipes of the last trainers although their rank is lower.
 local ARTISAN_LEATHER = 180
 
--- Recipes on a cooldown of days: no use for leveling. Transmutes, Mooncloth.
-local cooldowns = { [18560] = true, [25146] = true, [11479] = true, [11480] = true, [17187] = true }
+--- Recipes on a cooldown of days: no use for leveling. Transmutes, Mooncloth.
+Offers.cooldowns = { [18560] = true, [25146] = true, [11479] = true, [11480] = true, [17187] = true }
 for spell = 17559, 17566 do
-    cooldowns[spell] = true
+    Offers.cooldowns[spell] = true
 end
 
 -- Spells from here on are Forever's own, with ranks unlike the others'.
@@ -206,9 +206,9 @@ local function describe(platform, spell)
 end
 
 -- The recipe as ProfessionChoice compares it, or nil when it is still too
--- hard, already green at this rank, or unknown to the client.
+-- hard, already green at this rank, on a cooldown or unknown to the client.
 local function offer(platform, skill, row, learn)
-    if skill.rank < row.rank then
+    if skill.rank < row.rank or Offers.cooldowns[row.spell] then
         return nil
     end
     local yellow, grey = Offers.ranks(row.spell)
@@ -426,7 +426,6 @@ function Offers.list(prices, skill, saved, stock)
             recipe
             and recipe.profession == skill.id
             and not recipe.restricted
-            and not cooldowns[recipe.spell]
             and (owned or recipe.transferable ~= false)
             and not (recipe.level and level and level < recipe.level)
         then

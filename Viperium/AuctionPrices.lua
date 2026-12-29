@@ -900,7 +900,8 @@ function Prices.better(a, b)
 end
 
 --- The recipe that costs least for the next points, among those that still
---- give points, can be made and have every price. Owned materials are free and
+--- give points, can be made one after another (no cooldown of days) and have
+--- every price. Owned materials are free and
 --- what the crafts sell for is taken off (`resale`), so a cost can be negative
 --- (`better` has the order); between equal ones the one whose materials are
 --- worth less wins. `cost` and `costs` are copper per point, unrounded,
@@ -931,9 +932,11 @@ function Prices:cheapest(capture, stock, options)
             or not Prices.better(other, entry)
                 and (entry.worth < other.worth or entry.worth == other.worth and other.recipe.id ~= options.guide and (entry.recipe.id == options.guide or entry.recipe.id < other.recipe.id))
     end
+    local slow = addon.RecipeOffers and addon.RecipeOffers.cooldowns or {}
     local function compare(recipe)
         local materials = craftsPerPoint[recipe.difficulty]
             and recipe.skillUpConfirmed
+            and not slow[recipe.id]
             and usable(recipe, stations)
             and Prices.materials(recipe.materials)
         if not materials then
