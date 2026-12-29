@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.38.0
+
 - **Seguimi** after a wipe: when you come back into a dungeon, the window shows the way from the entrance to the boss you were at, one map after the other. Each map has its number, the dotted way, where you enter in green and where you go on in gold; it turns page by itself when the game names a room of the next map, or with **Avanti**. **Arrivati**, the room of the boss or a kill ends it. **Dall'entrata**, in the list of **Tappe**, shows it whenever you want. In Blackrock Depths it knows about the key, the arena and the door shut by the Shadowforge Lock. In every dungeon with a way to follow; Sunken Temple keeps its entrance hall (not tried in the game yet).
 
 ## 3.37.0

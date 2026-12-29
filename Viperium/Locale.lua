@@ -2254,6 +2254,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.38.0",
+            lines = {
+                "Seguimi dopo un wipe: rientrando nel dungeon vedi la strada dall'entrata fino al boss dove eravate, una mappa dopo l'altra. In Tappe, «Dall'entrata» la mostra quando vuoi.",
+            },
+        },
+        {
             version = "3.37.0",
             lines = {
                 "Blackrock Depths: il meccanismo della Garrison non compare più prima di Incendius e Bael'Gar, perché chiude la loro strada per sempre. Se l'hai già usato, la guida mostra l'altra via per Bael'Gar.",
