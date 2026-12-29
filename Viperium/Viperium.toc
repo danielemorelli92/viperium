@@ -379,7 +379,9 @@ RewardRecipeMaterialsView.lua
 ProfessionCards.lua
 ProfessionSteps.lua
 GuidedBatch.lua
+ProfessionFacts.lua
 GuidedBatchPage.lua
+GuidedBatchState.lua
 GuidamiPath.lua
 ProfessionPages.lua
 ProfessionStep.lua
