@@ -233,11 +233,11 @@ addon.ClassGuideContent.addQuests(7, {
             level = 10,
             group = "alone",
             icon = { spell = 3599 },
-            about = "Dà Fire Totem, che serve per tutti i totem di fuoco, e il primo totem che attacca da solo. "
+            about = "Dà Fire Totem, che serve per tutti i totem di fuoco, e il primo totem che attacca automaticamente. "
                 .. "Falla appena arrivi al 10: cambia il modo di salire di livello.",
             rewards = {
                 { item = 5176, "Serve per lanciare tutti i totem di fuoco. Non buttarlo mai." },
-                { spell = 3599, "Un totem che colpisce da solo i nemici vicini." },
+                { spell = 3599, "Un totem che colpisce automaticamente i nemici vicini." },
                 { item = 263412, "Reliquia: Flame Shock e Lightning Bolt costano 5 mana in meno." },
             },
             paths = {

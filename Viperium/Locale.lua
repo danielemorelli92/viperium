@@ -389,7 +389,7 @@ addon.L = {
     fishingPreviewSpecial = " · %d speciali, in più rispetto alla media",
     fishingPreviewSpecialOne = " · %d speciale, in più rispetto alla media",
     fishingEmpty = "Nessun dato di pesca per questa zona.",
-    fishingEmptyHint = "Cambia zona o aggiungi gli oggetti a mano. Quello che peschi qui compare da solo.",
+    fishingEmptyHint = "Cambia zona o aggiungi gli oggetti a mano. Quello che peschi qui compare automaticamente.",
     lootRulesLimit = "Hai raggiunto il limite di 50 oggetti.",
     groups = "Cerca compagni",
     signalKinds = {
@@ -2074,7 +2074,7 @@ addon.L = {
     profileLevelShort = "Livello %s",
     profileProfessionTitle = "Professioni",
     profileNoProfessions = "Nessuna professione letta.",
-    profileVacantHint = "Arriva da solo quando questo personaggio usa Viperium.",
+    profileVacantHint = "Arriva automaticamente quando questo personaggio usa Viperium.",
     profileCharacterSettings = "Impostazioni del personaggio",
     profileSummary = "Riepilogo",
     profileInShort = "In breve",
@@ -2289,7 +2289,7 @@ addon.L = {
             version = "3.33.0",
             lines = {
                 "Differenze: corretti i dati dalla prima esportazione, con mercanti, missioni e creature da scuoiare.",
-                "Differenze: segnala solo ciò che non torna davvero e toglie da sola ciò che è stato corretto.",
+                "Differenze: segnala solo ciò che non torna davvero e toglie automaticamente ciò che è stato corretto.",
                 "Missioni: la mappa porta alla persona nella zona in cui sei, se più di una la dà.",
             },
         },
@@ -2317,7 +2317,7 @@ addon.L = {
         {
             version = "3.29.0",
             lines = {
-                "Discord: l'elenco di chi è online si aggiorna in gioco senza /reload, da solo o con «Aggiorna».",
+                "Discord: l'elenco di chi è online si aggiorna in gioco senza /reload, automaticamente o con «Aggiorna».",
                 "App per PC: con «Accedi con Discord» la gilda riconosce i tuoi personaggi.",
             },
         },
@@ -2417,7 +2417,7 @@ addon.L = {
         {
             version = "3.24.5",
             lines = {
-                "Seguimi nel dungeon: compare da solo quando entri e sparisce quando esci, anche dalla minimappa.",
+                "Seguimi nel dungeon: compare automaticamente quando entri e sparisce quando esci, anche dalla minimappa.",
             },
         },
         {
@@ -2495,7 +2495,7 @@ addon.L = {
             lines = {
                 "Una freccia ti porta al posto scelto sulla mappa e, con Seguimi, al passo dopo.",
                 "Dai dettagli delle missioni di classe e dei dungeon apri la loro guida.",
-                "I dati del gioco stanno ora in ViperiumDB, che l'app installa da sola a gioco chiuso.",
+                "I dati del gioco stanno ora in ViperiumDB, che l'app installa automaticamente a gioco chiuso.",
             },
         },
         {
@@ -2580,7 +2580,7 @@ addon.L = {
             lines = {
                 "Gare di caccia: contano tutte le uccisioni, anche con tanti iscritti. Per vederle serve questa versione.",
                 "Per me: contano molti altri effetti degli oggetti, come i danni e il mana che scattano mentre combatti.",
-                "App per PC: può aggiornarsi da sola, se attivi l’opzione.",
+                "App per PC: può aggiornarsi automaticamente, se attivi l’opzione.",
             },
         },
         {
@@ -2610,7 +2610,7 @@ addon.L = {
         {
             version = "3.8.0",
             lines = {
-                "L’addon corregge da solo prezzi, pesca e materiali con quello che la gilda vede giocando.",
+                "L’addon corregge automaticamente prezzi, pesca e materiali con quello che la gilda vede giocando.",
                 "Gare e tornei li creano e li gestiscono solo Signore e Vicario.",
                 "Più dati: 49 missioni di zona, percentuali di pesca per ogni zona e prezzi delle ricompense di reputazione.",
             },
@@ -2643,7 +2643,7 @@ addon.L = {
             version = "3.6.3",
             lines = {
                 "Avvisi rifatti: più piccoli e più chiari. Trascinali dove vuoi, o scegli posto e suono in Notifiche › Aspetto e suoni.",
-                "Viperium non si apre più da solo dopo un aggiornamento: le novità ti aspettano quando lo apri tu.",
+                "Viperium non si apre più automaticamente dopo un aggiornamento: le novità ti aspettano quando lo apri tu.",
                 "Professioni e Guidami: ricetta più conveniente, contando anche quanto ricavi dai pezzi, e pelli da convertire.",
             },
         },
@@ -2677,7 +2677,7 @@ addon.L = {
             version = "3.5.0",
             lines = {
                 "Gilda › Discord: chi è nei canali vocali, con il personaggio di chi ha scritto il proprio nome.",
-                "App Viperium per PC: aggiorna l’addon da sola e ricorda gli eventi.",
+                "App Viperium per PC: aggiorna l’addon automaticamente e ricorda gli eventi.",
                 "Gli eventi mostrano anche le risposte date su Discord.",
             },
         },
@@ -2725,7 +2725,7 @@ addon.L = {
         {
             version = "3.2.2",
             lines = {
-                "Equipaggiamento non resta più in caricamento dopo il login: la lista compare subito e si completa da sola.",
+                "Equipaggiamento non resta più in caricamento dopo il login: la lista compare subito e si completa automaticamente.",
                 "Gli oggetti con {resistenze|Resistance} o {potenza d'attacco|Attack Power} contro un tipo di nemico vengono proposti normalmente.",
                 "{Difesa|Defense}, {parata|Parry} e {blocco|Block} entrano nei punteggi con i valori verificati in gioco, e i rating valgono a ogni livello.",
             },
@@ -3944,7 +3944,7 @@ addon.L = {
     dungeonWalk = {
         open = "Apri Seguimi",
         preference = "Seguimi nei dungeon",
-        preferenceHint = "Si apre da solo entrando. Spento, resta il pulsante alla minimappa",
+        preferenceHint = "Si apre automaticamente entrando. Spento, resta il pulsante alla minimappa",
         minimap = "Seguimi nel dungeon",
         minimapShow = { { "Clic", "riapri la finestra" } },
         minimapHide = { { "Clic", "chiudi la finestra" } },
@@ -5784,7 +5784,7 @@ addon.L = {
         },
         outsideSearch = {
             "Restano posti liberi nel gruppo",
-            "Il riquadro propone «Cerca fuori gilda», poi due esterni prendono gli ultimi posti: la ricerca si chiude da sola e puoi togliere l’annuncio.",
+            "Il riquadro propone «Cerca fuori gilda», poi due esterni prendono gli ultimi posti: la ricerca si chiude automaticamente e puoi togliere l’annuncio.",
         },
         outsidePlayers = {
             "Ricerca fuori gilda",
@@ -5796,7 +5796,7 @@ addon.L = {
         },
         guildLink = {
             "Link di Discord",
-            "La finestra con un link inventato, già selezionato. Premi Ctrl+C: dice «Copiato» e si chiude da sola.",
+            "La finestra con un link inventato, già selezionato. Premi Ctrl+C: dice «Copiato» e si chiude automaticamente.",
         },
         announcement = {
             "Nuovo annuncio di gilda",

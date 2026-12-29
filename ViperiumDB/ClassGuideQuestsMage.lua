@@ -425,7 +425,7 @@ addon.ClassGuideContent.addQuests(8, {
                         },
                         {
                             "Raccogli il rovo dalla pietra e portalo a Tabetha con la giada.",
-                            sign = "Bolt Charged Bramble è nelle borse: non ci entra da solo e, se aspetti, sparisce.",
+                            sign = "Bolt Charged Bramble è nelle borse: non ci entra automaticamente e, se aspetti, sparisce.",
                         },
                     },
                     items = { { 7272, 1 }, { 1529, 1 }, { 7273, 10 } },

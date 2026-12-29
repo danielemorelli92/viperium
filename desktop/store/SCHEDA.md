@@ -6,7 +6,7 @@ Da copiare in Partner Center. La lingua della scheda è l'italiano; le note per 
 
 Richiede World of Warcraft: Forever, da avere già installato sul PC, e serve ai membri di una gilda che usa l'addon Viperium.
 
-Viperium installa l'addon Viperium e lo tiene aggiornato. L'app trova da sola la cartella del gioco, installa le nuove versioni appena escono e resta vicino all'orologio senza disturbare.
+Viperium installa l'addon Viperium e lo tiene aggiornato. L'app trova automaticamente la cartella del gioco, installa le nuove versioni appena escono e resta vicino all'orologio senza disturbare.
 
 La finestra mostra le novità, chi è in vocale e il prossimo evento.
 
@@ -26,7 +26,7 @@ Installa l'addon Viperium per World of Warcraft: Forever e lo tiene aggiornato. 
 ## Funzionalità del prodotto
 
 - Trova la cartella del gioco e installa l'addon
-- Installa da sola le nuove versioni dell'addon
+- Installa automaticamente le nuove versioni dell'addon
 - Avvisa prima degli eventi di gilda
 - Mostra in gioco chi è nei canali vocali Discord, se lo attivi
 - Ti riconosce nell'elenco, se accedi con Discord
