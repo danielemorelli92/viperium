@@ -1736,7 +1736,8 @@ do
         end
     end
     assert(offer)
-    offer.scripts.OnClick(offer)
+    equal(mainUi.crafting:shellTab(), "catalog")
+    offer.order.scripts.OnClick(offer.order)
     equal(mainUi.crafting.recipeCard.name.text, "Guanti artigiani")
     equal(#mainUi.crafting:shellPath(), 2)
     -- The order beside its materials, or above them on a narrow page.

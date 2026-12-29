@@ -1222,9 +1222,18 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-registro", "crafting", { "Registro" })
     page("artigianato-ordini-aperto", "crafting", { "Tutti", item(2580).name })
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "Passi e storico" })
-    page("artigianato-nuovo-ordine", "crafting", { "Nuovo ordine" })
-    page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta" })
-    page("artigianato-nuovo-ordine-materiali", "crafting", { "Nuovo ordine", "Tunica di seta", "+ Aggiungi" })
+    page("artigianato-ricetta", "crafting", { "Nuovo ordine", "Tunica di seta" })
+    page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta", "Ordina" })
+    page(
+        "artigianato-nuovo-ordine-cambia",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "Cambia" }
+    )
+    page(
+        "artigianato-nuovo-ordine-materiali",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "Ordina", "+ Aggiungi" }
+    )
     page("artigianato-catalogo", "crafting", { "Cosa si può ordinare" })
     page("artigianato-profilo", "crafting", { "Profilo artigiano" })
     -- Ricette: the Leatherworking patterns still to learn, already read,

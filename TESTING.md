@@ -1132,3 +1132,4 @@ Automated: `tests/window.lua` (a button that is off), `tests/group_pages.lua`, t
 6. **Eventi › Gare** as an organizer: **Gestisci la gara** opens a menu with five entries, the last in red, and a click elsewhere closes it. Each entry does what its button did. A member has no menu.
 7. Let a race end: the organizer reads **Da chiudere**, a member **In attesa della chiusura**, and both still see its page. After **Chiudi la gara** it is in Storico gare and the points arrive.
 8. **Eventi › Tornei › Inserisci punti** with a wrong name on the second line: the line is selected and the sentence at the bottom names it. Correct it and save.
+9. **Artigianato › Nuovo ordine**: the list of the recipes opens. Write a few letters, **Ordina**, then the way back on top: the letters are still there. In the form write a note, **Cambia**, another recipe: the note is still there.

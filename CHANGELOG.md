@@ -10,6 +10,7 @@
 - **Eventi › Gare**: what the organizer does (**Modifica**, **Assegna o togli**, **Termina ora**, **Duplica**, **Cancella**) is in one menu, **Gestisci la gara**. The buttons of who takes part stay in sight.
 - A race that is over stays on the page until it is closed: "Da chiudere" for who can close it, "In attesa della chiusura" for the others. The button "Da finalizzare" is gone.
 - **Eventi › Tornei › Inserisci punti** says which line is wrong and why, and selects it.
+- **Artigianato**: every order begins in **Cosa si può ordinare**, and the button beside a recipe is always **Ordina**. **Nuovo ordine** leads there, and coming back finds the search as it was. **Cambia** keeps the quantity, the artisan and the note.
 
 ## 3.55.0
 

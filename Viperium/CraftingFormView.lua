@@ -14,7 +14,7 @@ function View:openForm(row, personal)
         return
     end
     if not row then
-        self:chooseRecipe("board")
+        self:openShellTab("catalog")
         return
     end
     self:need("create")
@@ -24,6 +24,18 @@ function View:openForm(row, personal)
     form.notes:SetText("")
     self.method, self.duration = 0, Order.defaultDuration
     self:applyRecipe(row, false)
+    self:show("create")
+end
+
+--- "Ordina" beside a recipe: a new order, or another recipe for the one being
+--- written when the list was opened by "Cambia".
+function View:order(row, personal)
+    if not self.changing then
+        self:openForm(row, personal)
+        return
+    end
+    self.target = personal and row.guid or self.target
+    self:applyRecipe(row, true)
     self:show("create")
 end
 
@@ -50,10 +62,11 @@ function View:applyRecipe(row, preserve)
     self:scaleMaterials()
 end
 
-function View:chooseRecipe(returnTo)
-    self.recipeReturn = returnTo
-    self.catalog:reset(returnTo == "create" and self.target or nil)
-    self:show("choose")
+--- The list again, for another recipe: the rest of the order stays.
+function View:changeRecipe()
+    self.catalog:reset(self.target)
+    self:show("catalog")
+    self.changing = true
 end
 
 function View:scaleMaterials()
@@ -190,7 +203,7 @@ local function buildCard(self, details)
     card.slot = Theme.itemSlot(card, 54)
     card.slot:SetPoint("LEFT", 14, 0)
     self.itemChange = Theme.actionButton(card, "secondary", L.craftChange, 90, function()
-        self:chooseRecipe("create")
+        self:changeRecipe()
     end, 32)
     self.itemChange:SetPoint("RIGHT", -14, 0)
     card.name = ui.text(card, "bar", colors.text)
@@ -377,7 +390,7 @@ function View:buildDraft(pane)
         self:submit()
     end, 34)
     self.draftBack = Theme.actionButton(pane, "secondary", L.craftCancelForm, 100, function()
-        self:show("board")
+        self:show("catalog")
     end, 34)
     scroll:HookScript("OnSizeChanged", function()
         if pane:IsVisible() then

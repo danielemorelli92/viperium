@@ -78,6 +78,8 @@ function View:show(screen, page)
     end
     self.picker:close()
     self.screen, self.page, self.confirmPublic = screen, page or 1, nil
+    -- An order waits for its new recipe only while the player looks for it.
+    self.changing = self.changing and (screen == "catalog" or screen == "recipe") or nil
     self:refresh()
 end
 
@@ -90,6 +92,7 @@ function View:shellTab()
 end
 
 function View:openShellTab(screen)
+    self.changing = nil
     if screen == "catalog" then
         self.catalog:reset()
     end
@@ -109,35 +112,30 @@ function View:shellPath()
         }
     end
     local orders = step(L.navigationTabs.crafting, "board")
-    local browse = {
-        text = L.navigationTabs["crafting#catalog"],
-        open = function()
-            self:openShellTab("catalog")
-        end,
-    }
+    -- The list as the player left it, with what they were looking for.
+    local browse = step(L.navigationTabs["crafting#catalog"], "catalog")
     if screen == "detail" then
         local order = self:selectedOrder()
         return order and { orders, step(L.craftOrderOf:format(display(self:name(order.owner)))) }
     elseif screen == "create" then
-        return { orders, step(L.craftNew) }
+        return { browse, step(L.craftNew) }
     elseif screen == "materials" then
-        return { orders, step(L.craftNew, "create"), step(L.craftCreateMaterials) }
-    elseif screen == "choose" then
-        local form = self.recipeReturn == "create" and step(L.craftNew, "create") or step(L.craftNew)
-        return { orders, form }
+        return { browse, step(L.craftNew, "create"), step(L.craftCreateMaterials) }
     elseif screen == "recipe" and self.selectedRecipe then
-        browse.open = function()
-            self:show("catalog")
-        end
         return { browse, step(display(addon.GameNames.recipe(self.selectedRecipe.name))) }
+    elseif screen == "catalog" and self.changing then
+        return { step(L.craftNew, "create"), step(L.craftChooseRecipe) }
     elseif screen == "catalog" and self.catalog.guid then
+        browse.open = function()
+            self:openShellTab("catalog")
+        end
         return { browse, step(display(self:name(self.catalog.guid))) }
     end
 end
 
 -- Back to the orders; the shell refreshes the page right after.
 function View:leaveTab()
-    self.screen, self.page, self.confirmPublic = "board", 1, nil
+    self.screen, self.page, self.confirmPublic, self.changing = "board", 1, nil, nil
     self.status:SetText("")
 end
 
@@ -167,14 +165,7 @@ function View:selectListing(row)
     if not row then
         return
     end
-    if self.screen == "choose" then
-        if self.recipeReturn == "create" then
-            self:applyRecipe(row, true)
-            self:show("create")
-        else
-            self:openForm(row)
-        end
-    elseif self.screen == "catalog" then
+    if self.screen == "catalog" then
         self.selectedRecipe = row
         self:show("recipe")
     else
@@ -186,6 +177,7 @@ function View:forMember(guid)
     if not addon.pageAvailable("crafting") then
         return
     end
+    self.changing = nil
     self.catalog:reset(guid)
     self:show("catalog")
 end
@@ -249,9 +241,8 @@ function View:refresh()
         self:need(self.screen)
     end
     local screen = self.screen
-    local shown = screen == "choose" and "catalog" or screen
     for name, section in pairs(self.groups) do
-        section:SetShown(ready and name == shown)
+        section:SetShown(ready and name == screen)
     end
     if self.onTab then
         self.onTab()
@@ -262,7 +253,7 @@ function View:refresh()
     self.service:touch()
     if screen == "board" then
         self.board:refresh()
-    elseif shown == "catalog" then
+    elseif screen == "catalog" then
         self.catalog:refresh()
     elseif self.screen == "create" then
         self:refreshCreate()

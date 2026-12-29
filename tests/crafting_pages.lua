@@ -212,3 +212,61 @@ page("the catalogue answers every key at once, without reading the guild again",
     Catalog.start = start
     view:show("board")
 end)
+
+page("every order begins in 'Cosa si può ordinare', with the same button", function(_, ui)
+    local L = addon.L
+    ui:navigate("crafting")
+    local view = ui.crafting
+    local list = view.catalog
+    stage.press(view.board.create)
+    equal(view:shellTab(), "catalog")
+    equal(view:shellPath(), nil)
+    for _ = 1, 40 do
+        stage.world.now = stage.world.now + 0.05
+        list.driver._scripts.OnUpdate(list.driver, 0.05)
+    end
+    local function row(name)
+        for _, control in ipairs(list.table.rows) do
+            if control:IsVisible() and control.entry.name == name then
+                return control
+            end
+        end
+        error("not in the list: " .. name)
+    end
+    equal(row("Tunica di seta").order:GetText(), L.helpOrder)
+    -- The search is still there on the way back.
+    stage.type(list.search, "di")
+    local found = #list.table.entries
+    stage.press(row("Tunica di seta"))
+    equal(view.screen, "recipe")
+    equal(view.recipePublic:GetText(), L.helpOrder)
+    stage.press(view.recipePublic)
+    equal(view.screen, "create")
+    equal(view:shellPath()[1].text, L.navigationTabs["crafting#catalog"])
+    stage.press(view.draftBack)
+    equal(view.screen, "catalog")
+    equal(#list.table.entries, found)
+    -- "Cambia" keeps what was written.
+    stage.press(row("Tunica di seta").order)
+    view.inputs.notes:SetText("Per il raid")
+    view.inputs.quantity:SetText("3")
+    stage.press(view.itemChange)
+    equal(view.screen, "catalog")
+    equal(view:shellPath()[2].text, L.craftChooseRecipe)
+    for _ = 1, 40 do
+        stage.world.now = stage.world.now + 0.05
+        list.driver._scripts.OnUpdate(list.driver, 0.05)
+    end
+    stage.press(row("Mantello runico").order)
+    equal(view.screen, "create")
+    equal(view.formRecipeName, "Mantello runico")
+    equal(view.inputs.notes:GetText(), "Per il raid")
+    equal(view.inputs.quantity:GetText(), "3")
+    -- Elsewhere the change is forgotten: the next order is a new one.
+    stage.press(view.itemChange)
+    view:openShellTab("catalog")
+    equal(view:shellPath(), nil)
+    view:openForm(list.table.entries[1])
+    equal(view.inputs.notes:GetText(), "")
+    view:show("board")
+end)

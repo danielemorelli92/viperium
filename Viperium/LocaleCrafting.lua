@@ -143,7 +143,6 @@ L.craftActionNames = {
 }
 L.craftForMe = "Da fare"
 L.craftBoardTitle = "Artigianato della gilda"
-L.craftBrowse = "Cosa si può ordinare"
 L.craftArtisans = { "%d artigiano", "%d artigiani" }
 L.craftRecipes = { "%d ricetta", "%d ricette" }
 L.craftOpenOrders = { "%d ordine aperto", "%d ordini aperti" }
@@ -197,7 +196,6 @@ L.craftEverything = "Tutte"
 L.craftNothingUseful = "Nessuna ricetta della gilda migliora ciò che indossi."
 L.craftWorthNote = "I punti «Per te» sono quelli di Equipaggiamento, calcolati sulla tua build."
 L.craftRecipeReagentShort = "%d %s"
-L.craftChoose = "Scegli"
 L.craftYou = "tu"
 L.craftAnd = " e "
 L.craftLeftToArtisan = "Il resto dei materiali lo mette l’artigiano."

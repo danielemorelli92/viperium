@@ -163,16 +163,12 @@ function Board:buildBand()
     title:SetPoint("TOPLEFT", 18, -20)
     title:SetText(L.craftBoardTitle)
     self.create = Theme.actionButton(top, "primary", L.craftNew, 130, function()
-        view:chooseRecipe("board")
-    end, 32)
-    self.create:SetPoint("BOTTOMRIGHT", -16, 14)
-    self.browse = Theme.actionButton(top, "secondary", L.craftBrowse, 170, function()
         view:openShellTab("catalog")
     end, 32)
-    self.browse:SetPoint("RIGHT", self.create, "LEFT", -10, 0)
+    self.create:SetPoint("BOTTOMRIGHT", -16, 14)
     self.totals = line(top, "body", colors.railText)
     self.totals:SetPoint("BOTTOMLEFT", 18, 20)
-    self.totals:SetPoint("RIGHT", self.browse, "LEFT", -12, 0)
+    self.totals:SetPoint("RIGHT", self.create, "LEFT", -12, 0)
 end
 
 -- Under the list of who made no registration: orders to make are for artisans.

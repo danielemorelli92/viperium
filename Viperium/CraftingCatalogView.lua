@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Artigianato › Cosa si può ordinare: every recipe the artisans of the guild
 -- share, with what it is worth to the player, its materials and who makes it.
--- The same list chooses the recipe of a new order.
+-- Every order begins here, and a new recipe for the one being written.
 local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Catalog, Table = addon.CraftCatalog, addon.ListTable
 local colors = Theme.colors
@@ -26,6 +26,7 @@ function List.new(view, pane)
     }, List)
     self.title = line(pane, "bar", colors.goldTitle)
     self.title:SetPoint("TOPLEFT", 0, -6)
+    self.title:SetText(L.navigationTabs["crafting#catalog"])
     self.hint = line(pane, "body", colors.muted)
     self.hint:SetPoint("LEFT", self.title, "RIGHT", 12, -1)
     self.scope = Theme.segmentedBar(pane, headHeight, function(scope)
@@ -72,12 +73,8 @@ function List.new(view, pane)
             row.item:SetScript("OnClick", function()
                 view:selectListing(row.entry)
             end)
-            row.order = Theme.actionButton(row, "secondary", "", 88, function()
-                if view.screen == "choose" then
-                    view:selectListing(row.entry)
-                else
-                    view:openForm(row.entry)
-                end
+            row.order = Theme.actionButton(row, "secondary", L.helpOrder, 88, function()
+                view:order(row.entry)
             end, 30)
             row.order:SetPoint("RIGHT", -4, 0)
         end,
@@ -340,7 +337,6 @@ end
 
 function List:refresh()
     local view = self.owner
-    local choosing = view.screen == "choose"
     self:advance()
     local rows, professions, useful = self:rows()
     if addon.DebugLog and #rows > 0 then
@@ -351,7 +347,6 @@ function List:refresh()
         end
     end
     local width = self.width or 700
-    Theme.setText(self.title, choosing and L.craftChooseRecipe or L.navigationTabs["crafting#catalog"])
     Theme.setText(self.hint, self.guid and display(view:name(self.guid)) or L.craftFromArtisans)
     self.scope:set({ { "useful", L.craftUseful }, { "all", L.craftEverything } })
     self.scope:select(self.usefulOnly and "useful" or "all")
@@ -432,11 +427,7 @@ function List:drawRecipe(row, entry)
     row:put("worth", worth and addon.EquipmentBoard.points(worth) or "")
     row:put("materials", self:materialLine(entry))
     row:put("makers", self:makerNames(entry))
-    local choosing = view.screen == "choose"
-    local caption = choosing and L.craftChoose or L.helpOrder
-    row.order:SetText(caption)
-    Theme.setText(row.order.label, caption)
-    row.order:SetShown(choosing or view.service:hasSupplier(entry))
+    row.order:SetShown(view.service:hasSupplier(entry))
 end
 
 function List:resize(width)
