@@ -880,6 +880,8 @@ function UI:followGuidami(state)
     if place then
         addon.WorldMap.lead(platform, place.map, place.x, place.y, place.label, "guidami")
     elseif led then
+        -- The arrow of World of Tools follows the pin.
+        addon.WorldMap.dropPin(platform)
         pointer:clear(true)
     end
 end
@@ -896,10 +898,11 @@ function UI:createGuidamiObjective()
             local view = self.rewardRecipeMaterials
             local state = view and view.guidamiState
             local target = state and state.map
+            local opened
             if state and state.gather and self:openGathering(state.gather) then
                 return
             elseif target and target.quest then
-                addon.Navigation.openQuestPlace(
+                opened = addon.Navigation.openQuestPlace(
                     self.core.platform,
                     target.quest,
                     target,
@@ -908,7 +911,7 @@ function UI:createGuidamiObjective()
                     "guidami"
                 )
             elseif target then
-                addon.WorldMap.open(
+                opened = addon.WorldMap.open(
                     self.core.platform,
                     target.map,
                     target.x,
@@ -917,7 +920,10 @@ function UI:createGuidamiObjective()
                     "guidami"
                 )
             end
-            self.guidamiLed = target and self.guidamiPlace(self.core.platform, target)
+            -- In a fight nothing opens and the arrow stays where it was.
+            if opened then
+                self.guidamiLed = self.guidamiPlace(self.core.platform, target)
+            end
         end,
         canMap = function()
             return addon.WorldMap.available(self.core.platform)
