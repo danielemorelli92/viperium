@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.41.0
+
 - **Seguimi** and the guides of Hyjal Summit, The Barrow Deeps and Onyxia's Lair, and **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs: the maps are drawn again on the real plans, with the true roads, bends, rooms and distances, north at the top. The room where you are is lit. New maps for the platform of The Wild King and for the water below the temple of Blackfathom Deeps (not tried in the game yet).
 - **Seguimi** in Gnomeregan: The Clean Zone and The Dormitory are where they really are, south of the hall of Viscous Fallout, and the advice from there is corrected. In Razorfen Downs, after a wipe on Glutton or Amnennar, it takes the short way south of the entrance (not tried in the game yet).
 - **Seguimi**: the maps of Ragefire Chasm, The Stockade, Wailing Caverns, The Deadmines, Shadowfang Keep, Razorfen Kraul, the four wings of the Scarlet Monastery, the City of Dalaran, the Ruins of Lordaeron, Excavation Site and the Hall of Thanes are drawn again on their real plans, as Blackrock Depths before. Roads, bends, rooms, cells and distances are the true ones, north at the top. Shadowfang Keep has a fourth map for the top of the tower, Razorfen Kraul one for the east and one for the west, and the sewers of Dalaran are no longer turned (not tried in the game yet).
