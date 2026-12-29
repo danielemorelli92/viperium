@@ -1633,6 +1633,7 @@ A guide may differ only in these points. Anything else is a defect.
 - **Only inside** (owner, 2026-12-28): the window opens by itself on every way in, also after it was closed, and goes on the way out with its minimap button; no page opens it from outside. The place is read again every half second, because the events of a zone may come before the client knows the new one.
 - The optional first detour is proposed first, with "Salta", so that the order is the one numbered on the map.
 - **After a wipe, from the entrance** (owner, 2026-12-29: "dovrebbe mostrare la strada dall'inizio fino al boss in cui ti trovi ora"). Going out with something already done starts it, because the client does not tell a wipe from another reason to leave: the way in is the same. The step where the group was stays in front until the end of the way, whatever rooms it passes. The way is computed from those drawn for the steps (`DungeonWalkReturn`), so it follows every correction of them; `back` in a Walk file adds only what no step draws: passages between maps, doors with a key, roads that shut. Computed once for each step, not every second.
+- **The dots of the way flow** (owner, 2026-12-29). One script on the drawing (`Diagram:drawTrail`), 30 moves a second on the same textures, about 15 to 40 of them; no script without a way, and the client stops it with the window closed, reduced or on the strategy.
 - **The target cannot open the strategy**: creature names and GUIDs are secret in instances.
 
 ## New layout and navigation (owner request, 2026-12-28)

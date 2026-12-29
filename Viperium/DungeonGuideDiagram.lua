@@ -232,6 +232,9 @@ function Diagram.known(kind, name)
 end
 
 local canvasWidth, canvasHeight = 530, 190
+-- The dots of a way: the space between them, how far they go in a second, and the
+-- seconds between two moves.
+local trailGap, trailSpeed, trailStep = 24, 26, 1 / 30
 
 local function newToken(parent, size)
     local token = CreateFrame("Frame", nil, parent)
@@ -295,7 +298,79 @@ function Diagram.new(parent)
         pools = {},
         lines = {},
         discs = {},
+        dots = {},
+        phase = 0,
     }, Diagram)
+end
+
+-- The dots of a trail, each `phase` beyond its place: fading in at the start and
+-- out at the end, so that none jumps.
+function Diagram:layTrail()
+    local trail, index, at = self.trail, 1, self.phase
+    local dots, legs = self.dots, trail.legs
+    for number = 1, trail.count do
+        local dot = dots[number]
+        while index < #legs and at > legs[index].till do
+            index = index + 1
+        end
+        local leg = legs[index]
+        local part = leg.length > 0 and math.min(1, (at - leg.till + leg.length) / leg.length) or 0
+        dot:SetPoint(
+            "CENTER",
+            self.pane,
+            "TOPLEFT",
+            self.left + leg.x + leg.dx * part,
+            -(leg.y + leg.dy * part)
+        )
+        dot:SetAlpha(math.max(0, math.min(1, at / trail.gap * 2, (trail.length - at) / trail.gap * 2)))
+        at = at + trail.gap
+    end
+end
+
+-- The way to go: a line of dots that flow towards its end. It moves only while the
+-- drawing is on screen, a few times a second, and moves the same textures.
+function Diagram:drawTrail(row)
+    local path, color = row and row.path or {}, row and row.color
+    local gap, legs, length = trailGap * self.scale, {}, 0
+    for index = 1, #path - 3, 2 do
+        local x, y = path[index] * self.width, path[index + 1] * self.height
+        local dx, dy = path[index + 2] * self.width - x, path[index + 3] * self.height - y
+        local own = math.sqrt(dx * dx + dy * dy)
+        length = length + own
+        legs[#legs + 1] = { x = x, y = y, dx = dx, dy = dy, length = own, till = length }
+    end
+    local count = length > 0 and math.ceil(length / gap) or 0
+    for index = 1, count do
+        local dot = self.dots[index]
+        if not dot then
+            dot = self.middle:CreateTexture(nil, "OVERLAY")
+            self.dots[index] = dot
+        end
+        dot:SetColorTexture(color[1], color[2], color[3], 1)
+        dot:SetSize(11 * self.scale, 11 * self.scale)
+        dot:ClearAllPoints()
+        dot:Show()
+    end
+    for index = count + 1, #self.dots do
+        self.dots[index]:Hide()
+    end
+    self.trail = count > 0 and { legs = legs, length = length, gap = gap, count = count } or nil
+    if not self.trail then
+        self.middle:SetScript("OnUpdate", nil)
+        return
+    end
+    self.phase = self.phase % gap
+    self:layTrail()
+    local waited = 0
+    self.middle:SetScript("OnUpdate", function(_, elapsed)
+        waited = waited + elapsed
+        if waited >= trailStep then
+            -- After a stop of the game it goes on from there, without a leap.
+            self.phase = (self.phase + math.min(waited, 0.1) * trailSpeed * self.scale) % gap
+            waited = 0
+            self:layTrail()
+        end
+    end)
 end
 
 -- A piece of road between two points of the drawing.
@@ -454,6 +529,7 @@ function Diagram:set(platform, drawing, width, group, resolve, choose)
     for index = #drawing.shapes + 1, #self.shapes do
         self.shapes[index]:Hide()
     end
+    self:drawTrail(drawing.trail)
     -- A small window has smaller tokens and only the labels of its own.
     local small = self.scale < 0.8
     local named = {}
