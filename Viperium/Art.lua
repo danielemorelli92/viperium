@@ -379,7 +379,7 @@ function Art.setPortrait(avatar, classID)
             portrait:AddMaskTexture(mask)
             portrait.round = true
         end
-        portrait.ready = Art.loaded(portrait, classAtlas)
+        portrait.ready = Art.setFirst(portrait, { classAtlas }) ~= nil
         avatar.portrait = portrait
     end
     local shown = coords ~= nil and portrait ~= nil and portrait.ready
