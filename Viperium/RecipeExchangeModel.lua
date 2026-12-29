@@ -1,4 +1,6 @@
 local _, addon = ...
+-- A listing of the exchange: how long it lasts, its packet, and in which order the
+-- members who could use a recipe are proposed. No client calls.
 local Model = {}
 addon.RecipeExchangeModel = Model
 

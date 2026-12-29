@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The recipes of a profession that the character does not know, read from their
+-- items a few at a time, each with who in the guild has a copy.
 local Model = addon.RecipeExchangeModel
 local Checklist = {}
 Checklist.__index = Checklist

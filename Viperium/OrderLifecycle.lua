@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What happens to the orders without a click: claims confirmed or forgotten,
+-- reservations that end, the notices to who made them.
 local Order, day = addon.Order, 86400
 local Lifecycle = {}
 addon.OrderLifecycle = Lifecycle

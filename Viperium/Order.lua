@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The rules of an order: its states, who may do what to it and when, what is
+-- received, handed over and given back, and the record of it all. No client calls.
 local Order = {}
 addon.Order = Order
 
@@ -210,13 +212,13 @@ function Order.offerMatches(group, recipe, item, service, profession)
     return false
 end
 
--- The issuer applies participant intents to one revision at a time.
--- Receiver-authored confirmations are explicit manual evidence.
 function Order.receivable(order, now)
     return order.assignee
         and (Order.open(order, now) or order.status ~= "cancelled" and order.sent > order.received)
 end
 
+-- The issuer applies participant intents to one revision at a time.
+-- Receiver-authored confirmations are explicit manual evidence.
 function Order.apply(order, actor, action, argument, now, canModerate, reportedAt)
     local owner = actor == order.owner
     local artisan = actor == order.assignee

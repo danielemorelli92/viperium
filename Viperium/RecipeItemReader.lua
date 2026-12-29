@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The recipe that an item teaches, from its tooltip and its spell: profession, skill
+-- and level that it asks for, and whether it can change hands.
 local Reader = {}
 addon.RecipeItemReader = Reader
 

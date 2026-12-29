@@ -1,13 +1,13 @@
 local _, addon = ...
+-- Artigianato › Cosa si può ordinare: every recipe the artisans of the guild
+-- share, with what it is worth to the player, its materials and who makes it.
+-- The same list chooses the recipe of a new order.
 local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Catalog, Table = addon.CraftCatalog, addon.ListTable
 local colors = Theme.colors
 local display = addon.Widgets.display
 local line = addon.CraftingView.ui.line
 
--- Artigianato › Cosa si può ordinare: every recipe the artisans of the guild
--- share, with what it is worth to the player, its materials and who makes it.
--- The same list chooses the recipe of a new order.
 local List = {}
 List.__index = List
 addon.CraftingCatalogView = List

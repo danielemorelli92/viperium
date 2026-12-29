@@ -1,6 +1,6 @@
+local _, addon = ...
 -- Artigianato › Profilo artigiano: which professions take the orders of the
 -- guild, the recipes read for them and what the guild asks most.
-local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local display = addon.Widgets.display

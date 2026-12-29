@@ -1,5 +1,6 @@
--- Claims, moderation and order action acceptance. Mixed into the Crafting service.
 local _, addon = ...
+-- The actions on an order: those of this character, those that arrive for its own
+-- orders, the claims and who gets the order, the officers.
 local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = addon.Crafting
 

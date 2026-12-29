@@ -1,11 +1,10 @@
 local _, addon = ...
-local Order = addon.Order
-local Catalog = {}
-addon.CraftCatalog = Catalog
-
 -- What the artisans of the guild can make: one row for each recipe, with its
 -- `makers`. The profiles are read once, a slice at a time; a search only picks
 -- among the rows.
+local Order = addon.Order
+local Catalog = {}
+addon.CraftCatalog = Catalog
 
 -- NameCatalog is loaded later.
 local function searchable(text)

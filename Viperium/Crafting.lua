@@ -1,4 +1,7 @@
 local _, addon = ...
+-- The service of the orders: what is saved of them, the registrations of the
+-- artisans, who can make what, a new order. It goes on in CraftingSync,
+-- CraftingActions and CraftingDelivery.
 local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = {}
 Crafting.__index = Crafting

@@ -1,4 +1,6 @@
 local _, addon = ...
+-- Puts the objects of an order in the open mail, a stack at a time, and checks each
+-- slot. The player sends it.
 local Attachments = {}
 addon.MailAttachments = Attachments
 

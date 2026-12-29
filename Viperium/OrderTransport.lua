@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The queues of the orders: the changes that must arrive, the answers to who asks,
+-- one at a time, and the snapshots put together from their packets.
 local Codec = addon.OrderWire
 local Transport = {}
 Transport.__index = Transport
