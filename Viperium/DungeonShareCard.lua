@@ -73,6 +73,11 @@ local function build(self)
     end)
     header:SetScript("OnDragStop", finishDrag)
     frame:SetScript("OnHide", finishDrag)
+    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    frame:RegisterEvent("UI_SCALE_CHANGED")
+    frame:SetScript("OnEvent", function()
+        self:place()
+    end)
     frame.rows = {}
     for index = 1, MAX_ROWS do
         local row = CreateFrame("Frame", nil, frame)

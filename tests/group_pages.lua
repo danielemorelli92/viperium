@@ -434,3 +434,91 @@ test("groups: a long answer of the finder makes only the rows in sight", functio
         equal(sight()[model.key], true)
     end)
 end)
+
+-- Drags a floating window: its middle and its top go there, in units of the
+-- screen from its middle.
+local function drag(card, handle, x, top, stop)
+    handle._scripts.OnDragStart(handle, "LeftButton")
+    card:ClearAllPoints()
+    card:SetPoint("TOP", env.UIParent, "CENTER", x, top)
+    stop()
+    client.settle()
+end
+
+local function placed(card, x, top)
+    local centerX, centerY = env.UIParent:GetCenter()
+    local cardX = card:GetCenter()
+    assert(math.abs(cardX - centerX - x) < 0.01, ("%s across, not %s"):format(cardX - centerX, x))
+    local cardTop = card:GetTop()
+    assert(math.abs(cardTop - centerY - top) < 0.01, ("%s high, not %s"):format(cardTop - centerY, top))
+end
+
+test("groups: the small windows stay where the player puts them, on every screen", function()
+    boot()
+    local screen = env.UIParent
+    local width, height = screen:GetWidth(), screen:GetHeight()
+    local function resize(across, down)
+        client.screenWidth, client.screenHeight = across, down
+        for _, object in ipairs(client.objects) do
+            for _, event in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
+                if object._events[event] and object._scripts.OnEvent then
+                    object._scripts.OnEvent(object, event)
+                end
+            end
+        end
+        client.settle()
+    end
+    local function near(value, expected)
+        assert(math.abs(value - expected) < 1e-6, ("%s, not %s"):format(value, expected))
+    end
+    local function check(name, card, saved, byDefault, limit)
+        previews[name].open()
+        card = card()
+        equal(card:IsVisible(), true)
+        placed(card, byDefault(width, height))
+        local function stop()
+            card.header._scripts.OnDragStop(card.header)
+        end
+        drag(card, card.header, 0.2 * width, -0.1 * height, stop)
+        near(saved().x, 0.2)
+        near(saved().y, -0.1)
+        placed(card, 0.2 * width, -0.1 * height)
+        -- A closing in the middle of a drag keeps the place too.
+        drag(card, card.header, -0.25 * width, 0.3 * height, function()
+            card:Hide()
+        end)
+        card:Show()
+        near(saved().x, -0.25)
+        near(saved().y, 0.3)
+        -- It never leaves the screen, and goes back in its place with it.
+        drag(card, card.header, 0.7 * width, 0.8 * height, stop)
+        near(saved().x, 0.5)
+        near(saved().y, 0.5)
+        placed(card, limit(0.5 * width, width), 0.5 * height)
+        resize(1000, 700)
+        placed(card, limit(500, 1000), 350)
+        resize(width, height)
+        placed(card, limit(0.5 * width, width), 0.5 * height)
+        previews[name].after()
+    end
+    check("gruppo-riquadro", function()
+        return ui.groupHud.card
+    end, function()
+        return core.private:record().groupHud
+    end, function(across, down)
+        return across / 2 - 270 / 2 - 16, down / 2 - 340 / math.max(680, down) * down
+    end, function(x, across)
+        return math.min(x, across / 2 - 270 / 2 - 16)
+    end)
+    check("missioni-da-condividere", function()
+        return ui.dungeonShare.card.frame
+    end, function()
+        return core.settings.dungeonShareCard
+    end, function(_, down)
+        return 0, 0.26 * down
+    end, function(x)
+        return x
+    end)
+    core.private:record().groupHud, core.settings.dungeonShareCard = nil, nil
+    noErrors()
+end)
