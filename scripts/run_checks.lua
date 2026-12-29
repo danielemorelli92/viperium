@@ -63,6 +63,8 @@ local divided = {
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",
+        "ProfessionLayout",
+        "ProfessionBanner",
         "ProfessionCards",
         "ProfessionSources",
         "ProfessionFacts",
