@@ -35,7 +35,7 @@ function View:applyRecipe(row, preserve)
         or self.formProfession ~= row.profession
         or self.formService ~= row.service
     then
-        self.formMaterials, self.materialsModified = {}, false
+        self.formMaterials, self.formPromises, self.materialsModified = {}, {}, false
     end
     self.formItem, self.formRecipe, self.formProfession = row.item, row.recipe, row.profession
     self.formService = row.service
@@ -64,16 +64,24 @@ function View:scaleMaterials()
     then
         local fields, partial = Order.recipeMaterials(self.recipeOutput, quantity)
         self.formMaterials, self.partialMaterials = Order.materials(fields) or {}, partial
+        for _, row in ipairs(self.formMaterials) do
+            row.promised = math.min(row.needed, self.formPromises[row.item] or 0)
+        end
     end
 end
 
 -- Artisans in the guild able to craft the chosen recipe: counted, never named
--- on the form; the names only feed the personal order picker.
+-- on the form; the names only feed the personal order picker. Read again when
+-- a registration, a profile or the presence of a member changes.
 function View:suppliers()
-    if self.supplierRows then
+    local core, service, rows = self.core, self.service, {}
+    if
+        self.supplierRows
+        and self.supplierRevision == service.catalogueRevision
+        and self.supplierRoster == core.roster
+    then
         return self.supplierRows
     end
-    local core, service, rows = self.core, self.service, {}
     local data = service:data(false)
     local wanted = {
         profession = self.formProfession or 0,
@@ -93,7 +101,8 @@ function View:suppliers()
             end
         end
     end
-    self.supplierRows = rows
+    self.supplierRows, self.supplierRevision, self.supplierRoster =
+        rows, service.catalogueRevision, core.roster
     return rows
 end
 
@@ -413,7 +422,9 @@ function View:buildDraft(pane)
             local material = self.formMaterials[index]
             if material then
                 material.promised = math.max(0, math.min(material.needed, material.promised + delta))
-                self.materialsModified = true
+                -- Kept for a new quantity: who brings all of it still does.
+                self.formPromises[material.item] = material.promised == material.needed and math.huge
+                    or material.promised
                 self:refresh()
             end
         end, 96)

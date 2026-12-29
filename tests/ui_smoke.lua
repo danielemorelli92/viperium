@@ -1911,6 +1911,42 @@ do
         equal(box(), case[3])
     end
     backToOrders()
+    -- A new quantity keeps what the player brings: all of it, or as many.
+    craftingView:applyRecipe({
+        item = 101,
+        recipe = 410,
+        profession = 165,
+        name = names[101],
+        output = {
+            item = 101,
+            minimum = 1,
+            maximum = 1,
+            materials = {
+                { quantity = 2, options = { { id = 102 } } },
+                { quantity = 6, options = { { id = 103 } } },
+            },
+        },
+    })
+    craftingView:show("create")
+    local bring = craftingView.draftRows
+    bring[1].mine.more.scripts.OnClick(bring[1].mine.more)
+    bring[1].mine.more.scripts.OnClick(bring[1].mine.more)
+    bring[2].mine.more.scripts.OnClick(bring[2].mine.more)
+    local quantity = craftingView.inputs.quantity
+    quantity:SetText("5")
+    quantity.scripts.OnTextChanged(quantity)
+    local brought = craftingView.formMaterials
+    equal(brought[1].promised .. "/" .. brought[1].needed, "10/10")
+    equal(brought[2].promised .. "/" .. brought[2].needed, "1/30")
+    -- An artisan who registers meanwhile is counted.
+    equal(#craftingView:suppliers(), 1)
+    local another = world.players[10].guid
+    runtime.Store.remoteProfile(craftingGuild, another, true).recipes = supplierProfile.recipes
+    craftingGuild.remoteProfiles[another].professions = supplierProfile.professions
+    service:acceptRegistration(another, 165, 1, true)
+    equal(#craftingView:suppliers(), 2)
+    craftData.artisans[another], craftingGuild.remoteProfiles[another] = nil, nil
+    craftingView:show("board")
     for key, order in pairs(craftData.shared) do
         if order.id:match("^0000") then
             craftData.shared[key], service.pending[key] = nil, nil
