@@ -139,6 +139,15 @@ function View:buttons(step)
     return list
 end
 
+-- What the piece gains; a bag, in places.
+local function worth(slot, choice)
+    local P = addon.ComparisonPresentation
+    if slot == "bags" then
+        return L.comparisonCapacity:format(P.points(choice.value))
+    end
+    return P.worth({ delta = choice.value, percent = choice.percent })
+end
+
 function View:refresh()
     if not self.id or not self.frame:IsShown() then
         return
@@ -162,7 +171,7 @@ function View:refresh()
         self.gain,
         guide.owned == "worn" and L.itemGuideWorn
             or guide.owned and L.itemGuideOwned
-            or gain and L.itemGuideGain:format(caption or "", addon.EquipmentBoard.points(choice.value))
+            or gain and L.itemGuideGain:format(caption or "", worth(slot, choice))
             or caption
             or ""
     )

@@ -297,7 +297,7 @@ function View:showStandings(subject, list)
         for index, row in ipairs((self.core.competitions.tournaments:standings(record))) do
             rows[index] = {
                 ("%d. %s"):format(row.rank, self:named(row.guid) or L.none),
-                L.competitionPointsValue:format(row.total),
+                addon.ScaglieUI.points(row.total),
             }
         end
     elseif record and self.core.competitions:canSeeScores(record) then
@@ -309,7 +309,7 @@ function View:showStandings(subject, list)
                         or self:named(row.key)
                         or L.none
                 ),
-                L.competitionPointsValue:format(row.total),
+                addon.ScaglieUI.points(row.total),
             }
         end
     end
@@ -319,8 +319,9 @@ function View:showStandings(subject, list)
         file = self.kind == "T" and addon.Art.picture("EventTrophy")
             or addon.Art.competitionPicture(Model.kinds[kind] and kind or 5),
         title = Widget.display(subject.title),
-        meta = subject.closed and L.competitionClosedOn:format(addon.CalendarDate.formatRome(subject.closed))
-            or L.competitionLive,
+        meta = subject.closed and L.competitionClosedOn:format(
+            addon.CalendarWords.shortMoment(subject.closed, self.core.platform:serverTime())
+        ) or L.competitionLive,
         caption = L.competitionResults,
         rows = rows,
         note = #rows == 0 and L.competitionNoScores or nil,

@@ -67,7 +67,7 @@ L.calendarRoles = { T = "Tank", H = "Guaritore", D = "Danni" }
 L.calendarAnd = " e "
 L.calendarDate = "%s %d %s"
 L.calendarMoment = "%s, %s"
-L.calendarAway = { [0] = "oggi", "domani" }
+L.calendarAway = { [-1] = "ieri", [0] = "oggi", "domani" }
 L.calendarAwayDays = "tra %d giorni"
 L.calendarHour = "1 ora"
 L.calendarHours = "%d ore"

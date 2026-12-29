@@ -4,7 +4,7 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Model, Sources = addon.RecipeExchangeModel, addon.RecipeSources
 local colors, sizes = Theme.colors, Theme.sizes
-local formatRome = addon.CalendarDate.formatRome
+local moment = addon.CalendarWords.shortMoment
 local View = addon.RecipeExchangeView
 local ui = View.ui
 local durations, nameOf, states = ui.durations, ui.nameOf, ui.states
@@ -96,7 +96,8 @@ local function addOwned(self, recipe, lines)
         lines[#lines + 1] = L[owned]
         if owned == "recipeInBank" then
             local status, scannedAt = self.recipes:bankStatus()
-            lines[#lines + 1] = L[status]:format(scannedAt and formatRome(scannedAt) or "")
+            lines[#lines + 1] =
+                L[status]:format(scannedAt and moment(scannedAt, self.core.platform:serverTime()) or "")
         end
     end
     return owned
@@ -110,7 +111,7 @@ local function addListing(self, row, at, lines)
     lines[#lines + 1] = {
         L[status],
         Widgets.display(member and member.target or L.none),
-        detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(formatRome(row.expires)),
+        detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(moment(row.expires, at)),
     }
     if active and owner == self.core.character then
         self.cancel:Show()

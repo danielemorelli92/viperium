@@ -218,7 +218,7 @@ function View:refresh()
         local row = selected.row
         Theme.setText(self.fields.owner.value, memberName(core, row.owner))
         Theme.setText(self.fields.relay.value, memberName(core, row.relay))
-        Theme.setText(self.fields.at.value, addon.CalendarDate.formatRome(row.observedAt))
+        Theme.setText(self.fields.at.value, addon.CalendarWords.shortMoment(row.observedAt, at))
         Theme.setText(self.detail, self.kind == "A" and selected.title or "")
     else
         Theme.setText(self.detail, "")

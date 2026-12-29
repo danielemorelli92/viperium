@@ -29,15 +29,17 @@ function View.prizeLine(prizes)
     return #parts > 0 and table.concat(parts, "   ") or nil
 end
 
---- Thousands with a dot, as the mockup writes them (1.240).
-function View.amount(value)
-    local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1."):reverse()
-    return (text:gsub("^%.", ""))
-end
+--- Thousands with a dot (1.240).
+View.amount = addon.grouped
 
 --- The same for an amount that can be less than nothing.
 function View.signed(value)
     return (value < 0 and "-" or "") .. View.amount(math.abs(value))
+end
+
+--- The points of a race, short: "1.240 pt".
+function View.points(value)
+    return L.competitionPointsValue:format(View.signed(value))
 end
 
 --- The Scaglie mark: the scale icon of the atlas.

@@ -293,20 +293,28 @@ end
 
 function View:drawReceive(row, entry)
     row.entry = entry
-    local function draw(part, id, link, under, gain)
+    local function draw(part, id, link, under, delta, percent)
         Theme.setItemSlot(part.item, id, link)
         Theme.setText(part.name, self:itemName(id))
         Theme.setText(part.under, under or "")
-        Theme.setText(part.gain, addon.EquipmentBoard.points(gain))
+        Theme.setText(part.gain, addon.ComparisonPresentation.brief({ delta = delta, percent = percent }))
     end
     Theme.setText(row.place, addon.EquipmentBoard.slotName(self.core, entry.slot))
     local alone, offer = entry.alone, entry.offer
     row.alone:SetShown(alone ~= nil)
     row.none:SetShown(alone == nil)
     if alone then
-        draw(row.alone, alone.id, alone.link, alone.place, alone.value)
+        draw(row.alone, alone.id, alone.link, alone.place, alone.value, alone.percent)
     end
-    draw(row.guild, offer.item, offer.comparison.item.link, self:memberName(offer), offer.comparison.delta)
+    local comparison = offer.comparison
+    draw(
+        row.guild,
+        offer.item,
+        comparison.item.link,
+        self:memberName(offer),
+        comparison.delta,
+        comparison.gainPercent
+    )
 end
 
 local function headings(heads, shown, left, top)

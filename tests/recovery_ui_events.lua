@@ -1486,7 +1486,7 @@ local function activeHands(ctx)
         end
         return assert(match, "An inventory observation disappeared at the three-result cap")
     end
-    local bankCaption = r.L.upgradeBankCopy:format(r.CalendarDate.formatRome(bankAt))
+    local bankCaption = r.L.upgradeBankCopy:format(r.CalendarWords.shortMoment(bankAt))
     local lines = inventoryLines()
     equal(#lines, 2)
     equal(legacyInventory(lines, "bags").entry.input, necklace.link)
@@ -1734,11 +1734,7 @@ local function activeHands(ctx)
         checkBuildMenu()
         equal(view.rows[2].title:GetText(), item.name)
         local measured = view.inventory.rows.pilot.HandsSlot.cache[1].comparison
-        equal(
-            view.rows[2].gain:GetText(),
-            r.ComparisonPresentation.percent(measured)
-                or (r.ComparisonPresentation.number(measured.deltaRaw, 1, true))
-        )
+        equal(view.rows[2].gain:GetText(), r.ComparisonPresentation.brief(measured))
         return assert(view.inventory.rows.pilot.HandsSlot.cache[1].comparison)
     end
     local function checkBuildPending()

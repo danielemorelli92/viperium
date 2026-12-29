@@ -341,11 +341,9 @@ function Card.dungeonPicture(core, row)
     return cover and addon.Art.addonFile(cover.file) or nil
 end
 
--- "Oggi alle 21:00", or with the date for another day.
+-- "Oggi 21:00", or with the date for another day.
 local function moment(at, now)
-    local date, time = addon.CalendarDate.formatRome(at):match("^(%S+) (%S+)$")
-    local today = addon.CalendarDate.formatRome(now):match("^%S+")
-    return date == today and L.noticeToday:format(time) or L.noticeOnDay:format(date:sub(1, 5), time)
+    return addon.CalendarWords.sentence(addon.CalendarWords.shortMoment(at, now))
 end
 
 -- What each page knows about the subject of a notice: { detail, itemIcon,
@@ -376,7 +374,7 @@ function facts.competitions(core, entity, at)
     end
     local finish = addon.CompetitionModel.finish(event)
     local detail = event.start > at and moment(event.start, at)
-        or finish > at and L.noticeUntil:format(addon.CalendarDate.formatRome(finish):match("%S+$"))
+        or finish > at and L.noticeUntil:format(addon.CalendarWords.shortMoment(finish, at))
         or nil
     return { detail = detail, picture = addon.Art.competitionPicture(event.kind) }
 end

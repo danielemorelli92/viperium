@@ -332,9 +332,7 @@ function View:gain(id)
     if not value then
         return nil
     end
-    return addon.ComparisonPresentation.percent(value.percent)
-        or value.delta and L.activityDetailGain:format(value.delta)
-        or nil
+    return addon.ComparisonPresentation.brief(value)
 end
 
 --- Leads to where the quest is taken, done or handed in (Navigation).

@@ -42,6 +42,22 @@ test("a date reads as people say it", function()
     equal(Words.shortDate(Date.toRome(at), moment(2026, 12, 29, 20, 0)), "sab 23 gen 2027")
 end)
 
+test("a moment with little room says yesterday, today or its day", function()
+    local now = moment(2027, 1, 23, 21, 2)
+    for _, case in ipairs({
+        { moment(2027, 1, 22, 23, 59), "ieri 23:59" },
+        { moment(2027, 1, 23, 0, 0), "oggi 00:00" },
+        { moment(2027, 1, 24, 9, 5), "domani 09:05" },
+        { moment(2027, 1, 21, 21, 2), "gio 21 gen 21:02" },
+        { moment(2026, 7, 4, 0, 30), "sab 4 lug 2026 00:30" },
+    }) do
+        equal(Words.shortMoment(case[1], now), case[2])
+    end
+    -- A text that is kept never says "oggi": tomorrow it would be wrong.
+    equal(Words.shortMoment(now), "sab 23 gen 21:02")
+    equal(Words.dayMonth(moment(2026, 7, 4, 0, 30), now), "4 lug 2026")
+end)
+
 test("the distance of an event counts the days, not the hours", function()
     local at = moment(2027, 1, 23, 23, 50)
     for _, case in ipairs({

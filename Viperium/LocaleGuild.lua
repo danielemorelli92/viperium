@@ -29,7 +29,7 @@ L.membersOnlineCount = "Online · %d"
 L.membersNeed = "Mi serve"
 L.membersNeeds = {
     tank = "Tank",
-    healer = "Cura",
+    healer = "Guaritore",
     artisan = "Artigiano",
     near = "Vicino a me",
     quests = "Missioni in comune",
@@ -114,7 +114,7 @@ L.profileItemID = "Oggetto n. %d"
 L.profileEmptySlot = "Vuoto"
 L.profileUnknown = "–"
 L.profileWaiting = "Si riempie quando il personaggio entra in gioco con Viperium."
-L.profileObserved = "Aggiornato il %s"
+L.profileObserved = "Aggiornato %s"
 L.profileReceivedEquipment = "Equipaggiamento ricevuto"
 
 -- Quadro della gilda.
@@ -141,7 +141,7 @@ L.boardGearNone = "Servono almeno tre membri di livello vicino che usano Viperiu
 L.boardGearAll = "Tutti (%d)"
 L.boardGearFew = "Solo gli estremi"
 L.boardRoles = "Ruoli per fascia"
-L.boardRoleHeads = { "Livelli", "Tank", "Guaritori", "Attacco" }
+L.boardRoleHeads = { "Livelli", "Tank", "Guaritori", "Danni" }
 L.boardUpTo = "fino a %d"
 L.boardBand = "%d–%d"
 L.boardCrafts = "Professioni"

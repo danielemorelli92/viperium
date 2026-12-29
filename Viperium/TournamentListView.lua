@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Tornei: the screens that are one list: the tournaments, the races that can
 -- become a stage, one stage with its members and one member with the stages.
-local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.TournamentModel
+local L, Widget, Model = addon.L, addon.Widgets, addon.TournamentModel
 local Theme, PageParts, Scaglie = addon.Theme, addon.PageParts, addon.ScaglieUI
 local sizes = Theme.sizes
 local View = addon.TournamentView
@@ -133,7 +133,7 @@ function View:listSources(record)
             card = {
                 file = addon.Art.competitionPicture(row.kind),
                 title = Widget.display(row.title),
-                meta = Date.formatRome(row.start),
+                meta = addon.CalendarWords.shortMoment(row.start, self.core.platform:serverTime()),
                 chips = L.competitionKinds[row.kind] and { { "grey", L.competitionKinds[row.kind] } } or nil,
             },
         }
@@ -209,11 +209,11 @@ function View:listStage(record, canEdit)
     end
     local rows = {}
     for index, score in ipairs(scores) do
-        local rank, meta, points = score.rank, nil, L.competitionPointsValue:format(score.total)
+        local rank, meta, points = score.rank, nil, addon.ScaglieUI.points(score.total)
         if places then
             rank = places[score.guid]
             meta = score.total == 1 and L.tournamentRacePointsOne
-                or L.tournamentRacePoints:format(score.total)
+                or L.tournamentRacePoints:format(addon.grouped(score.total))
             points = ("+%d"):format(awarded[score.guid] or 0)
         end
         rows[index] = {
@@ -260,7 +260,7 @@ function View:listMember(record)
                     name = Widget.display(stage.title),
                     meta = stageMeta(stage),
                     letters = 30,
-                    points = L.competitionPointsValue:format(score),
+                    points = addon.ScaglieUI.points(score),
                     share = best > 0 and score / best or 0,
                 },
             }
@@ -284,6 +284,6 @@ function View:listMember(record)
         title = self:member(self.memberID),
         summary = not member and L.competitionNoScores
             or member.total == 1 and L.tournamentPointsOne
-            or L.tournamentPoints:format(member.total),
+            or L.tournamentPoints:format(addon.grouped(member.total)),
     }
 end

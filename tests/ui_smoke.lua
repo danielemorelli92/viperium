@@ -750,7 +750,9 @@ do
     profileText("Elmo dell'alt")
     profileText(runtime.L.equipmentSlots.HeadSlot)
     tooltipFor("|Hitem:24|h[Elmo dell'alt]|h")
-    profileText(runtime.L.profileObserved:format(runtime.CalendarDate.formatRome(1800000000)))
+    profileText(
+        runtime.L.profileObserved:format(runtime.CalendarWords.shortMoment(1800000000, env.GetServerTime()))
+    )
     goBack()
     click(online)
     searchFor("LEADER")
@@ -1419,7 +1421,7 @@ do
     do
         local listed = view.visible[2]
         local result = listed.comparisonResult or listed.comparison
-        equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.percent(result) or "+5.0")
+        equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.brief(result))
     end
     view.rows[1].headingHit.scripts.OnMouseUp(view.rows[1].headingHit)
     equal(view.visible[1].group.key, "quest")
@@ -1456,7 +1458,7 @@ do
     assert(
         comparison.body
             :GetText()
-            :find(runtime.L.upgradeRawStat:format(runtime.L.upgradeStats.weaponDps, -11.5), 1, true)
+            :find(runtime.L.upgradeRawStat:format(runtime.L.upgradeStats.weaponDps, "-11,5"), 1, true)
     )
     comparison:arrange(440)
     equal(comparison.candidate.frame.point[2], 0)
@@ -1472,14 +1474,14 @@ do
     equal(comparison.current.rows[2].detail:GetText(), runtime.L.equipmentSlots.SecondaryHandSlot)
     local twoHanded = runtime.L.upgradeTwoHanded
     equal(comparison.candidate.rows[1].detail:GetText():sub(1, #twoHanded), twoHanded)
-    assert(comparison.body:GetText():find("Dodge: +1.00%", 1, true))
+    assert(comparison.body:GetText():find("Dodge: +1%", 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
     fields.caps = { hit = { current = 7.5, after = 8.5, cap = 8 } }
     comparison:render(compared(fields, "feralBear"))
     assert(
         comparison.body
             :GetText()
-            :find(runtime.L.upgradeCapLine:format(runtime.L.upgradeCapStats.hit, 7.5, 8.5, 8), 1, true)
+            :find(runtime.L.upgradeCapLine:format(runtime.L.upgradeCapStats.hit, "7,5", "8,5", "8"), 1, true)
     )
     fields.caps, fields.capUnknown = {}, true
     comparison:render(compared(fields, "feralBear"))
@@ -1497,9 +1499,9 @@ do
         comparison.body:GetText():find(
             runtime.L.comparisonAlternativeDetail:format(
                 runtime.L.equipmentSlots.SecondaryHandSlot,
-                "+15.00 punti",
-                "3.00",
-                "18.00"
+                "+15 punti",
+                "3",
+                "18"
             ),
             1,
             true

@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Gare: the closed races with who took part, and the change of the points of
 -- a rule after the closing.
-local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.CompetitionModel
+local L, Widget, Words, Model = addon.L, addon.Widgets, addon.CalendarWords, addon.CompetitionModel
 local Theme, PageParts = addon.Theme, addon.PageParts
 local colors, sizes = Theme.colors, Theme.sizes
 local View = addon.CompetitionView
@@ -290,7 +290,9 @@ function View:drawHistoryRace(entry)
     local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
     self.historyHero:show(addon.Art.competitionPicture(entry.competitionKind))
     Theme.setText(self.historyHero.title, title)
-    self.historyHeading:SetText(L.competitionClosedOn:format(Date.formatRome(entry.result.at)))
+    self.historyHeading:SetText(
+        L.competitionClosedOn:format(Words.shortMoment(entry.result.at, self.core.platform:serverTime()))
+    )
     Theme.setTrail(self.historyBack, title)
     Theme.setText(self.historyPanel.title, L.competitionParticipants)
     local participants = {}
@@ -351,7 +353,7 @@ function View:drawHistoryList()
     local points = self.service:pointHistoryAvailable() and self.service:pointTotal(self.core.character)
         or nil
     if points ~= nil then
-        self.historyHeading:SetText(L.competitionGuildPoints:format(points))
+        self.historyHeading:SetText(L.competitionGuildPoints:format(addon.grouped(points)))
     else
         self.historyHeading:SetText(L.competitionPointsUnavailable)
     end
@@ -372,7 +374,9 @@ function View:drawHistoryList()
             control:set({
                 file = addon.Art.competitionPicture(row.competitionKind),
                 title = row.title and Widget.display(row.title) or L.competitionHistoricTitle,
-                meta = Date.formatRome(row.result.at) .. " · " .. enrolled(count),
+                meta = Words.shortMoment(row.result.at, self.core.platform:serverTime())
+                    .. " · "
+                    .. enrolled(count),
                 extra = #winners > 0 and L.competitionWonBy:format(table.concat(winners, ", ")) or "",
                 chips = L.competitionKinds[row.competitionKind] and {
                     { "grey", L.competitionKinds[row.competitionKind] },

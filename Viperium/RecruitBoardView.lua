@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Theme, Widgets, Date = addon.L, addon.Theme, addon.Widgets, addon.CalendarDate
+local L, Theme, Widgets, Words = addon.L, addon.Theme, addon.Widgets, addon.CalendarWords
 local colors = Theme.colors
 local Numbers = addon.RecruitNumbers
 -- Quadro › Reclutamento: the campaigns that are over, for who leads the guild.
@@ -41,7 +41,7 @@ function View.new(core, parent)
             local past, totals = entry.row, entry.totals
             row:put(
                 "when",
-                Date.formatRome(past.start),
+                Words.sentence(Words.shortMoment(past.start, core.platform:serverTime())),
                 colors.text,
                 past.solo and self:name(past.starter) or texts.boardStarter:format(self:name(past.starter))
             )
@@ -92,7 +92,10 @@ function View:refresh()
     self.detail:SetShown(open ~= nil)
     self.list.frame:SetShown(open == nil)
     if open then
-        Theme.setText(self.detail.title, Date.formatRome(open.start))
+        Theme.setText(
+            self.detail.title,
+            Words.sentence(Words.shortMoment(open.start, self.core.platform:serverTime()))
+        )
         Theme.setText(
             self.detail.about,
             texts.counts:format(

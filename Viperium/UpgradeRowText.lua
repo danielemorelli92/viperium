@@ -125,18 +125,6 @@ function View:rolePercents(result)
     return percents
 end
 
--- The gain column: the score delta to one decimal, or the bag capacity.
-local function compactGain(result)
-    local percent = P.percent(result)
-    if percent then
-        return percent
-    end
-    if P.metric(result) == "score" then
-        return (P.number(result.deltaRaw, 1, true))
-    end
-    return (P.gain(result))
-end
-
 local function gainValue(result)
     local raw = result and result.deltaRaw
     return type(raw) == "number" and raw == raw and raw or -math.huge
@@ -193,7 +181,7 @@ local function personalText(entry, service, selection)
                 kind = instance and instance.names[1] or kind
             elseif route.kind == "bank" then
                 local at = route.data.observedAt
-                kind = at and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(at))
+                kind = at and L.upgradeBankCopy:format(addon.CalendarWords.shortMoment(at))
                     or L.upgradeBankUncertain
             end
             if kind then
@@ -233,7 +221,7 @@ local function personalText(entry, service, selection)
             table.concat(labels, " · "),
             P.replaced(result),
             slotCaption(result),
-            compactGain(result),
+            P.brief(result),
             #sourceDetails > 0 and sourceDetails or nil
     end
     local source
@@ -245,7 +233,7 @@ local function personalText(entry, service, selection)
         source = L.gearOfferedBy:format(Widgets.display(entry.member))
     elseif entry.kind == "bank" then
         source = entry.observedAt
-                and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(entry.observedAt))
+                and L.upgradeBankCopy:format(addon.CalendarWords.shortMoment(entry.observedAt))
             or L.upgradeBankUncertain
     else
         source = L.upgradeBagCopy
@@ -263,7 +251,7 @@ local function personalText(entry, service, selection)
         table.concat(buildLabel({ source }, result), " · "),
         P.replaced(result),
         slotCaption(result),
-        compactGain(result)
+        P.brief(result)
 end
 
 -- A row of the other lists as table cells: title, meta, replaced, slot, gain.
@@ -288,7 +276,7 @@ function View:entryText(entry)
             table.concat(buildLabel({ Widgets.display(entry.member) }, result), " · "),
             P.replaced(result),
             slotCaption(result),
-            compactGain(result)
+            P.brief(result)
     elseif self.screen == "recipients" then
         local parts = {}
         if entry.rankLevel ~= nil then
@@ -398,7 +386,6 @@ local function entrySourceGroup(entry)
 end
 
 ui.buildLabel = buildLabel
-ui.compactGain = compactGain
 ui.entryIdentity = entryIdentity
 ui.entrySourceGroup = entrySourceGroup
 ui.gainValue = gainValue

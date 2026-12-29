@@ -120,8 +120,9 @@ test("dungeon goals, offered roles and optional schedules travel without booking
     equal(offer.quests[1], 3)
     equal(offer.questNames[2], "Missione 8")
     equal(offer.start, start)
-    assert(
-        b.groups:timing(offer, b.platform:serverTime()):find(addon.CalendarDate.formatRome(start), 1, true)
+    equal(
+        b.groups:timing(offer, b.platform:serverTime()),
+        addon.L.signalScheduled:format(addon.CalendarWords.shortMoment(start, b.platform:serverTime()))
     )
     equal(noticeCount(b, "noticeSignalDungeon"), 1)
     equal(noticeCount(high, "noticeSignalDungeon"), 0)

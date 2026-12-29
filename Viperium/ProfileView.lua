@@ -43,9 +43,11 @@ function ProfileView.presenceColor(member)
     return colors.muted
 end
 
-local function observedLine(_, observedAt, caption)
+local function observedLine(platform, observedAt, caption)
     if addon.isInteger(observedAt, 1, 4294967295) then
-        return (caption or L.profileObserved):format(addon.CalendarDate.formatRome(observedAt))
+        return (caption or L.profileObserved):format(
+            addon.CalendarWords.shortMoment(observedAt, platform:serverTime())
+        )
     end
 end
 

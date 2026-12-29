@@ -3,7 +3,7 @@ local _, addon = ...
 -- every credit, correction and withdrawal of points and Scaglie with the
 -- balance after it, and below the chosen line who made the race, who closed
 -- it and where the points come from. Drawn from AwardLog.lua.
-local L, Date = addon.L, addon.CalendarDate
+local L = addon.L
 local Theme, Look, Parts = addon.Theme, addon.ScaglieUI, addon.PageParts
 local display = addon.Widgets.display
 local colors, sizes = Theme.colors, Theme.sizes
@@ -256,9 +256,17 @@ local function decided(hand)
     return table.concat(parts, ", ")
 end
 
+-- Writes the moment of a fact as seen today.
+local function clockOf(self)
+    local now = self.core.platform:serverTime()
+    return function(at)
+        return addon.CalendarWords.shortMoment(at, now)
+    end
+end
+
 -- What happened to the points of a line, when it is not a result.
 local function stepFacts(self, step, race, facts)
-    local labels, when = L.awardLogFacts, Date.formatRome
+    local labels, when = L.awardLogFacts, clockOf(self)
     if step.what ~= "award" then
         facts[#facts + 1] = {
             L.awardLogSteps[step.what],
@@ -288,7 +296,7 @@ end
 
 -- Who organised the race and how it ended.
 local function raceFacts(self, race, facts)
-    local labels, when = L.awardLogFacts, Date.formatRome
+    local labels, when = L.awardLogFacts, clockOf(self)
     local tournament = race.kind == "tournament"
     facts[#facts + 1] = { title = tournament and labels.tournament or labels.race }
     if race.owner then
@@ -318,7 +326,7 @@ end
 
 -- Where the points come from: readings of the game, entries by hand, stages.
 local function pointFacts(self, race, step, facts)
-    local labels, when = L.awardLogFacts, Date.formatRome
+    local labels, when = L.awardLogFacts, clockOf(self)
     local found = self.log:evidence(race, self.guid)
     if race.pointless or not found then
         facts[#facts + 1] = race.pointless and L.awardLogPointless or L.awardLogNoEvidence
@@ -473,6 +481,7 @@ function View:refresh(quiet)
         chosen = chosen or (row.key == self.chosen and row or nil)
     end
     chosen = chosen or rows[first + 1]
+    local when = clockOf(self)
     for index, control in ipairs(self.moveRows) do
         local row = index <= size and rows[first + index] or nil
         control:SetShown(row ~= nil)
@@ -483,7 +492,7 @@ function View:refresh(quiet)
                 title = ("%s · %s"):format(title, L.scagliePlace:format(row.place))
             end
             Theme.setText(control.title, title)
-            local meta = ("%s · %s"):format(Date.formatRome(row.at), L.awardLogSteps[row.step.what])
+            local meta = ("%s · %s"):format(when(row.at), L.awardLogSteps[row.step.what])
             if row.step.uncounted then
                 -- Points that are not in the columns.
                 local hand = row.step.hand

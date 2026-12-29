@@ -481,7 +481,7 @@ test("loot is valued for both builds of a dual specialization", function()
         end,
     }
     local builds = Loot.builds(service, member)
-    equal(Loot.caption(builds), "Cat e Cura")
+    equal(Loot.caption(builds), "Cat e Guaritore")
     equal(builds.other, nil)
     equal(builds.selection, nil)
     local steps = 0
@@ -495,7 +495,7 @@ test("loot is valued for both builds of a dual specialization", function()
     for _, row in ipairs(rows) do
         seen[#seen + 1] = row.id .. " " .. Loot.note(row, true)
     end
-    equal(table.concat(seen, ", "), "3 Cura e Cat, 2 Cura, 1 Cat, 5 Cura")
+    equal(table.concat(seen, ", "), "3 Guaritore e Cat, 2 Guaritore, 1 Cat, 5 Guaritore")
     equal(rows[1].percent, 6)
     equal(rows[1].builds[2].percent, 2)
     equal(Loot.note(rows[3], false), nil)
@@ -533,11 +533,11 @@ test("a character with two builds compares with both loadouts and drops the seco
     world:step(1)
     local member = core.roster.members[core.character]
     local builds = addon.DungeonLoot.builds(core.upgrades, member)
-    equal(addon.DungeonLoot.caption(builds), "Cat e Cura")
+    equal(addon.DungeonLoot.caption(builds), "Cat e Guaritore")
     equal(builds.active.context.scale, "feralCat")
     equal(builds.second.loadout.context.scale, "HEALER")
     equal(builds.second.loadout.context.buildIdentity.group, 2)
-    equal(addon.UpgradeView.secondBuildLabel(core), "Cura")
+    equal(addon.UpgradeView.secondBuildLabel(core), "Guaritore")
     -- Quest rewards, Per me and the guild offers take the better build.
     local service = core.upgrades
     local both = service:loadoutBoth(member)
@@ -550,11 +550,11 @@ test("a character with two builds compares with both loadouts and drops the seco
     local note = addon.ComparisonPresentation.buildNote
     local result = service:measureBoth(1, both)
     equal(result.delta, 4)
-    equal(note(result), "Cura")
+    equal(note(result), "Guaritore")
     gains.cat = 1
     result = service:measureBoth(1, both)
     equal(result.delta, 1)
-    equal(note(result), "Cat e Cura")
+    equal(note(result), "Cat e Guaritore")
     gains.heal = -2
     equal(note((service:measureBoth(1, both))), "Cat")
     gains.cat = -3

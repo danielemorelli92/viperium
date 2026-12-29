@@ -196,7 +196,7 @@ function View:drawLog()
         local member = self.core.roster and self.core.roster.members[entry.actor]
         local name = member and Widgets.display(member.name or member.target) or texts.gone
         Theme.setText(row.who, texts.counts:format(name, texts.registerNames[entry.key]))
-        Theme.setText(row.when, addon.CalendarDate.formatRome(entry.at))
+        Theme.setText(row.when, addon.CalendarWords.shortMoment(entry.at, self.core.platform:serverTime()))
         Theme.setText(row.after, entry.after == "" and texts.registerRemoved or shown(entry, entry.after))
         Theme.setText(
             row.before,

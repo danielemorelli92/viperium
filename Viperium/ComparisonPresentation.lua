@@ -9,27 +9,35 @@ local function finite(value)
     return type(value) == "number" and value == value and math.abs(value) < math.huge
 end
 
--- Only format numbers already computed by the comparison. Normalize the
--- displayed zero, not the underlying value used by filters and ranking.
+--- A number the comparison has already computed, as the guild reads it: at
+--- most `precision` decimals after a comma, none that says nothing, and the dot
+--- of the thousands (1.234,5). With it its sign. The displayed zero is the
+--- normal one, whatever small value the filters and the ranking see.
 function Presentation.number(value, precision, signed)
     if not finite(value) then
         return L.comparisonUnknown
     end
     local magnitude = ("%." .. precision .. "f"):format(math.abs(value))
     if tonumber(magnitude) == 0 then
-        return magnitude, 0
+        return "0", 0
     end
+    local whole, decimals = magnitude:match("^(%d+)%.?(%d*)$")
+    decimals = decimals:gsub("0+$", "")
     local sign = value < 0 and -1 or 1
-    return (sign < 0 and "-" or signed and "+" or "") .. magnitude, sign
+    return (sign < 0 and "-" or signed and "+" or "")
+        .. addon.grouped(tonumber(whole))
+        .. (decimals ~= "" and "," .. decimals or ""),
+        sign
 end
 
---- The change of a stat, without trailing zeros: +7, +0,5.
+--- The change of a stat: +7, +0,5.
 function Presentation.amount(value)
-    local text = Presentation.number(value, 2, true)
-    if text:find("%.") then
-        text = text:gsub("0+$", ""):gsub("%.$", "")
-    end
-    return (text:gsub("%.", ","))
+    return (Presentation.number(value, 2, true))
+end
+
+--- The points of a gain: +19, +8,7.
+function Presentation.points(value)
+    return (Presentation.number(value, 1, true))
 end
 
 --- The stats a comparison changes, the largest change first; with `limit` only
@@ -85,7 +93,7 @@ function Presentation.gain(result)
     if not finite(raw) then
         return L.comparisonUpdating, nil
     end
-    local formatted, sign = Presentation.number(raw, capacity and 0 or 2, true)
+    local formatted, sign = Presentation.number(raw, capacity and 0 or 1, true)
     local gain = (capacity and L.comparisonCapacity or L.comparisonPoints):format(formatted)
     if sign == 0 and raw ~= 0 then
         gain = gain .. " · " .. (raw > 0 and L.comparisonTinyPositive or L.comparisonTinyNegative)
@@ -102,15 +110,46 @@ function Presentation.percent(value)
     if not finite(value) then
         return nil
     end
-    local formatted = Presentation.number(value, 1, true)
-    return (formatted:gsub("%.", ",")) .. "%"
+    return Presentation.number(value, 1, true) .. "%"
 end
 
---- What the percentage is a share of, and the gain told as an amount of the
---- stat the build values most ("come +3,4 Agilità").
+-- The points and the percentage of a gain, as text. `value` is a comparison, or
+-- what a list keeps of one (`delta`, `percent`).
+local function parts(value)
+    local delta, percent = value.delta, value.percent
+    if value.comparisonMetric then
+        delta, percent = value.deltaRaw, value.gainPercent
+    end
+    return finite(delta) and L.comparisonPoints:format(Presentation.points(delta)) or nil,
+        Presentation.percent(percent)
+end
+
+--- What a piece gains where there is room for one number: the percentage, or
+--- the points of a piece that has none. Every page writes a gain this way.
+function Presentation.brief(value)
+    local points, share = parts(value)
+    if value.comparisonMetric == "capacity" or value.comparisonMetric and not points then
+        return (Presentation.gain(value))
+    end
+    return share or points
+end
+
+--- The same with both numbers: "+30,3% · +31,9 punti".
+function Presentation.worth(value)
+    local points, share = parts(value)
+    if value.comparisonMetric == "capacity" or not points then
+        return Presentation.brief(value)
+    end
+    return share and share .. " · " .. points or points
+end
+
+--- What the percentage is a share of; on a line of their own the points, and
+--- the gain told as an amount of the stat the build values most ("+31,9 punti ·
+--- come +3,4 Agilità").
 function Presentation.gainMeaning(result)
     local caption = result.simulation and L.upgradeDetailForChosen or L.upgradeDetailForBuild
-    if not Presentation.percent(result) then
+    local points, share = parts(result)
+    if not share then
         return caption
     end
     if not result.simulation then
@@ -118,10 +157,10 @@ function Presentation.gainMeaning(result)
     end
     local stat = L.upgradeStats[result.equivalentStat]
     local amount, sign = Presentation.number(result.equivalentAmount, 1, true)
-    if not stat or not sign or sign == 0 then
-        return caption
+    if stat and sign and sign ~= 0 then
+        points = points .. " · " .. L.upgradeDetailEquivalent:format(amount, stat)
     end
-    return caption .. " · " .. L.upgradeDetailEquivalent:format((amount:gsub("%.", ",")), stat)
+    return caption .. "\n" .. points
 end
 
 -- The value alone: whether some of its evidence is partial only decides the
@@ -130,7 +169,7 @@ function Presentation.summary(result)
     local capacity = result.comparisonMetric == "capacity"
     local gain, sign = Presentation.gain(result)
     local raw, baseline, candidate = values(result)
-    local precision = capacity and 0 or 2
+    local precision = capacity and 0 or 1
     if not sign or not finite(baseline) or not finite(candidate) then
         return gain, 0
     end
@@ -235,6 +274,15 @@ function Presentation.replaced(result)
     return #names > 0 and table.concat(names, " + ") or L.upgradeUnknownSlot
 end
 
+--- Where a piece goes, as a sentence: the name `replaced` gives, or that nothing
+--- is there.
+function Presentation.instead(name, bag)
+    if name == L.upgradeEmptySlot then
+        return bag and L.equipmentNoBag or L.equipmentNothing
+    end
+    return L.equipmentInstead:format(name)
+end
+
 -- The level of the item offered, or with `slot` of the one worn there. Without
 -- a comparison, of the item alone.
 function Presentation.itemLevel(result, item, slot)
@@ -257,7 +305,7 @@ function Presentation.alternative(result)
     return L.comparisonAlternativeDetail:format(
         L.equipmentSlots[result.slot] or L.upgradeUnknownSlot,
         gain,
-        Presentation.number(baseline, 2, false),
-        (Presentation.number(candidate, 2, false))
+        Presentation.number(baseline, 1, false),
+        (Presentation.number(candidate, 1, false))
     )
 end

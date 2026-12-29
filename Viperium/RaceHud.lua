@@ -409,11 +409,13 @@ function Hud:present(state, now)
         time = time and played .. " · " .. time or played
     end
     Theme.setText(card.time, time or clock(0))
-    Theme.setText(card.points, L.competitionPointsValue:format(state.points))
+    Theme.setText(card.points, addon.ScaglieUI.points(state.points))
     Theme.setText(card.rank, state.rank and L.scagliePlace:format(state.rank) or "")
     Theme.setText(
         card.gap,
-        state.gap and state.gap > 0 and (state.gap == 1 and L.raceHudGapOne or L.raceHudGap):format(state.gap)
+        state.gap
+                and state.gap > 0
+                and (state.gap == 1 and L.raceHudGapOne or L.raceHudGap):format(addon.grouped(state.gap))
             or ""
     )
     Theme.setProgress(card.bar, state.fraction or 0, WIDTH - 20)

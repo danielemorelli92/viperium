@@ -56,14 +56,19 @@ function Words.shortDate(civil, now)
 end
 
 --- The same for a moment in Rome.
-function Words.shortDay(at)
-    return Words.shortDate(Date.midnight(Date.toRome(at)))
+function Words.shortDay(at, now)
+    return Words.shortDate(Date.midnight(Date.toRome(at)), now)
 end
 
---- Without the weekday, in a list of days gone by: "23 gen".
-function Words.dayMonth(at)
-    local _, month, day = Date.parts(Date.toRome(at))
-    return ("%d %s"):format(day, L.calendarMonths[month]:sub(1, 3):lower())
+--- Without the weekday, in a list of days gone by: "23 gen", with the year when
+--- it is not the one of `now`.
+function Words.dayMonth(at, now)
+    local year, month, day = Date.parts(Date.toRome(at))
+    local text = ("%d %s"):format(day, L.calendarMonths[month]:sub(1, 3):lower())
+    if now and Date.parts(Date.toRome(now)) ~= year then
+        text = text .. " " .. year
+    end
+    return text
 end
 
 --- "21:02".
@@ -77,11 +82,12 @@ function Words.moment(at)
     return L.calendarMoment:format(Words.day(at), Words.hour(at))
 end
 
---- The same where there is little room, given today: "oggi 21:02", "domani
---- 21:02", "sab 23 gen 21:02".
-function Words.shortMoment(start, at)
-    local days = (Date.midnight(Date.toRome(start)) - Date.midnight(Date.toRome(at))) / Date.day
-    return (L.calendarAway[days] or Words.shortDay(start)) .. " " .. Words.hour(start)
+--- The same where there is little room, given today: "oggi 21:02", "ieri
+--- 21:02", "sab 23 gen 21:02". Without today, for a text that is kept, the day
+--- is never "oggi".
+function Words.shortMoment(at, now)
+    local away = now and (Date.midnight(Date.toRome(at)) - Date.midnight(Date.toRome(now))) / Date.day
+    return (away and L.calendarAway[away] or Words.shortDay(at, now)) .. " " .. Words.hour(at)
 end
 
 --- How far the day of `start` is from today: "oggi", "domani", "tra 8 giorni".

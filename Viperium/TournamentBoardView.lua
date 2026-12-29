@@ -293,9 +293,9 @@ function View:drawStanding(control, score, plan)
     for column = 1, plan.columns do
         local stage = plan.stages[plan.firstColumn + column]
         local value = stage and score.stages[stage.id]
-        Theme.setText(control.stages[column], value and ("%.0f"):format(value) or "–")
+        Theme.setText(control.stages[column], value and addon.ScaglieUI.signed(value) or "–")
     end
-    Theme.setText(control.total, ("%.0f"):format(score.total))
+    Theme.setText(control.total, addon.ScaglieUI.signed(score.total))
     -- The Scaglie of the current place; once closed, the credited ones (ties
     -- broken by the Scaglie held before the tournament).
     local amount = score.total > 0 and addon.Scaglie.amount(plan.prizes, score.rank) or 0

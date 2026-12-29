@@ -398,8 +398,7 @@ function Board:drawRecord(row, order)
     row:put("owner", display(view:name(order.owner)))
     local style, caption = Board.stateChip(view, order, self.now)
     row:put("state", caption, stateColors[style])
-    -- The day, without the hour.
-    row:put("at", addon.CalendarDate.formatRome(order.created):sub(1, 10))
+    row:put("at", addon.CalendarWords.dayMonth(order.created, self.now))
 end
 
 --- What the player can do from the open row, the first the next step.

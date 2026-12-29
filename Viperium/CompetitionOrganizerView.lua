@@ -30,14 +30,14 @@ function View:showAside(frame, record, standings, note)
                     entry.rank,
                     row.teams > 0 and L.competitionTeam:format(entry.key) or self:member(entry.key)
                 ),
-                L.competitionPointsValue:format(entry.total),
+                addon.ScaglieUI.points(entry.total),
             }
         end
     else
         for index, rule in ipairs(row.rules) do
             rows[index] = {
                 Widget.display(self.rules:name(row.kind, rule.id, index)),
-                L.competitionPointsValue:format(rule.points),
+                addon.ScaglieUI.points(rule.points),
             }
         end
     end

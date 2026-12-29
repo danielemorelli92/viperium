@@ -347,7 +347,7 @@ function View:refreshRules(battleground, locked, height)
         row.name:SetPoint("LEFT", item and 30 or 0, 0)
         row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
         if rule then
-            Theme.setText(row.points, L.competitionPointsValue:format(rule.points))
+            Theme.setText(row.points, addon.ScaglieUI.points(rule.points))
             Theme.setText(row.name, Widget.display(self.rules:name(self.kind, rule.id, index)))
         elseif more then
             Theme.setText(row.points, "")

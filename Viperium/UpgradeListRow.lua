@@ -4,10 +4,10 @@ local _, addon = ...
 -- only when its place changes, not at every refresh of a list still filling.
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors = Theme.colors
+local P = addon.ComparisonPresentation
 local View = addon.UpgradeView
 local ui = View.ui
-local buildLabel, compactGain, dungeonByName, groupMeta =
-    ui.buildLabel, ui.compactGain, ui.dungeonByName, ui.groupMeta
+local buildLabel, dungeonByName, groupMeta = ui.buildLabel, ui.dungeonByName, ui.groupMeta
 local personalRowCurrent, personalText, rowActionCaption =
     ui.personalRowCurrent, ui.personalText, ui.rowActionCaption
 local sameItem, setChevron, sourceBrief, sourceLines, updatingPersonalTitle =
@@ -100,10 +100,7 @@ local function drawHeading(row, entry, group)
     if group then
         setChevron(row.chevron, not group.collapsed)
         Theme.setText(row.groupMeta, groupMeta(group.count))
-        Theme.setText(
-            row.groupGain,
-            group.bestGain or group.bestResult and compactGain(group.bestResult) or ""
-        )
+        Theme.setText(row.groupGain, group.bestGain or group.bestResult and P.brief(group.bestResult) or "")
     end
 end
 

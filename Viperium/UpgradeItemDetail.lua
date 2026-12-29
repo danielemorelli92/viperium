@@ -221,7 +221,7 @@ local function addCopy(list, seen, kind, observedAt)
         list[#list + 1] = {
             heading = L.upgradePilotSourceKinds[kind],
             body = kind == "bank" and observedAt and L.upgradeBankCopy:format(
-                addon.CalendarDate.formatRome(observedAt)
+                addon.CalendarWords.shortMoment(observedAt)
             ) or "",
         }
     end
@@ -273,8 +273,8 @@ function Detail.read(platform, entry, saved, callbacks)
             or L.pickerUnknownItem,
         quality = quality,
         meta = readMeta(result, quality),
-        why = L.upgradeDetailInstead:format(P.replaced(result)),
-        gain = P.percent(result) or (P.gain(result)),
+        why = P.instead(P.replaced(result), P.metric(result) == "capacity"),
+        gain = P.brief(result),
         meaning = P.gainMeaning(result),
         worse = (result.deltaRaw or 0) < 0,
         roles = readRoles(entry, result, callbacks),

@@ -319,7 +319,7 @@ function View:drawEditorAside(record)
         for index, score in ipairs(points) do
             rows[index] = {
                 ("%d. %s"):format(score.rank, self:member(score.guid)),
-                L.competitionPointsValue:format(score.total),
+                addon.ScaglieUI.points(score.total),
                 self:memberColor(score.guid),
             }
         end

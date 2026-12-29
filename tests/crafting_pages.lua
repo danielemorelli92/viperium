@@ -146,12 +146,12 @@ page("the pages of the orders and of the recipes write the time of Rome", functi
         local row = made(owner)
         view.filter = "audit"
         view:show("board")
-        equal(view.board.register.rows[1].cells.at:GetText(), "04/07/2026")
+        equal(view.board.register.rows[1].cells.at:GetText(), "4 lug 2026")
         view:selectOrder(row)
         view.partHistory = true
         view:refresh()
-        equal(view.timeline[1].when:GetText():sub(1, 16), "21/11/2026 00:15")
-        equal(view.timeline[2].when:GetText(), "04/07/2026 00:30")
+        equal(view.timeline[1].when:GetText():find("sab 21 nov 2026 00:15", 1, true), 1)
+        equal(view.timeline[2].when:GetText(), "sab 4 lug 2026 00:30")
         core.guild.crafting.shared, core.crafting.listCache = {}, nil
     end
     local summer = Date.timestamp(2026, 7, 3, 22, 30)
@@ -159,7 +159,7 @@ page("the pages of the orders and of the recipes write the time of Rome", functi
         { name = "Pattern: Swift Boots", professionName = "Conciatura", item = 7453, observedAt = summer }
     view.selectedRecipe.guid, view.selectedRecipe.member = core.character, "Muzio"
     view:show("recipe")
-    equal(view.recipeMeta:GetText(), "Muzio · " .. addon.L.craftRecipeKnown:format("04/07/2026 00:30"))
+    equal(view.recipeMeta:GetText(), "Muzio · " .. addon.L.craftRecipeKnown:format("sab 4 lug 2026 00:30"))
     -- A copy in the bank, as the last visit left it.
     local record = core.private:record()
     local bank = record.bank
@@ -173,7 +173,7 @@ page("the pages of the orders and of the recipes write the time of Rome", functi
     ui:navigate("recipeExchange")
     ui.recipeExchange.mode = "bags"
     ui.recipeExchange:refresh()
-    equal(ui.recipeExchange.rows[1].where:GetText(), addon.L.recipeOwnedBank:format("04/07/2026 00:30"))
+    equal(ui.recipeExchange.rows[1].where:GetText(), addon.L.recipeOwnedBank:format("sab 4 lug 2026 00:30"))
     record.bank, ui.recipeExchange.mode = bank, "missing"
     core.recipes.inventoryCache, core.recipes.findCache = {}, {}
     env.date, core.platform.api.date = computer, computer

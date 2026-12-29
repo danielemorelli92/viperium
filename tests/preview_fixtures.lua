@@ -1017,7 +1017,7 @@ function Fixtures.views(ui, client)
     page("menu-largo-schede", "members", { widen })
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
-    page("gilda-membri-mi-serve", "members", { "Cura" })
+    page("gilda-membri-mi-serve", "members", { "Guaritore" })
     page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
     page("gilda-membri-profilo", "members", { "Caterina Orsini" })
     page("gilda-membri-mio-profilo", "members", {

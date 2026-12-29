@@ -327,9 +327,10 @@ test("equipment pages: the open guide of a piece follows the gear that changes",
     local row = view.boardModel.bySlot.LegsSlot
     local first, second = row.choices[1], row.choices[2]
     local function gain()
+        local choice = assert(view:choiceFor(first.id))
         return L.itemGuideGain:format(
             L.equipmentSlots.LegsSlot,
-            runtime.EquipmentBoard.points(assert(view:choiceFor(first.id)).value)
+            runtime.ComparisonPresentation.worth({ delta = choice.value, percent = choice.percent })
         )
     end
     view:openGuide(first.id, first)

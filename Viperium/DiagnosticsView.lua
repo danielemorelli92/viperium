@@ -445,10 +445,19 @@ function View:refreshLog()
             if (entry.count or 1) > 1 then
                 text = L.technicalLogRepeated:format(text, entry.count)
             end
-            local time = addon.CalendarDate.formatRome(entry.at)
-            rows[#rows + 1] =
-                { time, L.diagnosticsLogKinds[entry.kind], text, state = "error", chip = L.diagnosticsError }
-            lines[#lines + 1] = ("%s | %s | %s"):format(time, entry.kind, text)
+            rows[#rows + 1] = {
+                addon.CalendarWords.shortMoment(entry.at, at),
+                L.diagnosticsLogKinds[entry.kind],
+                text,
+                state = "error",
+                chip = L.diagnosticsError,
+            }
+            -- The text to copy keeps the date in figures.
+            lines[#lines + 1] = ("%s | %s | %s"):format(
+                addon.CalendarDate.formatRome(entry.at),
+                entry.kind,
+                text
+            )
         end
     end
     self.logLines = lines

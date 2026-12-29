@@ -1,7 +1,7 @@
 local _, addon = ...
 -- Gare: the top of the page, with the races to come and in progress as a line
 -- of cards. The chosen race stands under them (CompetitionDetailView).
-local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.CompetitionModel
+local L, Widget, Model = addon.L, addon.Widgets, addon.CompetitionModel
 local Theme, PageParts = addon.Theme, addon.PageParts
 local colors = Theme.colors
 local View = addon.CompetitionView
@@ -106,7 +106,7 @@ function View:refreshBoard(at)
         self.key, self.team, self.screen = entries[1].key, 1, "detail"
     end
     Theme.setText(self.boardCount, #entries > 0 and tostring(#entries) or "")
-    self:refreshCards(entries)
+    self:refreshCards(entries, at)
     -- An open race stands under the cards: the notice would cover it.
     self.noRows:say(
         self.screen ~= "detail" and #entries == 0 and L.competitionEmpty or nil,
@@ -115,7 +115,7 @@ function View:refreshBoard(at)
 end
 
 -- The buttons of the page from the right edge, then a card for each race.
-function View:refreshCards(entries)
+function View:refreshCards(entries, at)
     local width, height = self:size()
     local columns = width >= 900 and 4 or 3
     if self.cardKey ~= self.key then
@@ -169,7 +169,7 @@ function View:refreshCards(entries)
                 kind = entry.caption,
                 tone = Theme.chipStyles[entry.style][3],
                 title = title,
-                info = Date.formatRome(row.start) .. " · " .. enrolled(players),
+                info = addon.CalendarWords.shortMoment(row.start, at) .. " · " .. enrolled(players),
                 subject = { file = addon.Art.competitionPicture(row.kind) },
                 selected = entry.key == self.key,
             })

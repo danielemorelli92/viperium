@@ -108,7 +108,7 @@ local function zoneEntries(self, rows, destination, zoneName)
             name,
             L.rewardQuestEvidence[evidence] or state,
             row.elite and (" · " .. L.rewardQuestEliteOptional) or "",
-            row.xp and (" · " .. L.activityXP:format(row.xp)) or "",
+            row.xp and (" · " .. L.activityXP:format(number(row.xp))) or "",
             pickup and (" · " .. L.rewardQuestPickupZone:format(addon.Widgets.display(pickup))) or ""
         )
     end
@@ -134,7 +134,7 @@ local function questEntries(self, rows)
         if row.class and self.mode ~= "class" then
             meta[#meta + 1] = L.experienceModes.class
         end
-        local benefit = row.reward and L.activityDetailGain:format(row.reward.delta)
+        local benefit = row.reward and addon.ComparisonPresentation.brief(row.reward)
             or row.xp and L.experienceXP:format(number(row.xp))
         entries[#entries + 1] = {
             name = name,

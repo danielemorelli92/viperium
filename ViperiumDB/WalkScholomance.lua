@@ -425,8 +425,8 @@ addon.DungeonWalkData.scholomance = {
         { "classes", "Aule" },
         { "rattlegore", "Ossuary" },
         { "lab", "Ras" },
-        { "above", "Cripta su" },
-        { "below", "Cripta giù" },
+        { "above", "Cripta" },
+        { "below", "Sotto" },
     },
     levels = {
         entry = addon.DungeonPlans.map(maps.entry),

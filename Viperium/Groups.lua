@@ -127,7 +127,7 @@ function Groups.timing(_, row, at)
         return addon.L.signalNow
     end
     return (at < row.start and addon.L.signalScheduled or addon.L.signalSince):format(
-        addon.CalendarDate.formatRome(row.start)
+        addon.CalendarWords.shortMoment(row.start, at)
     )
 end
 

@@ -201,9 +201,9 @@ function List:readWorth()
             result
             and (result.delta or 0) > 0
             and addon.ComparisonPresentation.metric(result) ~= "capacity"
-            and result.delta > (self.useful[offer.item] or 0)
+            and result.delta > (self.useful[offer.item] or { delta = 0 }).delta
         then
-            self.useful[offer.item] = result.delta
+            self.useful[offer.item] = result
         end
     end
     return true
@@ -241,7 +241,7 @@ function List:usefulFirst(rows)
         end
     end
     table.sort(first, function(a, b)
-        local left, right = self.useful[a.item], self.useful[b.item]
+        local left, right = self.useful[a.item].delta, self.useful[b.item].delta
         if left ~= right then
             return left > right
         end
@@ -424,7 +424,7 @@ function List:drawRecipe(row, entry)
         entry.service and Theme.qualityColor(4) or color,
         kindLine(view.core, entry)
     )
-    row:put("worth", worth and addon.EquipmentBoard.points(worth) or "")
+    row:put("worth", worth and addon.ComparisonPresentation.brief(worth) or "")
     row:put("materials", self:materialLine(entry))
     row:put("makers", self:makerNames(entry))
     row.order:SetShown(view.service:hasSupplier(entry))

@@ -4,7 +4,7 @@ local _, addon = ...
 local L, Audit, Theme = addon.L, addon.OrderAudit, addon.Theme
 local colors, sizes = Theme.colors, Theme.sizes
 local display = addon.Widgets.display
-local formatRome = addon.CalendarDate.formatRome
+local moment = addon.CalendarWords.shortMoment
 local View = addon.CraftingView
 local ui = View.ui
 
@@ -149,7 +149,7 @@ end
 -- actions, the last one that is known. The second value says why it is missing.
 local function eventsOf(self, order)
     local entries, status = Audit.entries(self.service, order)
-    local rows = {}
+    local rows, now = {}, self.core.platform:serverTime()
     if entries then
         for index = #entries, 1, -1 do
             local entry = entries[index]
@@ -160,18 +160,18 @@ local function eventsOf(self, order)
             end
             rows[#rows + 1] = {
                 title = L.craftTimelineRow:format(display(self:name(entry.actor)), action, entry.quantity),
-                when = formatRome(entry.at) .. " · " .. L.craftObservationMethods[entry.source],
+                when = moment(entry.at, now) .. " · " .. L.craftObservationMethods[entry.source],
             }
         end
     elseif order.lastAction then
         rows[#rows + 1] = {
             title = L.craftEvidence:format(self:actionName(order, order.lastAction)),
-            when = formatRome(order.changed),
+            when = moment(order.changed, now),
         }
     end
     rows[#rows + 1] = {
         title = L.craftTimelineCreated:format(display(self:name(order.owner))),
-        when = formatRome(order.created),
+        when = moment(order.created, now),
     }
     return rows, status
 end

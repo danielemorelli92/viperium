@@ -243,14 +243,13 @@ function Detail:arrange(width)
     self.gainCaption:ClearAllPoints()
     self.gainCaption:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
     self.gainCaption:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
-    self.gainCaption:SetWordWrap(false)
-    -- "In aggiornamento" takes the caption's line while it shows, so the
+    -- "In aggiornamento" takes the caption's place while it shows, so the
     -- marker never moves the rest of the panel.
     self.status:ClearAllPoints()
     self.status:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
     self.status:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
     self.status:SetWordWrap(false)
-    local top = 52
+    local top = 38 + math.max(14, self.gainCaption:GetStringHeight() or 0)
     for _, row in ipairs(self.roleRows) do
         if row.frame:IsShown() then
             row.frame:ClearAllPoints()

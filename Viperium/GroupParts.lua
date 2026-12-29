@@ -576,9 +576,11 @@ function Parts.needsBlock(parent)
     return block
 end
 
---- "+12%" and the build it is for, or the role the item is good for.
+--- "+12,4%" and the build it is for, or the role the item is good for.
 function Parts.gain(item, dual)
-    local percent = item.percent and item.percent >= 0.5 and ("+%.0f%%"):format(item.percent) or nil
+    local percent = item.percent
+        and item.percent >= 0.05
+        and addon.ComparisonPresentation.percent(item.percent)
     -- With two builds the loot model names the one that improves.
     local note = addon.DungeonLoot.note and addon.DungeonLoot.note(item, dual)
     if note then

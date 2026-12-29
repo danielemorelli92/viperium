@@ -164,7 +164,7 @@ return function(runtime, ui, result)
         eq(panel.link, result.item.link)
         eq(panel.pane:GetFrameLevel(), view.pane:GetFrameLevel() + 10)
         eq(panel.gain:GetText(), P.percent(result) or (P.gain(result)))
-        assert(panel.why:GetText():find(L.upgradeDetailInstead:format(P.replaced(result)), 1, true))
+        assert(panel.why:GetText():find(P.instead(P.replaced(result)), 1, true))
         local function detailRows()
             local rows, count = {}, 0
             for _, row in ipairs(panel.rows) do

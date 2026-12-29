@@ -23,9 +23,7 @@ local function dayName(at, now)
     elseif days < 2 then
         return L.noticeYesterday
     end
-    local _, month, day, _, _, weekday = Date.parts(civil)
-    local name = L.calendarWeekdayNames[weekday]:gsub("^%l", string.upper)
-    return L.noticeDay:format(name, day, month)
+    return addon.CalendarWords.sentence(addon.CalendarWords.date(civil))
 end
 
 -- The bell opens the inbox as a page of its own (fixed = "inbox", with a

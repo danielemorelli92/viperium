@@ -29,12 +29,6 @@ local function counted(texts, count)
     return count == 1 and texts[1] or texts[2]:format(count)
 end
 
---- A gain with one decimal at most and the Italian comma: +19, +8,7.
-function Board.points(value)
-    local text = P.number(value, 1, true):gsub("%.0$", ""):gsub("%.", ",")
-    return text
-end
-
 local function slotName(core, slot)
     if slot == "RangedSlot" then
         local members = core.roster and core.roster.members
@@ -359,7 +353,6 @@ function Board:renderStrip()
             cell.icon.itemIcon:SetShown(texture and true or false)
         end
         cell.icon:SetAlpha((worn or row.slot == "bags") and 1 or 0.55)
-        Theme.setText(cell.name, slotName(self.core, row.slot))
         cell.name:SetTextColor(unpack(selected and colors.text or colors.secondary))
         cell.quality = row.quality
         cell:Show()
@@ -462,18 +455,19 @@ function Board:renderChosen()
     local name = cached and cached.name or Widgets.display(addon.GameNames.item(item.name))
     Theme.setText(self.name, name)
     self.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(choice.id))))
-    local replaced = cached and cached.replaces or choice.result and P.replaced(choice.result)
-    Theme.setText(
-        self.instead,
-        not row.worn and row.slot ~= "bags" and not P.holds(choice.result) and L.equipmentNothing
-            or L.equipmentInstead:format(replaced or "")
-    )
-    Theme.setText(self.gain, Board.points(choice.value))
+    local bag = row.slot == "bags"
+    local empty = not row.worn and not bag and not P.holds(choice.result)
+    local replaced = empty and L.upgradeEmptySlot
+        or cached and cached.replaces
+        or choice.result and P.replaced(choice.result)
+    Theme.setText(self.instead, P.instead(replaced or "", bag))
+    -- The percentage, as in every list, and the points it comes from.
     local share = P.percent(choice.percent)
+    Theme.setText(self.gain, share or P.points(choice.value))
     Theme.setText(
         self.gainHint,
-        row.slot == "bags" and L.upgradeBagSlot
-            or share and L.equipmentPointsShare:format(share)
+        bag and L.upgradeBagSlot
+            or share and L.comparisonPoints:format(P.points(choice.value))
             or L.equipmentPoints
     )
     Theme.setChip(
@@ -534,7 +528,7 @@ function Board:renderOptions()
             end
             row.meta:SetPoint("TOPLEFT", choice.bis and 56 + row.bis:GetWidth() + 8 or 56, -29)
             Theme.setText(row.meta, (choice.place ~= "" and choice.place .. " · " or "") .. (effort or ""))
-            Theme.setText(row.gain, Board.points(choice.value))
+            Theme.setText(row.gain, P.percent(choice.percent) or P.points(choice.value))
             Theme.selectRow(row, choice == self.chosen)
         end
     end
@@ -627,6 +621,7 @@ function Board:arrangeStrip(width)
         cell:SetSize(wide, cellHeight)
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", column * wide, -line_ * cellHeight)
+        Theme.fitText(cell.name, slotName(self.core, cell.slot), "meta", wide - 2)
         local quality = cell.quality
         cell.bar:SetWidth(wide - 12)
         -- A sliver of red stays where nothing good is worn.

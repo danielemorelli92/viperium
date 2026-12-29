@@ -2821,7 +2821,7 @@ test("set thresholds add and subtract only the bonuses that start or stop", func
         equal(candidate.stats.stamina, 4)
         local view = addon.UpgradeComparisonView:effects(gain)
         equal(view[2], addon.L.upgradeSetThreshold:format(2, addon.L.upgradeSetActivated))
-        equal(view[3], addon.L.upgradeSetContribution:format("+7.00"))
+        equal(view[3], addon.L.upgradeSetContribution:format("+7"))
 
         equipment.ChestSlot = candidate
         local loss = assert(Upgrade.compare(old, equipment, context))
@@ -3521,20 +3521,26 @@ end)
 test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown evidence", function()
     local P, L = addon.ComparisonPresentation, addon.L
     local cases = {
-        { 1.234, "+1.23" },
-        { -1.234, "-1.23" },
-        { 0, "0.00" },
-        { -0.0, "0.00" },
-        { 0.0049, "0.00" },
-        { -0.0049, "0.00" },
-        { 0.0051, "+0.01" },
-        { -0.0051, "-0.01" },
+        { 1.234, "+1,23" },
+        { -1.234, "-1,23" },
+        { 0, "0" },
+        { -0.0, "0" },
+        { 0.0049, "0" },
+        { -0.0049, "0" },
+        { 0.0051, "+0,01" },
+        { -0.0051, "-0,01" },
+        -- No decimal that says nothing, and the dot of the thousands.
+        { 7, "+7" },
+        { 12.5, "+12,5" },
+        { 1234.5, "+1.234,5" },
+        { -20000, "-20.000" },
     }
     for _, case in ipairs(cases) do
         equal(P.number(case[1], 2, true), case[2])
     end
-    equal(P.number(0.005, 2, true), "+" .. ("%.2f"):format(0.005))
-    equal(P.number(-0.005, 2, true), "-" .. ("%.2f"):format(0.005))
+    local half = tonumber(("%.2f"):format(0.005)) == 0.01 and "0,01" or "0"
+    equal(P.number(0.005, 2, true), (half == "0" and "" or "+") .. half)
+    equal(P.number(-0.005, 2, true), (half == "0" and "" or "-") .. half)
     equal(P.number(nil, 2, true), L.comparisonUnknown)
     equal(P.number(0 / 0, 2, true), L.comparisonUnknown)
     equal(P.number(math.huge, 2, true), L.comparisonUnknown)

@@ -165,7 +165,7 @@ function View:addCard(event, block)
         parts[#parts + 1] = L.worldEventLevel:format(block.level)
     end
     if block.xp then
-        parts[#parts + 1] = L.activityXP:format(block.xp)
+        parts[#parts + 1] = L.activityXP:format(addon.grouped(block.xp))
     end
     local meta = table.concat(parts, " · ")
     Theme.setText(card.meta, meta)

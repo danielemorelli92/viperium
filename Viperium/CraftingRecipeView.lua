@@ -56,7 +56,9 @@ function View:refreshRecipe()
         self.recipeMeta,
         display(row.member)
             .. " · "
-            .. L.craftRecipeKnown:format(addon.CalendarDate.formatRome(row.observedAt))
+            .. L.craftRecipeKnown:format(
+                addon.CalendarWords.shortMoment(row.observedAt, self.core.platform:serverTime())
+            )
     )
     local lines = {}
     local output = row.output
@@ -85,9 +87,6 @@ function View:refreshRecipe()
         for _, requirement in ipairs(output.requirements) do
             lines[#lines + 1] = display(requirement.name)
         end
-    end
-    if not output or not output.materials or not output.requirements then
-        lines[#lines + 1] = L.craftRecipeMissingMetadata
     end
     local perPage = math.max(3, math.floor(((self.recipePanel:GetHeight() or 240) - 110) / 16))
     self.recipePages = math.max(1, math.ceil(#lines / perPage))

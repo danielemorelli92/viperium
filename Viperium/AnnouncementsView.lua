@@ -217,7 +217,7 @@ function View:drawRow(row, record, width, at, publish)
     Theme.setText(
         row.dates,
         L.announcementDates:format(
-            addon.CalendarDate.formatRome(record.changed),
+            addon.CalendarWords.shortMoment(record.changed, at),
             remaining(record.expires - at)
         )
     )

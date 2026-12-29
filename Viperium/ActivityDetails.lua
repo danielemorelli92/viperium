@@ -37,23 +37,17 @@ end
 
 local function reward(rows, item, source, service)
     local slot = item.slot and L.equipmentSlots[item.slot]
-    local score = item.delta and L.activityDetailGain:format(item.delta)
-    if item.comparisonResult then
-        -- The gain alone; model labels stay in the comparison.
-        local p = addon.ComparisonPresentation
-        if p.personalStale(item.comparisonResult, service) then
-            score = L.comparisonUpdating
-        else
-            score = (p.gain(item.comparisonResult))
-        end
-    end
+    -- The gain alone; model labels stay in the comparison.
+    local p, result = addon.ComparisonPresentation, item.comparisonResult
+    local score = result and p.personalStale(result, service) and L.comparisonUpdating
+        or p.worth(result or item)
     line(
         rows,
         item.name and Widgets.display(addon.GameNames.item(item.name)),
-        join(source, score, slot, addon.ComparisonPresentation.buildNote(item.comparisonResult)),
+        join(source, score, slot, p.buildNote(result)),
         item.id
     )
-    rows[#rows].link = item.comparisonResult and item.comparisonResult.item.link
+    rows[#rows].link = result and result.item.link
 end
 
 local function questSections(platform, row, sections, service)
@@ -86,7 +80,7 @@ local function questSections(platform, row, sections, service)
         if row.xp or row.unlock or row.futureUnlock then
             line(
                 rewards,
-                row.xp and L.activityXP:format(row.xp),
+                row.xp and L.activityXP:format(addon.grouped(row.xp)),
                 row.unlock and L.activityUnlock:format(Widgets.display(row.unlock))
                     or row.futureUnlock
                         and L.activityChainUnlock:format(Widgets.display(row.futureUnlock))
@@ -139,7 +133,7 @@ local function planText(platform, entry)
         text,
         entry.dungeon and L.planElsewhere:format(dungeonName(platform, entry.dungeon)),
         entry.minimum and L.specialFromLevel:format(entry.minimum),
-        entry.xp and L.activityXP:format(entry.xp)
+        entry.xp and L.activityXP:format(addon.grouped(entry.xp))
     )
 end
 
@@ -289,7 +283,7 @@ local function lootValue(item, service)
     then
         return L.comparisonUpdating
     end
-    return p.percent(item.percent) or item.delta and L.activityDetailGain:format(item.delta)
+    return p.brief(item)
 end
 
 local function lootPanel(row, sections, service, expanded)

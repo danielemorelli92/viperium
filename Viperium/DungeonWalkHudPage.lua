@@ -285,8 +285,9 @@ function Hud:dress(plan, collapsed)
     if card.collapse.icon then
         card.collapse.icon:SetRotation(collapsed and 0 or math.pi)
     end
-    Theme.setText(card.heading, Widgets.display(addon.DungeonCatalogue.name(self.core.platform, self.key)))
     Theme.setText(card.count, plan.choose and "" or ("%d/%d"):format(plan.done, plan.total))
+    local name = Widgets.display(addon.DungeonCatalogue.name(self.core.platform, self.key))
+    Theme.fitText(card.heading, name, "rail")
     Window.setProgress(card, plan.done, plan.total, width)
     local files = addon.Art.dungeonFiles(self.core.platform, self.key, nil, "wide")
     Window.setPicture(card, files, width)

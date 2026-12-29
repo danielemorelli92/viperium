@@ -50,7 +50,7 @@ local function addBuild(lines, result)
         add(lines, table.concat(labels, " · "))
     end
     if result.referenceAt then
-        add(lines, L.comparisonReferenceAt:format(addon.CalendarDate.formatRome(result.referenceAt)))
+        add(lines, L.comparisonReferenceAt:format(addon.CalendarWords.shortMoment(result.referenceAt)))
     end
     if P.metric(result) == "score" then
         local version, level = P.number(result.modelVersion, 0), P.number(result.level, 0)
@@ -110,7 +110,8 @@ local function addCaps(lines, result)
     for _, stat in ipairs({ "hit", "expertise" }) do
         local cap = result.caps and result.caps[stat]
         if cap then
-            add(lines, L.upgradeCapLine:format(L.upgradeCapStats[stat], cap.current, cap.after, cap.cap))
+            local now, after, enough = P.number(cap.current, 1), P.number(cap.after, 1), P.number(cap.cap, 1)
+            add(lines, L.upgradeCapLine:format(L.upgradeCapStats[stat], now, after, enough))
         end
     end
 end
@@ -148,7 +149,7 @@ local function addShields(lines, result)
         return
     end
     local function number(value, signed)
-        return (P.number(value, value and value % 1 ~= 0 and 2 or 0, signed))
+        return (P.number(value, 2, signed))
     end
     local before, after = addon.Upgrade.shieldBlockValue(worn), addon.Upgrade.shieldBlockValue(offered)
     local line = L.upgradeShieldBlockValue:format(number(before), number(after))
@@ -161,8 +162,8 @@ end
 local function addSpeed(lines, result)
     if result.item.speed then
         local worn = result.equipped[result.slot]
-        local speed = worn and worn.speed and ("%.2f"):format(worn.speed) or L.none
-        add(lines, L.upgradeSpeed:format(result.item.speed, speed))
+        local speed = worn and worn.speed and P.number(worn.speed, 2) or L.none
+        add(lines, L.upgradeSpeed:format(P.number(result.item.speed, 2), speed))
     end
 end
 
@@ -218,7 +219,7 @@ function Comparison.explanation(result, changes, effects)
         addAlternative(lines, result.partialAlternative)
     end
     if result.observedAt then
-        add(lines, L.profileObserved:format(addon.CalendarDate.formatRome(result.observedAt)))
+        add(lines, L.profileObserved:format(addon.CalendarWords.shortMoment(result.observedAt)))
     end
     for _, line in ipairs(effects or {}) do
         add(lines, line)

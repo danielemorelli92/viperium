@@ -33,19 +33,20 @@ L.equipmentLists = "Altri elenchi"
 L.equipmentListsHint =
     "Tutte le migliorie in un elenco, gli oggetti offerti in gilda e quelli degli artigiani."
 L.equipmentShort = {
-    MainHandSlot = "Arma",
-    SecondaryHandSlot = "Mano sin.",
-    RangedSlot = "Distanza",
-    bags = "Borse",
+    MainHandSlot = "{Arma|Weapon}",
+    SecondaryHandSlot = "{Mano sin.|Off Hand}",
+    RangedSlot = "{Distanza|Ranged}",
+    bags = "{Borse|Bags}",
 }
-L.equipmentRelic = { [2] = "Libram", [7] = "Totem", [11] = "Idolo" }
+L.equipmentRelic = { [2] = "Libram", [7] = "Totem", [11] = "{Idolo|Idol}" }
 L.equipmentBest = "Miglior scelta per questo posto"
 L.equipmentChoice = "Un'altra scelta per questo posto"
+L.equipmentNone = "Nulla"
 L.equipmentNothing = "Adesso qui non indossi nulla"
+L.equipmentNoBag = "Adesso qui non hai una borsa"
 L.equipmentInstead = "Al posto di %s"
 L.equipmentHeld = { bags = "%s, che hai nelle borse", bank = "%s, che hai in banca" }
 L.equipmentPoints = "punti"
-L.equipmentPointsShare = "punti · %s"
 L.equipmentGet = "Come prenderlo"
 L.equipmentChanges = "Cosa cambia"
 L.equipmentEffort = {
@@ -143,7 +144,7 @@ L.upgradeManualModelNames = {
     warlockDemonology = "{Demonologia|Demonology}",
     warlockDestruction = "{Distruzione|Destruction}",
     druidBalance = "{Equilibrio|Balance}",
-    druidRestoration = "Cura",
+    druidRestoration = "Guaritore",
     pvpCat = "{Gatto|Cat} · PvP",
     pvpCarrier = "Portabandiera · PvP",
 }
@@ -206,11 +207,11 @@ L.upgradeTwoHanded = "Due mani"
 L.upgradeOffhandCovered = "Occupata dall’arma a due mani"
 L.upgradeModes = {
     auto = "Ruolo automatico",
-    TANK = "Difesa",
-    HEALER = "Cura",
+    TANK = "Tank",
+    HEALER = "Guaritore",
     physical = "Danni fisici",
     caster = "Danni magici",
-    feralBear = "{Ferale|Feral} · {Orso|Bear} (difesa)",
+    feralBear = "{Ferale|Feral} · {Orso|Bear} (Tank)",
     feralCat = "{Ferale|Feral} · {Felino|Cat} (danni)",
     retribution = "{Paladino|Paladin} · {Castigo|Retribution}",
     warriorArms = "{Guerriero|Warrior} · {Armi|Arms}",
@@ -261,7 +262,7 @@ L.upgradePersonalReading = "Cerco le migliorie per il tuo equipaggiamento…"
 L.upgradePersonalEmpty = "Nessuna miglioria trovata."
 L.upgradePilotEmpty = "Nessuna miglioria trovata."
 L.upgradeBagCopy = "Nelle borse"
-L.upgradeBankCopy = "In banca (letta il %s)"
+L.upgradeBankCopy = "In banca (letta %s)"
 L.upgradeBankUncertain = "In banca (da rileggere)"
 L.upgradeBagSlot = "Borsa"
 L.upgradeUnknownSlot = "Slot in lettura"
@@ -304,9 +305,9 @@ L.upgradeHandConditional = "Il risultato dipende da cosa tieni nell’altra mano
 L.upgradePositive = "Miglioria"
 L.upgradeNegative = "Peggioramento"
 L.upgradeEqual = "Punteggio equivalente"
-L.upgradeSpeed = "Velocità arma: %.2f s · attuale %s"
+L.upgradeSpeed = "Velocità arma: %s s · attuale %s"
 L.upgradeStat = "%s: %s (%s punti)"
-L.upgradeCapLine = "%s: %.1f%% ora, %.1f%% con l’oggetto (contro i boss basta %.1f%%)"
+L.upgradeCapLine = "%s: %s%% ora, %s%% con l’oggetto (contro i boss basta %s%%)"
 L.upgradeCapStats = { hit = "{Probabilità di colpire|Hit Chance}", expertise = "{Perizia|Expertise}" }
 L.upgradeRatingStats = {
     dodge = "{Schivata|Dodge}",
@@ -355,7 +356,7 @@ L.upgradeStats = {
     fightMana = "Mana dai tuoi attacchi",
     survival = "Danni evitati e cure su di te",
     healerMana = "Mana per le cure",
-    tankPower = "Colpi da difensore",
+    tankPower = "Colpi da Tank",
     feralHit = "{Precisione in forma ferina|Feral Hit}",
     offhandHit = "{Precisione della mano secondaria|Off Hand Hit}",
     petAttack = "Danni del tuo famiglio",
@@ -396,12 +397,11 @@ L.upgradeGroupOne = "1 miglioria"
 L.upgradeGroupMany = "%d migliorie"
 L.upgradeDetailTitle = "Dettaglio"
 L.upgradeDetailPick = "Seleziona un oggetto della lista."
-L.upgradeDetailInstead = "Al posto di %s"
 L.upgradeDetailClose = "Chiudi"
-L.upgradeRoleShort = { TANK = "Difesa", HEALER = "Cura", physical = "Fisico", caster = "Magico" }
+L.upgradeRoleShort = { TANK = "Tank", HEALER = "Guaritore", physical = "Fisico", caster = "Magico" }
 L.upgradeRoleDruid = {
     TANK = "{Orso|Bear}",
-    HEALER = "Cura",
+    HEALER = "Guaritore",
     physical = "{Gatto|Cat}",
     caster = "{Equilibrio|Balance}",
 }
@@ -473,7 +473,7 @@ L.comparisonWorse = "Peggio"
 L.comparisonHideHow = "Nascondi il calcolo"
 L.comparisonDataObserved = "Dati letti in gioco"
 L.comparisonStriderKickMelee =
-    "Strider Kick usa il danno dell’arma da mischia, non il DPS di quella a distanza."
+    "Strider Kick usa il danno dell’arma da mischia, non quello dell’arma a distanza."
 L.comparisonArcaneMindIntellect = "L’{Intelletto|Intellect} tiene conto del bonus di Arcane Mind (+%s%%)."
 L.comparisonHeartIntellect = "L’{Intelletto|Intellect} tiene conto del bonus di Heart of the Wild (+%s%%)."
 L.comparisonSpiritualGuidance =
@@ -484,17 +484,18 @@ L.comparisonAncestralKnowledge =
 L.comparisonMentalDexterity =
     "L’{Intelletto|Intellect} conta anche come {potenza d’attacco|Attack Power} grazie a Mental Dexterity."
 L.comparisonMutilateDaggers = "Mutilate richiede un pugnale per mano: con questo cambio non potrai usarla."
-L.comparisonReferenceAt = "Dati del confronto letti il %s."
+L.comparisonReferenceAt = "Dati del confronto letti %s."
 L.comparisonModelVersion = "Calcolo versione %s · livello del personaggio %s"
 L.comparisonAgeOld = "Dati letti più di 24 ore fa: si aggiornano quando il personaggio entra in gioco."
 L.comparisonEligibilityUnverified =
     "Controlla i requisiti nella descrizione dell’oggetto prima di prenderlo."
-L.comparisonWandDpsUnweighted = "Il DPS della bacchetta è mostrato a parte e non incide su questo punteggio."
+L.comparisonWandDpsUnweighted =
+    "I danni della bacchetta sono mostrati a parte: non contano in questo punteggio."
 L.comparisonBreakdown = "Da dove viene la differenza: oggetto %s · set %s · effetti %s punti."
 
 -- The guide of one piece.
 L.itemGuideKind = "Equipaggiamento · %s"
-L.itemGuideGain = "%s · %s punti"
+L.itemGuideGain = "%s · %s"
 L.itemGuideSteps = "I passi"
 L.itemGuideDone = "%d fatti su %d"
 L.itemGuideDoneOne = "1 fatto su %d"
@@ -505,7 +506,7 @@ L.itemGuideBrief = "In breve"
 L.itemGuideOwned = "Ce l'hai: ti resta da indossarlo."
 L.itemGuideWorn = "Lo indossi già."
 L.itemGuideKinds = {
-    dungeon = "Un dungeon si fa in cinque: un difensore, un guaritore e tre attaccanti. Di solito porta via una serata. Se il pezzo non esce, il dungeon si può rifare.",
+    dungeon = "Un dungeon si fa in cinque: un Tank, un Guaritore e tre per i danni. Di solito porta via una serata. Se il pezzo non esce, il dungeon si può rifare.",
     quest = "La ricompensa di una missione è sicura: alla consegna scegli questo pezzo tra quelli proposti.",
     reputation = "Il mercante della fazione lo vende solo a chi ha il grado richiesto. La reputazione sale con le missioni, contro i nemici della fazione o nei suoi campi di battaglia: la guida della fazione dice dove conviene.",
     vendor = "Questo pezzo si compra da un mercante: servono solo le monete e il viaggio.",
@@ -721,7 +722,7 @@ L.goalsSlots = {
     Finger1Slot = "{Anelli|Rings}",
     Trinket0Slot = "{Monili|Trinkets}",
     Trinket1Slot = "{Monili|Trinkets}",
-    MainHandSlot = "Arma",
+    MainHandSlot = "{Arma|Weapon}",
 }
 L.goalsAll = "Vai a Equipaggiamento"
 L.goalsCounts = { raid = "Bis raid", pre = "Bis pre-raid", missing = "da trovare" }

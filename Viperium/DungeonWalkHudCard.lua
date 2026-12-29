@@ -201,6 +201,7 @@ function Hud:placeButtons(y, shown)
         control:ClearAllPoints()
         control:SetPoint("TOPLEFT", PAD + (index - 1) * (width + 6), -y)
         control:SetWidth(width)
+        Theme.buttonFont(control, Theme.fitText(control.label, control.label:GetText(), "meta", width - 10))
         control:Show()
     end
     return y + 22

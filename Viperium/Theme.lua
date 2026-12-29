@@ -204,6 +204,30 @@ function Theme.setText(region, text)
     end
 end
 
+-- The style a text that does not fit goes down to.
+local smaller = { rail = "body", panel = "body", body = "meta", button = "meta", meta = "label" }
+
+--- Writes a name in `style`, or in the largest smaller one that shows it whole
+--- in `width` (by default the region's own); in the smallest it can still be
+--- cut. For a line of fixed width with the names of the game, that have no short
+--- form. Returns the style used.
+function Theme.fitText(region, text, style, width)
+    width = width or region:GetWidth() or 0
+    local fit = region.fit
+    if fit and fit.text == text and fit.width == width and fit.style == style then
+        return fit.used
+    end
+    fit = { text = text, width = width, style = style }
+    region.fit = fit
+    region:SetText(text)
+    repeat
+        fit.used = style
+        Theme.font(region, style)
+        style = (width > 0 and Theme.textWidth(region) > width) and smaller[style] or nil
+    until not style
+    return fit.used
+end
+
 -- Fills and lines ----------------------------------------------------------
 
 function Theme.rectangle(parent, color, layer)

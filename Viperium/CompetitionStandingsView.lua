@@ -126,7 +126,7 @@ function View:drawStandings(rows, record, board, offset, size, inner)
                 member = member,
                 meta = table.concat(meta, " · "),
                 letters = letters,
-                points = L.competitionPointsValue:format(row.total),
+                points = addon.ScaglieUI.points(row.total),
                 share = leader > 0 and math.max(0, row.total) / leader or 0,
                 prize = record.event.prizes and (amount > 0 and ("+%d"):format(amount) or "") or nil,
                 own = row.key == me
@@ -148,7 +148,7 @@ function View:concealedText(record)
     end
     return L.competitionScoresHidden
         .. "\n"
-        .. L.competitionOwnPoints:format(self.service:personalPoints(record))
+        .. L.competitionOwnPoints:format(addon.grouped(self.service:personalPoints(record)))
 end
 
 --- What gave and took points in a race, the newest first: its ledger and what

@@ -4,7 +4,7 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Catalog, Sources = addon.NameCatalog, addon.RecipeSources
 local colors, sizes = Theme.colors, Theme.sizes
-local formatRome = addon.CalendarDate.formatRome
+local moment = addon.CalendarWords.shortMoment
 local View = addon.RecipeExchangeView
 local ui = View.ui
 local nameOf, states = ui.nameOf, ui.states
@@ -224,7 +224,7 @@ local function whereText(entry, missing, core)
             if place.place == "bags" then
                 parts[#parts + 1] = entry.acquired and L.recipeRecent or L.recipeOwnedBags
             else
-                local when = place.at and formatRome(place.at) or L.none
+                local when = place.at and moment(place.at, core.platform:serverTime()) or L.none
                 parts[#parts + 1] = (place.place == "bank" and L.recipeOwnedBank or L.recipeOwnedMail):format(
                     when
                 )

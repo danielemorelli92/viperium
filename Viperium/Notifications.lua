@@ -437,7 +437,7 @@ local function message(key, points)
         if key == "noticeCompetitionPoints" and points == 1 then
             return addon.L.noticeCompetitionOnePoint
         end
-        return text:format(points)
+        return text:format(addon.grouped(points))
     end
     return text
 end

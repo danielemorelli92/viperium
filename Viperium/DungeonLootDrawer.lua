@@ -148,8 +148,8 @@ function View:layoutDrawer()
     drawer.compare:SetShown(compare and true or false)
     local gain, color
     if value then
-        gain = addon.ComparisonPresentation.percent(value.percent)
-            or value.delta and L.activityDetailGain:format(value.delta)
+        local P = addon.ComparisonPresentation
+        gain = self.compact and P.brief(value) or P.worth(value)
         gain = gain and (self.compact and gain or L.dungeonLootForYou:format(gain))
         local note = Loot.note(value, self.upgrades.builds and self.upgrades.builds.second ~= nil)
         if value.kind == "role" then
@@ -183,8 +183,7 @@ function View:layoutDrawer()
             label:SetWordWrap(false)
             drawer.stats[used + 1] = label
         end
-        local number =
-            addon.ComparisonPresentation.number(change.value, change.value % 1 == 0 and 0 or 1, true)
+        local number = addon.ComparisonPresentation.number(change.value, 1, true)
         Theme.setText(label, number .. " " .. change.label)
         local width = math.ceil(Theme.textWidth(label, 6))
         if x + width > limit then
@@ -214,7 +213,8 @@ function View:showWorn(result)
     Widgets.setItem(worn, item and item.id, item and item.link)
     local color = item and item.id and Theme.qualityColor(Theme.itemQuality(item.id)) or colors.muted
     worn.back:SetColorTexture(unpack(item and color or colors.divider))
-    Theme.setText(worn.name, addon.ComparisonPresentation.replaced(result) or L.upgradeUnknownSlot)
+    local name = addon.ComparisonPresentation.replaced(result)
+    Theme.setText(worn.name, name == L.upgradeEmptySlot and L.equipmentNone or name)
     worn.name:SetTextColor(unpack(color))
     Theme.setText(worn.slot, slot and L.equipmentSlots[slot] or "")
 end
