@@ -149,11 +149,6 @@ function View:refreshList()
     local layout = self:layoutTable(showActions)
     self.table:SetShown(not self.initial)
     Theme.setText(self.tip, self.initial and "" or caption)
-    self.previous:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page + size <= #entries)
-    self.previous:Hide()
-    self.next:Hide()
-    self.count:Hide()
     self:placeScrollThumb()
     -- Rows give up a little height before a full page would leave a short
     -- table.

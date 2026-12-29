@@ -386,7 +386,6 @@ function Board:renderFilters()
             items[#items + 1] = { key, L.equipmentFilters[key] }
         end
     end
-    self.filterCount = #items
     self.filters:SetShown(#items > 1 and #self.row.choices > 0)
     self.filters:set(items)
     self.filters:select(self.filter)
@@ -498,7 +497,6 @@ function Board:renderChosen()
             break
         end
     end
-    self.how = how
     self.facts:setFacts(facts)
     self.facts:SetShown(#facts > 0)
     self.guide:SetEnabled(cached == nil)

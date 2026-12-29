@@ -217,14 +217,6 @@ function View:layoutToolbar()
         self.pilotSourceMenu:SetPoint("TOPLEFT", narrow and 174 or 258, -44)
         self.pilotSourceMenu:SetWidth(narrow and 112 or 180)
     end
-    self.next:ClearAllPoints()
-    if narrow then
-        self.next:SetPoint("RIGHT", self.tableHeader, "RIGHT", -6, 0)
-    else
-        self.next:SetPoint("TOPRIGHT", 0, -43)
-    end
-    self.next:SetSize(narrow and 22 or 26, narrow and 22 or 26)
-    self.previous:SetSize(narrow and 22 or 26, narrow and 22 or 26)
 end
 
 function View:wideLayout()
@@ -283,8 +275,7 @@ function View:layoutTable(showActions)
         placeColumn(region, header, offset + layout[column .. "Right"], columnWidth, -9, 12)
         region:SetShown(columnWidth > 0)
         if columnWidth > 0 and column ~= "gain" then
-            -- The clickable caption ends with its text, so the pager a narrow
-            -- pane puts in the header stays clear of it.
+            -- The clickable caption ends with its text.
             local captionWidth = math.min(columnWidth, math.ceil(Theme.textWidth(region.label, 7)) + 18)
             region:ClearAllPoints()
             region:SetPoint(
@@ -400,9 +391,6 @@ function View:hideList()
         end
         self.pilotSourceMenu:Hide()
     end
-    self.previous:Hide()
-    self.next:Hide()
-    self.count:Hide()
     for _, row in ipairs(self.rows) do
         row.control:Hide()
         row.action:Hide()
