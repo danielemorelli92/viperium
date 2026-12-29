@@ -1678,12 +1678,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
             end)
         end
     end
-    for _, card in ipairs(self.toasts or {}) do
-        local notice = card:IsShown() and card.notice
-        if notice and (not core:ready() or not core.identity or notice.guild ~= core.identity.key) then
-            card:Hide()
-        end
-    end
+    self:refreshNotices()
     self:refreshFloating()
     if not self.frame or not self.frame:IsShown() then
         return
@@ -2514,6 +2509,9 @@ function UI:notify(key, subject, points, entry, importance)
             drop = drop or Notice.tier(other.key) ~= "high" and index
         end
         if #pending >= 5 then
+            if not drop and Notice.tier(key) ~= "high" then
+                return -- the ones that wait all matter more: the center has it
+            end
             table.remove(pending, drop or 1)
         end
         pending[#pending + 1] = notice
@@ -2643,6 +2641,28 @@ function UI:closeNotice(card)
     self:combatEnded()
 end
 
+--- Takes away the notices of another guild. While the client names none, after
+--- a loading screen, those on screen wait and come back with it.
+function UI:refreshNotices()
+    local core = self.core
+    local guild = core:ready() and core.identity and core.identity.key
+    for index = #self.toasts, 1, -1 do
+        local card = self.toasts[index]
+        local notice = card:IsShown() and card.notice
+        if notice and notice.guild ~= guild then
+            card:Hide()
+            card.notice, card.pinned = nil, nil
+            if not guild then
+                self.pendingNotices = self.pendingNotices or {}
+                table.insert(self.pendingNotices, 1, notice)
+            end
+        end
+    end
+    if guild and self.pendingNotices and self.pendingNotices[1] then
+        self:combatEnded()
+    end
+end
+
 --- Hides every notice on screen, the group search included.
 function UI:hideNotices()
     for _, card in ipairs(self.toasts) do
@@ -2687,10 +2707,12 @@ function UI:previewNotice()
     addon.NoticeCard.sound(self.core)
 end
 
+--- Shows the notices that waited for room, for the end of a fight or for the
+--- guild, as many as there is place for.
 function UI:combatEnded()
     local core, Notice = self.core, addon.Notifications
     local pending = self.pendingNotices
-    if not pending or core.platform:inCombat() then
+    if not pending or core.platform:inCombat() or not core:verified() then
         return
     end
     local guild = core.identity and core.identity.key
@@ -2701,7 +2723,6 @@ function UI:combatEnded()
         -- Skip notices read meanwhile in the center or made obsolete.
         if
             notice.guild == guild
-            and core:verified()
             and (presentation == "popup" or presentation == "toast")
             and (not entry or not entry.read and Notice.visible(core, entry))
             and not self:showNotice(notice)

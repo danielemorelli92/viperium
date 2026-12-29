@@ -131,3 +131,99 @@ test("Home that breaks after it was made closes too", function()
     equal(ui.activeView, nil)
     assert(ui.body:IsShown())
 end)
+
+local function cards(ui)
+    local titles, bottoms = {}, {}
+    for _, card in ipairs(ui.toasts) do
+        if card:IsShown() then
+            titles[#titles + 1], bottoms[#bottoms + 1] = card.title:GetText(), card:GetBottom()
+        end
+    end
+    return titles, bottoms
+end
+
+test("the notices on screen and the waiting ones come back after a loading screen", function()
+    local game = boot()
+    local ui, core, env = game.ui, game.ui.core, game.env
+    local names = game.runtime.L.noticeCardTitles
+    ui:notify("noticeCalendarStart", "Prova")
+    ui:notify("noticeOrder")
+    ui:notify("noticeCalendarEnd", "Prova")
+    ui:notify("noticeAnnouncement", "Altro")
+    local before = cards(ui)
+    equal(#before, 3)
+    equal(#ui.pendingNotices, 1)
+    -- After a loading screen the client names no guild for two seconds.
+    local guild = env.C_Club and env.C_Club.GetGuildClubId
+    local info = env.GetGuildInfo
+    env.C_Club.GetGuildClubId, env.GetGuildInfo = function() end, function() end
+    game.fire("PLAYER_ENTERING_WORLD", false, false)
+    game.tick(2)
+    assert(not core:ready())
+    equal(#cards(ui), 0)
+    -- The end of a fight meanwhile gives none of them up.
+    game.fire("PLAYER_REGEN_ENABLED")
+    equal(#ui.pendingNotices, 4)
+    env.C_Club.GetGuildClubId, env.GetGuildInfo = guild, info
+    game.tick(6)
+    assert(core:ready())
+    local after = cards(ui)
+    equal(table.concat(after, ","), table.concat(before, ","))
+    equal(#ui.pendingNotices, 1)
+    ui:closeNotice(ui.toasts[1])
+    equal(#cards(ui), 3)
+    equal(cards(ui)[1], names.noticeAnnouncement)
+end)
+
+test("the notices keep their column while the whole interface is hidden", function()
+    local game = boot()
+    local ui, env = game.ui, game.env
+    ui:notify("noticeCalendarStart", "Prova")
+    ui:notify("noticeOrder")
+    game.client.settle(1)
+    local _, before = cards(ui)
+    assert(before[1] ~= before[2])
+    -- A cinematic, or Alt+Z.
+    env.UIParent:Hide()
+    env.UIParent:Show()
+    local _, after = cards(ui)
+    equal(table.concat(after, ","), table.concat(before, ","))
+    ui:notify("noticeAnnouncement", "Altro")
+    local _, three = cards(ui)
+    assert(three[3] ~= three[1] and three[3] ~= three[2])
+    -- One closed meanwhile leaves its place to the others.
+    env.UIParent:Hide()
+    ui:closeNotice(ui.toasts[1])
+    env.UIParent:Show()
+    ui:notify("noticeCalendarEnd", "Prova")
+    local titles, last = cards(ui)
+    equal(#titles, 3)
+    equal(last[2], before[1])
+    assert(last[1] ~= last[2] and last[2] ~= last[3] and last[1] ~= last[3])
+end)
+
+test("a minor notice does not take the place of the important ones that wait", function()
+    local game = boot()
+    local ui, env = game.ui, game.env
+    local combat = true
+    env.InCombatLockdown = function()
+        return combat
+    end
+    ui:notify("noticeCompatibleOrder")
+    for index = 1, 5 do
+        ui:notify("noticeCalendarStart", tostring(index))
+    end
+    -- The important ones go before the minor one that was waiting.
+    equal(#ui.pendingNotices, 5)
+    equal(ui.pendingNotices[1].subject, "1")
+    ui:notify("noticeCompatibleOrder")
+    equal(ui.pendingNotices[1].subject, "1")
+    equal(ui.pendingNotices[5].key, "noticeCalendarStart")
+    -- A sixth important one takes the place of the oldest.
+    ui:notify("noticeCalendarStart", "6")
+    equal(ui.pendingNotices[1].subject, "2")
+    equal(ui.pendingNotices[5].subject, "6")
+    combat = false
+    game.fire("PLAYER_REGEN_ENABLED")
+    equal(#cards(ui), 3)
+end)
