@@ -357,6 +357,26 @@ return function(addon, test, equal)
         equal(select(2, at(state, "")).door, 3)
     end)
 
+    test("A long stop in one room neither ends the run nor shortens the passage after it", function()
+        local record = {}
+        local state = run(record, 1000)
+        kill(state, 3589, 1000)
+        Walk.note(state, "Hall of Serpents")
+        for minute = 1, 31 do
+            Walk.stand(state, "Hall of Serpents", 1000 + minute * 60, false)
+        end
+        local now = 1000 + 31 * 60
+        state = run(record, now + 10)
+        assert(state.done[5710], "half an hour waiting for somebody is still the same run")
+        equal(select(2, at(state, "")).room, "Hall of Serpents", "the passage counts from the way out")
+        Walk.stand(state, "", now + 40, false)
+        equal(Walk.place(state, ""), "Hall of Serpents")
+        Walk.stand(state, "", now + 240, true)
+        equal(Walk.place(state, ""), "Hall of Serpents", "fights left out")
+        Walk.stand(state, "", now + 246, false)
+        equal(Walk.place(state, ""), "")
+    end)
+
     test("A run survives a reload and starts again in a new copy", function()
         local record = {}
         local state = run(record, 1000)

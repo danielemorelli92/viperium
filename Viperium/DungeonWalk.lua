@@ -362,6 +362,18 @@ function Walk.note(run, room, step)
     end
 end
 
+--- The group is still in the same place: called again and again. The run ages only
+--- outside, and the passage after a ring starts at the way out of it; there the
+--- time of a fight does not count.
+function Walk.stand(run, room, now, fighting)
+    if room ~= "" then
+        run.seen = now
+    elseif run.seen and fighting then
+        run.seen = run.seen + math.max(0, now - run.at)
+    end
+    run.at = now
+end
+
 --- The group has gone out, after a death too: it comes back in through the
 --- entrance hall. A reload does not pass from here. `step` is the one that was
 --- in front: once back inside the way to it starts from the entrance

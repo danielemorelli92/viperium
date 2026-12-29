@@ -1115,7 +1115,7 @@ end
 
 --- Every half second. Going in or out may be told before the client knows the
 --- new place: it is read again. And a place that stays without a name is no
---- passage; the time of a fight does not count.
+--- passage (Walk.stand).
 function Hud:pass()
     if not self.inside then
         addon.DungeonLootModel.approach(self.core.platform)
@@ -1126,15 +1126,12 @@ function Hud:pass()
     then
         self:look()
     end
-    if not self.run or self.room ~= "" then
+    if not self.run then
         return
     end
-    local now, before = self:now(), self.run.at or 0
-    if self.run.seen and self.core.platform:inCombat() then
-        self.run.seen = self.run.seen + math.max(0, now - before)
-    end
-    self.run.at = now
-    if self.plan and self.plan.room ~= Walk.place(self.run, "") then
+    local unnamed = self.room == ""
+    Walk.stand(self.run, self.room, self:now(), unnamed and self.core.platform:inCombat())
+    if unnamed and self.plan and self.plan.room ~= Walk.place(self.run, "") then
         self:arrive(self.key, "")
     end
 end

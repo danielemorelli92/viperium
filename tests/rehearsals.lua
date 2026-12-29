@@ -578,7 +578,14 @@ do
     end
     walk:record().dungeonWalk = nil
     walk:arrive("sunkenTemple", "Hall of Serpents")
+    walk.run.done[5716] = clock
+    for _ = 1, 40 do
+        clock = clock + 60
+        walk:pass()
+    end
     walk:arrive("sunkenTemple", "")
+    assert(walk.run.done[5716], "a long stop in a room is the same run")
+    walk.run.done[5716] = nil
     walk:pass()
     assert(walk.plan.room == "Hall of Serpents")
     local platform = walk.core.platform
