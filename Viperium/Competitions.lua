@@ -1127,7 +1127,10 @@ function Service:acceptDeparture(record, row, actor)
         if not seal and not depart(record, row) then
             return false
         elseif seal then
-            if (record.sealedPlayers or {})[row.target] or record.players[row.target] then
+            -- With the outcome here, `players` is the roster of the seal; before
+            -- it can still name who left while this client was away.
+            local archived = (self.core.guild.competitionResults or {})[Model.key(record.event)]
+            if ((archived and record.players or record.sealedPlayers) or {})[row.target] then
                 return false
             end
             record.departed = record.departed or {}
@@ -1173,11 +1176,11 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
         return true
     end
-    -- After sealing, a manager relays the sealed roster.
+    -- After sealing, a manager relays the sealed roster and who had left.
     -- A moderator's cancellation also stays final for a competition whose
     -- organizer left.
     local relay = lead == "P" and actor ~= row.owner and self:managesRaces(actor)
-    local orphan = relay or (lead == "X" and self:managesRaces(actor))
+    local orphan = relay or ((lead == "X" or lead == "Q" and row.team) and self:managesRaces(actor))
     if not self:ready() or (not self.core.roster.members[row.owner] and not orphan) then
         return false
     end

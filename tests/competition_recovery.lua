@@ -300,6 +300,41 @@ test("who logs in after the closing has the points of the race also when somebod
     equal(service(p[6]):pointTotal(p[4].guid), 6)
 end)
 
+-- Who was away while somebody left, and comes back after the closing.
+for _, gone in ipairs({ false, true }) do
+    local who = gone and " and the organizer has left the guild" or ""
+    test("a race closed while a member was away has the same winner for them" .. who, function()
+        local world, p = guild(6)
+        local key = create(world, p[2], { teams = 2 })
+        begin(world, key, { p[3], p[4], p[5] }, { 1, 2, 1 })
+        catch(p[3], 10)
+        catch(p[4], 6)
+        catch(p[5], 1)
+        world:step(6)
+        local db = away(world, p[6])
+        equal(service(p[3]):leave(service(p[3]):get(key)), "competitionLeft")
+        world:step(4)
+        local finish = Model.finish(service(p[2]):get(key).event)
+        if gone then
+            away(world, p[2])
+            p[2].guild = nil
+            table.remove(p, 2)
+            for _, player in ipairs(p) do
+                if player.core then
+                    player.core:rosterChanged(true)
+                end
+            end
+            world:step(4)
+        end
+        jump(world, p[1], finish + 1)
+        close(world, gone and p[1] or p[2], key)
+        back(world, p[#p], db)
+        world:step(12)
+        local result = closedBy(p, key)
+        equal(result.participants[p[#p - 1].guid].won, true)
+    end)
+end
+
 test("members who log in together all receive the race within half a minute", function()
     local world, p = guild(8)
     local saved = {}
