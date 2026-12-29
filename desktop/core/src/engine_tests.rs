@@ -558,3 +558,20 @@ fn the_name_is_the_one_that_the_list_shows() {
     bench.later(1801);
     assert_eq!(bench.engine.view().discord_me.unwrap().name, "Alba R");
 }
+
+#[test]
+fn many_trial_versions_do_not_hide_the_stable_one() {
+    let mut bench = started();
+    let row = |version: &str, trial: bool| {
+        let name = format!("Viperium-{version}.zip");
+        let asset = |name: &str| format!(r#"{{"name":"{name}","browser_download_url":"https://github.com/x/{name}"}}"#);
+        format!(r#"{{"prerelease":{trial},"assets":[{},{}]}}"#, asset(&name), asset(&format!("{name}.sig")))
+    };
+    let trials: Vec<String> = (0..100).map(|index| row(&format!("3.7.{index}"), true)).collect();
+    bench.reply("/releases?", 200, &format!("[{}]", trials.join(",")));
+    // The fake answers in alphabetical order, so this one comes first.
+    bench.reply("&page=2", 200, &format!("[{}]", row("3.5.0", false)));
+    bench.later(15 * 60);
+    let status = &bench.engine.view().features["updates"];
+    assert_eq!((status.failed, status.text.as_str()), (false, "Viperium 3.5.0 è aggiornato"));
+}

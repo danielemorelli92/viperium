@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 pub const NAME: &str = "updates";
 const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=100";
+const MOST_PAGES: usize = 10;
 /// Four requests an hour, against the sixty that GitHub allows to an address.
 const CHECK: u64 = 15 * 60;
 
@@ -23,13 +24,26 @@ impl Updates {
     }
 }
 
+/// The published versions, newest first. The last stable one may come after more
+/// trials than a page holds: without it everybody would get the trials.
 fn offers(context: &Context) -> Result<Vec<Offer>> {
-    let reply = context.system.request(Method::Get, RELEASES, None)?;
-    match reply.status {
-        200 => release::read_offers(&reply.text()),
-        403 | 429 => Err("GitHub chiede di aspettare: riprovo più tardi".into()),
-        status => Err(format!("GitHub non risponde come previsto (codice {status})")),
+    let mut offers = Vec::new();
+    for page in 1..=MOST_PAGES {
+        let reply = context.system.request(Method::Get, &format!("{RELEASES}&page={page}"), None)?;
+        let found = match reply.status {
+            200 => release::read_offers(&reply.text())?,
+            403 | 429 => return Err("GitHub chiede di aspettare: riprovo più tardi".into()),
+            status => return Err(format!("GitHub non risponde come previsto (codice {status})")),
+        };
+        let stable = found.iter().any(|offer| !offer.trial && offer.suspended.is_none());
+        let last = found.is_empty() || stable || context.settings.trials;
+        offers.extend(found);
+        if last {
+            break;
+        }
     }
+    offers.sort_by_key(|offer| std::cmp::Reverse(offer.version));
+    Ok(offers)
 }
 
 fn download(context: &Context, url: &str) -> Result<Vec<u8>> {
