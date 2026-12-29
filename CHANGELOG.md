@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.59.0
+
 - **The items on every page answer as those of the game**: Shift+click on the picture of an item puts its link in the open chat line, Ctrl+click shows the piece worn in the dressing room, in front of the window of the addon. The keys are the ones set in the game.
 - The picture of an item in **Cerca** and among the materials of an order now opens its row, like the rest of the row.
 - **Guidami**: the pictures of the step and of the next one show what the item is under the pointer.
@@ -13,6 +15,8 @@
 - **Passa ad altri** no longer shows the same contact again at once to who passed it.
 - **Testi** says "Spazio usato: 102 di 255" in place of the bytes.
 - **Opzioni**: **Mostra «Lo voglio» sugli oggetti** takes the row away from the descriptions of the items. The key keeps working.
+- In **Gilda › Reclutamento › Testi** each field is as tall as its text, also in the smallest window.
+- **Equipaggiamento**: a piece you have already, in the bags or in the bank, no longer counts among the pieces of a dungeon, nor is it listed under **Dungeon** or **Missioni**.
 
 ## 3.58.0
 

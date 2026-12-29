@@ -268,7 +268,7 @@ function Choices.read(core, entry, pieces)
     local first, owned = ways[1], ownedIn(ways)
     local dungeon
     for _, way in ipairs(ways) do
-        dungeon = dungeon or type(way.data) == "table" and way.data.dungeon or nil
+        dungeon = dungeon or not owned and type(way.data) == "table" and way.data.dungeon or nil
     end
     return {
         entry = entry,
@@ -286,7 +286,7 @@ function Choices.read(core, entry, pieces)
             or "",
         owned = owned,
         ways = ways,
-        filters = filterOf(ways),
+        filters = owned and { all = true } or filterOf(ways),
         dungeon = dungeon,
     }
 end
@@ -535,9 +535,11 @@ function Choices.dungeons(model)
     local groups, list = {}, {}
     for _, row in ipairs(model.slots) do
         for _, choice in ipairs(row.all) do
-            for _, way in
-                ipairs(#choice.ways > 0 and choice.ways or { { data = { dungeon = choice.dungeon } } })
-            do
+            -- What the character has already is no reason to go there.
+            local ways = choice.owned and {}
+                or #choice.ways > 0 and choice.ways
+                or { { data = { dungeon = choice.dungeon } } }
+            for _, way in ipairs(ways) do
                 local key = type(way.data) == "table" and way.data.dungeon
                 if key then
                     local group = groups[key]

@@ -7,7 +7,8 @@ local View = {}
 View.__index = View
 addon.RecruitTextsView = View
 
-local FIELD, STEP = 46, 60
+-- The least height of a field, and the room between two of them.
+local FIELD, GAP = 46, 14
 local SHOWN = 40
 
 local function line(parent, style, color)
@@ -16,9 +17,9 @@ local function line(parent, style, color)
     return text
 end
 
-local function field(self, height, changed)
+local function field(self, changed)
     local box = CreateFrame("Frame", nil, self.scroll.content)
-    box:SetHeight(height)
+    box:SetHeight(FIELD)
     Theme.rectangle(box, colors.well):SetAllPoints()
     box.edges = Theme.outline(box, colors.wellEdge)
     local input = CreateFrame("EditBox", nil, box)
@@ -81,7 +82,7 @@ function View.new(core, parent, say)
         local row = { key = key }
         row.number = line(content, "bar", colors.goldTitle)
         row.number:SetText(key)
-        row.box = field(self, FIELD, function()
+        row.box = field(self, function()
             self:typed(row)
         end)
         row.size = line(content, "meta", colors.muted)
@@ -105,7 +106,7 @@ function View.new(core, parent, say)
     self.phrases = {}
     for index, key in ipairs({ "h", "g" }) do
         local row = { key = key }
-        row.box = field(self, index == 1 and 30 or FIELD, function()
+        row.box = field(self, function()
             self:typed(row)
         end)
         row.size = line(content, "meta", colors.muted)
@@ -122,6 +123,10 @@ function View.new(core, parent, say)
     self.cancel = Theme.actionButton(content, "secondary", texts.cancel, 110, function()
         self:forget()
     end, 30)
+    -- Says how tall a text is in its field.
+    self.measure = Theme.text(content, "body", colors.text)
+    self.measure:SetWordWrap(true)
+    self.measure:Hide()
     self.none = Theme.text(content, "body", colors.muted)
     self.none:SetText(texts.registerNone)
     self.scroll:HookScript("OnSizeChanged", function()
@@ -252,6 +257,14 @@ function View:refresh()
     self:arrange()
 end
 
+-- A field as tall as its text, never less than `least`.
+function View:fit(row, width, least)
+    self.measure:SetWidth(math.max(1, width - 18))
+    self.measure:SetText(self:value(row.key))
+    row.box:SetWidth(width)
+    row.box:SetHeight(math.max(least, math.ceil(self.measure:GetStringHeight() or 0) + 14))
+end
+
 function View:arrange()
     local width = self.scroll:GetWidth() or 0
     if width <= 0 or not self.logCount then
@@ -289,10 +302,11 @@ function View:arrange()
         end
         if row.shown then
             put(row.number, 2, y + 14)
-            put(row.box, 26, y, width - 26 - 116)
+            self:fit(row, width - 26 - 116, FIELD)
+            put(row.box, 26, y)
             put(row.size, width - 108, y + 1, 108)
             put(row.remove, width - 62, y + 19)
-            y = y + STEP
+            y = y + row.box:GetHeight() + GAP
         else
             hidden = hidden + 1
         end
@@ -306,9 +320,10 @@ function View:arrange()
         local key = index == 1 and "handover" or "guildNote"
         put(self.titles[key], 0, y, width)
         put(self.lengths[key], width - 108, y + 7, 108)
-        put(row.box, 0, y + 38, width - 116)
+        self:fit(row, width - 116, index == 1 and 30 or FIELD)
+        put(row.box, 0, y + 38)
         put(row.size, width - 108, y + 45, 108)
-        y = y + 38 + row.box:GetHeight() + 14
+        y = y + 38 + row.box:GetHeight() + GAP
     end
     put(self.save, width - 110, y)
     put(self.cancel, width - 228, y)
