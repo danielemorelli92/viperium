@@ -346,6 +346,9 @@ local function newSpots(core, add)
     end
 end
 
+-- What a member reads here changes a little with who looks: the place of the
+-- player, the sample.
+local anyMember = { npc = true, fish = true }
 local order = { price = 1, seller = 2, npc = 3, zone = 4, levels = 5, fish = 6, spots = 7 }
 
 --- Every difference: { key, kind, subject, published, seen, note, raw }. The
@@ -364,7 +367,7 @@ function Check.rows(core)
             row.place or "",
             row.source or "",
             row.kind == "fish" and "" or raw.published or "",
-            row.kind == "fish" and "" or raw.seen or raw.count,
+            anyMember[row.kind] and "" or raw.seen or raw.count,
         }, "|")
         rows[#rows + 1] = row
     end

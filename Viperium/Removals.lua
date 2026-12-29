@@ -160,11 +160,29 @@ function Removals:erase(kind, key, actor, at)
             local event, response = record.current, record.responses[me]
             local now = core.platform:serverTime() or at
             title = event.title
-            concerned = response ~= nil
-                and response.status ~= "N"
-                and not event.cancelled
+            local live = not event.cancelled
                 and event.start + event.duration * 60 > now
                 and core.calendar:reminderMode() ~= "off"
+            concerned = live and response ~= nil and response.status ~= "N"
+            -- The other characters of this account were away: they find it in their center.
+            for guid in pairs(live and guild.members or {}) do
+                local answer = guid ~= me and guid ~= actor and record.responses[guid]
+                if answer and answer.status ~= "N" then
+                    addon.Notifications.add(
+                        core.settings,
+                        guid,
+                        "noticeCalendarRemoved",
+                        now,
+                        title,
+                        slot(kind, key),
+                        "calendar",
+                        slot(kind, key),
+                        core.identity.key,
+                        true,
+                        at
+                    )
+                end
+            end
             guild.calendar[key] = nil
         end
         for token, row in pairs(core.calendar.pending) do

@@ -79,7 +79,7 @@ local function calendarItems(core, at, actor, visit)
             for _, row in pairs(rows) do
                 total, sum = total + 1, sum + row.revision
                 actors[row.actor] = actors[row.actor] or not row.copied
-                waiting[row.actor] = row.copied
+                waiting[row.actor] = waiting[row.actor] or row.copied
             end
         end
         visit({
@@ -415,7 +415,7 @@ function accept.B(core, _, text, at, offline)
         local record = core.calendar:get(event.owner .. ":" .. event.id)
         local answers = record and (lead == "R" and record.responses or record.decisions) or {}
         local known = answers[lead == "R" and actor or rest and rest:match("^[^,]+")]
-        if revision and stamp and offline(actor) and not (known and not known.copied) then
+        if revision and stamp and offline(actor) then
             local detail = rest:gsub(",", "|")
             local message = ("%s|%s|%s|%.0f|%.0f|%s"):format(
                 lead,
@@ -465,7 +465,6 @@ function accept.W(core, actor, text, at)
         local known = row and core.recipes:row(actor, Exchange.key(row.kind, row.spell))
         if
             row
-            and not (known and not known.copied)
             and Exchange.active(row, at)
             and core.recipes:acceptListing(actor, row, true)
         then

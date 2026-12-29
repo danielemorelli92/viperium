@@ -283,6 +283,17 @@ function Core:refresh(now)
         addon.DebugLog.event("access_" .. state)
     end
     self.state, self.reason, self.absenceSince = state, reason, absenceSince
+    if state == "unknown" and self.sync and self.identity and (identity.kind == "absent" or not identity.kind) then
+        -- The client names no guild for a moment (a loading screen): nothing is
+        -- shown or sent, and the session goes on when it names the same one.
+        self.pausedAt = self.pausedAt or now
+        if now - self.pausedAt < 30 then
+            self:schedule(now + self.retry)
+            self.retry = math.min(self.retry * 2, 30)
+            return
+        end
+    end
+    self.pausedAt = nil
     if self.identity and self.identity.key ~= identity.key then
         -- A different guild is a real change; a missing key is a pause.
         self:clearSession(self.identity.key ~= nil and identity.key ~= nil)

@@ -686,7 +686,7 @@ function Advisor.known(map, item, skinned, x, y, field, rank)
             end
         end
     end
-    for _, spot in ipairs(field and field:spots(map) or {}) do
+    for _, spot in ipairs(not near and field and field:spots(map) or {}) do
         if (spot.skin or false) == skinned and (skinned or spot.item == item) then
             visit(spot.x, spot.y)
         end

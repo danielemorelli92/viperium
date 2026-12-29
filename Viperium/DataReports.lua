@@ -370,7 +370,22 @@ function Reports:remove(keys)
     end
     for _, key in ipairs(keys) do
         inbox.rows[key] = nil
-        remember(inbox.done, key, at, maxDone)
+        inbox.done[key] = at
+    end
+    -- Counted once for all the keys, not once for each.
+    local excess = addon.count(inbox.done) - maxDone
+    if excess > 0 then
+        local ids = {}
+        for id in pairs(inbox.done) do
+            ids[#ids + 1] = id
+        end
+        table.sort(ids, function(a, b)
+            local left, right = inbox.done[a], inbox.done[b]
+            return left < right or left == right and a < b
+        end)
+        for index = 1, excess do
+            inbox.done[ids[index]] = nil
+        end
     end
     self:changed()
 end

@@ -19,7 +19,14 @@ function Copies:query(now)
             candidates[#candidates + 1] = guid
         end
     end
-    table.sort(candidates)
+    -- A different one for each member who asks: each answers once in ten seconds.
+    local order = {}
+    for _, guid in ipairs(candidates) do
+        order[guid] = addon.GuildCopyRecords.digest({ kind = "", actor = guid, id = core.character, stamp = "" })
+    end
+    table.sort(candidates, function(a, b)
+        return order[a] < order[b]
+    end)
     local peer = candidates[math.min(self.queries + 1, #candidates)]
     if peer and peer ~= self.peer and self.service.transport:enqueue({ "K" }, peer) then
         self.peer, self.deadline = peer, now + 90

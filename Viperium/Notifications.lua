@@ -319,6 +319,10 @@ function Notifications.visible(core, entry)
     if not core:ready() or (entry.guild and entry.guild ~= core.identity.key) then
         return false
     end
+    if entry.key == "noticeCalendarRemoved" then
+        -- The event is gone: the notice is all that is left of it.
+        return true
+    end
     if entry.key == "noticeRecipeWanted" then
         local at = core.platform:serverTime()
         return entry.entity ~= nil and addon.RecipeDemand.wish(core.recipes, entry.entity, at) ~= nil

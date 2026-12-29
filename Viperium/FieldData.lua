@@ -94,6 +94,10 @@ local function valid(kind, values)
             return false
         end
     end
+    -- The lowest and the highest level of a creature are known together.
+    if kind == "M" and (values[5] > values[6] or values[5] == 0 and values[6] > 0) then
+        return false
+    end
     return not spec.text or validName(values[#spec + 1])
 end
 
@@ -403,7 +407,9 @@ function Field:material(item, map, source, skinned)
             if guid == source.guid and rank == 0 then
                 rank = level(platform, unit)
                 local name = platform:read(platform.api.UnitName, unit)
-                if validName(name) and not find(own, "N", { entry }) then
+                -- A name somebody of the guild already told is not told again.
+                local known = self:npc(entry)
+                if validName(name) and not find(own, "N", { entry }) and not (known and known.name == name) then
                     self:write("N", { entry, 0, 0, 0, name })
                 end
             end
@@ -416,6 +422,11 @@ function Field:material(item, map, source, skinned)
     local low, high = known and known[5] or 0, known and known[6] or 0
     if rank > 0 then
         low, high = low > 0 and math.min(low, rank) or rank, math.max(high, rank)
+    end
+    if known and known[4] >= Field.memberHits and known[5] == low and known[6] == high and known[7] >= skinned then
+        -- For the others a member's loots weigh no more: only this client goes on counting.
+        known[4] = math.min(known[4] + 1, count[2])
+        return rank
     end
     self:write("M", {
         item,
@@ -640,8 +651,8 @@ function Field:spotted()
             for item, group in pairs(sound(author) and author.rows.M or {}) do
                 for _, values in pairs(group) do
                     local cell = values[3] - SPOT
-                    local key = item .. "." .. values[2] .. "." .. cell
-                    if cell >= 0 and cell < GRID * GRID and not seen[key] then
+                    local key = cell >= 0 and cell < GRID * GRID and item .. "." .. values[2] .. "." .. cell
+                    if key and not seen[key] then
                         seen[key] = true
                         local line = cell % GRID
                         local rows = result[values[2]] or {}

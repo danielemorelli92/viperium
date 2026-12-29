@@ -2491,8 +2491,17 @@ function UI:notify(key, subject, points, entry, importance)
     if core.platform:inCombat() or not self:showNotice(notice) then
         local pending = self.pendingNotices or {}
         self.pendingNotices = pending
+        local drop
+        for index, other in ipairs(pending) do
+            if key == "noticeCompetitionPoints" and other.key == key and other.subject == subject then
+                -- As on the card: the points of a race add up.
+                other.points, other.entry = other.points + points, entry
+                return
+            end
+            drop = drop or Notice.tier(other.key) ~= "high" and index
+        end
         if #pending >= 5 then
-            table.remove(pending, 1)
+            table.remove(pending, drop or 1)
         end
         pending[#pending + 1] = notice
     end

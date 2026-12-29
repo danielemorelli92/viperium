@@ -585,6 +585,13 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     end
     local response = record.responses[self.core.character]
     local known = shown.revision == event.revision and shown.changed == event.changed
+    -- The other characters of this account were away: they find it in their box.
+    for guid in pairs(not known and self.core.guild.members or {}) do
+        local answer = guid ~= self.core.character and record.responses[guid]
+        if answer and answer.status ~= "N" and actor ~= guid then
+            self:collectOffline(key, event, guid)
+        end
+    end
     if response and response.status ~= "N" and actor ~= self.core.character and not known then
         local mode = self:reminderMode()
         if addon.NoticeSession.wasOffline(self.core, event.changed) then
@@ -610,8 +617,8 @@ end
 -- per character and guild, survives a reload and is never sent.
 local offlineLimit = 64
 
-function Calendar:offlineStore(create)
-    local settings, identity, me = self.core.settings, self.core.identity, self.core.character
+function Calendar:offlineStore(create, guid)
+    local settings, identity, me = self.core.settings, self.core.identity, guid or self.core.character
     if not settings or not identity or not me then
         return nil
     end
@@ -640,8 +647,8 @@ function Calendar:offlineStore(create)
     return store
 end
 
-function Calendar:collectOffline(key, event)
-    local store = self:offlineStore(true)
+function Calendar:collectOffline(key, event, guid)
+    local store = self:offlineStore(true, guid)
     if not store then
         return
     end
@@ -1048,8 +1055,7 @@ function Calendar:remind(at)
                                 event.title,
                                 event.id .. ":" .. event.start,
                                 "calendar",
-                                row.key,
-                                event.start - window.seconds
+                                row.key
                             )
                         end
                         break
