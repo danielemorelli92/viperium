@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.39.0
+
 - **Seguimi**: the dots of the way flow towards the goal, so the map also tells the direction. They move only while the map is on screen (not tried in the game yet).
 
 ## 3.38.0

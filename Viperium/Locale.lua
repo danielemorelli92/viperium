@@ -2254,6 +2254,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.39.0",
+            lines = {
+                "Seguimi: i quadratini della strada scorrono verso la meta, così la mappa mostra anche la direzione.",
+            },
+        },
+        {
             version = "3.38.0",
             lines = {
                 "Seguimi dopo un wipe: rientrando nel dungeon vedi la strada dall'entrata fino al boss dove eravate, una mappa dopo l'altra. In Tappe, «Dall'entrata» la mostra quando vuoi.",
