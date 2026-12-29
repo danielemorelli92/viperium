@@ -67,6 +67,8 @@ local divided = {
         "ProfessionSteps",
         "GuidedBatch",
         "ProfessionFacts",
+        "GuidedBatchPanel",
+        "GuidedBatchAction",
         "GuidedBatchPage",
         "GuidedBatchState",
         "GuidamiPath",

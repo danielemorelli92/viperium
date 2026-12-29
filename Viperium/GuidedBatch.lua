@@ -128,7 +128,7 @@ end
 local function farmingMapButtons(farm, platform)
     local selected = farm.zone and farm.zone.frame:IsShown() and farm.zone.zone
     local available = selected or (farm.zoneRemaining and farm.zoneRemaining > 0)
-    for index, button in ipairs(farm.mapButtons or {}) do
+    for index, button in ipairs(farm.mapButtons) do
         local zone = farm.zoneCandidates and farm.zoneCandidates[index]
         button:SetShown(zone ~= nil and not not available)
         if zone then
@@ -231,9 +231,6 @@ end
 
 function View:presentFarmingMap(skill, recipeID, level, current, stop)
     local farm = self.farmingPanel
-    if not farm.mapButtons then
-        return
-    end
     if not current or (not current.materials and current.status ~= "await_inventory") then
         self:closeFarmingMap()
         return

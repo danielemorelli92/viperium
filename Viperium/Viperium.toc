@@ -380,6 +380,8 @@ ProfessionSteps.lua
 FarmZoneMap.lua
 GuidedBatch.lua
 ProfessionFacts.lua
+GuidedBatchPanel.lua
+GuidedBatchAction.lua
 GuidedBatchPage.lua
 GuidedBatchState.lua
 GuidamiPath.lua
