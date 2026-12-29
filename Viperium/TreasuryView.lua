@@ -308,7 +308,7 @@ function View:refresh(quiet)
             name = addon.GameNames.item(type(info) == "function" and info(entry.item) or entry.name)
             color = Theme.qualityColor(Theme.itemQuality(entry.item) or (entry.item == 13510 and 4 or 2))
         end
-        Theme.setText(card.name, name)
+        Theme.fitText(card.name, name, "meta")
         card.name:SetTextColor(unpack(color))
     end
     Theme.setText(self.movements.count, #rows > 0 and tostring(#rows) or "")

@@ -8,7 +8,7 @@ addon.CollectionView = View
 -- Scoperte › Oggetti speciali: the rewards worth having besides experience and
 -- equipment (SpecialQuestData), in two columns, those to get first. A click
 -- opens the page of one, with how to get it, one quest after the other.
-local rowHeight, columnGap, iconSize = 60, 36, 40
+local rowHeight, columnGap, iconSize = 66, 36, 40
 local headHeight, kindsHeight, twoColumns = 44, 42, 700
 local sideWidth, slotSize = 280, 52
 local kinds = { "companion", "toy", "travel", "tool", "bag" }
@@ -22,17 +22,20 @@ local function listRow(parent, onClick)
     row:SetHeight(rowHeight)
     addon.Widgets.itemIcon(row, iconSize, 6)
     row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", 58, -12)
+    row.name:SetPoint("TOPLEFT", 58, -9)
     row.name:SetWordWrap(false)
     row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("TOPLEFT", 58, -32)
-    row.meta:SetWordWrap(false)
+    row.meta:SetPoint("TOPLEFT", 58, -29)
+    row.meta:SetWordWrap(true)
+    if row.meta.SetMaxLines then
+        row.meta:SetMaxLines(2)
+    end
     row.place = Theme.text(row, "meta", colors.secondary)
-    row.place:SetPoint("TOPRIGHT", -8, -13)
+    row.place:SetPoint("TOPRIGHT", -8, -10)
     row.place:SetJustifyH("RIGHT")
     row.place:SetWordWrap(false)
     row.level = Theme.text(row, "meta", colors.muted)
-    row.level:SetPoint("TOPRIGHT", -8, -32)
+    row.level:SetPoint("TOPRIGHT", -8, -29)
     row.level:SetJustifyH("RIGHT")
     row.level:SetWordWrap(false)
     return row

@@ -211,7 +211,7 @@ function Picker:draw()
             if #parts == 1 then
                 parts[2] = Picker.bosses(entry.key)
             end
-            Theme.setText(card.info, table.concat(parts, " · "))
+            Theme.fitText(card.info, table.concat(parts, " · "), "body", line.width - 24)
             card:Show()
         end
     end

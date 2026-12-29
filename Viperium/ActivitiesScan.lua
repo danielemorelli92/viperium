@@ -69,6 +69,7 @@ function Scan.new(service, member, level, now)
         offers = {},
         class = {},
         rewardQuests = {},
+        readyXP = 0, -- of every quest to hand in, wherever that is
         hasJournal = self.journal ~= nil,
     }
     self.step = stepper(platform)
@@ -547,6 +548,9 @@ function Scan:judge(quest)
         ready = not offered and addon.Navigation.questStage(self.platform, quest.id) == "ready",
     }
     self:readRewards(quest, found)
+    if found.ready and found.xp then
+        self.result.readyXP = self.result.readyXP + found.xp
+    end
     self:readGoal(quest, found)
     self:addToDungeons(quest, found)
     found.area = self:area(quest, found)

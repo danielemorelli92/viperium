@@ -194,6 +194,12 @@ function Hud:write(region, text, y, left)
     return math.max(14, math.ceil(region:GetStringHeight() or 0))
 end
 
+-- The title of the window in one line, smaller when the name is long.
+function Hud:writeTitle(title, y, left)
+    self:write(self.card.title, title, y, left)
+    Theme.fitText(self.card.title, title, "panel", self.width - PAD - (left or PAD))
+end
+
 -- Buttons side by side, as wide as the window.
 function Hud:placeButtons(y, shown)
     local width = (self.inner - 6 * (#shown - 1)) / #shown

@@ -38,6 +38,25 @@ function Board.box(parent, title)
     return box
 end
 
+--- The title and the text at its right in a box of `width`; where they would
+--- touch, the text goes under the title, in the same strip.
+function Board.placeHeading(box, width)
+    local title, meta = box.title, box.meta
+    Theme.font(meta, "body")
+    local touching = (meta:GetText() or "") ~= ""
+        and Theme.textWidth(title, 9) + Theme.textWidth(meta, 7) + 36 > width
+    title:ClearAllPoints()
+    meta:ClearAllPoints()
+    if touching then
+        Theme.font(meta, "label")
+        title:SetPoint("TOPLEFT", 12, -2)
+        meta:SetPoint("BOTTOMLEFT", 12, 4)
+    else
+        title:SetPoint("LEFT", 12, 0)
+        meta:SetPoint("RIGHT", -12, 0)
+    end
+end
+
 function Board.line(card, index)
     local line = card.lines[index]
     if line then
@@ -178,6 +197,7 @@ function Board.setSource(row, source, vendor)
             text:SetPoint("RIGHT", row, "RIGHT", -12, 0)
         end
     end
+    Theme.fitText(row.name, row.name:GetText() or "", "body")
 end
 
 --- "Compra tutto ciò che manca", with its price when every price is known.

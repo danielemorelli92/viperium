@@ -92,6 +92,7 @@ end
 
 local function cell(row, column)
     local text = Theme.text(row, column.style or "body", column.color or colors.text)
+    text.style = column.style or "body"
     text:SetWordWrap(false)
     text:SetJustifyH(column.right and "RIGHT" or "LEFT")
     return text
@@ -121,14 +122,15 @@ function Table:row(index)
     --- Writes a cell and, where the column has one, its second line.
     function row.put(_, key, text, color, meta)
         local main, second = row.cells[key], row.metas[key]
-        Theme.setText(main, text or "")
+        local place = self.places[key]
+        local width = place and place.width or 0
+        Theme.fitText(main, text or "", main.style, width)
         if color then
             main:SetTextColor(unpack(color))
         end
         if second then
-            Theme.setText(second, meta or "")
+            Theme.fitText(second, meta or "", second.style, width)
         end
-        local place = self.places[key]
         if place then
             local two = second and meta and meta ~= ""
             main:SetPoint("LEFT", row, "TOPLEFT", place.x, -self.rowHeight / 2 + (two and 8 or 0))

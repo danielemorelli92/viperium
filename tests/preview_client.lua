@@ -548,7 +548,7 @@ function Client.new(options)
     -- The real client does it for the frames the read depends on. Here, while
     -- a view is built, every read and every new widget does it for all the
     -- frames made since `client.buildingFrom`: the worst order a page can meet.
-    local scripted, notifySize = {}, nil
+    local scripted, scrolling, notifySize, notifyRange = {}, {}, nil, nil
     local flushing, flushed
     local function flushSizes()
         if not client.buildingFrom or flushing or flushed == client.generation then
@@ -1308,6 +1308,7 @@ function Client.new(options)
             self._scrollChild._scrollParent = nil
         end
         self._scrollChild = child
+        scrolling[self] = true
         child._scrollParent = self
         child:SetParent(self)
         touch()
@@ -1328,12 +1329,9 @@ function Client.new(options)
         return self._thumb
     end
 
+    -- As the client measured it last: between frames, or when asked to.
     function Region:GetVerticalScrollRange()
-        local child = self._scrollChild
-        if not child then
-            return 0
-        end
-        return math.max(0, child:GetHeight() - self:GetHeight())
+        return self._scrollRange or 0
     end
 
     function Region:SetVerticalScroll(offset)
@@ -1364,7 +1362,9 @@ function Client.new(options)
         return self._horizontalScroll or 0
     end
 
-    function Region.UpdateScrollChildRect() end
+    function Region:UpdateScrollChildRect()
+        notifyRange(self)
+    end
 
     -- Textures ----------------------------------------------------------------------
 
@@ -1577,6 +1577,10 @@ function Client.new(options)
     function Region:SetWordWrap(value)
         self._wordWrap = value and true or false
         touch()
+    end
+
+    function Region:CanWordWrap()
+        return self._wordWrap ~= false
     end
 
     function Region:SetNonSpaceWrap(value)
@@ -1874,11 +1878,30 @@ function Client.new(options)
         return true
     end
 
+    function notifyRange(object)
+        local child = object._scrollChild
+        local range = child and math.max(0, child:GetHeight() - object:GetHeight()) or 0
+        if math.abs(range - (object._scrollRange or 0)) <= 0.01 then
+            return false
+        end
+        object._scrollRange = range
+        if object._scripts.OnScrollRangeChanged then
+            local ok, problem = xpcall(function()
+                object._scripts.OnScrollRangeChanged(object, 0, range)
+            end, debug.traceback)
+            if not ok then
+                client.errors[#client.errors + 1] = problem
+            end
+        end
+        return true
+    end
+
     -- Settling -------------------------------------------------------------------------
 
     -- Runs what the client does between frames: pending timers, OnUpdate
-    -- handlers of visible frames and OnSizeChanged for frames whose
-    -- resolved size changed.
+    -- handlers of visible frames, OnSizeChanged for frames whose resolved
+    -- size changed and OnScrollRangeChanged for the ones with more or less
+    -- to scroll than before (nothing at first).
     function client.settle(passes)
         for _ = 1, passes or 12 do
             local changed = false
@@ -1910,6 +1933,18 @@ function Client.new(options)
             end
             for _, object in ipairs(frames) do
                 if object._scripts.OnSizeChanged and object:IsVisible() and notifySize(object) then
+                    changed = true
+                end
+            end
+            local scrolls = {}
+            for object in pairs(scrolling) do
+                scrolls[#scrolls + 1] = object
+            end
+            table.sort(scrolls, function(a, b)
+                return a._id < b._id
+            end)
+            for _, object in ipairs(scrolls) do
+                if object:IsVisible() and notifyRange(object) then
                     changed = true
                 end
             end

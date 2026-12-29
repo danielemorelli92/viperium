@@ -120,7 +120,6 @@ function Hud:strategy(boss, y, drawn)
         local ability, row = abilities[index], abilityRow(card, index)
         local name, icon = Guide.spell(self.core.platform, ability)
         row.title, row.advice = Widgets.display(name), ability.advice
-        Theme.setText(row.name, row.title)
         if icon then
             row.icon:SetTexture(icon)
             row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -132,6 +131,7 @@ function Hud:strategy(boss, y, drawn)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", PAD, -y)
         row:SetWidth(self.inner)
+        Theme.fitText(row.name, row.title, "meta", self.inner - 34 - (row.chip:GetWidth() or 0))
         row:Show()
         y = y + ROW
     end
@@ -178,7 +178,6 @@ function Hud:stepList(plan, y)
         row.sign:SetShown(over)
         row.name:SetPoint("LEFT", 24, 0)
         row.name:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
-        Theme.setText(row.name, step.title)
         row.name:SetTextColor(
             unpack(current and colors.goldBright or over and colors.secondary or colors.text)
         )
@@ -194,6 +193,7 @@ function Hud:stepList(plan, y)
         row.right:ClearAllPoints()
         row.right:SetPoint("RIGHT", -8, 0)
         row.right:SetTextColor(unpack((current or quests) and colors.goldTitle or colors.secondary))
+        Theme.fitText(row.name, step.title, "meta", self.inner - 38 - Theme.textWidth(row.right, 6))
         row.tooltip = over and texts.reopen or texts.goThere
         row.action = function()
             Theme.hideTooltip()
@@ -361,10 +361,10 @@ function Hud:heading(plan, subject, y)
     card.kind:SetTextColor(unpack(tone))
     -- Where the client names no room it may give the name of the dungeon.
     local named = self.room ~= addon.DungeonCatalogue.name(self.core.platform, self.key)
-    Theme.setText(card.room, named and self.room or "")
     card.room:ClearAllPoints()
     card.room:SetPoint("TOPRIGHT", -PAD, -y)
     card.room:SetWidth(self.inner - kindWidth - 6)
+    Theme.fitText(card.room, named and self.room or "", "meta", self.inner - kindWidth - 6)
     card.room:Show()
     return y + 18, tone
 end
@@ -395,7 +395,7 @@ function Hud:title(plan, subject, y)
         card.face.badge:Hide()
     end
     local title = not plan.step and self:overTitle() or face and Widgets.display(face.name) or plan.step.title
-    self:write(card.title, title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
+    self:writeTitle(title, y + (face and 11 or 0), face and PAD + FACE + 8 or PAD)
     y = y + (face and FACE + 8 or 22)
     local way = self:wayText(plan, subject)
     return way and y + self:write(card.way, way, y) + 6 or y
@@ -424,7 +424,7 @@ function Hud:refresh()
     if subject.choosing or subject.listing then
         local route = Walk.route(self.run)
         local title = subject.choosing and texts.chooseTitle or route and route.name or texts.stepsTitle
-        self:write(card.title, title, y)
+        self:writeTitle(title, y)
         Window.placeStep(card, top, y + 25, tone)
         y = y + 33
         return self:settle(subject.choosing and self:choice(plan, y) or self:stepList(plan, y))

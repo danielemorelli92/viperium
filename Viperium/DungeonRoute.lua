@@ -136,11 +136,10 @@ function Route:arrange(width, count)
         cell:SetWidth(cellWidth)
         cell:ClearAllPoints()
         cell:SetPoint("TOPLEFT", column * cellWidth, -row * cellHeight)
-        Theme.font(cell.name, cellWidth < 96 and "meta" or "body")
         cell.name:SetWidth(cellWidth - 4)
         cell.about:SetWidth(cellWidth - 4)
         Route.setToken(cell.face, cell.sign, self.platform, stop)
-        Theme.setText(cell.name, stop.name)
+        Theme.fitText(cell.name, stop.name, cellWidth < 96 and "meta" or "body", cellWidth - 4)
         Theme.setText(
             cell.about,
             not stop.group and "" or stop.group.rare and L.dungeonLootRare or Route.about(stop)

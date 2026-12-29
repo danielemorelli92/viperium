@@ -12,7 +12,7 @@ View.__index = View
 addon.TournamentView = View
 
 -- The header band, and its height in a low window; the width of the dates.
-local BANNER, LOW_BANNER, FILTERS = 88, 62, 460
+local BANNER, LOW_BANNER, FILTERS = 88, 62, 492
 -- Width kept for the back link when the actions share its line.
 local BACK_LINK = 134
 
@@ -275,13 +275,13 @@ function View:buildFilters(frame)
     from:SetText(L.tournamentFrom)
     self.filterFirst = self.dates:field(filters, 26, 0)
     local through = Theme.text(filters, "meta", colors.muted)
-    through:SetPoint("LEFT", 140, 0)
+    through:SetPoint("LEFT", 156, 0)
     through:SetText(L.tournamentThrough)
-    self.filterFinish = self.dates:field(filters, 160, 0)
+    self.filterFinish = self.dates:field(filters, 176, 0)
     local apply = Theme.actionButton(filters, "secondary", L.tournamentFilter, 70, function()
         self:applyDates(false)
     end, 30)
-    apply:SetPoint("LEFT", 274, 0)
+    apply:SetPoint("LEFT", 306, 0)
     local all = Theme.actionButton(filters, "secondary", L.tournamentAllDates, 110, function()
         self:applyDates(true)
     end, 30)

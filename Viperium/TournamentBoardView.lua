@@ -184,10 +184,8 @@ function View:drawStages(all, canEdit, narrow, width, height)
         if stage then
             -- A stage outside the period has no number in the series.
             Theme.setText(control.number, stage.void == "outside" and "–" or tostring(before + index))
-            Theme.setText(control.name, Widget.display(stage.title))
             local style, caption = stageState(stage)
             Theme.setChip(control.chip, style, caption)
-            Theme.setText(control.meta, narrow and caption or stageMeta(stage))
             control.chip:SetShown(not narrow)
             for _, text in ipairs({ control.name, control.meta }) do
                 if narrow then
@@ -196,6 +194,8 @@ function View:drawStages(all, canEdit, narrow, width, height)
                     text:SetPoint("RIGHT", control.chip, "LEFT", -8, 0)
                 end
             end
+            Theme.fitText(control.name, Widget.display(stage.title), "body")
+            Theme.fitText(control.meta, narrow and caption or stageMeta(stage), "meta")
             control.name:SetTextColor(unpack(stage.void and colors.muted or colors.text))
             Theme.stripeRow(control, index)
         end
@@ -288,7 +288,7 @@ function View:drawStanding(control, score, plan)
     if plan.closed and score.rank == 1 then
         name = name .. L.competitionWinner
     end
-    Theme.setText(control.name, name)
+    Theme.fitText(control.name, name, "body")
     control.name:SetTextColor(unpack(self:memberColor(score.guid)))
     for column = 1, plan.columns do
         local stage = plan.stages[plan.firstColumn + column]

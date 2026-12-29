@@ -52,47 +52,73 @@ end
 
 local function buildPips(parent)
     local pips = CreateFrame("Frame", nil, parent)
-    pips:SetSize(250, 12)
     pips.groups = {}
     for _, role in ipairs(Event.roles) do
         local group = { label = Theme.text(pips, "label", colors.secondary), boxes = {} }
         group.label:SetText(L.calendarRoleShort[role])
-        for box = 1, 6 do
-            group.boxes[box] = Theme.swatch(pips, roleColors[role], 8, true)
-        end
         pips.groups[role] = group
     end
     return pips
 end
 
---- Lay out the role seat markers: one square per reserved seat, filled
---- when taken. Returns whether any role has a reservation.
-local function setPips(pips, event, counts)
-    local x, any, quotas = 0, false, Event.quotas(event)
+-- Letter, square and line of the places of a role: side by side with the other
+-- roles, or on lines of its own when a raid has too many for one.
+local pipsTogether = { letter = 12, size = 8, step = 11, line = 12, gap = 8 }
+local pipsApart = { letter = 12, size = 6, step = 8, line = 10 }
+
+--- How the places reserved by an event stand in `width`: the measures of the
+--- two above, the squares of a line and the height. Nil without any.
+local function pipsLayout(event, width)
+    local quotas, together, any = Event.quotas(event), -pipsTogether.gap, false
     for _, role in ipairs(Event.roles) do
-        local group, quota = pips.groups[role], quotas[role]
-        local shown = quota > 0
-        group.label:SetShown(shown)
-        for box, swatch in ipairs(group.boxes) do
-            swatch:SetShown(shown and box <= math.min(quota, #group.boxes))
-        end
-        if shown then
+        if quotas[role] > 0 then
             any = true
-            group.label:ClearAllPoints()
-            group.label:SetPoint("LEFT", x, 0)
-            x = x + 12
-            for box = 1, math.min(quota, #group.boxes) do
-                local swatch = group.boxes[box]
-                swatch:ClearAllPoints()
-                swatch:SetPoint("LEFT", x, 0)
-                Theme.setSwatch(swatch, roleColors[role], box > (counts[role] or 0))
-                x = x + 11
-            end
-            x = x + 10
+            together = together + pipsTogether.letter + quotas[role] * pipsTogether.step + pipsTogether.gap
         end
     end
-    pips:SetShown(any)
-    return any
+    if not any then
+        return nil
+    elseif together <= width then
+        return pipsTogether, event.capacity, pipsTogether.line
+    end
+    local across, lines = math.max(1, math.floor((width - pipsApart.letter) / pipsApart.step)), 0
+    for _, role in ipairs(Event.roles) do
+        lines = lines + math.ceil(quotas[role] / across)
+    end
+    return pipsApart, across, lines * pipsApart.line
+end
+
+--- One square for each place reserved to a role, filled when it is taken.
+local function setPips(pips, event, counts, width)
+    local quotas, measure, across, height = Event.quotas(event), pipsLayout(event, width)
+    pips:SetSize(width, math.max(1, height or 0))
+    local x, y = 0, 0
+    for _, role in ipairs(Event.roles) do
+        local group, quota = pips.groups[role], measure and quotas[role] or 0
+        group.label:SetShown(quota > 0)
+        for box = 1, math.max(quota, #group.boxes) do
+            local swatch = group.boxes[box] or Theme.swatch(pips, roleColors[role], 8, true)
+            group.boxes[box] = swatch
+            swatch:SetShown(box <= quota)
+            if box <= quota then
+                local column, line = (box - 1) % across, math.floor((box - 1) / across)
+                local middle = -y - line * measure.line - measure.line / 2
+                swatch:SetSize(measure.size, measure.size)
+                swatch:ClearAllPoints()
+                swatch:SetPoint("LEFT", pips, "TOPLEFT", x + measure.letter + column * measure.step, middle)
+                Theme.setSwatch(swatch, roleColors[role], box > (counts[role] or 0))
+            end
+        end
+        if quota > 0 then
+            group.label:ClearAllPoints()
+            group.label:SetPoint("LEFT", pips, "TOPLEFT", x, -y - measure.line / 2)
+            if measure == pipsApart then
+                y = y + math.ceil(quota / across) * measure.line
+            else
+                x = x + measure.letter + quota * measure.step + measure.gap
+            end
+        end
+    end
 end
 
 -- Pieces shared by the files of the page.
@@ -102,6 +128,7 @@ View.ui = {
     kindOf = kindOf,
     listed = listed,
     buildPips = buildPips,
+    pipsLayout = pipsLayout,
     setPips = setPips,
     statusChips = statusChips,
 }

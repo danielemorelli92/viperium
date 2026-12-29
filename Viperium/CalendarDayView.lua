@@ -8,6 +8,7 @@ local Date, Event, Words = addon.CalendarDate, addon.CalendarEvent, addon.Calend
 local View = addon.CalendarView
 local bold, kindOf, listed = View.ui.bold, View.ui.kindOf, View.ui.listed
 local buildPips, setPips, statusChips = View.ui.buildPips, View.ui.setPips, View.ui.statusChips
+local pipsLayout = View.ui.pipsLayout
 local gameColor = View.gameColor
 local warning = hex("#E6A090")
 
@@ -226,16 +227,20 @@ function View:dayRows(day, at)
     return rows, table.concat(names, " · "), remark, loading
 end
 
+-- The width of the texts of an event, after its hour.
+function View:roomOfEntry()
+    return (self.side:GetWidth() or 250) - 27 - 59
+end
+
 --- What the panel shows of each row, with its height, and the first row of
 --- each page: as many as fit in `room`.
 function View:dayPages(rows, at, room)
     local views, starts, used = {}, { 1 }, 0
     for index, row in ipairs(rows) do
         local view = self:describe(row, at)
-        view.height = 50
-            + (view.counts and Event.reserved(view.event) > 0 and 18 or 0)
-            + (view.warn and 18 or 0)
-            + (view.native and 0 or 34)
+        local squares = view.counts and select(3, pipsLayout(view.event, self:roomOfEntry()))
+        view.pips = squares and squares + 6 or 0
+        view.height = 50 + view.pips + (view.warn and 18 or 0) + (view.native and 0 or 34)
         if used > 0 and used + view.height > room then
             starts[#starts + 1], used = index, 0
         end
@@ -274,7 +279,8 @@ function View:drawEntry(entry, view)
         Theme.setChip(entry.chip, statusChips[view.mine] or "grey", L.calendarOwn[view.mine])
     end
     local chipWidth = view.mine and entry.chip:GetWidth() + 6 or 0
-    local room = (self.side:GetWidth() or 250) - 27 - 59 - chipWidth
+    local room = self:roomOfEntry() - chipWidth
+    Theme.fitText(entry.title, view.title, "body", room)
     entry.title:SetWidth(math.max(40, math.min(Theme.textWidth(entry.title, 7) + 2, room)))
     Theme.setText(entry.meta, view.meta)
     -- The lines under the first two, each only when there is something to say.
@@ -283,12 +289,12 @@ function View:drawEntry(entry, view)
         entry.pips = buildPips(entry)
     end
     if entry.pips then
-        local reserved = view.counts and setPips(entry.pips, view.event, view.counts)
-        entry.pips:SetShown(reserved == true)
-        if reserved then
+        entry.pips:SetShown(view.pips > 0)
+        if view.pips > 0 then
+            setPips(entry.pips, view.event, view.counts, self:roomOfEntry())
             entry.pips:ClearAllPoints()
             entry.pips:SetPoint("TOPLEFT", 59, y - 2)
-            y = y - 18
+            y = y - view.pips
         end
     end
     entry.warn:SetShown(view.warn ~= nil)
@@ -303,11 +309,12 @@ function View:drawEntry(entry, view)
         entry.action:ClearAllPoints()
         entry.action:SetPoint("TOPLEFT", 59, y - 2)
         Theme.styleButton(entry.action, view.join and "primary" or "secondary")
-        Theme.setText(
-            entry.action,
-            view.join and L.calendarJoinAs:format(L.calendarRoles[view.join]) or L.calendarDetails
-        )
-        entry.action:SetWidth(math.ceil(Theme.textWidth(entry.action.label, 7)) + 24)
+        local caption = view.join and L.calendarJoinAs:format(L.calendarRoles[view.join]) or L.calendarDetails
+        Theme.setText(entry.action, caption)
+        -- Up to the edge of the panel, past the margin of the texts.
+        local most = self:roomOfEntry() + 12
+        Theme.buttonFont(entry.action, Theme.fitText(entry.action.label, caption, "button", most - 12))
+        entry.action:SetWidth(math.min(most, math.ceil(Theme.textWidth(entry.action.label, 7)) + 24))
     end
 end
 
@@ -346,7 +353,7 @@ function View:refreshUpcoming(day, at, room)
         if row then
             local event = row.record.current
             local moment = Words.sentence(Words.shortMoment(event.start, at))
-            line:SetText(L.calendarUpcomingRow:format(moment, listed(event)))
+            Theme.fitText(line, L.calendarUpcomingRow:format(moment, listed(event)), "meta")
         end
     end
 end

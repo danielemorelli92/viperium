@@ -96,6 +96,8 @@ addon.Widgets = {
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
 assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
+assert(loadfile(source .. "/CalendarDate.lua"))("Viperium", addon)
+assert(loadfile(source .. "/CalendarWords.lua"))("Viperium", addon)
 assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
 assert(loadfile(source .. "/ProfessionPairs.lua"))("Viperium", addon)
 assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)

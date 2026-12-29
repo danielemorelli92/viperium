@@ -161,7 +161,7 @@ local function newRow(self)
     row.meta:SetPoint("TOPLEFT", 56, -29)
     row.meta:SetPoint("RIGHT", -8, 0)
     row.meta:SetWordWrap(false)
-    -- The names of the long ones are cut in the list.
+    -- Names and states can be cut in a narrow list.
     Theme.hint(row, function(control)
         return control.name:GetText(), { control.meta:GetText() }
     end)
@@ -206,7 +206,7 @@ function View:layoutQuestList()
         row.icon.texture:SetTexture(self:questIcon(entry.chain.icon))
         row.badge:SetShown(entry.reading.current == nil)
         local meta, color = questMeta(entry)
-        Theme.setText(row.name, entry.chain.name)
+        Theme.fitText(row.name, entry.chain.name, "body", self.rowWidth - 64)
         row.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
         Theme.setText(row.meta, meta)
         row.meta:SetTextColor(unpack(color))

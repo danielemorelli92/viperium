@@ -56,11 +56,14 @@ function Theme.styleScrollBar(scroll)
     core:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -1, 1)
     core:SetColorTexture(unpack(colors.thumb))
     bar.thumb, bar.thumbCore = thumb, core
-    -- Nothing to scroll: no bar.
+    -- Nothing to scroll: no bar. The client tells the range only when it
+    -- changes, so a page that fits from the start would keep an empty one.
+    local function fit(_, _, range)
+        bar:SetShown((range or 0) > 0.5)
+    end
     if scroll.HookScript then
-        scroll:HookScript("OnScrollRangeChanged", function(_, _, range)
-            bar:SetShown((range or 0) > 0.5)
-        end)
+        scroll:HookScript("OnScrollRangeChanged", fit)
+        fit(nil, nil, scroll.GetVerticalScrollRange and scroll:GetVerticalScrollRange())
     end
     return bar
 end

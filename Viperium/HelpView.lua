@@ -165,9 +165,7 @@ function View:receiveRow(index)
         part.gain:SetPoint("RIGHT", part.action, "LEFT", -10, 0)
         part.gain:SetJustifyH("RIGHT")
         part.name:SetPoint("TOPLEFT", slot + 10, -7)
-        part.name:SetPoint("RIGHT", part.gain, "LEFT", -8, 0)
         part.under:SetPoint("TOPLEFT", slot + 10, -26)
-        part.under:SetPoint("RIGHT", part.gain, "LEFT", -8, 0)
         return part
     end
     row.alone = side(L.helpOpen, function()
@@ -295,8 +293,7 @@ function View:drawReceive(row, entry)
     row.entry = entry
     local function draw(part, id, link, under, delta, percent)
         Theme.setItemSlot(part.item, id, link)
-        Theme.setText(part.name, self:itemName(id))
-        Theme.setText(part.under, under or "")
+        part.title, part.source = self:itemName(id), under or ""
         Theme.setText(part.gain, addon.ComparisonPresentation.brief({ delta = delta, percent = percent }))
     end
     Theme.setText(row.place, addon.EquipmentBoard.slotName(self.core, entry.slot))
@@ -315,6 +312,20 @@ function View:drawReceive(row, entry)
         comparison.delta,
         comparison.gainPercent
     )
+end
+
+-- One side of "Può aiutare te". In a narrow window the gain takes the place of
+-- where the piece comes from, that its tooltip says too.
+local function fitSide(part, width)
+    local narrow = width < 300
+    part:SetWidth(width)
+    part.gain:SetShown(not narrow)
+    for _, text in ipairs({ part.name, part.under }) do
+        text:SetPoint("RIGHT", narrow and part.action or part.gain, "LEFT", -8, 0)
+    end
+    Theme.fitText(part.name, part.title or "", "body")
+    Theme.setText(part.under, narrow and part.gain:GetText() or part.source or "")
+    part.under:SetTextColor(unpack(narrow and colors.mint or colors.muted))
 end
 
 local function headings(heads, shown, left, top)
@@ -392,9 +403,9 @@ function View:arrange()
         top = top + rowHeight
         row.place:SetWidth(place - 8)
         row.alone:SetPoint("LEFT", place, 0)
-        row.alone:SetWidth(side)
+        fitSide(row.alone, side)
         row.guild:SetPoint("LEFT", place + side + 24, 0)
-        row.guild:SetWidth(side)
+        fitSide(row.guild, side)
     end
     if gets == 0 then
         put(self.getEmpty)

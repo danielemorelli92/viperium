@@ -46,6 +46,8 @@ L.equipmentNothing = "Adesso qui non indossi nulla"
 L.equipmentNoBag = "Adesso qui non hai una borsa"
 L.equipmentInstead = "Al posto di %s"
 L.equipmentHeld = { bags = "%s, che hai nelle borse", bank = "%s, che hai in banca" }
+-- The same in the column of a list, on two lines.
+L.equipmentHeldColumn = { bags = "%s\nnelle borse", bank = "%s\nin banca" }
 L.equipmentPoints = "punti"
 L.equipmentGet = "Come prenderlo"
 L.equipmentChanges = "Cosa cambia"
@@ -733,7 +735,7 @@ L.goalsNextStep = "Prossimo passo"
 L.goalsEmpty = "Posto vuoto"
 L.goalsGo = "Portami qui"
 L.goalsHeld = { worn = "Lo indossi già", bags = "Ce l’hai in borsa", bank = "Ce l’hai in banca" }
-L.goalsAtLevel = "%s · pezzi per il livello 60"
+L.goalsAtLevel = "%s · livello 60"
 L.goalsPlaces = { frostwolf = "Frostwolf Clan, grado {Esaltato|Exalted}" }
 L.goalsOwnState = {
     reading = "Sto confrontando i tuoi pezzi con il bis pre-raid.",

@@ -203,6 +203,8 @@ local function fillColumn(frame, entries, empty, width, open)
         row:SetShown(entry ~= nil)
         row.entry = entry
         if entry then
+            row.title.fit = nil
+            Theme.font(row.title, "body")
             row.title:SetWidth(0)
             row.meta:SetWidth(0)
             Theme.setText(row.title, entry.title)
@@ -218,6 +220,7 @@ local function fillColumn(frame, entries, empty, width, open)
             meta = math.min(meta, room - title)
             row.title:SetWidth(math.max(1, room - meta))
             row.meta:SetWidth(math.max(1, meta))
+            Theme.fitText(row.title, entry.title, "body", entry.message and 0 or math.max(1, room - meta))
         end
     end
     frame.empty:SetShown(#entries == 0)
@@ -340,6 +343,7 @@ function Dashboard:guildRows(data, at)
             rows[1] = {
                 title = display((row.text or ""):match("^[^\n]*") or ""),
                 meta = L.homeAnnouncement,
+                message = true,
                 accent = true,
                 page = "announcements",
             }
@@ -633,10 +637,10 @@ function Dashboard:drawData(missing, width, top)
             row:SetWidth(width)
             row.title:SetWidth(0)
             Theme.setText(row.title, entry.title)
-            Theme.setText(row.meta, entry.meta)
             local title = math.min(math.ceil(Theme.textWidth(row.title, 8)) + 2, width - 60)
             row.title:SetWidth(title)
             row.meta:SetWidth(math.max(1, width - 20 - title))
+            Theme.fitText(row.meta, entry.meta, "meta", math.max(1, width - 20 - title))
         end
     end
     return top + #missing * dataHeight

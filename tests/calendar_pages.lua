@@ -430,6 +430,40 @@ page("who comes to a raid is on its page, by role with the seats still free", fu
     equal(table.concat(coming(view), ", "), "4 posti liberi, 10 posti liberi, 26 posti liberi")
 end)
 
+page(
+    "the month shows a square for each place kept for a role, on more lines for a raid",
+    function(core, _, view)
+        look(view, "month")
+        view.day = dayAhead(core, 8)
+        -- The squares of a raid with two guests: all, the full ones and their lines.
+        local function squares(seats)
+            seats.kind, seats.start, seats.cutoff = "raid", Date.fromRome(view.day + 21 * hour), view.day
+            local key = receive(core, seats)
+            respond(core, key, others(core)[1], "CT")
+            respond(core, key, others(core)[2], "CD")
+            view:refresh()
+            stage.client.settle()
+            local entry, lines = view.agendaEntries[1], {}
+            local drawn, full = 0, 0
+            for _, group in pairs(entry.pips.groups) do
+                for _, box in ipairs(group.boxes) do
+                    if box:IsVisible() then
+                        drawn, full = drawn + 1, full + (box.fill:IsShown() and 1 or 0)
+                        lines[box:GetTop()] = true
+                        assert(box:GetRight() <= view.side:GetRight(), "a square is out of the panel")
+                        assert(box:GetBottom() >= entry.warn:GetTop(), "a square is on the text under it")
+                    end
+                end
+            end
+            core.calendar:data()[key] = nil
+            return ("%d, %d, %d"):format(drawn, full, addon.count(lines))
+        end
+        equal(squares({ capacity = 10, tanks = 2, healers = 3, damage = 5 }), "10, 2, 1")
+        equal(squares({ capacity = 40, tanks = 4, healers = 10, damage = 26 }), "40, 2, 4")
+        equal(squares({ capacity = 10, tanks = 1, healers = 1, damage = 3 }), "5, 2, 1")
+    end
+)
+
 page("a party has no roles: everybody is in one list", function(core, _, view)
     local key = receive(core, { kind = "social", capacity = 40 })
     view:openEvent(key)

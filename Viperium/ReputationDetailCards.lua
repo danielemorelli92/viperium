@@ -349,7 +349,8 @@ function Detail:drawCard(item, index, y, width, x)
         line:SetPoint("TOPLEFT", left, -(bottom + 4))
         line:SetWidth(math.max(1, width - left - pad))
         Theme.setText(line.right, entry.right or "")
-        Theme.setText(line.name, entry.text)
+        local room = width - left - pad - 28 - Theme.textWidth(line.right, 6)
+        Theme.fitText(line.name, entry.text, "meta", math.max(1, room))
         line:Show()
         bottom = bottom + 4 + lineHeight
     end

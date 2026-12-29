@@ -2,7 +2,7 @@ local _, addon = ...
 -- The page of the guided Leatherworking batch: its plan, the path below the
 -- current step and the state of the widgets.
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
-local Board = addon.ProfessionBoard
+local Board, Words = addon.ProfessionBoard, addon.CalendarWords
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
 local destinationName, farmingArea, gatherRequest, itemLabel =
@@ -310,8 +310,7 @@ end
 local function presentLastReading(view, batch)
     local platform, saved, history = view.core.platform, savedPlan(view, batch), {}
     if saved then
-        local dateText = platform:read(platform.api.date, "%Y-%m-%d %H:%M", saved.at)
-        history[1] = { title = L.farmLastReading, hint = dateText }
+        history[1] = { title = L.farmLastReading, hint = Words.sentence(Words.moment(saved.at)) }
         history[2] = {
             recipeLabel(batch.route.recipe),
             L.rewardCraftBatchCount:format(saved.target, saved.count),

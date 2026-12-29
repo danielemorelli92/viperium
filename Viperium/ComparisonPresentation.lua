@@ -242,9 +242,9 @@ function Presentation.slotStatus(result, slot, item)
 end
 
 -- The name of a piece to replace, with where it is when it is not worn.
-local function owned(item)
+local function owned(item, column)
     local name = Widgets.display(addon.GameNames.item(item.name))
-    local place = item.held and L.equipmentHeld[item.held]
+    local place = item.held and (column and L.equipmentHeldColumn or L.equipmentHeld)[item.held]
     return place and place:format(name) or name
 end
 
@@ -258,8 +258,9 @@ function Presentation.holds(result)
     return false
 end
 
--- What an item takes the place of: one name, or two for two hands.
-function Presentation.replaced(result)
+-- What an item takes the place of: one name, or two for two hands. In the
+-- `column` of a list the place of one that is not worn goes on its own line.
+function Presentation.replaced(result, column)
     if result.comparisonMetric == "capacity" then
         local bag = result.bag
         local item = bag and bag.id and bag
@@ -267,9 +268,11 @@ function Presentation.replaced(result)
             or Presentation.slotStatus(result, nil, item)
     end
     local names = {}
-    for _, slot in ipairs(result.replacementSlots or {}) do
+    local slots = result.replacementSlots or {}
+    for _, slot in ipairs(slots) do
         local item = result.equipped and result.equipped[slot]
-        names[#names + 1] = item and item.name and owned(item) or Presentation.slotStatus(result, slot, item)
+        names[#names + 1] = item and item.name and owned(item, column and #slots == 1)
+            or Presentation.slotStatus(result, slot, item)
     end
     return #names > 0 and table.concat(names, " + ") or L.upgradeUnknownSlot
 end

@@ -417,6 +417,7 @@ test("groups: a long answer of the finder makes only the rows in sight", functio
         service.listings = { [model.id] = model }
         page:refresh()
         -- The template of the game keeps the scroll inside what is left.
+        results.scroll:UpdateScrollChildRect()
         results.scroll:SetVerticalScroll(results.scroll:GetVerticalScrollRange())
         client.settle()
         equal(addon.count(sight()), 1)

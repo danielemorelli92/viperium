@@ -12,6 +12,7 @@ local buttonHeight = 28
 
 local function line(parent, style, color, wrap)
     local region = Theme.text(parent, style, color)
+    region.style = style
     region:SetWordWrap(wrap == true)
     if region.SetMaxLines then
         region:SetMaxLines(wrap and 2 or 1)
@@ -91,7 +92,7 @@ local function place(region, text, width, y, fallback)
         return 0
     end
     region:SetWidth(width)
-    Theme.setText(region, text)
+    Theme.fitText(region, text, region.style, width)
     region:ClearAllPoints()
     region:SetPoint("BOTTOMLEFT", inset, y)
     return math.ceil(region:GetStringHeight() or fallback)

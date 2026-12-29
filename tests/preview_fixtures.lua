@@ -2314,15 +2314,25 @@ function Fixtures.views(ui, client)
     page("evento-raid", "calendar", { gathering({ minimum = 58 }, "THDDDDD", nil, opened) })
     page("evento-raid-risposto", "calendar", { gathering({ minimum = 58 }, "THDDDDD", "CT", opened) })
     page("evento-raid-in-attesa", "calendar", { gathering({}, "THDDDDD", "CD", opened) })
-    page("evento-raid-da-40", "calendar", {
-        gathering({
-            title = "Hyjal Summit",
-            location = "Hyjal Summit",
-            capacity = 40,
-            tanks = 4,
-            healers = 10,
-            damage = 26,
-        }, "TTTHHHHHHHDDDDDDDDDDDDDDDDDDD", "UH", opened),
+    local full = {
+        title = "Hyjal Summit",
+        location = "Hyjal Summit",
+        capacity = 40,
+        tanks = 4,
+        healers = 10,
+        damage = 26,
+    }
+    page("evento-raid-da-40", "calendar", { gathering(full, "TTTHHHHHHHDDDDDDDDDDDDDDDDDDD", "UH", opened) })
+    -- Its day in the month, with a square for each place.
+    page("eventi-calendario-raid-da-40", "calendar", {
+        gathering(full, "TTTHHHHHHHDDDDDDDDDDDDDDDDDDD", nil, function(key, finish)
+            local view, dates = ui.calendar, Fixtures.context.addon.CalendarDate
+            local start = view.core.calendar:data()[key].current.start
+            view.mode, view.day = "month", dates.midnight(dates.toRome(start))
+            view:refresh()
+            view.refresh = function() end
+            finish()
+        end),
     })
     local party =
         { kind = "social", title = "Festa in taverna", tanks = 0, healers = 0, damage = 0, capacity = 40 }

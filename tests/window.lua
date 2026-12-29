@@ -315,6 +315,60 @@ test("a button that is enabled again keeps its color", function()
     equal(color(ui.crumbs[2].label), wanted)
 end)
 
+test("a name that does not fit goes down to the largest type that shows it whole", function()
+    local game = boot()
+    local Theme = game.runtime.Theme
+    local line = Theme.text(game.env.UIParent, "body")
+    line:SetWordWrap(false)
+    local name = "Alcaz Operative Insignia"
+    local function used(room)
+        local style = Theme.fitText(line, name, "body", room)
+        equal(line:GetText(), name)
+        equal(select(2, line:GetFont()), Theme.textStyles[style][2])
+        return style
+    end
+    equal(used(1000), "body")
+    Theme.font(line, "meta")
+    local small = math.ceil(Theme.textWidth(line))
+    equal(used(small), "meta")
+    equal(used(small - 1), "label")
+    equal(used(10), "label")
+    -- In a wider space it is large again.
+    equal(used(1000), "body")
+    -- On more lines what counts is whether all of it is in sight.
+    local box = Theme.text(game.env.UIParent, "body")
+    box:SetWordWrap(true)
+    box:SetMaxLines(2)
+    box:SetWidth(100)
+    equal(Theme.fitText(box, "Una frase", "body"), "body")
+    assert(Theme.fitText(box, ("Una frase lunga "):rep(3), "body") ~= "body")
+end)
+
+test("a page that fits has no scroll bar from the start", function()
+    local game = boot()
+    local env, client = game.env, game.client
+    local function scrolling(height)
+        local scroll = env.CreateFrame("ScrollFrame", nil, env.UIParent, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("CENTER")
+        scroll:SetSize(200, 100)
+        local child = env.CreateFrame("Frame", nil, scroll)
+        child:SetSize(180, height)
+        scroll:SetScrollChild(child)
+        local bar = game.runtime.Theme.styleScrollBar(scroll)
+        client.settle()
+        return bar, child
+    end
+    local bar, child = scrolling(80)
+    equal(bar:IsShown(), false)
+    child:SetHeight(300)
+    client.settle()
+    equal(bar:IsShown(), true)
+    child:SetHeight(90)
+    client.settle()
+    equal(bar:IsShown(), false)
+    equal(scrolling(300):IsShown(), true)
+end)
+
 test("a button that is off has one look, whatever its kind, and says why", function()
     local game = boot()
     local Theme = game.runtime.Theme

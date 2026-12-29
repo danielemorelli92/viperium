@@ -313,6 +313,10 @@ function Window.placeActions(card, controls, left, top, width, primary)
         control:SetSize(control.square and 26 or each, 26)
         if not control.square then
             Theme.styleButton(control, control == primary and "primary" or "secondary", true)
+            Theme.buttonFont(
+                control,
+                Theme.fitText(control.label, control.label:GetText(), "meta", each - 10)
+            )
         end
         control:Show()
         x = x + (control.square and 26 or each) + GAP

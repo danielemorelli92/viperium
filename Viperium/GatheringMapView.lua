@@ -246,7 +246,8 @@ function Map:presentRows()
         if zone then
             Theme.setText(row.name, zoneName(self.core.platform, zone.map))
             local levels = creature and zone.low and L.gatherMapLevels:format(zone.low, zone.high)
-            Theme.setText(row.meta, (levels and levels .. " · " or "") .. named(zone.names, creature))
+            -- What lives there is written beside the map.
+            Theme.setText(row.meta, levels or named(zone.names, creature))
             local chip = zone.above and { "red", L.gatherMapAbove }
                 or zone.here and { "sky", L.gatherMapHere }
                 or index == 1 and { "green", L.gatherMapBest }

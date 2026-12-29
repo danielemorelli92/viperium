@@ -57,7 +57,7 @@ local function guideList(card, caption, left, action, kind, onClick)
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", 0, -(index - 1) * rowHeight)
                 row:SetPoint("RIGHT")
-                Theme.setText(row.title, guide.title)
+                Theme.fitText(row.title, guide.title, "body")
                 local parts = { L.guideKinds[guide.kind], guide.count }
                 Theme.setText(row.meta, table.concat(parts, " · "))
             end

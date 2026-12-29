@@ -11,6 +11,7 @@ Alert.__index = Alert
 addon.GroupAlert = Alert
 
 local PAD, SECONDS, OPEN_SECONDS = 12, 25, 60
+local REASON = addon.NoticeCard.width - 2 * PAD - 20 -- a reason, after its sign
 local MAX_LINES, MAX_ITEMS = 3, 6
 local colors = Theme.colors
 local titles = {
@@ -229,7 +230,8 @@ local function drawNeeds(card, needs)
             line:SetPoint("TOPLEFT", PAD, -y)
             line:SetPoint("TOPRIGHT", -PAD, -y)
             Theme.setIcon(line.icon, reason.icon, colors.gold)
-            Theme.setText(line.text, Widgets.display(reason.text) .. (reason.note or ""))
+            local text = Widgets.display(reason.text) .. (reason.note or "")
+            Theme.fitText(line.text, text, "meta", REASON)
             y = y + 20
         end
     end
@@ -261,7 +263,7 @@ local function drawNeeds(card, needs)
         card.reasons[1]:SetPoint("TOPLEFT", PAD, -y)
         card.reasons[1]:SetPoint("TOPRIGHT", -PAD, -y)
         Theme.setIcon(card.reasons[1].icon, "quest", colors.gold)
-        Theme.setText(card.reasons[1].text, L.groupNeedsShared)
+        Theme.fitText(card.reasons[1].text, L.groupNeedsShared, "meta", REASON)
         y = y + 20
     end
     return y

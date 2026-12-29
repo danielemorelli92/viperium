@@ -348,10 +348,10 @@ function View:refreshRules(battleground, locked, height)
         row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
         if rule then
             Theme.setText(row.points, addon.ScaglieUI.points(rule.points))
-            Theme.setText(row.name, Widget.display(self.rules:name(self.kind, rule.id, index)))
+            Theme.fitText(row.name, Widget.display(self.rules:name(self.kind, rule.id, index)), "body")
         elseif more then
             Theme.setText(row.points, "")
-            Theme.setText(row.name, L.competitionMoreRules:format(#rules - shown))
+            Theme.fitText(row.name, L.competitionMoreRules:format(#rules - shown), "body")
         end
         row.name:SetTextColor(unpack(rule and colors.text or colors.muted))
     end

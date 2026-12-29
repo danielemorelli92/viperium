@@ -219,7 +219,7 @@ local function personalText(entry, service, selection)
         buildLabel(labels, result)
         return Widgets.display(addon.GameNames.item(result.item.name)),
             table.concat(labels, " · "),
-            P.replaced(result),
+            P.replaced(result, true),
             slotCaption(result),
             P.brief(result),
             #sourceDetails > 0 and sourceDetails or nil
@@ -249,7 +249,7 @@ local function personalText(entry, service, selection)
     end
     return itemName(result),
         table.concat(buildLabel({ source }, result), " · "),
-        P.replaced(result),
+        P.replaced(result, true),
         slotCaption(result),
         P.brief(result)
 end
@@ -274,7 +274,7 @@ function View:entryText(entry)
         end
         return name,
             table.concat(buildLabel({ Widgets.display(entry.member) }, result), " · "),
-            P.replaced(result),
+            P.replaced(result, true),
             slotCaption(result),
             P.brief(result)
     elseif self.screen == "recipients" then

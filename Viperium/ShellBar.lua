@@ -217,7 +217,7 @@ function UI:barButtonsWidth()
     return 4 + 4 * 42 + (self.scaglieBox:IsShown() and self.scaglieBox:GetWidth() or 0)
 end
 
-local menuWidth, menuRowHeight = 300, 32
+local menuWidth, menuRowHeight = 340, 32
 
 function UI:crumb(index)
     local crumb = self.crumbs[index]
@@ -234,7 +234,6 @@ function UI:crumb(index)
     crumb.edge:Hide()
     crumb.lip:Hide()
     crumb.fill:SetColorTexture(unpack(clear))
-    Theme.buttonFont(crumb, "bar")
     crumb.label:SetWordWrap(false)
     crumb.label:ClearAllPoints()
     crumb.label:SetPoint("LEFT", 8, 0)
@@ -251,30 +250,50 @@ function UI:crumb(index)
     return crumb
 end
 
+-- The widths of the steps of the path in a type, and their sum.
+function UI:measurePath(count, widths, style)
+    local sum = 0
+    for index = 1, count do
+        local crumb = self.crumbs[index]
+        if crumb.style ~= style then
+            crumb.style = style
+            Theme.buttonFont(crumb, style)
+        end
+        crumb.label:SetTextColor(unpack(index == count and colors.goldTitle or colors.railText))
+        widths[index] = crumb.back:IsShown() and 34
+            or math.ceil(Theme.textWidth(crumb.label, 11)) + 16 + (crumb.menu and 20 or 0)
+        sum = sum + widths[index] + (index > 1 and 12 or 0)
+    end
+    return sum
+end
+
 -- Where the open page sits, each step leading back to it. When the bar is
--- short the first step becomes an arrow, then the longest name is cut.
+-- short the first step becomes an arrow, then the type gets smaller, and in
+-- the end the longest name is cut.
 function UI:layoutPath(path)
     local bar = (self.frame:GetWidth() or 0) - Theme.sizes.contentLeft + Theme.sizes.padX
     local room = math.max(200, bar - self:barButtonsWidth() - 24)
-    local widths, sum, count = {}, 0, path and #path or 0
+    local widths, count = {}, path and #path or 0
     for index = 1, count do
         local step, crumb = path[index], self:crumb(index)
         crumb.text, crumb.open, crumb.menu = step.text, step.open, step.menu
         crumb:SetText(step.text)
         crumb:SetEnabled(step.open ~= nil or step.menu ~= nil)
-        crumb.label:SetTextColor(unpack(index == count and colors.goldTitle or colors.railText))
         crumb.down:SetShown(step.menu ~= nil)
         crumb.back:Hide()
         crumb.label:Show()
         crumb.separator:SetShown(index > 1)
-        widths[index] = math.ceil(Theme.textWidth(crumb.label, 11)) + 16 + (step.menu and 20 or 0)
-        sum = sum + widths[index] + (index > 1 and 12 or 0)
     end
+    local sum = self:measurePath(count, widths, "bar")
     if sum > room and count > 1 then
-        sum = sum - widths[1] + 34
-        widths[1] = 34
         self.crumbs[1].back:Show()
         self.crumbs[1].label:Hide()
+        for _, style in ipairs({ "bar", "rail", "body" }) do
+            sum = self:measurePath(count, widths, style)
+            if sum <= room then
+                break
+            end
+        end
         while sum > room do
             local longest = 2
             for index = 3, count do
@@ -358,6 +377,8 @@ function UI:showPathMenu(crumb)
         end
         row:SetText(place.text)
         Theme.setText(row.info, place.info or "")
+        local taken = place.info and math.ceil(Theme.textWidth(row.info, 6)) or 0
+        Theme.buttonFont(row, Theme.fitText(row.label, place.text, "body", menuWidth - 60 - taken))
         row.open = place.open
         row.label:SetTextColor(
             unpack(place.first and colors.goldTitle or place.selected and colors.selectedText or colors.text)

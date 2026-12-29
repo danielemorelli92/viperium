@@ -70,6 +70,7 @@ addon.PictureCard = {
     new = function() return frame() end,
     set = function(card, data) card.text = data.title end,
 }
+assert(loadfile("Viperium/ComparisonPresentation.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Dashboard.lua"))("Viperium", addon)

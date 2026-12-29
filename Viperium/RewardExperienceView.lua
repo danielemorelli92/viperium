@@ -261,11 +261,11 @@ function View:fill(entries)
         row:SetPoint("TOPLEFT", column * (width + rowGap), -math.floor((index - 1) / columns) * rowHeight)
         row:SetWidth(width)
         local style = evidenceStyles[entry.evidence] or evidenceStyles.catalogued
-        Theme.setText(row.name, entry.name)
-        Theme.setText(row.meta, entry.meta or "")
         Theme.setText(row.state, entry.state)
         row.state:SetTextColor(unpack(style[2]))
         Theme.setText(row.xp, entry.xp or "")
+        Theme.fitText(row.name, entry.name, "body", width - 56 - Theme.textWidth(row.xp))
+        Theme.fitText(row.meta, entry.meta or "", "meta", width - 56 - Theme.textWidth(row.state, 6))
         row.quest = entry.quest
         row:EnableMouse(entry.quest ~= nil)
         Theme.selectRow(row, entry.quest ~= nil and entry.quest == self.selectedQuest)
@@ -282,21 +282,14 @@ function View:detailText()
     return self.text or ""
 end
 
-function View:refreshLevel(groups)
+function View:refreshLevel()
     local platform = self.core.platform
     local api = platform.api
     local level = platform:read(api.UnitLevel, "player")
     local current = api.UnitXP and platform:read(api.UnitXP, "player")
     local maximum = api.UnitXPMax and platform:read(api.UnitXPMax, "player")
     local known = addon.isInteger(level, 1, 255)
-    local ready = 0
-    for _, zone in ipairs(groups or {}) do
-        for _, row in ipairs(addon.RewardExperience.details(self.projected, zone.id) or {}) do
-            if row.evidence == "turnIn" and type(row.xp) == "number" then
-                ready = ready + row.xp
-            end
-        end
-    end
+    local ready = self.snapshot and self.snapshot.readyXP or 0
     local parts = {}
     if known then
         parts[1] = L.experienceLevel:format(level)
@@ -422,7 +415,7 @@ function View:refresh(force, keepScroll)
     end
     local groups, selectedZone = self:chooseZones(snapshot, loading)
     self:refreshCards(groups, selectedZone, snapshot and snapshot.quests or {})
-    self:refreshLevel(groups)
+    self:refreshLevel()
     local shownZone = selectedZone or groups[1]
     self.shownZone = shownZone and shownZone.id
     self.zoneMap:SetShown(selectedZone ~= nil and canOpenMap(self.core.platform))

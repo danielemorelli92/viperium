@@ -265,7 +265,7 @@ L.specialQuests = {
         "Nalpak è sopra l’ingresso di Wailing Caverns: portagli 20 Deviate Hide, poi scegli la borsa.",
     },
     disguise = {
-        benefit = "Ti traveste da agente Defias per 10 minuti. Si crea unendo sei Fractured Insignia: le missioni ne danno una sola.",
+        benefit = "Ti traveste da agente Defias per 10 minuti. Si crea con sei Fractured Insignia, una data dalle missioni.",
         "Ad Alcaz Prison lascia The Questioner per ultimo: prima parla con Mason Connery, in fondo alla prigione.",
         "Le assi del pavimento da esaminare sono al primo piano della locanda di Moonbrook, a Westfall. Non vendere la Document Box.",
         "Consegna la Document Box a Nazgrel, a Orgrimmar, o a Rix Xizzix, a Booty Bay: lui dà anche 150 punti reputazione con ogni città goblin. In cambio ricevi una Fractured Insignia: non venderla.",
@@ -394,7 +394,13 @@ L.experienceReady = "+%s esperienza da ritirare"
 L.experienceZones = "Zone al tuo livello"
 L.experienceSteps = "Prossime tappe"
 L.experienceRange = "Liv. %d–%d"
-L.experienceZoneCount = { turnIn = "%d da consegnare", active = "%d in corso" }
+L.experienceToTurnIn = "%d da consegnare"
+-- On the card of a zone, for one quest and for more.
+L.experienceZoneCount = {
+    turnIn = { "1 finita", "%d finite" },
+    active = { "1 in corso", "%d in corso" },
+    offer = { "1 nuova", "%d nuove" },
+}
 L.experienceQuestOne = "1 missione"
 L.experienceQuestCount = "%d missioni"
 L.experienceModes = { zones = "Zone", quests = "Missioni", class = "Di classe" }
@@ -421,6 +427,5 @@ L.experienceTrackFailed = "Non riesco a portarti a: %s"
 L.experienceTrackCombat = "In combattimento non posso tracciare la missione."
 L.experienceGuildHelp = "Cerca aiuto in gilda"
 L.experienceClose = "Chiudi"
-L.experienceZoneOffers = "%d da accettare"
 L.experienceFacts = { state = "Stato", zone = "Zona", npc = "Da" }
 L.experienceXP = "%s esp."

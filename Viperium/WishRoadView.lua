@@ -81,7 +81,7 @@ local function buildPiece(self, parent)
     piece.text:SetPoint("RIGHT", -4, -10)
     function piece.set(_, fact)
         piece.icon:set(fact.id)
-        Theme.setText(piece.name, Parts.name(self.core, fact.id))
+        Theme.fitText(piece.name, Parts.name(self.core, fact.id), "body")
         piece.name:SetTextColor(unpack(Parts.quality(fact.id)))
         Theme.setText(piece.text, Parts.source(self.core, fact))
     end
@@ -153,7 +153,7 @@ local function buildSkipped(self)
         card.id = row.id
         card.first:set(row.id)
         card.second:set(row.instead)
-        Theme.setText(card.name, Parts.name(self.core, row.instead))
+        Theme.fitText(card.name, Parts.name(self.core, row.instead), "body")
         card.name:SetTextColor(unpack(Parts.quality(row.instead)))
         Theme.setText(card.place, Parts.place(self.core, self.facts(row.instead)))
         Theme.setText(card.why, L.wish.skippedWhy)
@@ -596,6 +596,9 @@ function View:arrange()
             for _, card in ipairs(block[2]) do
                 if card:IsShown() then
                     put(card, x, y, side)
+                    if card.fit then
+                        card:fit()
+                    end
                     y = y + card:GetHeight() + gap
                 end
             end

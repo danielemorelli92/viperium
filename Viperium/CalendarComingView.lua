@@ -98,16 +98,17 @@ end
 function View:drawPerson(row, seat, event)
     local member, own = self.core.roster.members[seat.guid], seat.guid == self.core.character
     local role = Event.reserved(event) == 0 and Event.asksRole(event) and seat.role or nil
-    Theme.setText(row.name, display(member and member.target or L.none))
-    row.name:SetTextColor(unpack(Theme.classColor(member and member.classID)))
     Theme.setText(row.role, role and L.calendarRoles[role] or "")
+    local room = (row:GetWidth() or 0) - 20 - (role and Theme.textWidth(row.role, 7) or 0)
+    Theme.fitText(row.name, display(member and member.target or L.none), "body", room)
+    row.name:SetTextColor(unpack(Theme.classColor(member and member.classID)))
     row.role:SetTextColor(unpack(role and roleColors[role] or colors.muted))
     row.fill:SetColorTexture(unpack(own and colors.selected or colors.surface))
     Theme.setOutline(row.edges, own and colors.selectedEdge or colors.divider)
 end
 
 local function drawFree(row, caption)
-    Theme.setText(row.name, caption)
+    Theme.fitText(row.name, caption, "body", (row:GetWidth() or 0) - 16)
     row.name:SetTextColor(unpack(colors.muted))
     Theme.setText(row.role, "")
     row.fill:SetColorTexture(0, 0, 0, 0)
@@ -166,6 +167,7 @@ function View:drawGroup(group, event, left, top, columns, size)
     for place = 1, places do
         block.used = block.used + 1
         local row = rowAt(block, block.used)
+        row:SetWidth(size)
         if place <= #group.people then
             self:drawPerson(row, group.people[place], event)
         else
@@ -173,7 +175,6 @@ function View:drawGroup(group, event, left, top, columns, size)
         end
         local column, line = (place - 1) % columns, math.floor((place - 1) / columns)
         row:SetPoint("TOPLEFT", left + column * (size + gap), -top - line * rowStep)
-        row:SetWidth(size)
     end
     return top + math.ceil(places / columns) * rowStep
 end

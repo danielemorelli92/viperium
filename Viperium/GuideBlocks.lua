@@ -185,7 +185,7 @@ function Blocks:card(ability)
         addon.DungeonGuide.actions[ability.action],
         L.dungeonGuideActions[ability.action]
     )
-    Theme.setText(card.name, Widgets.display(name))
+    Theme.fitText(card.name, Widgets.display(name), "body", self.width - 74 - (card.chip:GetWidth() or 0))
     card.text:SetWidth(self.width - 68)
     Theme.setText(card.text, ability.advice)
     if icon then

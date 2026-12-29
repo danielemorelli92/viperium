@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local colors, Date, Events = Theme.colors, addon.CalendarDate, addon.WorldEvents
+local colors, Date, Events, Words = Theme.colors, addon.CalendarDate, addon.WorldEvents, addon.CalendarWords
 -- Scoperte › Feste del gioco: the guide of the game event running now. It
 -- opens on what the event is, what this character can get and which events come
 -- next. The page exists
@@ -153,8 +153,8 @@ function View:addCard(event, block)
         Theme.setChip(card.chip, style, caption)
     end
     local name = block.quest and addon.GameNames.quest(block.quest, block.card) or block.card
-    Theme.setText(card.name, Widgets.display(name))
     card.name:SetWidth(math.max(40, width - 34 - (style and card.chip:GetWidth() or 0)))
+    Theme.fitText(card.name, Widgets.display(name), "body")
     local parts = {}
     local zone = place and addon.NameCatalog.zoneName(platform, place.map)
     if zone then
@@ -256,7 +256,8 @@ function View:addOverview(event)
         Widgets.setItem(tile, item[1])
         tile.itemIcon:SetAlpha(row.state == "done" and 0.5 or 1)
         Theme.setChip(tile.chip, tileChip(event, row))
-        Theme.setText(tile.name, Widgets.display(addon.GameNames.item(item[2])))
+        local room = math.max(40, wide - 76 - (tile.chip:GetWidth() or 0))
+        Theme.fitText(tile.name, Widgets.display(addon.GameNames.item(item[2])), "body", room)
         tile.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(item[1]))))
         tile.note:SetWidth(wide - 70)
         Theme.setText(tile.note, item.note)
@@ -370,16 +371,9 @@ function View:layout(event, width, at)
     self.blocks:finish()
 end
 
---- "sabato 2 gennaio alle 06:00", in realm time.
+--- "fino a sabato 2 gennaio, 06:00".
 local function ending(at)
-    local _, month, day, hour, minute, weekday = Date.parts(Date.toRome(at))
-    return L.worldEventUntil:format(
-        L.dashboardWeekdays[weekday],
-        day,
-        L.calendarMonths[month]:lower(),
-        hour,
-        minute
-    )
+    return L.worldEventUntil:format(Words.moment(at))
 end
 
 -- The rewards for this character, noted in the mark with what the client

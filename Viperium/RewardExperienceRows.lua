@@ -15,9 +15,9 @@ local function zoneCounts(rows)
         counts[key] = (counts[key] or 0) + 1
     end
     for _, evidence in ipairs({ "active", "turnIn", "offer" }) do
-        if counts[evidence] then
-            local format = L.experienceZoneCount[evidence] or L.experienceZoneOffers
-            parts[#parts + 1] = format:format(counts[evidence])
+        local count = counts[evidence]
+        if count then
+            parts[#parts + 1] = L.experienceZoneCount[evidence][count == 1 and 1 or 2]:format(count)
         end
     end
     return table.concat(parts, " · ")
@@ -33,7 +33,7 @@ function View:refreshCards(groups, selected, quests)
     self.steps.content = {
         title = L.experienceSteps,
         kind = questCount(#quests),
-        info = ready > 0 and L.experienceZoneCount.turnIn:format(ready) or nil,
+        info = ready > 0 and L.experienceToTurnIn:format(ready) or nil,
         subject = { file = addon.Art.picture("BannerProgression") },
         selected = not self.zoneMode and self.mode == "quests",
     }

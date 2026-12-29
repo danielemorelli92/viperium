@@ -187,6 +187,14 @@ function Parts.card(parent, core, open)
             text:SetPoint("LEFT", 62, y)
             text:SetPoint("RIGHT", -taken, y)
         end
+        card.taken = taken
+        card:fit()
+    end
+    --- Once more when the card changes width.
+    function card.fit()
+        local room = (card:GetWidth() or 0) - 62 - card.taken
+        Theme.fitText(card.name, card.name:GetText(), "body", room)
+        Theme.fitText(card.text, card.text:GetText(), "meta", room)
     end
     return card
 end

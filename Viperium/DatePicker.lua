@@ -6,6 +6,8 @@ Picker.__index, Field.__index = Picker, Field
 addon.DatePicker = Picker
 
 local day, quarterHour = Date.day, 900
+-- Room for a day of another year, "mer 16 dic 2026".
+local dayWidth = 120
 
 function Picker.upcoming(now)
     local civil = Date.toRome(now)
@@ -48,10 +50,10 @@ end
 function Picker:field(parent, x, y, withClock)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetPoint("TOPLEFT", x, y)
-    frame:SetSize(withClock and 223 or 104, 30)
+    frame:SetSize(dayWidth + (withClock and 119 or 0), 30)
     local field = setmetatable({ frame = frame, withClock = withClock, picker = self }, Field)
     -- The day reads as an input well with a calendar glyph.
-    local control = Widgets.button(frame, L.dateChooseDay, 104, function()
+    local control = Widgets.button(frame, L.dateChooseDay, dayWidth, function()
         self:open(field)
     end)
     control:SetHeight(30)
@@ -68,8 +70,8 @@ function Picker:field(parent, x, y, withClock)
     control:SetPoint("TOPLEFT")
     field.button = control
     if withClock then
-        field.hours = clockMenu(frame, L.dateHour, 111, field, "hour", 24)
-        field.minutes = clockMenu(frame, L.dateMinute, 169, field, "minute", 60)
+        field.hours = clockMenu(frame, L.dateHour, dayWidth + 7, field, "hour", 24)
+        field.minutes = clockMenu(frame, L.dateMinute, dayWidth + 65, field, "minute", 60)
         local separator = Theme.text(frame, "body", Theme.colors.muted)
         separator:SetPoint("TOPLEFT", 165, -8)
         separator:SetText(":")
@@ -92,7 +94,9 @@ end
 
 function Field:refresh()
     local platform = self.picker and self.picker.platform
-    Theme.setText(self.button, Words.shortDate(self.civilDay, platform and platform:serverTime()))
+    local text = Words.shortDate(self.civilDay, platform and platform:serverTime())
+    Theme.setText(self.button, text)
+    Theme.buttonFont(self.button, Theme.fitText(self.button.label, text, "body", dayWidth - 28))
     if self.withClock then
         NamePicker.caption(self.hours, ("%02d"):format(self.hour))
         NamePicker.caption(self.minutes, ("%02d"):format(self.minute))

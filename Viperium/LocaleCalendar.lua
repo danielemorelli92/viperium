@@ -246,7 +246,7 @@ L.worldEventShort = {
 }
 L.worldEventNext = "Prossime feste"
 L.worldEventStarts = "%d %s"
-L.worldEventUntil = "fino a %s %d %s alle %02d:%02d"
+L.worldEventUntil = "fino a %s"
 L.worldEventFrom = "Dal livello %d"
 L.worldEventLevel = "livello %d"
 L.worldEventOpens = "Dal %s"

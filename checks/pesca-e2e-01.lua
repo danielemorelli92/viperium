@@ -293,7 +293,10 @@ print("PASS PESCA-E2E-01: Calendar, join, loot event, single confirmed score, Bo
 -- The guild leader takes points by hand. The native receipt stays in the
 -- audit trail and the resulting board reflects the decision.
 fromCalendar()
-click(view.adjust)
+-- In the menu of the organizer.
+for _, entry in ipairs(view:managed(competition(), now)) do
+    if entry[1] == addon.L.adjust then entry[3](view, competition()) end
+end
 assert(view.screen == "adjustment")
 local adjustment = view.adjustment
 adjustment.action, adjustment.target = "take", owner

@@ -155,9 +155,6 @@ function Parts.pictureRow(parent, core, onClick)
     --- data: file, title, meta, extra and up to two chips { style, text }.
     function row.set(_, data)
         row:show(data.file)
-        Theme.setText(row.title, data.title)
-        Theme.setText(row.meta, data.meta or "")
-        Theme.setText(row.extra, data.extra or "")
         local room = 0
         for index, chip in ipairs(row.chips) do
             local value = data.chips and data.chips[index]
@@ -170,6 +167,9 @@ function Parts.pictureRow(parent, core, onClick)
         for _, text in ipairs({ row.title, row.meta, row.extra }) do
             text:SetPoint("RIGHT", control, "RIGHT", -(room + 26), 0)
         end
+        Theme.fitText(row.title, data.title, "panel")
+        Theme.fitText(row.meta, data.meta or "", "meta")
+        Theme.fitText(row.extra, data.extra or "", "meta")
     end
     return row
 end
@@ -506,9 +506,7 @@ function Parts.standing(parent, onClick)
             )
             Art.setPortrait(row.avatar, data.member.classID)
         end
-        Theme.setText(row.name, data.name)
         row.name:SetTextColor(unpack(data.color or colors.text))
-        Theme.setText(row.meta, data.meta or "")
         Theme.setText(row.points, data.points or "")
         Theme.setText(row.prize, not narrow and data.prize or "")
         local right = data.prize and not narrow and 62 or 12
@@ -533,6 +531,8 @@ function Parts.standing(parent, onClick)
         row.meta:ClearAllPoints()
         row.meta:SetPoint("TOPLEFT", left, -25)
         row.meta:SetPoint("RIGHT", edge, "LEFT", -8, 0)
+        Theme.fitText(row.name, data.name, "body")
+        Theme.fitText(row.meta, data.meta or "", "meta")
         row.highlight:SetShown(data.own == true)
     end
     return row

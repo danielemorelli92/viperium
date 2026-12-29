@@ -205,12 +205,26 @@ function Theme.setText(region, text)
 end
 
 -- The style a text that does not fit goes down to.
-local smaller = { rail = "body", panel = "body", body = "meta", button = "meta", meta = "label" }
+local smaller = {
+    bar = "rail",
+    rail = "body",
+    panel = "body",
+    body = "meta",
+    button = "meta",
+    meta = "label",
+}
+
+local function cut(region, width)
+    if region.CanWordWrap and region:CanWordWrap() then
+        return region.IsTruncated ~= nil and region:IsTruncated() == true
+    end
+    return width > 0 and Theme.textWidth(region) > width
+end
 
 --- Writes a name in `style`, or in the largest smaller one that shows it whole
---- in `width` (by default the region's own); in the smallest it can still be
---- cut. For a line of fixed width with the names of the game, that have no short
---- form. Returns the style used.
+--- in `width` (by default the region's own) and in its lines; in the smallest it
+--- can still be cut. For the names of the game in a fixed space, that have no
+--- short form. Returns the style used.
 function Theme.fitText(region, text, style, width)
     width = width or region:GetWidth() or 0
     local fit = region.fit
@@ -223,7 +237,7 @@ function Theme.fitText(region, text, style, width)
     repeat
         fit.used = style
         Theme.font(region, style)
-        style = (width > 0 and Theme.textWidth(region) > width) and smaller[style] or nil
+        style = cut(region, width) and smaller[style] or nil
     until not style
     return fit.used
 end

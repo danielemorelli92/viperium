@@ -125,6 +125,8 @@ function View:layoutBoard(board, width, top)
     end
     put(board.pathBox, 0, top, leftWidth, leftHeight)
     put(board.materialsBox, rightX, rightTop, rightWidth, rightHeight)
+    addon.ProfessionBoard.placeHeading(board.pathBox, leftWidth)
+    addon.ProfessionBoard.placeHeading(board.materialsBox, rightWidth)
     board.pathBox:Show()
     self:finishLayout(math.max(top + leftHeight, materials and rightTop + rightHeight or 0))
 end

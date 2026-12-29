@@ -449,9 +449,9 @@ function View:layoutTime(form)
         pin(self.startCaption, 0, form.y)
         pin(self.start.frame, 0, form.y - 18)
         -- The duration follows the start, or goes under it.
-        local beside = form.inner >= 240 + 70
+        local beside = form.inner >= 252 + 70
         form.y = beside and form.y or form.y - 60
-        place(duration, beside and 240 or 0, form.y, 90)
+        place(duration, beside and 252 or 0, form.y, 90)
         form.y = form.y - 62
     end
 end

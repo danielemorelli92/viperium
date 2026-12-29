@@ -287,7 +287,7 @@ function Form:layout()
     self.startCaption:SetPoint("TOPLEFT", 0, y)
     self.start.frame:ClearAllPoints()
     self.start.frame:SetPoint("TOPLEFT", 0, y - 18)
-    place(self.fields.duration, 240, y, math.min(100, math.max(60, mainWidth - 240)))
+    place(self.fields.duration, 252, y, math.min(100, math.max(50, mainWidth - 252)))
     y = y - 62
     place(self.fields.location, 0, y, math.max(120, mainWidth - 118))
     self.zoneButton:ClearAllPoints()

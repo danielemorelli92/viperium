@@ -2531,7 +2531,7 @@ do
         if
             widget.kind == "DropdownButton"
             and widget.parent == dateControl.parent
-            and widget.point[2] == 111
+            and widget.point[2] == 127
             and shown(widget)
         then
             hourSelector = widget

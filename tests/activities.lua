@@ -135,6 +135,8 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.quests[2].id, 10)
     equal(result.quests[2].ready, true)
     equal(result.quests[2].xp, 800)
+    -- What Missioni promises to collect: the quests to hand in, in every zone.
+    equal(result.readyXP, 800)
     equal(result.quests[3].reward.name, "Arma utile")
     equal(result.quests[3].reward.choice, true)
     equal(result.quests[3].reward.comparisonResult, questComparison)
