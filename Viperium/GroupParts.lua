@@ -75,7 +75,7 @@ function Parts.author(member, own, brief)
     return name
 end
 
---- "2 Danni, Tank": the places still free, or nil without a composition.
+--- "2 Danni, Tank": the places still free.
 function Parts.missing(free)
     local names = {}
     for _, role in ipairs(Model.roles) do
@@ -246,7 +246,6 @@ function Parts.medallion(parent, size)
     corner.icon = corner:CreateTexture(nil, "ARTWORK")
     corner.icon:SetSize(small - 3, small - 3)
     corner.icon:SetPoint("CENTER")
-    token.corner = corner
     token:EnableMouse(true)
     token:SetScript("OnEnter", function(self)
         if self.title then

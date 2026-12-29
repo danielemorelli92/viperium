@@ -24,9 +24,9 @@ function Search:reset()
     self.listings, self.searched, self.failed = {}, nil, nil
     self.pending, self.nextSearch, self.nextAction = nil, nil, nil
     self.asked, self.heldRoles = {}, {}
-    self.chats, self.unread = {}, 0
+    self.chats = {}
     self.publishing, self.refused, self.finished = nil, nil, nil
-    self.members, self.membersAt, self.size, self.sent = nil, nil, nil, {}
+    self.members, self.membersAt, self.size = nil, nil, nil
 end
 
 local function native(self)

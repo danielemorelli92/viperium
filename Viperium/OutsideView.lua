@@ -287,7 +287,8 @@ function View:buildColumns()
     self.guildNotice = PageParts.notice(guild, "guild", 36)
 
     local outside = CreateFrame("Frame", nil, self.frame)
-    self.outside, self.outsideHead = outside, heading(outside, "activities", L.outsideTitle)
+    self.outside = outside
+    heading(outside, "activities", L.outsideTitle)
     self.tabs = Theme.segmented(self.frame, {
         { "guild", L.outsideTabGuild },
         { "players", L.outsidePlayers },
@@ -366,7 +367,8 @@ end
 
 function View:buildChats()
     local pane = CreateFrame("Frame", nil, self.frame)
-    self.chatPane, self.chatHead = pane, heading(pane, "announcements", L.outsideMessages)
+    self.chatPane = pane
+    heading(pane, "announcements", L.outsideMessages)
     self.chatClose = action(pane, "secondary", L.outsideCloseMessages, function()
         self.messages = nil
         self.owner:refresh()
@@ -515,7 +517,6 @@ function View:arrange()
     end
     self.wide = width >= 820
     local tall = height >= 520
-    self.tall = tall
     self.hero:SetHeight(tall and heroHeight or heroLow)
     self.info:SetShown(self.wide)
     local size = (width - 24) / #self.places

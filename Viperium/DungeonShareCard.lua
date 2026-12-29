@@ -37,7 +37,6 @@ local function build(self)
             self.share:dismiss()
         end,
     })
-    frame.dismiss = frame.close
     Theme.setText(frame.heading, texts.title)
     -- By default under the arrow, away from Seguimi on the left.
     frame.place = Window.movable(frame, header, {
