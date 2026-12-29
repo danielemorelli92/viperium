@@ -42,6 +42,18 @@ function View:settling()
             and not core.platform:inCombat()
 end
 
+--- Whether the followed step was worked out for another level than the one in
+--- the guild list: the client updates the list some time after the level gained.
+function View:outgrown()
+    local core = self.core
+    local member = core.roster and core.roster.members[core.character]
+    return self.guided ~= nil
+        and self.guild == core.guild
+        and member ~= nil
+        and member.level ~= self.level
+        and not (core.slices and core.slices:busy("professions"))
+end
+
 -- The long part of a refresh, the choice of the recipe, for the profession
 -- `id`. ProfessionChoice keeps the answer and the refresh finds it.
 local function prepare(self, id)
@@ -67,7 +79,8 @@ end
 
 --- A refresh whose long part is spread over frames. `finish` runs after it.
 function View:refreshSoon(finish)
-    local id = self.guided or self.selectedSkill
+    -- The page on the screen can show another profession than the followed one.
+    local id = self.pane:IsVisible() and self.selectedSkill or self.guided or self.selectedSkill
     self.core.slices:run("professions", function()
         -- After a long one, once more: something may have changed since.
         local computed = Choice.computed
@@ -85,7 +98,7 @@ function View:refreshSoon(finish)
         if self.fresh and not self.pane:IsVisible() then
             self.quiet = false
         end
-        Choice.counted = true
+        Choice.counted = self.selectedSkill == id or nil
         local ok, problem = pcall(self.refresh, self)
         Choice.counted = nil
         self.quiet = quiet

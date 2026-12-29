@@ -180,6 +180,39 @@ test("TomTom gets the place with its name and only Viperium's are removed", func
     end)
 end)
 
+test("a place asked for twice is still removed from TomTom", function()
+    local saved, tomtom = {}, {}
+    local function key(map, x, y, title)
+        return table.concat({ map, x, y, title }, ":")
+    end
+    function tomtom.WaypointExists(_, ...)
+        return saved[key(...)] ~= nil
+    end
+    -- TomTom gives back the place it already has under the same name.
+    function tomtom.AddWaypoint(_, map, x, y, options)
+        local name = key(map, x, y, options.title)
+        saved[name] = saved[name] or { name = name }
+        return saved[name]
+    end
+    function tomtom.RemoveWaypoint(_, place)
+        saved[place.name] = nil
+    end
+    function tomtom.SetCrazyArrow() end
+    local core, pointer = client({}, { TomTom = tomtom })
+    with(pointer, function()
+        WorldMap.open(core.platform, 1454, 40, 60, "Una")
+        WorldMap.open(core.platform, 1454, 40, 60, "Una")
+        pointer:clear()
+        equal(next(saved), nil)
+        -- One of the player with the same name stays, asked for twice too.
+        tomtom:AddWaypoint(1454, 0.4, 0.6, { title = "Una" })
+        WorldMap.open(core.platform, 1454, 40, 60, "Una")
+        WorldMap.open(core.platform, 1454, 40, 60, "Una")
+        pointer:clear()
+        equal(next(saved) ~= nil, true)
+    end)
+end)
+
 test("the arrow turns from where the player looks", function()
     local function turn(north, west, facing)
         local angle, distance = Pointer.direction(
@@ -225,11 +258,40 @@ test("Seguimi moves its arrow on with the steps until another place is chosen", 
         -- A step without a place, then one with it.
         state.shown = nil
         ui:followGuidami({})
+        -- The pin goes too: the arrow of World of Tools follows it.
+        equal(state.waypoint, nil)
         ui:followGuidami(first)
         equal(state.shown.label, "Una")
         WorldMap.open(core.platform, 1456, 10, 10, "Altrove")
         ui:followGuidami(second)
         equal(state.shown.label, "Altrove")
+    end)
+end)
+
+test("the map button of Guidami pressed in a fight does not lose the next place", function()
+    local state, card = {}, {}
+    local core, pointer = client(state)
+    local ui = setmetatable({ core = core, pointer = pointer }, { __index = addon.UI })
+    local create = addon.GuidamiFrame.create
+    addon.GuidamiFrame.create = function(_, actions)
+        card.actions = actions
+        return card
+    end
+    ui:createGuidamiObjective()
+    addon.GuidamiFrame.create = create
+    with(pointer, function()
+        local first = { map = { map = 1454, x = 40, y = 60, label = "Una" } }
+        local second = { map = { map = 1454, x = 41, y = 61, label = "Karolek" } }
+        ui.rewardRecipeMaterials = { guidamiState = first }
+        card.actions.map()
+        equal(state.shown.label, "Una")
+        -- The step changes in a fight: the map does not open.
+        ui.rewardRecipeMaterials.guidamiState, state.combat = second, true
+        ui:followGuidami(second)
+        card.actions.map()
+        state.combat = false
+        ui:followGuidami(second)
+        equal(state.shown.label, "Karolek")
     end)
 end)
 

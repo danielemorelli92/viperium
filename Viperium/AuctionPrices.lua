@@ -1114,6 +1114,7 @@ end
 
 function Prices:changed()
     self.revision = self.revision + 1
+    self.core.guidamiInputsChanged = true
 end
 
 -- Browse rows, from any search of the player, of another addon or our own.

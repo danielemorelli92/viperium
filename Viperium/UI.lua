@@ -880,6 +880,8 @@ function UI:followGuidami(state)
     if place then
         addon.WorldMap.lead(platform, place.map, place.x, place.y, place.label, "guidami")
     elseif led then
+        -- The arrow of World of Tools follows the pin.
+        addon.WorldMap.dropPin(platform)
         pointer:clear(true)
     end
 end
@@ -896,10 +898,11 @@ function UI:createGuidamiObjective()
             local view = self.rewardRecipeMaterials
             local state = view and view.guidamiState
             local target = state and state.map
+            local opened
             if state and state.gather and self:openGathering(state.gather) then
                 return
             elseif target and target.quest then
-                addon.Navigation.openQuestPlace(
+                opened = addon.Navigation.openQuestPlace(
                     self.core.platform,
                     target.quest,
                     target,
@@ -908,7 +911,7 @@ function UI:createGuidamiObjective()
                     "guidami"
                 )
             elseif target then
-                addon.WorldMap.open(
+                opened = addon.WorldMap.open(
                     self.core.platform,
                     target.map,
                     target.x,
@@ -917,7 +920,10 @@ function UI:createGuidamiObjective()
                     "guidami"
                 )
             end
-            self.guidamiLed = target and self.guidamiPlace(self.core.platform, target)
+            -- In a fight nothing opens and the arrow stays where it was.
+            if opened then
+                self.guidamiLed = self.guidamiPlace(self.core.platform, target)
+            end
         end,
         canMap = function()
             return addon.WorldMap.available(self.core.platform)
@@ -1655,8 +1661,20 @@ function UI:refresh(guidamiInputsChanged, quiet)
     local core = self.core
     local professions = self.rewardRecipeMaterials
     local inProfessions = self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials"
+    local ready = core:ready()
     if professions then
         professions.quiet = quiet and core.slices ~= nil or nil
+    end
+    if professions and professions.guidamiStarted and not inProfessions then
+        self:refreshGuidamiMinimap(professions)
+        if not ready then
+            -- While the client reads the guild again after a loading screen the
+            -- window of Guidami waits, and comes back with the guild.
+            professions.guidamiDue = true
+            self:refreshGuidamiObjective(professions)
+        elseif professions:outgrown() then
+            guidamiInputsChanged = true
+        end
     end
     if guidamiInputsChanged and not inProfessions and professions and professions.guidamiStarted then
         if not professions.guided then
@@ -1671,7 +1689,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
     if professions and professions.guidamiDue and quiet then
         if inProfessions or not professions.guided then
             professions.guidamiDue = nil
-        elseif not professions:settling() then
+        elseif ready and not professions:settling() then
             professions.guidamiDue = nil
             professions:refreshSoon(function()
                 self:refreshGuidamiObjective(professions)

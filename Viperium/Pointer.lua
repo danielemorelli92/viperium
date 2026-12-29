@@ -69,7 +69,8 @@ local function giveTomTom(self, place)
         platform:read(tomtom.SetCrazyArrow, tomtom, waypoint, Pointer.arrival, place.label)
     end
     local previous = self.waypoint
-    self.waypoint = not known and waypoint or nil
+    -- Asked for again, the same place comes back: still Viperium's own.
+    self.waypoint = (not known or waypoint == previous) and waypoint or nil
     -- After the new one, so removing it does not move the arrow elsewhere.
     if previous and previous ~= waypoint then
         platform:read(tomtom.RemoveWaypoint, tomtom, previous)
