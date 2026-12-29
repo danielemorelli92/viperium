@@ -3601,6 +3601,46 @@ do
     equal(visible(home.followed), before)
     homeSettings.done.scripts.OnClick(homeSettings.done)
     assert(shownText(runtime.L.homeLendHand) and shownText(runtime.L.homeUpcomingEvents))
+    -- An event after the next days has its date, or it would look like the one
+    -- of this week.
+    local Date, at = runtime.CalendarDate, mainUi.core.platform:serverTime()
+    local function eventWhen(start)
+        function home.events()
+            return { { page = "calendar", key = "x", title = "Prova", start = start } }
+        end
+        home:refresh(true)
+        home.events = nil
+        return home.eventsColumn.rows[1].meta:GetText()
+    end
+    local noon = Date.midnight(Date.toRome(at)) + 43200
+    local _, month, day, _, _, weekday = Date.parts(noon + 7 * Date.day)
+    local name = runtime.L.homeWeekdaysShort[weekday]
+    equal(
+        eventWhen(Date.fromRome(noon + 7 * Date.day)),
+        ("%s %d %s 12:00"):format(name, day, runtime.L.calendarMonths[month]:sub(1, 3):lower())
+    )
+    name = runtime.L.homeWeekdaysShort[weekday % 7 + 1]
+    equal(eventWhen(Date.fromRome(noon + Date.day)), name .. " 12:00")
+    -- With a full list a suggestion has no "Segui": there is no place for it.
+    function home.discoveries()
+        return { { title = "Prova", subject = {}, page = "rewardAccess", target = "ubrs", follow = ubrs } }
+    end
+    home:refresh(true)
+    local open, follow = unpack(home.discovered[1].buttons)
+    assert(shown(open) and shown(follow))
+    for _, faction in ipairs(runtime.ReputationGuide.factions) do
+        guides:follow(Guides.id("reputation", faction.id), true)
+    end
+    equal(#guides:cards(), Guides.limit)
+    home:refresh(true)
+    assert(shown(open) and not shown(follow))
+    guides:reset()
+    home:refresh(true)
+    follow.scripts.OnClick(follow)
+    equal(guides:follows(ubrs), before + 1)
+    guides:reset()
+    home.discoveries = nil
+    home:refresh(true)
 end
 -- Home has no goal shortcuts: Equipaggiamento opens from the menu.
 do

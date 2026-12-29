@@ -59,12 +59,15 @@ end
 local function shortWhen(start, at)
     local now, moment = Date.toRome(at), Date.toRome(start)
     local _, _, _, hour, minute, weekday = Date.parts(moment)
+    local days = (Date.midnight(moment) - Date.midnight(now)) / Date.day
     if start <= at then
         return L.dashboardEventRunning
-    elseif Date.midnight(now) == Date.midnight(moment) then
+    elseif days == 0 then
         return L.homeTodayAt:format(hour, minute)
     end
-    return L.homeDayAt:format(L.homeWeekdaysShort[weekday], hour, minute)
+    -- The weekday alone would mean the one of the next days.
+    local day = days < 7 and L.homeWeekdaysShort[weekday] or addon.DatePicker.label(Date.midnight(moment), at)
+    return L.homeDayAt:format(day, hour, minute)
 end
 
 -- Upcoming calendar events and competitions, soonest first.
@@ -557,7 +560,8 @@ function Dashboard:drawDiscoveries(width, top, at)
                 end,
             },
         }
-        if entry.follow then
+        -- With a full list there is no place for one more.
+        if entry.follow and #self.cards < Guides.limit then
             entry.buttons[2] = {
                 L.guideFollow,
                 function()
