@@ -316,6 +316,8 @@ GuildBoard.lua
 HelpView.lua
 OutsideView.lua
 GroupsView.lua
+GroupFormView.lua
+GroupDetailView.lua
 GearRoad.lua
 GearRoadView.lua
 GoalsView.lua
