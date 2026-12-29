@@ -1305,6 +1305,64 @@ test("members who log in together all receive the events of who is online", func
     end
 end)
 
+test("who organizes many events tells all of them to everybody who logs in", function()
+    local names = { { "Owner", 1 } }
+    for index = 1, 7 do
+        names[index + 1] = { "Member" .. string.char(64 + index), 5 }
+    end
+    local world, players = guild(names)
+    local owner = world:connect(players[1])
+    world:step(20)
+    create(owner, nil, 6, "daily")
+    create(owner, { kind = "custom" }, 6, "daily")
+    for _, record in pairs(owner.calendar:data()) do
+        equal(owner.calendar:respond(record, "C", "D"), "calendarResponseSaved")
+    end
+    world:step(60)
+    for index = 2, #players do
+        world:connect(players[index])
+        world:step(1)
+    end
+    world:step(240)
+    for index = 2, #players do
+        local events, answers = 0, 0
+        for _, record in pairs(players[index].core.calendar:data() or {}) do
+            events = events + 1
+            answers = answers + addon.count(record.responses)
+        end
+        equal(names[index][1] .. " " .. events .. " " .. answers, names[index][1] .. " 12 12")
+    end
+end)
+
+test("an answer longer than the queue goes on until its end", function()
+    local names = { { "Owner", 1 }, { "Member", 5 } }
+    for index = 1, 12 do
+        names[index + 2] = { "Reserve" .. string.char(64 + index), 5 }
+    end
+    local world, players = guild(names)
+    local owner = world:connect(players[1])
+    world:step(20)
+    create(owner, nil, 6, "daily")
+    create(owner, { kind = "custom" }, 6, "daily")
+    local at = owner.platform:serverTime()
+    for _, record in pairs(owner.calendar:data()) do
+        for index = 3, #players do
+            local guid, me = players[index].guid, players[1].guid
+            record.decisions[guid] =
+                { actor = me, target = guid, choice = "W", revision = 1, response = 1, at = at }
+        end
+    end
+    world:step(20)
+    local member = world:connect(players[2])
+    world:step(150)
+    local events, choices = 0, 0
+    for _, record in pairs(member.calendar:data() or {}) do
+        events, choices = events + 1, choices + addon.count(record.decisions)
+    end
+    equal(events .. " " .. choices, "12 144")
+    equal(next(owner.calendar.unfinished), nil)
+end)
+
 test("the board leaves out the raids of an organizer who left the guild", function()
     local world, players = guild({ { "Leader", 1 }, { "Captain", 2 }, { "Member", 5 } })
     local leader, captain = world:connect(players[1]), world:connect(players[2])
@@ -1364,7 +1422,7 @@ test("an answer that waited too long can be sent again", function()
         return { owner = players[1].guid, id = id, at = sent, revision = 1, status = "C", role = "D" }
     end
     late.calendar:acceptAction("R", answer(), players[2].guid, sent)
-    world:step(130)
+    world:step(610)
     local at = late.platform:serverTime()
     late.calendar:acceptAction("R", answer(), players[2].guid, at)
     late.calendar:acceptSnapshot(
@@ -1380,6 +1438,45 @@ test("an answer that waited too long can be sent again", function()
         at
     )
     assert(late.calendar:get(Event.key(players[1].guid, id)).responses[players[2].guid])
+end)
+
+test("the answers of a whole raid wait for the events of a slow organizer", function()
+    local names = { { "Owner", 1 }, { "Late", 5 } }
+    for index = 1, 20 do
+        names[index + 2] = { "Member" .. string.char(64 + index), 5 }
+    end
+    local world, players = guild(names)
+    local late = world:connect(players[2])
+    world:step(6)
+    local sent, owner = late.platform:serverTime(), players[1].guid
+    for number = 1, 10 do
+        for index = 3, #players do
+            late.calendar:acceptAction("R", {
+                owner = owner,
+                id = ("%016x"):format(number),
+                at = sent,
+                revision = 1,
+                status = "C",
+                role = "D",
+            }, players[index].guid, sent)
+        end
+    end
+    world:step(300)
+    local at, answers = late.platform:serverTime(), 0
+    for number = 1, 10 do
+        local event = draft(late, {
+            owner = owner,
+            id = ("%016x"):format(number),
+            revision = 1,
+            created = sent - 60,
+            changed = sent - 60,
+            cancelled = false,
+        })
+        assert(late.calendar:acceptSnapshot(event, owner, at))
+        answers = answers + addon.count(late.calendar:get(Event.key(owner, event.id)).responses)
+    end
+    equal(answers, 200)
+    equal(next(late.calendar.pending), nil)
 end)
 
 test("a series that is gone is not reported as cancelled", function()
