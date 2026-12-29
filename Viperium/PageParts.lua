@@ -537,3 +537,34 @@ function Parts.standing(parent, onClick)
     end
     return row
 end
+
+--- Page controls in the lower right corner of a panel: "1 / 3  ‹  ›", hidden
+--- when one page holds everything. `turn(step)` runs when one is pressed.
+function Parts.pager(parent, turn)
+    local pager = {}
+    local function control(caption, step)
+        return addon.Widgets.button(parent, caption, 30, function()
+            turn(step)
+        end)
+    end
+    pager.next = control("›", 1)
+    pager.next:SetPoint("BOTTOMRIGHT")
+    pager.prev = control("‹", -1)
+    pager.prev:SetPoint("RIGHT", pager.next, "LEFT", -4, 0)
+    pager.count = Theme.text(parent, "meta", colors.muted)
+    pager.count:SetPoint("RIGHT", pager.prev, "LEFT", -8, 0)
+
+    --- Draws them for `total` rows, `size` on a page. Returns `page`, kept
+    --- between the first and the last one, and the rows that come before it.
+    function pager.set(_, page, total, size)
+        local pages = math.max(1, math.ceil(total / size))
+        page = math.max(1, math.min(page, pages))
+        pager.prev:SetShown(pages > 1)
+        pager.next:SetShown(pages > 1)
+        pager.prev:SetEnabled(page > 1)
+        pager.next:SetEnabled(page < pages)
+        Theme.setText(pager.count, pages > 1 and ("%d / %d"):format(page, pages) or "")
+        return page, (page - 1) * size
+    end
+    return pager
+end

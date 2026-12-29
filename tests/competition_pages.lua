@@ -547,6 +547,67 @@ page("who left the guild has no name in a tournament, and never a code", functio
     equal(table.concat(texts, "\n"):find("Player%-"), nil)
 end)
 
+page("every stage and every place of a long tournament can be reached", function(core, ui)
+    local service, at, members = core.competitions.tournaments, core.platform:serverTime(), others(core)
+    members[#members + 1] = core.character
+    core.guild.tournaments = {}
+    local _, key = service:create("Torneo lungo", at - 20 * day, at + 20 * day, { 300, 150, 75 })
+    for index = 1, 12 do
+        local _, id = service:addStage(service:get(key), "Tappa " .. index, at - (13 - index) * day)
+        local scores = {}
+        for place, guid in ipairs(members) do
+            scores[guid] = 100 - place
+        end
+        service:setScores(service:get(key), id, scores)
+    end
+    local view = open(ui, "tournaments")
+    -- The names on every page of a list, in their order.
+    local function read(rows, pages)
+        local names = {}
+        while true do
+            for _, row in ipairs(rows) do
+                names[#names + 1] = row:IsVisible() and row.name:GetText() or nil
+            end
+            if not pages.next:IsVisible() or not pages.next:IsEnabled() then
+                return table.concat(names, "|"), #names
+            end
+            stage.press(pages.next)
+        end
+    end
+    local stages = {}
+    for index = 1, 12 do
+        stages[index] = "Tappa " .. index
+    end
+    for _, size in ipairs({ { 1120, 720 }, { 724, 542 }, { 1600, 1000 } }) do
+        stage.resize(size[1], size[2])
+        view:select(service:get(key))
+        equal(read(view.stageRows, view.stagePages), table.concat(stages, "|"))
+        local names, places = read(view.standingRows, view.standingPages)
+        equal(places, #members)
+        for _, guid in ipairs(members) do
+            assert(names:find(view:member(guid), 1, true), view:member(guid))
+        end
+    end
+    -- The newest stage opens, and "Indietro" gives back the page it was on.
+    stage.resize(1120, 720)
+    view:select(service:get(key))
+    equal(view.stagePages.count:GetText(), "1 / 2")
+    stage.press(view.stagePages.next)
+    equal(view.stageRows[4].number:GetText(), "12")
+    stage.press(view.stageRows[4])
+    equal(view.title:GetText(), "Tappa 12")
+    stage.press(view.backButton)
+    equal(view.stageRows[4].name:GetText(), "Tappa 12")
+    -- A list that holds everything has no page controls.
+    _, key = service:create("Torneo breve", at - 20 * day, at + 20 * day, { 300, 150, 75 })
+    service:addStage(service:get(key), "Tappa", at - day)
+    view:select(service:get(key))
+    equal(view.stageRows[1].name:GetText(), "Tappa")
+    equal(view.stagePages.next:IsVisible(), false)
+    equal(view.standingPages.next:IsVisible(), false)
+    equal(view.stagePages.count:GetText(), "")
+end)
+
 page("'Prossima gara con premi' counts a hidden race too", function(core, ui)
     local at = core.platform:serverTime()
     local key, record = race(core, "a", { hidden = true, start = at + hour, prizes = { 30, 20, 10 } })
