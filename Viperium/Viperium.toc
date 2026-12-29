@@ -252,6 +252,9 @@ CompetitionWire.lua
 Removals.lua
 Adjustments.lua
 Tournaments.lua
+TournamentEdits.lua
+TournamentPackets.lua
+TournamentRecovery.lua
 Competitions.lua
 CompetitionEdits.lua
 CompetitionPlayers.lua

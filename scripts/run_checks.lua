@@ -48,6 +48,7 @@ local divided = {
         "CompetitionArchive",
         "CompetitionRecovery",
     },
+    Tournaments = { "Tournaments", "TournamentEdits", "TournamentPackets", "TournamentRecovery" },
     Theme = { "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" },
     UI = {
         "UI",
