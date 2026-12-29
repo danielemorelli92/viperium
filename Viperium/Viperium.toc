@@ -172,6 +172,7 @@ ItemEffectEstimatesClass.lua
 ItemEffectEstimatesNeutral.lua
 ItemEffectValues.lua
 UpgradeReader.lua
+UpgradeReaderCharacter.lua
 UpgradeRecipeNotice.lua
 OwnedGear.lua
 Upgrades.lua
