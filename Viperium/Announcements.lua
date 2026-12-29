@@ -264,7 +264,7 @@ end
 
 function Service:recover(recipient, now, at)
     if now < (self.nextReply or 0) then
-        return
+        return false
     end
     self.nextReply = now + 5
     local rows = {}

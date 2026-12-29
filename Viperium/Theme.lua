@@ -880,12 +880,23 @@ function Theme.setLink(control, caption)
     control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 4)
 end
 
+-- A letter with an accent takes two bytes: the services count bytes, and a
+-- field that counts only letters would accept a text they refuse. One byte
+-- more, because the client may count the end of the text too.
+local function limitBytes(field, limit)
+    if field.SetMaxBytes then
+        field:SetMaxBytes(limit + 1)
+    end
+end
+Theme.limitBytes = limitBytes
+
 -- A flat dark text field with an optional placeholder.
 function Theme.textField(parent, width, placeholder, limit)
     local field = CreateFrame("EditBox", nil, parent)
     field:SetSize(width or 120, 34)
     field:SetAutoFocus(false)
     field:SetMaxLetters(limit or 80)
+    limitBytes(field, limit or 80)
     field:SetFontObject(Theme.fontObject("body") or "GameFontHighlight")
     if field.SetTextInsets then
         field:SetTextInsets(10, 8, 0, 0)
@@ -1008,6 +1019,7 @@ function Theme.input(parent, width, limit, height)
     end
     input:SetAutoFocus(false)
     input:SetMaxLetters(limit or 80)
+    limitBytes(input, limit or 80)
     input:EnableMouse(true)
     input:SetScript("OnEnterPressed", input.ClearFocus)
     input:SetScript("OnEscapePressed", input.ClearFocus)

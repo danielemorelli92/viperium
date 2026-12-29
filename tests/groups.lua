@@ -834,3 +834,17 @@ test("the quest choice lists the dungeon first, then what to pick up, the rest o
     equal(#sections[1].rows, 2)
     assert(titles(sections):find("The Hinterlands=77", 1, true))
 end)
+
+test("the places of a group are all taken when the roles allow it", function()
+    local seats, others, free = Model.seat({
+        { name = "mage", roles = 4 },
+        { name = "rogue", roles = 4 },
+        { name = "hunter", roles = 4 },
+        { name = "paladin", roles = 3 },
+        { name = "warrior", roles = 5 },
+    })
+    equal(seats.T[1].name, "warrior")
+    equal(seats.H[1] and seats.H[1].name, "paladin")
+    equal(#others, 0)
+    equal(free.H, 0)
+end)

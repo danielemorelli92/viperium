@@ -12,6 +12,9 @@ function Transport.new(core, service, codec)
         queue = {},
         fragments = addon.FragmentBuffer.new(36, 6),
         outbox = addon.Outbox.new(core, codec.prefix),
+        turns = addon.ReplyTurns.new(core, function(...)
+            return service:recover(...)
+        end),
     }, Transport)
 end
 
@@ -27,6 +30,7 @@ function Transport:enqueue(packets, recipient, key)
 end
 
 function Transport:tick(now, allowed)
+    self.turns:tick(now)
     return allowed and self.outbox:drain(self.queue, now)
 end
 
@@ -55,7 +59,7 @@ function Transport:receive(message, channel, sender, now)
         return
     end
     if message == "H" and channel == "GUILD" then
-        self.service:recover(sender, now, at)
+        self.turns:ask(sender, now, at)
     elseif message:sub(1, 2) == "D|" then
         self:snapshot(message, sender, now, at, channel)
     elseif self.codec.decodeAction then

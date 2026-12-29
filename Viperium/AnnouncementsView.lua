@@ -138,6 +138,7 @@ function View:buildForm(pane)
     message:SetMultiLine(true)
     message:SetAutoFocus(false)
     message:SetMaxLetters(180)
+    Theme.limitBytes(message, 180)
     message:SetFontObject(Theme.fontObject("body") or "GameFontHighlight")
     message:SetScript("OnEscapePressed", message.ClearFocus)
     -- Announcements are one line on the wire: Enter saves instead of breaking.
@@ -156,8 +157,9 @@ function View:buildForm(pane)
     self.hoursLabel:SetText(L.announcementHours)
     self.save = Theme.actionButton(body, "primary", L.announcementPublish, 150, function()
         local editing = self.editing
-        local status =
-            self.core.announcements:save(self.message:GetText(), tonumber(self.hours:GetText()), editing)
+        -- One line on the wire: a pasted text may hold more.
+        local text = self.message:GetText():gsub("%s*[\r\n]+%s*", " ")
+        local status = self.core.announcements:save(text, tonumber(self.hours:GetText()), editing)
         self:setStatus(status)
         if status == "announcementSaved" then
             self:closeForm()
@@ -228,7 +230,7 @@ function View:drawRow(row, record, width, at, publish)
     row.whisper:SetShown(not own)
     row.whisper:SetEnabled(not not self.canContact)
     row.edit:SetShown(publish and own)
-    row.remove:SetShown(publish and own or not not core.policy:displayCan("moderatePublic"))
+    row.remove:SetShown(own or not not core.policy:displayCan("moderatePublic"))
     local x = textLeft
     for _, control in ipairs(row.actions) do
         if control:IsShown() then

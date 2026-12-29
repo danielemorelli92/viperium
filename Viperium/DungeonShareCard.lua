@@ -140,7 +140,8 @@ function Card:open(key, rows, sent)
     local height = HEADER + 6 + shown * ROW + 6
     frame.more:SetShown(#rows > shown)
     if #rows > shown then
-        Theme.setText(frame.more, L.groupsMore:format(#rows - shown))
+        local rest = #rows - shown
+        Theme.setText(frame.more, rest == 1 and texts.moreOne or texts.more:format(rest))
         frame.more:ClearAllPoints()
         frame.more:SetPoint("TOPLEFT", PAD, -height)
         height = height + 22

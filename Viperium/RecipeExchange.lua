@@ -24,6 +24,9 @@ function Exchange:reset()
     self.nextSend, self.nextHello, self.nextReply, self.scanAt = 0, 0, 0, 0
     self.hello, self.startedGuild = false, nil
     self.archiveCursor = {}
+    self.turns = addon.ReplyTurns.new(self.core, function(...)
+        return self:answer(...)
+    end)
 end
 
 function Exchange:rows(owner, create, archived)
@@ -714,24 +717,28 @@ function Exchange:acceptListing(owner, row, copied)
     return self:store(owner, row, copied)
 end
 
+--- The own listings for who asks: first the ones still active.
+function Exchange:answer(recipient, now, at)
+    if now < self.nextReply then
+        return false
+    end
+    self.nextReply = now + 10
+    local rows = self:rows(self.core.character) or {}
+    for _, active in ipairs({ true, false }) do
+        for _, row in pairs(rows) do
+            if Model.active(row, at) == active then
+                self:enqueue(row, recipient)
+            end
+        end
+    end
+    self:recoverArchive(recipient)
+end
+
 function Exchange:receive(message, channel, sender, now)
     if message == "H" and channel == "GUILD" then
-        if now >= self.nextReply then
-            self.nextReply = now + 10
-            local at = self.platform:serverTime()
-            if at then
-                for _, row in pairs(self:rows(self.core.character) or {}) do
-                    if Model.active(row, at) then
-                        self:enqueue(row, sender)
-                    end
-                end
-                for _, row in pairs(self:rows(self.core.character) or {}) do
-                    if not Model.active(row, at) then
-                        self:enqueue(row, sender)
-                    end
-                end
-                self:recoverArchive(sender)
-            end
+        local at = self.platform:serverTime()
+        if at then
+            self.turns:ask(sender, now, at)
         end
         return
     end
@@ -784,6 +791,7 @@ function Exchange:tick(now, canSend)
             end
         end
     end
+    self.turns:tick(now)
     if not canSend or now < self.nextSend then
         return false
     end

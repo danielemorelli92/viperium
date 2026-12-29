@@ -402,7 +402,7 @@ end
 function Calendar:cancelFollowing(record)
     local at = self.platform:serverTime()
     local rows = self:ready() and self:following(record, at, true) or {}
-    if rows[1] ~= record then
+    if not record or rows[1] ~= record then
         return "calendarDenied"
     end
     if not self.transport.outbox:canEnqueue(#rows) then
@@ -434,7 +434,7 @@ end
 function Calendar:defer(key, lead, payload, sender, at)
     local slot = table.concat({ key, lead, sender, payload.target or "" }, "|")
     local previous = self.pending[slot]
-    if previous and payload.revision <= previous.payload.revision then
+    if previous and previous.expires >= at and payload.revision <= previous.payload.revision then
         return
     end
     self:prune(at)
@@ -450,17 +450,22 @@ function Calendar:defer(key, lead, payload, sender, at)
 end
 
 function Calendar:applyPending(key, at)
+    local events, actions = {}, {}
     for slot, row in pairs(self.pending) do
         if row.key == key then
             self.pending[slot] = nil
             if at <= row.expires then
-                if row.lead == "D" then
-                    self:acceptSnapshot(row.payload, row.sender, at)
-                else
-                    self:acceptAction(row.lead, row.payload, row.sender, at)
-                end
+                local list = row.lead == "D" and events or actions
+                list[#list + 1] = row
             end
         end
+    end
+    -- The answers are judged with the dates of the last edit.
+    for _, row in ipairs(events) do
+        self:acceptSnapshot(row.payload, row.sender, at)
+    end
+    for _, row in ipairs(actions) do
+        self:acceptAction(row.lead, row.payload, row.sender, at)
     end
 end
 
@@ -901,12 +906,8 @@ function Calendar:list(first, last)
 end
 
 function Calendar:recover(recipient, now, at)
-    if
-        not self.transport
-        or (self.reply[recipient] and self.reply[recipient] >= at)
-        or now < (self.nextRecovery or 0)
-    then
-        return
+    if (self.reply[recipient] and self.reply[recipient] >= at) or now < (self.nextRecovery or 0) then
+        return false
     end
     self.nextRecovery, self.reply[recipient] = now + 3, at + 25
     local me = self.core.character

@@ -55,6 +55,9 @@ end
 function Service:start()
     if not self.outbox and self.core.platform:register(Service.prefix) then
         self.outbox = addon.Outbox.new(self.core, Service.prefix)
+        self.turns = addon.ReplyTurns.new(self.core, function(...)
+            return self:recover(...)
+        end)
         self.startBags = self:snapshot()
     end
 end
@@ -360,21 +363,26 @@ function Service:touch(now)
     end
 end
 
+function Service:recover(recipient, now, at)
+    if now < (self.nextReply or 0) then
+        return false
+    end
+    self.nextReply = now + 12
+    local owner = self.core.character
+    for _, row in pairs(self:data() or {}) do
+        if row.owner == owner and row.expires > at then
+            self.outbox:enqueue({ encode(row) }, recipient, offerKey(owner, row.id))
+        end
+    end
+end
+
 function Service:receive(message, channel, sender, now)
     local at = self.core.platform:serverTime()
     if not at or #message > 160 then
         return
     end
     if message == "H" and channel == "GUILD" then
-        if now >= (self.nextReply or 0) then
-            self.nextReply = now + 12
-            local owner = self.core.character
-            for _, row in pairs(self:data() or {}) do
-                if row.owner == owner and row.expires > at then
-                    self.outbox:enqueue({ encode(row) }, sender, offerKey(owner, row.id))
-                end
-            end
-        end
+        self.turns:ask(sender, now, at)
         return
     end
     local row = decode(message, sender, at)
@@ -387,6 +395,7 @@ function Service:tick(now, allowed)
     if not self.outbox then
         return false
     end
+    self.turns:tick(now)
     if self:data() and now >= (self.nextCheck or 0) then
         self.nextCheck = now + 3
         local at, snapshot = self.core.platform:serverTime(), self:snapshot()

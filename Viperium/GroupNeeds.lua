@@ -157,12 +157,18 @@ local function readDungeon(core, activity)
     return needs
 end
 
+-- The key of an activity never changes: the names of all the dungeons are
+-- compared once, not at every redraw.
+local keys = {}
+
 --- The catalogue key of a dungeon activity, for its picture and its loot.
 function Needs.dungeonKey(core, activity)
     if not activity then
         return nil
     end
-    local keys = addon.DungeonCatalogue.forActivities(core.platform, { activity })
+    if not keys[activity.id] then
+        keys[activity.id] = addon.DungeonCatalogue.forActivities(core.platform, { activity })[activity.id]
+    end
     return keys[activity.id]
 end
 

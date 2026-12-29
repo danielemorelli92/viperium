@@ -409,7 +409,11 @@ function Field:material(item, map, source, skinned)
                 local name = platform:read(platform.api.UnitName, unit)
                 -- A name somebody of the guild already told is not told again.
                 local known = self:npc(entry)
-                if validName(name) and not find(own, "N", { entry }) and not (known and known.name == name) then
+                if
+                    validName(name)
+                    and not find(own, "N", { entry })
+                    and not (known and known.name == name)
+                then
                     self:write("N", { entry, 0, 0, 0, name })
                 end
             end
@@ -423,7 +427,13 @@ function Field:material(item, map, source, skinned)
     if rank > 0 then
         low, high = low > 0 and math.min(low, rank) or rank, math.max(high, rank)
     end
-    if known and known[4] >= Field.memberHits and known[5] == low and known[6] == high and known[7] >= skinned then
+    if
+        known
+        and known[4] >= Field.memberHits
+        and known[5] == low
+        and known[6] == high
+        and known[7] >= skinned
+    then
         -- For the others a member's loots weigh no more: only this client goes on counting.
         known[4] = math.min(known[4] + 1, count[2])
         return rank

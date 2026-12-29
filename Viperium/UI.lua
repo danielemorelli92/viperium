@@ -1731,7 +1731,7 @@ function UI:refresh(guidamiInputsChanged, quiet)
     if preloading then
         self:hideActiveView()
     else
-        view = self:refreshPage()
+        view = self:refreshPage(quiet)
         self:prepareReputations()
     end
     if
@@ -1973,7 +1973,7 @@ local function makePageSafely(ui, name)
     return ok, nil
 end
 
-function UI:refreshPage()
+function UI:refreshPage(quiet)
     if not addon.pageAvailable(self.page) or self.brokenPages and self.brokenPages[self.page] then
         self.page = "overview"
     end
@@ -2019,6 +2019,8 @@ function UI:refreshPage()
     end
     if name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
         view:refresh(changedView)
+    elseif name == "groups" then
+        view:refresh(quiet and not changedView)
     elseif view then
         view:refresh()
     end

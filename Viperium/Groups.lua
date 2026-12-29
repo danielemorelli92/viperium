@@ -30,6 +30,7 @@ function Groups:reset()
     self.transport, self.probe, self.nextProbe, self.nextReply = nil, nil, nil, nil
     self.context, self.contextAt, self.nextScan, self.listCache = nil, nil, nil, nil
     self.waiting, self.guessedRoles, self.guessedAt = {}, nil, nil
+    self.early = {}
     self.needs = addon.GroupNeeds.new(self.core)
     self.copies = addon.SignalCopies.new(self)
     self.labels = setmetatable({}, { __mode = "k" })
@@ -302,6 +303,9 @@ function Groups:acceptSnapshot(row, actor, at, channel)
     self:moderations()[key] = nil
     data[key], self.listCache = row, nil
     self.copies.rows[key] = nil
+    if #self.early > 0 then
+        self:releaseInterest(key)
+    end
     local now = self.platform:time()
     if now then
         self.nextScan = math.min(self.nextScan or now + 1, now + 1)
@@ -557,12 +561,40 @@ function Groups:interests()
     return guild.dungeonInterest
 end
 
+-- At login the answers of the interested members can arrive before the search
+-- they are for: the last ones wait for it.
+local maxEarly = 64
+
+function Groups:holdInterest(key, revision, active, sender)
+    if not (self:data() or {})[key] and self.core.roster.members[sender] then
+        self.early[#self.early + 1] = { key = key, revision = revision, active = active, sender = sender }
+        if #self.early > maxEarly then
+            table.remove(self.early, 1)
+        end
+    end
+    return false
+end
+
+function Groups:releaseInterest(key)
+    local early = self.early
+    self.early = {}
+    for _, entry in ipairs(early) do
+        if entry.key ~= key then
+            self.early[#self.early + 1] = entry
+        elseif self:acceptInterest(key, entry.revision, entry.active, entry.sender) and entry.roles then
+            self:acceptInterestRoles(key, entry.revision, entry.roles, entry.sender)
+        end
+    end
+end
+
 function Groups:acceptInterest(key, revision, active, sender)
     local row = self:get(key)
+    if not row then
+        return self:holdInterest(key, revision, active, sender)
+    end
     local member = self.core.roster.members[sender]
     if
-        not row
-        or row.copy
+        row.copy
         or not Model.joinable(row)
         or row.owner == sender
         or not member
@@ -627,6 +659,11 @@ function Groups:acceptOutsiders(key, revision, seats, sender)
 end
 
 function Groups:acceptInterestRoles(key, revision, roles, sender)
+    for _, held in ipairs(self.early) do
+        if held.key == key and held.sender == sender and held.revision == revision then
+            held.roles = roles
+        end
+    end
     local entry = (self:interests()[key] or {})[sender]
     if not entry or not entry.active or entry.revision ~= revision then
         return false
@@ -810,8 +847,10 @@ function Groups:questTurnedIn(id)
 end
 
 function Groups:recover(recipient, now, at)
-    if now < (self.nextReply or 0) or not self:ready() then
+    if not self:ready() then
         return
+    elseif now < (self.nextReply or 0) then
+        return false
     end
     self.nextReply = now + 2
     for _, row in pairs(self:data() or {}) do

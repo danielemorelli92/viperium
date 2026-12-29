@@ -462,6 +462,10 @@ function Search:state(key)
     if entry and entry.kind == "invited" and self:now() >= entry.at + inviteLife then
         self.asked[key], entry = nil, nil
     end
+    -- A request is for one dungeon: it does not stop one for another.
+    if entry and entry.kind == "asked" and entry.search ~= self.key then
+        return nil
+    end
     return entry and entry.kind
 end
 
@@ -555,16 +559,26 @@ local function addLine(self, chat, own, text)
     end
 end
 
---- Sends one line of a conversation, from a click or the return key.
-function Search:say(chat, text)
+local function send(self, chat, text)
     local failure, sent = whisper(self, chat.name, text)
     if failure then
         return failure
     end
     addLine(self, chat, true, sent)
-    -- The client repeats what it sent: that copy is not a new line.
-    chat.echo = sent
+    -- The client repeats what it sent, in order: those copies are not new lines.
+    chat.echo = chat.echo or {}
+    chat.echo[#chat.echo + 1] = sent
     return nil
+end
+
+--- Sends one line of a conversation, from a click or the return key. The first
+--- to somebody new is a contact, with the pause of the others.
+function Search:say(chat, text)
+    local contact = #chat.lines == 0 and not self:state(chat.key) and Model.plainText(text)
+    if contact and paused(self) then
+        return "outsidePause"
+    end
+    return send(self, chat, text)
 end
 
 function Search.seen(_, chat)
@@ -610,17 +624,18 @@ function Search:ask(listing)
         or role and words.ask:format(role, self.core.groups:level() or 0, dungeon)
         or words.askAny:format(self.core.groups:level() or 0, dungeon)
     local chat = self:chat(listing)
-    local failure = self:say(chat, text)
+    local failure = send(self, chat, text)
     if failure then
         return failure
     end
-    self.asked[listing.key] = { kind = "asked", at = self:now() }
+    self.asked[listing.key] = { kind = "asked", at = self:now(), search = self.key }
     return "outsideAsked"
 end
 
 --- A whisper the client reports. Only who was found, asked or invited here
 --- opens a conversation, or anyone outside the guild while the group is
---- listed. Returns true when something new is to be shown.
+--- listed, and only while the player searches. Returns true when something new
+--- is to be shown.
 function Search:heard(text, name, own)
     local key = Model.nameKey(name)
     text = Model.plainText(text)
@@ -634,19 +649,26 @@ function Search:heard(text, name, own)
     if own then
         if not chat then
             return false
-        elseif chat.echo == text then
-            chat.echo = nil
-            return false
+        end
+        for index, sent in ipairs(chat.echo or {}) do
+            if sent == text then
+                table.remove(chat.echo, index)
+                return false
+            end
         end
         addLine(self, chat, true, text)
         return true
+    end
+    -- Once the search is over, a whisper is only one of the chat.
+    if not self:current() then
+        return false
     end
     for _, entry in pairs(self.listings) do
         listing = entry.key == key and entry or listing
     end
     local roster = self.core.roster
     local guild = roster ~= nil and roster.byName[key] ~= nil
-    if not chat and (guild or not (listing or self.asked[key] or self:listed() and self:current())) then
+    if not chat and (guild or not (listing or self.asked[key] or self:listed())) then
         return false
     end
     chat = chat or self:chat({ key = key, name = name })
@@ -709,6 +731,18 @@ function Search:unlist()
     return "outsideUnlisted"
 end
 
+--- Stops an own search, from a click: the game does not keep looking for its
+--- companions.
+function Search:stop(key)
+    local at = self.platform:serverTime()
+    local own = at and self:own(key, at) ~= nil and key == self:current(at)
+    local status = self.core.groups:withdraw(key)
+    if status == "signalWithdrawn" and own and self:listed() then
+        self:unlist()
+    end
+    return status
+end
+
 --- Opens the game's own window on its listing page, for a client that does
 --- not take the listing from an addon.
 function Search:openNative()
@@ -756,7 +790,9 @@ function Search:observe(event, ...)
             return false
         end
         self.listings[id] = self:read(id, self:nearNames(row))
-        return true
+        -- They come in bursts: the page follows at the next half second.
+        self.version = (self.version or 0) + 1
+        return false
     elseif event == "LFG_LIST_ACTIVE_ENTRY_UPDATE" then
         if self:listed() then
             self.publishing, self.refused = nil, nil
@@ -811,6 +847,10 @@ function Search:tick(at)
     local party = #self:party() + 1
     local key = self:current(at)
     if key ~= self.watched then
+        local before = self.watched and self:own(self.watched, at)
+        if before then
+            self:announce(self.watched, before)
+        end
         self.watched, self.size = key, nil
     end
     if key then

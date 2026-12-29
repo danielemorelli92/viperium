@@ -43,10 +43,11 @@ local function player(world, name, order, source)
     end
     api.C_LFGList = finder:list({
         GetActivityInfoTable = function(id)
-            return id == 81
+            local titles = { [81] = "Spedizione", [82] = "Altra spedizione" }
+            return titles[id]
                     and {
                         categoryID = 2,
-                        fullName = "Spedizione",
+                        fullName = titles[id],
                         minLevel = 12,
                         minLevelSuggestion = 15,
                         maxLevelSuggestion = 25,
@@ -66,12 +67,12 @@ local function player(world, name, order, source)
         source.invites[#source.invites + 1] = target
         return true
     end
-    return core, source, finder
+    return core, source, finder, fixture
 end
 
-local function start(core, roles)
+local function start(core, roles, activity)
     local status, key =
-        core.groups:publish({ kind = "dungeon", activity = 81, xp = true, roles = roles or 1 })
+        core.groups:publish({ kind = "dungeon", activity = activity or 81, xp = true, roles = roles or 1 })
     equal(status, "signalPublished")
     core.outside:reset()
     return assert(key)
@@ -447,4 +448,176 @@ test("the last place taken stops the search of the guild", function()
     equal(a.outside.finished, nil)
     equal(a.groups:get(key), nil)
     equal(Signal.active(nil, 0) or false, false)
+end)
+
+test("a whisper after the search is over opens no conversation and makes no sound", function()
+    local world = World.new()
+    local source = { listings = { listed("Kaelis Thorne", "MAGE", "dps", 20) } }
+    local a = player(world, "Author", 1, source)
+    world:step(4)
+    local key = start(a)
+    equal(a.outside:search(key), nil)
+    equal(#a.outside:players(), 1)
+    equal(a.groups:withdraw(key), "signalWithdrawn")
+    local changed, wrote = a.outside:observe("CHAT_MSG_WHISPER", "ciao", "Kaelis Thorne")
+    equal(changed, false)
+    equal(wrote, nil)
+    equal(#a.outside.chats, 0)
+end)
+
+test("stopping a listed search takes its listing out of the game", function()
+    local world = World.new()
+    local a = player(world, "Author", 1)
+    world:step(4)
+    local key = start(a)
+    equal(a.outside:publish(2), "outsidePublishing")
+    equal(a.outside:listed(), true)
+    equal(a.outside:stop(key), "signalWithdrawn")
+    equal(a.outside:listed(), false)
+end)
+
+test("members who log in together all learn the open searches", function()
+    local world = World.new()
+    local a = player(world, "Author", 1)
+    local late, fixtures, saved = {}, {}, {}
+    for i = 1, 4 do
+        local core, _, _, fixture = player(world, "Late" .. i, 6)
+        late[i], fixtures[i] = core, fixture
+    end
+    for _, o in ipairs(world.players) do
+        if o.core then
+            o.core:rosterChanged(false)
+        end
+    end
+    world:step(20)
+    for i = 1, 4 do
+        saved[i] = late[i].db
+        world:logout(fixtures[i])
+    end
+    world:step(5)
+    local key = start(a)
+    world:step(20)
+    local again = {}
+    for i = 1, 4 do
+        again[i] = world:connect(fixtures[i], saved[i])
+        for _, name in ipairs({ "UnitLevel", "C_Map", "C_LFGList" }) do
+            again[i].platform.api[name] = late[i].platform.api[name]
+        end
+        world:setPresence(fixtures[i], 1)
+    end
+    world:step(40)
+    for i = 1, 4 do
+        equal(again[i].groups:get(key) ~= nil, true)
+    end
+end)
+
+test("a group asked for one dungeon can be asked for the next one", function()
+    local world = World.new()
+    local listing = listed("Kaelis Thorne", "MAGE", "dps", 20, {
+        counts = { T = 0, H = 1, D = 1 },
+        party = { { name = "Mira Vale", class = "PRIEST", role = "healer", level = 20 } },
+    })
+    local source = { listings = { listing } }
+    local a = player(world, "Author", 1, source)
+    world:step(4)
+    local key = start(a)
+    a.outside:search(key)
+    equal(
+        a.outside:ask({
+            key = "kaelis thorne",
+            name = "Kaelis Thorne",
+            size = 2,
+            group = true,
+            counts = { T = 0, H = 1, D = 1 },
+        }),
+        "outsideAsked"
+    )
+    equal(#source.whispers, 1)
+    a.groups:withdraw(key)
+    world:step(3600)
+    local second = start(a, 1, 82)
+    a.outside:select(second)
+    equal(a.outside:state("kaelis thorne"), nil)
+    a.outside:ask({
+        key = "kaelis thorne",
+        name = "Kaelis Thorne",
+        size = 2,
+        group = true,
+        counts = { T = 0, H = 1, D = 1 },
+    })
+    equal(#source.whispers, 2)
+end)
+
+test("an older search gives back the places of the outsiders", function()
+    local world = World.new()
+    local source = { party = { outsider(1, "Kaelis Thorne", "DAMAGER") } }
+    local a = player(world, "Author", 1, source)
+    local b = player(world, "Bea", 6)
+    world:step(8)
+    local first = start(a)
+    world:step(12)
+    local second = start(a, 1, 82)
+    world:step(12)
+    local function tick(n)
+        for _ = 1, n do
+            a.outside:tick(a.platform:serverTime())
+            world:step(1)
+        end
+    end
+    a.outside:select(first)
+    tick(12)
+    equal(b.groups:outsiders()[first].D, 1)
+    a.outside:select(second)
+    tick(12)
+    equal(b.groups:outsiders()[second].D, 1)
+    equal(b.groups:outsiders()[first].D, 0)
+end)
+
+test("two lines sent quickly appear once each", function()
+    local world = World.new()
+    local a = player(world, "Author", 1, { silent = true })
+    world:step(4)
+    local key = start(a)
+    a.outside:select(key)
+    local chat = a.outside:chat({ key = "kaelis thorne", name = "Kaelis Thorne" })
+    a.outside:say(chat, "uno")
+    a.outside:say(chat, "due")
+    a.outside:observe("CHAT_MSG_WHISPER_INFORM", "uno", "Kaelis Thorne")
+    a.outside:observe("CHAT_MSG_WHISPER_INFORM", "due", "Kaelis Thorne")
+    equal(#chat.lines, 2)
+end)
+
+test("the first message to a new stranger waits its pause, an answer does not", function()
+    local world = World.new()
+    local source =
+        { listings = { listed("Kaelis Thorne", "MAGE", "dps", 20), listed("Mira Vale", "MAGE", "dps", 20) } }
+    local a = player(world, "Author", 1, source)
+    world:step(4)
+    local key = start(a)
+    a.outside:search(key)
+    local first = a.outside:chat({ key = "kaelis thorne", name = "Kaelis Thorne" })
+    local second = a.outside:chat({ key = "mira vale", name = "Mira Vale" })
+    equal(a.outside:say(first, "ciao"), nil)
+    equal(a.outside:say(first, "ci sei?"), nil)
+    equal(a.outside:say(second, "ciao"), "outsidePause")
+    equal(#source.whispers, 2)
+    world:step(3)
+    equal(a.outside:say(second, "ciao"), nil)
+    equal(#source.whispers, 3)
+end)
+
+test("an answer that arrives before its search waits for it", function()
+    local world = World.new()
+    local a = player(world, "Author", 1)
+    local _, _, _, bea = player(world, "Bea", 6)
+    local c = player(world, "Carlo", 6)
+    world:step(6)
+    local key = start(a)
+    local row = a.groups:get(key)
+    c.groups:receive(Codec.interest(row.owner, row.id, 1, true), "WHISPER", bea.guid, 1)
+    c.groups:receive(Codec.interestRoles(row.owner, row.id, 1, 2), "WHISPER", bea.guid, 1)
+    equal(#c.groups:interestRoster(key), 0)
+    world:step(20)
+    equal(#c.groups:interestRoster(key), 1)
+    equal(c.groups:people(key)[2].roles, 2)
 end)

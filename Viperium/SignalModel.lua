@@ -64,15 +64,31 @@ function Model.seat(people)
         end
         return a.index < b.index
     end)
-    for _, entry in ipairs(order) do
-        local seated
+    -- With no free place left for a person, who already sits in one of theirs
+    -- moves to another role, when that makes room.
+    local function settle(person, tried)
         for _, role in ipairs(Model.roles) do
-            if not seated and free[role.name] > 0 and Model.hasRole(entry.person.roles or 0, role.bit) then
-                seated, free[role.name] = true, free[role.name] - 1
-                table.insert(seats[role.name], entry.person)
+            if free[role.name] > 0 and Model.hasRole(person.roles or 0, role.bit) then
+                free[role.name] = free[role.name] - 1
+                table.insert(seats[role.name], person)
+                return true
             end
         end
-        if not seated then
+        for _, role in ipairs(Model.roles) do
+            if not tried[role.name] and Model.hasRole(person.roles or 0, role.bit) then
+                tried[role.name] = true
+                for index, seated in ipairs(seats[role.name]) do
+                    if settle(seated, tried) then
+                        seats[role.name][index] = person
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+    for _, entry in ipairs(order) do
+        if not settle(entry.person, {}) then
             others[#others + 1] = entry.person
         end
     end

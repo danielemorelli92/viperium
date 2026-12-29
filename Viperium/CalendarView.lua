@@ -89,7 +89,6 @@ function View.new(core, parent, heading, openCompetition)
         hiddenKinds = {},
     }, View)
     self:buildBoard()
-    self:buildOffline()
     self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT", 0, 0)
@@ -240,6 +239,28 @@ function View:toggleNative()
     self:refresh()
 end
 
+local cellLines = 4
+
+local function buildLine(cell, line)
+    local row = CreateFrame("Frame", nil, cell)
+    row:SetHeight(16)
+    row:SetPoint("TOPLEFT", 4, -20 - (line - 1) * 18)
+    row:SetPoint("TOPRIGHT", -4, -20 - (line - 1) * 18)
+    Theme.rectangle(row, { 0, 0, 0, 0.35 }):SetAllPoints()
+    row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
+    row.bar:SetPoint("TOPLEFT")
+    row.bar:SetPoint("BOTTOMLEFT")
+    row.bar:SetWidth(3)
+    row.time = Theme.text(row, "label", colors.gold)
+    row.time:SetPoint("LEFT", 6, 0)
+    row.title = Theme.text(row, "label", colors.text)
+    row.title:SetPoint("LEFT", row.time, "RIGHT", 4, 0)
+    row.title:SetPoint("RIGHT", -2, 0)
+    row.title:SetWordWrap(false)
+    cell.lines[line] = row
+    return row
+end
+
 function View:buildCell(index)
     local cell = CreateFrame("Button", nil, self.grid)
     cell.fill = Theme.rectangle(cell, colors.surface)
@@ -254,24 +275,6 @@ function View:buildCell(index)
     cell.badge:SetPoint("TOPLEFT", cell.number, "TOPLEFT", -4, 2)
     cell.badge:SetPoint("BOTTOMRIGHT", cell.number, "BOTTOMRIGHT", 4, -2)
     cell.lines = {}
-    for line = 1, 4 do
-        local row = CreateFrame("Frame", nil, cell)
-        row:SetHeight(16)
-        row:SetPoint("TOPLEFT", 4, -20 - (line - 1) * 18)
-        row:SetPoint("TOPRIGHT", -4, -20 - (line - 1) * 18)
-        Theme.rectangle(row, { 0, 0, 0, 0.35 }):SetAllPoints()
-        row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
-        row.bar:SetPoint("TOPLEFT")
-        row.bar:SetPoint("BOTTOMLEFT")
-        row.bar:SetWidth(3)
-        row.time = Theme.text(row, "label", colors.gold)
-        row.time:SetPoint("LEFT", 6, 0)
-        row.title = Theme.text(row, "label", colors.text)
-        row.title:SetPoint("LEFT", row.time, "RIGHT", 4, 0)
-        row.title:SetPoint("RIGHT", -2, 0)
-        row.title:SetWordWrap(false)
-        cell.lines[line] = row
-    end
     cell.more = Theme.text(cell, "label", colors.muted)
     cell.more:SetPoint("BOTTOMRIGHT", -5, 3)
     cell.more:SetJustifyH("RIGHT")
@@ -328,9 +331,6 @@ function View:buildSide(board)
     self.agendaLoader.pane:SetPoint("TOPRIGHT", 0, -12)
     self.agendaLoader.pane:SetHeight(90)
     self.agendaEntries = {}
-    for index = 1, 5 do
-        self.agendaEntries[index] = self:buildEntry(index)
-    end
     self.upcomingTitle = Theme.text(self.sideBody, "label", colors.muted)
     self.upcomingTitle:SetText(L.calendarUpcomingShort)
     self.upcoming = {}
@@ -370,7 +370,6 @@ function View:buildEntry(index)
     entry.meta:SetPoint("TOPLEFT", 59, -30)
     entry.meta:SetPoint("RIGHT", 0, 0)
     entry.meta:SetWordWrap(false)
-    entry.pips = buildPips(entry)
     entry.warn = Theme.text(entry, "meta", warning)
     entry.warn:SetWordWrap(false)
     entry.action = Theme.actionButton(entry, "secondary", L.calendarDetails, 90, function()
@@ -396,6 +395,33 @@ function View:openRow(row)
     elseif not row.native then
         self:openEvent(row.key)
     end
+end
+
+local listRows = 12
+
+function View:buildRow(index)
+    local row = Theme.tableRow(self.rows, function()
+        local entry = self.visible and self.visible[index]
+        if entry then
+            self:openRow(entry)
+        end
+    end)
+    row.when = bold(Theme.text(row, "body", colors.text), 13)
+    row.when:SetPoint("LEFT", 10, 0)
+    row.when:SetWidth(104)
+    row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
+    row.bar:SetPoint("TOPLEFT", 118, -7)
+    row.bar:SetPoint("BOTTOMLEFT", 118, 7)
+    row.bar:SetWidth(3)
+    row.title = Theme.text(row, "body", colors.text)
+    row.title:SetPoint("LEFT", 130, 0)
+    row.title:SetWordWrap(false)
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetPoint("RIGHT", -10, 0)
+    row.meta:SetJustifyH("RIGHT")
+    row.title:SetPoint("RIGHT", row.meta, "LEFT", -10, 0)
+    self.eventButtons[index] = row
+    return row
 end
 
 function View:buildBoard()
@@ -425,29 +451,6 @@ function View:buildBoard()
     self.listHeading:SetPoint("TOPLEFT", sizes.panelPadding, -10)
     self.listEmpty = addon.PageParts.notice(self.rows, "calendar", 40)
     self.eventButtons = {}
-    for index = 1, 12 do
-        local row = Theme.tableRow(self.rows, function()
-            local entry = self.visible and self.visible[index]
-            if entry then
-                self:openRow(entry)
-            end
-        end)
-        row.when = bold(Theme.text(row, "body", colors.text), 13)
-        row.when:SetPoint("LEFT", 10, 0)
-        row.when:SetWidth(104)
-        row.bar = Theme.rectangle(row, colors.gold, "ARTWORK")
-        row.bar:SetPoint("TOPLEFT", 118, -7)
-        row.bar:SetPoint("BOTTOMLEFT", 118, 7)
-        row.bar:SetWidth(3)
-        row.title = Theme.text(row, "body", colors.text)
-        row.title:SetPoint("LEFT", 130, 0)
-        row.title:SetWordWrap(false)
-        row.meta = Theme.text(row, "meta", colors.muted)
-        row.meta:SetPoint("RIGHT", -10, 0)
-        row.meta:SetJustifyH("RIGHT")
-        row.title:SetPoint("RIGHT", row.meta, "LEFT", -10, 0)
-        self.eventButtons[index] = row
-    end
     self.pageCaption = Theme.text(self.rows, "meta", colors.muted)
     self.pageCaption:SetPoint("BOTTOMLEFT", sizes.panelPadding, 12)
     self.listNext = Widgets.button(self.rows, "›", 30, function()
@@ -498,7 +501,12 @@ end
 function View:refreshOffline()
     local rows = self.service:offlineChanges()
     local shown = #rows > 0
-    self.offline:SetShown(shown)
+    if shown and not self.offline then
+        self:buildOffline()
+    end
+    if self.offline then
+        self.offline:SetShown(shown)
+    end
     self.offlineVisible = {}
     if not shown then
         return false
@@ -1004,7 +1012,7 @@ function View:refreshGrid(at, width, height)
     local gap = 3
     local columnWidth = math.floor((width - 6 * gap) / 7)
     local cellHeight = math.max(20, math.floor((height - 18 - (rows - 1) * gap) / rows))
-    local lines = math.max(0, math.min(#self.cells[1].lines, math.floor((cellHeight - 24) / 18)))
+    local lines = math.max(0, math.min(cellLines, math.floor((cellHeight - 24) / 18)))
     local finish = gridStart + rows * 7 * Date.day
     local byDay = {}
     for _, row in ipairs(self:entries(Date.fromRome(gridStart), Date.fromRome(finish) or 4294967296)) do
@@ -1056,8 +1064,9 @@ function View:refreshGrid(at, width, height)
             Theme.setOutline(cell.edges, (isToday or chosen) and colors.goldTitle or colors.divider)
             local events = byDay[day] or {}
             local past = day < today
-            for line, row in ipairs(cell.lines) do
+            for line = 1, math.max(#cell.lines, math.min(lines, #events)) do
                 local entry = line <= lines and events[line]
+                local row = cell.lines[line] or buildLine(cell, line)
                 row:SetShown(entry ~= nil and entry ~= false)
                 if entry then
                     local event = entry.record.current
@@ -1120,14 +1129,17 @@ function View:seating(record, at)
     return counts, seated, mine
 end
 
---- The first role still short of its reserved seats, and how many.
-local function missingRole(event, counts, at)
+local roleBits = { T = 1, H = 2, D = 4 }
+
+--- The first role still short of its reserved seats, and how many; only among
+--- `roles` (a mask, as in Groups:myRoles) when it is given.
+local function missingRole(event, counts, at, roles)
     if not Event.reserving(event, at) then
         return nil
     end
     for _, role in ipairs({ "H", "T", "D" }) do
         local quota = event[({ T = "tanks", H = "healers", D = "damage" })[role]]
-        if counts[role] < quota then
+        if counts[role] < quota and (not roles or addon.SignalModel.hasRole(roles, roleBits[role])) then
             return role, quota - counts[role]
         end
     end
@@ -1183,7 +1195,7 @@ function View:describe(row, at)
             and Event.eligible(event, member.level)
             and self.service:canAct(event, true) ~= nil
         then
-            view.join = role
+            view.join = missingRole(event, counts, at, self.core.groups:myRoles())
         end
     end
     return view
@@ -1266,7 +1278,9 @@ function View:refreshSide(day, at, height)
     end
     self.sideVisible = {}
     local y = 0
-    for index, entry in ipairs(self.agendaEntries) do
+    for index = 1, math.max(#self.agendaEntries, stop - start + 1) do
+        local entry = self.agendaEntries[index] or self:buildEntry(index)
+        self.agendaEntries[index] = entry
         local view = views[start + index - 1]
         if start + index - 1 > stop then
             view = nil
@@ -1300,8 +1314,17 @@ function View:refreshSide(day, at, height)
             )
             Theme.setText(entry.meta, view.meta)
             local lineY = -48
-            local pips = view.counts and setPips(entry.pips, view.event, view.counts)
-            entry.pips:SetShown(pips == true)
+            if
+                not entry.pips
+                and view.counts
+                and view.event.tanks + view.event.healers + view.event.damage > 0
+            then
+                entry.pips = buildPips(entry)
+            end
+            local pips = entry.pips and view.counts and setPips(entry.pips, view.event, view.counts)
+            if entry.pips then
+                entry.pips:SetShown(pips == true)
+            end
             if pips then
                 entry.pips:ClearAllPoints()
                 entry.pips:SetPoint("TOPLEFT", 59, lineY - 2)
@@ -1361,13 +1384,14 @@ end
 
 function View:refreshList(first, finish, width, height)
     local entries = self:entries(Date.fromRome(first), Date.fromRome(finish) or 4294967296)
-    local size = math.max(1, math.min(#self.eventButtons, math.floor((height - 40 - 44) / sizes.row)))
+    local size = math.max(1, math.min(listRows, math.floor((height - 40 - 44) / sizes.row)))
     local total
     self.page, total = pages(self.page, #entries, size)
     self.visible = {}
     local at = self.core.platform:serverTime()
-    for index, control in ipairs(self.eventButtons) do
+    for index = 1, math.max(#self.eventButtons, math.min(size, #entries)) do
         local row = index <= size and entries[(self.page - 1) * size + index]
+        local control = self.eventButtons[index] or self:buildRow(index)
         self.visible[index] = row or nil
         control:SetShown(row ~= nil and row ~= false)
         if row then
@@ -1396,6 +1420,11 @@ end
 
 function View:refreshBoard(at)
     local today = Date.midnight(Date.toRome(at))
+    -- Who was looking at today keeps looking at today after midnight.
+    if self.today and self.today ~= today and (self.day or self.focus) == self.today then
+        self.focus, self.day = today, nil
+    end
+    self.today = today
     self.focus = math.max(Date.day * 7, math.min(self.focus or today, 4294310400))
     for index, mode in ipairs(self.modeOrder) do
         if mode == self.mode then
@@ -1411,9 +1440,11 @@ function View:refreshBoard(at)
     local offline = self:refreshOffline()
     local month = self.mode == "month"
     local bodyHeight = height + top - 22
-    self.offline:ClearAllPoints()
-    self.offline:SetPoint("TOPLEFT", 0, top)
-    self.offline:SetPoint("TOPRIGHT", 0, top)
+    if self.offline then
+        self.offline:ClearAllPoints()
+        self.offline:SetPoint("TOPLEFT", 0, top)
+        self.offline:SetPoint("TOPRIGHT", 0, top)
+    end
     self.grid:SetShown(month and not offline)
     self.side:SetShown(month and not offline)
     self.rows:SetShown(not month and not offline)
@@ -1568,8 +1599,10 @@ function View:refreshDetail(record, at)
     local own = record.responses[self.core.character]
     local level = members[self.core.character] and members[self.core.character].level
     for index, code in ipairs(Event.rsvps) do
+        -- After the deadline the answer already given may still change its role.
+        local open = at <= event.cutoff or (own ~= nil and own.status == code)
         self.rsvp.buttons[index]:SetEnabled(
-            active and (code == "N" or (at <= event.cutoff and Event.eligible(event, level))) or false
+            active and (code == "N" or (open and Event.eligible(event, level))) or false
         )
     end
     Theme.layoutChoices(self.rsvp, inner)
@@ -1710,6 +1743,7 @@ function View:refresh()
         record = self.service:get(self.key)
         if not record then
             self.screen = "board"
+            self.confirm:Hide()
         end
     end
     self.board:SetShown(ready and self.screen == "board" or false)
@@ -1718,7 +1752,12 @@ function View:refresh()
         self.status:SetText(L.unavailable)
         return
     end
-    self.service:touch()
+    -- Changes arrive by themselves: the page only asks for what was missed.
+    local now = self.core.platform:time()
+    if now and now >= (self.nextAsk or 0) then
+        self.nextAsk = now + 300
+        self.service:touch()
+    end
     if self.screen == "board" then
         self:refreshBoard(at)
     elseif self.screen == "detail" then

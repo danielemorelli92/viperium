@@ -412,9 +412,6 @@ function accept.B(core, _, text, at, offline)
     for index = 2, owner and math.min(#rows, 2 * Event.maxParticipants + 1) or 1 do
         local lead, actor, revision, stamp, rest = rows[index]:match("^([RP]),([^,]+),(%d+),(%d+),(.+)$")
         revision, stamp = addon.RecordWire.number(revision), addon.RecordWire.number(stamp)
-        local record = core.calendar:get(event.owner .. ":" .. event.id)
-        local answers = record and (lead == "R" and record.responses or record.decisions) or {}
-        local known = answers[lead == "R" and actor or rest and rest:match("^[^,]+")]
         if revision and stamp and offline(actor) then
             local detail = rest:gsub(",", "|")
             local message = ("%s|%s|%s|%.0f|%.0f|%s"):format(
@@ -462,12 +459,7 @@ function accept.W(core, actor, text, at)
     local any = false
     for index, packed in ipairs(fields(text, ";")) do
         local row = index > 1 and index <= Exchange.limit + 1 and Exchange.decode(packed, at)
-        local known = row and core.recipes:row(actor, Exchange.key(row.kind, row.spell))
-        if
-            row
-            and Exchange.active(row, at)
-            and core.recipes:acceptListing(actor, row, true)
-        then
+        if row and Exchange.active(row, at) and core.recipes:acceptListing(actor, row, true) then
             any = true
         end
     end

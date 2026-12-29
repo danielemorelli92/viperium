@@ -1229,3 +1229,188 @@ test("changes made while a member was offline are listed on the calendar page, n
     equal(noticeCount(b, "noticeCalendarChanged"), 1)
     equal(#b.calendar:offlineChanges(), 0)
 end)
+
+local function guild(names)
+    local world, players = World.new(), {}
+    for index, row in ipairs(names) do
+        players[index] = world:player(row[1], row[2])
+        players[index].classID, players[index].level = 1, 60
+    end
+    return world, players
+end
+
+local function removedNotices(core)
+    local rows = {}
+    for _, entry in
+        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
+    do
+        if entry.key == "noticeCalendarRemoved" then
+            rows[#rows + 1] = entry
+        end
+    end
+    return rows
+end
+
+test("the notice of a deleted event stays in the center, also for who was away", function()
+    local world, players = guild({ { "Owner", 1 }, { "Member", 6 } })
+    local owner, member = world:connect(players[1]), world:connect(players[2])
+    world:step(20)
+    local one, two = create(owner, { title = "Prima" }), create(owner, { title = "Seconda" })
+    world:step(12)
+    for _, key in ipairs({ one, two }) do
+        equal(member.calendar:respond(member.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(10)
+    equal(owner.calendar:remove(owner.calendar:get(one)), "calendarRemoved")
+    world:step(15)
+    local rows = removedNotices(member)
+    equal(#rows, 1)
+    equal(addon.Notifications.visible(member, rows[1]) and true, true)
+    addon.NoticeSession.checkpoint(member, member.platform:serverTime(), true)
+    local saved = member.db
+    world:logout(players[2])
+    world.now = world.now + 300
+    equal(owner.calendar:remove(owner.calendar:get(two)), "calendarRemoved")
+    world:step(20)
+    world:setPresence(players[2], 1)
+    member = world:connect(players[2], saved)
+    world:step(90)
+    rows = removedNotices(member)
+    equal(#rows, 2)
+    for _, entry in ipairs(rows) do
+        equal(addon.Notifications.visible(member, entry) and true, true)
+    end
+end)
+
+test("members who log in together all receive the events of who is online", function()
+    local names = { { "Owner", 1 } }
+    for index = 1, 6 do
+        names[index + 1] = { "Member" .. string.char(64 + index), 5 }
+    end
+    local world, players = guild(names)
+    local owner = world:connect(players[1])
+    world:step(20)
+    local key = create(owner)
+    equal(owner.announcements:save("Stasera alle 21", 24), "announcementSaved")
+    world:step(30)
+    for index = 2, #players do
+        world:connect(players[index])
+        world:step(0.5)
+    end
+    world:step(120)
+    for index = 2, #players do
+        local core = players[index].core
+        assert(core.calendar:get(key), "no event for " .. names[index][1])
+        equal(#core.announcements:list(core.platform:serverTime()), 1)
+    end
+end)
+
+test("the board leaves out the raids of an organizer who left the guild", function()
+    local world, players = guild({ { "Leader", 1 }, { "Captain", 2 }, { "Member", 5 } })
+    local leader, captain = world:connect(players[1]), world:connect(players[2])
+    world:step(20)
+    create(captain, { kind = "raid", capacity = Event.raidSizes[1] })
+    world:step(12)
+    local board, at = addon.GuildBoard.new(leader), leader.platform:serverTime()
+    equal(board:read(at, 7).raids.planned, 1)
+    leader.roster.members[players[2].guid] = nil
+    equal(#leader.calendar:list(at, at + 86400), 0)
+    equal(board:read(at, 7).raids.planned, 0)
+end)
+
+test("an answer that waited for its event is judged with the last deadline", function()
+    for run = 1, 12 do
+        local world, players = guild({ { "Owner", 1 }, { "Deputy", 2 }, { "Member", 5 }, { "Late", 5 } })
+        local late = world:connect(players[4])
+        world:step(6)
+        local at, id = late.platform:serverTime(), ("%016x"):format(run * 7919)
+        local function event(changes)
+            local row = draft(late, {
+                owner = players[1].guid,
+                id = id,
+                revision = 1,
+                created = at - 7200,
+                changed = at - 7200,
+                start = at + 7200,
+                cutoff = at - 3600,
+                cancelled = false,
+            })
+            for key, value in pairs(changes or {}) do
+                row[key] = value
+            end
+            return row
+        end
+        local answer =
+            { owner = players[1].guid, id = id, at = at - 1800, revision = 1, status = "C", role = "D" }
+        late.calendar:acceptAction("R", answer, players[3].guid, at)
+        late.calendar:acceptSnapshot(
+            event({ revision = 2, changed = at - 3700, cutoff = at + 3600 }),
+            players[2].guid,
+            at
+        )
+        late.calendar:acceptSnapshot(event(), players[1].guid, at)
+        local record = assert(late.calendar:get(Event.key(players[1].guid, id)))
+        equal(record.current.revision, 2)
+        assert(record.responses[players[3].guid], "the answer was lost, id " .. id)
+    end
+end)
+
+test("an answer that waited too long can be sent again", function()
+    local world, players = guild({ { "Owner", 1 }, { "Member", 5 }, { "Late", 5 } })
+    local late = world:connect(players[3])
+    world:step(6)
+    local id, sent = ("%016x"):format(77), late.platform:serverTime()
+    local function answer()
+        return { owner = players[1].guid, id = id, at = sent, revision = 1, status = "C", role = "D" }
+    end
+    late.calendar:acceptAction("R", answer(), players[2].guid, sent)
+    world:step(130)
+    local at = late.platform:serverTime()
+    late.calendar:acceptAction("R", answer(), players[2].guid, at)
+    late.calendar:acceptSnapshot(
+        draft(late, {
+            owner = players[1].guid,
+            id = id,
+            revision = 1,
+            created = sent - 60,
+            changed = sent - 60,
+            cancelled = false,
+        }),
+        players[1].guid,
+        at
+    )
+    assert(late.calendar:get(Event.key(players[1].guid, id)).responses[players[2].guid])
+end)
+
+test("a series that is gone is not reported as cancelled", function()
+    local world, players = guild({ { "Owner", 1 } })
+    local owner = world:connect(players[1])
+    world:step(10)
+    equal(owner.calendar:cancelFollowing(nil), "calendarDenied")
+    local key = create(owner, nil, 3)
+    equal(owner.calendar:cancelFollowing(owner.calendar:get(key)), "calendarSeriesCancelled")
+end)
+
+test("who logs in shortly before an event they signed up for sees the reminder", function()
+    local world, players = guild({ { "Owner", 1 }, { "Member", 6 } })
+    local owner, member = world:connect(players[1]), world:connect(players[2])
+    world:step(12)
+    local start = owner.platform:serverTime() + 5 * 3600
+    local key = create(owner, { start = start, cutoff = start - 60 })
+    world:step(12)
+    equal(member.calendar:respond(member.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(20)
+    addon.NoticeSession.checkpoint(member, member.platform:serverTime(), true)
+    local saved = member.db
+    world:logout(players[2])
+    world.now = world.now + start - 1800 - owner.platform:serverTime()
+    member = world:connect(players[2], saved)
+    world:setPresence(players[2], 1)
+    local popups = {}
+    member.toast = function(name)
+        popups[#popups + 1] = name
+    end
+    world:step(60)
+    equal(#popups, 1)
+    equal(popups[1], "noticeCalendar60")
+end)

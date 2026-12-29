@@ -158,9 +158,9 @@ local function raids(self, runs, at, days)
             result.done = result.done + 1
         end
     end
-    for _, record in pairs(self.core.calendar:data() or {}) do
-        local event = record.current
-        if event.kind == "raid" and not event.cancelled and event.start >= start and event.start < finish then
+    for _, row in ipairs(self.core.calendar:list(start, finish)) do
+        local event = row.record.current
+        if event.kind == "raid" and not event.cancelled then
             result.planned = result.planned + 1
         end
     end

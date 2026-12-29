@@ -22,7 +22,8 @@ function Copies:query(now)
     -- A different one for each member who asks: each answers once in ten seconds.
     local order = {}
     for _, guid in ipairs(candidates) do
-        order[guid] = addon.GuildCopyRecords.digest({ kind = "", actor = guid, id = core.character, stamp = "" })
+        order[guid] =
+            addon.GuildCopyRecords.digest({ kind = "", actor = guid, id = core.character, stamp = "" })
     end
     table.sort(candidates, function(a, b)
         return order[a] < order[b]

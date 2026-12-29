@@ -133,7 +133,7 @@ local function build(self)
         card.people[index] = row
     end
     card.stop = Theme.actionButton(card, "red", L.signalWithdraw, 130, function()
-        self.message = self.core.groups:withdraw(self.key)
+        self.message = self.core.outside:stop(self.key)
         if self.message == "signalWithdrawn" then
             self.message = nil
             Parts.sound(self.core, "leave")

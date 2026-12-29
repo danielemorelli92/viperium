@@ -815,9 +815,8 @@ function UI:menuCounts(memberAccess)
         values.crafting = core.crafting:availableCount()
     end
     local events = 0
-    for _, row in pairs(core.calendar and core.calendar:data() or {}) do
-        local event = row.current
-        if event and not event.cancelled and event.start >= at and event.start < at + 86400 then
+    for _, row in ipairs(core.calendar and core.calendar:list(at, at + 86400) or {}) do
+        if not row.record.current.cancelled then
             events = events + 1
         end
     end

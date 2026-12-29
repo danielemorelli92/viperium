@@ -12,7 +12,7 @@ addon.OutsideView = View
 
 local colors = Theme.colors
 local compact = Theme.sizes.compactButton
-local maxRows, maxTokens = 40, 5
+local maxTokens = 5
 local guildRow, outsideRow, chatRow = 46, 66, 40
 local heroHeight, heroLow = 156, 104
 
@@ -51,40 +51,48 @@ local function colored(person)
     )
 end
 
--- A scrolling list whose rows are made when first needed.
+-- A scrolling list that makes and draws only the rows in sight.
 local function list(parent, height, build, draw)
     local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
     scroll.content = content
-    local self = { scroll = scroll, rows = {} }
-    function self.set(_, items)
-        local count = math.min(#items, maxRows)
-        local width = math.max(1, scroll:GetWidth() or 1)
-        content:SetSize(width, math.max(1, count * height))
-        for index = 1, math.max(count, #self.rows) do
-            local row = self.rows[index]
-            if index <= count and not row then
-                row = CreateFrame("Frame", nil, content)
-                row:SetHeight(height - 6)
-                row:SetPoint("TOPLEFT", 0, -(index - 1) * height)
-                row:SetPoint("TOPRIGHT", 0, -(index - 1) * height)
-                row.fill = Theme.rectangle(row, colors.surface)
-                row.fill:SetAllPoints()
-                row.edges = Theme.outline(row, colors.panelEdge)
-                build(row)
-                self.rows[index] = row
-            end
-            if row then
-                row:SetShown(index <= count)
-                if index <= count then
-                    draw(row, items[index])
-                end
-            end
-        end
-        Widgets.fitScroll(scroll, count * height)
+    local self = { scroll = scroll, rows = {}, items = {} }
+    local function make()
+        local row = CreateFrame("Frame", nil, content)
+        row:SetHeight(height - 6)
+        row.fill = Theme.rectangle(row, colors.surface)
+        row.fill:SetAllPoints()
+        row.edges = Theme.outline(row, colors.panelEdge)
+        build(row)
+        return row
     end
+    local function place()
+        local room = scroll:GetHeight() or 0
+        local first = math.floor(math.max(0, scroll:GetVerticalScroll() or 0) / height)
+        local last = math.min(#self.items, first + math.ceil((room > 0 and room or 600) / height) + 1)
+        local used = 0
+        for index = first + 1, last do
+            used = used + 1
+            self.rows[used] = self.rows[used] or make()
+            local row = self.rows[used]
+            row:SetPoint("TOPLEFT", 0, -(index - 1) * height)
+            row:SetPoint("TOPRIGHT", 0, -(index - 1) * height)
+            row:Show()
+            draw(row, self.items[index])
+        end
+        for index = used + 1, #self.rows do
+            self.rows[index]:Hide()
+        end
+    end
+    function self.set(_, items)
+        self.items = items
+        content:SetSize(math.max(1, scroll:GetWidth() or 1), math.max(1, #items * height))
+        Widgets.fitScroll(scroll, #items * height)
+        place()
+    end
+    scroll:HookScript("OnVerticalScroll", place)
     return self
 end
 
@@ -133,7 +141,7 @@ function View:buildHero()
     self.title:SetPoint("TOPLEFT", 16, -12)
     self.info = line(hero.top, "body", colors.railText)
     self.stop = action(hero.top, "red", L.signalWithdraw, function()
-        local status = self.core.groups:withdraw(self.key)
+        local status = self.service:stop(self.key)
         if status == "signalWithdrawn" then
             Parts.sound(self.core, "leave")
             self.owner:open()
@@ -924,7 +932,64 @@ function View:drawOutside(row, at)
     return #rows
 end
 
-function View:refresh(key, row, at)
+function View:found(count)
+    if self.tab == "groups" then
+        return count == 1 and L.outsideGroupsForOne or L.outsideGroupsFor
+    end
+    return count == 1 and L.outsidePlayersForOne or L.outsidePlayersFor
+end
+
+-- What the page shows that may change with no click and no event of the finder.
+function View:state(key, row, at)
+    local service, core = self.service, self.core
+    local facts = {
+        key,
+        row.revision,
+        core.groups:label(row),
+        Parts.waiting(core.groups, row, at),
+        core.roster,
+        service.version,
+        service.pending ~= nil,
+        service.failed,
+        service.refused,
+        service.publishing ~= nil,
+        service:listed(),
+        self.message ~= nil and service:now() < (self.messageUntil or 0),
+        Model.due(row, at, 1, 1),
+    }
+    local count = 13
+    local function add(value)
+        count = count + 1
+        facts[count] = value
+    end
+    for asked in pairs(service.asked) do
+        add(asked)
+        add(service:state(asked))
+    end
+    for _, person in ipairs(core.groups:people(key)) do
+        add(person.guid)
+        add(person.roles)
+        add(person.online)
+        add(person.hidden)
+        add(core.platform:inOwnGroup(person.guid))
+    end
+    for index = 1, count do
+        facts[index] = tostring(facts[index])
+    end
+    return table.concat(facts, ";", 1, count)
+end
+
+--- `quiet` marks the refresh of every half second: the page is drawn again
+--- only when something in it changed, and every ten seconds.
+function View:refresh(key, row, at, quiet)
+    if quiet and self.fresh and at < self.drawAgain and self.fresh == self:state(key, row, at) then
+        return
+    end
+    self:draw(key, row, at)
+    self.fresh, self.drawAgain = self:state(key, row, at), at + 10
+end
+
+function View:draw(key, row, at)
     local service = self.service
     if self.key ~= key then
         self.key, self.chat, self.publishing, self.messages = key, nil, nil, nil
@@ -998,9 +1063,7 @@ function View:refresh(key, row, at)
     local text = self.message and L[self.message]
         or service.refused and L.outsidePublishFailed
         or listed and L.outsideListed
-        or service.searched and shown > 0 and (
-            self.tab == "groups" and L.outsideGroupsFor or L.outsidePlayersFor
-        ):format(shown, label)
+        or service.searched and shown > 0 and self:found(shown):format(shown, label)
         or ""
     Theme.setText(self.count, text)
     self.count:SetTextColor(unpack(self.message and colors.goldTitle or colors.secondary))

@@ -307,15 +307,18 @@ function Alert:show(notice, entry)
 end
 
 --- Hides a card whose signal ended, or that belongs to another guild, and the
---- offer to invite who has joined the group in the meantime.
+--- offer to invite who has joined the group or withdrawn in the meantime.
 function Alert:tick()
     if not self:shown() then
         return
     end
-    local joined = self.notice == "noticeGroupInterest"
-        and self.answerable
-        and self.core.platform:inOwnGroup(self.person.guid)
-    if joined or not self.core.groups:get(self.key) then
+    local core, gone = self.core, false
+    if self.notice == "noticeGroupInterest" then
+        local interest = (core.groups:interests()[self.key] or {})[self.person.guid]
+        gone = not (interest and interest.active)
+            or self.answerable and core.platform:inOwnGroup(self.person.guid)
+    end
+    if gone or not core.groups:get(self.key) then
         self:finish()
     end
 end

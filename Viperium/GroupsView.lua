@@ -440,7 +440,7 @@ function View:buildForm()
     end
 end
 
-local detailBanner, maxOthers = 108, 8
+local detailBanner = 108
 
 function View:buildDetails()
     local pane = CreateFrame("Frame", nil, self.pane)
@@ -490,9 +490,7 @@ function View:buildDetails()
     for index = 1, #Parts.places do
         self.places[index] = personRow()
     end
-    for index = 1, maxOthers do
-        self.others[index] = personRow()
-    end
+    self.personRow = personRow
     self.othersTitle = Theme.text(group.body, "meta", colors.goldTitle)
     self.roleTitle = Theme.text(group.body, "meta", colors.goldTitle)
     self.roleTitle:SetText(L.signalOfferedRoles)
@@ -518,7 +516,7 @@ function View:buildDetails()
         if self.moderating then
             status = self.service:moderate(self.key)
         else
-            status = self.service:withdraw(self.key)
+            status = self.core.outside:stop(self.key)
         end
         if status == "signalWithdrawn" or status == "signalModerated" then
             self:open()
@@ -577,7 +575,7 @@ function View:wantRows(row, at)
             add("tournaments", L.signalExtraAlterac)
         end
     else
-        add("quest", L.signalActiveQuests:format(#row.quests))
+        add("quest", #row.quests == 1 and L.signalActiveQuestOne or L.signalActiveQuests:format(#row.quests))
     end
     local own = row.owner == self.core.character
     local common = not own and self.service.needs:common(row, at) or {}
@@ -638,10 +636,11 @@ function View:drawPeople(row, own)
         Theme.setText(self.othersTitle, dungeon and L.groupsOthers or L.groupsNobodyYet)
         y = y + 20
     end
-    for index, control in ipairs(self.others) do
-        control:Hide()
+    for index = 1, math.max(#others, #self.others) do
+        self.others[index] = self.others[index] or self.personRow()
+        self.others[index]:Hide()
         if others[index] then
-            put(control, others[index])
+            put(self.others[index], others[index])
         end
     end
     local asks = dungeon and not own and not row.copy
@@ -828,8 +827,7 @@ function View:cardActions(entry)
                 "red",
                 L.signalWithdraw,
                 function()
-                    local status = self.service:withdraw(key)
-                    self.message = status
+                    self.message = self.core.outside:stop(key)
                     self:refresh()
                 end,
             },
@@ -1147,8 +1145,8 @@ function View:refreshDetails(row, at)
     Theme.setText(self.detailTitle, title)
     Theme.setText(self.detailAuthor, Parts.author(member, own))
     Theme.setText(self.detailTiming, Parts.waiting(self.service, row, at))
-    local names, interested = self.service:interestRoster(self.key)
-    self.interested, self.interestCount = interested, #names
+    local _, interested = self.service:interestRoster(self.key)
+    self.interested = interested
 
     -- Two columns on a wide page, one under the other on a narrow one.
     local width = math.max(1, self.scroll:GetWidth() or 1)
@@ -1262,7 +1260,8 @@ function View:refreshDetails(row, at)
     )
 end
 
-function View:refresh()
+--- `quiet` marks the refresh of every half second.
+function View:refresh(quiet)
     local at = self.core.platform:serverTime()
     local ready = at and self.service:ready()
     local record
@@ -1292,17 +1291,17 @@ function View:refresh()
     end
     self.board:SetShown(ready and self.screen == "board" or false)
     self:showBuilt(ready and self.screen or nil)
-    if not ready then
-        if self.questChoice then
-            self.questChoice:close()
-        end
-    elseif self.screen == "form" then
+    -- The choice of the quests lies over the whole page: only over its form.
+    if self.questChoice and not (ready and self.screen == "form") then
+        self.questChoice:close()
+    end
+    if ready and self.screen == "form" then
         self:refreshForm()
-    elseif self.screen == "details" then
+    elseif ready and self.screen == "details" then
         self:refreshDetails(record, at)
-    elseif self.screen == "outside" then
-        self.outside:refresh(self.key, record, at)
-    elseif not help then
+    elseif ready and self.screen == "outside" then
+        self.outside:refresh(self.key, record, at, quiet)
+    elseif ready and not help then
         self:refreshBoard(at)
     end
     local message = not ready and L.signalUnavailable or (self.message and L[self.message] or "")
