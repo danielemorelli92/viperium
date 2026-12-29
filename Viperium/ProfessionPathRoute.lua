@@ -6,6 +6,7 @@ local ui = View.ui
 local addGroup, itemRow, learningPlace = ui.addGroup, ui.itemRow, ui.learningPlace
 local professionArt, recipeLabel, recipeLearned = ui.professionArt, ui.recipeLabel, ui.recipeLearned
 local routeLearning = ui.routeLearning
+
 -- A step of the leveling routes (ProfessionRoutes): what to craft, the
 -- average materials still needed against the bags, where the recipe is
 -- learned and the steps that follow.

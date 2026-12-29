@@ -671,9 +671,7 @@ test("the running addon counts an item once for each change of the bags", functi
     }
     local function ask()
         asked.bags, asked.all = 0, 0
-        return Choice.compare(prices, skill, capture, nil, function(id)
-            return Choice.bagCount(prices.platform, id)
-        end, false, true)
+        return Choice.compare(prices, skill, capture, nil, Choice.bagStock(prices.platform), false, true)
     end
     local choice, before = ask(), Choice.computed
     equal(choice.recipe.id, 11)
@@ -1722,6 +1720,17 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     equal(step.state, "fish")
     equal(other, nil)
     assert(choice.fished and choice.cost <= 0)
+    -- Free also for a client that counts the bags and finds no fish in them.
+    prices.platform.api.C_Item = {
+        GetItemCount = function()
+            return 0
+        end,
+    }
+    step, other, choice = combined(Choice.bagStock(prices.platform))
+    equal(step.state, "fish")
+    equal(other, nil)
+    assert(choice.fished and choice.cost <= 0)
+    prices.platform.api.C_Item = nil
     -- At the rank cap of Fishing the fish has to be bought: the omelet wins.
     fishing.rank = 225
     step, other, choice = combined()

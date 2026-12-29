@@ -195,9 +195,7 @@ local function read(core, id, level)
         level = level,
         faction = platform:read(platform.api.UnitFactionGroup, "player"),
         capture = captures and captures[id],
-        stock = function(item)
-            return addon.ProfessionChoice.bagCount(platform, item)
-        end,
+        stock = addon.ProfessionChoice.bagStock(platform),
     }
     local function suited(result, item)
         local required = item and Step.itemLevel(platform, item)

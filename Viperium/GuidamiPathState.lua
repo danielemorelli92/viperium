@@ -6,6 +6,7 @@ local ui = View.ui
 local destinationName, gatherRequest, itemLabel = ui.destinationName, ui.gatherRequest, ui.itemLabel
 local nextStepLine, professionArt, recipeLabel = ui.nextStepLine, ui.professionArt, ui.recipeLabel
 local skillName = ui.skillName
+
 --- The facts of the page for a step that has none of its own: a recipe nobody
 --- has read yet (where it is learned, what it takes), what to disenchant.
 function View:pageFacts()

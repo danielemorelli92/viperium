@@ -5,8 +5,10 @@ local _, addon = ...
 local L, Theme, Art, Names, Choice = addon.L, addon.Theme, addon.Art, addon.GameNames, addon.ProfessionChoice
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName, professionCaptures = ui.bagCount, ui.destinationName, ui.professionCaptures
-local recipeLabel, skillName, wrapped = ui.recipeLabel, ui.skillName, ui.wrapped
+local destinationName, professionCaptures, recipeLabel =
+    ui.destinationName, ui.professionCaptures, ui.recipeLabel
+local skillName, wrapped = ui.skillName, ui.wrapped
+
 -- Sends the rank steps of a Pesca e Cucina step to the player's city.
 local function localUnlocks(step, capital)
     local model = addon.RewardRecipeMaterials
@@ -30,9 +32,7 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         -- Only a reading of the recipes can prefer another one.
         local _, other
         if capture then
-            _, other = Choice.combined(core, profile, faction, level, capture, function(id)
-                return bagCount(platform, id)
-            end)
+            _, other = Choice.combined(core, profile, faction, level, capture, Choice.bagStock(platform))
         end
         if other then
             return (other.learn and next.learn or next.craft):format(recipeLabel(other.recipe)), shared

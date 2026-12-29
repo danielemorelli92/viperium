@@ -225,8 +225,8 @@ function Choice.combined(core, profile, faction, level, capture, stock)
         colour = skill.rank < difficulty[2] and "optimal"
             or skill.rank < difficulty[3] and "medium"
             or "easy",
-    }, function(id)
-        return free and fished(id) and PLENTY or stock(id)
+    }, function(id, all)
+        return free and fished(id) and PLENTY or stock(id, all)
     end, true, true)
     if not choice then
         return step
@@ -240,9 +240,7 @@ end
 --- `progress` is the RewardRecipeMaterials.progress of the profession.
 function Choice.summary(core, skill, faction, profile, progress, capture)
     local platform, prices = core.platform, core.prices
-    local function stock(id)
-        return Choice.bagCount(platform, id)
-    end
+    local stock = Choice.bagStock(platform)
     local recipe, item, materials, crafts
     if progress.route then
         local step = Choice.routeStep(prices, skill, progress.route, capture, stock)

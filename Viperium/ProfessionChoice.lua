@@ -14,8 +14,12 @@ addon.ProfessionChoice = Choice
 
 local Pairs, MINING = addon.ProfessionPairs, 186
 
---- Count of an item in the bags; the bank is not at hand while crafting.
-function Choice.bagCount(platform, id)
+--- Count of an item in the bags; the bank is not at hand while crafting. `all`,
+--- when known, is the count with the bank: what is nowhere is not asked twice.
+function Choice.bagCount(platform, id, all)
+    if all == 0 then
+        return 0
+    end
     local api = platform.api
     return platform:read(
         api.C_Item and api.C_Item.GetItemCount or api.GetItemCount,
@@ -25,6 +29,13 @@ function Choice.bagCount(platform, id)
         false,
         false
     )
+end
+
+--- The same as a function of the item, for the comparisons and the plans.
+function Choice.bagStock(platform)
+    return function(id, all)
+        return Choice.bagCount(platform, id, all)
+    end
 end
 
 --- Whether a recipe is learned: the open profession window first, then the
@@ -59,15 +70,15 @@ function Choice.mailOf(prices)
 end
 
 -- Bags, bank and mail together: what is there is not to be bought again. The
--- second result are the units in the mail.
+-- second result are the units in the mail. `stock` may know of more than the
+-- client counts (the fish caught on the way), so it is always asked.
 function Choice.ownedStock(platform, stock, mail)
     local api = platform and platform.api
     local count = api and (api.C_Item and api.C_Item.GetItemCount or api.GetItemCount)
     return function(id)
         local all = count and platform:read(count, id, true)
         all = addon.isInteger(all, 0, 10000000) and all or nil
-        -- Most of what is asked, the patterns above all, is nowhere: once is enough.
-        local bags = all == 0 and 0 or stock(id)
+        local bags = stock(id, all)
         bags = addon.isInteger(bags, 0, 10000000) and bags or nil
         local held = bags and all and math.max(bags, all) or bags or all
         local waiting = held and mail and mail(id, bags) or 0

@@ -2,8 +2,8 @@ local _, addon = ...
 -- Chooses and draws the page of the selected profession.
 local L, Theme, Choice, View = addon.L, addon.Theme, addon.ProfessionChoice, addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, farmingAvailable, professionArt, professionCaptures =
-    ui.bagCount, ui.farmingAvailable, ui.professionArt, ui.professionCaptures
+local farmingAvailable, professionArt, professionCaptures =
+    ui.farmingAvailable, ui.professionArt, ui.professionCaptures
 
 local function playerClass(platform)
     if type(platform.api.UnitClass) ~= "function" then
@@ -49,9 +49,7 @@ local function prepare(self, id)
     local faction = core.platform:read(core.platform.api.UnitFactionGroup, "player")
     local captures = professionCaptures(core.activities, core.character) or {}
     if id == "combined" then
-        Choice.combined(core, profile, faction, level, captures[185], function(item)
-            return bagCount(core.platform, item)
-        end)
+        Choice.combined(core, profile, faction, level, captures[185], Choice.bagStock(core.platform))
         return
     end
     for _, skill in ipairs(model.skills(profile)) do

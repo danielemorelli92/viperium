@@ -7,6 +7,7 @@ local farmingArea, itemLabel, itemRow, leatherLearningSource =
     ui.farmingArea, ui.itemLabel, ui.itemRow, ui.leatherLearningSource
 local professionArt, professionCaptures, recipeLabel, recipeLearned =
     ui.professionArt, ui.professionCaptures, ui.recipeLabel, ui.recipeLearned
+
 local function farmingAvailable(skill, faction)
     return addon.FarmLeatherworkingSlice
         and faction == "Horde"

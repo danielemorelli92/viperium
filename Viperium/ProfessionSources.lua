@@ -4,8 +4,7 @@ local _, addon = ...
 local L, Names, Choice = addon.L, addon.GameNames, addon.ProfessionChoice
 local Board, View = addon.ProfessionBoard, addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName, itemLabel, requestName =
-    ui.bagCount, ui.destinationName, ui.itemLabel, ui.requestName
+local destinationName, itemLabel, requestName = ui.destinationName, ui.itemLabel, ui.requestName
 
 -- How and where to gather a material, as { text, map, zone }; nil when nothing
 -- documents a place for the Horde.
@@ -89,9 +88,8 @@ function View:batchPlan(result, skillID)
         return nil
     end
     result.places = {}
-    result.plan = Choice.plan(prices, skillID, Choice.rows(result), result.craftCount or 1, function(id)
-        return bagCount(platform, id)
-    end, function(id)
+    local stock, crafts = Choice.bagStock(platform), result.craftCount or 1
+    result.plan = Choice.plan(prices, skillID, Choice.rows(result), crafts, stock, function(id)
         result.places[id] = self:materialPlace(id)
         return result.places[id]
     end, function(id)

@@ -4,9 +4,9 @@ local _, addon = ...
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local addGroup, bagCount, destinationName = ui.addGroup, ui.bagCount, ui.destinationName
-local localUnlocks, recipeLabel, routeLearning = ui.localUnlocks, ui.recipeLabel, ui.routeLearning
-local skillName = ui.skillName
+local addGroup, destinationName, localUnlocks = ui.addGroup, ui.destinationName, ui.localUnlocks
+local recipeLabel, routeLearning, skillName = ui.recipeLabel, ui.routeLearning, ui.skillName
+
 -- What the pieces of the page share (`path`):
 --   selected             the profession of the page (Cooking, of the pair with Fishing)
 --   recipes              the recipes read so far, by profession
@@ -315,9 +315,7 @@ end
 function View:presentPath(selected, profile, faction, level, captured)
     local core, model = self.core, addon.RewardRecipeMaterials
     local recipes = profile and profile.recipes
-    local function bagStock(id)
-        return bagCount(core.platform, id)
-    end
+    local bagStock = Choice.bagStock(core.platform)
     self.gather:Hide()
     self:hideStages(1)
     self.placeFacts = nil

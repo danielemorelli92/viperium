@@ -6,6 +6,7 @@ local ui = View.ui
 local addGroup, destinationName, nameArrived = ui.addGroup, ui.destinationName, ui.nameArrived
 local professionArt, recipeLabel, skillName = ui.professionArt, ui.recipeLabel, ui.skillName
 local trainerSource = ui.trainerSource
+
 -- A first recipe that the profession has read already: where it was sold does
 -- not matter any more.
 local function firstRecipeKnown(progress, observed)

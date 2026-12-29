@@ -5,9 +5,11 @@ local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.Pro
 local Board = addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName, farmingArea = ui.bagCount, ui.destinationName, ui.farmingArea
-local gatherRequest, itemLabel, procuring = ui.gatherRequest, ui.itemLabel, ui.procuring
-local professionArt, recipeLabel, skillName = ui.professionArt, ui.recipeLabel, ui.skillName
+local destinationName, farmingArea, gatherRequest, itemLabel =
+    ui.destinationName, ui.farmingArea, ui.gatherRequest, ui.itemLabel
+local procuring, professionArt, recipeLabel, skillName =
+    ui.procuring, ui.professionArt, ui.recipeLabel, ui.skillName
+
 -- The material lines of a step: icon, name and source, bags/total.
 local function fillStepLines(view, card, entries)
     local platform = view.core.platform
@@ -256,9 +258,8 @@ local function planBatch(view, skill, faction, level, record, withdrawal)
             return vendors[item] or nil
         end,
     }
-    local route, costs = Choice.leatherworking(core.prices, skill, faction, view.capture, function(id)
-        return bagCount(core.platform, id)
-    end)
+    local stock = Choice.bagStock(core.platform)
+    local route, costs = Choice.leatherworking(core.prices, skill, faction, view.capture, stock)
     observed.route = route
     observed.conversion = Choice.conversion(core.prices, skill.id, function(item)
         return view:materialPlace(item)
