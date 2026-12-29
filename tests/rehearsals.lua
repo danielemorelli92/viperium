@@ -487,8 +487,8 @@ do
     walk:record().dungeonWalk = nil
 end
 
--- The size and the transparency: from the two lines and from the corner, within
--- their limits, and kept for the next time.
+-- The size and the transparency: from the corner and from the line of its own,
+-- within their limits, and kept for the next time.
 do
     local walk = ui.dungeonWalk
     local card, kept = walk.card, walk:saved()
@@ -496,22 +496,22 @@ do
     kept.width, kept.clear = nil, nil
     walk:arrive("sunkenTemple", "Lair of the Chosen")
     local start = card:GetWidth()
-    assert(not card.sizeRow:IsShown())
+    assert(not card.clearRow:IsShown())
     card.tune:Click()
-    assert(card.sizeRow:IsShown() and card.clearRow:IsShown())
-    card.sizeRow.more:Click()
-    assert(kept.width == start + 20 and card:GetWidth() == start + 20)
+    assert(card.clearRow:IsShown())
+    card.clearRow.more:Click()
+    assert(kept.clear == 10)
     for _ = 1, 20 do
         walk:resize(walk:measures() - 20)
         walk:fade((kept.clear or 0) + 10)
     end
     assert(card:GetWidth() == 232 and kept.clear == 70, "the limits")
-    assert(not card.sizeRow.less:IsEnabled() and not card.clearRow.more:IsEnabled())
+    assert(not card.clearRow.more:IsEnabled())
     assert(math.abs(card.map.opacity - 0.3) < 0.001 and card.step:GetAlpha() == 0.6)
     walk:fade(0)
     assert(kept.clear == nil and card.map.opacity == 1)
     card.tune:Click()
-    assert(not card.sizeRow:IsShown())
+    assert(not card.clearRow:IsShown())
 
     -- 60 to the right, then nothing more after the button is up.
     local cursor, x = env.GetCursorPosition, 500

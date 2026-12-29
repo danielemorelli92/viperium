@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Seguimi**: the gear in the header holds only **Trasparenza**. The size is changed by dragging the lower right corner, as in the other windows (not tried in the game yet).
+
 ## 3.41.0
 
 - **Seguimi** and the guides of Hyjal Summit, The Barrow Deeps and Onyxia's Lair, and **Seguimi** in The Drowned City, Gnomeregan, Blackfathom Deeps and Razorfen Downs: the maps are drawn again on the real plans, with the true roads, bends, rooms and distances, north at the top. The room where you are is lit. New maps for the platform of The Wild King and for the water below the temple of Blackfathom Deeps (not tried in the game yet).
