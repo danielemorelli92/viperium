@@ -395,6 +395,9 @@ DungeonRoute.lua
 DungeonHead.lua
 ActivitiesView.lua
 DungeonLootView.lua
+DungeonLootRows.lua
+DungeonLootDrawer.lua
+DungeonLootSearch.lua
 DungeonGuideView.lua
 DungeonQuests.lua
 DungeonQuestsView.lua
