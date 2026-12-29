@@ -594,7 +594,7 @@ function Detail:drawSteps(width)
     end
     self.stepsTitle:ClearAllPoints()
     self.stepsTitle:SetPoint("TOPLEFT")
-    local _, totals = addon.ReputationJourney.quests(status.faction.id, status.rank, self.context)
+    local totals = addon.ReputationJourney.totals(status.faction.id, status.rank, self.context)
     Theme.setText(
         self.stepsMeta,
         totals.count == 0 and ""

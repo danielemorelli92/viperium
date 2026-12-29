@@ -64,20 +64,23 @@ end
 -- rewards this character can use first. Consumables are not a goal.
 function Guide.nextRewards(faction, rank, context)
     local target
+    local now, later = {}, {}
     for _, reward in ipairs(faction.rewards) do
-        if not reward.minor and reward.rank > rank and Guide.usable(reward, context) ~= "no" then
-            target = math.min(target or reward.rank, reward.rank)
-        end
-    end
-    local rows = {}
-    for _, wanted in ipairs({ "yes", "later" }) do
-        for _, reward in ipairs(faction.rewards) do
-            if not reward.minor and reward.rank == target and Guide.usable(reward, context) == wanted then
+        if not reward.minor and reward.rank > rank and reward.rank <= (target or exalted) then
+            local use = Guide.usable(reward, context)
+            if use ~= "no" then
+                if reward.rank ~= target then
+                    target, now, later = reward.rank, {}, {}
+                end
+                local rows = use == "yes" and now or later
                 rows[#rows + 1] = reward
             end
         end
     end
-    return target, rows
+    for _, reward in ipairs(later) do
+        now[#now + 1] = reward
+    end
+    return target, now
 end
 
 -- The rewards by reaction, lowest first, for the character ("mine") or all;
@@ -111,7 +114,7 @@ end
 local function questsState(faction, step, rank, context)
     local solo, points, left = 0, 0, 0
     for _, id in ipairs(type(step.quests) == "table" and step.quests or { faction.id }) do
-        local _, totals = addon.ReputationJourney.quests(id, rank, context)
+        local totals = addon.ReputationJourney.totals(id, rank, context)
         solo, points = solo + totals.solo, points + totals.soloPoints
         left = left + totals.count - totals.done
     end
