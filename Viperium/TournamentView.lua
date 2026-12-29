@@ -1142,7 +1142,8 @@ function View:showStage(record, stage, rows, canEdit)
         local rank, meta, points = score.rank, nil, L.competitionPointsValue:format(score.total)
         if places then
             rank = places[score.guid]
-            meta = L.tournamentRacePoints:format(score.total)
+            meta = score.total == 1 and L.tournamentRacePointsOne
+                or L.tournamentRacePoints:format(score.total)
             points = ("+%d"):format(awarded[score.guid] or 0)
         end
         rows[index] = {
@@ -1197,7 +1198,9 @@ function View:showMember(record, rows)
         }
     end
     return self:member(self.memberID),
-        member and L.tournamentPoints:format(member.total) or L.competitionNoScores
+        not member and L.competitionNoScores
+            or member.total == 1 and L.tournamentPointsOne
+            or L.tournamentPoints:format(member.total)
 end
 
 --- Places one action button at the right of the banner, or more in a row under

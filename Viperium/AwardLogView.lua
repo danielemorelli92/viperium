@@ -340,7 +340,8 @@ local function pointFacts(self, race, step, facts)
         }
     end
     for index, entry in ipairs(found.entries) do
-        if index > DETAIL_LINES then
+        -- The last one takes the line that would count it alone.
+        if index > DETAIL_LINES and #found.entries > DETAIL_LINES + 1 then
             rows[#rows + 1] = L.awardLogMore:format(#found.entries - DETAIL_LINES)
             break
         end

@@ -734,6 +734,69 @@ page("the texts of the pages know the number one", function(core, ui)
     local board = open(ui, "tournaments")
     board:select(service:get(cup))
     equal(board.chips[2].label:GetText(), "1 tappa su 2")
+    -- One point in a stage, and in the whole tournament.
+    local _, id = service:addStage(service:get(cup), "Terza", at - 3 * day)
+    local scores = {}
+    for index, guid in ipairs(others(core)) do
+        scores[guid] = index <= 10 and 11 - index or nil
+    end
+    service:setScores(service:get(cup), id, scores)
+    stage.resize(1600, 1000)
+    board.stageID = id
+    board:open("stage")
+    equal(board.rows[9].meta:GetText(), "2 punti nella gara")
+    equal(board.rows[10].meta:GetText(), "1 punto nella gara")
+    board.memberID = others(core)[10]
+    board:open("member")
+    equal(board.summary:GetText(), "Totale del periodo: 1 punto")
+    board.memberID = others(core)[1]
+    board:open("member")
+    equal(board.summary:GetText(), "Totale del periodo: 10 punti")
+end)
+
+page("the last line of a cut list never counts one line only", function(core, ui)
+    local key, result = outcome(core, "1", "Pesca", 1, { prizes = { 120, 60, 30 } })
+    result.standings = { { rank = 1, members = { core.character } } }
+    core.guild.competitionResults, core.guild.awardLog = { [key] = result }, nil
+    core.guild.pointLedger = {
+        [key] = {
+            a = {
+                target = core.character,
+                actor = core.character,
+                at = result.at,
+                originalDelta = 10,
+                delta = 10,
+                amount = 5,
+                rule = 6291,
+                source = "M",
+                reason = "",
+            },
+        },
+    }
+    core.awardLog:sync()
+    local view = open(ui, "awardLog")
+    view:choose(core.character)
+    local row = view.log:movements(core.character)[1]
+    local function lines(count)
+        local entries = {}
+        for index = 1, count do
+            entries[index] = { actor = core.character, at = result.at, delta = 1, source = "M" }
+        end
+        replace(view.log, "evidence", function()
+            return { entries = entries, stages = {}, hands = {} }
+        end)
+        local shown, last = 0, nil
+        for _, fact in ipairs(view:explain(row)) do
+            shown = shown + (type(fact) == "table" and fact[1] == L.awardLogFacts.manual and 1 or 0)
+            last = fact
+        end
+        return shown, last
+    end
+    equal(lines(60), 60)
+    equal(lines(61), 61)
+    local shown, last = lines(62)
+    equal(shown, 60)
+    equal(last, "Altre 2 righe")
 end)
 
 page("the suggested points stand on half an hour while the duration is not valid", function(_, ui)
