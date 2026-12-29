@@ -987,11 +987,11 @@ do
             scaglie = scaglie,
         }
     end
-    core.guild.adjustments = rows
+    core.guild.adjustments, page.awardsKept = rows, nil
     page:refresh()
     assert(page.awards:GetText():find(" · Fuori · -30\n", 1, true))
     assert(page.awards:GetText():find(" · Fuori · +40", 1, true))
-    core.guild.adjustments = kept
+    core.guild.adjustments, page.awardsKept = kept, nil
 end
 
 local function findControl(label)

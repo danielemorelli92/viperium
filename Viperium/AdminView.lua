@@ -426,9 +426,14 @@ function AdminView:layout(width, visible)
     return height
 end
 
--- The latest Scaglie given or taken: the newest race first, its places in order.
+-- The latest Scaglie given or taken: the newest race first, its places in
+-- order. The ledger goes through every race, so it is read every five seconds.
 function AdminView:latestAwards()
-    local guild = self.core.guild
+    local guild, at = self.core.guild, self.core.platform:serverTime() or 0
+    local kept = self.awardsKept
+    if kept and kept.guild == guild and at < kept.expires then
+        return kept.rows
+    end
     local latest, list = {}, guild and addon.Scaglie.ledger(guild) or {}
     for index = #list, 1, -1 do
         local race, rows = list[index], {}
@@ -446,6 +451,7 @@ function AdminView:latestAwards()
             break
         end
     end
+    self.awardsKept = { guild = guild, expires = at + 5, rows = latest }
     return latest
 end
 
