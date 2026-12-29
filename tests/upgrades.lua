@@ -679,6 +679,29 @@ test("personal upgrades reuse private observations and deduplicate equipment acr
     equal(acquire[1].input, 13)
     core.upgrades:dirty()
     equal(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()), scan)
+    -- A quest of the data that is in the journal too is one way, not two.
+    local result = assert(core.upgrades:compare(13))
+    result.partial, result.dataConfidence = nil, "observed"
+    local known = addon.WorldGear.source(core, 13, "q99")
+    local route = { key = known.key, kind = "quest", data = known, state = "unknown" }
+    quest.reward.comparisonResult = result
+    scan.rows.pilot = { ChestSlot = { cache = { { comparison = result, sources = { route } } } } }
+    local groups = select(
+        3,
+        addon.UpgradeSuggestions.merge(scan.rows, { quests = { quest }, dungeons = {} }, {}, {}, function()
+            return true
+        end)
+    )
+    local routes
+    for _, group in ipairs(groups) do
+        routes = group.comparison == result and group.routes or routes
+    end
+    equal(#routes, 1)
+    equal(routes[1].evidence[1], route)
+    equal(routes[1].action.source, quest)
+    -- Its button opens the quest: only the reviewed ones can be refused.
+    equal(addon.RewardEquipmentReader.rewardQuestAvailable(core, 99), true)
+    equal(addon.RewardEquipmentReader.rewardQuestAvailable(core, 2904), false)
 end)
 
 test("gear offers disclose a selected copy and retire it after a complete bag read", function()

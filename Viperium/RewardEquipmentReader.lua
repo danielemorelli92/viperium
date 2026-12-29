@@ -67,21 +67,30 @@ end
 -- Dungeon loot of the whole catalogue for a slot, for the active character:
 -- what the class wears, from dungeons that suit the level, without items
 -- already known to need a higher level. Higher dungeons come first, so
--- their items are requested first.
-function Reader.dungeonCandidates(core, slot)
+-- their items are requested first. With `contexts`, the builds of the
+-- character, what one of them may be suggested.
+function Reader.dungeonCandidates(core, slot, contexts)
     local member = core.roster and core.roster.members[core.character]
     local level, classID = member and member.level, member and member.classID
     if type(level) ~= "number" or not classID then
         return {}
     end
-    local platform, model = core.platform, addon.DungeonLootModel
+    local platform = core.platform
     local known = Reader.knownLevels(core) or {}
+    local function suits(facts)
+        for _, context in ipairs(contexts or {}) do
+            if addon.UpgradeSuggestions.wearable(facts, context, classID, level) then
+                return true
+            end
+        end
+        return not contexts and addon.DungeonLootModel.forClass(facts, classID, level)
+    end
     local rows = {}
     for _, row in ipairs(catalogue.slotItems(platform, slot)) do
         local required = known[row.id]
         if
             not (type(required) == "number" and required > level)
-            and model.forClass(catalogue.itemFacts(platform, row.id), classID, level)
+            and suits(catalogue.itemFacts(platform, row.id))
         then
             local top
             for _, key in ipairs(row.dungeons) do
@@ -114,8 +123,8 @@ function Reader.dungeonCandidates(core, slot)
     return entries
 end
 
-local function extendCatalogueCandidates(slot, candidates, core)
-    local entries = core and Reader.dungeonCandidates(core, slot) or {}
+local function extendCatalogueCandidates(slot, candidates, core, contexts)
+    local entries = core and Reader.dungeonCandidates(core, slot, contexts) or {}
     local byID = {}
     for _, candidate in ipairs(candidates) do
         byID[candidate.id] = candidate
@@ -481,12 +490,14 @@ local questSources = {
     [2904] = fairywingSource,
 }
 
+--- Whether a quest can still give its piece. Only the reviewed ones are read
+--- in the journal: nothing speaks against the others.
 function Reader.rewardQuestAvailable(core, id)
     local read = questSources[id]
-    return read ~= nil and read(core) ~= nil
+    return not read or read(core) ~= nil
 end
 
-function Reader.shoulderCandidates(core, observeChoices, includeCatalogue)
+function Reader.shoulderCandidates(core, observeChoices, includeCatalogue, contexts)
     -- Forever 71346: 14503 is an observed Ras Frostwhisper drop; 272105
     -- an observed Horde merchant offer. Neither proves current access.
     local candidates = {
@@ -522,7 +533,7 @@ function Reader.shoulderCandidates(core, observeChoices, includeCatalogue)
     appendQuest(93848, 275737)
     appendQuest(2904, 9536)
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("ShoulderSlot", candidates, core)
+        candidates = extendCatalogueCandidates("ShoulderSlot", candidates, core, contexts)
     end
     return candidates, observed
 end
@@ -577,7 +588,7 @@ function Reader.leatherworkingSource(profile, platform)
     }
 end
 
-function Reader.headCandidates(core, includeCatalogue)
+function Reader.headCandidates(core, includeCatalogue, contexts)
     local profile = core.profiles:localProfile(core.character)
     local candidates = {
         { id = 274609, sources = Reader.dungeonSources("drownedCity", 274609, "unknown") },
@@ -586,7 +597,7 @@ function Reader.headCandidates(core, includeCatalogue)
         { id = 8176, sources = { Reader.leatherworkingSource(profile, core.platform) } },
     }
     if includeCatalogue then
-        candidates = extendCatalogueCandidates("HeadSlot", candidates, core)
+        candidates = extendCatalogueCandidates("HeadSlot", candidates, core, contexts)
     end
     return candidates
 end
@@ -623,9 +634,9 @@ local catalogueSlots = {
     RangedSlot = true,
 }
 
-function Reader.catalogueCandidate(slot, includeCatalogue, core)
+function Reader.catalogueCandidate(slot, includeCatalogue, core, contexts)
     if catalogueSlots[slot] then
-        return nil, nil, {}, includeCatalogue and extendCatalogueCandidates(slot, {}, core) or nil
+        return nil, nil, {}, includeCatalogue and extendCatalogueCandidates(slot, {}, core, contexts) or nil
     end
     local candidate = additionalSlots[slot]
     if candidate then
@@ -633,7 +644,7 @@ function Reader.catalogueCandidate(slot, includeCatalogue, core)
         local candidates
         if includeCatalogue then
             local baseline = #sources > 0 and { { id = candidate.id, sources = sources } } or {}
-            candidates = extendCatalogueCandidates(slot, baseline, core)
+            candidates = extendCatalogueCandidates(slot, baseline, core, contexts)
         end
         return candidate.id, candidate.invType, sources, candidates
     end

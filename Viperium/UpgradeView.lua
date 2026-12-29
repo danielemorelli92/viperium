@@ -1296,8 +1296,8 @@ local function sourceChoice(route)
         if action.journalAlternative and action.comparisonResult then
             return { name = action.source.name, action = action }
         end
-        -- Only the catalogue quests with a verified choice and a turn-in veto
-        -- can take the guarded shortcut from the grouped equipment row.
+        -- Only a quest among the sources of the piece can take the shortcut
+        -- from the grouped equipment row, which a turn-in can veto.
         for _, evidence in ipairs(route.evidence) do
             if evidence.data and evidence.data.questID == action.source.id then
                 return { name = action.source.name, action = action, questID = action.source.id }

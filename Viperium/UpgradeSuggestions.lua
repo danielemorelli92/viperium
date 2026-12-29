@@ -296,18 +296,39 @@ local function forSnapshot(service, loadout, snapshot, kind, measured, rows, ste
     end
 end
 
-local function reviewedCandidates(slot, core)
+-- Whether a piece may be suggested to a build: for armor the rule of the
+-- comparison itself, so that what is looked for is what it accepts.
+function Suggestions.wearable(facts, context, classID, level)
+    if facts and facts.class == 4 and addon.Upgrade.isArmorSlot(facts) and facts.subclass then
+        return (
+            addon.Upgrade.recommendsArmor(
+                { armor = true, invType = facts.invType, subclass = facts.subclass },
+                context
+            )
+        )
+    end
+    return addon.DungeonLootModel.forClass(facts, classID, level)
+end
+
+-- The builds of the character the pieces are chosen for: a double
+-- specialization has two.
+local function buildsOf(loadout)
+    local second = loadout.second and loadout.second.loadout
+    return second and second.context and { loadout, second } or { loadout }
+end
+
+local function reviewedCandidates(slot, core, contexts)
     local reader = addon.RewardEquipmentReader
     if slot == "NeckSlot" then
         local candidates, quests = reader.neckCandidates(core, true)
         return candidates, "INVTYPE_NECK", quests
     elseif slot == "HeadSlot" then
-        return reader.headCandidates(core, true), "INVTYPE_HEAD"
+        return reader.headCandidates(core, true, contexts), "INVTYPE_HEAD"
     elseif slot == "ShoulderSlot" then
-        local candidates, quests = reader.shoulderCandidates(core, true, true)
+        local candidates, quests = reader.shoulderCandidates(core, true, true, contexts)
         return candidates, "INVTYPE_SHOULDER", quests
     end
-    local id, invType, sources, candidates = reader.catalogueCandidate(slot, true, core)
+    local id, invType, sources, candidates = reader.catalogueCandidate(slot, true, core, contexts)
     if candidates and #candidates > 0 then
         return candidates, invType
     end
@@ -318,7 +339,11 @@ end
 
 -- The dungeon catalogue and the best of the other sources (WorldGear).
 local function catalogueCandidates(slot, core, loadout, step)
-    local candidates, invType, quests = reviewedCandidates(slot, core)
+    local builds, contexts = buildsOf(loadout), {}
+    for index, build in ipairs(builds) do
+        contexts[index] = build.context
+    end
+    local candidates, invType, quests = reviewedCandidates(slot, core, contexts)
     local byID, rows = {}, {}
     for _, candidate in ipairs(candidates or {}) do
         -- The reader may keep its own rows: the sources join a copy.
@@ -328,13 +353,21 @@ local function catalogueCandidates(slot, core, loadout, step)
         end
         rows[#rows + 1], byID[row.id] = row, row
     end
-    for _, found in ipairs(addon.WorldGear.candidates(core, slot, loadout, step)) do
-        local known = byID[found.id]
-        if not known then
-            rows[#rows + 1] = found
-        else
-            for _, source in ipairs(found.sources) do
-                known.sources[#known.sources + 1] = source
+    for _, build in ipairs(builds) do
+        for _, found in ipairs(addon.WorldGear.candidates(core, slot, build, step)) do
+            local known = byID[found.id]
+            if not known then
+                rows[#rows + 1], byID[found.id] = found, found
+            else
+                local have = {}
+                for _, source in ipairs(known.sources) do
+                    have[source.key] = true
+                end
+                for _, source in ipairs(found.sources) do
+                    if not have[source.key] then
+                        known.sources[#known.sources + 1] = source
+                    end
+                end
             end
         end
     end
@@ -1446,10 +1479,16 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     -- A ring, trinket or one-hand weapon is in the catalogue
                     -- of each slot it fits; it is compared and listed once.
                     local listed = {}
-                    local main = loadout.equipment.MainHandSlot
                     -- A worn two-hander leaves no off hand to compare: the
-                    -- off-hand items wait for a one-hand weapon.
-                    local handsCovered = type(main) == "table" and main.invType == "INVTYPE_2HWEAPON"
+                    -- off-hand items wait for a one-hand weapon in one of the
+                    -- builds.
+                    local handsCovered = true
+                    for _, build in ipairs(buildsOf(loadout)) do
+                        local main = build.equipment and build.equipment.MainHandSlot
+                        handsCovered = handsCovered
+                            and type(main) == "table"
+                            and main.invType == "INVTYPE_2HWEAPON"
+                    end
                     for _, slot in ipairs(Suggestions.pilotSlots) do
                         local candidates, invType, quests
                         if not (handsCovered and slot == "SecondaryHandSlot") then
