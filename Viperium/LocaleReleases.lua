@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.47.0",
+        lines = {
+            "Testi più chiari: «automaticamente» al posto di «da solo» o «da sola», nell'addon e nell'app per PC.",
+        },
+    },
+    {
         version = "3.46.0",
         lines = {
             "Storico gare: «Cambia i punti» ora vale per tutta la gilda, e chi non c'era riceve i punti nuovi al prossimo accesso. Possono usarlo solo il capogilda e Muzio.",
