@@ -448,7 +448,8 @@ function Fixtures.items(env, addon)
         RequestLoadItemDataByID = function() end,
         GetItemCount = function(query)
             local item = lookup(query)
-            return item and item.id % 4 or 0
+            -- Gemshard Heart is not in the bags: its loot page has "Lo voglio".
+            return item and item.id ~= 17707 and item.id % 4 or 0
         end,
     }
     env.GetItemInfo = env.C_Item.GetItemInfo
