@@ -138,6 +138,7 @@ local handlers = {
         zoneContextChanged()
         if core.build.project == addon.project then
             ui:attachMinimap()
+            ui.wishCapture:attach()
             ui.questGuide = ui.questGuide or addon.QuestGuideButton.attach(ui)
         end
     end,
@@ -201,6 +202,7 @@ local handlers = {
         rewardAccessChanged()
         core.upgrades:bagChanged()
         core.activities:bagChanged()
+        core.wishes:dirty()
         private:dirty("bags")
         private:dirty("bank")
         retireEquipmentPilot()
@@ -217,6 +219,7 @@ local handlers = {
     PLAYER_EQUIPMENT_CHANGED = function(_, slot)
         rewardAccessChanged()
         core.profiles:equipmentChanged(platform:plain(slot))
+        core.wishes:dirty()
         retireEquipmentPilot()
     end,
     ITEM_DATA_LOAD_RESULT = function(_, id, success)

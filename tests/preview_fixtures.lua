@@ -1928,6 +1928,81 @@ function Fixtures.views(ui, client)
         core.profiles.localProfile, api.C_Item.GetItemCount = read, count
         addon.Squads.of(core).fits = {}
     end
+    -- The saved pieces with their real names: some followed, some at rest. The
+    -- places come from the catalogues.
+    local wished = {
+        { 12927, "Dark Warder's Pauldrons", 3 },
+        { 11815, "Hand of Justice", 3 },
+        { 11726, "Savage Gladiator Chain", 4 },
+        { 13164, "Heart of Wyrmthalak", 3 },
+        { 12587, "Eye of Rend", 3 },
+        { 13965, "Blackhand's Breadth", 3 },
+        { 15063, "Devilsaur Gauntlets", 3 },
+        { 12640, "Lionheart Helm", 4 },
+        { 19325, "Don Julio's Band", 4 },
+        { 11784, "Ironfoe", 4 },
+        { 13340, "Cape of the Black Baron", 3 },
+        { 871, "Flurry Axe", 4 },
+        { 13098, "Painweaver Band", 3 },
+    }
+    --- `tab` of Obiettivi with the first `followed` of `count` pieces followed.
+    local function wishes(tab, count, followed, after)
+        return function()
+            local addon, core = Fixtures.context.addon, ui.core
+            local at = core.platform:serverTime()
+            local items, owned = {}, addon.ItemSteps.owned
+            local name, quality = core.platform.api.C_Item.GetItemNameByID, addon.Theme.itemQuality
+            local real = {}
+            for index = 1, count do
+                local row = wished[index]
+                real[row[1]] = row
+                items[row[1]] = { at = at - index * 600, followed = index <= followed and index or nil }
+            end
+            addon.ItemSteps.owned = function(owner, id)
+                return not real[id] and owned(owner, id) or nil
+            end
+            core.platform.api.C_Item.GetItemNameByID = function(id)
+                return real[id] and real[id][2] or name and name(id)
+            end
+            addon.Theme.itemQuality = function(id)
+                return real[id] and real[id][3] or quality(id)
+            end
+            core.settings.wishes = { [core.character] = { items = items, changed = at } }
+            local others, shared = {}, {}
+            for guid in pairs(core.roster.members) do
+                others[#others + 1] = guid ~= core.character and guid or nil
+            end
+            table.sort(others)
+            for index, id in ipairs({ 11815, 13164, 13164 }) do
+                shared[others[index]] = { at = at, heard = at, ids = { id } }
+            end
+            core.guild.wishes = shared
+            squadFit(1, core.character)
+            ui.goals:open(tab)
+            if after then
+                after(core)
+            end
+            client.settle()
+            ui.goals.refresh = function() end
+            for _, view in pairs(ui.goals.wishPages) do
+                view.draw = function() end
+            end
+            core.settings.wishes, core.guild.wishes, core.settings.wishMode = nil, nil, nil
+            addon.ItemSteps.owned, addon.Theme.itemQuality = owned, quality
+            core.platform.api.C_Item.GetItemNameByID = name
+            addon.Squads.of(core).fits = {}
+        end
+    end
+    page("obiettivi-lista", "goals", { wishes("list", 13, 9) })
+    page("obiettivi-lista-vuota", "goals", { wishes("list", 0, 0) })
+    page("obiettivi-percorso", "goals", { wishes("road", 13, 9) })
+    page("obiettivi-percorso-bis", "goals", {
+        wishes("road", 13, 9, function(core)
+            core.settings.wishMode = "raid"
+            ui.goals:wishesChanged()
+        end),
+    })
+    page("obiettivi-percorso-vuoto", "goals", { wishes("road", 0, 0) })
     page("obiettivi", "goals")
     page("obiettivi-strada", "goals", { road })
     page("obiettivi-squadra", "goals", { squad(false) })

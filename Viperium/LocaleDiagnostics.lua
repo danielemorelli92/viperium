@@ -448,6 +448,14 @@ L.rehearsalCases = {
         "Missioni da condividere nel dungeon",
         "Sei a Maraudon con due compagni a cui mancano missioni che hai tu. «Condividi» qui non invia nulla.",
     },
+    wishSaved = {
+        "«Lo voglio» su un oggetto",
+        "Un pezzo salvato: prova «Annulla» o «Guidami», poi sposta il riquadro. Sparisce dopo pochi secondi.",
+    },
+    wishFull = {
+        "Dodici pezzi già seguiti",
+        "Per seguirne un altro scegli quale mettere in pausa. Resta comunque nella lista.",
+    },
     dungeonWalkLong = {
         "Seguimi in un dungeon lungo",
         "A Blackrock Depths scegli prima il percorso. Poi prova «Tappe» e le righe facoltative. Alla fine un wipe: rientri e vedi la strada dall'entrata.",
@@ -595,6 +603,14 @@ L.rehearsalCases = {
     awardLog = {
         "Registro di punti e Scaglie",
         "Risultati inseriti a mano, una correzione, una gara eliminata e una arrivata tardi. Scegli un personaggio e una riga: sotto compare chi ha fatto cosa.",
+    },
+    wishList = {
+        "La mia lista con 14 pezzi",
+        "Raggruppati per luogo: prova «Recenti», «Guidami», «Guidami per tutti», «Lo segui» e la × per togliere.",
+    },
+    wishRoad = {
+        "Percorso con 9 pezzi seguiti",
+        "Il prossimo passo, quelli dopo e cosa fare intanto. Due gildani cercano gli stessi pezzi. Prova anche Pre-raid BIS e BIS.",
     },
     collection = {
         "Oggetti speciali in ogni stato",

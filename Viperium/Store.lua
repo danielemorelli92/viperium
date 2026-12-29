@@ -49,6 +49,7 @@ function Store.open(saved)
             "announcements",
             "discord",
             "recruiting",
+            "wishes",
             "signals",
             "finalizations",
             "privateFinalizations",

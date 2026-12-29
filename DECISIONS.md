@@ -1877,3 +1877,14 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
 - **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
 - In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".
+
+## Wished pieces and their road (owner, 2026-12-29)
+
+- Owner: a piece is saved when it is met, also only for its look, and the guide begins when the player wants. The list is free, twelve pieces are followed together. The addon never compares nor advises against a piece saved by hand. The others see whether you look for a piece, and an option decides it. The three choices are called Personalizzato, Pre-raid BIS and BIS. A piece that asks for a reputation leads to its guide.
+- **The best pieces do not count among the twelve**: they come from the build and change with it.
+- **Order of the steps**: first what the level allows, dungeons before Raids; then the place with most pieces, where one that opens another place still closed counts the pieces of both; then the lowest effort. A place never comes before the one that opens it.
+- **"Intanto"**: what needs no trip of its own (orders, reputations, honor, the auction house) does not hold the road.
+- **Skipped**: among the best pieces, one from before the Raids that takes days is left out only when its replacement is in a Raid already open to the character. "Lo voglio lo stesso" puts it in the list.
+- **Shared by default, only the list of "Lo voglio"**: never the best pieces, nor what is in the bags or in the bank. It says what a player would like, not what they have.
+- **The key is given once for each character and only when free**, outside a fight. Who takes it away does not get it again. Clicks with Shift and Ctrl belong to the game: no new click.
+- "Segui" in the guide of a piece stays: it puts the guide on Panoramica, "Lo voglio" puts the piece in the list.

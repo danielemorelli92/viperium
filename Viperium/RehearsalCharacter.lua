@@ -118,3 +118,44 @@ add("scenes", "reputationsLoading", function(stage)
     stage:openPage("reputations")
     stage.window.views.reputations:reload(4)
 end)
+
+-- "Lo voglio": some pieces of the dungeons in the list, the first ones followed,
+-- and two guild members who look for the same ones.
+local wished =
+    { 11815, 11726, 12927, 13164, 12587, 13965, 15063, 12640, 19325, 13340, 13098, 871, 11784, 22340 }
+local function wishes(stage, count, followed)
+    local core, at, items = stage.core, clock(stage), {}
+    for index = 1, count do
+        items[wished[index]] = { at = at - index * 60, followed = index <= followed and index or nil }
+    end
+    core.settings.wishes = { [me(stage)] = { items = items, changed = at } }
+    core.guild.wishes = {}
+    for index = 1, 2 do
+        core.guild.wishes[stage.guests[index]] = { at = at, heard = at, ids = { 11815, 13164, 13965 } }
+    end
+    return core.wishes
+end
+
+add("notices", "wishSaved", function(stage)
+    local list = wishes(stage, 3, 0)
+    local id = 13098
+    -- The character may have the real one: what is saved here is invented.
+    stage:replace(addon.ItemSteps, "owned", function() end)
+    list:remove(id)
+    stage.ui:wishes():want(id)
+end)
+
+add("notices", "wishFull", function(stage)
+    wishes(stage, 13, 12)
+    stage.ui:wishes():follow(wished[13])
+end)
+
+add("scenes", "wishList", function(stage)
+    wishes(stage, #wished, 9)
+    stage:openPage("goals", "list")
+end)
+
+add("scenes", "wishRoad", function(stage)
+    wishes(stage, #wished, 9)
+    stage:openPage("goals", "road")
+end)

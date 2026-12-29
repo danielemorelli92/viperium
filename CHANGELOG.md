@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Lo voglio**: save a piece when you meet it, also just for its look. Put the pointer on any item to wear and press **Alt+V** (the key can be changed in the options of the game; it is taken only if free), or press **Lo voglio** in the dressing room, under an item opened from the chat, in the guide of a piece and in the loot of a dungeon.
+- **Obiettivi › La mia lista**: every saved piece, by place or by date. **Guidami** begins to follow one, up to twelve together; the others wait. A piece you obtain leaves the list by itself.
+- **Obiettivi › Percorso**: where to go to get the followed pieces, step by step. A place that opens another one counts its pieces too, then the place with most pieces; dungeons above your level and Raids come later. What the guild makes, reputations and the auction house are apart, in **Intanto**. **Pre-raid BIS** and **BIS** add the best pieces of your build and skip those that take days when a Raid already open gives a better one.
+- The guild sees who looks for a piece: on its tooltip, on the next step and in the list of the dungeons when you look for a group. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off. Only the pieces of **Lo voglio** are shared.
+- New files: close and open the game again.
 - **Dati e diagnostica › Prove**: the rehearsal of the level 5 character is called "Personaggio di livello 5: quanto manca al primo dungeon": the old title read as if a dungeon could be done at that level.
 
 ## 3.53.0

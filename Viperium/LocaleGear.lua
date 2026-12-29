@@ -717,7 +717,7 @@ L.goalsSquad = "Squadra"
 L.goalsAverage = "In media %d%% del bis pre-raid"
 L.goalsRead = "Profili letti: %d su %d"
 L.goalsPercent = "%d%% del bis pre-raid"
-L.goalsBuild = "%s · %d%% del bis pre-raid"
+L.goalsBuild = "%s · %d%% pre-raid"
 L.goalsShare = "%d%%"
 L.goalsSlots = {
     Finger0Slot = "{Anelli|Rings}",
@@ -727,7 +727,6 @@ L.goalsSlots = {
     MainHandSlot = "Arma",
 }
 L.goalsAll = "Vai a Equipaggiamento"
-L.goalsTabs = { gear = "Equipaggiamento", guild = "Raid e gilda" }
 L.goalsCounts = { raid = "Bis raid", pre = "Bis pre-raid", missing = "da trovare" }
 L.goalsNoRaid = "Senza raid"
 L.goalsNoRaidDone = "Hai già tutto"

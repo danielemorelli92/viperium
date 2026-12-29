@@ -174,7 +174,14 @@ local function makeView(self, page)
     elseif page == "groups" then
         return addon.GroupsView.new(core, window, window.anchor, nowhere())
     elseif page == "goals" then
-        return addon.GoalsView.new(core, window, window.anchor, nowhere())
+        -- The invented list answers to its buttons.
+        local go, wishes = nowhere(), self.ui:wishes()
+        for _, name in ipairs({ "want", "follow", "followAll", "pause", "drop" }) do
+            go[name] = function(...)
+                wishes[name](wishes, ...)
+            end
+        end
+        return addon.GoalsView.new(core, window, window.anchor, go)
     elseif page == "guildBoard" then
         return addon.GuildBoardView.new(core, window, window.anchor, nowhere())
     elseif page == "recruiting" then

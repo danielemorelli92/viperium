@@ -97,6 +97,7 @@ Locale.lua
 LocaleReleases.lua
 LocaleNotices.lua
 LocaleGear.lua
+LocaleWishes.lua
 LocaleProfessions.lua
 LocaleCrafting.lua
 LocaleDungeons.lua
@@ -234,6 +235,7 @@ Announcements.lua
 DesktopData.lua
 GuildLinks.lua
 Discord.lua
+Wishes.lua
 DiscordCodec.lua
 DiscordNames.lua
 DiscordLinks.lua
@@ -442,6 +444,10 @@ GroupFormView.lua
 GroupDetailView.lua
 GearRoad.lua
 GearRoadView.lua
+WishRoad.lua
+WishParts.lua
+WishListView.lua
+WishRoadView.lua
 GoalsView.lua
 RecruitLooks.lua
 RecruitNumbers.lua
@@ -557,6 +563,8 @@ DungeonEntrance.lua
 DungeonEntranceCard.lua
 DungeonShare.lua
 DungeonShareCard.lua
+WishCard.lua
+WishCapture.lua
 GatheringMapView.lua
 GuidamiFrame.lua
 GuidamiFrameContent.lua

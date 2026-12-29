@@ -40,6 +40,7 @@ local divided = {
         "LocaleReleases",
         "LocaleNotices",
         "LocaleGear",
+        "LocaleWishes",
         "LocaleProfessions",
         "LocaleCrafting",
         "LocaleDungeons",

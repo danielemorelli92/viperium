@@ -48,6 +48,14 @@ function View:buildDrawer()
         end
     end, 30)
     drawer.compare:SetPoint("BOTTOMRIGHT", -12, 9)
+    drawer.wish = Theme.actionButton(drawer, "primary", L.wish.want, 92, function()
+        local wishes, id = self.core.wishes, self.selected and self.selected.id
+        if id then
+            self.go.wish(id)
+            drawer.wish:SetShown(wishes:get(id) == nil)
+        end
+    end, 26)
+    drawer.wish:SetPoint("TOPRIGHT", -42, -8)
     drawer.gain = Theme.text(drawer, "body", colors.successText)
     drawer.gain:SetJustifyH("RIGHT")
     drawer.gain:SetWordWrap(false)
@@ -101,7 +109,15 @@ function View:layoutDrawer()
     if not item or not self.lootWidth then
         return
     end
-    local side = math.floor((self.lootWidth - 70) / 2)
+    local wearable = item.facts and item.facts.invType ~= nil
+    local core, wishes = self.core, self.core.wishes
+    local wanted = wearable
+        and self.go.wish ~= nil
+        and wishes ~= nil
+        and not wishes:get(item.id)
+        and not addon.ItemSteps.owned(core, item.id)
+    drawer.wish:SetShown(wanted and true or false)
+    local side = math.floor((self.lootWidth - 70 - (wanted and 92 or 0)) / 2)
     drawer.item:ClearAllPoints()
     drawer.item:SetPoint("TOPLEFT", 12, -10)
     drawer.item:SetWidth(side)
@@ -115,7 +131,6 @@ function View:layoutDrawer()
         L.dungeonLootFrom:format(Widgets.display(Catalogue.sourceName(item.group)))
     )
     Theme.setText(drawer.item.slot, View.detail(item))
-    local wearable = item.facts and item.facts.invType ~= nil
     local result, problem
     if wearable then
         result, problem = self:comparison(item.id)
@@ -123,7 +138,7 @@ function View:layoutDrawer()
     self.drawerPending = problem == "upgradeLoading" or problem == "upgradeNoEquipment"
     self:showWorn(result)
     if not result then
-        drawer.item:SetWidth(self.lootWidth - 58)
+        drawer.item:SetWidth(self.lootWidth - 58 - (wanted and 92 or 0))
     end
     local value, x = self.upgrades.values[item.id], 14
     -- Without a result a small drawer spends the line on the reason.

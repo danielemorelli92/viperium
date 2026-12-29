@@ -49,6 +49,11 @@ function View.new(core, parent, go)
     self.name = shaded(line(top, "banner", colors.goldBright))
     self.gain = shaded(line(top, "body", colors.railText))
     self.follow = addon.FollowButton.new(top, core, 34)
+    self.wish = Theme.actionButton(top, "primary", L.wish.want, 104, function()
+        go.wish(self.id)
+        self:refresh()
+    end, 34)
+    self.wish:SetPoint("RIGHT", self.follow, "LEFT", -10, 0)
     self.stepsTitle = line(content, "bar", colors.goldTitle)
     self.stepsTitle:SetText(L.itemGuideSteps)
     self.stepsCount = line(content, "body", colors.muted)
@@ -169,6 +174,11 @@ function View:refresh()
         self.hero.art:set(subject)
     end
     addon.FollowButton.set(self.follow, addon.Guides.id("item", id))
+    -- What the character has already is not something to look for.
+    local listed = core.wishes and core.wishes:get(id) ~= nil
+    self.wish:SetShown(self.go.wish ~= nil and core.wishes ~= nil and (listed or not guide.owned))
+    Theme.setText(self.wish, listed and L.wish.drop or L.wish.want)
+    Theme.styleButton(self.wish, listed and "secondary" or "primary")
     Theme.setText(
         self.stepsCount,
         guide.done == 1 and L.itemGuideDoneOne:format(guide.total)
@@ -266,7 +276,15 @@ function View:arrange()
     self.follow:ClearAllPoints()
     self.follow:SetPoint("BOTTOMRIGHT", -pad, short and 16 or 20)
     local left = pad + 56 + 16
-    local room = math.max(60, width - left - pad - self.follow:GetWidth() - 16)
+    local room = math.max(
+        60,
+        width
+            - left
+            - pad
+            - self.follow:GetWidth()
+            - 16
+            - (self.wish:IsShown() and self.wish:GetWidth() + 10 or 0)
+    )
     Theme.font(self.name, "banner")
     if short or Theme.textWidth(self.name, 14) > room then
         Theme.font(self.name, "page")

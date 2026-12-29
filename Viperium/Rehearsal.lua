@@ -209,6 +209,7 @@ function Rehearsal.new(core)
     function sandbox.recruitWatch() end
     sandbox.recruiting = addon.Recruiting.new(sandbox)
     sandbox.announcements = addon.Announcements.new(sandbox)
+    sandbox.wishes = addon.Wishes.new(sandbox)
     self.ui = addon.UI.new(sandbox)
     self:adaptUi()
     return self
@@ -233,7 +234,7 @@ function Rehearsal:adaptUi()
     end
 end
 
-local services = { "groups", "calendar", "competitions", "announcements", "recruiting" }
+local services = { "groups", "calendar", "competitions", "announcements", "recruiting", "wishes" }
 
 -- Seconds between the main window closing and the notice, so that the player
 -- sees it arrive; and with nothing on screen before the strip offers the way
@@ -372,6 +373,9 @@ function Rehearsal:hide()
     if ui.recruitHud then
         ui.recruitHud:clear()
     end
+    if ui.wishCard then
+        ui.wishCard:hide()
+    end
     if ui.gatheringMap then
         ui.gatheringMap.frame:Hide()
     end
@@ -488,6 +492,8 @@ function Rehearsal:visible()
         ui.recruitHud and ui.recruitHud.card.frame,
         ui.gatheringMap and ui.gatheringMap.frame,
         ui.linkWindow and ui.linkWindow.frame,
+        ui.wishCard and ui.wishCard.toast,
+        ui.wishCard and ui.wishCard.chooser,
         self.suspended,
         self.withoutData,
     }) do
