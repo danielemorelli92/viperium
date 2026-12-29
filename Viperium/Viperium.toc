@@ -414,6 +414,9 @@ GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua
 DungeonWalkHud.lua
+DungeonWalkHudCard.lua
+DungeonWalkHudMap.lua
+DungeonWalkHudPage.lua
 RehearsalFinder.lua
 Rehearsal.lua
 RehearsalCases.lua
