@@ -280,7 +280,7 @@ test("Forever probe reads the pane, ratings and enchants and survives missing an
     has("reader MainHand=active SecondaryHand=empty")
     -- Live 71619 is a later build of the verified 1.60.1 client: every gate is on.
     has("gates | build=71619 talentAttribute[>=71346]=on")
-    has("guidamiRecipeOpen[>=71542]=on worldMapFarmLayer[>=71542]=on")
+    has("shamanMentalQuickness[>=71346]=on worldMapFarmLayer[>=71542]=on")
     has(
         "PROBE played | RequestTimePlayed=function NUM_CHAT_WINDOWS=10 ChatFrame1.TIME_PLAYED_MSG=true record=yes seconds=set level=set"
     )
@@ -366,7 +366,7 @@ test("build gates accept the verified 1.60.1 build and later ones, never another
     end
     local between = gates("1.60.1", "71400")
     assert(between:find("talentAttribute[>=71346]=on", 1, true), between)
-    assert(between:find("guidamiRecipeOpen[>=71542]=off", 1, true), between)
+    assert(between:find("worldMapFarmLayer[>=71542]=off", 1, true), between)
     local other = gates("1.61.0", "71619")
     assert(other:find("talentAttribute[>=71346]=off", 1, true), other)
     assert(other:find("worldMapFarmLayer[>=71542]=off", 1, true), other)

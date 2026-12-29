@@ -187,7 +187,6 @@ Probe.gates = {
     { "hunterStriderNote", 71346 },
     { "rogueMutilateNote", 71346 },
     { "shamanMentalQuickness", 71346 },
-    { "guidamiRecipeOpen", 71542 }, -- RewardRecipeMaterialsView
     { "worldMapFarmLayer", 71542 }, -- UI world map layer and Guidami label
 }
 
