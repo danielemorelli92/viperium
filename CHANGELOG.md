@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.47.0
+
 - The texts of the app for PC and of the addon say "automaticamente" for what happens without a click, no longer "da solo" or "da sola". "Da solo" stays where it means without companions.
 
 ## 3.46.0
