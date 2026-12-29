@@ -1,4 +1,7 @@
 local _, addon = ...
+-- The pieces that Equipaggiamento can propose for a slot and where each one comes
+-- from: the reviewed ones with what the client says of them now, and the loot of
+-- the dungeon catalogue.
 local Reader = {}
 addon.RewardEquipmentReader = Reader
 
@@ -151,132 +154,6 @@ local function extendCatalogueCandidates(slot, candidates, core, contexts)
         end
     end
     return candidates
-end
-
-local function slotComparison(core, candidates, slot, invType, strict, trace)
-    local service = core.upgrades
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    local member = core.roster.members[core.character]
-    if trace and (slot == "ShoulderSlot" or slot == "NeckSlot") then
-        trace.slot = slot
-    end
-    local loadout = member and service:loadoutOwned(member, nil, nil, trace and trace.slot and trace)
-    if not loadout or not loadout.context or not loadout.equipment then
-        return nil, "upgradeNoEquipment"
-    end
-    local byLink
-    if trace then
-        byLink = {}
-        local equipped = loadout.equipment[slot]
-        trace.equipped = equipped == false and "empty"
-            or type(equipped) == "table" and "equipped"
-            or "unknown"
-    end
-    local function measure(link)
-        local comparison, problem, item = service:measure(link, loadout, false)
-        local eligibility = item and item.eligibility
-        local excluded = not comparison
-            and eligibility
-            and eligibility.state == "known"
-            and eligibility.value == false
-        local entry = byLink and byLink[link]
-        if entry then
-            if not comparison then
-                entry.outcome = excluded and "excluded" or (problem or "unknown")
-            elseif comparison.slot ~= slot or comparison.comparisonMetric ~= "score" then
-                entry.outcome = "other-slot"
-            elseif not service:currentPersonalResult(comparison) then
-                entry.outcome = "stale"
-            elseif
-                comparison.partial
-                or comparison.deltaPartial
-                or comparison.dataConfidence ~= "observed"
-            then
-                entry.outcome = "partial"
-            else
-                entry.outcome = addon.Upgrade.isRecommendation(comparison) and "positive" or "not-positive"
-            end
-        end
-        return comparison, excluded, problem
-    end
-    local function current(comparison)
-        return service:currentPersonalResult(comparison)
-    end
-    local rows, pending, scored, incomplete = {}, false, {}, nil
-    for _, candidate in ipairs(candidates) do
-        local entry
-        if trace then
-            entry = { id = candidate.id, outcome = "not-measured" }
-            trace[#trace + 1] = entry
-        end
-        if strict or #candidate.sources > 0 then
-            local item, problem = service:resolve(candidate.id, true)
-            if item and item.invType == invType and item.link and item.identity then
-                if entry then
-                    byLink[item.link] = entry
-                end
-                local sources = candidate.sources
-                if strict then
-                    sources = nil
-                    local comparison, notApplicable, measureProblem = measure(item.link)
-                    if not comparison then
-                        if
-                            measureProblem
-                            and not notApplicable
-                            and measureProblem ~= "upgradeArmorMismatch"
-                        then
-                            incomplete = true
-                        end
-                    elseif comparison.slot == slot and comparison.comparisonMetric == "score" then
-                        if
-                            not current(comparison)
-                            or comparison.partial
-                            or comparison.deltaPartial
-                            or comparison.dataConfidence ~= "observed"
-                        then
-                            incomplete = true
-                        elseif addon.Upgrade.isRecommendation(comparison) then
-                            scored[item.link] = comparison
-                            sources = candidate.sources or { candidate.readSource(core.platform) }
-                        end
-                    end
-                end
-                if entry and sources then
-                    entry.routes = #sources
-                end
-                for _, source in ipairs(sources or {}) do
-                    rows[#rows + 1] =
-                        { key = item.identity, item = item.link, name = item.name, source = source }
-                end
-            else
-                if entry then
-                    entry.outcome = problem or "item-unread"
-                end
-                if problem == "upgradeLoading" then
-                    pending = true
-                end
-            end
-        end
-    end
-    local rewards = addon.RewardEquipment
-    local cache = rewards.buildCache(rows, strict and function(link)
-        return scored[link]
-    end or measure, current)
-    local result = rewards.project(cache)
-    result.cache = cache
-    result.current = loadout.equipment[slot]
-    result.pending = pending
-    result.incomplete = incomplete
-    return result
-end
-
-function Reader.head(core, candidates, trace)
-    return slotComparison(core, candidates, "HeadSlot", "INVTYPE_HEAD", false, trace)
 end
 
 function Reader.darkmoonSource(platform)
@@ -466,17 +343,6 @@ function Reader.neckCandidates(core, includeCatalogue)
     return candidates, { [94972] = source ~= nil }
 end
 
-function Reader.pilotNeck(core, trace)
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    local candidates = Reader.neckCandidates(core)
-    return slotComparison(core, candidates, "NeckSlot", "INVTYPE_NECK", true, trace)
-end
-
 local function hermitSource(core)
     return questChoiceSource(core, 93848, 275737, addon.L.rewardHermitQuest, addon.L.rewardHermitChoice)
 end
@@ -539,17 +405,6 @@ function Reader.shoulderCandidates(core, observeChoices, includeCatalogue, conte
     return candidates, observed
 end
 
-function Reader.pilotShoulder(core, trace)
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    local candidates = Reader.shoulderCandidates(core)
-    return slotComparison(core, candidates, "ShoulderSlot", "INVTYPE_SHOULDER", true, trace)
-end
-
 function Reader.leatherworkingSource(profile, platform)
     local professions = profile and profile.professions
     local removed = professions and professions.removed
@@ -604,16 +459,6 @@ function Reader.headCandidates(core, includeCatalogue, contexts)
     return candidates
 end
 
-function Reader.pilotHead(core, trace)
-    if not core:verified() then
-        return nil, "unavailable"
-    end
-    if core.profiles.equipmentComparisonPending then
-        return nil, "upgradeLoading"
-    end
-    return Reader.head(core, Reader.headCandidates(core), trace)
-end
-
 local additionalSlots = {
     HandsSlot = { id = 5970, dungeon = "wailingCaverns", invType = "INVTYPE_HAND" },
     BackSlot = { id = 6449, dungeon = "wailingCaverns", invType = "INVTYPE_CLOAK" },
@@ -650,16 +495,4 @@ function Reader.catalogueCandidate(slot, includeCatalogue, core, contexts)
         end
         return candidate.id, candidate.invType, sources, candidates
     end
-end
-
-function Reader.supportsAdditionalSlot(slot)
-    return additionalSlots[slot] ~= nil
-end
-
-function Reader.readAdditionalSlot(core, slot, trace)
-    local id, invType, sources = Reader.catalogueCandidate(slot)
-    if not id then
-        return nil, "rewardSlotNotCovered"
-    end
-    return slotComparison(core, { { id = id, sources = sources } }, slot, invType, true, trace)
 end

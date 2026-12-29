@@ -259,7 +259,7 @@ test("C Nightscape crafting source explains missing evidence without reading rec
     end
 end)
 
-test("C pilot Nightscape Headband obeys the canonical minimum level gate", function()
+test("a head piece of the reviewed ones obeys the canonical minimum level gate", function()
     local reader = addon.RewardEquipmentReader
 
     local function run(level)
@@ -315,11 +315,6 @@ test("C pilot Nightscape Headband obeys the canonical minimum level gate", funct
 
         world:step(4)
 
-        local trace = {}
-        local result = reader.pilotHead(core, trace)
-
-        assert(result ~= nil)
-
         local service = core.upgrades
         local loadout = assert(service:loadout(core.roster.members[core.character]))
         equal(loadout.equipment.HeadSlot, false)
@@ -328,27 +323,17 @@ test("C pilot Nightscape Headband obeys the canonical minimum level gate", funct
         equal(candidate.eligibility.state, "known")
         equal(candidate.eligibility.value, level >= 36)
 
-        for _, entry in ipairs(trace) do
+        for _, entry in ipairs(reader.headCandidates(core)) do
             if entry.id == 8176 then
                 return entry
             end
         end
 
-        error("Nightscape Headband missing from pilot trace")
+        error("Nightscape Headband missing from the candidates")
     end
 
-    local eligible = run(41)
-    local ineligible = run(35)
-
-    equal(eligible.routes, 1)
-    assert(
-        eligible.outcome == "partial"
-            or eligible.outcome == "upgradeNotComparable"
-            or eligible.outcome == "positive"
-            or eligible.outcome == "not-positive",
-        tostring(eligible.outcome)
-    )
-    equal(ineligible.outcome, "excluded")
+    equal(#run(41).sources, 1)
+    equal(#run(35).sources, 1)
 end)
 
 test("C pilot Serpent Shoulders obeys the canonical minimum level gate", function()
@@ -464,236 +449,35 @@ test("C pilot Serpent Shoulders obeys the canonical minimum level gate", functio
     assert(found, "Lady Anacondra source missing")
 end)
 
-test("C additional equipment slots use canonical comparison and dungeon sources", function()
+test("the slots without a list of their own have one reviewed piece and its boss", function()
     local reader = addon.RewardEquipmentReader
     local cases = {
-        {
-            slot = "BackSlot",
-            invType = "INVTYPE_CLOAK",
-            id = 6449,
-            name = "Glowing Lizardscale Cloak",
-            armorSubclass = 1,
-            itemLevel = 23,
-            minLevel = 18,
-            boss = 3674,
-            stats = { ITEM_MOD_AGILITY_SHORT = 6 },
-        },
-        {
-            slot = "HandsSlot",
-            invType = "INVTYPE_HAND",
-            id = 5970,
-            name = "Serpent Gloves",
-            armorSubclass = 1,
-            itemLevel = 23,
-            minLevel = 18,
-            boss = 3673,
-            stats = { ITEM_MOD_SPELL_POWER_SHORT = 7 },
-        },
-        {
-            slot = "WristSlot",
-            invType = "INVTYPE_WRIST",
-            id = 19508,
-            name = "Branded Leather Bracers",
-            itemLevel = 41, -- Synthetic comparison inputs.
-            minLevel = 37,
-            dungeon = "scarletCathedral",
-            boss = 4542,
-            stats = { ITEM_MOD_STAMINA_SHORT = 3 },
-        },
-        {
-            slot = "ChestSlot",
-            invType = "INVTYPE_CHEST",
-            id = 6473,
-            name = "Armor of the Fang",
-            itemLevel = 23,
-            minLevel = 18,
-            boss = 3670,
-            stats = {
-                ITEM_MOD_STRENGTH_SHORT = 3,
-                ITEM_MOD_SPIRIT_SHORT = 10,
-                ITEM_MOD_INTELLECT_SHORT = 3,
-            },
-        },
-        {
-            slot = "FeetSlot",
-            invType = "INVTYPE_FEET",
-            id = 10411,
-            name = "Footpads of the Fang",
-            itemLevel = 22,
-            minLevel = 17,
-            boss = 3673,
-            stats = {
-                ITEM_MOD_STAMINA_SHORT = 6,
-                ITEM_MOD_AGILITY_SHORT = 6,
-            },
-        },
-        {
-            slot = "WaistSlot",
-            invType = "INVTYPE_WAIST",
-            id = 10412,
-            name = "Belt of the Fang",
-            itemLevel = 21,
-            minLevel = 16,
-            boss = 3671,
-            stats = {
-                ITEM_MOD_STAMINA_SHORT = 5,
-                ITEM_MOD_AGILITY_SHORT = 3,
-            },
-        },
-        {
-            slot = "LegsSlot",
-            invType = "INVTYPE_LEGS",
-            id = 10410,
-            name = "Leggings of the Fang",
-            itemLevel = 22,
-            minLevel = 17,
-            boss = 3669,
-            stats = {
-                ITEM_MOD_STRENGTH_SHORT = 5,
-                ITEM_MOD_STAMINA_SHORT = 4,
-                ITEM_MOD_AGILITY_SHORT = 9,
-            },
-        },
+        { "BackSlot", "INVTYPE_CLOAK", 6449, "wailingCaverns", 3674 },
+        { "HandsSlot", "INVTYPE_HAND", 5970, "wailingCaverns", 3673 },
+        { "WristSlot", "INVTYPE_WRIST", 19508, "scarletCathedral", 4542 },
+        { "ChestSlot", "INVTYPE_CHEST", 6473, "wailingCaverns", 3670 },
+        { "FeetSlot", "INVTYPE_FEET", 10411, "wailingCaverns", 3673 },
+        { "WaistSlot", "INVTYPE_WAIST", 10412, "wailingCaverns", 3671 },
+        { "LegsSlot", "INVTYPE_LEGS", 10410, "wailingCaverns", 3669 },
     }
-
-    equal(reader.supportsAdditionalSlot("ChestSlot"), true)
-    equal(reader.supportsAdditionalSlot("FeetSlot"), true)
-    equal(reader.supportsAdditionalSlot("WaistSlot"), true)
-    equal(reader.supportsAdditionalSlot("LegsSlot"), true)
-    equal(reader.supportsAdditionalSlot("WristSlot"), true)
-    equal(reader.supportsAdditionalSlot("HandsSlot"), true)
-    equal(reader.supportsAdditionalSlot("BackSlot"), true)
-    equal(reader.supportsAdditionalSlot("Trinket0Slot"), false)
-    equal(reader.supportsAdditionalSlot(nil), false)
-
-    local unreadableCore = setmetatable({}, {
-        __index = function()
-            error("Unsupported slot accessed core")
-        end,
-    })
-
-    local unsupportedTrace = {}
-    local result, reason = reader.readAdditionalSlot(unreadableCore, "Trinket0Slot", unsupportedTrace)
-
-    equal(result, nil)
-    equal(reason, "rewardSlotNotCovered")
-    equal(#unsupportedTrace, 0)
-
-    local function run(candidate, level)
-        local world = World.new()
-        local player = world:player("AdditionalSlotFixture", 1)
-        player.classID, player.level = candidate.slot == "HandsSlot" and 8 or 11, level
-        player.equipment = {}
-
-        local core = world:connect(player)
-        local api = core.platform.api
-        local itemString = "item:" .. candidate.id
-        local link = "|cff0070dd|H" .. itemString .. "|h[" .. candidate.name .. "]|h|r"
-
-        local function matches(item)
-            return item == candidate.id or item == link or item == itemString
-        end
-
-        api.C_Item = api.C_Item or {}
-        local originalInfo = api.C_Item.GetItemInfo
-        api.C_Item.GetItemInfo = function(item, ...)
-            if matches(item) then
-                return candidate.name,
-                    link,
-                    3,
-                    candidate.itemLevel,
-                    candidate.minLevel,
-                    nil,
-                    nil,
-                    1,
-                    candidate.invType,
-                    nil,
-                    nil,
-                    4,
-                    candidate.armorSubclass or 2,
-                    2
-            end
-            if originalInfo then
-                return originalInfo(item, ...)
-            end
-        end
-
-        local originalStats = api.C_Item.GetItemStats
-        api.C_Item.GetItemStats = function(item, ...)
-            if matches(item) then
-                return candidate.stats
-            end
-            if originalStats then
-                return originalStats(item, ...)
-            end
-        end
-
-        api.C_Item.GetItemUniquenessByID = function()
-            return false
-        end
-
-        api.C_PlayerInfo = api.C_PlayerInfo or {}
-        api.C_PlayerInfo.CanUseItem = function()
-            return true
-        end
-
-        api.Enum = api.Enum or {}
-        api.Enum.TooltipDataLineType = {
-            None = 0,
-            UsageRequirement = 43,
-            ErrorLine = 41,
-            ItemSpellTriggerOnEquip = 45,
-        }
-
-        api.Enum.TooltipDataUsageRequirementType = { Level = 5 }
-        api.C_TooltipInfo = api.C_TooltipInfo or {}
-        api.C_TooltipInfo.GetHyperlink = function()
-            return { lines = { { type = 0 } } }
-        end
-
-        world:step(4)
-
-        local trace = {}
-        local comparison = reader.readAdditionalSlot(core, candidate.slot, trace)
-
-        assert(comparison ~= nil)
-
-        for _, entry in ipairs(trace) do
-            if entry.id == candidate.id then
-                return entry, comparison
-            end
-        end
-
-        error("Candidate missing from trace: " .. candidate.id)
-    end
-
-    for _, candidate in ipairs(cases) do
-        local eligible = run(candidate, 41)
-        local ineligible, rejected = run(candidate, candidate.minLevel - 1)
-
-        assert(eligible.outcome ~= nil)
-        assert(eligible.outcome ~= "excluded")
-        equal(ineligible.outcome, "excluded")
-
-        local dungeon = candidate.dungeon or "wailingCaverns"
-        local sources = reader.dungeonSources(dungeon, candidate.id, "unknown")
-
-        local expectedKey = "dungeon:" .. dungeon .. ":boss:" .. candidate.boss
+    for _, case in ipairs(cases) do
+        local slot, invType, item, dungeon, boss = unpack(case)
+        local id, kind, sources = reader.catalogueCandidate(slot)
+        equal(id, item)
+        equal(kind, invType)
         local found = false
-
         for _, source in ipairs(sources) do
             equal(source.state, "unknown")
-
-            if source.key == expectedKey then
-                found = true
-            end
+            found = found or source.key == ("dungeon:%s:boss:%d"):format(dungeon, boss)
         end
-
-        assert(found, "Missing source: " .. expectedKey)
-        if candidate.slot == "HandsSlot" or candidate.slot == "BackSlot" then
-            equal(#rejected.cache, 0)
-        end
+        assert(found, slot)
     end
+    -- Trinkets, rings and weapons come from the catalogue alone.
+    local id, kind, sources, candidates = reader.catalogueCandidate("Trinket0Slot")
+    equal(id, nil)
+    equal(kind, nil)
+    equal(#sources, 0)
+    equal(candidates, nil)
 end)
 
 test("observed Alliance details prioritize ready quests within the detail limit", function()

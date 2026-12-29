@@ -201,7 +201,7 @@ def package(
         debug_files = (
             "DebugLog.lua", "DebugRole.lua", "LiveCheckNetwork.lua",
             "LiveSurfaceChecks.lua", "LiveChecks.lua", "LiveCheckShare.lua", "ForeverProbe.lua",
-            "DiagnosticsReport.lua",
+            "DiagnosticsReport.lua", "DiagnosticsDualSpec.lua", "DiagnosticsEquipment.lua",
         )
         for name in debug_files:
             toc = toc.replace(f"\n{name}\n", "\n")

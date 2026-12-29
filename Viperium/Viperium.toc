@@ -432,6 +432,8 @@ UINavigation.lua
 UIMinimap.lua
 UIGuidami.lua
 UINotices.lua
+DiagnosticsDualSpec.lua
+DiagnosticsEquipment.lua
 DiagnosticsReport.lua
 Shell.lua
 ShellMenu.lua
