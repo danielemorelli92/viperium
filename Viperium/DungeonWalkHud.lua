@@ -932,7 +932,7 @@ function Hud:refresh()
     -- keeps the map.
     local fight = self.fight and Guide.boss(self.key, self.fight[1]) and self.fight or nil
     if fight and not plan.step then
-        plan.step = Walk.of(self.key, fight[1])
+        plan.step = Walk.of(self.key, fight[1], self.run)
     end
     local step = plan.step
     if self.viewStep ~= step then
@@ -1271,7 +1271,7 @@ function Hud:meet(id, name)
         end
     end
     if self.run then
-        return Walk.encounter(self.key, id, name)
+        return Walk.encounter(self.key, id, name, self.run)
     end
 end
 
@@ -1297,7 +1297,7 @@ function Hud:ended(id, name, won)
     end
     self.fight = nil
     if step and won then
-        Walk.kill(self.run, step, boss[1], self:now())
+        Walk.slay(self.run, step, boss[1], self:now(), self.active)
     end
     self:update()
 end
@@ -1312,9 +1312,10 @@ function Hud:looted()
     local slots, found = platform:read(platform.api.GetNumLootItems), false
     for slot = 1, addon.isInteger(slots, 1, 24) and slots or 0 do
         local source = addon.GatheringSource.read(platform, slot)
-        local step, boss = Walk.of(self.key, source and source.kind == "Creature" and source.entry)
+        local creature = source and source.kind == "Creature" and source.entry
+        local step, boss = Walk.of(self.key, creature, self.run)
         if step and not self.run.done[boss[1]] then
-            Walk.kill(self.run, step, boss[1], self:now())
+            Walk.slay(self.run, step, boss[1], self:now(), self.active)
             found = true
         end
     end

@@ -501,7 +501,7 @@ addon.DungeonWalkData.blackmawHold = {
             title = "Clawbert e Blackmaw Behemoth",
             level = "burrow",
             leaves = { "impaan", "withermaw", "bonesnout", "spirit", "bloodmane" },
-            proves = { "north", "descent" },
+            proves = { "north", "descent", "jump" },
             bosses = { { 247207, 3323, name = "Blackmaw Behemoth" } },
             way = { "Dopo la curva, la sala rossa a destra" },
             path = {
@@ -541,7 +541,7 @@ addon.DungeonWalkData.blackmawHold = {
             title = "Varrox Bleakhoof",
             level = "depths",
             leaves = { "impaan", "withermaw", "bonesnout", "spirit", "bloodmane" },
-            proves = { "north", "descent" },
+            proves = { "north", "descent", "jump" },
             bosses = { { 247234, 3334, name = "Varrox Bleakhoof" } },
             way = { "Salta nel buco dietro il Behemoth" },
             path = { { 428, 270, 510, 326, 560, 350, 598, 372 } },

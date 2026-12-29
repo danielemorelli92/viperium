@@ -135,6 +135,7 @@ addon.DungeonWalkData.deadmines = {
             title = "Mr. Smite",
             level = "cove",
             floors = { [foundry] = "mine", [mast] = "mine" },
+            proves = { "cannon" },
             bosses = { { 646, 2745, name = "Mr. Smite" } },
             way = { "Segui la passerella fino alla nave" },
             path = {
@@ -170,7 +171,7 @@ addon.DungeonWalkData.deadmines = {
             title = "Captain Greenskin",
             level = "cove",
             floors = { [foundry] = "mine", [mast] = "mine" },
-            proves = { "smite" },
+            proves = { "cannon", "smite" },
             bosses = { { 647, 2744, name = "Captain Greenskin" } },
             way = { "Sali la rampa della nave, fino al ponte" },
             path = {
@@ -204,7 +205,7 @@ addon.DungeonWalkData.deadmines = {
             title = "Edwin VanCleef",
             level = "cove",
             floors = { [foundry] = "mine", [mast] = "mine" },
-            proves = { "smite" },
+            proves = { "cannon", "smite" },
             bosses = { { 639, 2747, name = "Edwin VanCleef" } },
             way = { "Sul ponte, nella sua cabina" },
             path = { { 608, 250, 609, 306 } },
@@ -214,6 +215,7 @@ addon.DungeonWalkData.deadmines = {
             title = "Cookie",
             level = "cove",
             optional = true,
+            proves = { "cannon" },
             aside = "Cookie, il cuoco",
             during = { "greenskin", "vancleef" },
             bosses = { { 645, 2746, name = "Cookie" } },

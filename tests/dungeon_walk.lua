@@ -454,6 +454,67 @@ return function(addon, test, equal)
         equal(next(Walk.run(record, upper, 1300).done), nil)
     end)
 
+    test("A later boss closes the steps ticked by hand before him, on the way chosen", function()
+        local function way(name, route, active)
+            local state = Walk.run({}, name, 1000)
+            if route then
+                Walk.choose(state, route)
+            end
+            local function dead(id)
+                local step, boss = Walk.encounter(name, id, nil, state)
+                Walk.slay(state, step, boss[1], 1000, active or {})
+                return step.id
+            end
+            local function front(room)
+                local step = Walk.plan(state, room or "", active or {}).step
+                return step and step.id
+            end
+            return dead, front, state
+        end
+        local dead, front, state = way("deadmines")
+        for _, id in ipairs({ 2741, 2742, 2743, 2745 }) do
+            dead(id)
+        end
+        equal(front(), "greenskin", "nobody pressed Fatto on the cannon")
+
+        dead, front, state = way("direMaulEast", "jump")
+        equal(dead(344), "below", "the step of this way")
+        assert(state.done.jump)
+        dead(343)
+        equal(front(), "ironbark")
+        dead(346)
+        equal(front(), nil)
+        dead, front, state = way("direMaulEast", "all")
+        equal(dead(344), "hydrospawn")
+        dead(346)
+        equal(state.done.jump, nil, "nobody has jumped")
+
+        dead, front, state = way("direMaulNorth", "tribute")
+        equal(dead(368), "king")
+        equal(front(), "tribute")
+        equal(state.done[14324], nil, "Cho'Rush is alive: it is what the tribute wants")
+        dead, front, state = way("direMaulNorth", "all")
+        equal(dead(365), "slipkik")
+        assert(state.done.courtyard)
+
+        dead, front, state = way("blackmawHold", "varrox")
+        dead(3323)
+        equal(front(), "varrox")
+        dead, front, state = way("blackmawHold", "all")
+        dead(3323)
+        assert(state.done.descent and not state.done.jump, "no jump on this way")
+        Walk.choose(state, "varrox")
+        assert(state.done.jump, "taken as done on the other one")
+
+        -- The room of the boss has no name for the client: his death says the same.
+        dead, front, state = way("blackfathomDeeps")
+        dead(2767)
+        assert(state.done.braziers)
+        dead, front, state = way("upperBlackrockSpire")
+        dead(3062)
+        assert(state.done.runes)
+    end)
+
     test("An item closes its step once for each run", function()
         local state, library = Walk.run({}, "scarletLibrary", 1000), Walk.data("scarletLibrary").steps
         local last = library[#library]
