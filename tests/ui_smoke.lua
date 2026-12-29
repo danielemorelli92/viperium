@@ -2806,7 +2806,7 @@ assert(shownText(runtime.L.tournamentChipConfirmed))
 assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeControl(runtime.L.calendarBack)))
 -- Back on the board: the confirmed stage and the member's total.
 assert(shownText("Pesca verificata"))
-assert(shownText(runtime.L.tournamentStagesDone:format(1, 1)))
+assert(shownText(runtime.L.tournamentStagesDoneOne:format(1, 1)))
 assert(shownText(runtime.L.tournamentStageColumn:format(1) .. runtime.L.tournamentDoubleMark))
 assert(shownText("20"))
 competitionsTab.scripts.OnClick(competitionsTab)

@@ -59,6 +59,10 @@ local function scoringText(row)
         or L.competitionScoringFacts[row.scoring]:format(row.matches)
 end
 
+local function enrolled(count)
+    return count == 1 and L.competitionPlayersOne or L.competitionPlayers:format(count)
+end
+
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
@@ -259,7 +263,10 @@ local teamCounts = { 0, 2, 3, 4 }
 function View:buildForm()
     local frame = panel(self.pane)
     self.form = frame
-    self.formBack = self:back(frame, "board")
+    self.formBack = Theme.backLink(frame, L.calendarBack, function()
+        self:show(self.editing and "detail" or "board")
+    end)
+    self.formBack:SetPoint("TOPLEFT")
     local main, content = Theme.scrollPanel(frame, L.competitionNew)
     main:SetPoint("TOPLEFT", 0, -34)
     main:SetPoint("BOTTOMLEFT", 0, 22)
@@ -388,7 +395,7 @@ function View:buildPoints(body)
             if points then
                 self.rules:change(Model.battleground, id, nil, true)
             else
-                self.rules:change(Model.battleground, id, tonumber(row.points:GetText()) or 1)
+                self.message = self.rules:change(Model.battleground, id, tonumber(row.points:GetText()) or 1)
             end
             self:refresh()
         end, true)
@@ -414,7 +421,8 @@ function View:buildPoints(body)
         row.points:SetScript("OnTextChanged", function(input, typed)
             local value = tonumber(input:GetText())
             if typed and value and self.rules:find(Model.battleground, id) then
-                self.rules:change(Model.battleground, id, value)
+                self.message = self.rules:change(Model.battleground, id, value)
+                self.status:SetText(self.message and L[self.message] or "")
             end
         end)
         row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
@@ -695,6 +703,10 @@ function View:chooseRule()
             return
         end
         self.rules.creatures[id] = name
+        if not self.core.fieldData:npc(id) then
+            -- The race carries only the number: the guild learns the name here.
+            self.core.fieldData:write("N", { id, 0, 0, 0, name })
+        end
         self:selectLootItem(id)
     elseif self.kind <= 2 then
         self.picker:open(L.pickerItem, function(query)
@@ -937,6 +949,7 @@ function View:openAdjustment(key)
 end
 
 function View:askEnd(record)
+    local key = self.key
     self.confirm:ask({
         title = L.eventEndTitle:format(Widget.display(record.event.title)),
         text = L.competitionEndHelp,
@@ -945,7 +958,8 @@ function View:askEnd(record)
                 L.eventEndNow,
                 "primary",
                 function()
-                    self:show("detail", self.service:endNow(self.service:get(self.key)))
+                    local status = self.service:endNow(self.service:get(key))
+                    self:show("detail", status)
                 end,
             },
         },
@@ -1639,8 +1653,10 @@ function View:refreshHistoryReprice()
     end
 
     local confirming = draft.newPoints ~= nil
+    local rule =
+        Widget.display(self.rules:name(self.historyEntry.competitionKind, selected.rule, draft.index))
 
-    self.repriceRule:SetText(L.competitionRepriceRule:format(selected.rule, selected.points))
+    self.repriceRule:SetText(L.competitionRepriceRule:format(rule, selected.points))
 
     self.repriceRule:SetShown(not confirming)
     self.repriceRule:SetEnabled(#draft.options > 1)
@@ -1655,13 +1671,27 @@ function View:refreshHistoryReprice()
     self.repriceConfirm:SetShown(confirming)
 
     self.repriceSummary:SetText(
-        confirming and L.competitionRepriceSummary:format(selected.rule, selected.points, draft.newPoints)
-            or ""
+        confirming and L.competitionRepriceSummary:format(rule, selected.points, draft.newPoints) or ""
     )
+end
+
+--- Opens a race of the history from its notice, or the list without it.
+function View:openResult(key)
+    self.historyEntry = nil
+    for _, row in ipairs(self.service:archives()) do
+        if row.key == key then
+            self.historyEntry = row
+        end
+    end
+    self:show("history")
 end
 
 function View:refreshHistory()
     local entry = self.historyEntry
+    if entry and (self.core.guild.competitionResults or {})[entry.key] ~= entry.result then
+        -- Deleted for the whole guild while it was open.
+        self.historyEntry, entry = nil, nil
+    end
     self.historyRefresh:SetShown(entry == nil)
     self.historyRepriceAction:SetShown(entry ~= nil and self.service:pointRepriceOptions(entry.key) ~= nil)
     local removable = entry ~= nil and self.service.removals:canRemove("C", entry.key)
@@ -1758,7 +1788,7 @@ function View:refreshHistory()
                 control:set({
                     file = addon.Art.competitionPicture(row.competitionKind),
                     title = row.title and Widget.display(row.title) or L.competitionHistoricTitle,
-                    meta = Date.formatRome(row.result.at) .. " · " .. L.competitionPlayers:format(count),
+                    meta = Date.formatRome(row.result.at) .. " · " .. enrolled(count),
                     extra = #winners > 0 and L.competitionWonBy:format(table.concat(winners, ", ")) or "",
                     chips = L.competitionKinds[row.competitionKind]
                             and { { "grey", L.competitionKinds[row.competitionKind] } }
@@ -1819,8 +1849,12 @@ function View:refreshBoard(at)
     end
     Theme.setText(self.boardCount, #entries > 0 and tostring(#entries) or "")
     self:refreshCards(entries, at)
+    -- An open race stands under the cards: the notice would cover it.
     self.noRows:say(
-        #entries == 0 and (self.showPending and L.competitionPendingEmpty or L.competitionEmpty) or nil,
+        self.screen ~= "detail"
+                and #entries == 0
+                and (self.showPending and L.competitionPendingEmpty or L.competitionEmpty)
+            or nil,
         not self.showPending and L.competitionEmptyHint or nil
     )
 end
@@ -1888,7 +1922,7 @@ function View:refreshCards(entries, at)
             addon.PictureCard.set(card, {
                 kind = state,
                 title = title,
-                info = Date.formatRome(row.start) .. " · " .. L.competitionPlayers:format(players),
+                info = Date.formatRome(row.start) .. " · " .. enrolled(players),
                 subject = { file = addon.Art.competitionPicture(row.kind) },
                 selected = entry.key == self.key,
             })
@@ -1946,7 +1980,7 @@ function View:refreshRules(battleground, locked, height)
         end
         row.points:SetHeight(narrow and 22 or 30)
         row.name:SetWordWrap(not narrow)
-        if points then
+        if points and not (row.points.HasFocus and row.points:HasFocus()) then
             Theme.setText(row.points, tostring(points))
         end
     end
@@ -1994,6 +2028,12 @@ end
 
 function View:refreshForm()
     local record = self.editing and self.service:get(self.editing)
+    if self.editing and not record then
+        -- Deleted for the whole guild while its form was open.
+        self.editing = nil
+        self:show("board", "competitionRemoved")
+        return
+    end
     local at = self.core.platform:serverTime()
     -- The kind is fixed once published; from the start also what makes the
     -- points (Model.locked), and once the time is over the end and the Scaglie.
@@ -2320,7 +2360,8 @@ function View:refreshDetail(record, at)
     -- Facts.
     local rules = {}
     for index, rule in ipairs(row.rules) do
-        if index > 4 then
+        -- A fifth rule takes the line that would say "+1".
+        if index > 4 and #row.rules > 5 then
             rules[#rules + 1] = L.competitionMoreRules:format(#row.rules - 4)
             break
         end
@@ -2472,12 +2513,29 @@ local function matchesText(record, guid)
     return played > 0 and text .. " · " .. table.concat(scores, " / ") or text
 end
 
+--- What a closed race really gave, by member or team: the Scaglie held before
+--- it decide the ties. Read again every five seconds, like UI:scaglieStanding.
+function View:credited(record)
+    local key, at = Model.key(record.event), self.core.platform:serverTime() or 0
+    local cache = self.creditedCache
+    if not cache or cache.key ~= key or at >= cache.expires then
+        cache = { key = key, expires = at + 5, amounts = {} }
+        for guid, award in pairs(addon.Scaglie.raceAwards(self.core, "c:" .. key) or {}) do
+            local player = record.players[guid]
+            cache.amounts[record.event.teams > 0 and player and player.team or guid] = award.amount
+        end
+        self.creditedCache = cache
+    end
+    return cache.amounts
+end
+
 --- The rows of a standings panel. `inner` is the width of a row.
 function View:drawStandings(rows, record, board, offset, size, inner)
     local final = record.seal
         and self.core.guild.competitionResults
         and self.core.guild.competitionResults[Model.key(record.event)]
     local winners = final and Model.winners(record, record.seal.winner)
+    local credited = final and record.event.prizes and self:credited(record) or nil
     local me = self.core.character
     local leader = board[1] and math.max(0, board[1].total) or 0
     local team = record.event.teams > 0
@@ -2501,6 +2559,9 @@ function View:drawStandings(rows, record, board, offset, size, inner)
             end
             -- What the place earns, once it has points.
             local amount = row.total > 0 and addon.Scaglie.amount(record.event.prizes, row.rank) or 0
+            if credited then
+                amount = credited[row.key] or 0
+            end
             control:set({
                 rank = row.rank,
                 name = team and L.competitionTeam:format(row.key) or self:member(row.key),
@@ -2535,7 +2596,7 @@ function View:refreshStandings(record)
     for _ in pairs(record.players) do
         players = players + 1
     end
-    self.standings.count:SetText(L.competitionPlayers:format(players))
+    self.standings.count:SetText(enrolled(players))
     local width, height = self:size()
     local rest = height - boardHead - cardHeight(height) - 8 - detailHead - 4 - 22 - 34 - 12 - 44
     local size = math.max(1, math.min(#self.standingRows, math.floor(rest / 44)))
@@ -2697,6 +2758,9 @@ function View:refresh()
         elseif self.screen == "final" then
             self:refreshFinal(record)
         end
+    end
+    if ready then
+        self.rules:requestNames()
     end
     self.status:SetText(ready and (L[self.message] or "") or L.unavailable)
 end

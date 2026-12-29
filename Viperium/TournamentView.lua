@@ -235,7 +235,7 @@ end
 
 function View:member(guid)
     local member = self.core.roster.members[guid]
-    return Widget.display(member and member.target or guid)
+    return Widget.display(member and member.target or L.none)
 end
 
 -- Content -------------------------------------------------------------------
@@ -886,7 +886,11 @@ function View:refreshBoard(record, at, top, width, height)
         "gold",
         L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1))
     )
-    Theme.setChip(self.chips[2], "green", L.tournamentStagesDone:format(confirmed, #all))
+    Theme.setChip(
+        self.chips[2],
+        "green",
+        (confirmed == 1 and L.tournamentStagesDoneOne or L.tournamentStagesDone):format(confirmed, #all)
+    )
     Theme.setChip(self.chips[3], header.closed and "gold" or complete and "grey" or "sky", status)
     for _, chip in ipairs(self.chips) do
         chip:Show()
@@ -1435,6 +1439,10 @@ function View:refresh()
     local adjusting = self.screen == "adjustment"
     if adjusting and not self.adjustment:refresh(self:size()) then
         self.screen, adjusting = "board", false
+    end
+    if self.adjustment and not adjusting then
+        -- Its list of members too, which stands over the page.
+        self.adjustment:close()
     end
     local editing = editorTitles[self.screen] ~= nil
     self.content:SetShown(not editing and not adjusting)

@@ -2319,7 +2319,7 @@ function UI:openNotice(notice)
         end
     elseif page == "competitions" then
         if notice.key == "noticeCompetitionResult" then
-            self.competitions:show("history")
+            self.competitions:openResult(notice.entity)
         else
             self.competitions:open(notice.entity)
         end

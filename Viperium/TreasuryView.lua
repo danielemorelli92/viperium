@@ -196,8 +196,8 @@ local function shortDay(at, now)
     return ("%d %s"):format(day, L.calendarMonths[month]:sub(1, 3):lower())
 end
 
---- The next race whose first place is worth Scaglie: a public competition
---- not yet over or an open tournament.
+--- The next race whose first place is worth Scaglie: a competition not yet
+--- over, hidden ones too, or an open tournament.
 function View:nextPrize(at)
     local best
     local function consider(start, title, prizes)
@@ -209,12 +209,7 @@ function View:nextPrize(at)
     for _, entry in ipairs(competitions:list(at - 1440 * 60, at + addon.CompetitionModel.horizon)) do
         local record = entry.record
         local event = record.event
-        if
-            not record.cancelled
-            and not record.seal
-            and not event.hidden
-            and addon.CompetitionModel.limit(event) > at
-        then
+        if not record.cancelled and not record.seal and addon.CompetitionModel.limit(event) > at then
             consider(event.start, event.title, event.prizes)
         end
     end
@@ -268,6 +263,12 @@ function View:refresh()
     if type(height) ~= "number" or height <= 0 then
         height = (self.parent:GetHeight() or sizes.window[2]) - sizes.contentTop - 18
     end
+    if not ready and self.drawn == core.character then
+        -- The client is reading the roster again: the page keeps what it shows.
+        -- UI.lua closes it when the access is gone.
+        return
+    end
+    self.drawn = ready and core.character or nil
     local gives = ready and core.competitions.adjustments:canAdjust() or false
     if self:showAdjustment(width, height) then
         self.give:Hide()

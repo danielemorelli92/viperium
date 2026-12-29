@@ -180,8 +180,10 @@ function View:groupHeader(name)
     return header
 end
 
+-- The duration in the form, or half an hour while it is not a valid one.
 function View:minutes()
-    return tonumber(self.owner.formFields.duration:GetText()) or 0
+    local minutes = tonumber(self.owner.formFields.duration:GetText())
+    return addon.isInteger(minutes, Model.minimumDuration, 1440) and minutes or 30
 end
 
 local function percentText(value)
@@ -449,7 +451,13 @@ function View:refreshPreview()
     Theme.setText(
         self.note,
         L.fishingPreviewNote:format(#rules, Model.maximumRules)
-            .. (specials > 0 and L.fishingPreviewSpecial:format(specials) or "")
+            .. (
+                specials > 0
+                    and (specials == 1 and L.fishingPreviewSpecialOne or L.fishingPreviewSpecial):format(
+                        specials
+                    )
+                or ""
+            )
     )
     for _, row in ipairs(self.rows) do
         if row.id then
@@ -474,6 +482,16 @@ function View:sourceText(zone)
     return (text:gsub("{catches}", count))
 end
 
+-- Whether the points of a catch are being typed.
+function View:typing()
+    for _, row in ipairs(self.rows) do
+        if row.id and row.points.HasFocus and row.points:HasFocus() then
+            return true
+        end
+    end
+    return false
+end
+
 function View:refresh()
     local owner = self.owner
     local width = owner:size()
@@ -487,7 +505,7 @@ function View:refresh()
             owner.formZone, width, self:minutes(), owner.rules.drafts
         self.dirty = true
     end
-    if self.dirty then
+    if self.dirty and not self:typing() then
         self.dirty = false
         Theme.setText(
             self.zone,

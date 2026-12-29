@@ -101,7 +101,7 @@ function View:buildPeople(pane)
     search:SetScript("OnTextChanged", function(control)
         local text = control:GetText() or ""
         hint:SetShown(text == "")
-        local query = addon.asciiLower(addon.trim(text))
+        local query = addon.NameCatalog.key(text)
         if query ~= self.query then
             self.query, self.peoplePage = query, 1
             self:refresh()
@@ -400,7 +400,7 @@ function View:refreshPeople(room)
     for _, person in ipairs(all) do
         if
             self.query == ""
-            or (person.name and addon.asciiLower(person.name):find(self.query, 1, true) ~= nil)
+            or (person.name and addon.NameCatalog.key(person.name):find(self.query, 1, true) ~= nil)
         then
             list[#list + 1] = person
         end

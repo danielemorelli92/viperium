@@ -1517,10 +1517,13 @@ function Service:score(record, target, rule, amount, reason, observed, zone, opp
         or record.cancelled
         or record.seal
         or not self:canRecord(record)
-        or not record.players[target]
-        or not addon.CalendarEvent.validText(reason, 1, 120)
+        or (record.departed and record.departed[target] and not record.players[target])
     then
         return "competitionDenied"
+    elseif not record.players[target] then
+        return "adjustNotEnrolled"
+    elseif not addon.CalendarEvent.validText(reason, 1, 120) then
+        return "adjustReason"
     end
     local row, me = record.event, self.core.character
     local points = Model.rule(row, rule)
@@ -1544,6 +1547,10 @@ function Service:score(record, target, rule, amount, reason, observed, zone, opp
     }
     if not addon.isInteger(entry.observed, 1, at) or not validScore(record, entry) then
         return "competitionInvalidScore"
+    end
+    if entry.observed < record.players[target].at then
+        -- The organizer's client would drop it without an answer.
+        return "competitionBeforeEnrolment"
     end
     local duel = Model.duelKey(entry.target, entry.opponent)
     if duel and record.duels[duel] then

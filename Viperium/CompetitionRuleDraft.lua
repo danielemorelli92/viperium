@@ -47,7 +47,7 @@ end
 
 function Draft:itemName(id)
     local name = self.names[id]
-    if name == nil then
+    if not name then
         local platform = self.core.platform
         local items = platform.api.C_Item
         local native = items and platform:read(items.GetItemNameByID, id)
@@ -72,7 +72,9 @@ function Draft:name(kind, id, index)
     if kind <= 2 then
         return self:itemName(id)
     elseif kind == 3 then
-        return addon.GameNames.npc(self.creatures[id], true) or L.competitionCreatureUnknown
+        local known = not self.creatures[id] and self.core.fieldData:npc(id) or nil
+        return addon.GameNames.npc(self.creatures[id] or known and known.name, true)
+            or L.competitionCreatureUnknown
     elseif kind == 4 then
         return L.competitionDuelWin
     elseif kind == Model.battleground then

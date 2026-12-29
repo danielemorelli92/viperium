@@ -369,8 +369,19 @@ function Model.unfinished(record)
     if not matches then
         return rows
     end
+    -- The results are read once, not once for each member.
+    local seen, counts = {}, {}
+    for _, entry in pairs(record.ledger) do
+        if entry.match then
+            local own = seen[entry.target] or {}
+            seen[entry.target] = own
+            if not own[entry.match] then
+                own[entry.match], counts[entry.target] = true, (counts[entry.target] or 0) + 1
+            end
+        end
+    end
     for guid in pairs(record.players) do
-        local _, played = Model.matchPoints(record, guid)
+        local played = counts[guid] or 0
         if played < matches then
             rows[#rows + 1] = { guid = guid, played = played, left = matches - played }
         end
