@@ -18,6 +18,15 @@ local GAP = 90
 
 local Walk = addon.DungeonWalk
 
+local function contains(list, value)
+    for _, entry in ipairs(list or {}) do
+        if entry == value then
+            return true
+        end
+    end
+    return false
+end
+
 local function distance(a, b)
     return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
 end
@@ -405,21 +414,68 @@ function Return.pages(run, step, active, held)
     return search(run, step, active, held) or search(run, step, active, held, true)
 end
 
---- The page to show in a room: the next one of that floor, from `index` on.
-function Return.page(run, list, index, room)
-    for at = index, #list do
-        local level = Walk.data(run.key).levels[list[at].level]
-        if level.room == room or level.rooms[room] then
-            return at
+local function draws(level, room)
+    for _, stroke in ipairs(level.plan or {}) do
+        if stroke.room == room then
+            return true
         end
     end
-    for _, step in ipairs(Walk.data(run.key).steps) do
-        local level = step.floors and step.floors[room]
-        for at = index, level and #list or 0 do
-            if list[at].level == level then
+    return false
+end
+
+-- The floors a room may be on: those the steps send to from it, then those of the
+-- steps it belongs to. The second value is whether any step sends somewhere.
+local function floorsOf(data, room)
+    local list, own = {}, {}
+    for _, step in ipairs(data.steps) do
+        local floor = step.floors and step.floors[room]
+        if floor then
+            list[#list + 1] = floor
+        elseif contains(step.rooms, room) then
+            own[#own + 1] = step.level
+        end
+    end
+    local sent = #list > 0
+    for _, floor in ipairs(own) do
+        list[#list + 1] = floor
+    end
+    return list, sent
+end
+
+--- The page to show in a room, on the way to `step`: the next one of that floor, from
+--- `index` on; else the one shown already.
+function Return.page(run, list, index, room, step)
+    local levels = Walk.data(run.key).levels
+    local function ahead(fits)
+        for at = index, #list do
+            if fits(levels[list[at].level], list[at].level) then
                 return at
             end
         end
     end
-    return index
+    -- A map of that room alone.
+    local at = ahead(function(level)
+        return level.room == room or level.rooms[room] ~= nil
+    end)
+    if at or room == "" then
+        return at or index
+    end
+    -- What the step in front says of the room, when it is this map or the next: from
+    -- farther away the same name may be of another place.
+    local floor = step and step.floors and step.floors[room]
+    for near = index, floor and math.min(index + 1, #list) or 0 do
+        if list[near].level == floor then
+            return near
+        end
+    end
+    local floors, sent = floorsOf(Walk.data(run.key), room)
+    for _, other in ipairs(floors) do
+        at = at or ahead(function(_, id)
+            return id == other
+        end)
+    end
+    -- No step says where it is: the first map it is drawn on.
+    return at or not sent and ahead(function(level)
+        return draws(level, room)
+    end) or index
 end

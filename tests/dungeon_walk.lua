@@ -1955,6 +1955,51 @@ test("Coming back in keeps the step of the wipe until the next kill", function()
     equal(state.back, nil)
 end)
 
+test("On the way back the page turns with every room that belongs to one map", function()
+    local function way(name, route, id)
+        local state = Walk.run({}, name, 1000)
+        if route then
+            Walk.choose(state, route)
+        end
+        for _, step in ipairs(Walk.data(name).steps) do
+            if step.id == id then
+                local pages = Return.pages(state, step, {}, {})
+                return function(index, room)
+                    return Return.page(state, pages, index, room, step)
+                end,
+                    levels(pages)
+            end
+        end
+    end
+    local page, list = way("blackrockDepths", "emperor", "magmus")
+    equal(list, "prison garrison tavern throne")
+    for room, index in pairs({
+        ["Detention Block"] = 1,
+        ["West Garrison"] = 2,
+        ["The Manufactory"] = 2,
+        ["The Grim Guzzler"] = 3,
+        ["Mold Foundry"] = 4,
+        ["The Lyceum"] = 4,
+        ["Shadowforge City"] = 1,
+    }) do
+        equal(page(1, room), index, room)
+        equal(page(4, room), 4, "never back: " .. room)
+    end
+    page = way("deadmines", nil, "vancleef")
+    equal(page(1, "Goblin Foundry"), 1)
+    equal(page(1, "Ironclad Cove"), 2)
+    page, list = way("scholomance", "gandling", "gandling")
+    equal(list, "entry hall classes above below")
+    equal(page(1, "The Great Ossuary"), 2, "the hall, for who goes to the crypt")
+    equal(page(2, "The Viewing Room"), 3)
+    equal(page(3, "Headmaster's Study"), 4)
+    page = way("scholomance", "gandling", "jandice")
+    equal(page(1, "The Great Ossuary"), 3, "the room she is reached from")
+    page, list = way("lowerBlackrockSpire", nil, "wyrmthalak")
+    equal(list, "ogres trollsUp trollsDown worgs arena")
+    equal(page(1, "Hordemar City"), 1, "the hall of the entrance has the name of a later one")
+end)
+
 test("The dots of a way flow to its end without a leap", function()
     local function dot()
         return {

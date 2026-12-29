@@ -725,7 +725,7 @@ function Hud:wayBack(plan)
     end
     if self.pagesRoom ~= self.room then
         self.pagesRoom = self.room
-        back.page = Return.page(self.run, self.pages, back.page, self.room)
+        back.page = Return.page(self.run, self.pages, back.page, self.room, plan.step)
     end
     plan.pages = self.pages
     plan.page = plan.pages[math.min(back.page, #plan.pages)]
