@@ -30,6 +30,20 @@ function View:buildDetail()
         self:openBoard()
     end)
     self.detailBack:SetPoint("TOPLEFT")
+    local card = self:buildFacts(detail)
+    -- Seats, role, answer and the organizer's actions.
+    local signup = Theme.panel(detail, L.calendarSignup)
+    signup:SetPoint("TOPRIGHT", 0, -34)
+    signup:SetPoint("BOTTOMRIGHT", 0, 22)
+    signup:SetWidth(280)
+    card:SetPoint("RIGHT", signup, "LEFT", -sizes.gap, 0)
+    self.signup = signup
+    self:buildAnswer(signup.body)
+    self:buildActions(signup.body)
+end
+
+-- The picture, the facts and the notes.
+function View:buildFacts(detail)
     local card = Theme.panel(detail, "")
     card:SetPoint("TOPLEFT", 0, -34)
     card:SetPoint("BOTTOMLEFT", 0, 22)
@@ -73,15 +87,12 @@ function View:buildDetail()
     if info.SetClipsChildren then
         info:SetClipsChildren(true)
     end
-    -- Signup panel: seats, role, answer and the organizer's actions.
-    local signup = Theme.panel(detail, L.calendarSignup)
-    signup:SetPoint("TOPRIGHT", 0, -34)
-    signup:SetPoint("BOTTOMRIGHT", 0, 22)
-    signup:SetWidth(280)
-    card:SetPoint("RIGHT", signup, "LEFT", -sizes.gap, 0)
-    self.signup = signup
-    -- Seats, role and answer scroll above the action buttons when short.
-    local upper = CreateFrame("ScrollFrame", nil, signup.body, "UIPanelScrollFrameTemplate")
+    return card
+end
+
+-- Seats, role and answer scroll above the action buttons when short.
+function View:buildAnswer(panel)
+    local upper = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
     upper:SetPoint("TOPLEFT")
     upper:SetPoint("BOTTOMRIGHT", -20, 0)
     local body = CreateFrame("Frame", nil, upper)
@@ -116,7 +127,9 @@ function View:buildDetail()
         self:result(self.service:respond(self.service:get(self.key), code, Event.roles[self.roleIndex]))
     end, false, 28)
     self.rsvp:SetPoint("TOPLEFT", 0, -142)
-    body = signup.body
+end
+
+function View:buildActions(body)
     self.participants = Theme.actionButton(body, "secondary", L.calendarParticipants, 120, function()
         self.screen, self.memberPage, self.selectedMember, self.message = "lineup", 1, nil, nil
         self:refresh()

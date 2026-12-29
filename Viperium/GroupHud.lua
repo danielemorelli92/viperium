@@ -37,13 +37,13 @@ function Hud:open(key)
     self.ui:openFromOutside("groups", key)
 end
 
-local function build(self)
-    local card = CreateFrame("Frame", nil, UIParent)
-    card:SetFrameStrata("MEDIUM")
-    card:SetSize(WIDTH, 160)
-    card:EnableMouse(true)
-    Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.94 }, "BACKGROUND"):SetAllPoints()
-    Theme.outline(card, colors.frame)
+--- Shows what a step answered, for five seconds.
+function Hud:say(status)
+    self.message, self.messageUntil = status, (self.core.platform:time() or 0) + 5
+    self:tick()
+end
+
+local function buildHeader(self, card)
     local header = CreateFrame("Button", nil, card)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
@@ -74,7 +74,10 @@ local function build(self)
         self:tick()
     end)
     card.next:SetPoint("RIGHT", card.close, "LEFT", -2, 0)
+end
 
+-- What is searched, the places of the group and who wants to join.
+local function buildSearch(self, card)
     card.band = Parts.band(card, self.core, 0.2)
     card.band:SetPoint("TOPLEFT", 0, -(HEADER + 1))
     card.band:SetPoint("TOPRIGHT", 0, -(HEADER + 1))
@@ -101,20 +104,21 @@ local function build(self)
     card.people = {}
     for index = 1, MAX_PEOPLE do
         local row = Parts.personRow(card, self.core, function(status)
-            self.message, self.messageUntil = status, (self.core.platform:time() or 0) + 5
-            self:tick()
+            self:say(status)
         end, true)
         row:Hide()
         card.people[index] = row
     end
+end
+
+local function buildActions(self, card)
     card.stop = Theme.actionButton(card, "red", L.signalWithdraw, 130, function()
         local status, listing = self.core.outside:stop(self.key)
         if status == "signalWithdrawn" then
             Parts.sound(self.core, "leave")
             status = listing
         end
-        self.message, self.messageUntil = status, (self.core.platform:time() or 0) + 5
-        self:tick()
+        self:say(status)
         self.ui:refresh()
     end, 24)
     card.stop:SetPoint("BOTTOMLEFT", PAD, PAD)
@@ -126,9 +130,7 @@ local function build(self)
     -- free, the listing to take away when the group is full.
     card.proceed = Theme.actionButton(card, "primary", "", WIDTH - 2 * PAD, function()
         if self.finishedShown then
-            self.message = self.core.outside:unlist()
-            self.messageUntil = (self.core.platform:time() or 0) + 5
-            self:tick()
+            self:say(self.core.outside:unlist())
         else
             self:open(self.key)
         end
@@ -138,9 +140,20 @@ local function build(self)
         self:open(self.key)
     end, 24)
     card.details:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+end
 
+local function build(self)
+    local card = CreateFrame("Frame", nil, UIParent)
+    card:SetFrameStrata("MEDIUM")
+    card:SetSize(WIDTH, 160)
+    card:EnableMouse(true)
+    Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.94 }, "BACKGROUND"):SetAllPoints()
+    Theme.outline(card, colors.frame)
+    buildHeader(self, card)
+    buildSearch(self, card)
+    buildActions(self, card)
     -- By default under the race window, below the minimap.
-    card.place = addon.GuideWindow.movable(card, header, {
+    card.place = addon.GuideWindow.movable(card, card.header, {
         saved = function()
             return self:saved()
         end,
