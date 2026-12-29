@@ -1,5 +1,6 @@
 local _, addon = ...
 local Model, Reader = addon.RecipeExchangeModel, addon.RecipeItemReader
+local waveSize, busyQueue = 3, 3
 local Exchange = { prefix = "VIPERIUMR1" }
 Exchange.__index = Exchange
 addon.RecipeExchange = Exchange
@@ -22,7 +23,7 @@ function Exchange:reset()
     self.baseline, self.reconciled = nil, nil
     self.demandBags, self.demandBank, self.nextDemandCleanup, self.demandRecovery = nil, nil, nil, nil
     self.nextSend, self.nextHello, self.nextReply, self.scanAt = 0, 0, 0, 0
-    self.hello, self.startedGuild = false, nil
+    self.hello, self.startedGuild, self.sharedAt = false, nil, nil
     self.archiveCursor = {}
     self.turns = addon.ReplyTurns.new(self.core, function(...)
         return self:answer(...)
@@ -391,23 +392,22 @@ function Exchange:store(owner, row, copied)
     return true
 end
 
-function Exchange:enqueue(row, recipient)
-    local key = (recipient or "") .. Model.key(row.kind, row.spell)
-    if not recipient and self.outbox then
-        return self.outbox:enqueue({ Model.encode(row) }, nil, key)
+--- A change for the whole guild: the outbox keeps it until it has left.
+function Exchange:enqueue(row)
+    if self.outbox then
+        return self.outbox:enqueue({ Model.encode(row) }, nil, Model.key(row.kind, row.spell))
     end
+    self:reply(row)
+end
+
+-- A row of an answer, for `recipient` or for the whole guild.
+function Exchange:reply(row, recipient)
+    local key = (recipient or "") .. Model.key(row.kind, row.spell)
     if self.queued[key] then
         self.queued[key].row = row
-    elseif #self.queue < Model.limit * 2 then
-        local packet = { key = key, row = row, recipient = recipient }
-        if recipient then
-            self.queue[#self.queue + 1] = packet
-        else
-            table.insert(self.queue, 1, packet)
-        end
-        self.queued[key] = packet
     else
-        self.hello = true
+        local packet = { key = key, row = row, recipient = recipient }
+        self.queue[#self.queue + 1], self.queued[key] = packet, packet
     end
 end
 
@@ -719,17 +719,26 @@ function Exchange:acceptListing(owner, row, copied)
     return self:store(owner, row, copied)
 end
 
---- The own listings for who asks: first the ones still active.
-function Exchange:answer(recipient, now, at)
-    if now < self.nextReply then
+--- The own listings for who asks, first the ones still active. Returns `false`
+--- when the answer has to wait, and is asked again later: one answer leaves
+--- before the next is made. When several members wait, one goes to the whole
+--- guild.
+function Exchange:answer(recipient, now, at, since)
+    if self.sharedAt and since <= self.sharedAt then
+        return
+    end
+    if now < self.nextReply or #self.queue >= busyQueue then
         return false
     end
     self.nextReply = now + 10
+    if addon.count(self.turns.waiting) >= waveSize then
+        self.sharedAt, recipient = at, nil
+    end
     local rows = self:rows(self.core.character) or {}
     for _, active in ipairs({ true, false }) do
         for _, row in pairs(rows) do
             if Model.active(row, at) == active then
-                self:enqueue(row, recipient)
+                self:reply(row, recipient)
             end
         end
     end
@@ -754,21 +763,23 @@ function Exchange:receive(message, channel, sender, now)
     end
 end
 
+-- Sixteen of the old closed listings at each answer, from where the one before
+-- to the same recipient ended.
 function Exchange:recoverArchive(recipient)
     local rows = self:rows(self.core.character, false, true)
-    if not rows or #self.queue >= Model.limit * 2 - 16 then
+    if not rows then
         return
     end
-    local keys = {}
+    local reader, keys = recipient or "", {}
     for key in pairs(rows) do
         keys[#keys + 1] = key
     end
     table.sort(keys)
-    local first = math.min(self.archiveCursor[recipient] or 1, math.max(1, #keys))
+    local first = math.min(self.archiveCursor[reader] or 1, math.max(1, #keys))
     for index = first, math.min(first + 15, #keys) do
-        self:enqueue(rows[keys[index]], recipient)
+        self:reply(rows[keys[index]], recipient)
     end
-    self.archiveCursor[recipient] = first + 16 <= #keys and first + 16 or nil
+    self.archiveCursor[reader] = first + 16 <= #keys and first + 16 or nil
 end
 
 function Exchange:tick(now, canSend)
