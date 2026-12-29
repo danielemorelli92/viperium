@@ -19,6 +19,14 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.55.0",
+        lines = {
+            "Lo voglio: salva un oggetto appena lo incontri, con Alt+V sul suo riquadro, nel camerino, dalla chat o dal bottino di un dungeon.",
+            "Obiettivi › La mia lista e Percorso: i pezzi salvati e dove andare per averli, passo dopo passo, fino a dodici seguiti insieme.",
+            "La gilda vede quali pezzi cerchi con «Lo voglio». Si spegne in Opzioni › Mostra alla gilda i pezzi che cerco.",
+        },
+    },
+    {
         version = "3.54.0",
         lines = {
             "Pagina di un evento: dice subito chi manca, poi chiede «Ci sei?» con una sola fila di risposte. Chi viene è diviso per ruolo.",
