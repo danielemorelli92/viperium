@@ -283,7 +283,7 @@ On the live candidate, open the window from the minimap and check the sidebar, t
 
 In **Competizioni → Tornei**, create a tournament whose inclusive dates cover a past day and today. Add a **Tappa manuale** on the past day, paste two roster names as `Full Name = 20` and `Other Name = 12`, then confirm. Link an eligible public competition in the same interval. Score it and finalize the competition. Check that the tournament table sums both stages and that selecting a member shows their contribution per stage. Filter just the first day and verify that the second stage contributes no points there. Restore the full interval, close the tournament after both stages are confirmed and reload. The same final totals must remain visible. A second updated client should obtain the archived standings from the organizer, including both stages.
 
-The main **Competizioni** list should only contain scheduled and live entries. An ended, finalized competition appears in **Storico gare**. An ended contest with an entrant and pending finalization appears under **Da finalizzare** for its organizer. An expired contest without any entrants is absent from both active and pending lists.
+**Gare** lists the scheduled and live entries, and the ended ones until they are closed: **Da chiudere** for its organizer, **In attesa della chiusura** for the others. A closed competition appears in **Storico gare**. An expired contest without any entrants is not listed.
 
 At minimum width and after expanding, check that the Members controls fit, long profession and rank labels have more space, and the recipe and name inputs grow. Check the calendar grid, the competition lists and an announcement or recipe field at both sizes. Live Forever rendering and multi-client sync are **NOT RUN**.
 
@@ -532,7 +532,7 @@ Automated tests cover the technical notice tier, reserved seats before and after
 2. Create an event with 3 seats and 1 reserved healer seat. Sign up two damage dealers before a healer: the second waits. After the signup deadline, with no healer, the second damage dealer gets the seat within about 10 seconds and receives the seat notice. The event details show "Posti riservati fino alla chiusura iscrizioni" before the deadline and the released-seat line after it; the quota fields show the tooltip.
 3. Answer "Forse", let another member confirm, then confirm: the other member stays ahead in the lineup.
 4. As Signore, Vicario or Muzio, open another member's signal and use "Ritira (moderazione)". It disappears for everyone online; a Capitano sees no such button.
-5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it from "Da finalizzare" and seal it. Members see "Chiusura dell’amministratore" and the stored result.
+5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it among the active ones ("Da chiudere") and seal it. Members see "Chiusura dell’amministratore" and the stored result.
 ### Engine version 5: hit and expertise caps, tank weights
 
 1. On a level-60 character, open the character pane and note the hit chance shown. In **Progressione › Equipaggiamento → Confronta**, compare an item with hit rating. Expect a line "Probabilità di colpire: X% ora, Y% con l’oggetto (valore pieno fino al 8.0% contro i boss)" where X matches the pane (17% for casters), and no hit points for the part past the cap. Report X, Y and the pane value; redact names.
@@ -1129,3 +1129,6 @@ Automated: `tests/window.lua` (a button that is off), `tests/group_pages.lua`, t
 3. The notice of a search: **Mi interessa** is beside the name, the line below is whole. Press it without opening the card.
 4. **Classe › Guida PvE** and **Guida PvP** in the smallest window and in the widest: the chapters are in one row, no name cut. Missioni di classe has its list on the left as before.
 5. **Opzioni › Avvisi**: the choices made before the update are still there. Set Gare on **Solo in elenco** and Annunci on **A schermo**, then a race and an announcement.
+6. **Eventi › Gare** as an organizer: **Gestisci la gara** opens a menu with five entries, the last in red, and a click elsewhere closes it. Each entry does what its button did. A member has no menu.
+7. Let a race end: the organizer reads **Da chiudere**, a member **In attesa della chiusura**, and both still see its page. After **Chiudi la gara** it is in Storico gare and the points arrive.
+8. **Eventi › Tornei › Inserisci punti** with a wrong name on the second line: the line is selected and the sentence at the bottom names it. Correct it and save.

@@ -93,7 +93,93 @@ function View:buildDetail()
     self:buildActions(card.body)
 end
 
---- What a member can do on the race, in pairs that share a line (layoutActions).
+-- What an organizer does on a race, always in this order: caption, whether
+-- the player can do it now, what it does and whether it deletes.
+local management = {
+    {
+        L.competitionEdit,
+        function(view, record)
+            return view.service:canEdit(record, true) == true
+        end,
+        function(view, record)
+            view:openForm(record.event, view.key)
+        end,
+    },
+    {
+        L.adjust,
+        function(view, record)
+            return not record.cancelled and view.service.adjustments:canAdjust()
+        end,
+        function(view)
+            view.historyEntry = nil
+            view:openAdjustment(view.key)
+        end,
+    },
+    {
+        L.eventEndNow,
+        function(view, record, at)
+            return view.service:canEndNow(record, at, true) == true
+        end,
+        function(view, record)
+            view:askEnd(record)
+        end,
+    },
+    {
+        L.competitionDuplicate,
+        function(view)
+            return view.service:canCreate(true) == true
+        end,
+        function(view, record)
+            view:openForm(record.event)
+        end,
+    },
+    {
+        L.eventRemove,
+        function(view)
+            return view.service.removals:canRemove("C", view.key)
+        end,
+        function(view)
+            view:askRemove(view.key)
+        end,
+        true,
+    },
+}
+
+--- The entries of "Gestisci la gara" that the player can use on this race now.
+function View:managed(record, at)
+    local entries = {}
+    for _, entry in ipairs(management) do
+        if entry[2](self, record, at) then
+            entries[#entries + 1] = entry
+        end
+    end
+    return entries
+end
+
+-- The game's own menu, so that it closes with a click elsewhere.
+function View:buildManagement(body)
+    local menu = CreateFrame("DropdownButton", nil, body, "WowStyle1DropdownTemplate")
+    menu:SetSize(130, 30)
+    menu:SetDefaultText(L.competitionManage)
+    menu:SetupMenu(function(_, root)
+        local key, at = self.key, self.core.platform:serverTime()
+        local record = self.service:get(key)
+        for _, entry in ipairs(record and at and self:managed(record, at) or {}) do
+            local caption = entry[4] and Theme.colored(entry[1], colors.dangerText) or entry[1]
+            root:CreateButton(caption, function()
+                -- With the menu open the page may have moved to another race.
+                local current = self.key == key and self.service:get(key)
+                if current then
+                    entry[3](self, current)
+                end
+            end)
+        end
+    end)
+    Theme.styleDropdown(menu)
+    self.manage = menu
+end
+
+--- What a member can do on the race, from the top (layoutActions).
 function View:buildActions(body)
     local function action(kind, caption, onClick)
         return Theme.actionButton(body, kind, caption, 130, self:onRecord(onClick), 30)
@@ -115,23 +201,7 @@ function View:buildActions(body)
         -- Who still has battlegrounds to play is shown before closing.
         self:show(#Model.unfinished(record) > 0 and "unfinished" or "final")
     end)
-    self.adjust = action("secondary", L.adjust, function()
-        self.historyEntry = nil
-        self:openAdjustment(self.key)
-    end)
-    self.edit = action("secondary", L.competitionEdit, function(record)
-        self:openForm(record.event, self.key)
-    end)
-    self.duplicate = action("secondary", L.competitionDuplicate, function(record)
-        self:openForm(record.event)
-    end)
-    self.endNow = action("secondary", L.eventEndNow, function(record)
-        self:askEnd(record)
-    end)
-    self.cancel = action("red", L.eventRemove, function()
-        self:askRemove(self.key)
-    end)
-    self.leave = action("red", L.competitionLeave, function(record)
+    self.leave = action("secondary", L.competitionLeave, function(record)
         local at = self.core.platform:serverTime()
         if at and at >= record.event.start and self.confirmLeave ~= self.key then
             self.confirmLeave = self.key
@@ -141,13 +211,10 @@ function View:buildActions(body)
         self.confirmLeave = nil
         self:show("detail", self.service:leave(record))
     end)
-    self.detailActions = {
-        { self.joinTeam, self.join },
-        { self.manual, self.seal },
-        { self.edit, self.endNow },
-        { self.duplicate, self.cancel },
-        { self.adjust, self.leave },
-    }
+    self:buildManagement(body)
+    -- The team and its button share a line.
+    self.detailActions =
+        { { self.joinTeam, self.join }, { self.manual }, { self.seal }, { self.leave }, { self.manage } }
 end
 
 function View:askEnd(record)
@@ -207,44 +274,24 @@ function View:askRemove(key)
     })
 end
 
--- Actions with a shorter caption for a button too narrow for the whole one.
-local briefCaptions = {}
-for _, key in ipairs({ "Record", "Terminate", "Seal", "Reconciling", "Leave", "LeaveConfirm" }) do
-    briefCaptions[L["competition" .. key]] = L.competitionBrief[key]
-end
-briefCaptions[L.adjust] = L.adjustBrief
-
---- Lays out the card's action pairs from the bottom of the card.
--- Two in a row, so the facts keep some room.
+--- Lays out the actions from the bottom of the card, each on its line.
+--- Returns the height they take.
 function View:layoutActions(width)
-    local rows = {}
-    for _, pair in ipairs(self.detailActions) do
-        for _, control in ipairs(pair) do
+    local y = 0
+    for index = #self.detailActions, 1, -1 do
+        local row = {}
+        for _, control in ipairs(self.detailActions[index]) do
             if control:IsShown() then
-                if #rows == 0 or #rows[#rows] == 2 then
-                    rows[#rows + 1] = {}
-                end
-                table.insert(rows[#rows], control)
+                row[#row + 1] = control
             end
         end
-    end
-    local y = 0
-    for index = #rows, 1, -1 do
-        local row = rows[index]
-        local size = #row == 1 and width or math.floor((width - 8) / 2)
+        local size = #row > 1 and math.floor((width - 8) / 2) or width
         for column, control in ipairs(row) do
             control:ClearAllPoints()
             control:SetPoint("BOTTOMLEFT", (column - 1) * (size + 8), y)
             control:SetWidth(size)
-            local caption = control.fullCaption
-            if caption then
-                control:SetText(caption)
-                if Theme.textWidth(control.label, 7) > size - 16 then
-                    control:SetText(briefCaptions[caption])
-                end
-            end
         end
-        y = y + 38
+        y = y + (#row > 0 and 38 or 0)
     end
     return y
 end
@@ -279,21 +326,6 @@ function View:raceState(record, at)
     }
 end
 
--- The chip of the state of a race: its style and its text.
-local function stateChip(race)
-    local record, row, at = race.record, race.event, race.at
-    if record.cancelled then
-        return "red", L.competitionStateCancelled
-    elseif record.seal then
-        return "gold", L.competitionStateSealed
-    elseif at >= Model.finish(row) then
-        return "gold", row.matches and L.competitionStateWaiting or L.competitionStateEnded
-    elseif at >= row.start then
-        return "green", L.competitionStateLive
-    end
-    return "sky", L.competitionStateScheduled
-end
-
 --- The time left or, after the end, the members still awaited. Returns the
 --- width it takes.
 function View:drawTimer(race)
@@ -321,7 +353,7 @@ end
 function View:drawTitle(race, width)
     local row, chips = race.event, self.cardChips
     Theme.setText(self.heroTitle, Widget.display(row.title))
-    local style, state = stateChip(race)
+    local style, state = self:stage(race.record, race.at)
     Theme.setChip(chips[1], style, state)
     -- Hidden scores stay concealed until the seal reveals the standings.
     local concealed = row.hidden and race.active
@@ -413,6 +445,9 @@ function View:raceNotes(race)
     if row.matches and race.active and race.scores and at >= Model.finish(row) and #race.waitingFor == 0 then
         lines[#lines + 1] = L.competitionAllFinished
     end
+    if race.active and at >= Model.limit(row) then
+        lines[#lines + 1] = self:sealable(record, at) and L.competitionCloseIt or L.competitionAwaitsClosing
+    end
     if row.creatureDrops then
         lines[#lines + 1] = L.competitionDropsEnabled
     end
@@ -450,7 +485,7 @@ function View:drawFacts(race, inner)
             Theme.setText(fact.key, value[1])
             fact.value:ClearAllPoints()
             fact.value:SetPoint("TOPRIGHT", self.cardInfo, "TOPLEFT", inner, y)
-            fact.value:SetWidth(inner - 70)
+            fact.value:SetWidth(inner - math.ceil(Theme.textWidth(fact.key, 7)) - 12)
             Theme.setText(fact.value, value[2])
             local lines = math.max(value[3], math.ceil((fact.value:GetStringHeight() or 0) / 18))
             y = y - 18 * math.max(1, lines) - 8
@@ -482,25 +517,20 @@ function View:drawActions(race)
         Model.eligible(row, member) == true,
         levels and member and member.level and L.why.level:format(levels, member.level) or L.why.levelUnknown
     )
-    self.duplicate:SetShown(self.service:canCreate(true) == true)
     self.leave:SetShown(joined ~= nil and race.active and at < Model.limit(row))
-    self.leave.fullCaption = self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave
-    self.adjust:SetShown(not record.cancelled and self.service.adjustments:canAdjust())
-    self.adjust.fullCaption = L.adjust
-    self.edit:SetShown(self.service:canEdit(record, true) == true)
-    self.endNow:SetShown(self.service:canEndNow(record, at, true) == true)
-    self.cancel:SetShown(self.service.removals:canRemove("C", self.key))
-    self.manual.fullCaption = L.competitionRecord
+    -- Red only for the step that cannot be undone.
+    local final = self.confirmLeave == self.key
+    self.leave:SetText(final and L.competitionLeaveConfirm or L.competitionLeave)
+    Theme.styleButton(self.leave, final and "red" or "secondary")
+    self.manage:SetShown(#self:managed(record, at) > 0)
     -- Before the start every result is refused.
     self.manual:SetShown(race.active and at >= row.start and self.service:canRecord(record, true))
     local ended = race.active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
     local waiting = ended and not Model.settled(record, at)
     Theme.allow(self.seal, not waiting, L.why.results)
-    self.seal.fullCaption = (
-        waiting and L.competitionReconciling
-        or row.matches and L.competitionTerminate
-        or L.competitionSeal
+    self.seal:SetText(
+        waiting and L.competitionReconciling or row.matches and L.competitionTerminate or L.competitionSeal
     )
 end
 

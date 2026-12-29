@@ -49,13 +49,7 @@ end
 
 --- A name in the color of its class.
 function Parts.classed(name, classID)
-    local color = Theme.classColor(classID)
-    return ("|cff%02x%02x%02x%s|r"):format(
-        color[1] * 255,
-        color[2] * 255,
-        color[3] * 255,
-        Widgets.display(name or L.none)
-    )
+    return Theme.colored(Widgets.display(name or L.none), Theme.classColor(classID))
 end
 
 --- "Name · Class 38" for a member, with the name in the class color.

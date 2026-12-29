@@ -2754,8 +2754,18 @@ local function checkFishingRules()
     error("Expected the configured fishing competition")
 end
 checkFishingRules()
-local duplicate = assert(findControl(runtime.L.competitionDuplicate))
-duplicate.scripts.OnClick(duplicate)
+-- An entry of "Gestisci la gara".
+local function manageRace(caption)
+    local menu, run = mainUi.competitions.manage, nil
+    assert(shown(menu))
+    menu.menuGenerator(menu, {
+        CreateButton = function(_, text, callback)
+            run = text == caption and callback or run
+        end,
+    })
+    assert(run, caption)()
+end
+manageRace(runtime.L.competitionDuplicate)
 -- The kinds are pictures over the form.
 local function kindTile(index)
     local tiles = mainUi.competitions.kindTiles
@@ -2822,8 +2832,7 @@ do
     joinCompetition = assert(activeControl(runtime.L.competitionJoin))
     joinCompetition.scripts.OnClick(joinCompetition)
     assert(activeControl(runtime.L.competitionLeave))
-    local edit = assert(activeControl(runtime.L.competitionEdit))
-    edit.scripts.OnClick(edit)
+    manageRace(runtime.L.competitionEdit)
     equal(kindTile(2), nil)
     competitionTitle:SetText("Raccolta modificata")
     local save = assert(activeControl(runtime.L.competitionSaveEdit))
@@ -2875,8 +2884,7 @@ end
 do
     -- A battleground competition covers every battleground or one: the zone
     -- button cycles through the choices and the Honor rule is preselected.
-    local copy = assert(activeControl(runtime.L.competitionDuplicate))
-    copy.scripts.OnClick(copy)
+    manageRace(runtime.L.competitionDuplicate)
     local kindButton = assert(kindTile(6))
     kindButton.scripts.OnClick(kindButton)
     assert(activeControl(runtime.L.competitionAnyBattleground))
@@ -2916,8 +2924,6 @@ for _, guild in pairs(env.ViperiumDB.guilds) do
 end
 world.now = world.now + finishedBy - env.GetServerTime() + 1
 tick()
-local pendingFilter = assert(findControl(runtime.L.competitionPending))
-assert(pendingFilter.visible)
 -- A competition shows as a card with its title over the picture.
 local function includesRow(name)
     for _, card in ipairs(mainUi.competitions.cards) do
@@ -2927,11 +2933,9 @@ local function includesRow(name)
     end
     return false
 end
-assert(not includesRow("Raccolta modificata"))
-pendingFilter.scripts.OnClick(pendingFilter)
+-- A race that is over stays until it is closed; one with nobody leaves.
 assert(includesRow("Raccolta modificata"))
 assert(not includesRow("Gara di prova"))
-pendingFilter.scripts.OnClick(pendingFilter)
 local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)
 local historyPane

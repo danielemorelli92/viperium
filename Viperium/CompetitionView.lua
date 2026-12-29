@@ -276,7 +276,6 @@ function View:refresh(quiet)
     end
     if self.character ~= self.core.character then
         self.character, self.screen, self.key, self.historyEntry = self.core.character, "board", nil, nil
-        self.showPending = nil
         self.repriceDraft = nil
     end
     local record = ready and self.key and self.service:get(self.key)

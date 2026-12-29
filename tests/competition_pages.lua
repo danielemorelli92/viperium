@@ -500,7 +500,7 @@ page("'Termina ora' ends only the race it was asked for", function(core, ui)
     local second, other = race(core, "b", { duration = 240 })
     core.guild.competitions = { [first] = asked, [second] = other }
     local view = open(ui, "competitions", first)
-    stage.press(view.endNow)
+    stage.menu(view.manage, L.eventEndNow)()
     -- Somebody deletes that race while the question is open.
     core.guild.competitions[first] = nil
     stage.tick(1)
@@ -509,9 +509,81 @@ page("'Termina ora' ends only the race it was asked for", function(core, ui)
     equal(core.guild.competitions[second].event.duration, 240)
     -- Without a surprise it ends the race.
     view:open(second)
-    stage.press(view.endNow)
+    stage.menu(view.manage, L.eventEndNow)()
     stage.press(view.confirm.buttons[2])
     assert(core.guild.competitions[second].event.duration < 240)
+end)
+
+page("a race that is over stays on the board until somebody closes it", function(core, ui)
+    local at, me, rival = core.platform:serverTime(), core.character, others(core)[1]
+    local function over(id, owner)
+        return race(core, id, { owner = owner, start = at - 5 * hour, duration = 60 })
+    end
+    local mine, own = over("a", me)
+    local theirs, other = over("b", rival)
+    local empty, nobody = over("c", me)
+    nobody.players = {}
+    local next, coming = race(core, "d", { start = at + hour, duration = 60 })
+    core.guild.competitions = { [mine] = own, [theirs] = other, [empty] = nobody, [next] = coming }
+    replace(core.policy, "displayManagesRaces", function()
+        return false
+    end)
+    local view = open(ui, "competitions")
+    local seen = {}
+    for _, card in ipairs(view.cards) do
+        if card:IsVisible() then
+            seen[#seen + 1] = card.title:GetText() .. ": " .. card.kind:GetText()
+        end
+    end
+    -- What the player has to close, what comes, what somebody else closes.
+    equal(
+        table.concat(seen, ", "),
+        table.concat({
+            "Gara a: " .. L.competitionStateToClose,
+            "Gara d: " .. L.competitionStateScheduled,
+            "Gara b: " .. L.competitionStateEnded,
+        }, ", ")
+    )
+    equal(view.key, mine)
+    equal(view.detailText:GetText():find(L.competitionCloseIt, 1, true) ~= nil, true)
+    view:open(theirs)
+    equal(view.detailText:GetText():find(L.competitionAwaitsClosing, 1, true) ~= nil, true)
+    equal(view.seal:IsVisible(), false)
+end)
+
+page("what an organizer does on a race is in one menu, always in the same order", function(core, ui)
+    local first, asked = race(core, "a", { duration = 120 })
+    local second, other = race(core, "b", { duration = 240 })
+    core.guild.competitions = { [first] = asked, [second] = other }
+    local view = open(ui, "competitions", first)
+    equal(view.manage:GetText(), L.competitionManage)
+    equal(
+        table.concat(stage.captions(view.manage), ", "),
+        table.concat(
+            { L.competitionEdit, L.adjust, L.eventEndNow, L.competitionDuplicate, L.eventRemove },
+            ", "
+        )
+    )
+    -- What everybody does stays in sight.
+    equal(view.join:IsVisible() or view.leave:IsVisible(), true)
+    equal(view.manual:IsVisible(), true)
+    -- An entry acts on the race it was opened for, not on the one that took
+    -- its place on the page.
+    local remove = stage.menu(view.manage, L.eventRemove)
+    core.guild.competitions[first] = nil
+    stage.tick(1)
+    equal(view.heroTitle:GetText(), "Gara b")
+    remove()
+    equal(view.confirm:IsVisible(), false)
+    stage.menu(view.manage, L.eventRemove)()
+    equal(view.confirm:IsVisible(), true)
+    stage.press(view.confirm.buttons[1])
+    -- A member with nothing to manage has no menu.
+    replace(view, "managed", function()
+        return {}
+    end)
+    view:refresh()
+    equal(view.manage:IsVisible(), false)
 end)
 
 page("the row of a catch does not move while its points are being typed", function(core, ui)
@@ -675,7 +747,7 @@ page("the form of an edited race goes back to that race", function(core, ui)
     local view = open(ui, "competitions", tomorrow)
     for _, control in ipairs({ "discard", "formBack" }) do
         view:open(tomorrow)
-        stage.press(view.edit)
+        stage.menu(view.manage, L.competitionEdit)()
         equal(view.screen, "form")
         stage.press(view[control])
         equal(view.screen, "detail")
@@ -692,7 +764,7 @@ page("a race deleted while its form is open closes the form and says so", functi
     local key, record = race(core, "a", { start = at + day })
     core.guild.competitions = { [key] = record }
     local view = open(ui, "competitions", key)
-    stage.press(view.edit)
+    stage.menu(view.manage, L.competitionEdit)()
     view.formFields.title:SetText("Titolo scritto a mano")
     core.guild.competitions[key] = nil
     stage.tick(1)
@@ -719,6 +791,47 @@ page("a deleted tournament takes away the list of members of 'Assegna o togli'",
     equal(view.screen, "list")
     equal(view.adjustment.frame:IsVisible(), false)
     equal(view.adjustment.picker.pane:IsVisible(), false)
+end)
+
+page("'Inserisci punti' says which line is wrong and selects it", function(core, ui)
+    local service, at = core.competitions.tournaments, core.platform:serverTime()
+    core.guild.tournaments = {}
+    local _, key = service:create("Torneo", at - 20 * day, at + 20 * day, { 300, 150, 75 })
+    local _, id = service:addStage(service:get(key), "Tappa", at - day)
+    local view = open(ui, "tournaments")
+    view:select(service:get(key))
+    view.stageID = id
+    view:open("points")
+    local input = view.batchInput
+    local selected
+    replace(input, "HighlightText", function(_, first, last)
+        selected = input:GetText():sub(first + 1, last)
+    end)
+    local names = {}
+    for index, guid in ipairs(others(core)) do
+        names[index] = core.roster.members[guid].target
+    end
+    local function wrong(line, number, problem)
+        input:SetText(("%s = 5\n\n%s\n%s = 3"):format(names[1], line, names[2]))
+        stage.press(view.submit)
+        equal(view.screen, "points")
+        equal(selected, line)
+        equal(view.status:GetText(), L.tournamentRowWrong:format(number, problem))
+        equal(next(service:get(key).stages[id].scores), nil)
+    end
+    wrong("Nessuno Qui = 4", 3, L.tournamentRowUnknown:format("Nessuno Qui"))
+    wrong(names[1] .. " = 4", 3, L.tournamentRowTwice:format(names[1]))
+    wrong(names[3] .. " 4", 3, L.tournamentRowShape)
+    wrong(names[3] .. " = 4,5", 3, L.tournamentRowPoints)
+    input:SetText("  ")
+    stage.press(view.submit)
+    equal(view.status:GetText(), L.tournamentNoScores)
+    -- Every line right: the points are saved, also below zero.
+    input:SetText(("%s = 5\n%s = -3\n"):format(names[1], names[2]))
+    stage.press(view.submit)
+    equal(view.screen, "stage")
+    equal(service:get(key).stages[id].scores[others(core)[1]], 5)
+    equal(service:get(key).stages[id].scores[others(core)[2]], -3)
 end)
 
 page("the texts of the pages know the number one", function(core, ui)

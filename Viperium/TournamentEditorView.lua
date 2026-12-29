@@ -127,7 +127,7 @@ function View:buildEditor()
             input:SetWidth(width)
         end
     end)
-    self.batchInput = input
+    self.batchInput, self.batchScroll = input, scroll
     self.warning = label(body, "", 0, 0, colors.text)
     self.warning:SetJustifyV("TOP")
     self.submit = Theme.actionButton(body, "primary", "", 140, function()
@@ -162,21 +162,57 @@ function View:addEditor(screen)
     self:open(screen)
 end
 
-function View:scoreInput()
-    local scores = {}
-    local roster = self.core.roster
-    for line in (self.batchInput:GetText() or ""):gmatch("[^\r\n]+") do
-        if addon.trim(line) ~= "" then
-            local name, value = line:match("^%s*([^=]+)%s*=%s*(%S+)%s*$")
-            local member = name and addon.RosterReader.resolve(roster, addon.trim(name))
-            local points = value and tonumber(value:match("^[+-]?%d+$") or "")
-            if not member or scores[member.guid] ~= nil or (not points and value ~= "-") then
-                return nil
-            end
-            scores[member.guid] = points or false
-        end
+-- "Nome = 24" adds the points of a member to `scores`. Returns what is wrong
+-- with the line, or nil.
+local function readScore(line, roster, scores)
+    local name, value = line:match("^%s*([^=]+)%s*=%s*(%S+)%s*$")
+    if not name then
+        return L.tournamentRowShape
     end
-    return next(scores) and scores or nil
+    name = addon.trim(name)
+    local member = addon.RosterReader.resolve(roster, name)
+    if not member then
+        return L.tournamentRowUnknown:format(Widget.display(name))
+    elseif scores[member.guid] ~= nil then
+        return L.tournamentRowTwice:format(Widget.display(name))
+    end
+    local points = tonumber(value:match("^[+-]?%d+$") or "")
+    if value ~= "-" and not addon.isInteger(points, -Model.maximumPoints, Model.maximumPoints) then
+        return L.tournamentRowPoints
+    end
+    scores[member.guid] = points or false
+end
+
+--- The points written for a stage. With a line that cannot be read returns nil
+--- and the line: what is wrong, its number and where it begins and ends.
+function View:scoreInput()
+    local scores, text = {}, self.batchInput:GetText() or ""
+    local first, number = 1, 0
+    while first <= #text do
+        local last = text:find("\n", first, true) or #text + 1
+        local line = text:sub(first, last - 1)
+        number = number + 1
+        local problem = addon.trim(line) ~= "" and readScore(line, self.core.roster, scores)
+        if problem then
+            return nil, { problem = problem, number = number, first = first - 1, last = last - 1 }
+        end
+        first = last + 1
+    end
+    if next(scores) then
+        return scores
+    end
+end
+
+--- Selects the line to correct, in sight and ready to be written again.
+function View:showWrongLine(wrong)
+    local input, scroll = self.batchInput, self.batchScroll
+    local _, breaks = (input:GetText() or ""):gsub("\n", "\n")
+    local line = (input:GetHeight() or 0) / (breaks + 1)
+    local range = scroll:GetVerticalScrollRange() or 0
+    scroll:SetVerticalScroll(math.max(0, math.min(range, (wrong.number - 2) * line)))
+    input:SetFocus()
+    input:SetCursorPosition(wrong.last)
+    input:HighlightText(wrong.first, wrong.last)
 end
 
 function View:save()
@@ -223,8 +259,13 @@ function View:save()
             return
         end
     elseif screen == "points" then
-        local scores = self:scoreInput()
-        status = scores and self.service:setScores(record, self.stageID, scores) or "tournamentInvalidScore"
+        local scores, wrong = self:scoreInput()
+        if wrong then
+            self:open(screen, L.tournamentRowWrong:format(wrong.number, wrong.problem))
+            self:showWrongLine(wrong)
+            return
+        end
+        status = scores and self.service:setScores(record, self.stageID, scores) or "tournamentNoScores"
         if status == "tournamentSaved" then
             self.batchInput:SetText("")
             self:open("stage", status)

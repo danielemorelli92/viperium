@@ -26,6 +26,7 @@ function View:buildBoard()
     self.board = frame
     self.boardTitle = Theme.text(frame, "bar", colors.goldTitle)
     self.boardTitle:SetPoint("LEFT", frame, "TOPLEFT", 0, -17)
+    self.boardTitle:SetText(L.competitionActive)
     self.boardCount = Theme.text(frame, "body", colors.muted)
     self.boardCount:SetPoint("LEFT", self.boardTitle, "RIGHT", 12, -1)
     self.new = Theme.actionButton(frame, "primary", L.competitionNew, 180, function()
@@ -35,10 +36,6 @@ function View:buildBoard()
         self.historyEntry = nil
         self.service:touchArchive()
         self:show("history")
-    end, 32)
-    self.boardFilter = Theme.actionButton(frame, "secondary", L.competitionPending, 140, function()
-        self.showPending = not self.showPending
-        self:show("board")
     end, 32)
     local function turn(step)
         return function()
@@ -58,50 +55,67 @@ function View:buildBoard()
     self.noRows = PageParts.notice(frame, "competitions", boardHead)
 end
 
-function View:refreshBoard(at)
-    self.new:SetShown(self.service:canCreate(true) == true)
-    local entries, pending = {}, {}
+--- How far a race is: the style of its chip, its words and its turn on the
+--- board. First the races in progress, then the ones the player has to close,
+--- the ones to come and the ones that somebody else has to close.
+function View:stage(record, at)
+    local row = record.event
+    if record.cancelled then
+        return "red", L.competitionStateCancelled
+    elseif record.seal then
+        return "gold", L.competitionStateSealed
+    elseif at < row.start then
+        return "sky", L.competitionStateScheduled, 3
+    elseif at < Model.finish(row) then
+        return "green", L.competitionStateLive, 1
+    elseif at < Model.limit(row) then
+        return "gold", L.competitionStateWaiting, 1
+    elseif self:sealable(record, at) then
+        return "gold", L.competitionStateToClose, 2
+    end
+    return "grey", L.competitionStateEnded, 4
+end
+
+--- The cards of the board. A race that is over stays until it is closed: its
+--- members wait for the points and the Scaglie.
+function View:boardEntries(at)
+    local entries = {}
     for _, entry in
         ipairs(self.service:list(math.max(0, at - Model.retention - 86400), at + Model.horizon + 1))
     do
         local record = entry.record
-        if not record.cancelled and not record.seal then
-            if at < Model.limit(record.event) then
-                entries[#entries + 1] = entry
-            elseif self:sealable(record, at) and next(record.players) then
-                pending[#pending + 1] = entry
-            end
+        local style, caption, turn = self:stage(record, at)
+        if turn and (at < Model.limit(record.event) or next(record.players)) then
+            entry.style, entry.caption, entry.turn, entry.index = style, caption, turn, #entries
+            entries[#entries + 1] = entry
         end
     end
-    self.boardFilter:SetShown(self.showPending or #pending > 0)
-    self.boardFilter:SetText(self.showPending and L.competitionActive or L.competitionPending)
-    Theme.setText(self.boardTitle, self.showPending and L.competitionPending or L.competitionActive)
-    entries = self.showPending and pending or entries
-    if self.screen == "board" and entries[1] then
-        -- The race in progress first, else the next one.
-        local chosen = entries[1]
-        for _, entry in ipairs(entries) do
-            if at >= entry.record.event.start then
-                chosen = entry
-                break
-            end
+    table.sort(entries, function(a, b)
+        if a.turn ~= b.turn then
+            return a.turn < b.turn
         end
-        self.key, self.team, self.screen = chosen.key, 1, "detail"
+        return a.index < b.index
+    end)
+    return entries
+end
+
+function View:refreshBoard(at)
+    self.new:SetShown(self.service:canCreate(true) == true)
+    local entries = self:boardEntries(at)
+    if self.screen == "board" and entries[1] then
+        self.key, self.team, self.screen = entries[1].key, 1, "detail"
     end
     Theme.setText(self.boardCount, #entries > 0 and tostring(#entries) or "")
-    self:refreshCards(entries, at)
+    self:refreshCards(entries)
     -- An open race stands under the cards: the notice would cover it.
     self.noRows:say(
-        self.screen ~= "detail"
-                and #entries == 0
-                and (self.showPending and L.competitionPendingEmpty or L.competitionEmpty)
-            or nil,
-        not self.showPending and L.competitionEmptyHint or nil
+        self.screen ~= "detail" and #entries == 0 and L.competitionEmpty or nil,
+        L.competitionEmptyHint
     )
 end
 
 -- The buttons of the page from the right edge, then a card for each race.
-function View:refreshCards(entries, at)
+function View:refreshCards(entries)
     local width, height = self:size()
     local columns = width >= 900 and 4 or 3
     if self.cardKey ~= self.key then
@@ -123,7 +137,6 @@ function View:refreshCards(entries, at)
     for _, control in ipairs({
         self.new,
         self.historyButton,
-        self.boardFilter,
         self.cardsNext,
         self.cardsBack,
     }) do
@@ -149,19 +162,12 @@ function View:refreshCards(entries, at)
             for _ in pairs(entry.record.players) do
                 players = players + 1
             end
-            local state = L.competitionStateScheduled
-            if self.showPending then
-                state = L.competitionStateEnded
-            elseif at >= Model.finish(row) then
-                state = L.competitionStateWaiting
-            elseif at >= row.start then
-                state = L.competitionStateLive
-            end
             card:SetSize(across, cardHeight(height))
             card:ClearAllPoints()
             card:SetPoint("TOPLEFT", (index - 1) * (across + cardGap), -boardHead)
             addon.PictureCard.set(card, {
-                kind = state,
+                kind = entry.caption,
+                tone = Theme.chipStyles[entry.style][3],
                 title = title,
                 info = Date.formatRome(row.start) .. " · " .. enrolled(players),
                 subject = { file = addon.Art.competitionPicture(row.kind) },

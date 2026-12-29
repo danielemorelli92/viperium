@@ -13,6 +13,11 @@ local function hex(value, alpha)
 end
 Theme.hex = hex
 
+--- `text` in a color of its own, inside a line of another one.
+function Theme.colored(text, color)
+    return ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, text)
+end
+
 -- Design tokens of the owner-approved restyling mockup (restyling/
 -- design-tokens.md). Emerald, gold and anthracite from SPECIFICATION S11.
 Theme.colors = {

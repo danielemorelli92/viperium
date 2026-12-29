@@ -97,8 +97,9 @@ local function place(region, text, width, y, fallback)
     return math.ceil(region:GetStringHeight() or fallback)
 end
 
---- data = { kind, title, info, count, fraction, text, subject, selected,
---- buttons = { { caption, action } } }. The size is set first.
+--- data = { kind, tone, title, info, count, fraction, text, subject, selected,
+--- buttons = { { caption, action } } }. `tone` is the color of `kind`. The size
+--- is set first.
 function Card.set(card, data)
     card.data = data
     local width = math.max(40, (card:GetWidth() or 200) - 2 * inset)
@@ -145,6 +146,7 @@ function Card.set(card, data)
     height = place(card.info, data.info, width, y, 14)
     y = y + (height > 0 and height + 3 or 0)
     y = y + place(card.title, data.title, width, y, 20) + 1
+    card.kind:SetTextColor(unpack(data.tone or colors.successText))
     place(card.kind, data.kind, width, y, 14)
     Card.mark(card, data.selected == true)
 end

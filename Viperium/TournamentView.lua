@@ -569,5 +569,6 @@ function View:refresh()
     elseif not adjusting then
         self:refreshContent(record, at)
     end
-    Theme.setText(self.status, L[self.message] or "")
+    -- A key of the texts, or a sentence of its own.
+    Theme.setText(self.status, L[self.message] or self.message or "")
 end

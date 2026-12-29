@@ -159,12 +159,7 @@ function View:describe(row, at)
     view.time = ("%02d:%02d"):format(hour, minute)
     view.title = listed(event)
     view.color = View.kindColors[kind] or colors.gold
-    local kindName = ("|cff%02x%02x%02x%s|r"):format(
-        view.color[1] * 255,
-        view.color[2] * 255,
-        view.color[3] * 255,
-        L.calendarKinds[kind]
-    )
+    local kindName = Theme.colored(L.calendarKinds[kind], view.color)
     if row.competition then
         view.meta = kindName
         return view

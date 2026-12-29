@@ -93,7 +93,7 @@ Un pacchetto senza l'hash della gilda resta chiuso e lo dice nella finestra: chi
 |---|---|---|
 | 1. Recupero offline | A pubblica un annuncio mentre C è offline. B lo riceve e resta online. A si scollega. C entra, apre **Impostazioni › Copie condivise** e preme **Cerca copie**. | C recupera l'annuncio con autore e ora originali. C non vede l'ordine personale della sessione 2. |
 | 2. Prese in carico simultanee | Due artigiani premono **Prendi in carico** insieme sullo stesso ordine pubblico. | Un solo artigiano ottiene l'ordine. |
-| 3. Sigillo dell'amministratore | Una gara pubblica finisce e l'organizzatore non la sigilla. L'amministratore la apre da «Da finalizzare» e la sigilla. | I membri vedono «Chiusura dell'amministratore» e il risultato. |
+| 3. Sigillo dell'amministratore | Una gara pubblica finisce e l'organizzatore non la sigilla. L'amministratore la trova tra le gare attive, «Da chiudere», e la chiude. | I membri vedono «Chiusura dell'amministratore» e il risultato. |
 
 **Riporta:** da Diagnostica, invii falliti, limitazioni dei messaggi e picchi del ciclo addon.
 

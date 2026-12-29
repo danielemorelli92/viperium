@@ -192,6 +192,30 @@ local function addHands(game)
         control._scripts.OnClick(control, "LeftButton")
         game.client.settle()
     end
+
+    --- The captions of a menu, as the player reads them when it opens.
+    function game.captions(menu)
+        assert(menu:IsVisible() and menu:IsEnabled(), "a player cannot open this menu")
+        local captions = {}
+        for index, entry in ipairs(menu:menuEntries()) do
+            captions[index] = tostring(entry.text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        end
+        return captions
+    end
+
+    --- Opens a menu and gives the function that presses an entry of it.
+    function game.menu(menu, caption)
+        for index, known in ipairs(game.captions(menu)) do
+            if known == caption then
+                local entry = menu:menuEntries()[index]
+                return function()
+                    entry.callback(entry.data)
+                    game.client.settle()
+                end
+            end
+        end
+        error("not in the menu: " .. caption)
+    end
 end
 
 --- Starts the addon and logs the player in. `options`, for what differs:

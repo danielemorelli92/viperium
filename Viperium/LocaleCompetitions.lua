@@ -80,7 +80,10 @@ L.competitionVisibility = "Visibilità"
 L.competitionBattlegroundScope = "Campi validi"
 L.competitionStateLive = "In corso"
 L.competitionStateScheduled = "Programmata"
-L.competitionStateEnded = "Terminata"
+L.competitionStateToClose = "Da chiudere"
+L.competitionStateEnded = "In attesa della chiusura"
+L.competitionCloseIt = "Controlla i risultati, poi chiudi la gara: punti e Scaglie arrivano solo allora."
+L.competitionAwaitsClosing = "Punti e Scaglie arrivano quando l’organizzatore chiude la gara."
 L.competitionStateCancelled = "Annullata"
 L.competitionStateSealed = "Conclusa"
 L.competitionStartsIn = "Inizia tra"
@@ -96,9 +99,7 @@ L.competitionWinnerShort = "Vincitore"
 L.competitionEmpty = "Nessuna competizione in calendario."
 L.competitionEmptyHint = "Crea una gara: scegli il tipo, la zona e i premi in Scaglie."
 L.competitionDetails = "Dettagli"
-L.competitionPending = "Da finalizzare"
 L.competitionActive = "Gare attive"
-L.competitionPendingEmpty = "Nessuna gara da finalizzare."
 L.competitionSolo = "Individuale"
 L.competitionTeams = "%d squadre"
 L.competitionTeam = "Squadra %d"
@@ -119,14 +120,7 @@ L.competitionRemoveScores = "I risultati fatti finora vanno persi."
 L.competitionRemoveStage = "La sua tappa esce dai tornei ancora aperti. I tornei conclusi non cambiano."
 L.competitionSaveEdit = "Salva modifiche"
 L.competitionRecord = "Registra risultato"
-L.competitionBrief = {
-    Record = "Registra",
-    Terminate = "Termina",
-    Seal = "Chiudi",
-    Reconciling = "Attendi",
-    Leave = "Abbandona",
-    LeaveConfirm = "Conferma",
-}
+L.competitionManage = "Gestisci la gara"
 L.competitionSeal = "Chiudi la gara"
 L.competitionReconciling = "Attendi i risultati"
 L.competitionFinalReview =
@@ -369,13 +363,18 @@ L.tournamentInvalidFilter = "Scegli un intervallo compreso nelle date del torneo
 L.tournamentInvalidStage = "Controlla il titolo e la data della tappa o scegli una gara pubblica del torneo."
 L.tournamentInvalidScore =
     "Controlla i nomi dei gildani, i punti interi e i duplicati. Nessun risultato è stato cambiato."
+L.tournamentNoScores = "Scrivi almeno una riga, per esempio: Nome Cognome = 24."
+L.tournamentRowWrong = "Riga %d: %s Nessun punto è cambiato."
+L.tournamentRowShape = "scrivi il nome, il segno = e i punti."
+L.tournamentRowUnknown = "nessun gildano si chiama «%s»."
+L.tournamentRowTwice = "%s è già in una riga sopra."
+L.tournamentRowPoints = "dopo = serve un numero intero, oppure - per togliere i punti."
 L.tournamentStageNotReady = "Per procedere servono tappe disputate con risultati confermati."
 L.tournamentLimit = "Hai raggiunto il limite di tornei, tappe o partecipanti per questa operazione."
 L.tournamentPoints = "Totale del periodo: %.0f punti"
 L.tournamentPointsOne = "Totale del periodo: 1 punto"
 
 -- Points and Scaglie given by hand.
-L.adjustBrief = "Assegna"
 L.adjustGive = "Assegna"
 L.adjustTake = "Togli"
 L.adjustEnrol = "Iscrivi"

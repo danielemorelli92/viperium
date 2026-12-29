@@ -7,6 +7,9 @@
 - A button that does nothing now looks the same on every page, and the pointer reads why: "Livello richiesto: dal 44 in su. Tu sei al 16.", "Scegli prima il dungeon.".
 - **Classe**: the chapters of the guide are in one row under the picture, and the page has the whole width.
 - **Opzioni › Avvisi**: the kinds of notice are in three groups, and the choices say what happens: **Consigliato**, **A schermo**, **Solo in elenco**, **Mai**. The choices already made stay.
+- **Eventi › Gare**: what the organizer does (**Modifica**, **Assegna o togli**, **Termina ora**, **Duplica**, **Cancella**) is in one menu, **Gestisci la gara**. The buttons of who takes part stay in sight.
+- A race that is over stays on the page until it is closed: "Da chiudere" for who can close it, "In attesa della chiusura" for the others. The button "Da finalizzare" is gone.
+- **Eventi › Tornei › Inserisci punti** says which line is wrong and why, and selects it.
 
 ## 3.55.0
 

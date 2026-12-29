@@ -5336,7 +5336,8 @@ function Fixtures.views(ui, client)
     -- Points, Scaglie and enrolments by hand.
     local function adjusting(view, action, target)
         view:open(key)
-        view.adjust:Click()
+        view.historyEntry = nil
+        view:openAdjustment(view.key)
         local form = view.adjustment
         form.action, form.target = action, target
         if action == "give" or action == "take" then
@@ -5459,16 +5460,22 @@ function Fixtures.views(ui, client)
     end
     page("eventi-competizioni-cancella", function(view)
         live(view)
-        view.cancel:Click()
+        view:askRemove(view.key)
     end)
     page("eventi-competizioni-termina", function(view)
         live(view)
         view:askEnd(view.service:get(view.key))
     end)
     page("eventi-competizioni-gara-in-corso", live)
+    -- Over and not closed yet: it stays on the board.
+    page("eventi-competizioni-finita", function(view)
+        local event = core.guild.competitions[key].event
+        event.start = core.platform:serverTime() - 4 * 86400
+        view:open(key)
+    end)
     page("eventi-competizioni-in-corso", function(view)
         live(view)
-        view.edit:Click()
+        view:openForm(view.service:get(view.key).event, view.key)
     end)
     -- An event of the calendar that is going on, in a series.
     list[#list + 1] = {
