@@ -313,27 +313,10 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     self.sourceButton:SetPoint("BOTTOMLEFT", 153, 2)
 
     self.rows = {}
-    -- The list scrolls instead of paging: these stay hidden and move the
-    -- list by one screen of rows (the views around use them as steps).
-    self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
-        self.page, self.topIdentity = self.page - (self.scrollSize or 1), nil
-        self:refresh()
-    end)
-    Theme.styleButton(self.previous, "secondary", true)
-    self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
-        self.page, self.topIdentity = self.page + (self.scrollSize or 1), nil
-        self:refresh()
-    end)
-    Theme.styleButton(self.next, "secondary", true)
-    self.next:SetPoint("TOPRIGHT", 0, -43)
-    self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.secondary), "meta")
-    self.count:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
-    self.previous:SetPoint("RIGHT", self.count, "LEFT", -8, 0)
     if self.activeSlotPilot and go then
         self:addBoard()
     end
     pane:HookScript("OnSizeChanged", function()
-        self.layoutWidth = nil
         self:fitModeMenu()
         if self.core:verified() and self.screen ~= "compare" then
             self:redrawList()
@@ -547,9 +530,6 @@ function View:refresh()
         if self.itemDetail then
             self.itemDetail:close()
         end
-        self.previous:Hide()
-        self.next:Hide()
-        self.count:Hide()
         self.groupingBar:Hide()
         self.groupingLabel:Hide()
         if self.detailEmpty then

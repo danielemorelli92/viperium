@@ -43,6 +43,13 @@ local function radios(widget)
     return entries, count
 end
 
+-- The wheel down by one screen of the list, two rows for each notch.
+local function nextScreen(view)
+    for _ = 1, math.floor(view.scrollSize / 2) do
+        view.table.scripts.OnMouseWheel(view.table, -1)
+    end
+end
+
 local function activeHands(ctx)
     local r, equal = ctx.runtime, ctx.equal
     local upgrade, oldRefresh = r.UpgradeView, r.UpgradeView.refresh
@@ -523,7 +530,7 @@ local function activeHands(ctx)
     -- The gloves comparison of the same gear and build is kept.
     equal(counters.measures, 6)
     -- The slots follow one another in one scrolling list.
-    assert(view.next.enabled)
+    assert(view.scrollRows > view.scrollSize)
     local function listed()
         return view.flatProjection and view.flatProjection.rows or {}
     end
@@ -874,7 +881,7 @@ local function activeHands(ctx)
                 end
             end
             if page < #pages then
-                view.next.scripts.OnClick(view.next)
+                nextScreen(view)
             end
         end
         equal(#dungeonRows(), 2)
@@ -1183,7 +1190,7 @@ local function activeHands(ctx)
                 end
             end
             if page < #pages then
-                view.next.scripts.OnClick(view.next)
+                nextScreen(view)
             end
         end
         error("Legacy action without coverage was suppressed")
@@ -1368,7 +1375,7 @@ local function activeHands(ctx)
     finishBlocks(core.platform:time())
     equal(visibleItem("Fixture Hermit shoulders"), 1)
     equal(visibleItem("Fixture Fairywing shoulders"), 1)
-    view.next.scripts.OnClick(view.next)
+    nextScreen(view)
     equal(visibleItem("Fixture dungeon shoulders"), 1)
     equal(counters.loadouts, 2)
     equal(counters.reads, 7)
@@ -1464,7 +1471,7 @@ local function activeHands(ctx)
                 end
             end
             if page < #pages then
-                view.next.scripts.OnClick(view.next)
+                nextScreen(view)
             end
         end
         return lines
