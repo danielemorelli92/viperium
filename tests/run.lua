@@ -204,6 +204,49 @@ test("unreadable combat equipment is retained and reread once combat ends", func
     equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 45)
 end)
 
+test("equipment that cannot be read out of combat is tried again, for a while", function()
+    local world = World.new()
+    local owner, peer = world:player("Owner", 1), world:player("Peer", 6)
+    owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44:1|h[Fixture]|h" } }
+    local core = world:connect(owner)
+    world:connect(peer)
+    world:step(5)
+    local api, broken = core.platform.api, true
+    local read = api.GetInventoryItemID
+    api.GetInventoryItemID = function(...)
+        assert(not broken, "not ready")
+        return read(...)
+    end
+    owner.equipment.HeadSlot = { id = 45, link = "|Hitem:45:1|h[Fixture]|h" }
+    core.profiles:equipmentChanged(1)
+    world:step(1)
+    assert(core.profiles.equipmentComparisonPending)
+    broken = false
+    local from = world.now
+    world:step(3)
+    equal(core.profiles.equipmentComparisonPending, nil)
+    equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 45)
+    world:step(10)
+    -- The guild hears of a change that only the second reading found.
+    equal(
+        world:count(from, function(packet)
+            return packet.from == owner and packet.message == "I"
+        end),
+        1
+    )
+    local Reader, readings = addon.ProfileReader, 0
+    local equipment = Reader.equipment
+    Reader.equipment = function(...)
+        readings = readings + 1
+        return equipment(...)
+    end
+    broken = true
+    core.profiles:equipmentChanged(1)
+    world:step(1800)
+    Reader.equipment = equipment
+    equal(readings, 11)
+end)
+
 test("private bag scans coalesce bursts across combat while bank work stays independent", function()
     local world = World.new()
     local owner = world:player("Owner", 1)
