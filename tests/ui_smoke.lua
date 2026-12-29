@@ -4446,6 +4446,17 @@ do
     settings.noticePreferences.bottom = true
     inbox:refresh()
     equal(inbox.position.control.selected, "bottom")
+    -- A notice of the guild may be on screen, or waiting: the sample is alone.
+    local open = true
+    while open do
+        open = false
+        for _, card in ipairs(mainUi.toasts) do
+            if card:IsShown() then
+                open = true
+                mainUi:closeNotice(card)
+            end
+        end
+    end
     click(inbox.position.control.buttons.top)
     equal(settings.noticePreferences.place, "top")
     equal(settings.noticePreferences.bottom, nil)

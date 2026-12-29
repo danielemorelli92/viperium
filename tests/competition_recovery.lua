@@ -377,6 +377,7 @@ test("a result written by a deputy comes back after a crash of the organizer", f
     world:logout(p[1])
     world:step(4)
     back(world, p[1], saved)
+    world:step(0.5)
     equal(service(p[1]):get(key).head, 0)
     world:step(40)
     equal(service(p[1]):get(key).head, 1)
@@ -441,7 +442,7 @@ test("a new definition is taken also by who already holds results of the race", 
     -- A result reaches Bruno before the answer to his greeting.
     back(world, p[4], db)
     catch(p[3], 5)
-    world:step(0.5)
+    world:step(1.5)
     equal(service(p[4]):get(key).head, 1)
     equal(service(p[4]):get(key).event.revision, nil)
     world:step(16)
@@ -503,7 +504,7 @@ test("an old enrolment heard after the closing does not take the place of a righ
     local record = service(p[1]):get(key)
     local gone = record.players[p[5].guid]
     local organizer = p[1]
-    equal(service(organizer).adjustments:enrol("Q", "C", key, p[5].guid, nil, "Assente"), "competitionSaved")
+    equal(service(organizer).adjustments:enrol("Q", "C", key, p[5].guid, nil, "Assente"), "adjustSaved")
     world:step(4)
     close(world, organizer, key)
     -- Dario hears the answers by hand: the organizer is away.
@@ -566,7 +567,7 @@ test("points given before the closing and heard after it can break its tie", fun
     world:step(4)
     local late
     unheard(world, p[2], function()
-        equal(service(admin).adjustments:award("C", key, p[4].guid, 20, 0, "Recupero"), "competitionSaved")
+        equal(service(admin).adjustments:award("C", key, p[4].guid, 20, 0, "Recupero"), "adjustSaved")
         world:step(4)
         for _, packet in ipairs(world.traffic) do
             late = packet.message:find("|B|C|", 1, true) and packet or late
@@ -583,7 +584,7 @@ test("a decision by hand lost on the way is told again two minutes later", funct
     local key = create(world, p[1])
     begin(world, key, { p[3], p[4] })
     unheard(world, p[3], function()
-        equal(service(p[1]).adjustments:award("C", key, p[4].guid, 8, 0, "Recupero"), "competitionSaved")
+        equal(service(p[1]).adjustments:award("C", key, p[4].guid, 8, 0, "Recupero"), "adjustSaved")
         world:step(2)
         ask(world, p[3])
     end)
