@@ -1369,7 +1369,8 @@ local function uniqueConflict(item, equipment, removed)
             end
         end
         -- A known retained jewel can also carry a category shared with another
-        -- inventory type. Do not assume a missing category is a distinct group.
+        -- inventory type. Do not assume a missing category is a distinct group,
+        -- unless the text of the item says that its limit is its own.
         for slot, equipped in pairs(equipment) do
             if equipped and not removed[slot] and (jewelry(equipped) or equipped.id == item.id) then
                 if equipped.unique == nil or equipped.uniqueCategoryIncomplete then
@@ -1390,6 +1391,7 @@ local function uniqueConflict(item, equipment, removed)
                     (item.unique or item.category or item.uniqueCategoryIncomplete)
                     and (equipped.unique or equipped.category or equipped.uniqueCategoryIncomplete)
                     and (not item.category or not equipped.category)
+                    and not (item.uniqueAlone or equipped.uniqueAlone)
                 then
                     conditional = true
                 end

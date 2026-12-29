@@ -2688,6 +2688,30 @@ test(
         equal(check(123, "Trinket1Slot", true, false).uniquePartial, true)
         wear(false, 120, "Trinket0Slot", "Trinket1Slot")
         equal(check(123, "Trinket0Slot", false, true).baseline, 0)
+
+        -- The client names no category for an item that is unique by itself.
+        -- Its text tells it from one whose category was left out.
+        api.ITEM_UNIQUE, api.ITEM_UNIQUE_EQUIPPABLE = "Unique", "Unique-Equipped"
+        local function told(id, stamina, text)
+            items[id] = jewel(id, trinket, stamina, unique())
+            items[id].lines = { { type = 0, leftText = "Fixture " .. id }, { type = 0, leftText = text } }
+        end
+        told(125, 2, "Unique-Equipped")
+        told(126, 4, "Unique")
+        told(127, 12, "Unique-Equipped")
+        told(128, 14, "Unique-Equipped: Fixtures (1)")
+        told(129, 5, "Unique-Equipped: Fixtures (1)")
+        wear(125, 126, "Trinket0Slot", "Trinket1Slot")
+        equal(check(127, "Trinket0Slot", false, true).delta, 10)
+        equal(check(128, "Trinket0Slot", false, true).delta, 12)
+        wear(125, 129, "Trinket0Slot", "Trinket1Slot")
+        equal(check(127, "Trinket0Slot", false, true).delta, 10)
+        result = check(128, "Trinket1Slot", false, true)
+        equal(result.partialAlternative.slot, "Trinket0Slot")
+        equal(result.partialAlternative.uniquePartial, true)
+        -- A second copy is refused as ever.
+        wear(127, 126, "Trinket0Slot", "Trinket1Slot")
+        equal(service:compare(127), nil)
     end
 )
 

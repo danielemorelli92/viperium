@@ -333,6 +333,7 @@ local function fingerprint(item)
         tostring(item.speed),
         tostring(item.limit),
         tostring(item.category),
+        tostring(item.uniqueAlone),
         tostring(item.blocked),
     }
     local keys = {}
