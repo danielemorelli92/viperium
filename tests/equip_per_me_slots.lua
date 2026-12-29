@@ -79,7 +79,7 @@ return function(runtime, ui)
             end
         end
         assert(state and not state.worker and state.rows, "the Per me scan did not finish")
-        return state.rows
+        return state.rows, state
     end
     -- The items listed in a slot group, by ID, with their comparison.
     local function listed(rows, slot)
@@ -125,7 +125,7 @@ return function(runtime, ui)
             end
             local rows = {}
             for _, id in ipairs(ids) do
-                rows[#rows + 1] = { id = id, sources = { source } }
+                rows[#rows + 1] = { id = id, sources = { current.sources and current.sources[id] or source } }
             end
             return nil, nil, {}, rows
         end)
@@ -343,6 +343,48 @@ return function(runtime, ui)
         rows = scan()
         assert(listed(rows, "RangedSlot")[gun.id], "the better gun is not suggested")
         assert(#everywhere(rows, crossbow.id) == 0 and rows.untrained == 1, "an untrained crossbow")
+
+        -- Twenty better cloaks in the dungeons do not hide the one a merchant
+        -- sells, which is less work than any of them.
+        local cloaks, sources = {}, {}
+        for index = 1, 21 do
+            local cloak = gear("INVTYPE_CLOAK", { agility = 60 - index })
+            cloaks[index] = cloak.id
+            sources[cloak.id] = index < 21
+                    and { key = "dungeon:maraudon:boss:" .. index, kind = "dungeon", dungeon = "maraudon" }
+                or { key = "world:v1:" .. cloak.id, kind = "vendor", letter = "v", number = 1 }
+        end
+        current = {
+            equipment = { BackSlot = gear("INVTYPE_CLOAK", { agility = 1 }) },
+            context = context(11, trained(136)),
+            catalogue = { BackSlot = cloaks },
+            sources = sources,
+        }
+        local view, state = ui.upgrades, nil
+        rows, state = scan()
+        preserve(view, { "pilotProjection", "pilotKinds", "pilotKind" })
+        view.pilotProjection = nil
+        swap(view, "screen", "personal")
+        swap(view, "listOpen", nil)
+        swap(view, "manualSelection", nil)
+        swap(view, "inventory", state)
+        local pages = view:personalPilotPages({
+            inventory = rows,
+            pilot = rows.pilot,
+            owned = {},
+            acquire = {},
+            pages = {},
+        })
+        local offered, merchant = 0, false
+        for _, page in ipairs(pages) do
+            for _, entry in ipairs(page) do
+                if entry.comparisonResult then
+                    offered = offered + 1
+                    merchant = merchant or entry.comparisonResult.item.id == cloaks[21]
+                end
+            end
+        end
+        assert(offered == 15 and merchant, "the merchant's cloak never reached the board")
     end)
     for i = #restore, 1, -1 do
         restore[i]()

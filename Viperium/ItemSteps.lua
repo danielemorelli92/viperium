@@ -208,7 +208,7 @@ function builders.reputation(core, id, source, list, needed, entry)
     buyStep(core, id, source, list, entry)
 end
 
-function builders.quest(core, _, source, list, _, _)
+function builders.quest(core, _, source, list, needed)
     local L, Sources, platform = addon.L, addon.ItemSources, core.platform
     local quest = Sources.quest(source.questID)
     levelStep(core, list, quest and quest.level)
@@ -232,6 +232,10 @@ function builders.quest(core, _, source, list, _, _)
         add(list, L.itemStepTake:format(own), joined(giver, zone), taken, { "quest", first })
     end
     add(list, L.itemStepFinish:format(own), L.itemStepReward, false)
+    -- The quests can be done before the piece can be worn.
+    if needed and needed > (quest and quest.level or 0) then
+        levelStep(core, list, needed)
+    end
 end
 
 function builders.pvp(core, id, source, list, needed, entry)
@@ -259,20 +263,10 @@ function builders.pvp(core, id, source, list, needed, entry)
 end
 
 local function materials(core, craft)
-    local platform = core.platform
-    local api = platform.api
-    local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
     local texts, ready = {}, true
-    for _, material in ipairs(craft.materials) do
-        local held = count and platform:read(count, material.id, true)
-        held = addon.isInteger(held, 0, 10000000) and held or 0
-        ready = ready and held >= material.count
-        local name = addon.NameCatalog.itemName(platform, material.id)
-        texts[#texts + 1] = ("%d/%d %s"):format(
-            math.min(held, material.count),
-            material.count,
-            display(name or "?")
-        )
+    for index, row in ipairs(addon.ItemSources.materials(core, craft)) do
+        ready = ready and row.held == row.count
+        texts[index] = ("%d/%d %s"):format(row.held, row.count, row.name)
     end
     return table.concat(texts, ", "), ready and #texts > 0
 end

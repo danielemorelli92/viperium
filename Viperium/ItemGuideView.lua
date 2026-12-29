@@ -243,6 +243,9 @@ function View:renderSide(guide)
     end
     local way = guide.way
     local kind = way and (way.kind == "artisan" and "recipe" or way.kind)
+    if kind == "vendor" and way.effort ~= "now" then
+        kind = "unpriced"
+    end
     local text = kind and L.itemGuideKinds[kind]
     self.brief:SetShown(text ~= nil)
     Theme.setText(self.briefText, text or "")

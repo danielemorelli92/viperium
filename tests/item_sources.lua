@@ -72,6 +72,8 @@ test("item sources: every item outside the dungeons says how to get it", functio
                     assert(Sources.brief(core, row.id, source), row.id .. " " .. code)
                     for _, fact in ipairs(how.facts) do
                         assert(type(fact) == "string" or fact.title or fact[2] ~= "", row.id)
+                        -- Less than one in two thousand is not a chance to show.
+                        assert(type(fact) == "string" or fact[2] ~= "0%", row.id)
                     end
                     checked = checked + 1
                 end
@@ -203,6 +205,13 @@ test("item sources: a dungeon piece names its boss and the chance", function()
     equal(how.facts[1][2], source.name)
     equal(how.facts[2][1], L.howTo.chance)
     assert(how.facts[2][2]:find("%%$"))
+    -- Every piece of every dungeon: a chance too small to write is not said.
+    for id, chances in addon.ItemSourceData.dungeons:gmatch("(%d+);([%d:,]+)") do
+        for npc in chances:gmatch("(%d+):") do
+            local chance = Sources.dungeonChance(tonumber(id), { key = "dungeon:x:boss:" .. npc })
+            assert(chance == nil or chance >= 5, id)
+        end
+    end
 end)
 
 local function described(core, id, code)

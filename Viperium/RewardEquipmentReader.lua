@@ -314,6 +314,7 @@ function Reader.blacksmithSource(profile, platform)
     local source = {
         key = "craft:164:9935",
         kind = "craft",
+        number = 164,
         name = addon.L.rewardBlacksmithing,
         state = "unknown",
         hint = data.hint,
@@ -581,6 +582,7 @@ function Reader.leatherworkingSource(profile, platform)
     return {
         key = "craft:165:10507",
         kind = "craft",
+        number = 165,
         name = "Leatherworking",
         state = "unknown",
         detail = addon.L.rewardCraftRequirementsUnknown,
