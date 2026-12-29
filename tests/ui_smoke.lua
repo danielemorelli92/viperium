@@ -3673,6 +3673,33 @@ do
     equal(page.cards[1].title:GetText(), "Timbermaw Hold")
     equal(page.cards[1].count:GetText(), runtime.HomeAdvice.standingName(3))
     equal(page.cards[1].data.fraction, 2 / 3)
+    -- A step that waits says only what is missing: neither a level already
+    -- reached nor "0 punti" when just the quests for a group are left.
+    local Reputation, chapter = runtime.ReputationGuide, page.guide
+    local function stepMetas(id, level, rank, completed)
+        local context = { level = level, skills = {}, completed = completed }
+        local row = { rank = rank, standing = Reputation.floors[rank] }
+        chapter:draw(Reputation.status(Reputation.faction(id), row, context), context)
+        local metas = {}
+        for index = 1, #Reputation.faction(id).steps do
+            metas[index] = chapter.steps.rows[index].meta:GetText()
+        end
+        return metas
+    end
+    local alone = {}
+    for _, quest in ipairs(runtime.ReputationJourney.get(59).quests) do
+        alone[quest.id or 0] = not quest.group
+    end
+    local metas = stepMetas(59, 60, 5, function(quest)
+        return alone[quest] == true
+    end)
+    local from = runtime.L.reputationStepFrom:format(runtime.HomeAdvice.standingName(6))
+    equal(metas[1], runtime.L.reputationOnce)
+    assert(metas[4]:find(from, 1, true) and not metas[4]:find("livello", 1, true))
+    metas = stepMetas(59, 50, 6, function() end)
+    assert(
+        metas[4]:find(runtime.L.reputationStepLevel:format(60), 1, true) and not metas[4]:find(from, 1, true)
+    )
     env.C_Reputation = standings
     runtime.ReputationGuide.invalidate()
     page:choose(nil)

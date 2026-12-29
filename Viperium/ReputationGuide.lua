@@ -107,6 +107,7 @@ end
 -- The quests of the complete guide the character can take alone now: open
 -- while there are any, done once every one the client knows is completed.
 -- A step can name other reputations whose quests give it a `share` of theirs.
+-- Returns the state and the points of those open, nil without any.
 local function questsState(faction, step, rank, context)
     local solo, points, left = 0, 0, 0
     for _, id in ipairs(type(step.quests) == "table" and step.quests or { faction.id }) do
@@ -115,7 +116,7 @@ local function questsState(faction, step, rank, context)
         left = left + totals.count - totals.done
     end
     local state = solo > 0 and "open" or left == 0 and "done" or "locked"
-    return state, math.floor(points * (step.share or 1))
+    return state, points > 0 and math.floor(points * (step.share or 1)) or nil
 end
 
 local function stepState(step, rank, context)
