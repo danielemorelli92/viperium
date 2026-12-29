@@ -58,6 +58,7 @@ local divided = {
         "FarmLeatherworkingBatch",
         "FarmLeatherworkingLater",
     },
+    ProfessionChoice = { "ProfessionChoice", "ProfessionChoiceCompare", "ProfessionChoiceAdvice" },
     AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",

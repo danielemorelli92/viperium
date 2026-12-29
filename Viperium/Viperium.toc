@@ -235,6 +235,8 @@ AuctionPricesHouse.lua
 RecipeOffers.lua
 ProfessionPairs.lua
 ProfessionChoice.lua
+ProfessionChoiceCompare.lua
+ProfessionChoiceAdvice.lua
 FarmLeatherworkingSlice.lua
 FarmLeatherworkingZones.lua
 FarmLeatherworkingBatch.lua
