@@ -356,6 +356,15 @@ function UI:hideFlyout()
     end
 end
 
+--- Closes what the menu and the bar opened over the page: with the window
+--- closed they would be there again at the next opening.
+function UI:closeMenus()
+    self:hideFlyout()
+    if self.pathMenu then
+        self.pathMenu.screen:Hide()
+    end
+end
+
 function UI:showFlyout(owner, title, about, group)
     local flyout = self.flyout
     flyout:Hide()
@@ -594,11 +603,10 @@ function UI:buildBar(frame)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
     bar:SetScript("OnDragStart", function()
-        frame:StartMoving()
+        self:startDrag()
     end)
     bar:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        self:saveBounds()
+        self:finishDrag()
     end)
     local heading = Theme.text(bar, "bar", colors.goldTitle)
     heading:SetPoint("LEFT", 20, 0)

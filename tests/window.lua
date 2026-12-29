@@ -227,3 +227,75 @@ test("a minor notice does not take the place of the important ones that wait", f
     game.fire("PLAYER_REGEN_ENABLED")
     equal(#cards(ui), 3)
 end)
+
+local function run(control, script, ...)
+    return control._scripts[script](control, ...)
+end
+
+test("the window closed while it is dragged is let go and keeps its place", function()
+    local game = boot()
+    local ui, settings = game.ui, game.ui.core.settings
+    ui:show()
+    local held
+    function ui.frame.StartMoving()
+        held = true
+    end
+    function ui.frame.StartSizing()
+        held = true
+    end
+    function ui.frame.StopMovingOrSizing()
+        held = false
+    end
+    run(ui.titleBar, "OnDragStart")
+    ui.frame:ClearAllPoints()
+    ui.frame:SetPoint("CENTER", 120, -40)
+    ui.frame:Hide()
+    equal(held, false)
+    equal(settings.window.x, 120)
+    equal(settings.window.y, -40)
+    -- The corner: the size reached is the one chosen.
+    ui:show()
+    run(ui.resizeHandle, "OnDragStart")
+    ui.frame:SetSize(900, 600)
+    ui.frame:Hide()
+    equal(held, false)
+    equal(settings.window.width, 900)
+    equal(settings.window.height, 600)
+    -- Closed at rest it saves nothing, and a drag ends as before.
+    settings.window = nil
+    ui:show()
+    ui.frame:Hide()
+    equal(settings.window, nil)
+    ui:show()
+    run(ui.titleBar, "OnDragStart")
+    run(ui.titleBar, "OnDragStop")
+    equal(settings.window.width, 900)
+end)
+
+test("the lists of the bar and of the menu close with the window", function()
+    local game = boot()
+    local ui = game.ui
+    ui:show()
+    game.tick(60)
+    ui:navigate("rewardAccess")
+    ui:navigate("dungeonGuide", nil, { key = "maraudon" })
+    game.tick(1)
+    ui:showPathMenu(ui.crumbs[2])
+    assert(ui.pathMenu.screen:IsVisible())
+    ui:showFlyout(ui.crumbs[1], "Menu", "")
+    ui.frame:Hide()
+    ui:show()
+    assert(not ui.pathMenu.screen:IsVisible() and not ui.flyout:IsVisible())
+end)
+
+test("dragging the minimap button takes its tooltip away", function()
+    local game = boot()
+    local ui, env = game.ui, game.env
+    local tip = env.CreateFrame("GameTooltip", nil, env.UIParent)
+    function tip.SetOwner() end
+    game.runtime.Theme.ownTooltip = tip
+    run(ui.minimap, "OnEnter")
+    assert(tip:IsShown())
+    run(ui.minimap, "OnDragStart")
+    assert(not tip:IsShown())
+end)

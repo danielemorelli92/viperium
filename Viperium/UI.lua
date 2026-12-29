@@ -542,7 +542,7 @@ function UI:attachMinimap()
     end
     if type(getCursorPosition) == "function" then
         control:SetScript("OnDragStart", function()
-            GameTooltip:Hide()
+            Theme.hideTooltip()
             control:SetScript("OnUpdate", followCursor)
         end)
         control:SetScript("OnDragStop", function()
@@ -1048,6 +1048,41 @@ function UI:saveBounds()
     end
 end
 
+--- The player moves the window, or changes its size by the corner.
+function UI:startDrag(sizing)
+    local frame = self.frame
+    if sizing then
+        self.dragged = { width = frame:GetWidth(), height = frame:GetHeight() }
+        frame:StartSizing("BOTTOMRIGHT")
+    else
+        self.dragged = {}
+        frame:StartMoving()
+    end
+end
+
+--- Ends it and saves where the window stands. The window can also close while
+--- the button is held (Escape, a map button): without this it would come back
+--- stuck to the pointer.
+function UI:finishDrag()
+    local frame, from = self.frame, self.dragged
+    if not from then
+        return
+    end
+    self.dragged = nil
+    frame:StopMovingOrSizing()
+    if from.width then
+        local minimum = Theme.sizes.minimumWindow
+        self:applyWindowBounds(true)
+        if frame:GetWidth() ~= from.width then
+            self.preferredWidth = math.max(minimum[1], frame:GetWidth())
+        end
+        if frame:GetHeight() ~= from.height then
+            self.preferredHeight = math.max(minimum[2], frame:GetHeight())
+        end
+    end
+    self:saveBounds()
+end
+
 --- The invite of a channel, ready to copy.
 function UI:openLink(channel)
     local discord = self.core.discord
@@ -1133,6 +1168,8 @@ function UI:build()
         if self.linkWindow then
             self.linkWindow.frame:Hide()
         end
+        self:finishDrag()
+        self:closeMenus()
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     end)
     -- Every map button closes the window, or the map would open behind it.
@@ -1563,20 +1600,10 @@ function UI:build()
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
     resize:SetScript("OnDragStart", function()
-        self.dragWidth, self.dragHeight = frame:GetWidth(), frame:GetHeight()
-        frame:StartSizing("BOTTOMRIGHT")
+        self:startDrag(true)
     end)
     resize:SetScript("OnDragStop", function()
-        frame:StopMovingOrSizing()
-        self:applyWindowBounds(true)
-        if self.dragWidth and frame:GetWidth() ~= self.dragWidth then
-            self.preferredWidth = math.max(sizes.minimumWindow[1], frame:GetWidth())
-        end
-        if self.dragHeight and frame:GetHeight() ~= self.dragHeight then
-            self.preferredHeight = math.max(sizes.minimumWindow[2], frame:GetHeight())
-        end
-        self.dragWidth, self.dragHeight = nil, nil
-        self:saveBounds()
+        self:finishDrag()
     end)
     tooltip(resize, L.resize)
     self:applyRail()
