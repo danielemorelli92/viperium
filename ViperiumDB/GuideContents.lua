@@ -81,6 +81,57 @@ function Plans.path(drawing, points)
     end
     return result
 end
+
+--- The map of a walk from such a drawing. `room` when that room stands for all of it.
+function Plans.map(drawing, room)
+    return setmetatable({ rooms = {}, room = room }, { __index = drawing })
+end
+
+--- Turns the ways, the signs and the way back of a walk (format in
+--- WalkSunkenTemple.lua) from pixels of the floors to the fractions of their
+--- maps. Every way belongs to the map of its room (`floors`) or of the step.
+function Plans.place(data)
+    local levels = data.levels
+    local function at(entry, index, level)
+        local placed = Plans.path(levels[level], { entry[index], entry[index + 1] })
+        entry[index], entry[index + 1] = placed[1], placed[2]
+    end
+    local function place(step, own)
+        for room, points in pairs(step.path or {}) do
+            step.path[room] = Plans.path(levels[step.floors and step.floors[room] or own], points)
+        end
+        for room, signs in pairs(step.signs or {}) do
+            for _, sign in ipairs(signs) do
+                at(sign, 2, step.floors and step.floors[room] or own)
+            end
+        end
+    end
+    for _, step in ipairs(data.steps) do
+        place(step, step.level)
+        if step.shut then
+            place(step.shut, step.level)
+        end
+    end
+    local back = data.back or {}
+    if back.portal then
+        at(back.portal, 2, back.portal[1])
+    end
+    for _, route in ipairs(data.routes or {}) do
+        if route.portal then
+            at(route.portal, 2, route.portal[1])
+        end
+    end
+    for _, road in ipairs(back.roads or {}) do
+        road[2] = Plans.path(levels[road[1]], road[2])
+    end
+    for _, link in ipairs(back.links or {}) do
+        at(link, 2, link[1])
+        at(link, 5, link[4])
+    end
+    for _, wall in ipairs(back.walls or {}) do
+        at(wall, 2, wall[1])
+    end
+end
 addon.WorldEventContent = collection()
 
 local Classes = { classes = {}, order = {}, quests = {} }

@@ -17,13 +17,8 @@ local chamber, foundry, tomb = "Chamber of Enchantment", "Mold Foundry", "Summon
 local bridge, lyceum = "The Molten Bridge", "The Lyceum"
 local hall, seat = "The Iron Hall", "The Imperial Seat"
 
--- The ways are in pixels of the floor, as the maps; each belongs to the map of its
--- room (`floors`) or of the step.
-local path = addon.DungeonPlans.path
-
-local function map(drawing, room)
-    return setmetatable({ rooms = {}, room = room }, { __index = drawing })
-end
+-- The ways are in pixels of the floor, as the maps (DungeonPlans.place).
+local map = addon.DungeonPlans.map
 
 -- From the portal through the two gates to the door of the garrison.
 local gates = {
@@ -747,35 +742,4 @@ addon.DungeonWalkData.blackrockDepths = {
     },
 }
 
-local data = addon.DungeonWalkData.blackrockDepths
-local function place(step, own)
-    for room, points in pairs(step.path) do
-        step.path[room] = path(step.floors and data.levels[step.floors[room]] or own, points)
-    end
-    for _, signs in pairs(step.signs or {}) do
-        for _, sign in ipairs(signs) do
-            sign[2], sign[3] = unpack(path(own, { sign[2], sign[3] }))
-        end
-    end
-end
-for _, step in ipairs(data.steps) do
-    place(step, data.levels[step.level])
-    if step.shut then
-        place(step.shut, data.levels[step.level])
-    end
-end
-local back = data.back
-local function put(entry, at)
-    entry[at + 1], entry[at + 2] = unpack(path(data.levels[entry[at]], { entry[at + 1], entry[at + 2] }))
-end
-put(back.portal, 1)
-for _, entry in ipairs(back.roads) do
-    entry[2] = path(data.levels[entry[1]], entry[2])
-end
-for _, link in ipairs(back.links) do
-    put(link, 1)
-    put(link, 4)
-end
-for _, wall in ipairs(back.walls) do
-    put(wall, 1)
-end
+addon.DungeonPlans.place(addon.DungeonWalkData.blackrockDepths)
