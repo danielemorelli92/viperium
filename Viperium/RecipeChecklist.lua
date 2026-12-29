@@ -18,10 +18,6 @@ function Checklist:professions(now)
     return self.own
 end
 
-function Checklist:invalidate()
-    self.jobs, self.professionAt = {}, nil
-end
-
 --- The learned state may have changed (the profession window was read, a
 --- recipe was learned): every job rechecks the recipes it holds on its next
 --- use, in place. The catalogue is not read again and no reading state shows.
