@@ -645,12 +645,7 @@ function UI:buildBar(frame)
     scaglie.mark:SetPoint("LEFT", 8, 0)
     scaglie.value = Theme.text(scaglie, "rail", colors.text)
     scaglie.value:SetPoint("LEFT", 39, 0)
-    scaglie:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.shellBalance)
-    end)
-    scaglie:SetScript("OnLeave", function()
-        Theme.hideTooltip()
-    end)
+    Theme.hint(scaglie, L.shellBalance)
     scaglie:SetPoint("RIGHT", close, "LEFT", 0, 0)
     self.scaglieBox = scaglie
     local settings = barButton(bar, "options", L.navigationNames.tools, function()
@@ -895,12 +890,9 @@ function UI:crumb(index)
     crumb.separator:SetPoint("CENTER", crumb, "LEFT", -6, 0)
     crumb.back = Theme.icon(crumb, "left", 18, colors.gold)
     crumb.back:SetPoint("CENTER")
-    crumb:SetScript("OnEnter", function(control)
-        if control.back:IsShown() then
-            Theme.showTooltip(control, control.text)
-        end
+    Theme.hint(crumb, function(control)
+        return control.back:IsShown() and control.text
     end)
-    crumb:SetScript("OnLeave", Theme.hideTooltip)
     self.crumbs[index] = crumb
     return crumb
 end

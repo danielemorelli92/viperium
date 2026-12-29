@@ -85,9 +85,10 @@ function UI:refreshGuidamiMinimap(professions)
             local refresh = onPage or enabled and (view.guidamiInputsPending or not view.farmDiagnostic)
             view:setGuidamiActive(enabled, refresh, not onPage and not enabled)
         end)
-        Theme.hint(guide, L.guidamiMinimap, function()
+        Theme.hint(guide, function()
             local view = self.rewardRecipeMaterials
-            return L.guidamiMinimapActions[view and view.farmingEnabled and "pause" or "resume"]
+            local action = view and view.farmingEnabled and "pause" or "resume"
+            return L.guidamiMinimap, L.guidamiMinimapActions[action]
         end)
         self.guidamiMinimap = guide
     end

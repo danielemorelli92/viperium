@@ -72,10 +72,9 @@ function View:buildColumns()
             self.service[field] = mask > 0 and mask or nil
             self.owner:refresh()
         end)
-        control:SetScript("OnEnter", function(owner)
-            Theme.showTooltip(owner, L.calendarRoles[role.name], { L.outsideRoleTip })
+        Theme.hint(control, function()
+            return L.calendarRoles[role.name], { L.outsideRoleTip }
         end)
-        control:SetScript("OnLeave", Theme.hideTooltip)
         self.roles[index] = control
     end
     self.rolesCaption = line(outside, "meta", colors.secondary)

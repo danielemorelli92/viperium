@@ -81,12 +81,7 @@ local function secondary(control)
 end
 
 local function tip(control, title)
-    control:SetScript("OnEnter", function(self)
-        Theme.showTooltip(self, title)
-    end)
-    control:SetScript("OnLeave", function()
-        Theme.hideTooltip()
-    end)
+    Theme.hint(control, title)
 end
 
 -- A material: icon with the tooltip of the item, name, bags/needed.
@@ -218,11 +213,8 @@ function Guide.create(ui, actions)
         end, true)),
     }
     card.mapButton, card.professionButton, card.pageButton = unpack(card.buttons)
-    card.mapButton:SetScript("OnEnter", function(self)
-        Theme.showTooltip(self, card.exact and L.guidamiGoTip or L.guidamiMapTip)
-    end)
-    card.mapButton:SetScript("OnLeave", function()
-        Theme.hideTooltip()
+    Theme.hint(card.mapButton, function()
+        return card.exact and L.guidamiGoTip or L.guidamiMapTip
     end)
     tip(card.professionButton, L.guidamiProfessionTip)
     tip(card.pageButton, L.guidamiOpenPageTip)

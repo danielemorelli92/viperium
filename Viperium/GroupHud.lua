@@ -50,10 +50,7 @@ local function build(self)
     header:SetHeight(HEADER)
     Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
     Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
-    header:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.groupHudMove)
-    end)
-    header:SetScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(header, L.groupHudMove)
     header:SetScript("OnClick", function()
         self:open(self.key)
     end)
@@ -329,7 +326,7 @@ function Hud:button()
             self:toggle(not (self.card and self.card:IsShown()))
         end
     end)
-    control:SetScript("OnEnter", function(owner)
+    Theme.hint(control, function()
         local lines = {}
         for _, state in ipairs(self.states or {}) do
             lines[#lines + 1] = { Widgets.display(state.name), state.waiting }
@@ -337,9 +334,8 @@ function Hud:button()
         for _, action in ipairs(L.groupHudMinimapActions) do
             lines[#lines + 1] = action
         end
-        Theme.showTooltip(owner, L.groupHudMinimap, lines)
+        return L.groupHudMinimap, lines
     end)
-    control:SetScript("OnLeave", Theme.hideTooltip)
     -- A slow breath of light says the search is on.
     control:SetScript("OnUpdate", function(_, elapsed)
         self.phase = ((self.phase or 0) + elapsed) % 2.4

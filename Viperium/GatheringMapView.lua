@@ -331,18 +331,16 @@ local function areaMark(self, index)
         mark.hit:SetScript("OnClick", function()
             self:reach(index)
         end)
-        mark.hit:SetScript("OnEnter", function(owner)
+        Theme.hint(mark.hit, function()
             local area = self.route and self.route.areas[index]
             if area then
-                Theme.showTooltip(owner, L.gatherMapArea:format(index), {
-                    named(area.names, self.skill == 393),
-                    L.gatherMapPlaces:format(area.places),
-                    L.gatherMapAreaTip,
-                })
+                return L.gatherMapArea:format(index),
+                    {
+                        named(area.names, self.skill == 393),
+                        L.gatherMapPlaces:format(area.places),
+                        L.gatherMapAreaTip,
+                    }
             end
-        end)
-        mark.hit:SetScript("OnLeave", function()
-            Theme.hideTooltip()
         end)
         self.areas[index] = mark
     end

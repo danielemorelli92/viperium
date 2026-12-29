@@ -172,14 +172,10 @@ function Parts.slots(parent, size)
         Parts.roleIcon(place.icon, role)
         place.role = role
         place:EnableMouse(true)
-        place:SetScript("OnEnter", function(self)
-            Theme.showTooltip(
-                self,
-                L.calendarRoles[role],
+        Theme.hint(place, function(self)
+            return L.calendarRoles[role],
                 { self.person and Widgets.display(self.person.name) or L.groupsPlace }
-            )
         end)
-        place:SetScript("OnLeave", Theme.hideTooltip)
         strip.places[index] = place
     end
     function strip.set(_, seats)
@@ -247,12 +243,9 @@ function Parts.medallion(parent, size)
     corner.icon:SetSize(small - 3, small - 3)
     corner.icon:SetPoint("CENTER")
     token:EnableMouse(true)
-    token:SetScript("OnEnter", function(self)
-        if self.title then
-            Theme.showTooltip(self, self.title, self.lines)
-        end
+    Theme.hint(token, function(self)
+        return self.title, self.lines
     end)
-    token:SetScript("OnLeave", Theme.hideTooltip)
 
     local function taken(shown)
         token.ring:SetShown(shown)

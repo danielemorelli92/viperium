@@ -126,10 +126,7 @@ local function button(card, caption, tip, action)
     local control = Theme.button(card, caption, 80, 22, action, true)
     Theme.buttonFont(control, "meta")
     Theme.styleButton(control, "secondary", true)
-    control:SetScript("OnEnter", function(owner)
-        Theme.showTooltip(owner, tip)
-    end)
-    control:SetScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(control, tip)
     return control
 end
 
@@ -275,10 +272,9 @@ local function abilityRow(card, index)
         row.name:SetPoint("LEFT", 28, 0)
         row.name:SetPoint("RIGHT", row.chip, "LEFT", -6, 0)
         row.name:SetWordWrap(false)
-        row:SetScript("OnEnter", function(control)
-            Theme.showTooltip(control, control.title, { control.advice })
+        Theme.hint(row, function(control)
+            return control.title, { control.advice }
         end)
-        row:SetScript("OnLeave", Theme.hideTooltip)
         card.abilities[index] = row
     end
     return row
@@ -301,12 +297,9 @@ local function choiceRow(list, card, index)
         row.right:SetJustifyH("RIGHT")
         row.about = Theme.text(row, "meta", colors.secondary)
         row.about:SetWordWrap(true)
-        row:SetScript("OnEnter", function(control)
-            if control.tooltip then
-                Theme.showTooltip(control, control.tooltip)
-            end
+        Theme.hint(row, function(control)
+            return control.tooltip
         end)
-        row:SetScript("OnLeave", Theme.hideTooltip)
         list[index] = row
     end
     row.sign:Hide()
@@ -1152,11 +1145,10 @@ local function minimapButton(self)
             self:open(self.key)
         end
     end)
-    control:SetScript("OnEnter", function(owner)
+    Theme.hint(control, function()
         local shown = self.card and self.card:IsShown()
-        Theme.showTooltip(owner, texts.minimap, shown and texts.minimapHide or texts.minimapShow)
+        return texts.minimap, shown and texts.minimapHide or texts.minimapShow
     end)
-    control:SetScript("OnLeave", Theme.hideTooltip)
     control:Hide()
     return control
 end

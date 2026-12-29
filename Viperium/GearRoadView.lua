@@ -114,10 +114,9 @@ local function buildCard(self, index)
             self.go.equipment()
         end
     end)
-    control:SetScript("OnEnter", function()
-        Theme.showTooltip(control, card.key and L.goalsGuide or L.goalsAll)
+    Theme.hint(control, function()
+        return card.key and L.goalsGuide or L.goalsAll
     end)
-    control:SetScript("OnLeave", Theme.hideTooltip)
     card.count = line(control, "panel", colors.text)
     card.count:SetPoint("BOTTOMRIGHT", -12, 9)
     card.name = line(control, "panel", colors.goldBright)
