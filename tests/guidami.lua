@@ -224,3 +224,26 @@ guided("a profession unlearned while Guidami follows it ends the guide", functio
     equal(view.guided, nil)
     equal(ui.guidamiMinimap:IsShown(), false)
 end)
+
+guided("a later step with a name on its way does not break the page", function()
+    -- The stage after this one takes four materials: the second has no name yet.
+    local nameOf, infoOf = api.C_Item.GetItemNameByID, api.C_Item.GetItemInfo
+    local late = 10940
+    api.C_Item.GetItemNameByID = function(id)
+        return id ~= late and ("Oggetto " .. id) or nil
+    end
+    api.C_Item.GetItemInfo = function(id, ...)
+        if id ~= late then
+            return infoOf(id, ...)
+        end
+    end
+    learn({ { id = 333, name = "Incantamento", rank = 91, maximum = 150 } })
+    local ok, message = pcall(function()
+        local view = open(333)
+        view.board.routeExpanded = true
+        view:refresh(true)
+        view.board.routeExpanded = nil
+    end)
+    api.C_Item.GetItemNameByID, api.C_Item.GetItemInfo = nameOf, infoOf
+    assert(ok, message)
+end)

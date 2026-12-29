@@ -802,16 +802,17 @@ function View:presentStages(skill, step, choice, recipes)
                 lines[1] = learningPlace(platform, place.npc, place.map, L.professionRoutePlaces[place.place])
             end
             local materials = {}
-            for position, material in ipairs(stage.materials or {}) do
+            for _, material in ipairs(stage.materials or {}) do
                 local name = addon.NameCatalog.itemName(platform, material[1])
                 self:requestRouteItem(material[1])
-                materials[position] = name
+                materials[#materials + 1] = name
                     and L.farmProjectionMaterial:format(
                         addon.Widgets.display(name),
                         math.ceil(material[2] * (stage.crafts or 1))
                     )
             end
-            if materials[1] and #materials == #(stage.materials or {}) then
+            -- All of them or none, until every name has arrived.
+            if materials[1] and #materials == #stage.materials then
                 lines[#lines + 1] = table.concat(materials, " · ")
             end
         end
