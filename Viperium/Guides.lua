@@ -106,8 +106,10 @@ function Guides:follows(id)
 end
 
 --- Whether there is no place for one more: a guide that is over leaves its own.
+--- The choice of the addon is always shorter than the limit.
 function Guides:full()
-    return #self:ids() >= Guides.limit and #self:cards() >= Guides.limit
+    local list = self:own()
+    return list ~= nil and #list >= Guides.limit and #self:cards() >= Guides.limit
 end
 
 --- Follows or leaves a guide. False when the list is full.

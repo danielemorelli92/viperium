@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- **Aiuto › Cerca compagni**: one gold button, on the search that gives you most. The other searches and **Crea un gruppo** are plain, and **Scrivi** is a word. "Chi manca e cosa ci trovi" has the room of the empty places. On the page of a search the buttons are at the top, beside who searches.
+- **Aiuto** in the menu is now called **Compagni**, with the same two pages.
+- **Compagni › Cerca compagni**: one gold button, on the search that gives you most. The other searches and **Crea un gruppo** are plain, and **Scrivi** is a word. "Chi manca e cosa ci trovi" has the room of the empty places. On the page of a search the buttons are at the top, beside who searches.
 - The notice of a group has **Mi interessa** (or **Invita**) in place of the check mark, and the line below is whole.
 - A button that does nothing now looks the same on every page, and the pointer reads why: "Livello richiesto: dal 44 in su. Tu sei al 16.", "Scegli prima il dungeon.".
 - **Classe**: the chapters of the guide are in one row under the picture, and the page has the whole width.
@@ -11,6 +12,16 @@
 - A race that is over stays on the page until it is closed: "Da chiudere" for who can close it, "In attesa della chiusura" for the others. The button "Da finalizzare" is gone.
 - **Eventi › Tornei › Inserisci punti** says which line is wrong and why, and selects it.
 - **Artigianato**: every order begins in **Cosa si può ordinare**, and the button beside a recipe is always **Ordina**. **Nuovo ordine** leads there, and coming back finds the search as it was. **Cambia** keeps the quantity, the artisan and the note.
+- **Dungeon**, page of a boss: what your role does comes first and stands out, the others are below.
+- **Dungeon › Bottino**: the card of a piece that improves you says by how much ("+11,9%") in place of the double arrow.
+- **Segui** in the guides is now **In Panoramica**, because that is what it does: a ring becomes a check when the guide is there. With eight guides already there it is off and says so. **Seguimi**, **Guidami** and **Portami qui** stay as they are.
+- **Notifiche**: **Tutte** and **Da leggere** are two tabs.
+- A competition is always a "gara", also in the message the app sends to Discord.
+- How much a piece improves you is one number everywhere, the percentage, with the points beside it where there is room.
+- Dates read "sabato 23 gennaio, 21:02" on every page, roles are always Tank, Guaritore and Danni, big numbers have the dot of the thousands. Without QuestIT the slots read Weapon, Off Hand and Ranged like the rest.
+- **Missioni**: the line on top ("+7.850 esperienza da ritirare") counts every finished quest, not only those of the zone shown.
+- **Calendario**: the seats of a big Raid stay inside their row, one square each.
+- Long names get smaller before being cut, and a page with nothing to scroll has no scroll bar.
 
 ## 3.55.0
 

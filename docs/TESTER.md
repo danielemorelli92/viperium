@@ -25,7 +25,7 @@ Dal nuovo aspetto (dopo la 3.23.1) il menu a sinistra è di soli simboli: il mou
 | Missioni | | Progressione › Esperienza |
 | Dungeon | Dungeon e Raid (in ogni dungeon: Guida, Bottino, Missioni), Accessi da sbloccare | Dungeon & Raid › Consigliate, Guida, Bottini; Progressione › Sblocca accesso |
 | Scoperte | Oggetti speciali, Feste del gioco | Curiosità & Mondo › Collezione, Eventi mondiali |
-| Aiuto | Chi puoi aiutare, Cerca compagni | Dungeon & Raid › Gruppi |
+| Compagni | Chi puoi aiutare, Cerca compagni | Dungeon & Raid › Gruppi |
 | Artigianato | Ordini, Cosa si può ordinare, Profilo artigiano | Artigianato › Ordini |
 | Obiettivi | | (nuova) |
 | Eventi | Calendario, Gare, Tornei | Eventi › Calendario, Competizioni, Tornei |
@@ -76,10 +76,10 @@ Un pacchetto senza l'hash della gilda resta chiuso e lo dice nella finestra: chi
 | 3. Ordine per posta | Ordine personale per 4 unità. L'artigiano preme **Prendi in carico** e il richiedente conferma. L'artigiano usa **Prepara spedizione** e spedisce tutto con due allegati. Il destinatario ritira in due volte. | L'ordine è **completato quando l'artigiano ha spedito tutta la quantità**. Il ritiro non serve a completarlo, ma il registro lo mostra a parte. Il richiedente riceve un solo avviso. **Riporta** le quantità spedite e ricevute e lo stato finale. |
 | 4. Scambio | Con un secondo ordine per scambio, annulla uno scambio e poi concludilo. Con un Incantatore prova anche un ordine di servizio. | La consegna viene contata una sola volta, solo allo scambio concluso. Il servizio si completa solo con la conferma del richiedente. |
 | 5. Calendario | Evento con 1 posto riservato. Iscrivetevi, poi l'organizzatore invita l'iscritto dal calendario. | L'invito nativo arriva. L'ordine della coda cambia come previsto alla chiusura delle iscrizioni. |
-| 6. Gara pubblica | In **Eventi › Competizioni** crea una gara breve con «Scaglie ai primi posti» 100 e 50. Assegna punti a entrambi e sigilla dopo la fine. | Il primo riceve «+100 Scaglie a fine gara», il secondo «+50». **Tesoro** mostra il saldo e il movimento. |
+| 6. Gara pubblica | In **Eventi › Gare** crea una gara breve con «Scaglie ai primi posti» 100 e 50. Assegna punti a entrambi e sigilla dopo la fine. | Il primo riceve «+100 Scaglie a fine gara», il secondo «+50». **Tesoro** mostra il saldo e il movimento. |
 | 7. Gara nascosta | Crea una gara «Nascosta» con 100 Scaglie al primo. Assegna punti a entrambi e sigilla. | Durante la gara ognuno vede solo i propri punti e «Classifica nascosta fino alla fine della gara.». Dopo il sigillo la classifica diventa pubblica per tutti, il vincitore riceve «+100 Scaglie» senza un secondo avviso di punti. |
 | 8. Torneo e duello | Crea un torneo con «Premi in Scaglie», collega la gara pubblica e chiudi il torneo. Registra un duello assistito. | Il torneo somma le tappe. Alla chiusura il podio riceve le Scaglie. |
-| 9. Segnali | In **Dungeon & Raid › Gruppi** pubblica una ricerca per un dungeon, poi fermala. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
+| 9. Segnali | In **Compagni › Cerca compagni** pubblica una ricerca per un dungeon, poi fermala. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
 | 10. Ricerca compagni | A cerca compagni per un dungeon dove B ha una missione nel diario. B è del livello giusto. | A sente un suono e vede il tasto sulla minimappa e il riquadro «Cerchi compagni». A B arriva la scheda «Questo dungeon ti serve» con il nome della missione. Un terzo gildano senza niente da fare lì riceve l'avviso normale. |
 | 11. Risposta | B sceglie il ruolo e preme **Mi interessa**. A preme **Invita** nel riquadro. | A riceve un solo avviso con il ruolo di B, il posto si riempie e il numero sul tasto sale. L'invito di gioco arriva a B. |
 | 12. Fine | A nasconde il riquadro, lo riapre dal tasto, poi preme **Ferma la ricerca**. | Nascondere non ferma la ricerca. Dopo lo stop il tasto sparisce e la ricerca sparisce anche per B. |

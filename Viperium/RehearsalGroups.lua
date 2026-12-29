@@ -6,7 +6,7 @@ local signal, dungeons, dungeonSignal, battlegroundSignal =
     Cases.signal, Cases.dungeons, Cases.dungeonSignal, Cases.battlegroundSignal
 
 -- Rehearsals of the groups: the notices of a search and of a call for help, the
--- companions looked for outside the guild and the page Aiuto.
+-- companions looked for outside the guild and the page Compagni.
 
 add("notices", "dungeon", function(stage)
     stage.needs = noNeeds()

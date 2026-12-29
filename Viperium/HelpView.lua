@@ -3,7 +3,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, display = Theme.colors, addon.Widgets.display
 local Matches = addon.HelpMatches
 
--- Aiuto › Chi puoi aiutare: one row for each thing the player can do for a
+-- Compagni › Chi puoi aiutare: one row for each thing the player can do for a
 -- guildmate, then who can help the player, always next to what can be had
 -- alone. Nothing is sent from here: each button opens a whisper or a page.
 local View = {}

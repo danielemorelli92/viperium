@@ -735,7 +735,7 @@ Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the 
 
 Automated tests (`tests/fishing_loot.lua`, `tests/ui_smoke.lua`, preview lint) cover the zone data, the suggested points, the measured percentages, the page, and a simulated 30-minute race with 40 anglers in which every client ends with the exact totals. **NOT RUN** on Forever. In game:
 
-1. Eventi › Competizioni › Nuova competizione, Pesca: the duration is 30. Open the loot in Thunder Bluff: three fish with percentages, the rare catches, and the junk closed.
+1. Eventi › Gare › Nuova gara, Pesca: the duration is 30. Open the loot in Thunder Bluff: three fish with percentages, the rare catches, and the junk closed.
 2. Press **Usa punteggi suggeriti**: every fish has points and the rare catches carry "Speciale". Change one value, go back and open the page again: the value stays.
 3. **Cambia zona** to The Barrens: the list changes, and the suggested points follow only if you did not edit them.
 4. Start a short race and catch five fish: the race window counts each at once, and the standings within about 30 seconds.
@@ -1122,7 +1122,7 @@ Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_w
 
 ## The rest of the design proposals (owner, 2026-12-29)
 
-Automated: `tests/window.lua` (a button that is off), `tests/group_pages.lua`, the previews `avventure-gruppi*` and `gruppo-proposta*`. On Forever: **NOT RUN**.
+Automated: `tests/window.lua` (a button that is off, names that fit, the button of a guide, the page of a boss, the gain on a drop), `tests/group_pages.lua`, `tests/calendar_pages.lua`, `tests/calendar_words.lua`, the previews. On Forever: **NOT RUN**.
 
 1. A low level character opens **Cerca compagni** with a search for a higher dungeon: **Mi interessa** and **Scrivi** are dim, and the pointer on them reads the level it takes. Then a character of the right level: they light up without a `/reload`.
 2. With two or more searches that suit the player only one button is gold. Press it: it becomes **Rinuncia**, and no other turns gold.
@@ -1133,3 +1133,10 @@ Automated: `tests/window.lua` (a button that is off), `tests/group_pages.lua`, t
 7. Let a race end: the organizer reads **Da chiudere**, a member **In attesa della chiusura**, and both still see its page. After **Chiudi la gara** it is in Storico gare and the points arrive.
 8. **Eventi › Tornei › Inserisci punti** with a wrong name on the second line: the line is selected and the sentence at the bottom names it. Correct it and save.
 9. **Artigianato › Nuovo ordine**: the list of the recipes opens. Write a few letters, **Ordina**, then the way back on top: the letters are still there. In the form write a note, **Cambia**, another recipe: the note is still there.
+10. **Dungeon**, page of a boss, with a character who heals: **Il tuo ruolo** is Guaritore on its panel, the other two are below. With both a tank and a healer build both are on top.
+11. **Dungeon › Bottino** of a boss: a piece that improves the player has its percentage on the card, the same of Equipaggiamento. Gold when it is an estimate.
+12. A guide (access, reputation, piece): **In Panoramica** has an empty ring, a press puts the check and the guide is on Panoramica. With eight guides there the button of a ninth is off and the pointer says why. Take one away from Panoramica and come back: the button works.
+13. **Notifiche**: **Tutte** and **Da leggere · N**. Reading a notice takes it from the second list and lowers the number.
+14. **Equipaggiamento**, page of a comparison, chat and tooltips: the same piece has the same percentage everywhere, with the comma. Slots without QuestIT read **Weapon**, **Off Hand**, **Ranged**.
+15. The calendar with a Raid of 40: a square for each place, whole inside its row. Pages with a short list have no scroll bar; one long enough has it from the first opening, not only after the wheel.
+16. The narrowest window with QuestIT and without: long names (dungeon, recipe, boss, slot) get smaller before being cut, and what is still cut is whole under the pointer.

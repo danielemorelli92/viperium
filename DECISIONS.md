@@ -1887,7 +1887,7 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **Skipped**: among the best pieces, one from before the Raids that takes days is left out only when its replacement is in a Raid already open to the character. "Lo voglio lo stesso" puts it in the list.
 - **Shared by default, only the list of "Lo voglio"**: never the best pieces, nor what is in the bags or in the bank. It says what a player would like, not what they have.
 - **The key is given once for each character and only when free**, outside a fight. Who takes it away does not get it again. Clicks with Shift and Ctrl belong to the game: no new click.
-- "Segui" in the guide of a piece stays: it puts the guide on Panoramica, "Lo voglio" puts the piece in the list.
+- "In Panoramica" (once "Segui") in the guide of a piece stays: it puts the guide on Panoramica, "Lo voglio" puts the piece in the list.
 
 ## What waits for the player (owner choice on the design proposals, 2026-12-29)
 
@@ -1900,7 +1900,7 @@ The design review proposed sixteen changes with pictures. Owner: the four about 
 - **One gold button**: on Panoramica the answer to the event, on the page of an event "Ci sono". The buttons of the cards are plain.
 - **Calendario opens on the agenda** and then as it was last looked at (`settings.calendarMode`, for the account). The events of the game are beside the month alone, so their switch is there only.
 - A narrow day of the month has the hour alone: half a title said nothing.
-- The rehearsals have Panoramica too. The invented guild has its own orders and followed guides: `Guides.of` keeps one list for each core, so that "Segui" in a rehearsal does not touch the real one.
+- The rehearsals have Panoramica too. The invented guild has its own orders and followed guides: `Guides.of` keeps one list for each core, so that "In Panoramica" in a rehearsal does not touch the real one.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## The rest of the design proposals (owner choice, 2026-12-29)
@@ -1918,3 +1918,12 @@ Second group of the proposals above, from 6 to 16 without 5 and 12.
 - **A race leaves the board when it is closed, not when its time is over**: whoever took part waits for the points. In progress first, then the ones the player has to close, the ones to come, the ones that somebody else closes. With nobody enrolled it leaves at the end.
 - **A wrong line is named and selected** ("Inserisci punti" of a tournament): its number, what is wrong, and that no point has changed. The box has no colours of its own, the selection of the client does it.
 - **One list to order from.** "Nuovo ordine" and "Cambia" open the tab "Cosa si può ordinare", which had a twin with another title and another button. An order that waits for its new recipe (`changing`) is forgotten as soon as the player goes elsewhere.
+- **"Aiuto" is "Compagni"**: in a menu "Aiuto" reads as the manual of the addon. Supersedes the name chosen in the redesign.
+- **"Segui" is "In Panoramica"**: "Segui", "Seguimi", "Guidami" and "Portami qui" looked alike and this one only puts a guide on Panoramica. A ring becomes a check, the words stay the same: the state is the sign, not another verb. In Percorso and "Lo voglio" to follow a piece is still "seguire", because there it does give the way.
+- **A competition is always "gara"** on screen and in the message of the app on Discord. Code, records and older release notes keep "competition".
+- **The role of the player first** on the page of a boss: what the character can do (`Groups:myRoles`) on a panel with the color of the role, the others below in a quieter text. With a character that can do all, or none known, the three are alike.
+- **One number for a gain**: the percentage, with the points beside it where there is room and alone only when there is no percentage (`ComparisonPresentation.brief` and `worth`). Gold is an estimate, green is sure.
+- **Dates, roles and big numbers have one form**: "sabato 23 gennaio, 21:02"; Tank, Guaritore and Danni, also in the prose of the guides; the dot of the thousands (`addon.grouped`).
+- **A name gets smaller before it is cut** (`Theme.fitText`), one style at a time and only when it does not fit. What is cut all the same is whole under the pointer. Diagnostics and the announcement rows were left as they are.
+- **No empty scroll bar**: the bar is there only when the page is longer than its window (`Theme.styleScrollBar`, for every page).
+- The experience written on top of Missioni is the one of every finished quest, in any zone: before, it was of the zone shown and read as if it were all.

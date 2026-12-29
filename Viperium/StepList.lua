@@ -196,7 +196,7 @@ function Follow.set(button, id)
         local guides = addon.Guides.of(button.core)
         local followed = guides:follows(id)
         local full = not followed and guides:full()
-        Theme.allow(button, not full, L.guideFullHint:format(addon.Guides.limit))
+        Theme.allow(button, not full, full and L.guideFullHint:format(addon.Guides.limit))
         Theme.setIcon(
             button.sign,
             followed and "check" or "ring",
