@@ -63,6 +63,16 @@ function Special.owned(platform, entry)
     return entry.kind == "toy" and platform:read(api.PlayerHasToy, entry.item) == true
 end
 
+--- The items the state of a row depends on, with their pieces.
+function Special.items()
+    local ids = {}
+    for _, entry in ipairs(addon.SpecialQuestData) do
+        ids[#ids + 1] = entry.item
+        ids[#ids + 1] = entry.pieces and entry.pieces.item or nil
+    end
+    return ids
+end
+
 -- How many of its pieces the character has, when the quests are finished and
 -- the reward is still to be put together. Nil when there is nothing to join.
 -- A client that cannot tell about toys counts only when pieces are at hand.

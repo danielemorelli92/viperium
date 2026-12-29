@@ -116,6 +116,21 @@ function Bag.smallest(platform)
     return smallest
 end
 
+--- The bags worn as one text, to tell when one is swapped: "?" stands for a
+--- slot the client does not tell. Nil when it tells of none.
+function Bag.worn(platform)
+    local ids = platform.api.Enum and platform.api.Enum.BagIndex
+    if not ids then
+        return nil
+    end
+    local parts = {}
+    for index, key in ipairs({ "Bag_1", "Bag_2", "Bag_3", "Bag_4", "ReagentBag" }) do
+        local bag = equippedBag(platform, ids[key], index)
+        parts[index] = bag and ("%s:%d"):format(tostring(bag.id), bag.size) or "?"
+    end
+    return table.concat(parts, ";")
+end
+
 function Bag.compare(platform, item, level)
     if not level or level < item.minLevel then
         return nil, "upgradeIneligible"

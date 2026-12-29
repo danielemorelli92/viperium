@@ -530,6 +530,151 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     equal(drops[10776], true)
 end)
 
+-- A Horde character at level 30 with four bags, a leather recipe read and a
+-- scan that yields often. `scans` counts how many started.
+local function looter()
+    local world = World.new()
+    local player = world:player("Looter", 1)
+    player.classID, player.raceID, player.level = 1, 2, 30
+    local core = world:connect(player)
+    local api = core.platform.api
+    local state = { bags = { 6, 8, 10, 10 }, stock = {}, done = {}, scans = 0, clock = 0 }
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    api.Enum.BagIndex = { Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    api.C_Container = {
+        ContainerIDToInventoryID = function(bag)
+            return bag + 19
+        end,
+        GetContainerNumSlots = function(bag)
+            return state.bags[bag]
+        end,
+        GetContainerNumFreeSlots = function()
+            return 0, 0
+        end,
+    }
+    local worn = api.GetInventoryItemID
+    api.GetInventoryItemID = function(unit, slot)
+        return state.bags[slot - 19] and 800 + slot or worn and worn(unit, slot)
+    end
+    api.C_Item = {
+        GetItemCount = function(id)
+            return state.stock[id] or 0
+        end,
+    }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return 0
+        end,
+        GetInfo = function() end,
+        IsOnQuest = function()
+            return false
+        end,
+        IsQuestFlaggedCompleted = function(id)
+            return state.done[id] == true
+        end,
+    }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 32 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function()
+            return activity("Abissi", 25, 35)
+        end,
+    }
+    api.debugprofilestop = function()
+        state.clock = state.clock + 3
+        return state.clock
+    end
+    world:step(2)
+    local activities = core.activities
+    activities.professionOwner = core.character
+    activities.professionRecipes = {
+        [165] = {
+            rank = 150,
+            maximum = 225,
+            recipes = {
+                {
+                    id = 31,
+                    difficulty = 0,
+                    materials = { { quantity = 4, options = { { id = 4234 } } } },
+                },
+            },
+        },
+    }
+    activities.scan = function(...)
+        state.scans = state.scans + 1
+        return addon.Activities.scan(...)
+    end
+    function state.loot()
+        core.upgrades:bagChanged()
+        activities:bagChanged()
+    end
+    -- Half seconds with a page open; `each` runs before every look.
+    function state.watch(seconds, each)
+        for _ = 1, seconds * 2 do
+            world:step(0.5)
+            if each then
+                each()
+            end
+            state.result, state.loading = activities:snapshot()
+        end
+    end
+    state.watch(60)
+    assert(state.result and not state.loading)
+    assert(activities.publishedBagRevision, "a bag quest compares the bags worn")
+    return activities, state
+end
+
+test("a loot restarts the advice only when it changes something the advice counts", function()
+    local activities, state = looter()
+    local result, scans = state.result, state.scans
+    state.watch(60, state.loot)
+    equal(state.scans, scans)
+    equal(state.result, result)
+    -- One more leather, a special reward obtained, another bag on.
+    state.stock[4234] = 3
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 1)
+    assert(state.result ~= result)
+    state.stock[211527] = 1
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 2)
+    state.bags[1] = 16
+    state.loot()
+    state.watch(30)
+    equal(state.scans, scans + 3)
+    equal(state.loading, false)
+    assert(activities.nextRead == nil)
+end)
+
+test("new advice arrives while the character keeps looting", function()
+    local activities, state = looter()
+    local result, scans = state.result, state.scans
+    activities:invalidate()
+    state.watch(60, state.loot)
+    equal(state.scans, scans + 1)
+    assert(state.result ~= result and not state.loading)
+    -- Each loot changes the count of a material: what was read is still shown,
+    -- and read again afterwards.
+    result, scans = state.result, state.scans
+    state.watch(60, function()
+        state.stock[4234] = (state.stock[4234] or 0) + 1
+        state.loot()
+    end)
+    assert(state.result ~= result)
+    assert(state.scans > scans)
+end)
+
 test("the built-in catalogue connects eligible dungeon quests and rewards without external addons", function()
     local world = World.new()
     local player = world:player("Scout", 1)

@@ -113,7 +113,7 @@ log.IsOnQuest = function(id) return active and id == questID end
 log.ReadyForTurnIn = function(id) if id == questID then return ready end end
 local core = {
     platform = platform, state = "authorized", character = "Troll",
-    ready = function() return true end, upgrades = {loadoutOwned = noop, measure = noop},
+    ready = function() return true end, upgrades = {loadoutOwned = noop, measure = noop, wornBagRevision = noop},
 }
 local service = addon.Activities.new(core)
 service:reset()

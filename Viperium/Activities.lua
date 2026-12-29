@@ -12,6 +12,7 @@ end
 function Service:reset()
     self.result, self.job, self.nextRead, self.dungeons = nil, nil, nil, nil
     self.lastStep = nil
+    self.carried, self.bagsMoved = nil, nil
     self.publishedRevision, self.publishedBagRevision = nil, nil
     self.publishedRecommendationRevision = nil
     self.questRequests, self.items, self.npc, self.mapRequests = {}, nil, nil, {}
@@ -87,10 +88,47 @@ function Service:invalidateLeatherworkingCraft(item)
     return false
 end
 
-function Service:bagChanged()
-    if self.professionRecipes and next(self.professionRecipes) then
-        self:invalidate()
+-- How many the character has of what a scan counts: the materials of the
+-- recipes read, in the bags alone, and the special rewards, in the bank too.
+local function carried(platform, captures)
+    local api = platform.api
+    local read = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
+    local counts = { bags = {}, all = {} }
+    local function note(kind, id)
+        if id and counts[kind][id] == nil then
+            counts[kind][id] = platform:read(read, id, kind == "all") or false
+        end
     end
+    for _, capture in pairs(captures or {}) do
+        for _, recipe in ipairs(capture.recipes) do
+            for _, slot in ipairs(recipe.materials or {}) do
+                for _, option in ipairs(slot.options) do
+                    note("bags", not option.currency and option.id)
+                end
+            end
+        end
+    end
+    for _, id in ipairs(addon.SpecialQuests.items()) do
+        note("all", id)
+    end
+    return counts
+end
+
+local function sameCounts(one, other)
+    for kind, counts in pairs(one) do
+        for id, count in pairs(counts) do
+            if other[kind][id] ~= count then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+--- Something moved in the bags. Most loot changes nothing of the advice: the
+--- next look at it (snapshot) counts what the scan had counted.
+function Service:bagChanged()
+    self.bagsMoved = true
 end
 
 function Service:invalidate()
@@ -261,13 +299,13 @@ function Service:scan(member, level, now)
     local upgrades = core.upgrades
     local chosenProfile = upgrades.chosenProfile
     local revision, bagRevision, owner =
-        upgrades.personalRevision or 0, upgrades.bagRevision or 0, core.character
+        upgrades.personalRevision or 0, upgrades:wornBagRevision(), core.character
     local recommendationRevision = self.recommendationRevision or 0
     local usesBag
     local function current()
         return upgrades == core.upgrades
             and revision == (upgrades.personalRevision or 0)
-            and (not usesBag or bagRevision == (upgrades.bagRevision or 0))
+            and (not usesBag or bagRevision == upgrades:wornBagRevision())
             and owner == core.character
     end
     local function publish(result)
@@ -310,6 +348,7 @@ function Service:scan(member, level, now)
         end
     end
     local observed = self:professionCaptures()
+    self.carried = carried(platform, observed)
     result.professions, result.hasProfessions =
         addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
     local guided = addon.ProfessionAdvice.guidedQuests(result.professions)
@@ -843,8 +882,14 @@ function Service:snapshot()
         if
             self.publishedRevision ~= (upgrades.personalRevision or 0)
             or self.publishedProfile ~= upgrades.chosenProfile
-            or (self.publishedBagRevision ~= nil and self.publishedBagRevision ~= (upgrades.bagRevision or 0))
+            or (self.publishedBagRevision ~= nil and self.publishedBagRevision ~= upgrades:wornBagRevision())
         then
+            self:invalidate()
+        end
+    end
+    if self.bagsMoved and not self.job and self.carried then
+        self.bagsMoved = nil
+        if not sameCounts(self.carried, carried(core.platform, self:professionCaptures())) then
             self:invalidate()
         end
     end
