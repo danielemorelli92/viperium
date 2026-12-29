@@ -307,6 +307,18 @@ test(
         world:step(18)
         equal(#target.recipes:find("O"), 1)
         equal(notices(target, "noticeRecipeAvailable"), 1)
+        -- The next login does not tell the same offer again, a new one yes.
+        saved, seeker.core = target.db, nil
+        world.now = world.now + 7200
+        target = connect(world, seeker, saved)
+        world:step(18)
+        equal(#target.recipes:find("O"), 1)
+        equal(notices(target, "noticeRecipeAvailable"), 1)
+        snapshot(source, "bags", true, { copy(101, false) })
+        equal(source.recipes:cancel(source.recipes:rows(donor.guid)["O:500"]), "recipeSaved")
+        equal(source.recipes:publish("O", 101, 7), "recipeSaved")
+        world:step(40)
+        equal(notices(target, "noticeRecipeAvailable"), 2)
         for _, packet in ipairs(world.traffic) do
             if packet.prefix == prefix and packet.from == donor and packet.message ~= "H" then
                 local row = assert(Model.decode(packet.message, source.platform:serverTime()))

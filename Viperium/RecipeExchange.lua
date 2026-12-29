@@ -665,7 +665,9 @@ function Exchange:checkMatches(at)
             local revision = tostring(wish.revision) .. ":" .. tostring(offer.revision)
             marked[key] = revision
             if self.matched[key] ~= revision then
-                self.core:notify("noticeRecipeAvailable", false, addon.GameNames.item(entry.recipe.name), key)
+                local subject = addon.GameNames.item(entry.recipe.name)
+                -- The revisions tell a new offer from the one of the last login.
+                self.core:notify("noticeRecipeAvailable", false, subject, key .. ":" .. revision, nil, key)
             end
         end
     end
