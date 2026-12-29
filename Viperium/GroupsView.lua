@@ -636,11 +636,14 @@ function View:drawPeople(row, own)
         Theme.setText(self.othersTitle, dungeon and L.groupsOthers or L.groupsNobodyYet)
         y = y + 20
     end
+    -- A row in use is never hidden, not even for a moment: a click on it would
+    -- be lost.
     for index = 1, math.max(#others, #self.others) do
         self.others[index] = self.others[index] or self.personRow()
-        self.others[index]:Hide()
         if others[index] then
             put(self.others[index], others[index])
+        else
+            self.others[index]:Hide()
         end
     end
     local asks = dungeon and not own and not row.copy
@@ -864,7 +867,10 @@ end
 
 function View:drawRow(control, entry)
     control.tooltip = nil
-    control.slots:Hide()
+    local row, at = entry.row, self.drawnAt
+    -- Hidden and shown again at every pass, the tooltips of the places blink.
+    local place = row and row.kind == "dungeon" and not row.copy and self.table.places.places or nil
+    control.slots:SetShown(place ~= nil)
     if entry.heading then
         setActions(control, {})
         return
@@ -886,7 +892,6 @@ function View:drawRow(control, entry)
         })
         return
     end
-    local row, at = entry.row, self.drawnAt
     local member = self.core.roster.members[row.owner]
     local warning = L.signalShortWarning[entry.reason]
     local kind = entry.own and L.signalOwn or L.signalKinds[Model.category(row)]
@@ -909,9 +914,7 @@ function View:drawRow(control, entry)
             )
             or ""
     )
-    local place = self.table.places.places
-    if place and row.kind == "dungeon" and not row.copy then
-        control.slots:Show()
+    if place then
         control.slots:ClearAllPoints()
         control.slots:SetPoint("LEFT", place.x, 0)
         control.slots:set((Model.seat(self.service:people(entry.key))))

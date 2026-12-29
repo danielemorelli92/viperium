@@ -189,9 +189,39 @@ test("groups: every interested member has a row", function()
         equal(shown[guid], true)
     end
     assert(last:GetTop() < page.others[1]:GetTop(), "one row under the other")
+    -- A row hidden and shown again under the mouse would lose the click.
+    local hidden = 0
+    page.others[1]:HookScript("OnHide", function()
+        hidden = hidden + 1
+    end)
+    tick(3)
+    equal(hidden, 0)
     core.groups:acceptInterest(key, 2, false, given[1])
     tick(1)
     equal(last:IsVisible(), false)
+    close(key)
+    noErrors()
+end)
+
+test("groups: the places on the board stay still while it is refreshed", function()
+    boot()
+    local key = publish(dungeon)
+    page:open()
+    tick(1)
+    local slots
+    for _, row in ipairs(page.table.rows) do
+        if row:IsVisible() and row.entry and row.entry.key == key then
+            slots = row.slots
+        end
+    end
+    equal(slots:IsVisible(), true)
+    local hidden = 0
+    slots:HookScript("OnHide", function()
+        hidden = hidden + 1
+    end)
+    tick(3)
+    equal(hidden, 0)
+    equal(slots:IsVisible(), true)
     close(key)
     noErrors()
 end)
