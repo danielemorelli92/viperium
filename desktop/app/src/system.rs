@@ -14,6 +14,9 @@ use viperium_desktop_core::Result;
 
 const AGENT: &str = concat!("DiscordBot (viperium-desktop, ", env!("CARGO_PKG_VERSION"), ")");
 const LARGEST: u64 = 128 * 1024 * 1024;
+const PATIENCE: Duration = Duration::from_secs(120);
+/// For the package of the addon, some tens of megabytes on a slow line.
+const DOWNLOADING: Duration = Duration::from_secs(600);
 
 pub struct Computer {
     app: AppHandle,
@@ -24,7 +27,7 @@ impl Computer {
     pub fn new(app: AppHandle) -> Computer {
         let agent = ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(10)))
-            .timeout_global(Some(Duration::from_secs(120)))
+            .timeout_global(Some(PATIENCE))
             .http_status_as_error(false)
             .https_only(true)
             .user_agent(AGENT)
@@ -41,7 +44,10 @@ impl Computer {
             };
         }
         match method {
-            Method::Get => authorized!(self.agent.get(url)).call(),
+            Method::Get => {
+                let time = if url.ends_with(".zip") { DOWNLOADING } else { PATIENCE };
+                authorized!(self.agent.get(url)).config().timeout_global(Some(time)).build().call()
+            }
             Method::Put => authorized!(self.agent.put(url)).send_empty(),
             Method::Post(body) => authorized!(self.agent.post(url)).send_json(body),
             Method::Form(fields) => authorized!(self.agent.post(url)).send_form(fields.iter().map(|(name, value)| (*name, value.as_str()))),
