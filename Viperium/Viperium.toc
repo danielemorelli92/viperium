@@ -363,6 +363,8 @@ RewardExperienceQuest.lua
 CollectionView.lua
 ReputationRewards.lua
 ReputationDetailView.lua
+ReputationDetailCards.lua
+ReputationDetailOverview.lua
 ReputationView.lua
 ProfessionLearning.lua
 ProfessionBoard.lua
