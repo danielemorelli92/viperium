@@ -188,6 +188,9 @@ Announcements.lua
 DesktopData.lua
 GuildLinks.lua
 Discord.lua
+DiscordCodec.lua
+DiscordNames.lua
+DiscordLinks.lua
 DiscordLive.lua
 Calendar.lua
 GameNames.lua
