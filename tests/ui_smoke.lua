@@ -3700,6 +3700,20 @@ do
     assert(
         metas[4]:find(runtime.L.reputationStepLevel:format(60), 1, true) and not metas[4]:find(from, 1, true)
     )
+    -- The card of a reward speaks of the version on show, not of the one the
+    -- character can already use.
+    local rewards, faction, reward = page.rewardsPage, Reputation.faction(889), nil
+    for _, entry in ipairs(faction.rewards) do
+        reward = reward or entry.versions and not entry.skill and entry
+    end
+    local context = { level = reward.versions[2][1], skills = {} }
+    rewards:draw(Reputation.status(faction, nil, context), context)
+    rewards:choose(reward)
+    equal(rewards.need:GetText(), runtime.L.reputationUsable)
+    local best = rewards.versions[#reward.versions]
+    best.scripts.OnClick(best)
+    local needed = runtime.L.reputationNeedLevel:format(reward.versions[1][1])
+    equal(rewards.need:GetText(), runtime.L.reputationOtherSkill:format(needed))
     env.C_Reputation = standings
     runtime.ReputationGuide.invalidate()
     page:choose(nil)
