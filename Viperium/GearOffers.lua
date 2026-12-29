@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The pieces that members offer to the guild: the packet, the offers known for a
+-- day, and which of them are a gain for the character.
 local Service = { prefix = "VIPERIUMG1" }
 Service.__index = Service
 addon.GearOffers = Service
