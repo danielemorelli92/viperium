@@ -1548,15 +1548,16 @@ function Service:score(record, target, rule, amount, reason, observed, zone, opp
     if not addon.isInteger(entry.observed, 1, at) or not validScore(record, entry) then
         return "competitionInvalidScore"
     end
-    if entry.observed < record.players[target].at then
-        -- The organizer's client would drop it without an answer.
+    -- What the organizer's client would drop without an answer (commitEntry).
+    local player, other = record.players[target], opponent and record.players[opponent]
+    if entry.observed < math.max(player.at, other and other.at or 0) then
         return "competitionBeforeEnrolment"
     end
     local duel = Model.duelKey(entry.target, entry.opponent)
     if duel and record.duels[duel] then
         return "competitionDuelRecorded"
     end
-    if opponent and not record.players[opponent] then
+    if opponent and (not other or (row.teams > 0 and other.team == player.team)) then
         return "competitionInvalidScore"
     end
     if row.owner == me then
