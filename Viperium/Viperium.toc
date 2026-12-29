@@ -354,6 +354,8 @@ RewardEquipmentView.lua
 Navigation.lua
 PictureCard.lua
 Guides.lua
+GuidesReaders.lua
+GuidesChoice.lua
 GuidePicker.lua
 StepList.lua
 RewardAccessView.lua
