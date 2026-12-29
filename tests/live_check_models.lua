@@ -243,7 +243,7 @@ local cases = {
         run = function()
             local Date = addon.CalendarDate
             local first = assert(Date.parseRome("22/03/2026 20:30"))
-            local nextWeek = Date.addRomeWeeks(first, 1)
+            local nextWeek = Date.addRomeDays(first, 7)
             verify(nextWeek - first == 7 * 86400 - 3600)
             verify(Date.formatRome(nextWeek) == "29/03/2026 20:30")
             verify(Date.parseRome("29/03/2026 02:30") == nil)

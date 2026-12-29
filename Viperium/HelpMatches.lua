@@ -131,7 +131,6 @@ local function gearLevelFits(item, level, rank)
     end
     return rank == UNCOMMON or rank == RARE and level >= Matches.rareLevel or false
 end
-Matches.gearLevelFits = gearLevelFits
 
 -- The pieces the player can make for one member: for an empty place, or much
 -- better than the worn one.

@@ -87,7 +87,7 @@ test("Rome calendar inputs, local midnight and weekly events respect daylight sa
     equal(Date.format(Date.parseRome("25/10/2026 02:30")), "25/10/2026 00:30")
     local repeated = Date.parse("25/10/2026 01:30")
     equal(Date.parseRome(Date.formatRome(repeated), repeated), repeated)
-    equal(Date.formatRome(Date.addRomeWeeks(Date.parseRome("22/03/2026 02:30"), 1)), "29/03/2026 03:30")
+    equal(Date.formatRome(Date.addRomeDays(Date.parseRome("22/03/2026 02:30"), 7)), "29/03/2026 03:30")
     local left = Date.parseRome("29/03/2026 00:00")
     local right = Date.parseRome("30/03/2026 00:00")
     equal(right - left, 23 * 3600)
@@ -100,7 +100,7 @@ test("Rome calendar inputs, local midnight and weekly events respect daylight sa
     local core = world:connect(world:player("Owner", 1))
     world:step(2)
     local first = Date.parseRome("28/03/2027 20:00")
-    local start = Date.addRomeWeeks(first, -1)
+    local start = Date.addRomeDays(first, -7)
     create(core, { start = start, cutoff = start - 1800 }, 2)
     local pair = core.calendar:list(start, first + 1)
     equal(#pair, 2)
@@ -1154,14 +1154,18 @@ test("the series form previews the generated dates and names the monthly rule", 
     equal(Form.patternLabel("monthly", start), "Ogni mese, 2° martedì")
     equal(Form.patternLabel("monthly", Date.parseRome("30/03/2027 21:00")), "Ogni mese, ultimo martedì")
     equal(Form.patternLabel("biweekly", start), L.calendarPatterns.biweekly)
-    equal(
-        Form.previewText(start, start, "monthly", 3, at),
-        "Prossime date: Mar 09/02 21:00, Mar 09/03 21:00, Mar 13/04 21:00"
-    )
-    equal(Form.previewText(start, start, "daily", 2, at), "Prossime date: Mar 09/02 21:00, Mer 10/02 21:00")
-    equal(Form.previewText(start, start, "monthly", 8, at), L.calendarPreviewInvalid)
-    equal(Form.previewText(start, start, "weekly", nil, at), L.calendarPreviewInvalid)
-    equal(Form.previewText(nil, nil, "weekly", 2, at), L.calendarPreviewInvalid)
+    local function preview(first, pattern, count)
+        local dates = {}
+        for index, row in ipairs(Form.previewDates(first, first, pattern, count, at) or {}) do
+            dates[index] = Date.formatRome(row.start)
+        end
+        return table.concat(dates, ", ")
+    end
+    equal(preview(start, "monthly", 3), "09/02/2027 21:00, 09/03/2027 21:00, 13/04/2027 21:00")
+    equal(preview(start, "daily", 2), "09/02/2027 21:00, 10/02/2027 21:00")
+    equal(preview(start, "monthly", 8), "")
+    equal(preview(start, "weekly", nil), "")
+    equal(preview(nil, "weekly", 2), "")
 end)
 
 test("changes made while a member was offline are listed on the calendar page, not notified", function()

@@ -141,7 +141,7 @@ function View:buildForm(pane)
     Theme.limitBytes(message, 180)
     message:SetFontObject(Theme.fontObject("body") or "GameFontHighlight")
     message:SetScript("OnEscapePressed", message.ClearFocus)
-    -- Announcements are one line on the wire: Enter saves instead of breaking.
+    -- Announcements are one line on the wire: Enter leaves the field.
     message:SetScript("OnEnterPressed", message.ClearFocus)
     self.message = message
     self.hoursCaption = Theme.text(body, "body", colors.secondary)

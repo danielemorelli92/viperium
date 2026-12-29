@@ -208,21 +208,6 @@ function Form.previewDates(start, cutoff, pattern, count, at)
     return rows
 end
 
---- "Prossime date: …" for the occurrences a new series would create.
-function Form.previewText(start, cutoff, pattern, count, at)
-    local rows = Form.previewDates(start, cutoff, pattern, count, at)
-    if not rows then
-        return L.calendarPreviewInvalid
-    end
-    local dates = {}
-    for index, row in ipairs(rows) do
-        local _, month, dayOfMonth, hour, minute, weekday = Date.parts(Date.toRome(row.start))
-        dates[index] =
-            L.calendarPreviewDate:format(L.calendarWeekdays[weekday], dayOfMonth, month, hour, minute)
-    end
-    return L.calendarPreview:format(table.concat(dates, ", "))
-end
-
 function Form:open(record, at, day)
     self.record = record
     self.patternIndex, self.repeatCount = nil, 4

@@ -1191,13 +1191,7 @@ function View:describe(row, at)
     if role and not event.cancelled then
         view.warn = short == 1 and L.calendarMissingOne[role] or L.calendarMissingMany[role]:format(short)
         local member = self.core.roster.members[self.core.character]
-        if
-            not mine
-            and at <= event.cutoff
-            and member
-            and Event.eligible(event, member.level)
-            and self.service:canAct(event, true) ~= nil
-        then
+        if not mine and at <= event.cutoff and member and Event.eligible(event, member.level) then
             view.join = missingRole(event, counts, at, self.core.groups:myRoles())
         end
     end

@@ -831,8 +831,6 @@ addon.L = {
         "sabato",
         "domenica",
     },
-    calendarPreview = "Prossime date: %s",
-    calendarPreviewDate = "%s %02d/%02d %02d:%02d",
     calendarPreviewInvalid = "Scegli da 1 a 8 occorrenze entro 180 giorni.",
     calendarSeriesCancelled = "Occorrenze annullate.",
     calendarOfflineOne = "Mentre eri offline è cambiato un evento a cui sei iscritto:",
