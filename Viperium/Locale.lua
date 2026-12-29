@@ -827,6 +827,7 @@ addon.L = {
     },
     calendarPatternMonthly = "Ogni mese, %s %s",
     calendarOrdinals = { "1°", "2°", "3°", "4°", "ultimo" },
+    calendarOrdinalsSunday = { "1ª", "2ª", "3ª", "4ª", "ultima" },
     calendarWeekdayNames = {
         "lunedì",
         "martedì",
