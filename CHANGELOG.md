@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.54.0
+
 - **Calendario**, page of an event: it says first who is missing ("Mancano 1 Tank e 2 Guaritori"), then asks "Ci sei?" with one row of answers and the role beside it. The button says what you answered ("Ci sei, come Tank", "In lista d’attesa"), and a line below until when you can change it or why you cannot come. Who comes is listed by role, with the seats still free.
 - **Calendario** opens on **Agenda**: each event with its day and hour, who is missing and a button with your answer, or **Rispondi**. It opens again as you last looked at it. The days of the month show whole titles where there is room.
 - **Panoramica** begins with what waits for you: the next event you have not answered, better pieces already in your bags, a new version of the addon. Nothing to do, no lines. The events you go to have a check mark.
