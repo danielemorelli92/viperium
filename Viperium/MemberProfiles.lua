@@ -41,8 +41,26 @@ function MemberProfiles:start(now)
     end
 end
 
+-- Members who left while this character was away raise no event: their profile
+-- goes once the roster has not shown them for a week.
+local function forgetDeparted(core)
+    local at = core.platform:serverTime()
+    local profiles = core.guild.remoteProfiles
+    for guid, profile in pairs(at and type(profiles) == "table" and profiles or {}) do
+        if core.roster.members[guid] then
+            profile.missingAt = nil
+        else
+            profile.missingAt = addon.isInteger(profile.missingAt, 1, at) and profile.missingAt or at
+            if at - profile.missingAt > 7 * 86400 then
+                profiles[guid] = nil
+            end
+        end
+    end
+end
+
 function MemberProfiles:startTransport()
     if not self.transport and self.platform:register(addon.ProfileSync.prefix) then
+        forgetDeparted(self.core)
         local core, platform = self.core, self.platform
         self.transport = addon.ProfileSync.new({
             nonce = function(owner, attempt)

@@ -232,6 +232,8 @@ function Sync:dispatch(now)
             table.remove(self.queue, i)
             if entry.kind == "H" then
                 sentHello(self, now, "dropped")
+            elseif entry.kind == "P" then
+                self.nextPolicy = now + ANNOUNCE_RETRY
             end
         end
     end
@@ -254,6 +256,8 @@ function Sync:dispatch(now)
             table.remove(self.queue, i)
             if kind == "H" then
                 sentHello(self, now, result)
+            elseif kind == "P" then
+                self.nextPolicy = result ~= "sent" and now + ANNOUNCE_RETRY or nil
             end
             if result == "sent" then
                 self.sent = self.sent + 1
@@ -280,6 +284,10 @@ function Sync:tick(now)
         self:enqueue("H", nonce, nil, now, now + WINDOW, true)
         self.lastHello = now
         self.nextHello = math.huge
+    end
+    if self.nextPolicy and now >= self.nextPolicy then
+        self.nextPolicy = nil
+        self:announce(now)
     end
     self:answer(now)
     self:dispatch(now)

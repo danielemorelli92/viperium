@@ -95,8 +95,19 @@ function Core:enter()
         self.reason = "clockUnavailable"
         return
     end
+    -- After a loading screen the client can report no guild for a while, as at
+    -- login: the short window of a departure seen live does not apply.
+    self.absenceSince, self.guildSeen = nil, nil
+    if
+        self.entered
+        and self.state == "authorized"
+        and self.identity
+        and self.platform:matches(self.identity)
+    then
+        self:rosterChanged()
+        return
+    end
     self.entered = true
-    self.absenceSince = nil
     self:invalidate(true)
     if self.db then
         self.preload:start()
@@ -381,6 +392,13 @@ end
 function Core:transportReady()
     if self.rosterDirty then
         self:verified()
+    elseif self.state == "authorized" and not self.roster and self.refreshAt then
+        -- A member has just left and the roster waits for the next tick: what
+        -- arrives meanwhile is sent once, so it is read now instead of lost.
+        local now = self.platform:time()
+        if now and now >= self.refreshAt then
+            self:refresh(now)
+        end
     end
     if not self:ready() or not self.sync or self.rosterStaleAt then
         return false

@@ -226,7 +226,7 @@ function Crafting:setRegistration(profession, active)
     if previous and previous.active == active then
         return "craftSaved"
     end
-    local revision = (previous and previous.revision or 0) + 1
+    local revision = math.max(core.platform:serverTime() or 0, (previous and previous.revision or 0) + 1)
     self:acceptRegistration(core.character, profession, revision, active)
     if self.transport then
         self.transport:enqueue(

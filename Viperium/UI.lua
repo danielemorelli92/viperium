@@ -1688,6 +1688,16 @@ function UI:refresh(guidamiInputsChanged, quiet)
     if not self.frame or not self.frame:IsShown() then
         return
     end
+    -- While the client reads the guild again after a loading screen, the page
+    -- waits behind the loading notice and comes back with the guild.
+    if core:ready() then
+        if self.waitingPage and self.page == "overview" then
+            self.page = self.waitingPage
+        end
+        self.waitingPage = nil
+    elseif core.state ~= "denied" and self.page ~= "overview" then
+        self.waitingPage = self.page
+    end
     local adminVisible, authority = self.admin:refreshAccess()
     if self.page == "rewardExperience" then
         local platform = core.platform
@@ -2095,6 +2105,7 @@ function UI:navigate(page, card, target)
     if not addon.pageAvailable(page) then
         return
     end
+    self.waitingPage = nil
     if card or target then
         self:leavePreloadScreen()
     end

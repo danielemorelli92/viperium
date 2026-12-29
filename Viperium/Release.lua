@@ -210,7 +210,8 @@ function Release:setFloor(text)
     local record = self.record
     self.record = {
         floor = floor,
-        revision = (record and record.revision or 0) + 1,
+        -- From the time, so a new installation of the administrator comes after the old one.
+        revision = math.max(at, (record and record.revision or 0) + 1),
         at = math.max(at, record and record.at or 0),
     }
     self.adopted = self.floor
@@ -324,9 +325,14 @@ function Release:receive(packet, guid, now)
     end
     self:observeDebug(guid, latest, mode)
     local candidate = { floor = floor, revision = revision, at = at }
-    if newerRecord(candidate, self.record) then
+    local newer = newerRecord(candidate, self.record)
+    -- An update of the administrator changes the release, not the record.
+    local newest = latest.code > self.current.code and latest or self.current
+    if newer then
         self.record = candidate
-        self.latest = latest.code > self.current.code and latest or self.current
+    end
+    if newer or newest.code ~= self.latest.code then
+        self.latest = newest
         self:savePolicy()
     end
 end

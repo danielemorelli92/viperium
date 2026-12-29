@@ -118,6 +118,8 @@ function GuildPolicy:commit(draft)
         return "policyInvalid"
     end
     draft.at = at
+    -- From the time, so a new installation of the administrator comes after the old one.
+    draft.revision = math.max(draft.revision, at)
     local operation = Wire.packPolicy(draft)
     if not operation or self:apply(self.core.identity.guid, operation) ~= "applied" then
         return "policyInvalid"

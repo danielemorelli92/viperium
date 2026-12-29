@@ -51,7 +51,9 @@ end
 --   n<number>;  s<length>:<bytes>  r<string index>;  T  F  { key value ... }
 local internLimit = 64
 
-local function serialize(value, strings, index, out, depth)
+-- `field` is the key the value is under: a name and an item link belong to one
+-- read only, so they are written in place and the shared table stays short.
+local function serialize(value, strings, index, out, depth, field)
     local kind = type(value)
     if kind == "number" then
         local text = ("%.17g"):format(value)
@@ -62,7 +64,7 @@ local function serialize(value, strings, index, out, depth)
     elseif kind == "boolean" then
         out[#out + 1] = value and "T" or "F"
     elseif kind == "string" then
-        if #value <= internLimit then
+        if #value <= internLimit and field ~= "name" and not value:find("item:", 1, true) then
             local number = index[value]
             if not number then
                 number = #strings + 1
@@ -81,7 +83,7 @@ local function serialize(value, strings, index, out, depth)
             end
             if
                 not serialize(key, strings, index, out, depth)
-                or not serialize(child, strings, index, out, depth - 1)
+                or not serialize(child, strings, index, out, depth - 1, key)
             then
                 return false
             end
@@ -184,9 +186,16 @@ local function level(core)
     return addon.isInteger(value, 1, 255) and value or nil
 end
 
+local function locale(core)
+    local platform = core.platform
+    local value = platform:read(platform.api.GetLocale)
+    return type(value) == "string" and value or "?"
+end
+
 local function itemKey(core)
     local current = level(core)
-    return current and ("%s|%d|%d"):format(ReadCache.buildKey(core), addon.Upgrade.version, current)
+    return current
+        and ("%s|%d|%d|%s"):format(ReadCache.buildKey(core), addon.Upgrade.version, current, locale(core))
 end
 
 -- The item store of the active character, opened (and reset when its key
@@ -275,9 +284,22 @@ local function trimItems(store, limit)
     store.count = math.min(#order, limit)
 end
 
+-- Whether the client gave the whole tooltip, the text of its effects included.
+local function completeItem(item)
+    if not item.tooltipComplete then
+        return false
+    end
+    for _, effect in ipairs(item.effects or {}) do
+        if effect.text == "?" then
+            return false
+        end
+    end
+    return true
+end
+
 --- Keeps the read of a plain item ID (a complete, valid read only).
 function ReadCache.rememberItem(core, id, item)
-    if not addon.Profile.id(id) or not validItem(id, item) then
+    if not addon.Profile.id(id) or not validItem(id, item) or not completeItem(item) then
         return
     end
     local store = itemStore(core)
@@ -337,9 +359,7 @@ end
 -- Names ------------------------------------------------------------------------------
 
 local function nameKey(core)
-    local platform = core.platform
-    local locale = platform:read(platform.api.GetLocale)
-    return ("%s|%s"):format(ReadCache.buildKey(core), type(locale) == "string" and locale or "?")
+    return ("%s|%s"):format(ReadCache.buildKey(core), locale(core))
 end
 
 local function nameStore(core)
