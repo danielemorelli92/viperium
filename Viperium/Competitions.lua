@@ -6,11 +6,6 @@ addon.Competitions = Service
 
 local count = addon.count
 
--- Whether an automatic result says how many it adds up, or is always one.
-local function sendsAmount(event)
-    return event.kind <= 2 or event.kind == Model.battleground or event.totals == true
-end
-
 function Service.new(core)
     local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Service)
     self:reset()
@@ -165,7 +160,7 @@ end
 -- An automatic result as it travels to the organizer.
 local function nativeFrames(event, entry)
     local suffix = ("%s|%d|%d|%d"):format(entry.id, entry.rule, event.zone, entry.observed)
-    if sendsAmount(event) then
+    if Model.sendsAmount(event) then
         suffix = suffix .. "|" .. entry.amount
     end
     if entry.source == "D" then
@@ -1300,7 +1295,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         return self:receiveGain(record, row)
     elseif
         lead == "N"
-        and (row.amount ~= nil) == sendsAmount(event)
+        and (row.amount ~= nil) == Model.sendsAmount(event)
         and (event.kind <= 3 or event.kind == Model.battleground)
         and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
     then
@@ -1326,60 +1321,6 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
     return false
 end
 
--- `accepted`: by the organizer, who alone judges the time. Somebody else can
--- have moved or shortened the race before the organizer knew: a result it
--- accepted by then stays, or nobody could rebuild the ledger of the seal.
-local function validScore(record, entry, accepted)
-    local row = record.event
-    local inside = accepted or (entry.observed >= row.start and entry.observed < Model.limit(row))
-    if entry.source == "C" then
-        return not entry.opponent
-            and entry.delta ~= 0
-            and entry.rule == 0
-            and entry.amount == 0
-            and entry.zone == 0
-            and not entry.match
-            and entry.observed >= row.created
-    end
-    if
-        (entry.match ~= nil) ~= (row.matches ~= nil)
-        or (entry.match and not addon.isInteger(entry.match, 1, row.matches))
-    then
-        return false
-    end
-    -- A battleground played without points leaves an entry worth 0.
-    if entry.rule == 0 then
-        return entry.match ~= nil
-            and entry.source == "N"
-            and entry.actor == entry.target
-            and not entry.opponent
-            and entry.amount == 0
-            and entry.delta == 0
-            and entry.zone == row.zone
-            and inside
-    end
-    if row.kind == 4 then
-        if not Model.duelKey(entry.target, entry.opponent) or entry.amount ~= 1 or entry.source ~= "M" then
-            return false
-        end
-    elseif entry.opponent then
-        return false
-    end
-    if entry.source == "D" and (row.kind ~= 2 or not row.creatureDrops or entry.actor ~= entry.target) then
-        return false
-    end
-    local points = Model.rule(row, entry.rule)
-    return points
-        and entry.zone == row.zone
-        and inside
-        and entry.amount > 0
-        and entry.delta == points * entry.amount
-        and (
-            entry.source ~= "N"
-            or (entry.actor == entry.target and (sendsAmount(row) or (row.kind == 3 and entry.amount == 1)))
-        )
-end
-
 function Service:mergeEntry(record, entry)
     local duel = Model.duelKey(entry.target, entry.opponent)
     local taken, known = record.ledger[entry.sequence], record.index[entry.id]
@@ -1391,7 +1332,7 @@ function Service:mergeEntry(record, entry)
         or ((taken or known) and (record.seal or record.event.owner == self.core.character))
         or (other and other ~= entry.sequence and other ~= known)
         or (record.seal and (entry.sequence > record.seal.sequence or entry.at > record.seal.at))
-        or not validScore(record, entry, true)
+        or not Model.validScore(record, entry, true)
     then
         return false
     end
@@ -1520,7 +1461,7 @@ function Service:commitEntry(record, entry, submitter)
         if
             (not player and not departedCatch(record, entry))
             or (player and entry.source ~= "C" and entry.observed < player.at)
-            or not validScore(record, entry)
+            or not Model.validScore(record, entry)
         then
             return false
         end
@@ -1582,7 +1523,7 @@ function Service:score(record, target, rule, amount, reason, observed, zone, opp
         opponent = opponent,
         match = row.matches and match or nil,
     }
-    if not addon.isInteger(entry.observed, 1, at) or not validScore(record, entry) then
+    if not addon.isInteger(entry.observed, 1, at) or not Model.validScore(record, entry) then
         return "competitionInvalidScore"
     end
     -- What the organizer's client would drop without an answer (commitEntry).
@@ -2155,7 +2096,7 @@ function Service:persistPointEvidence(record)
                 (entry.source == "N" or entry.source == "D") and 0 or 1,
                 120
             )
-            or not validScore(record, entry, true)
+            or not Model.validScore(record, entry, true)
         then
             return nil
         end

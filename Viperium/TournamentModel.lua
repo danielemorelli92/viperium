@@ -166,23 +166,7 @@ function Model.award(header, stage, scores, places)
     if not header.placement then
         return scores
     end
-    local order, points, ranks = {}, {}, {}
-    if places then
-        ranks = places
-    else
-        for guid, total in pairs(scores) do
-            if total > 0 then
-                order[#order + 1] = guid
-            end
-        end
-        table.sort(order, function(a, b)
-            return scores[a] > scores[b]
-        end)
-        for index, guid in ipairs(order) do
-            local above = order[index - 1]
-            ranks[guid] = above and scores[above] == scores[guid] and ranks[above] or index
-        end
-    end
+    local points, ranks = {}, places or addon.CompetitionModel.places(scores)
     for guid in pairs(scores) do
         local rank = ranks[guid]
         points[guid] = rank and (Model.awards[rank] or 1) * (stage.double and 2 or 1) or 0
@@ -245,12 +229,5 @@ function Model.board(stages, points, adjusted)
     table.sort(rows, function(a, b)
         return a.total > b.total or (a.total == b.total and a.guid < b.guid)
     end)
-    local rank, last
-    for index, row in ipairs(rows) do
-        if row.total ~= last then
-            rank, last = index, row.total
-        end
-        row.rank = rank
-    end
-    return rows, byMember
+    return addon.CompetitionModel.rank(rows), byMember
 end

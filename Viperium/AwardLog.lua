@@ -105,26 +105,6 @@ function AwardLog:name(guid)
     return member and (member.target or member.name) or (log and log.names[guid]) or nil
 end
 
-local function racePlaces(result, points)
-    if result.tournamentPlaces then
-        return result.tournamentPlaces
-    end
-    local order, places = {}, {}
-    for guid, total in pairs(points) do
-        if total > 0 then
-            order[#order + 1] = guid
-        end
-    end
-    table.sort(order, function(a, b)
-        return points[a] > points[b]
-    end)
-    for index, guid in ipairs(order) do
-        local above = order[index - 1]
-        places[guid] = above and points[above] == points[guid] and places[above] or index
-    end
-    return places
-end
-
 -- What every race gives now: id -> { source, rows, change }. A closed
 -- tournament whose stages are still on their way is only `pending`; a race
 -- not closed yet is here, `open`, only for what was decided by hand.
@@ -355,7 +335,9 @@ function AwardLog:sync()
                 or seen.record and seen.record.header.revision
             if step then
                 -- The places without a prize, read only for a new line.
-                local places = seen.points and racePlaces(seen.result, seen.points) or {}
+                local places = seen.points
+                        and (seen.result.tournamentPlaces or addon.CompetitionModel.places(seen.points))
+                    or {}
                 for guid, row in pairs(step.rows) do
                     row[3] = row[3] or places[guid]
                 end
