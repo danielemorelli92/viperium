@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.48.0",
+        lines = {
+            "Codice di Equipaggiamento, Opzioni e testi riordinato all'interno: sullo schermo non cambia nulla.",
+        },
+    },
+    {
         version = "3.47.0",
         lines = {
             "Testi più chiari: «automaticamente» al posto di «da solo» o «da sola», nell'addon e nell'app per PC.",

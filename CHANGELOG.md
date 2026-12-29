@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.48.0
+
 - Inside: the texts of the addon, one file of 5,900 lines, are in sixteen files by subject (`Locale*.lua`), and the six functions still over 170 lines (the list, the reading, the projection, the page and the refresh of **Equipaggiamento**, the page **Opzioni**) are in small steps. No function is over 126 lines now. Nothing changes on screen.
 
 ## 3.47.0
