@@ -326,8 +326,13 @@ function ProfileView:selectTab(section)
     self.scroll:SetVerticalScroll(0)
     self.table.scroll:SetVerticalScroll(0)
     local member = self.selected
+    local profiles = self.core.profiles
     if member and section == "talents" and member.guid == self.core.character then
-        self.core.profiles:markProfileDirty("talents")
+        -- The client tells every change of the talents: they are asked for again
+        -- only when their last reading was not whole.
+        if profiles.buildStatus ~= "committed" then
+            profiles:markProfileDirty("talents")
+        end
     end
     self:render(member, self.width)
 end

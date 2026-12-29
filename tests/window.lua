@@ -456,3 +456,62 @@ test("the one-pixel lines are sized again only when their scale or the screen ch
     equal(line:GetHeight(), 768 / 1080 / 2)
     equal(other:GetHeight(), 768 / 1080)
 end)
+
+test("a skill-up starts the advice again only when a profession has a new rank", function()
+    local game = boot()
+    local core, player = game.ui.core, game.player
+    local staves = { skillID = 136, name = "Bastoni", isHeader = false, rank = 40, maxRank = 45 }
+    player.combatRole, player.weaponSkills = "DAMAGER", { [136] = staves }
+    player.professions = { [9] = { id = 164, name = "Forgiatura", rank = 20, maximum = 150 } }
+    player.professionSlots = { 9 }
+    game.fire("SKILL_LINES_CHANGED")
+    game.tick(3)
+    local saved = core.profiles:localProfile(player.guid)
+    equal(saved.professions.values[1].rank, 20)
+    local function marks()
+        core.guidamiInputsChanged = nil
+        return ("%d %d %d"):format(
+            core.activities.recommendationRevision,
+            core.upgrades.revision,
+            core.crafting.catalogueRevision
+        )
+    end
+    -- Weapons and defense: the client says the same each time.
+    local before, read = marks(), saved.professions.observedAt
+    for _ = 1, 3 do
+        staves.rank = staves.rank + 1
+        game.fire("SKILL_LINES_CHANGED")
+        game.tick(3)
+    end
+    equal(marks(), before)
+    assert(saved.professions.observedAt > read, "the professions are read all the same")
+    player.professions[9].rank = 21
+    game.fire("SKILL_LINES_CHANGED")
+    game.tick(3)
+    equal(saved.professions.values[1].rank, 21)
+    local advice, comparisons, catalogue = marks():match("(%d+) (%d+) (%d+)")
+    local oldAdvice, oldComparisons, oldCatalogue = before:match("(%d+) (%d+) (%d+)")
+    assert(tonumber(advice) > tonumber(oldAdvice), "the advice")
+    assert(tonumber(comparisons) > tonumber(oldComparisons), "the comparisons")
+    assert(tonumber(catalogue) > tonumber(oldCatalogue), "the catalogue")
+end)
+
+test("the talents of one's own profile are asked for again only when they are not whole", function()
+    local game = boot()
+    local ui, profiles = game.ui, game.ui.core.profiles
+    ui:show()
+    game.tick(60)
+    ui:navigate("members")
+    ui.members:openMember(game.player.guid)
+    game.tick(3)
+    local asked = 0
+    function profiles.markProfileDirty(_, category)
+        asked = asked + (category == "talents" and 1 or 0)
+    end
+    for index, status in ipairs({ "committed", "incomplete" }) do
+        profiles.buildStatus = status
+        ui.members.profileView:selectTab("summary")
+        ui.members.profileView:selectTab("talents")
+        equal(asked, index - 1, status)
+    end
+end)

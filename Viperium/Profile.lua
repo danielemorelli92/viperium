@@ -126,6 +126,29 @@ function Profile.observeEquipment(profile, observations, at)
     return changed
 end
 
+--- Whether two readings hold the same professions with the same ranks: most
+--- skill events are about weapons and defense, and change none of them.
+function Profile.sameProfessions(former, current)
+    if type(former) ~= "table" or type(former.values) ~= "table" or #former.values ~= #current.values then
+        return false
+    end
+    for index, row in ipairs(current.values) do
+        local old = former.values[index]
+        for _, field in ipairs({ "slot", "id", "name", "rank", "maximum" }) do
+            if type(old) ~= "table" or old[field] ~= row[field] then
+                return false
+            end
+        end
+    end
+    local gone = type(former.removed) == "table" and former.removed or {}
+    for id in pairs(current.removed or {}) do
+        if not gone[id] then
+            return false
+        end
+    end
+    return true
+end
+
 function Profile.retireReplacedProfessions(profile, current)
     local former = profile.professions
     if not current or (former and current.observedAt <= former.observedAt) then

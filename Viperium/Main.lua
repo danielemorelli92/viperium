@@ -588,10 +588,10 @@ local handlers = {
     end,
     SKILL_LINES_CHANGED = function()
         reputationChanged()
-        core.activities:invalidate()
+        -- Skill-ups fire this constantly (weapons, defense, gathering): the
+        -- advice waits for a reading of the professions that finds a new rank,
+        -- and only a change of the trained skills retires the build and item reads.
         core.profiles:recipeDataChanged()
-        -- Skill-ups fire this constantly (weapons, defense, gathering); only
-        -- a change of the trained skills retires the build and item reads.
         if core.profiles:skillLinesChanged() then
             core.profiles:markProfileDirty("combat", true)
             core.profiles:announceChange()

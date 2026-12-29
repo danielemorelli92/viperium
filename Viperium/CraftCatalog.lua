@@ -40,6 +40,7 @@ function Catalog.search(self, query, guid, step, options)
         item = api and core.platform:read(api.GetItemIDForItemInfo, query)
     end
     query = Names.key(query)
+    local keyOf = addon.GameNames.recipeKeys()
     local rows, pending, professions, duplicates = {}, 0, {}, {}
     for _, member in ipairs(core:visibleMembers() or {}) do
         if
@@ -73,9 +74,7 @@ function Catalog.search(self, query, guid, step, options)
                                     (output and item == output)
                                     or item == recipe
                                     or groupMatches
-                                    or addon.GameNames
-                                        .searchKey(addon.GameNames.recipe(entry.name), entry.name)
-                                        :find(query, 1, true)
+                                    or keyOf(entry.name):find(query, 1, true)
                                 )
                             then
                                 local row = {

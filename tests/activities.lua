@@ -675,6 +675,34 @@ test("new advice arrives while the character keeps looting", function()
     assert(state.scans > scans)
 end)
 
+test("a scan of the advice gives the frame back after the comparison that spends it", function()
+    local activities, state = looter()
+    local upgrades, api = activities.core.upgrades, activities.core.platform.api
+    local clock, compared, most = 0, 0, 0
+    function api.debugprofilestop()
+        return clock
+    end
+    function api.C_LFGList.GetActivityInfoTable()
+        local row = activity("Abissi", 25, 35)
+        row.mapID = 2970 -- its known equipment is compared piece by piece
+        return row
+    end
+    local measure, continue = upgrades.measure, activities.continueScan
+    function upgrades.measure(...)
+        clock, compared = clock + 2, compared + 1
+        return measure(...)
+    end
+    function activities.continueScan(...)
+        compared = 0
+        continue(...)
+        most = math.max(most, compared)
+    end
+    activities:reset()
+    state.watch(60)
+    assert(state.result.dungeons[1].loot and not state.loading)
+    equal(most, 2)
+end)
+
 test("the built-in catalogue connects eligible dungeon quests and rewards without external addons", function()
     local world = World.new()
     local player = world:player("Scout", 1)

@@ -341,7 +341,8 @@ function Service:scan(member, level, now)
     local started = platform:read(timer)
     local function step()
         remaining = remaining - 1
-        local elapsed = started and remaining % 8 == 0 and platform:read(timer)
+        -- At every step: one of them can be a comparison of a millisecond.
+        local elapsed = started and platform:read(timer)
         if remaining == 0 or (elapsed and elapsed - started >= 2.5) then
             coroutine.yield()
             remaining, started = 80, platform:read(timer)

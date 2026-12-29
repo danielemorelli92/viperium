@@ -168,6 +168,47 @@ test("a search finds an item and a quest by both names", function()
     equal(rows[1].original, nil)
 end)
 
+test("the members who know a recipe are found by both its names, each name worked out once", function()
+    local members, profiles = {}, {}
+    for index, recipe in ipairs({ "Test Pants", "Test Pants", "Smelt Test", "Test Pants" }) do
+        members[index] = { guid = index, nameKey = "member " .. index, presence = "memberStatusOnline" }
+        profiles[index] = {
+            recipes = { [1] = { name = "Craft", values = { [100 + index] = { name = recipe } } } },
+        }
+    end
+    profiles[4].recipes[1].values[104].output = { item = 9 }
+    local keyed, searchKey = 0, Names.searchKey
+    function Names.searchKey(...)
+        keyed = keyed + 1
+        return searchKey(...)
+    end
+    local function found(query)
+        keyed = 0
+        local rows = addon.MemberDirectory.select(members, { name = "", recipe = query }, function(guid)
+            return profiles[guid]
+        end)
+        local names = {}
+        for index, member in ipairs(rows) do
+            names[index] = member.guid
+        end
+        table.sort(names)
+        return table.concat(names, " ")
+    end
+    with(questIT({}), function()
+        equal(found("pantaloni"), "1 2 4")
+        equal(keyed, 2)
+        equal(found("test pants"), "1 2 4")
+        equal(found("fusione"), "3")
+        equal(found("102"), "2")
+        equal(found("|cffffffff|hitem:9::::|h[test]|h|r"), "4")
+        equal(keyed, 0)
+        equal(found("altro"), "")
+    end)
+    equal(found("pantaloni"), "")
+    equal(found("pants"), "1 2 4")
+    Names.searchKey = searchKey
+end)
+
 test("groups publish the original quest name", function()
     local platform = client()
     with(questIT({}), function()

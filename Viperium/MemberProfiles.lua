@@ -497,6 +497,7 @@ function MemberProfiles:refreshProfile(now)
                         end
                     else
                         if category == "professions" then
+                            changed = not Profile.sameProfessions(profile.professions, data)
                             local retired = Profile.retireReplacedProfessions(profile, data)
                             local activity = self.core.activities
                             local captures = type(activity.professionCaptures) == "function"
@@ -533,19 +534,14 @@ function MemberProfiles:refreshProfile(now)
                         else
                             profile[category] = data
                         end
-                        if category == "professions" then
+                        if category == "professions" and changed then
                             self.core.crafting:invalidateCatalogue()
                             self.core.guidamiInputsChanged = true
                         end
                     end
-                    if category ~= "recipes" and (category ~= "equipment" or changed) then
-                        local loadout = category == "equipment"
-                            or category == "combat"
-                            or category == "talents"
-                        self.core.upgrades:dirty(loadout)
-                        if loadout then
-                            self.core.activities:invalidate()
-                        end
+                    if changed then
+                        self.core.upgrades:dirty(category == "equipment")
+                        self.core.activities:invalidate()
                     end
                 end
                 if category == "equipment" then
