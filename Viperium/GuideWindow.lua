@@ -19,13 +19,15 @@ local GAP = 6
 function Window.ground(card, alpha)
     local base = Theme.rectangle(card, { 0.043, 0.063, 0.055, alpha or 0.95 }, "BACKGROUND")
     base:SetAllPoints()
+    card.base = base
     card.edges = Theme.outline(card, colors.frame)
     card.pieces = {}
 end
 
 --- The header: the handle to drag, the picture, the name and the controls.
---- `options` = { icon, move, close, closeTip } and, for a window
---- that can be reduced to one line, { collapse, collapseTip }.
+--- `options` = { icon, move, close, closeTip }, for a window that can be
+--- reduced to one line { collapse, collapseTip } and, for one whose look the
+--- player chooses, { tune, tuneTip }.
 function Window.addHeader(card, options)
     local header = CreateFrame("Button", nil, card)
     header:SetPoint("TOPLEFT", 1, -1)
@@ -33,7 +35,8 @@ function Window.addHeader(card, options)
     header:SetHeight(Window.header)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
-    Theme.rectangle(header, colors.header, "BACKGROUND"):SetAllPoints()
+    card.headerGround = Theme.rectangle(header, colors.header, "BACKGROUND")
+    card.headerGround:SetAllPoints()
     card.picture = header:CreateTexture(nil, "BORDER")
     card.picture:SetAllPoints()
     -- Dark on the left, under the name; the subject stays in sight.
@@ -62,14 +65,121 @@ function Window.addHeader(card, options)
         card.collapse = Theme.iconButton(header, "down", options.collapseTip, 20, options.collapse)
         card.collapse:SetPoint("RIGHT", card.close, "LEFT", -4, 0)
     end
+    if options.tune then
+        card.tune = Theme.iconButton(header, "options", options.tuneTip, 20, options.tune)
+        card.tune:SetPoint("RIGHT", card.collapse or card.close, "LEFT", -4, 0)
+    end
     card.count = Theme.text(header, "body", colors.goldBright)
-    card.count:SetPoint("RIGHT", card.collapse or card.close, "LEFT", -8, 0)
+    card.count:SetPoint("RIGHT", card.tune or card.collapse or card.close, "LEFT", -8, 0)
     card.count:SetJustifyH("RIGHT")
     card.heading = Theme.text(header, "rail", colors.goldTitle)
     card.heading:SetPoint("LEFT", card.badge, "RIGHT", 7, 0)
     card.heading:SetPoint("RIGHT", card.count, "LEFT", -6, 0)
     card.heading:SetWordWrap(false)
     return header
+end
+
+--- A narrow window gives the place of its sign to the name.
+function Window.setBadge(card, shown)
+    card.badge:SetShown(shown)
+    card.heading:ClearAllPoints()
+    if shown then
+        card.heading:SetPoint("LEFT", card.badge, "RIGHT", 7, 0)
+    else
+        card.heading:SetPoint("LEFT", card.header, "LEFT", 10, 0)
+    end
+    card.heading:SetPoint("RIGHT", card.count, "LEFT", -6, 0)
+end
+
+--- How solid the grounds are, from 0 to 1. The header and the step keep more of
+--- theirs, because words are read on them; texts, signs and edges stay whole.
+function Window.setOpacity(card, opacity)
+    card.base:SetAlpha(opacity)
+    local under = math.max(0.6, opacity)
+    card.headerGround:SetAlpha(under)
+    card.picture:SetAlpha(opacity)
+    if card.step then
+        card.step:SetAlpha(under)
+    end
+end
+
+--- The corner to drag for the width; the height follows from what is shown.
+--- `options` = { tip, start, change(width), reset }: `start` returns the width
+--- and the height now, `change` gets the width asked for, `reset` answers a
+--- double click.
+function Window.addGrip(card, options)
+    local grip = CreateFrame("Button", nil, card)
+    grip:SetSize(14, 14)
+    grip:SetPoint("BOTTOMRIGHT", 0, 0)
+    grip:SetFrameLevel((card:GetFrameLevel() or 1) + 8)
+    for index = 1, 3 do
+        local side = 1 + index * 3
+        local mark = Theme.rectangle(grip, colors.gold, "OVERLAY")
+        mark:SetSize(side, 1)
+        mark:SetPoint("BOTTOMRIGHT", -2, side - 1)
+    end
+    local function cursor()
+        local x, y = GetCursorPosition()
+        local scale = card:GetEffectiveScale()
+        return x / scale, y / scale
+    end
+    local function stop()
+        grip:SetScript("OnUpdate", nil)
+    end
+    grip:SetScript("OnMouseDown", function(_, mouse)
+        if mouse ~= "LeftButton" then
+            return
+        end
+        Theme.hideTooltip()
+        local x, y = cursor()
+        local width, height = options.start()
+        local before = width
+        grip:SetScript("OnUpdate", function()
+            local nowX, nowY = cursor()
+            -- Along the side or down: the larger of the two moves counts.
+            local across, down = nowX - x, (y - nowY) * width / math.max(1, height)
+            local wanted = math.floor(width + (math.abs(across) >= math.abs(down) and across or down) + 0.5)
+            if math.abs(wanted - before) >= 3 then
+                before = wanted
+                options.change(wanted)
+            end
+        end)
+    end)
+    grip:SetScript("OnMouseUp", stop)
+    grip:SetScript("OnHide", stop)
+    grip:SetScript("OnDoubleClick", options.reset)
+    grip:SetScript("OnEnter", function(control)
+        Theme.showTooltip(control, options.tip, options.lines)
+    end)
+    grip:SetScript("OnLeave", Theme.hideTooltip)
+    card.grip = grip
+    return grip
+end
+
+--- A line to choose a measure of the window: its name, less, the value, more.
+--- `change(direction)` gets -1 or 1.
+function Window.tuneRow(card, name, change)
+    local row = CreateFrame("Frame", nil, card)
+    row:SetHeight(24)
+    row.name = Theme.text(row, "meta", colors.text)
+    row.name:SetPoint("LEFT")
+    Theme.setText(row.name, name)
+    local function key(caption, direction)
+        local control = Theme.button(row, caption, 24, 20, function()
+            change(direction)
+        end, true)
+        Theme.styleButton(control, "secondary", true)
+        return control
+    end
+    row.more = key("+", 1)
+    row.more:SetPoint("RIGHT")
+    row.value = Theme.text(row, "meta", colors.goldBright)
+    row.value:SetPoint("RIGHT", row.more, "LEFT", -4, 0)
+    row.value:SetWidth(44)
+    row.value:SetJustifyH("CENTER")
+    row.less = key("-", -1)
+    row.less:SetPoint("RIGHT", row.value, "LEFT", -4, 0)
+    return row
 end
 
 --- Puts a wide picture behind the header; the first the client holds.

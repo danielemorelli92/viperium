@@ -487,6 +487,54 @@ do
     walk:record().dungeonWalk = nil
 end
 
+-- The size and the transparency: from the two lines and from the corner, within
+-- their limits, and kept for the next time.
+do
+    local walk = ui.dungeonWalk
+    local card, kept = walk.card, walk:saved()
+    local width, clear = kept.width, kept.clear
+    kept.width, kept.clear = nil, nil
+    walk:arrive("sunkenTemple", "Lair of the Chosen")
+    local start = card:GetWidth()
+    assert(not card.sizeRow:IsShown())
+    card.tune:Click()
+    assert(card.sizeRow:IsShown() and card.clearRow:IsShown())
+    card.sizeRow.more:Click()
+    assert(kept.width == start + 20 and card:GetWidth() == start + 20)
+    for _ = 1, 20 do
+        walk:resize(walk:measures() - 20)
+        walk:fade((kept.clear or 0) + 10)
+    end
+    assert(card:GetWidth() == 232 and kept.clear == 70, "the limits")
+    assert(not card.sizeRow.less:IsEnabled() and not card.clearRow.more:IsEnabled())
+    assert(math.abs(card.map.opacity - 0.3) < 0.001 and card.step:GetAlpha() == 0.6)
+    walk:fade(0)
+    assert(kept.clear == nil and card.map.opacity == 1)
+    card.tune:Click()
+    assert(not card.sizeRow:IsShown())
+
+    -- 60 to the right, then nothing more after the button is up.
+    local cursor, x = env.GetCursorPosition, 500
+    env.GetCursorPosition = function()
+        return x, 300
+    end
+    local grip, left = card.grip, card:GetLeft()
+    grip:GetScript("OnMouseDown")(grip, "LeftButton")
+    x = 560
+    grip:GetScript("OnUpdate")(grip, 0.02)
+    assert(kept.width == 292 and math.abs(card:GetLeft() - left) < 1, "the left side stays")
+    grip:GetScript("OnMouseUp")(grip, "LeftButton")
+    assert(grip:GetScript("OnUpdate") == nil)
+    env.GetCursorPosition = cursor
+    walk:leave()
+    walk:arrive("sunkenTemple", "")
+    assert(card:GetWidth() == 292, "kept")
+    grip:GetScript("OnDoubleClick")(grip)
+    assert(card:GetWidth() == start and kept.width == nil)
+    walk:leave()
+    kept.width, kept.clear, walk:record().dungeonWalk = width, clear, nil
+end
+
 -- A long dungeon: the way is chosen first, the list and the detours go to a step.
 do
     local walk = ui.dungeonWalk

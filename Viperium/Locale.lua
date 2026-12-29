@@ -3972,6 +3972,11 @@ addon.L = {
         close = "Chiudi. Si riapre dal pulsante accanto alla minimappa.",
         collapse = "Riduci a una riga",
         expand = "Mostra tutto",
+        tune = "Dimensione e trasparenza",
+        clear = "Trasparenza",
+        width = "Dimensione",
+        resize = "Dimensione",
+        resizeTip = { { "Trascina", "allarga o stringi" }, { "Doppio clic", "misura di partenza" } },
         go = "DOVE ANDARE",
         here = "SEI ARRIVATO",
         kill = "DA UCCIDERE",
@@ -5749,7 +5754,7 @@ addon.L = {
         },
         dungeonWalk = {
             "Seguimi in un dungeon",
-            "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti.",
+            "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti, l'angolo in basso a destra per la dimensione e il simbolo in alto per la trasparenza.",
         },
         entrance = {
             "Davanti a un dungeon con la chiave",

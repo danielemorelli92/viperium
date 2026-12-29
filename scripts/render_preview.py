@@ -162,8 +162,8 @@ def texture_html(region, assets):
                 # An opaque picture is multiplied by its tint, not masked.
                 style += (
                     "background-image:url(%s);background-size:%s;background-position:%s;"
-                    "background-color:%s;background-blend-mode:multiply;"
-                ) % (asset, size, position, css_color(vertex, alpha))
+                    "background-color:%s;background-blend-mode:multiply;opacity:%.3f;"
+                ) % (asset, size, position, css_color(vertex[:3]), alpha * vertex[3])
             elif vertex and vertex[:3] != [1, 1, 1] and key == "sectionicons":
                 style += (
                     "background-image:url(%s);background-size:%s;background-position:%s;"
