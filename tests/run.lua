@@ -35,6 +35,8 @@ local suites = {
     "outside",
     "group_pages",
     "activities",
+    "activities_quests",
+    "activities_loot",
     "dungeon_loot",
     "newcomer",
     "dungeon_guide",
