@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.51.0
+
 - **Guidami**, professions: the advised recipe no longer changes halfway. When it says to make 10, it stays the same until all 10 are made, also when luck gives the points sooner, a price changes or the recipe turns green. Close to the cap of the profession it asks only for the crafts surely needed.
 
 ## 3.50.0
