@@ -241,6 +241,179 @@ function Upgrade.resolveBuild(member, profile, mode)
     }
 end
 
+-- The build of a profile chosen by hand, the role table it asks for when it is a
+-- generic one, and its rules against players. Nil when the class has no such
+-- profile.
+local function chosenBuild(member, key)
+    local kind, id, model, spec, pvp = manualChoice(member.classID, key)
+    if not kind then
+        return nil
+    end
+    local mode = kind == "generic" and id or nil
+    return {
+        classID = member.classID,
+        level = member.level,
+        talents = {},
+        ranks = {},
+        model = model,
+        variant = (model or spec) and id or nil,
+        spec = spec,
+        source = "simulation",
+        supported = false,
+        simulation = mode or spec and spec.mode or "physical",
+    },
+        mode,
+        pvp
+end
+
+-- The build a comparison was made for, to tell it from another one.
+local function buildIdentity(build)
+    local talents = {}
+    for i, talent in ipairs(build.talents) do
+        talents[i] = {
+            nodeID = talent.nodeID,
+            entryID = talent.entryID,
+            spellID = talent.spellID,
+            rank = talent.rank,
+        }
+    end
+    return {
+        classID = build.classID,
+        specialization = build.specialization,
+        group = build.group,
+        configID = build.configID,
+        level = build.level,
+        talents = talents,
+        role = build.role,
+    }
+end
+
+-- Whether a Rogue has Mutilate, which wants a dagger in each hand.
+local function knowsMutilate(build, status)
+    if build.classID ~= 4 or status ~= "committed" or build.simulation then
+        return nil
+    end
+    for _, talent in ipairs(build.talents) do
+        if
+            talent.nodeID == 105709
+            and talent.entryID == 130438
+            and talent.spellID == 399956
+            and talent.rank == 1
+        then
+            return true
+        end
+    end
+end
+
+-- The weights of a class with a model of its own. One chosen by hand gets no
+-- observed ranks: false when it cannot do without them.
+local function applyModel(context, build, chosen)
+    context.scale = build.variant
+    if not chosen then
+        build.model(context, build.talents, build.ranks)
+        return true
+    end
+    local ok = pcall(build.model, context, build.talents, build.ranks)
+    if not ok or type(context.weights) ~= "table" or not next(context.weights) then
+        return false
+    end
+    for _, weight in pairs(context.weights) do
+        if not Upgrade.finite(weight) then
+            return false
+        end
+    end
+    context.simulation = (context.role == "TANK" or context.role == "HEALER") and context.role or "physical"
+    return true
+end
+
+local function physicalStat(classID)
+    return classPrimary[classID] == "strength" and "strength" or "agility"
+end
+
+-- The stat, the role table and the role of a build without a model of its own.
+local function playedScale(build, primary, mode)
+    local classID, role = build.classID, build.role
+    local stat = primaryStats[primary] or classPrimary[classID]
+    -- What the class can play comes before the client's primary stat, and for
+    -- Shaman and Druid so do the first talents.
+    local kind = damageKinds[classID] or Specs.damageKind(classID, build.talents)
+    if role == "HEALER" or kind == "caster" then
+        stat = "intellect"
+    elseif kind == "physical" and stat == "intellect" then
+        stat = physicalStat(classID)
+    end
+    if not stat then
+        return nil
+    end
+    local scale = (role == "TANK" or role == "HEALER") and role
+        or stat == "intellect" and "caster"
+        or "physical"
+    if roleWeights[mode] then
+        scale = mode
+        role = (mode == "TANK" or mode == "HEALER") and mode or "DAMAGER"
+        if mode == "caster" or mode == "HEALER" then
+            stat = "intellect"
+        elseif mode == "physical" and stat == "intellect" then
+            stat = physicalStat(classID)
+        end
+    end
+    return stat, scale, role
+end
+
+local function overlay(weights, values)
+    for key, value in pairs(values or {}) do
+        weights[key] = value
+    end
+end
+
+-- The role table, with what the class and the specialization change of it.
+local function genericWeights(classID, spec, stat, scale, role)
+    local weights, class = { stamina = 0.2 }, classWeights[scale]
+    overlay(weights, roleWeights[scale])
+    overlay(weights, class and class[classID])
+    overlay(weights, spec and spec.weights)
+    if not weights[stat] then
+        weights[stat] = role == "TANK" and 0.55 or 1
+    end
+    return weights
+end
+
+-- Keeps the talents that change what a stat is worth. True when one is of
+-- another class or has an impossible rank: incomplete evidence, not a bonus.
+local function readTalents(context, build)
+    local invalid = false
+    for _, talent in ipairs(build.talents) do
+        -- Shadow Focus counts for one school: the client leaves it out of the
+        -- spell hit it reports.
+        if talent.spellID == 15260 and context.scale == "caster" and addon.isInteger(talent.rank, 1, 5) then
+            context.schoolHit = talent.rank
+        end
+        local rule = talentRules[talent.spellID]
+        if rule and (rule.classID ~= build.classID or not addon.isInteger(talent.rank, 1, rule.maxRank)) then
+            invalid = true
+        elseif rule then
+            context.talents[#context.talents + 1] = talent
+        end
+    end
+    return invalid
+end
+
+-- Generic weights are per rating point at the level-60 conversion. Expressed
+-- per 1%, they value a rating with the conversion the client reads for the
+-- scored attack kind (melee, ranged for Hunters, spell for casters and
+-- healers), else with the level-60 table. The 3.2.1 probe read the same
+-- conversion for all three kinds, so the per-percent weights are those of the
+-- sourced per-rating ones, for every role.
+local function percentWeights(weights)
+    local percents = {}
+    for key, ratings in pairs(level60RatingsPerPercent) do
+        if (weights[key] or 0) > 0 then
+            percents[key] = weights[key] * ratings
+        end
+    end
+    return percents
+end
+
 local function finishContext(context, classID, pvp)
     if pvp then
         Pvp.apply(context, pvp, level60RatingsPerPercent)
@@ -251,109 +424,46 @@ local function finishContext(context, classID, pvp)
     return context
 end
 
+--- What the engine needs to value items for a member: the build (`resolveBuild`,
+--- or with `manualKey` the profile chosen by hand), its weights and its rules.
+--- `mode` asks for another role table. Nil when the class cannot play it.
 function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
-    local manualKind, manualId, manualModel, manualSpec, pvp
-    if manualKey ~= nil then
-        manualKind, manualId, manualModel, manualSpec, pvp = manualChoice(member.classID, manualKey)
-        if not manualKind then
+    local classID, chosen = member.classID, manualKey ~= nil
+    local build, pvp
+    if chosen then
+        build, mode, pvp = chosenBuild(member, manualKey)
+        if not build then
             return nil
         end
         -- Dual wield stays: it is the character's own capability (observed
         -- by the caller), and the dual-wield band past the hit cap needs it.
         profile, primary = { buildStatus = "manual" }, nil
-        mode = manualKind == "generic" and manualId or nil
+    else
+        build = Upgrade.resolveBuild(member, profile, mode)
     end
-    local combat = profile.combat or {}
-    local fallback = profile.buildStatus ~= nil and profile.buildStatus ~= "committed"
+    local combat, spec, status = profile.combat or {}, build.spec, profile.buildStatus
+    local fallback = status ~= nil and status ~= "committed"
     local context = {
         level = member.level,
-        preferredArmor = member.level and member.level >= 40 and heavierArmor[member.classID]
-            or classArmor[member.classID],
+        preferredArmor = member.level and member.level >= 40 and heavierArmor[classID] or classArmor[classID],
         dualWield = dualWield,
         skills = combat.skills or {},
         armor = combat.armor or {},
         talents = {},
-        buildStatus = profile.buildStatus,
+        buildStatus = status,
+        buildIdentity = buildIdentity(build),
+        mutilateObserved = knowsMutilate(build, status),
+        talentsObserved = not fallback and profile.talents ~= nil and profile.talents.values ~= nil,
+        modelKind = (build.model or spec) and "specific" or "generic",
+        variant = build.variant,
+        modelSource = build.source,
+        modelSupported = build.supported,
+        simulation = build.simulation,
     }
-    local build
-    if manualKind then
-        build = {
-            classID = member.classID,
-            level = member.level,
-            talents = {},
-            ranks = {},
-            model = manualModel,
-            variant = (manualModel or manualSpec) and manualId or nil,
-            spec = manualSpec,
-            source = "simulation",
-            supported = false,
-            simulation = mode or manualSpec and manualSpec.mode or "physical",
-        }
-    else
-        build = Upgrade.resolveBuild(member, profile, mode)
-    end
-    local talentIdentity = {}
-    for i, talent in ipairs(build.talents) do
-        if
-            member.classID == 4
-            and profile.buildStatus == "committed"
-            and not build.simulation
-            and talent.nodeID == 105709
-            and talent.entryID == 130438
-            and talent.spellID == 399956
-            and talent.rank == 1
-        then
-            context.mutilateObserved = true
-        end
-        talentIdentity[i] = {
-            nodeID = talent.nodeID,
-            entryID = talent.entryID,
-            spellID = talent.spellID,
-            rank = talent.rank,
-        }
-    end
-    context.buildIdentity = {
-        classID = build.classID,
-        specialization = build.specialization,
-        group = build.group,
-        configID = build.configID,
-        level = build.level,
-        talents = talentIdentity,
-        role = build.role,
-    }
-    context.buildObservedAt = build.observedAt
-    context.combatObservedAt = combat.observedAt
-    context.talentsObserved = not fallback and profile.talents ~= nil and profile.talents.values ~= nil
-    context.modelKind = (build.model or build.spec) and "specific" or "generic"
-    context.variant = build.variant
-    context.modelSource, context.modelSupported = build.source, build.supported
-    context.simulation = build.simulation
-    local role = build.role
-    local talents = build.talents
     if build.model then
-        context.scale = build.variant
-        if manualKind then
-            -- No observed ranks are supplied to an explicitly chosen model.
-            local ok = pcall(build.model, context, talents, build.ranks)
-            if not ok or type(context.weights) ~= "table" or not next(context.weights) then
-                return nil
-            end
-            for _, weight in pairs(context.weights) do
-                if type(weight) ~= "number" or weight ~= weight or math.abs(weight) == math.huge then
-                    return nil
-                end
-            end
-            context.simulation = context.role == "TANK" and "TANK"
-                or context.role == "HEALER" and "HEALER"
-                or "physical"
-        else
-            build.model(context, talents, build.ranks)
-        end
         context.inferred = fallback or profile.talents == nil
-        return finishContext(context, member.classID, pvp)
+        return applyModel(context, build, chosen) and finishContext(context, classID, pvp) or nil
     end
-    primary = not fallback and (primary or combat.primary) or nil
-    local spec = build.spec
     if spec then
         -- The talents say more than the role and primary stat of the client:
         -- a Shaman with Enhancement talents fights in melee whatever stat the
@@ -361,93 +471,34 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         context.modelId, context.attack = spec.id, spec.attack
         mode = spec.mode
     end
-    local stat = primaryStats[primary] or classPrimary[member.classID]
-    -- What the class can play comes before the client's primary stat, and for
-    -- Shaman and Druid so do the first talents.
-    local kind = damageKinds[member.classID] or Specs.damageKind(member.classID, talents)
-    if role == "HEALER" or kind == "caster" then
-        stat = "intellect"
-    elseif kind == "physical" and stat == "intellect" then
-        stat = classPrimary[member.classID] == "strength" and "strength" or "agility"
-    end
+    primary = not fallback and (primary or combat.primary) or nil
+    local stat, scale, role = playedScale(build, primary, mode)
     if not stat then
         return nil
     end
-    local scale = role == "TANK" and "TANK"
-        or role == "HEALER" and "HEALER"
-        or (stat == "intellect" and "caster" or "physical")
-    if roleWeights[mode] then
-        scale = mode
-        role = (mode == "TANK" or mode == "HEALER") and mode or "DAMAGER"
-        if mode == "caster" or mode == "HEALER" then
-            stat = "intellect"
-        elseif mode == "physical" and stat == "intellect" then
-            stat = classPrimary[member.classID] == "strength" and "strength" or "agility"
-        end
-    end
-    local weights = { stamina = 0.2 }
-    for key, value in pairs(roleWeights[scale]) do
-        weights[key] = value
-    end
-    for key, value in pairs(classWeights[scale] and classWeights[scale][member.classID] or {}) do
-        weights[key] = value
-    end
-    for key, value in pairs(spec and spec.weights or {}) do
-        weights[key] = value
-    end
-    if not weights[stat] then
-        weights[stat] = role == "TANK" and 0.55 or 1
-    end
-    local invalidTalent = false
+    context.role, context.scale, context.primaryInput = role, scale, primary
+    context.weights = genericWeights(classID, spec, stat, scale, role)
+    context.percentWeights = percentWeights(context.weights)
     -- Only a recognized build is known to use the strikes the share counts.
     if spec and scale == "physical" then
-        context.weaponSpeed = spec.weaponSpeed or weaponSpeeds[member.classID]
+        context.weaponSpeed = spec.weaponSpeed or weaponSpeeds[classID]
     end
-    for _, talent in ipairs(talents) do
-        -- Shadow Focus counts for one school: the client leaves it out of the
-        -- spell hit it reports.
-        if talent.spellID == 15260 and scale == "caster" and addon.isInteger(talent.rank, 1, 5) then
-            context.schoolHit = talent.rank
-        end
-        local rule = talentRules[talent.spellID]
-        if rule then
-            -- A foreign talent or impossible rank is incomplete evidence, not a bonus.
-            if rule.classID ~= member.classID or not addon.isInteger(talent.rank, 1, rule.maxRank) then
-                invalidTalent = true
-            else
-                context.talents[#context.talents + 1] = talent
-            end
-        end
-    end
+    local invalidTalent = readTalents(context, build)
     -- The measured off hand has its talent at full ranks: a character starts
     -- from the value without it, and `score` adds the ranks observed.
-    local training = offhandTalents[member.classID]
-    if training and scale == "physical" and not manualKind then
-        context.offhandShare = 1 / (1 + talentRules[training].perRank * talentRules[training].maxRank)
+    local training = talentRules[offhandTalents[classID]]
+    if training and scale == "physical" and not chosen then
+        context.offhandShare = 1 / (1 + training.perRank * training.maxRank)
     end
-    context.role, context.scale, context.weights = role, scale, weights
-    context.primaryInput, context.primaryStat = primary, stat
-    -- Generic weights are per rating point at the level-60 conversion.
-    -- Expressed per 1%, they value a rating with the conversion the client
-    -- reads for the scored attack kind (melee, ranged for Hunters, spell for
-    -- casters and healers), else with the level-60 table. The 3.2.1 probe
-    -- read the same conversion for all three kinds, so the per-percent
-    -- weights are those of the sourced per-rating ones, for every role.
-    local percents = {}
-    for key, ratings in pairs(level60RatingsPerPercent) do
-        if (weights[key] or 0) > 0 then
-            percents[key] = weights[key] * ratings
-        end
-    end
-    context.percentWeights, context.derivedPercentWeights = percents, true
     context.inferred = fallback
         or invalidTalent
-        or (build.source == "fallback" and registry[member.classID] ~= nil)
+        or (build.source == "fallback" and registry[classID] ~= nil)
         or profile.talents == nil
         or (not spec and (role == nil or primaryStats[primary] == nil))
-    return finishContext(context, member.classID, pvp)
+    return finishContext(context, classID, pvp)
 end
 
+--- The context of a profile of `Upgrade.manualProfiles` chosen by hand.
 function Upgrade.manualContext(member, key, dualWield)
     if not member or not key then
         return nil

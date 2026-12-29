@@ -24,18 +24,8 @@ local _, addon = ...
 local Upgrade = { version = 18 }
 addon.Upgrade = Upgrade
 
--- Legacy scoring keys whose canonical observations are combat ratings.
--- Raw model weights are retained for diagnosis, not a level/scenario conversion.
-local ratingStats = {
-    "defense",
-    "dodge",
-    "parry",
-    "blockRating",
-    "hit",
-    "expertise",
-    "crit",
-    "haste",
-}
+-- The stats that are combat ratings on Forever.
+local ratingStats = { "defense", "dodge", "parry", "blockRating", "hit", "expertise", "crit", "haste" }
 
 local huge = math.huge
 local function finite(value)
@@ -68,88 +58,97 @@ function Upgrade.shieldBlockValue(item)
     end
 end
 
--- Hit and expertise of a set bonus, which `score` leaves out: valued between
--- the percentage the character has with the bonus and the one without it.
-local function cappedSetPoints(stats, context, changes, caps, factor)
-    local points = 0
-    for stat, rule in pairs(context.caps or {}) do
-        local amount, weight = Upgrade.capAmount(stats, stat, context), context.weights[stat] or 0
-        local state = context.capState and context.capState[stat]
-        if amount ~= 0 and weight > 0 and state then
-            local perPercent = context.percentWeights and context.percentWeights[stat]
-                or weight / state.factor
-            local reached = caps[stat]
-                or { current = state.current, after = state.current, cap = rule.bands[1][1] }
-            local now = math.max(0, reached.after + factor * amount * state.factor)
-            local worth = perPercent
-                * Upgrade.covered(rule.bands, math.min(now, reached.after), math.max(now, reached.after))
-            reached.after, caps[stat] = now, reached
-            local change = changes[stat] or { delta = 0, points = 0 }
-            change.delta, change.points = change.delta + factor * amount, change.points + factor * worth
-            changes[stat] = change
-            points = points + worth
-        end
-    end
-    return points
+-- A shield without its block value: about a third of the Forever shields
+-- carry no such item stat (client item export, 1.60.1.71346), and the text of
+-- the item may be missing too. For a model that weighs it, the value is
+-- unknown rather than zero.
+local function unreadShield(item)
+    return item.invType == "INVTYPE_SHIELD" and Upgrade.shieldBlockValue(item) == nil
 end
 
-local function evaluate(item, slot, equipment, context, manual)
-    local replace, combinationPartial = Upgrade.replacements(item, slot, equipment, context)
-    if not replace then
-        return nil
+local function anyUnreadShield(item, replaced)
+    if unreadShield(item) then
+        return true
     end
-    local removed, replaced, changes, baseline, at = {}, {}, {}, 0, nil
-    local speedRequired = context.speedRequired and "INVTYPE_2HWEAPON"
-    local deltaPartial = combinationPartial
-        or item.partial
-        or (item.invType == speedRequired and not item.speed)
-    local temporary, temporaryPartial = {}, false
+    for _, equipped in pairs(replaced) do
+        if unreadShield(equipped) then
+            return true
+        end
+    end
+end
+
+local function differ(before, after)
+    return before ~= nil and after ~= nil and before ~= after or nil
+end
+
+-- What a comparison asked by hand shows beside a score that does not weigh it:
+-- whether the damage of the wand and the block value of the shield change.
+local function unweighted(sum, item, slot, context)
+    local old, weights = sum.replaced[slot], context.weights
+    local caster = context.scale == "caster" or context.scale == "HEALER"
+    if slot == "RangedSlot" and caster and (weights.rangedDps or 0) == 0 then
+        return differ(wandDps(old), wandDps(item)), nil
+    elseif slot == "SecondaryHandSlot" and (weights.blockValue or 0) <= 0 then
+        return nil, differ(Upgrade.shieldBlockValue(old), Upgrade.shieldBlockValue(item))
+    end
+end
+
+local function lacksSpeed(item, context)
+    return context.speedRequired and item.invType == "INVTYPE_2HWEAPON" and not item.speed
+end
+
+-- Starts the sum of a comparison with what the replaced pieces take away: their
+-- score, the oldest reading of them, their levels, the temporary enchants of
+-- the hands. Nil when one of them is not known or is the item itself.
+local function takeAway(item, replace, equipment, context)
+    local sum = {
+        baseline = 0,
+        changes = {},
+        caps = {},
+        capUnknown = false,
+        replaced = {},
+        removed = {},
+        temporary = {},
+        temporaryPartial = false,
+        partial = item.partial or lacksSpeed(item, context),
+    }
     local levels, levelCount = 0, 0
     for _, key in ipairs(replace) do
         local equipped = equipment[key]
-        if equipped == nil then
+        if equipped == nil or (equipped and equipped.identity == item.identity) then
             return nil
         end
-        removed[key] = true
-        local observedAt = (equipped and equipped.observedAt)
-            or (context.slotTimes and context.slotTimes[key])
-        if observedAt then
-            at = at and math.min(at, observedAt) or observedAt
+        sum.removed[key] = true
+        local at = (equipped and equipped.observedAt) or (context.slotTimes and context.slotTimes[key])
+        if at then
+            sum.observedAt = sum.observedAt and math.min(sum.observedAt, at) or at
         end
-        local level = equipped == false and 0 or (equipped and equipped.itemLevel)
+        local level = not equipped and 0 or equipped.itemLevel
         if level then
             levels, levelCount = levels + level, levelCount + 1
         end
         if equipped then
-            if equipped.identity == item.identity then
-                return nil
-            end
-            baseline = baseline + Upgrade.score(equipped, key, context, changes, -1)
-            deltaPartial = deltaPartial
-                or equipped.partial
-                or (equipped.invType == speedRequired and not equipped.speed)
+            sum.baseline = sum.baseline + Upgrade.score(equipped, key, context, sum.changes, -1)
+            sum.partial = sum.partial or equipped.partial or lacksSpeed(equipped, context)
             if key == "MainHandSlot" or key == "SecondaryHandSlot" then
                 local state = context.temporaryHands and context.temporaryHands[key]
-                temporary[key] = (state == "active" or state == "inactive") and state or "unknown"
-                temporaryPartial = temporaryPartial or temporary[key] ~= "inactive"
+                sum.temporary[key] = (state == "active" or state == "inactive") and state or "unknown"
+                sum.temporaryPartial = sum.temporaryPartial or sum.temporary[key] ~= "inactive"
             end
-            replaced[key] = equipped
+            sum.replaced[key] = equipped
         end
     end
-    local conflict, uniquePartial = Upgrade.uniqueConflict(item, equipment, removed)
-    if conflict then
-        return nil
-    end
-    local rangedPartial = Upgrade.ranged(item) and context.remoteHands == true
-    deltaPartial = deltaPartial or uniquePartial or rangedPartial
-    local value = Upgrade.score(item, slot, context, changes, 1)
-    -- Hit and expertise are valued over the whole replacement against the
-    -- character's current percentage (engine version 5).
-    local caps, capUnknown = {}, false
+    sum.gearLevel = levelCount == #replace and levels / levelCount or nil
+    return sum
+end
+
+-- Hit and expertise are valued over the whole replacement against the
+-- character's current percentage (engine version 5).
+local function addCapped(sum, item, context)
     for stat, rule in pairs(context.caps or {}) do
         local weight = context.weights[stat] or 0
         local after, before = Upgrade.capAmount(item.stats, stat, context), 0
-        for _, equipped in pairs(replaced) do
+        for _, equipped in pairs(sum.replaced) do
             before = before + Upgrade.capAmount(equipped.stats, stat, context)
         end
         local state = context.capState and context.capState[stat]
@@ -162,82 +161,117 @@ local function evaluate(item, slot, equipment, context, manual)
             local base = math.max(0, state.current - before * f)
             local old = perPercent * Upgrade.covered(rule.bands, base, base + before * f)
             local new = perPercent * Upgrade.covered(rule.bands, base, base + after * f)
-            baseline, value = baseline + old, value + new
-            changes[stat] = { delta = after - before, points = new - old }
-            caps[stat] = {
+            sum.baseline, sum.value = sum.baseline + old, sum.value + new
+            sum.changes[stat] = { delta = after - before, points = new - old }
+            sum.caps[stat] = {
                 current = state.current,
                 after = base + after * f,
                 cap = rule.bands[1][1],
             }
         elseif weight > 0 and after ~= before then
-            capUnknown = true
+            sum.capUnknown = true
         end
     end
-    local sets, setPartial = Upgrade.setChanges({ item = item, equipped = replaced, slot = slot }, equipment)
-    local itemDelta = value - baseline
+end
+
+-- Hit and expertise of a set bonus, which `score` leaves out: valued between
+-- the percentage the character has with the bonus and the one without it.
+local function cappedBonus(sum, stats, context, factor)
+    local points = 0
+    for stat, rule in pairs(context.caps or {}) do
+        local amount, weight = Upgrade.capAmount(stats, stat, context), context.weights[stat] or 0
+        local state = context.capState and context.capState[stat]
+        if amount ~= 0 and weight > 0 and not state then
+            sum.capUnknown = true
+        elseif amount ~= 0 and weight > 0 then
+            local perPercent = context.percentWeights and context.percentWeights[stat]
+                or weight / state.factor
+            local reached = sum.caps[stat]
+                or { current = state.current, after = state.current, cap = rule.bands[1][1] }
+            local now = math.max(0, reached.after + factor * amount * state.factor)
+            local worth = perPercent
+                * Upgrade.covered(rule.bands, math.min(now, reached.after), math.max(now, reached.after))
+            reached.after, sum.caps[stat] = now, reached
+            local change = sum.changes[stat] or { delta = 0, points = 0 }
+            change.delta, change.points = change.delta + factor * amount, change.points + factor * worth
+            sum.changes[stat] = change
+            points = points + worth
+        end
+    end
+    return points
+end
+
+-- Adds the bonuses of the sets that start or stop with the replacement.
+local function addSets(sum, item, slot, equipment, context)
+    local sets, partial = Upgrade.setChanges({ item = item, equipped = sum.replaced, slot = slot }, equipment)
     for _, set in ipairs(sets) do
         for _, bonus in ipairs(set.bonuses) do
-            if bonus.state == "modeled" then
-                local factor, stats = bonus.after and 1 or -1, bonus.stats
-                local points = Upgrade.score({ stats = stats }, nil, context, changes, factor)
-                points = points + cappedSetPoints(stats, context, changes, caps, factor)
-                for stat in pairs(context.caps or {}) do
-                    local known = context.capState and context.capState[stat]
-                    local moved = Upgrade.capAmount(stats, stat, context) ~= 0
-                    if moved and not known and (context.weights[stat] or 0) > 0 then
-                        capUnknown = true
-                    end
-                end
-                bonus.points = factor * points
-                if bonus.after then
-                    value = value + points
-                else
-                    baseline = baseline + points
-                end
+            local factor, stats = bonus.after and 1 or -1, bonus.stats
+            local points = Upgrade.score({ stats = stats }, nil, context, sum.changes, factor)
+            points = points + cappedBonus(sum, stats, context, factor)
+            bonus.points = factor * points
+            if bonus.after then
+                sum.value = sum.value + points
+            else
+                sum.baseline = sum.baseline + points
             end
         end
     end
-    local setDelta = value - baseline - itemDelta
-    local effects, effectPartial = Upgrade.effectChanges(item, replaced)
-    local wandDpsUnweighted
-    if
-        manual
-        and context.remoteHands == false
-        and slot == "RangedSlot"
-        and (context.scale == "caster" or context.scale == "HEALER")
-        and (context.weights.rangedDps or 0) == 0
-    then
-        local before, after = wandDps(replaced.RangedSlot), wandDps(item)
-        wandDpsUnweighted = before ~= nil and after ~= nil and before ~= after or nil
+    return sets, partial
+end
+
+-- A rating change is unverified only when the model weights it per percent and
+-- no conversion is set (a held loadout whose conversions were invalidated).
+-- The level-60 table converts at every level since the 3.2.1 probe (engine
+-- version 8). A capped stat without the current percentage is unverified as
+-- well (capUnknown).
+local function unconverted(sum, context)
+    local percents, factors = context.percentWeights, context.ratingFactors
+    for _, stat in ipairs(ratingStats) do
+        local change = sum.changes[stat]
+        if
+            change
+            and change.delta ~= 0
+            and (context.weights[stat] or 0) > 0
+            and not (factors and factors[stat])
+            and not sum.caps[stat]
+            and percents
+            and percents[stat]
+        then
+            return true
+        end
+    end
+    return false
+end
+
+-- The comparison of an item in one slot, or nil when it cannot go there or
+-- nothing of it counts.
+local function evaluate(item, slot, equipment, context, manual)
+    local replace, combinationPartial = Upgrade.replacements(item, slot, equipment, context)
+    local sum = replace and takeAway(item, replace, equipment, context)
+    if not sum then
+        return nil
+    end
+    local conflict, uniquePartial = Upgrade.uniqueConflict(item, equipment, sum.removed)
+    if conflict then
+        return nil
+    end
+    sum.value = Upgrade.score(item, slot, context, sum.changes, 1)
+    addCapped(sum, item, context)
+    local itemDelta = sum.value - sum.baseline
+    local sets, setPartial = addSets(sum, item, slot, equipment, context)
+    local effects, effectPartial = Upgrade.effectChanges(item, sum.replaced)
+    local wandDpsUnweighted, shieldBlockUnweighted
+    if manual and context.remoteHands == false then
+        wandDpsUnweighted, shieldBlockUnweighted = unweighted(sum, item, slot, context)
     end
     -- Tank tables weigh block value (engine 5); other models show a known
     -- shield block value change beside the score instead.
-    local blockValueScored = (context.weights.blockValue or 0) > 0
-    -- About a third of the Forever shields carry no block value item stat
-    -- (client item export, 1.60.1.71346), and the tooltip fallback may be
-    -- absent too. When the model weighs block value, an unreadable shield
-    -- block value is unknown rather than zero.
-    local blockValueUnknown
-    if blockValueScored then
-        local function unknownShield(candidate)
-            return candidate
-                and candidate.invType == "INVTYPE_SHIELD"
-                and Upgrade.shieldBlockValue(candidate) == nil
-        end
-        blockValueUnknown = unknownShield(item) or nil
-        for _, equipped in pairs(replaced) do
-            blockValueUnknown = blockValueUnknown or unknownShield(equipped) or nil
-        end
-    end
-    local shieldBlockUnweighted
-    if manual and context.remoteHands == false and not blockValueScored and slot == "SecondaryHandSlot" then
-        local before, after =
-            Upgrade.shieldBlockValue(replaced.SecondaryHandSlot), Upgrade.shieldBlockValue(item)
-        shieldBlockUnweighted = before ~= nil and after ~= nil and before ~= after or nil
-    end
+    local blockValueScored = (context.weights.blockValue or 0) > 0 or nil
+    local blockValueUnknown = blockValueScored and anyUnreadShield(item, sum.replaced)
     if
-        value == 0
-        and baseline == 0
+        sum.value == 0
+        and sum.baseline == 0
         and #sets == 0
         and #effects == 0
         and not setPartial
@@ -247,32 +281,21 @@ local function evaluate(item, slot, equipment, context, manual)
     then
         return nil
     end
-    deltaPartial = deltaPartial or setPartial or effectPartial or blockValueUnknown
-    -- A rating change is unverified only when the model weights it per
-    -- percent and no conversion is set (a held loadout whose conversions
-    -- were invalidated). The level-60 table converts at every level since
-    -- the 3.2.1 probe (engine version 8). A capped stat without the current
-    -- percentage is unverified as well (capUnknown).
-    local ratingPartial = false
-    for _, stat in ipairs(ratingStats) do
-        if
-            changes[stat]
-            and changes[stat].delta ~= 0
-            and (context.weights[stat] or 0) > 0
-            and not (context.ratingFactors and context.ratingFactors[stat])
-            and not caps[stat]
-            and context.percentWeights
-            and context.percentWeights[stat]
-        then
-            ratingPartial = true
-            break
-        end
-    end
-    deltaPartial = deltaPartial or ratingPartial or capUnknown
+    local rangedPartial = context.remoteHands == true and Upgrade.ranged(item)
+    local ratingPartial = unconverted(sum, context)
+    local deltaPartial = combinationPartial
+        or sum.partial
+        or uniquePartial
+        or rangedPartial
+        or setPartial
+        or effectPartial
+        or blockValueUnknown
+        or ratingPartial
+        or sum.capUnknown
     local result = {
         slot = slot,
         replace = replace,
-        equipped = replaced,
+        equipped = sum.replaced,
         offhandCovered = slot == "MainHandSlot" and Upgrade.coversOffhand(equipment),
         item = item,
         scale = context.scale,
@@ -281,11 +304,11 @@ local function evaluate(item, slot, equipment, context, manual)
         modelSupported = context.modelSupported,
         simulation = context.simulation,
         ratingFactors = context.ratingFactors,
-        baseline = baseline,
-        value = value,
-        delta = value - baseline,
+        baseline = sum.baseline,
+        value = sum.value,
+        delta = sum.value - sum.baseline,
         itemDelta = itemDelta,
-        setDelta = setDelta,
+        setDelta = sum.value - sum.baseline - itemDelta,
         effects = effects,
         effectPartial = effectPartial,
         sets = sets,
@@ -306,16 +329,16 @@ local function evaluate(item, slot, equipment, context, manual)
         arcaneMindIntellectRatio = context.arcaneMindIntellectRatio,
         wandDpsUnweighted = wandDpsUnweighted,
         shieldBlockUnweighted = shieldBlockUnweighted,
-        blockValueScored = blockValueScored or nil,
+        blockValueScored = blockValueScored,
         blockValueUnknown = blockValueUnknown,
-        temporary = temporary,
-        temporaryPartial = temporaryPartial,
+        temporary = sum.temporary,
+        temporaryPartial = sum.temporaryPartial,
         partial = not not (context.inferred or deltaPartial),
-        changes = changes,
-        caps = caps,
-        capUnknown = capUnknown,
-        observedAt = at,
-        gearLevel = levelCount == #replace and levels / levelCount or nil,
+        changes = sum.changes,
+        caps = sum.caps,
+        capUnknown = sum.capUnknown,
+        observedAt = sum.observedAt,
+        gearLevel = sum.gearLevel,
     }
     local total = Upgrade.equippedScore(equipment, context)
     if total > 0 then

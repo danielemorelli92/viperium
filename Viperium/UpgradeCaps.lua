@@ -118,21 +118,21 @@ end
 --- model weighs per percent. The client's own conversion (`client`, from
 --- UpgradeReader.ratingFactors) comes first, for the attack kind the model
 --- scores (melee, ranged or spell); a stat it does not answer uses the
---- level-60 table. `context.ratingFactorSources` says which, per stat.
+--- level-60 table.
 function Upgrade.applyRatingFactors(context, client)
-    local factors, sources = {}, {}
+    local factors = {}
     local hit = context.caps and context.caps.hit
     local keys = kindRatingKeys[hit and hit.kind] or {}
     for stat in pairs(context.percentWeights or {}) do
         local ratings = level60RatingsPerPercent[stat]
         local read = client and client[keys[stat] or stat]
         if usableFactor(read) then
-            factors[stat], sources[stat] = read, "client"
+            factors[stat] = read
         elseif ratings then
-            factors[stat], sources[stat] = 1 / ratings, "level60"
+            factors[stat] = 1 / ratings
         end
     end
-    context.ratingFactors, context.ratingFactorSources = factors, sources
+    context.ratingFactors = factors
     return factors
 end
 
@@ -192,15 +192,13 @@ function Upgrade.applyDefenseModel(context, perPoint)
     if type(perPoint) ~= "table" or not kinds then
         return context
     end
-    local weight, parts = 0, {}
+    local weight = 0
     for _, kind in ipairs(kinds) do
         local value = avoidanceWeight(context, kind)
         if type(perPoint[kind]) == "number" and value then
-            parts[kind] = perPoint[kind] * value * Upgrade.defenseSkillPerRating
-            weight = weight + parts[kind]
+            weight = weight + perPoint[kind] * value * Upgrade.defenseSkillPerRating
         end
     end
     context.weights.defense = weight
-    context.defenseModel = { perPoint = perPoint, parts = parts }
     return context
 end

@@ -2812,7 +2812,6 @@ test("set thresholds add and subtract only the bonuses that start or stop", func
         equal(bonus.threshold, 2)
         equal(bonus.before, false)
         equal(bonus.after, true)
-        equal(bonus.source, "ItemSetBonuses")
         closeScore(bonus.points, 5 * context.weights.stamina)
         equal(gain.changes.stamina.delta, 7)
         closeScore(gain.itemDelta, 2 * context.weights.stamina)
@@ -5879,7 +5878,6 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
     assert(math.abs(defense(bear) - 22.7) < 1e-9)
     assert(math.abs(defense(warrior) - 3.9) < 1e-9)
     assert(math.abs(defense(paladin) - 11.2) < 1e-9)
-    equal(bear.defenseModel, nil)
     local cat = tank(11, "physical")
     equal(cat.weights.defense, nil)
     -- On (the confirmed table): 0.04% per point of each avoidance the model
@@ -5889,12 +5887,8 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
         bear, warrior, paladin, cat = tank(11), tank(1), tank(2), tank(11, "physical")
         -- Bear: miss, dodge and crit taken at 3.24 per 1%; no parry or block.
         assert(math.abs(defense(bear) - 10 * 0.04 * 3.24 * 3) < 1e-9)
-        equal(bear.defenseModel.parts.parry, nil)
-        equal(bear.defenseModel.parts.block, nil)
-        assert(math.abs(bear.defenseModel.parts.critTaken - 0.04 * 3.24) < 1e-9)
         -- Warrior: miss, dodge, crit taken (1.32 per 1% each) and parry (1.95).
         assert(math.abs(defense(warrior) - 10 * 0.04 * (1.32 * 3 + 1.95)) < 1e-9)
-        equal(warrior.defenseModel.parts.block or 0, 0)
         -- Paladin: dodge 0.9, parry 0.77, block 0.65 per rating.
         local expected = 0.04 * (0.9 * 12 * 3 + 0.77 * 15 + 0.65 * 5)
         assert(math.abs(defense(paladin) - 10 * expected) < 1e-9)
@@ -5906,8 +5900,7 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
                 { combat = { role = "TANK" }, talents = { values = { { spellID = 417051, rank = 5 } } } }
             )
         )
-        assert(math.abs(reaction.defenseModel.parts.miss - 0.04 * 3.24) < 1e-9)
-        assert(math.abs(reaction.defenseModel.parts.dodge - 0.04 * 3.24 * 1.15) < 1e-9)
+        assert(math.abs(reaction.weights.defense - 0.04 * 3.24 * (1.15 + 2)) < 1e-9)
     end)
     Upgrade.defensePerPoint = confirmed
     if not ok then

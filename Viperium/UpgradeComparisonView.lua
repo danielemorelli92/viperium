@@ -465,9 +465,7 @@ function Comparison.effects(_, result)
         for _, bonus in ipairs(set.bonuses) do
             local transition = bonus.after and L.upgradeSetActivated or L.upgradeSetDeactivated
             lines[#lines + 1] = L.upgradeSetThreshold:format(bonus.threshold, transition)
-            if bonus.state == "modeled" then
-                lines[#lines + 1] = L.upgradeSetContribution:format((P.number(bonus.points, 2, true)))
-            end
+            lines[#lines + 1] = L.upgradeSetContribution:format((P.number(bonus.points, 2, true)))
         end
     end
     if not result.contractVersion and (result.setPartial or #(result.sets or {}) > 0) then

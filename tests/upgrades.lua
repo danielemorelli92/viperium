@@ -402,13 +402,11 @@ test("generic ratings use the client conversion, else the level-60 table at ever
     local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
     local context = Upgrade.context(member, profile, 1)
     equal(context.scale, "physical")
-    equal(context.derivedPercentWeights, true)
     -- 1.16 per crit rating at the level-60 conversion is 16.24 per 1%.
     assert(math.abs(context.percentWeights.crit - 1.16 * 14) < 1e-9)
     -- Without a client conversion the level-60 table converts (engine 8):
     -- the 3.2.1 probe read it at level 50, so the change is not partial.
     equal(context.ratingFactors.crit, 1 / 14)
-    equal(context.ratingFactorSources.crit, "level60")
     local item = gear(30, "INVTYPE_CHEST", { crit = 14 })
     local base = { ChestSlot = gear(29, "INVTYPE_CHEST", { stamina = 0 }) }
     local raw = assert(Upgrade.compare(item, base, context))
@@ -416,7 +414,7 @@ test("generic ratings use the client conversion, else the level-60 table at ever
     assert(math.abs(raw.changes.crit.points - 14 * 1.16) < 1e-9)
     -- The player's own conversion comes first (14 rating = 2% here).
     Upgrade.applyRatingFactors(context, { crit = 2 / 14 })
-    equal(context.ratingFactorSources.crit, "client")
+    equal(context.ratingFactors.crit, 2 / 14)
     local converted = assert(Upgrade.compare(item, base, context))
     equal(converted.ratingPartial, false)
     assert(math.abs(converted.changes.crit.points - 2 * 1.16 * 14) < 1e-9)
@@ -437,7 +435,6 @@ test("generic ratings use the client conversion, else the level-60 table at ever
         { combat = { role = "DAMAGER" }, talents = { values = {} } }
     )
     equal(mage.scale, "caster")
-    equal(mage.derivedPercentWeights, true)
     assert(math.abs(mage.percentWeights.crit - 0.86 * 14) < 1e-9)
     Upgrade.applyRatingFactors(mage, { crit = 1, spellCrit = 1 / 14, hit = 1 })
     equal(mage.ratingFactors.crit, 1 / 14)
@@ -507,7 +504,6 @@ test("Retribution uses hybrid damage weights and compares weapon damage for Seal
     local fallback = Upgrade.context(member, { combat = { primary = 4 } }, 4)
     -- Intellect as the client's primary stat does not make a caster of it.
     equal(fallback.scale, "physical")
-    equal(fallback.primaryStat, "strength")
     assert(fallback.inferred)
 end)
 

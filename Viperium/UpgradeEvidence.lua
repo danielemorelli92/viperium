@@ -7,32 +7,35 @@ local finite = Upgrade.finite
 -- The reader has already weighed the effects it understands: they are part of
 -- the item's stats ("counted") or change nothing ("neutral"). One it does not
 -- understand leaves the comparison open.
+local function addEffects(rows, item, after)
+    local partial = false
+    if item.triggerOverflow then
+        rows[#rows + 1] = { after = after, state = "unknown" }
+        partial = true
+    end
+    for _, effect in ipairs(item.effects or {}) do
+        if effect.kind == "trigger" then
+            local weighed = effect.state == "counted" or effect.state == "neutral"
+            rows[#rows + 1] = {
+                after = after,
+                text = effect.text,
+                trigger = effect.trigger,
+                state = weighed and effect.state or "unknown",
+            }
+            partial = partial or not weighed
+        end
+    end
+    return partial
+end
+
+--- The effects of the replaced pieces and of the item, and whether one of them
+--- is not understood.
 function Upgrade.effectChanges(item, replaced)
     local rows, partial = {}, false
-    local function collect(owner, after)
-        if owner.triggerOverflow then
-            rows[#rows + 1] = { after = after, state = "unknown" }
-            partial = true
-        end
-        for _, effect in ipairs(owner.effects or {}) do
-            if effect.kind == "trigger" then
-                local weighed = effect.state == "counted" or effect.state == "neutral"
-                rows[#rows + 1] = {
-                    after = after,
-                    text = effect.text,
-                    trigger = effect.trigger,
-                    duration = effect.duration,
-                    cooldown = effect.cooldown,
-                    state = weighed and effect.state or "unknown",
-                }
-                partial = partial or not weighed
-            end
-        end
-    end
     for _, old in pairs(replaced) do
-        collect(old, false)
+        partial = addEffects(rows, old, false) or partial
     end
-    collect(item, true)
+    partial = addEffects(rows, item, true) or partial
     return rows, partial
 end
 
@@ -55,38 +58,56 @@ local uncertaintyFlags = {
     "armorConditional",
 }
 
--- Refresh only evidence labels after the service adds eligibility and age.
--- Never recompute scores, change recommendation gates or read native APIs.
+-- What is not known of an item of the comparison: the candidate or a worn piece.
+local function addItemReasons(reasons, item, key, scored)
+    if not item then
+        return
+    end
+    if item.partial then
+        reasons[#reasons + 1] = "itemPartial:" .. key
+    end
+    if item.partialStats then
+        reasons[#reasons + 1] = "statProjectionPartial:" .. key
+    end
+    if scored and (item.setState or "known") ~= "known" then
+        reasons[#reasons + 1] = "setIdentityUnverified:" .. key
+    end
+    local enchant = item.permanentEnchant
+    -- A known enchant is left out of the stats and changes nothing.
+    if enchant and enchant.state ~= "known" then
+        reasons[#reasons + 1] = "enchantInclusionUnverified:" .. key
+    end
+end
+
+-- What is not known of the character: the build, and how old the reading of its
+-- pieces is.
+local function addCharacterReasons(reasons, result, build, referenceAt)
+    if build.status ~= "committed" or not build.talentsObserved then
+        reasons[#reasons + 1] = "buildEvidenceUnverified"
+    end
+    if result.modelKind == "generic" and build.inferred then
+        reasons[#reasons + 1] = "genericInputsInferredOrIncomplete"
+    end
+    if not result.observedAt or not referenceAt or not result.observationAge then
+        reasons[#reasons + 1] = "observationAgeUnknown"
+    elseif result.observationAge > 86400 then
+        reasons[#reasons + 1] = "observationOld"
+    end
+end
+
+--- Refresh only evidence labels after the service adds eligibility and age.
+--- Never recompute scores, change recommendation gates or read native APIs.
 function Upgrade.completeEvidence(result, referenceAt)
-    local build = getmetatable(result)
+    local build, scored = getmetatable(result), result.comparisonMetric == "score"
     local reasons = {}
     for _, flag in ipairs(uncertaintyFlags) do
         if result[flag] then
             reasons[#reasons + 1] = flag
         end
     end
-    local function itemReasons(item, key)
-        if not item then
-            return
-        end
-        if item.partial then
-            reasons[#reasons + 1] = "itemPartial:" .. key
-        end
-        if item.partialStats then
-            reasons[#reasons + 1] = "statProjectionPartial:" .. key
-        end
-        if result.comparisonMetric == "score" and (item.setState or "known") ~= "known" then
-            reasons[#reasons + 1] = "setIdentityUnverified:" .. key
-        end
-        local enchant = item.permanentEnchant
-        -- A known enchant is left out of the stats and changes nothing.
-        if enchant and enchant.state ~= "known" then
-            reasons[#reasons + 1] = "enchantInclusionUnverified:" .. key
-        end
-    end
-    itemReasons(result.item, "candidate")
+    addItemReasons(reasons, result.item, "candidate", scored)
     for _, slot in ipairs(result.replace or {}) do
-        itemReasons(result.equipped[slot], slot)
+        addItemReasons(reasons, result.equipped[slot], slot, scored)
     end
     if result.explanationConsistent == false then
         reasons[#reasons + 1] = "contributionMismatch"
@@ -98,21 +119,10 @@ function Upgrade.completeEvidence(result, referenceAt)
     if not eligibility or eligibility.state ~= "known" then
         reasons[#reasons + 1] = "eligibilityNotVerified"
     end
-    if result.comparisonMetric == "capacity" and result.partial then
+    if scored then
+        addCharacterReasons(reasons, result, build, referenceAt)
+    elseif result.comparisonMetric == "capacity" and result.partial then
         reasons[#reasons + 1] = "bagSearchPartial"
-    end
-    if result.comparisonMetric == "score" then
-        if build.status ~= "committed" or not build.talentsObserved then
-            reasons[#reasons + 1] = "buildEvidenceUnverified"
-        end
-        if result.modelKind == "generic" and build.inferred then
-            reasons[#reasons + 1] = "genericInputsInferredOrIncomplete"
-        end
-        if not result.observedAt or not referenceAt or not result.observationAge then
-            reasons[#reasons + 1] = "observationAgeUnknown"
-        elseif result.observationAge > 86400 then
-            reasons[#reasons + 1] = "observationOld"
-        end
     end
     result.dataConfidence = #reasons == 0 and "observed" or "partial"
     if result.modelConfidence == "generic" then

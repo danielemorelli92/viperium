@@ -66,6 +66,56 @@ local function sameMembers(before, after, copies)
     return true
 end
 
+-- The worn pieces after the replacement.
+local function exchanged(result, equipment)
+    local after = {}
+    for slot, item in pairs(equipment) do
+        after[slot] = item
+    end
+    for slot in pairs(result.equipped) do
+        after[slot] = false
+    end
+    after[result.slot] = result.item
+    return after
+end
+
+-- What a replacement does to one set, from its pieces worn before and after.
+-- `complete`: every slot is known. `comparable`: every piece that moves says its
+-- set, and says the same one everywhere.
+local function setRow(set, before, after, complete, comparable)
+    local row = { id = set, before = count(before), after = count(after), complete = complete, bonuses = {} }
+    -- What the bonuses are worth, by number of different pieces worn.
+    local known = addon.ItemSetBonuses[set]
+    -- Unchanged observed copies of the same pieces cancel even with unread
+    -- retained slots. Equal counts of different pieces are not enough without
+    -- known bonuses and a complete snapshot.
+    local unchanged = comparable
+        and (
+            sameMembers(before, after, true)
+            or (known and (sameMembers(before, after) or (complete and row.before == row.after)))
+        )
+    if unchanged then
+        row.state = "unchanged"
+    elseif not complete then
+        row.state = "unknownCount"
+    elseif not known then
+        row.state = "unknownBonuses"
+    else
+        row.state = "modeled"
+        for threshold, stats in pairs(known) do
+            local was, now = row.before >= threshold, row.after >= threshold
+            if was ~= now then
+                row.bonuses[#row.bonuses + 1] =
+                    { threshold = threshold, before = was, after = now, stats = stats }
+            end
+        end
+        table.sort(row.bonuses, function(a, b)
+            return a.threshold < b.threshold
+        end)
+    end
+    return row
+end
+
 --- The sets a replacement touches: how many different pieces of each are worn
 --- before and after it, and the bonuses that start or stop. What a bonus is
 --- worth comes from ItemSetBonuses, by set ID. The second value says that a
@@ -77,12 +127,8 @@ function Upgrade.setChanges(result, equipment)
         if set then
             touched[set] = true
         end
-        if unknownMembership(item) then
-            identityUnknown = true
-        end
-        if missingMembership(item) then
-            changedMissing = true
-        end
+        identityUnknown = identityUnknown or unknownMembership(item) or false
+        changedMissing = changedMissing or missingMembership(item) or false
     end
     for _, item in pairs(result.equipped) do
         touch(item)
@@ -93,16 +139,8 @@ function Upgrade.setChanges(result, equipment)
     if not next(touched) and not identityUnknown then
         return {}, false
     end
-    local afterEquipment = {}
-    for slot, item in pairs(equipment) do
-        afterEquipment[slot] = item
-    end
-    for slot in pairs(result.equipped) do
-        afterEquipment[slot] = false
-    end
-    afterEquipment[result.slot] = result.item
     local beforeSets, beforeComplete, beforeConflict, beforeIDs = snapshot(equipment)
-    local afterSets, afterComplete, afterConflict, afterIDs = snapshot(afterEquipment)
+    local afterSets, afterComplete, afterConflict, afterIDs = snapshot(exchanged(result, equipment))
     identityUnknown = identityUnknown or beforeConflict or afterConflict
     for id, set in pairs(beforeIDs) do
         if afterIDs[id] ~= nil and afterIDs[id] ~= set then
@@ -110,47 +148,10 @@ function Upgrade.setChanges(result, equipment)
         end
     end
     local complete = beforeComplete and afterComplete and not identityUnknown
+    local comparable = not identityUnknown and not changedMissing
     local rows, partial = {}, identityUnknown
     for set in pairs(touched) do
-        local before, after = beforeSets[set] or {}, afterSets[set] or {}
-        local row =
-            { id = set, before = count(before), after = count(after), complete = complete, bonuses = {} }
-        -- What the bonuses are worth, by number of different pieces worn.
-        local known = addon.ItemSetBonuses[set]
-        -- Unchanged observed copies of the same pieces cancel even with unread
-        -- retained slots. Equal counts of different pieces are not enough without
-        -- known bonuses and a complete snapshot.
-        local unchanged = not identityUnknown
-            and not changedMissing
-            and (
-                sameMembers(before, after, true)
-                or (known and (sameMembers(before, after) or (complete and row.before == row.after)))
-            )
-        if unchanged then
-            row.state = "unchanged"
-        elseif not complete then
-            row.state = "unknownCount"
-        elseif not known then
-            row.state = "unknownBonuses"
-        else
-            row.state = "modeled"
-            for threshold, stats in pairs(known) do
-                local was, now = row.before >= threshold, row.after >= threshold
-                if was ~= now then
-                    row.bonuses[#row.bonuses + 1] = {
-                        threshold = threshold,
-                        before = was,
-                        after = now,
-                        state = "modeled",
-                        stats = stats,
-                        source = "ItemSetBonuses",
-                    }
-                end
-            end
-            table.sort(row.bonuses, function(a, b)
-                return a.threshold < b.threshold
-            end)
-        end
+        local row = setRow(set, beforeSets[set] or {}, afterSets[set] or {}, complete, comparable)
         partial = partial or (row.state ~= "unchanged" and row.state ~= "modeled")
         rows[#rows + 1] = row
     end

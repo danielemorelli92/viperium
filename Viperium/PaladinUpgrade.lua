@@ -1,4 +1,5 @@
 local _, addon = ...
+-- The weights of the Retribution Paladin, by its talents.
 local Paladin = { classID = 2 }
 addon.PaladinUpgrade = Paladin
 
@@ -7,7 +8,6 @@ local retTalents = {
     [20101] = "benediction",
     [20117] = "conviction",
     [20375] = "command",
-    [20920] = "command",
     [20111] = "twoHanded",
     [20049] = "vengeance",
     [20066] = "repentance",
@@ -16,28 +16,20 @@ local retTalents = {
     [1311084] = "champion",
 }
 
+--- The ranks of the Retribution talents in `talents`, by name, or nil for a
+--- role that does not deal damage.
 function Paladin.retribution(combat, talents, mode)
     if mode and mode ~= "physical" or (not mode and combat.role and combat.role ~= "DAMAGER") then
         return nil
     end
-    local ranks, total = {}, 0
+    local ranks = {}
     for _, talent in ipairs(talents) do
         local key = retTalents[talent.spellID]
         if key then
             ranks[key] = math.max(ranks[key] or 0, talent.rank)
         end
-        total = total + talent.rank
     end
-    local retPoints = 0
-    for _, rank in pairs(ranks) do
-        retPoints = retPoints + rank
-    end
-    local committed = (ranks.command or retPoints >= 3) and retPoints > total - retPoints
-    local role = combat.role
-    local damage = role == "DAMAGER"
-    if mode == "physical" or damage or committed or role == nil then
-        return ranks, damage or committed
-    end
+    return ranks
 end
 
 function Paladin.weights(ranks)

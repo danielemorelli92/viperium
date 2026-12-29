@@ -1,30 +1,13 @@
 local _, addon = ...
+-- The weights of the Feral Druid, as a Bear and as a Cat.
 local Druid = { classID = 11 }
 addon.DruidUpgrade = Druid
 
--- Definition spell IDs in the Forever Feral Combat tree.
-local feralTalents = {
-    [16929] = true, -- Thick Hide
-    [16934] = true, -- Ferocity
-    [16940] = true, -- Brutal Impact
-    [16942] = true, -- Sharpened Claws
-    [16947] = true, -- Feral Instinct
-    [16958] = true, -- Blood Frenzy
-    [16966] = true, -- Shredding Attacks
-    [16972] = true, -- Predatory Strikes
-    [16998] = true, -- Savage Fury
-    [17002] = true, -- Feral Swiftness
-    [17007] = true, -- Leader of the Pack
-    [17056] = true, -- Furor
-    [407995] = true, -- Primal Bite
-    [417051] = true, -- Natural Reaction
-    [1223242] = true, -- Natural Instinct
-    [1223246] = true, -- Rend and Tear
-    [1238122] = true, -- Feral Charge
-    [1322605] = true, -- Shifting Power
-    [1328613] = true, -- Predatory Discipline
-    [1328617] = true, -- Lacerate
-}
+-- The talents of the Feral Combat tree.
+local feralTalents = {}
+for _, spell in ipairs(addon.ClassSpecsData.trees[Druid.classID][2]) do
+    feralTalents[spell] = true
+end
 
 -- Relative scoring preferences. Ratings use separate weights when converted
 -- to percentage points by the current character's client.

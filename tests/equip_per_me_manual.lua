@@ -479,7 +479,6 @@ return function(runtime, ui, fire)
                 assert(
                     (context.dualWield == nil or type(context.dualWield) == "boolean")
                         and (context.ratingFactors == nil or loadout.ratingCache == service.ratingFactors)
-                        and context.combatObservedAt == nil
                 )
             end
             return loadout
