@@ -3322,13 +3322,22 @@ function Fixtures.views(ui, client)
                     prizes = { 100, 50, 25 },
                     rules = { { id = 1, points = 2 }, { id = 2, points = 1 } },
                 }
-                local record = { event = event, players = {}, ledger = {}, index = {}, pending = {} }
+                local record = {
+                    event = event,
+                    players = {},
+                    ledger = {},
+                    index = {},
+                    pending = {},
+                    duels = {},
+                    head = 0,
+                }
                 key = Fixtures.context.addon.CompetitionModel.key(event)
                 local function score(target, delta, rule)
                     local sequence = #record.ledger + 1
                     record.players[target] = record.players[target] or { at = at - 1000, team = 0 }
-                    record.ledger[sequence] = { target = target, delta = delta, rule = rule }
-                    record.index["entry" .. sequence] = sequence
+                    local id = ("%016x"):format(sequence)
+                    record.ledger[sequence] = { id = id, target = target, delta = delta, rule = rule }
+                    record.index[id], record.head = sequence, sequence
                 end
                 score(rivals[1], 34, 1)
                 score(rivals[2], 21, 1)
@@ -4674,7 +4683,9 @@ function Fixtures.views(ui, client)
                     record.players[target] = { at = at - 8000, team = 0, revision = 1 }
                     for match, honor in ipairs(results) do
                         local sequence = #record.ledger + 1
+                        local id = ("%016x"):format(sequence)
                         record.ledger[sequence] = {
+                            id = id,
                             target = target,
                             delta = honor,
                             amount = honor,
@@ -4684,7 +4695,7 @@ function Fixtures.views(ui, client)
                             at = at - 600,
                             reason = "",
                         }
-                        record.index["entry" .. sequence], record.head = sequence, sequence
+                        record.index[id], record.head = sequence, sequence
                     end
                 end
                 played(me, { 612, 480, 733 })
