@@ -1757,8 +1757,7 @@ test("100 simulated guild members stay within queue limits during simultaneous l
         )
     )
     equal(idle, 0)
-    -- One of them says that the newcomer holds no race.
-    assert(login <= 111)
+    assert(login <= 110)
 end)
 
 test("sparse bank changes invalidate negative observations without discarding known items", function()

@@ -31,6 +31,7 @@ function Service:reset()
     self.blows = nil
     self.early, self.hints, self.recoveryCursor = {}, {}, {}
     self.holds, self.answers, self.heard, self.asked = {}, {}, {}, {}
+    self.resumed = {}
     self.lootWindow, self.gatherCast = nil, nil
     self.lootChatOrder, self.lootChatLines = {}, {}
 end
@@ -179,30 +180,41 @@ end
 -- Batches that may wait in the queue of the answers: see RecordTransport.
 local queueLimit = 120
 
-function Service:touch()
-    local now = self.platform:time()
-    if now and now >= self.nextProbe and self:ready() then
-        if #self.transport.queue + count(self:data() or {}) >= queueLimit then
-            -- What it holds is worth nothing without the greeting.
-            return
-        end
-        -- On the same channel, so it arrives before the greeting.
-        local told = false
-        for key, record in pairs(self:data() or {}) do
+--- Asks the guild for what this client misses, after saying what it has of
+--- each race. At login it also repeats the seals of this character: who was
+--- away at the closing, and came back while it was away, then has something to
+--- ask for (`askMissing`). Returns whether it asked.
+function Service:touch(login)
+    local now, races = self.platform:time(), self:data() or {}
+    if
+        not now
+        or now < self.nextProbe
+        or not self:ready()
+        -- What it has is worth nothing without the greeting.
+        or #self.transport.queue + count(races) >= queueLimit
+    then
+        return false
+    end
+    local me, seals = self.core.character, {}
+    for key, record in pairs(races) do
+        local event, seal = record.event, record.seal
+        if not record.copied and not record.cancelled then
             -- The organizer says it of its open races: see `rewind`.
-            local open = not record.seal or record.event.owner ~= self.core.character
-            if open and not record.copied and not record.cancelled then
-                told = true
-                self.transport:enqueue({ Codec.holding(record.event, self:holding(key, record)) }, nil, false)
+            if not seal or event.owner ~= me then
+                -- On the same channel, so it arrives before the greeting.
+                self.transport:enqueue({ Codec.holding(event, self:holding(key, record)) }, nil, false)
+            end
+            if login and seal and seal.actor == me then
+                seals[#seals + 1] = Codec.final(event, seal)
             end
         end
-        if not told then
-            self.transport:enqueue({ Codec.holdsNothing }, nil, false)
-        end
-        if self.transport:enqueue({ "H" }) then
-            self.nextProbe = now + 45 + self.platform.jitter()
-        end
     end
+    self.transport:enqueue({ "H" })
+    for _, packets in ipairs(seals) do
+        self.transport:enqueue(packets, nil, false)
+    end
+    self.nextProbe = now + 45 + self.platform.jitter()
+    return true
 end
 
 -- A sum of the results up to `head`, leaving out the missing ones: it tells
@@ -274,15 +286,25 @@ function Service:holding(key, record)
     return held
 end
 
--- Takes a result out of this copy of the ledger. One of this character goes
--- to the organizer again, with the same identifier.
-function Service:displace(record, sequence)
-    local entry, me = record.ledger[sequence], self.core.character
+-- Takes a result out of this copy of the ledger. The head is then the last one
+-- left: a seal with fewer results than the head is refused.
+local function withdraw(record, sequence)
+    local entry = record.ledger[sequence]
     local duel = Model.duelKey(entry.target, entry.opponent)
     record.ledger[sequence], record.index[entry.id] = nil, nil
     if duel then
         record.duels[duel] = nil
     end
+    while record.head > 0 and not record.ledger[record.head] do
+        record.head = record.head - 1
+    end
+    return entry
+end
+
+-- Withdraws a result that the organizer lost. One of this character goes to
+-- the organizer again, with the same identifier.
+function Service:displace(record, sequence)
+    local entry, me = withdraw(record, sequence), self.core.character
     if entry.actor == me and entry.source ~= "C" then
         if record.receipts then
             record.receipts[entry.id] = nil
@@ -318,26 +340,29 @@ function Service:rewind(record, held)
             self:displace(record, sequence)
         end
     end
-    record.head = 0
-    for sequence in pairs(record.ledger) do
-        record.head = math.max(record.head, sequence)
-    end
 end
 
 -- What was lost while this client was away is asked again also when nobody
 -- opens the page of the race, once its organizer has nothing more to tell:
--- results that wait their turn are not lost.
-Service.quiet = 60
+-- results that wait their turn are not lost. Not for ever: an older version
+-- may have nothing better to say.
+Service.quiet, Service.maximumAsks = 60, 6
+
+-- Whether the race lacks something that its organizer, or who sealed it, has.
+function Service:incomplete(key, record)
+    if record.seal then
+        return not self:settledHere(key, record)
+    end
+    return not record.event.hidden and count(record.ledger) < record.head
+end
 
 function Service:askMissing(at, now)
     if now < self.nextProbe then
         return
     end
     for key, record in pairs(self:data() or {}) do
-        local event, seal = record.event, record.seal
-        local source = seal and seal.actor or event.owner
-        local member = self.core.roster.members[source]
-        local asked = self.asked[key]
+        local source = record.seal and record.seal.actor or record.event.owner
+        local member, asked = self.core.roster.members[source], self.asked[key] or { tries = 0, at = 0 }
         if
             source ~= self.core.character
             and member
@@ -345,15 +370,14 @@ function Service:askMissing(at, now)
             and not record.cancelled
             and self:visible(record, at)
             and now - (self.heard[key] or 0) >= Service.quiet
-            and (not asked or now >= asked.at)
-            and (
-                seal and not self:settledHere(key, record)
-                or (not event.hidden and count(record.ledger) < record.head)
-            )
+            and now >= asked.at
+            and asked.tries < Service.maximumAsks
+            and self:incomplete(key, record)
         then
-            local tries = (asked and asked.tries or 0) + 1
-            self.asked[key] = { tries = tries, at = now + math.min(1800, 60 * 2 ^ tries) }
-            self:touch()
+            if self:touch() then
+                local tries = asked.tries + 1
+                self.asked[key] = { tries = tries, at = now + math.min(1800, 60 * 2 ^ tries) }
+            end
             return
         end
     end
@@ -610,8 +634,10 @@ local function supersedes(row, event)
 end
 
 -- Applies a revision. The highest one wins; an edit after a cancellation or a
--- seal is refused.
-function Service:revise(record, row, actor, at)
+-- seal is refused. `live` when it is told as it is made: an answer or a copy
+-- tells the race as the others have it, and the one here can be another edit
+-- with the number before.
+function Service:revise(record, row, actor, at, live)
     local event = record.event
     local current = event.revision or 0
     if
@@ -626,7 +652,7 @@ function Service:revise(record, row, actor, at)
     local candidate = Model.revise(event, row)
     if
         not Model.valid(candidate, at)
-        or not Model.revisionAllowed(record, candidate, row.edited, row.revision == current + 1)
+        or not Model.revisionAllowed(record, candidate, row.edited, live and row.revision == current + 1)
         -- An organizer who may no longer create races cannot raise the prizes.
         or (not self:managesRaces(actor) and not addon.Scaglie.same(event.prizes, candidate.prizes))
     then
@@ -867,7 +893,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
     if row.packet == "V" then
         if not copied then
             self:settle(record, row, actor)
-            return self:revise(record, row, actor, at)
+            return self:revise(record, row, actor, at, channel == "GUILD")
         end
         local base = self:copyBase(record)
         if not self:revise(record, row, actor, at) then
@@ -896,9 +922,18 @@ function Service:acceptSnapshot(row, actor, at, channel)
         and not record.seal
         and not record.cancelled
         and row.at >= Model.finish(record.event)
-        and row.sequence >= record.head
+        and (row.sequence >= record.head or actor == row.owner)
         and self:canSeal(record, actor, row.at)
     then
+        if row.sequence < record.head then
+            -- The organizer lost some results in a crash and this client did
+            -- not hear it: no number here is sure, and all is asked again.
+            for sequence = record.head, 1, -1 do
+                if record.ledger[sequence] then
+                    self:displace(record, sequence)
+                end
+            end
+        end
         -- Cancellation is final: a seal never revives a cancelled competition.
         row.actor = actor
         record.seal, record.sealedPlayers = row, {}
@@ -1125,21 +1160,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
         return true
     elseif lead == "C" then
-        if channel ~= "GUILD" or not self:ready() then
-            return false
-        end
-        -- Kept in memory until the greeting that follows is answered.
-        self.holds[actor] = self.holds[actor] or {}
-        local record = row and self:get(Model.key(row))
-        local answers = record and self:answersFor(record)
-        if record and (answers or record.event.owner == actor or record.editor) then
-            self.holds[actor][Model.key(row)] = row
-            row.missing = answers and self:missing(record, row, nil, actor)
-        end
-        if record and actor == row.owner and actor ~= self.core.character then
-            self:rewind(record, row)
-        end
-        return true
+        return self:hearHolding(row, actor, channel)
     elseif lead == "Y" then
         if channel == "GUILD" and now and self:ready() then
             self:recoverArchive(actor, now, at)
@@ -1364,7 +1385,7 @@ function Service:mergeEntry(record, entry)
         return false
     end
     if known then
-        record.ledger[known], record.index[entry.id] = nil, nil
+        withdraw(record, known)
     end
     if taken then
         self:displace(record, entry.sequence)
@@ -1719,6 +1740,12 @@ function Service:addCatch(record, item, amount, at, evidence, creatureDrop)
             return false
         end
     end
+    if not self.resumed[run] then
+        -- What waited at the last save goes alone, always with the same
+        -- identifiers: a crash can bring it back after it was sent.
+        self.resumed[run] = true
+        self:flushCatches(record, at, true)
+    end
     local key = (creatureDrop and "D" or "N") .. item
     local row = run.items[key] or { rule = item, amount = 0, drop = creatureDrop and true or nil }
     row.amount, row.at = row.amount + amount, at
@@ -1756,8 +1783,9 @@ function Service:flushCatches(record, at, final)
         while row.amount > 0 do
             chunk = chunk + 1
             local amount = math.min(row.amount, 1000)
-            -- With the time, because a crash takes `serial` back.
-            local evidence = ("catches:%d:%s:%d:%d"):format(run.serial, key, chunk, at)
+            -- With the time of the last catch, because a crash takes `serial`
+            -- back and other catches follow.
+            local evidence = ("catches:%d:%s:%d:%d"):format(run.serial, key, chunk, row.at)
             local id = self:nativeID(event, evidence)
             run.sent[id] = amount * (Model.rule(event, row.rule) or 0)
             if not self:submitNative(record, row.rule, amount, row.at, evidence, row.drop) then
@@ -2802,11 +2830,32 @@ function Service:answersFor(record)
     return record.event.owner == me or (record.seal ~= nil and record.seal.actor == me)
 end
 
+-- What a member has of a race. On the guild channel it comes before its
+-- greeting, and is kept in memory until that is answered. The organizer says
+-- it of its own race, also to one member alone: see `recoverRace`.
+function Service:hearHolding(row, actor, channel)
+    local key = Model.key(row)
+    local record = self:ready() and self:get(key)
+    if not record then
+        return false
+    end
+    local answers = self:answersFor(record)
+    if channel == "GUILD" and (answers or record.event.owner == actor or record.editor) then
+        self.holds[actor] = self.holds[actor] or {}
+        self.holds[actor][key] = row
+        row.missing = answers and self:missing(record, row, nil, actor)
+    end
+    if actor == row.owner and actor ~= self.core.character then
+        self:rewind(record, row)
+    end
+    return true
+end
+
 -- An answer goes out a little at a time, so that who asks next does not wait
 -- for the whole of it: this many batches, then the rest once only a few wait.
 Service.replyBatch, Service.replyRoom = 24, 12
--- Who does not say what it holds, as versions up to 3.42, gets this many for
--- each question, and goes on from there at the next one.
+-- An older version does not say what it has and gets everything: this many for
+-- each question, and the next one goes on from there.
 Service.replyLimit = 120
 
 -- Tells what comes before the results of a race: what it is, its seal, who
@@ -2941,7 +2990,7 @@ function Service:recover(recipient, now, at, since)
         self.answers[recipient], self.holds[recipient] = nil, nil
         return
     end
-    if not self.holds[recipient] then
+    if not self.core.release:runs(recipient, Codec.holdingSince) then
         answer.left = answer.left - (#queue - before)
         if answer.left <= 0 then
             return
@@ -3018,7 +3067,7 @@ function Service:tick(now, canSend)
     end
     if self.probe and now >= self.probe then
         self.probe = nil
-        self:touch()
+        self:touch(true)
     end
     -- The last catches leave as soon as the race ends, inside the
     -- reconciliation time.

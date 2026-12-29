@@ -280,6 +280,13 @@ function Release:observe(guid, text, mode, now)
     end
 end
 
+--- Whether a member runs `text` or a later release, from the packets heard
+--- in this session.
+function Release:runs(guid, text)
+    local version = parse((self.observed[guid] or ""):sub(1, -2))
+    return version ~= nil and version.code >= parse(text).code
+end
+
 function Release:observeDebug(guid, version, mode)
     local core = self.core
     if not self:canInspect() then

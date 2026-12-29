@@ -594,3 +594,266 @@ test("a decision by hand lost on the way is told again two minutes later", funct
     agree(p, key)
     equal(service(p[3]):get(key).adjusted[p[4].guid], 8)
 end)
+
+test("the results of who was away during the crash of the organizer come back too", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    catch(p[4], 1)
+    world:step(4)
+    local db = away(world, p[1])
+    back(world, p[1], db)
+    world:step(12)
+    local saved = copy(p[1].core.db)
+    catch(p[3], 5)
+    world:step(2)
+    catch(p[3], 4)
+    world:step(8)
+    equal(service(p[1]):get(key).head, 3)
+    local own = away(world, p[3])
+    world:logout(p[1])
+    world:step(4)
+    back(world, p[1], saved)
+    world:step(20)
+    equal(service(p[1]):get(key).head, 1)
+    back(world, p[3], own)
+    world:step(20)
+    equal(service(p[1]):get(key).head, 3)
+    agree(p, key)
+    close(world, p[1], key)
+    equal(closedBy(p, key).participants[p[3].guid].won, true)
+end)
+
+test("a result with a lower number after a crash does not leave the old last one behind", function()
+    local world, p = guild(5)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4], p[5] })
+    catch(p[4], 1)
+    world:step(4)
+    local db = away(world, p[1])
+    back(world, p[1], db)
+    world:step(12)
+    local saved = copy(p[1].core.db)
+    catch(p[5], 2)
+    world:step(3)
+    catch(p[4], 9)
+    world:step(4)
+    equal(service(p[3]):get(key).head, 3)
+    -- Carla, who made the second result, does not come back.
+    away(world, p[5])
+    world:logout(p[1])
+    world:step(4)
+    -- Anna does not hear that the organizer has fewer results.
+    unheard(world, p[3], function()
+        back(world, p[1], saved)
+        world:step(4)
+    end)
+    -- Bruno sends his again: it gets the number of Carla's.
+    world:step(20)
+    equal(service(p[1]):get(key).head, 2)
+    close(world, p[1], key)
+    world:step(90)
+    closedBy({ p[1], p[2], p[3], p[4] }, key)
+end)
+
+test(
+    "a race closed while a member and then its organizer were away is known once the organizer is back",
+    function()
+        local world, p = guild(4)
+        local key = create(world, p[1])
+        begin(world, key, { p[3], p[4] })
+        catch(p[3], 5)
+        world:step(4)
+        local db = away(world, p[3])
+        close(world, p[1], key)
+        local own = away(world, p[1])
+        back(world, p[3], db)
+        world:step(60)
+        equal(service(p[3]):get(key).seal, nil)
+        back(world, p[1], own)
+        world:step(60)
+        closedBy(p, key)
+    end
+)
+
+test("catches saved before a reload are counted once also when the game then crashes", function()
+    local world, p = guild(3)
+    local key = create(world, p[1])
+    begin(world, key, { p[3] })
+    -- Three fish not sent yet when the interface is loaded again.
+    service(p[3]).catchInterval = 30
+    catch(p[3], 1)
+    world:step(4)
+    service(p[3]).catchAllowance = function()
+        return 0
+    end
+    catch(p[3], 3)
+    world:step(4)
+    equal(service(p[1]):standings(service(p[1]):get(key))[1].total, 1)
+    local saved = copy(p[3].core.db)
+    world:logout(p[3])
+    back(world, p[3], copy(saved))
+    world:step(20)
+    catch(p[3], 2)
+    world:step(14)
+    equal(service(p[1]):standings(service(p[1]):get(key))[1].total, 6)
+    world:logout(p[3])
+    world:step(4)
+    back(world, p[3], saved)
+    world:step(20)
+    catch(p[3], 4)
+    world:step(14)
+    equal(service(p[1]):standings(service(p[1]):get(key))[1].total, 10)
+    close(world, p[1], key)
+    closedBy(p, key)
+end)
+
+test("who holds another edit with the same number takes the race as the organizer has it", function()
+    local world, p = guild(4)
+    local key = create(world, p[1], { start = at(p[1]) + 600 })
+    for index = 3, 4 do
+        equal(service(p[index]):join(service(p[index]):get(key), 0), "competitionJoined")
+    end
+    world:step(4)
+    -- The deputy does not hear the first edit and makes another one.
+    unheard(world, p[2], function()
+        edit(p[1], key, { prizes = { 60, 40, 20 } })
+        world:step(4)
+    end)
+    local db = away(world, p[4])
+    edit(p[2], key, { start = service(p[2]):get(key).event.start + 60 })
+    world:step(4)
+    jump(world, p[1], service(p[1]):get(key).event.start + 5)
+    edit(p[1], key, { prizes = { 300, 200, 100 } })
+    world:step(4)
+    back(world, p[4], db)
+    world:step(20)
+    catch(p[4], 5)
+    world:step(4)
+    close(world, p[1], key)
+    closedBy(p, key)
+    equal(select(2, addon.Scaglie.ledger(p[4].core.guild))[p[4].guid], 300)
+end)
+
+-- Results in the ledger of the organizer, as if they had come during the race.
+local function fill(player, key, target, size)
+    local record = service(player):get(key)
+    for sequence = 1, size do
+        local time = record.event.start + 1
+        local entry = {
+            sequence = sequence,
+            id = addon.sha256(key .. sequence):sub(1, 16),
+            actor = target.guid,
+            target = target.guid,
+            at = time,
+            observed = time,
+            zone = 41,
+            rule = 77,
+            amount = 1,
+            delta = 1,
+            source = "N",
+            reason = "",
+        }
+        record.ledger[sequence], record.index[entry.id], record.head = entry, sequence, sequence
+    end
+end
+
+local function sent(world, from, player, pattern)
+    return world:count(from, function(packet)
+        return packet.from == player and packet.prefix == Codec.prefix and packet.message:find(pattern) ~= nil
+    end)
+end
+
+test("a login without races costs one packet, and a long race comes with one question", function()
+    local world, p = guild(4, 3)
+    local before = world.now
+    back(world, p[4])
+    world:step(20)
+    equal(sent(world, before, p[4], "."), 1)
+    local db = away(world, p[4])
+    local key = create(world, p[1])
+    begin(world, key, { p[1], p[3] })
+    fill(p[1], key, p[3], 200)
+    world:step(4)
+    before = world.now
+    back(world, p[4], db)
+    world:step(160)
+    equal(sent(world, before, p[4], "."), 1)
+    equal(addon.count(service(p[4]):get(key).ledger), 200)
+    -- Who has everything says so and costs the organizer nothing.
+    db = away(world, p[4])
+    before = world.now
+    back(world, p[4], db)
+    world:step(20)
+    equal(sent(world, before, p[4], "."), 2)
+    equal(sent(world, before, p[1], "."), 0)
+end)
+
+test("an older version gets a part of a long answer for each question", function()
+    local world, p = guild(4, 3)
+    local key = create(world, p[1])
+    begin(world, key, { p[1], p[3] })
+    fill(p[1], key, p[3], 200)
+    world:step(4)
+    local before = world.now
+    back(world, p[4])
+    p[4].core.release.encode = function(_, message)
+        return "~P3.42.0|" .. message
+    end
+    world:step(200)
+    local record, limit = service(p[4]):get(key), addon.Competitions.replyLimit
+    local first = sent(world, before, p[1], ".")
+    assert(first >= limit and first < limit + addon.Competitions.replyBatch, first)
+    assert(record.head < 200)
+    -- The next question goes on from there.
+    ask(world, p[4])
+    world:step(60)
+    equal(addon.count(record.ledger), 200)
+end)
+
+test("a client asks a few times and not for ever for a result that nobody sends", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    world.drop = function(packet)
+        return packet.message:match("^D|%x+|1|%d+|L|[^|]+|%x+|1|") ~= nil
+    end
+    catch(p[3], 5)
+    world:step(4)
+    catch(p[4], 3)
+    world:step(4)
+    equal(service(p[4]):get(key).head, 2)
+    equal(service(p[4]):get(key).ledger[1], nil)
+    local before = world.now
+    for _ = 1, 400 do
+        world.now = world.now + 30
+        world:step(1)
+    end
+    equal(sent(world, before, p[4], "^H$"), addon.Competitions.maximumAsks)
+    world.drop = nil
+    ask(world, p[4])
+    equal(service(p[4]):get(key).ledger[1].amount, 5)
+end)
+
+test("what a member has of a race fits in one packet", function()
+    local row = { owner = "Player-9999-0FFFFFFF", id = ("f"):rep(16) }
+    local held = {
+        at = 4294967295,
+        edited = 4294967295,
+        sealed = 4294967295,
+        roster = ("f"):rep(16),
+        head = Model.maximumLedger,
+        sum = 4294967295,
+        holes = {},
+    }
+    for index = 1, addon.Competitions.maximumHoles do
+        held.holes[index] = { first = 1000 + index, last = 1000 + index }
+    end
+    local packet = Codec.holding(row, held)
+    assert(#packet <= addon.Wire.maxBytes, #packet)
+    local lead, decoded = Codec.decodeAction(packet, 1)
+    equal(lead, "C")
+    equal(decoded.sum, 4294967295)
+    equal(#decoded.holes, addon.Competitions.maximumHoles)
+    equal(decoded.holes[12].last, 1012)
+end)

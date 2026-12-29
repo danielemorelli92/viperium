@@ -491,9 +491,8 @@ end
 -- answer holds only the rest: the time of the last edit, the time of the seal
 -- once its outcome is stored, the digest of who takes part, the last result,
 -- a sum of the results and which ones are missing ("5-9,12-12" or "-").
--- Versions up to 3.42 ignore it and send everything. Who has no race says so
--- with the letter alone.
-Codec.holdsNothing = "C"
+-- Earlier versions neither send nor read it.
+Codec.holdingSince = "3.43.0"
 
 function Codec.holding(row, held)
     local holes = {}
@@ -546,12 +545,10 @@ function Codec.gain(row, entry)
 end
 
 function Codec.decodeAction(text, now)
-    if text == "Y" or text == Codec.holdsNothing then
+    if text == "Y" or text == "K" then
         return text
     end
-    if text == "K" then
-        return "K"
-    elseif text:sub(1, 2) == "K|" or text:sub(1, 2) == "I|" then
+    if text:sub(1, 2) == "K|" or text:sub(1, 2) == "I|" then
         local owner, id = addon.TournamentModel.source(text:sub(3))
         if owner then
             return text:sub(1, 1), { owner = owner, id = id }
