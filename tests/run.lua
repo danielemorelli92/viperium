@@ -50,6 +50,7 @@ local suites = {
     "fishing_loot",
     "competition_changes",
     "competition_recovery",
+    "competition_crashes",
     "competition_points",
     "battleground_honor",
     "tournaments",
