@@ -221,21 +221,35 @@ function Model.changed(event, row)
         or event.prize ~= row.prize
 end
 
+-- Whether an accepted score is worth the same under the definition `row`.
+local function keeps(entry, row)
+    if entry.source == "C" then
+        return true
+    end
+    local points = entry.rule == 0 and 0 or Model.rule(row, entry.rule)
+    return points ~= nil
+        and entry.delta == points * entry.amount
+        and entry.zone == row.zone
+        and (entry.match ~= nil) == (row.matches ~= nil)
+end
+
 -- Whether a revision edited at `edited` may replace the stored event. Before
 -- the start every editable field may change. From the start the rules, the
 -- zone, the teams and the like are locked (Model.locked); the title and the
 -- texts may change, and while the race is on also its Scaglie and its
 -- duration, whose new end is never before the edit, so no result falls out.
 -- `consecutive` is false when intermediate revisions were missed: the stored
--- event then cannot judge the edit, and only accepted scores freeze it.
+-- event then cannot judge the edit, and only accepted scores freeze it. A
+-- score can arrive before the revision it was made under, so it freezes only
+-- what would change its points.
 function Model.revisionAllowed(record, row, edited, consecutive)
     local event = record.event
-    if Model.locked(event, row) then
+    if not consecutive or Model.locked(event, row) then
         if consecutive and (edited >= row.start or edited >= event.start) then
             return false
         end
         for _, entry in pairs(record.ledger) do
-            if entry.source ~= "C" then
+            if not keeps(entry, row) then
                 return false
             end
         end
@@ -247,8 +261,7 @@ function Model.revisionAllowed(record, row, edited, consecutive)
     if event.duration ~= row.duration and Model.finish(row) < edited then
         return false
     end
-    return not consecutive
-        or edited < Model.finish(event)
+    return edited < Model.finish(event)
         or (event.duration == row.duration and addon.Scaglie.same(event.prizes, row.prizes))
 end
 

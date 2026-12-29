@@ -136,9 +136,9 @@ test(
         world:step(15)
         local recovered = assert(lateService:get(key))
         assert(recovered.header.closed)
-        equal(select(2, Model.stages(recovered, first, finish)), false)
-        lateService:request(recovered, late.platform:time())
-        world:step(35)
+        -- Its stages arrive too, without its page: the prizes need them.
+        world:step(45)
+        equal(select(2, Model.stages(recovered, first, finish)), true)
         equal(score(recovered, lateService, first, finish)[1].total, 40)
     end
 )

@@ -400,7 +400,7 @@ local function unpackEntry(f, now)
         or not addon.isGUID(f[6])
         or not addon.isGUID(f[7])
         or not int(at, 1, now + 120)
-        or not int(observed, 1, at)
+        or not int(observed, 1, at + 120)
         or not int(zone, 0, max)
         or not int(rule, 0, max)
         or not int(amount, 0, 1000)
@@ -419,7 +419,8 @@ local function unpackEntry(f, now)
         actor = f[6],
         target = f[7],
         at = at,
-        observed = observed,
+        -- An organizer on an earlier version keeps the clock of the member.
+        observed = math.min(observed, at),
         zone = zone,
         rule = rule,
         amount = amount,
@@ -485,6 +486,56 @@ function Codec.action(lead, row, suffix)
     return lead .. "|" .. row.owner .. "|" .. row.id .. "|" .. suffix
 end
 
+-- What this client already has of a race, told before a greeting so that the
+-- answer holds only the rest: the time of the last edit, the time of the seal
+-- once its outcome is stored, the digest of who takes part, the last result,
+-- a sum of the results and which ones are missing ("5-9,12-12" or "-").
+-- Versions up to 3.42 ignore it and send everything.
+function Codec.holding(row, held)
+    local holes = {}
+    for index, hole in ipairs(held.holes) do
+        holes[index] = hole.first .. "-" .. hole.last
+    end
+    return Codec.action(
+        "C",
+        row,
+        ("%d|%d|%d|%s|%d|%08x|%s"):format(
+            held.at,
+            held.edited,
+            held.sealed,
+            held.roster,
+            held.head,
+            held.sum,
+            holes[1] and table.concat(holes, ",") or "-"
+        )
+    )
+end
+
+local function decodeHolding(row, payload)
+    local at, edited, sealed, roster, head, sum, holes =
+        payload:match("^(%d+)|(%d+)|(%d+)|(%x+)|(%d+)|(%x+)|([%d,%-]+)$")
+    row.at, row.edited, row.sealed, row.head = n(at), n(edited), n(sealed), n(head)
+    if
+        not addon.isInteger(row.at, 1, max)
+        or not addon.isInteger(row.edited, 0, max)
+        or not addon.isInteger(row.sealed, 0, max)
+        or not addon.isInteger(row.head, 0, Model.maximumLedger)
+        or not addon.isHex(roster, 16)
+        or not addon.isHex(sum, 8)
+    then
+        return nil
+    end
+    row.roster, row.sum, row.holes = roster, tonumber(sum, 16), {}
+    for first, last in (holes == "-" and "" or holes):gmatch("(%d+)%-(%d+)") do
+        first, last = n(first), n(last)
+        if not addon.isInteger(first, 1, row.head) or not addon.isInteger(last, first, row.head) then
+            return nil
+        end
+        row.holes[#row.holes + 1] = { first = first, last = last }
+    end
+    return row
+end
+
 function Codec.gain(row, entry)
     local suffix = ("%s|%s|%d|%d"):format(entry.id, entry.target, entry.at, entry.delta)
     return Codec.action("G", row, entry.match and suffix .. "|B" .. entry.match or suffix)
@@ -529,12 +580,15 @@ function Codec.decodeAction(text, now)
             end
         end
     end
-    local lead, owner, id, payload = text:match("^([JPNARXGQ])|([^|]+)|([^|]+)|(.+)$")
+    local lead, owner, id, payload = text:match("^([JPNARXGQC])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then
         return nil
     end
     local row = { owner = owner, id = id, match = match }
-    if lead == "J" or lead == "P" then
+    if lead == "C" then
+        row = decodeHolding(row, payload)
+        return row and lead, row
+    elseif lead == "J" or lead == "P" then
         if lead == "P" then
             row.target, payload = payload:match("^([^|]+)|(.+)$")
             if not addon.isGUID(row.target) then
@@ -551,9 +605,11 @@ function Codec.decodeAction(text, now)
             return nil
         end
     elseif lead == "Q" then
-        -- A departure: sent by the member, or relayed by the organizer.
-        local target, stamp, revision = payload:match("^([^|]+)|(%d+)|(%d+)$")
-        row.target, row.at, row.revision = target, n(stamp), n(revision)
+        -- A departure: sent by the member, or relayed by the organizer, who
+        -- can also say the team that keeps the points of the member.
+        local head, team = payload:match("^(.+|%d+|%d+)|([0-4])$")
+        local target, stamp, revision = (head or payload):match("^([^|]+)|(%d+)|(%d+)$")
+        row.target, row.at, row.revision, row.team = target, n(stamp), n(revision), team and n(team)
         if
             not addon.isGUID(target)
             or not addon.isInteger(row.at, 1, now + 120)

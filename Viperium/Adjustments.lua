@@ -23,7 +23,7 @@ Adjustments.limit = 2000
 Adjustments.maximumPoints, Adjustments.maximumScaglie = 1000000, 100000
 -- Bytes of records in one packet, and seconds before the same member is told
 -- again what there is when nothing changed.
-Adjustments.packetSize, Adjustments.replyEvery = 2400, 600
+Adjustments.packetSize, Adjustments.replyEvery = 2400, 120
 
 local int, max = addon.isInteger, 4294967295
 local noRace = ("0"):rep(16)

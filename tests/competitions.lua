@@ -1009,7 +1009,8 @@ test(
         local firstCreature = "Creature-0-1-2-3-77-000000FA"
         local secondCreature = "Creature-0-1-2-3-77-000000FB"
         everyCatch(b.competitions)
-        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. ":catches:2:N77:1"):sub(1, 16)
+        local evidence = (":catches:2:N77:1:%d"):format(b.platform:serverTime())
+        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. evidence):sub(1, 16)
         local waiting = true
         world.drop = function(packet)
             return waiting

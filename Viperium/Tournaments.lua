@@ -98,6 +98,31 @@ function Service:forgetCopies(actor)
     end
 end
 
+-- Two people can change a stage at the same time, and a member can miss one of
+-- the two: a closed tournament has the stages of who closed it. They follow
+-- the closing; who does not get them asks later (`maintain`).
+function Service:verify(record)
+    local waiting = {}
+    for id in pairs(record.header.stages) do
+        waiting[id] = true
+    end
+    record.verify = next(waiting) and waiting or nil
+    self.asked = self.asked or {}
+    self.asked[Model.key(record.header)] = (self.core.platform:time() or 0) + 30
+end
+
+-- Whether a stage comes from who gave the closing, and is then the right one.
+function Service.verified(record, id, actor)
+    if not record.verify or actor ~= (record.editor or record.header.owner) then
+        return false
+    end
+    record.verify[id] = nil
+    if not next(record.verify) then
+        record.verify = nil
+    end
+    return true
+end
+
 function Service:accept(row, actor, copied)
     local comp = self.competitions
     if not comp:ready() or not self:manages(actor) then
@@ -150,6 +175,9 @@ function Service:accept(row, actor, copied)
         record.editor = actor ~= row.owner and actor or nil
         comp.adjustments:apply("T", key)
         if row.closed then
+            if actor ~= self.core.character then
+                self:verify(record)
+            end
             addon.Scaglie.notify(self.core)
             addon.AwardLog.touch(self.core)
         end
@@ -163,9 +191,6 @@ function Service:accept(row, actor, copied)
     if
         not record
         or record.header.stages[row.id] ~= row.revision
-        or (record.stages[row.id] and record.stages[row.id].revision == row.revision and Codec.stageBody(
-            record.stages[row.id]
-        ) >= Codec.stageBody(row))
         or row.start < record.header.first
         or row.start >= record.header.finish
         or (
@@ -174,6 +199,13 @@ function Service:accept(row, actor, copied)
         )
     then
         return false
+    end
+    local own, verified = record.stages[row.id], Service.verified(record, row.id, actor)
+    if own and own.revision == row.revision then
+        local mine, theirs = Codec.stageBody(own), Codec.stageBody(row)
+        if mine == theirs or (not verified and (record.header.closed or mine > theirs)) then
+            return false
+        end
     end
     for id, stage in pairs(record.stages) do
         if id ~= row.id and row.source and stage.source == row.source and record.header.stages[id] then
@@ -499,6 +531,10 @@ function Service:addStage(record, title, start, source)
     if count(header.stages) >= Model.maximumStages then
         return "tournamentLimit"
     end
+    -- A race already in it could be among the stages that are not here yet.
+    if not select(2, Model.stages(record, header.first, header.finish)) then
+        return "tournamentSyncing"
+    end
     if source then
         local candidate
         for _, row in ipairs(self:sources(record)) do
@@ -680,6 +716,11 @@ function Service:close(record, early)
     local dropped = {}
     for index, stage in ipairs(waiting) do
         dropped[index] = stage.id
+    end
+    -- With all its stages, for who missed a change of one of them.
+    record.publication = record.publication or { stages = {} }
+    for id in pairs(record.header.stages) do
+        record.publication.stages[id] = true
     end
     self:change(record, nil, dropped, at)
     addon.AwardLog.touch(self.core)
@@ -883,6 +924,20 @@ function Service:maintain(at, now)
             end
         end
         self:publish(record)
+        -- The prizes of a closed tournament need its stages, also when nobody
+        -- opens its page.
+        local key = Model.key(header)
+        self.asked = self.asked or {}
+        if
+            header.closed
+            and not record.copied
+            and now
+            and now >= (self.asked[key] or 0)
+            and (record.verify or not select(2, Model.stages(record, header.first, header.finish)))
+            and self:request(record, now)
+        then
+            self.asked[key] = now + 1800
+        end
     end
 end
 
@@ -912,6 +967,7 @@ function Service:request(record, now)
         if guid ~= me and member and member.presence ~= "memberStatusOffline" then
             if self.competitions.transport:enqueue({ "K|" .. key }, guid) then
                 self.requests[key] = now + 30
+                return true
             end
             return
         end
@@ -928,10 +984,11 @@ function Service:recover(row, recipient, now, channel)
     end
     local record = row and self:get(Model.key(row))
     self.replies = self.replies or {}
-    if (row and not record) or now < (self.replies[recipient] or 0) or #transport.queue >= 24 then
+    local slot = recipient .. (row and "|" .. Model.key(row) or "")
+    if (row and not record) or now < (self.replies[slot] or 0) or #transport.queue >= 90 then
         return
     end
-    self.replies[recipient] = now + 8
+    self.replies[slot] = now + 8
     if record then
         transport:enqueue(Codec.header(record.header), recipient)
         for id, revision in pairs(record.header.stages) do

@@ -204,7 +204,8 @@ local function raceItems(core, at, actor, visit)
                         if cancelled then
                             send({ CompetitionWire.action("X", event, cancelled.at) })
                         else
-                            service:recoverRoster(record, recipient, key)
+                            service:recoverRoster(record, recipient)
+                            service:recoverLedger(record, recipient, key)
                         end
                     end,
                 })
