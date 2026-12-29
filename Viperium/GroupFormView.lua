@@ -79,10 +79,9 @@ local function kindTiles(parent, onSelect)
         tile.label:SetWordWrap(true)
         tile:SetFontString(tile.label)
         tile:SetText(L.signalKinds[kind])
-        tile:SetScript("OnEnter", function(owner)
-            Theme.showTooltip(owner, L.signalKinds[kind], { L.signalKindInfo[kind] })
+        Theme.hint(tile, function()
+            return L.signalKinds[kind], { L.signalKindInfo[kind] }
         end)
-        tile:SetScript("OnLeave", Theme.hideTooltip)
         group.tiles[index] = tile
     end
     function group.arrange(_, width)

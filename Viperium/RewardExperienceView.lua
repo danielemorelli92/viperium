@@ -74,10 +74,9 @@ function View.new(core, frame, heading, _, openUpgrade)
     progress:SetSize(progressWidth, 20)
     progress:SetPoint("TOPRIGHT", 0, -6)
     progress:EnableMouse(true)
-    progress:SetScript("OnEnter", function(owner)
-        Theme.showTooltip(owner, self.percent:GetText(), { self.exactXP })
+    Theme.hint(progress, function()
+        return self.percent:GetText(), { self.exactXP }
     end)
-    progress:SetScript("OnLeave", Theme.hideTooltip)
     self.progress = progress
     self.bar = Theme.progress(progress, 8, colors.gold)
     self.bar:SetPoint("LEFT")

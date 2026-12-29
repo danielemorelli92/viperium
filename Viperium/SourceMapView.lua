@@ -34,11 +34,8 @@ function View.new(parent, platform, onPress)
     canvas:EnableMouse(onPress ~= nil)
     if onPress then
         canvas:SetScript("OnClick", onPress)
-        canvas:SetScript("OnEnter", function(owner)
-            Theme.showTooltip(owner, self:zoneName(self.map), { L.howToMapTip })
-        end)
-        canvas:SetScript("OnLeave", function()
-            Theme.hideTooltip()
+        Theme.hint(canvas, function()
+            return self:zoneName(self.map), { L.howToMapTip }
         end)
     end
     -- Above the tiles, so that their order never hides a point.

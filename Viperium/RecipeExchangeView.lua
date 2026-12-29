@@ -579,7 +579,7 @@ function View:refreshList(at)
                 View.fillRecipe(row, entry, missing, self.dateText, self.core)
             end
             Theme.stripeRow(row, index)
-            Theme.markRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
+            Theme.selectRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
         end
     end
     -- The missing checklist keeps its status line even with rows; the owned

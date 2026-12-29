@@ -168,11 +168,10 @@ local function newRow(self)
     row.meta:SetPoint("TOPLEFT", 56, -29)
     row.meta:SetPoint("RIGHT", -8, 0)
     row.meta:SetWordWrap(false)
-    row:HookScript("OnEnter", function(control)
-        -- The names of the long ones are cut in the list.
-        Theme.showTooltip(control, control.name:GetText(), { control.meta:GetText() })
+    -- The names of the long ones are cut in the list.
+    Theme.hint(row, function(control)
+        return control.name:GetText(), { control.meta:GetText() }
     end)
-    row:HookScript("OnLeave", Theme.hideTooltip)
     return row
 end
 
@@ -714,12 +713,9 @@ local function newStepIcon(card)
     tile.name = Theme.text(tile, "meta", colors.text)
     tile.name:SetPoint("LEFT", 38, 0)
     tile.name:SetWordWrap(false)
-    tile:HookScript("OnEnter", function(control)
-        if control.spellName then
-            Theme.showTooltip(control, control.spellName)
-        end
+    Theme.hint(tile, function(control)
+        return control.spellName
     end)
-    tile:HookScript("OnLeave", Theme.hideTooltip)
     tile:SetHeight(30)
     return tile
 end

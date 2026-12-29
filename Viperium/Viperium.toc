@@ -271,6 +271,10 @@ GuildTransport.lua
 Preload.lua
 Core.lua
 Theme.lua
+ThemeControls.lua
+ThemeParts.lua
+ThemeSkins.lua
+ThemeTooltip.lua
 LoadingView.lua
 Widgets.lua
 Art.lua
@@ -416,7 +420,16 @@ RehearsalWindow.lua
 RehearsalView.lua
 ForeverProbe.lua
 UI.lua
+UIWindow.lua
+UIPages.lua
+UINavigation.lua
+UIMinimap.lua
+UIGuidami.lua
+UINotices.lua
+DiagnosticsReport.lua
 Shell.lua
+ShellMenu.lua
+ShellBar.lua
 QuestGuideButton.lua
 Commands.lua
 LiveSurfaceChecks.lua

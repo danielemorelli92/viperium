@@ -205,7 +205,7 @@ function View:refresh()
                 L.relayRowMeta:format(memberName(core, row.owner), memberName(core, row.relay))
             )
             Theme.stripeRow(widget, index)
-            Theme.markRow(widget, row == self.selected)
+            Theme.selectRow(widget, row == self.selected)
             if row == self.selected then
                 selected = { row = row, title = title }
             end

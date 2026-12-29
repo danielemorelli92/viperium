@@ -265,10 +265,9 @@ local function newBoss(parent, size)
             control.choose(control.group)
         end
     end)
-    token:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, control.title, control.hint and { control.hint })
+    Theme.hint(token, function(control)
+        return control.title, control.hint and { control.hint }
     end)
-    token:SetScript("OnLeave", Theme.hideTooltip)
     return token
 end
 

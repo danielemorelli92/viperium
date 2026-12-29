@@ -86,10 +86,7 @@ function Board.new(core, parent, go)
     self.lists = Theme.actionButton(frame, "secondary", L.equipmentLists, 110, function()
         go.lists()
     end, 28)
-    self.lists:HookScript("OnEnter", function(own)
-        Theme.showTooltip(own, L.equipmentLists, { L.equipmentListsHint })
-    end)
-    self.lists:HookScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(self.lists, L.equipmentLists, { L.equipmentListsHint })
     self.lists:SetPoint("TOPRIGHT", 0, -2)
     self.scroll = Widgets.scrollFrame(frame)
     self.scroll:ClearAllPoints()
@@ -130,22 +127,20 @@ function Board:buildPanel(content)
     self.getTitle:SetText(L.equipmentGet)
     self.effort = Theme.chip(panel, "gold", "")
     self.effort:EnableMouse(true)
-    self.effort:SetScript("OnEnter", function(own)
-        if self.chosen then
-            local effort = self.chosen.effort
-            Theme.showTooltip(own, L.equipmentEffort[effort], { L.equipmentEffortHint[effort] })
+    Theme.hint(self.effort, function()
+        local effort = self.chosen and self.chosen.effort
+        if effort then
+            return L.equipmentEffort[effort], { L.equipmentEffortHint[effort] }
         end
     end)
-    self.effort:SetScript("OnLeave", Theme.hideTooltip)
     self.bis = Theme.chip(panel, "sky", "")
     self.bis:EnableMouse(true)
-    self.bis:SetScript("OnEnter", function(own)
+    Theme.hint(self.bis, function()
         local bis = self.chosen and self.chosen.bis
         if bis then
-            Theme.showTooltip(own, L.bisChip[bis], { L.bisHint[bis] })
+            return L.bisChip[bis], { L.bisHint[bis] }
         end
     end)
-    self.bis:SetScript("OnLeave", Theme.hideTooltip)
     self.place = line(panel, "body", colors.text, true)
     self.facts = addon.Facts.new(panel)
     self.guide = Theme.actionButton(panel, "primary", L.equipmentGuide, 130, function()

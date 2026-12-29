@@ -227,10 +227,7 @@ local function build(self)
     card.distance:SetPoint("RIGHT", -8, 0)
     card.distance:SetJustifyH("LEFT")
     card.distance:SetWordWrap(false)
-    card:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.pointerTitle, L.pointerActions)
-    end)
-    card:SetScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(card, L.pointerTitle, L.pointerActions)
     card:SetScript("OnClick", function()
         local place = self.target
         if place and place.map then

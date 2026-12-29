@@ -197,12 +197,9 @@ function View:buildBoard()
                     end
                 end)
             end
-            row:HookScript("OnEnter", function(control)
-                if control.tooltip then
-                    Theme.showTooltip(control, control.tooltip)
-                end
+            Theme.hint(row, function(control)
+                return control.tooltip
             end)
-            row:HookScript("OnLeave", Theme.hideTooltip)
         end,
         draw = function(row, entry)
             self:drawRow(row, entry)

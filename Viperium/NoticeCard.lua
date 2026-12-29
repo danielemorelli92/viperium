@@ -316,11 +316,8 @@ function Card.new(core, onClose, onClick)
             onClick()
         end
     end)
-    card:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, control.hint or L.noticeMove, control.hint and { L.noticeMove } or nil)
-    end)
-    card:SetScript("OnLeave", function()
-        Theme.hideTooltip()
+    Theme.hint(card, function(control)
+        return control.hint or L.noticeMove, control.hint and { L.noticeMove } or nil
     end)
     card:SetScript("OnDragStart", function()
         Theme.hideTooltip()

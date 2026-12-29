@@ -113,12 +113,9 @@ function View.new(core, frame, heading, open, fixed, openSettings)
             row.icon:SetPoint("LEFT", 8, 0)
             row.dot = Theme.disc(row, 8, colors.gold, "ARTWORK")
             row.dot:SetPoint("RIGHT", -6, 0)
-            row:HookScript("OnEnter", function()
-                if row.notice then
-                    Theme.showTooltip(row, row.cells.title:GetText(), { row.metas.title:GetText() })
-                end
+            Theme.hint(row, function()
+                return row.notice and row.cells.title:GetText(), { row.metas.title:GetText() }
             end)
-            row:HookScript("OnLeave", Theme.hideTooltip)
         end,
         draw = function(row, entry)
             self:drawNotice(row, entry)

@@ -37,8 +37,8 @@ local function build(self)
     end, function()
         self:expand(not self.expanded)
     end)
-    card:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, self.expanded and L.groupAlertLess or L.groupAlertMore, { L.noticeMove })
+    Theme.hint(card, function()
+        return self.expanded and L.groupAlertLess or L.groupAlertMore, { L.noticeMove }
     end)
     -- The answer beside the texts, also on the small card.
     card.answer = Theme.iconButton(card, "check", "", 24, function()
