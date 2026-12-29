@@ -3388,6 +3388,7 @@ function Fixtures.views(ui, client)
             after = function()
                 walk:record().dungeonWalk = nil
                 walk:saved().collapsed = nil
+                walk:saved().width, walk:saved().clear, walk.tunes = nil, nil, nil
                 walk:leave()
                 ui:show()
                 client.settle()
@@ -3432,6 +3433,13 @@ function Fixtures.views(ui, client)
         walk:saved().collapsed = true
         walk:refresh()
     end)
+    for _, look in ipairs({ { "stretta", 232 }, { "larga", 420 }, { "trasparente", nil, 70 } }) do
+        moment(look[1], "Lair of the Chosen", 2, function()
+            walk:saved().width, walk:saved().clear = look[2], look[3]
+            walk.tunes, walk.view = true, "map"
+            walk:refresh()
+        end)
+    end
     moment("ingresso-piani", "", 0, function()
         walk.floor = "pit"
         walk:refresh()
