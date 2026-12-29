@@ -243,3 +243,51 @@ test("a vein nobody listed reaches the guild once and older clients ignore it", 
     a:loot(false)
     equal(#a:spots(1411), 1)
 end)
+
+test(
+    "a new place is told although many kinds of creatures were looted, and asked only where no list has one",
+    function()
+        local world, cores = World.new(), {}
+        for index, name in ipairs({ "Alpha", "Beta" }) do
+            local player = world:player(name, index == 1 and 1 or 6)
+            player.presence = 1
+            cores[index] = world:connect(player)
+        end
+        world:step(60)
+        local a, b = cores[1].fieldData, cores[2].fieldData
+        local creatures = 0
+        while a:write("M", { 2589, 1411, 20000 + creatures, 1, 10, 10, 0 }) do
+            creatures = creatures + 1
+        end
+        equal(creatures, 600)
+        local state = { item = 2770, map = 1411 }
+        state.x, state.y = empty(1411, 2770, a)
+        gatherer(cores[1], state)
+        a:loot(false)
+        equal(#a:spots(1411), 1)
+        -- Every client keeps it beside the creatures.
+        world:step(1500)
+        equal(#b:places(2589), 600)
+        equal(#b:spots(1411), 1)
+        -- The places of the guild are not even read for one the lists have.
+        local asked = 0
+        local field = {
+            spots = function(_, map)
+                asked = asked + 1
+                return a:spots(map)
+            end,
+        }
+        local listed
+        for index, places in pairs(Spots.zones[1411].nodes) do
+            if Spots.nodes[index][4][1] == 2770 then
+                Advisor.unpack(places, function(x, y)
+                    listed = listed or { x, y }
+                end)
+            end
+        end
+        equal(Advisor.known(1411, 2770, false, listed[1], listed[2], field), true)
+        equal(asked, 0)
+        equal(Advisor.known(1411, 2770, false, state.x, state.y, field), true)
+        equal(asked, 1)
+    end
+)

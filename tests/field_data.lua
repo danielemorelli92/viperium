@@ -155,6 +155,9 @@ test("damaged or foreign rows are refused whole", function()
         "F1.2.zzzz",
         "P1.2.4.zzz.0",
         "N1.0.0.0.%7CTx%7Ct",
+        -- A creature with a highest level and no lowest one, and the two the other way round.
+        "M3bm.13l.ij.5.0.15.0",
+        "M3bm.13l.ij.5.15.14.0",
     }) do
         b:receive(head .. body, "GUILD", author, world.now)
         equal(b:authors()[author] and b:authors()[author].seq or 0, 0)
@@ -162,8 +165,10 @@ test("damaged or foreign rows are refused whole", function()
     b:receive("D|zzzzzzz|0|1|P1.2.4.fz.0", "GUILD", author, world.now)
     b:receive("S|", "GUILD", author, world.now)
     b:receive("D||||", "GUILD", author, world.now)
-    b:receive(head .. "P1.2.4.fz.0", "GUILD", author, world.now)
+    b:receive(head .. "P1.2.4.fz.0;M3bm.13l.ij.5.14.15.0", "GUILD", author, world.now)
     equal(b:seen("P", 1).price, 2)
+    equal(b:places(4306)[1].low, 40)
+    equal(b:places(4306)[1].high, 41)
 end)
 
 test("a guild fishing for half an hour stays within a small traffic", function()
@@ -407,6 +412,44 @@ test("looted materials correct the documented creatures and fill the gaps", func
     equal(place.name, "Saltwater Turtle")
     equal(place.maps[1], 1446)
     equal(places.material(999001, 30, { [393] = 225 }, b.fieldData), nil)
+end)
+
+test("the name of a creature is told once in the guild, and its loots until they count", function()
+    local world, cores = guild({ "Alpha", "Beta" })
+    local a, b = cores[1], cores[2]
+    local state = { name = "Skullsplitter Warrior", item = 4306, map = 1425, level = 41 }
+    local function loot(core, index)
+        state.source = ("Creature-0-1-2-3-667-%010X"):format(index)
+        core.fieldData:loot(false)
+    end
+    looting(a, state)
+    loot(a, 1)
+    world:step(150)
+    looting(b, state)
+    loot(b, 2)
+    -- The second member knows the name from the first: only the loot is its own.
+    equal(b.fieldData:npc(667).name, "Skullsplitter Warrior")
+    equal(b.fieldData:own().sizes.N, nil)
+    equal(b.fieldData:own().sizes.M, 1)
+    for index = 3, Field.memberHits + 1 do
+        loot(b, index)
+    end
+    local seq, own = b.fieldData:own().seq, b.fieldData:own()
+    equal(b.fieldData:places(4306)[1].hits, Field.memberHits + 1)
+    -- For the others the next ones weigh nothing: this client alone goes on counting.
+    for index = 11, 15 do
+        loot(b, index)
+    end
+    equal(own.seq, seq)
+    equal(b.fieldData:places(4306)[1].hits, Field.memberHits + 6)
+    -- A new level does, and carries the whole count.
+    state.level = 43
+    loot(b, 16)
+    equal(own.seq, seq + 1)
+    world:step(150)
+    local place = a.fieldData:places(4306)[1]
+    equal(place.hits, 1 + Field.memberHits)
+    equal(place.high, 43)
 end)
 
 test("a gathered vein adds a zone the documents do not name", function()

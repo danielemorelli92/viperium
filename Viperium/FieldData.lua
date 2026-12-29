@@ -54,6 +54,11 @@ local kinds = {
     -- 1 when skinned.
     M = { keys = 3, limit = 600, id, id, npc, count, { 0, 255 }, { 0, 255 }, { 0, 1 } },
 }
+-- The places have room of their own beside the creatures, counted as "S".
+local limits = { S = Field.memberSpots }
+for kind, spec in pairs(kinds) do
+    limits[kind] = spec.limit
+end
 
 local digits = "0123456789abcdefghijklmnopqrstuvwxyz"
 local function pack(value)
@@ -144,10 +149,11 @@ end
 local function put(author, kind, values)
     local rows, sizes = author.rows, author.sizes
     if not find(author, kind, values) then
-        if (sizes[kind] or 0) >= kinds[kind].limit then
+        local slot = kind == "M" and values[3] >= SPOT and "S" or kind
+        if (sizes[slot] or 0) >= limits[slot] then
             return false
         end
-        sizes[kind] = (sizes[kind] or 0) + 1
+        sizes[slot] = (sizes[slot] or 0) + 1
     end
     rows[kind] = rows[kind] or {}
     rows[kind][values[1]] = rows[kind][values[1]] or {}
@@ -436,6 +442,7 @@ function Field:material(item, map, source, skinned)
     then
         -- For the others a member's loots weigh no more: only this client goes on counting.
         known[4] = math.min(known[4] + 1, count[2])
+        self.cache["M" .. item] = nil
         return rank
     end
     self:write("M", {
