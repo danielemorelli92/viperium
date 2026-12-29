@@ -303,6 +303,7 @@ EquipmentChoices.lua
 ItemSteps.lua
 EquipmentBoard.lua
 ItemGuideView.lua
+UpgradeBuilds.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
