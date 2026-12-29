@@ -568,3 +568,15 @@ function Parts.pager(parent, turn)
     end
     return pager
 end
+
+--- Whether the refresh of every half second (`quiet`) finds `view` drawn in this
+--- same second of the server, `at`, and with the same size: nothing on a page
+--- changes more often, and what the others send can wait for the next second.
+function Parts.settled(view, at, quiet)
+    local width, height = view.pane:GetWidth(), view.pane:GetHeight()
+    if quiet and at and view.drawnAt == at and view.drawnWidth == width and view.drawnHeight == height then
+        return true
+    end
+    view.drawnAt, view.drawnWidth, view.drawnHeight = at, width, height
+    return false
+end

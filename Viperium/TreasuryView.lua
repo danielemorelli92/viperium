@@ -251,10 +251,14 @@ local function describe(row, at)
     }
 end
 
-function View:refresh()
+--- `quiet` marks the refresh of every half second.
+function View:refresh(quiet)
     local core = self.core
     local at = core.platform:serverTime()
     local ready = at and core:verified() and core.guild ~= nil
+    if addon.PageParts.settled(self, ready and at, quiet) then
+        return
+    end
     local width = self.pane:GetWidth()
     if type(width) ~= "number" or width <= 0 then
         width = (self.parent:GetWidth() or sizes.window[1]) - sizes.contentLeft - sizes.padX - sizes.frame

@@ -868,3 +868,50 @@ page("Registro finds a character by a name with accents", function(core, ui)
     equal(found("zzz"), "")
     equal(view.peopleEmpty:IsVisible(), true)
 end)
+
+page("a page that nobody touches is drawn once a second, and at once for the player", function(core, ui)
+    local key, record = race(core, "a", nil, { { core.character, 4 } })
+    core.guild.competitions = { [key] = record }
+    local drawn = 0
+    local function counts(owner, method)
+        local run = owner[method]
+        replace(owner, method, function(...)
+            drawn = drawn + 1
+            return run(...)
+        end)
+    end
+    local function during(seconds)
+        drawn = 0
+        stage.tick(seconds)
+        return drawn
+    end
+    counts(core.competitions, "touch")
+    local view = open(ui, "competitions", key)
+    equal(during(3), 3)
+    drawn = 0
+    view:refresh()
+    view:refresh()
+    equal(drawn, 2)
+    -- A result sent by another member is there within the second.
+    equal(view.standingRows[1].points:GetText(), "4 pt")
+    give(record, core.character, 6, core.platform:serverTime())
+    stage.tick(1)
+    equal(view.standingRows[1].points:GetText(), "10 pt")
+    -- The half second shows what the search of the loot finds.
+    view:openForm()
+    view.formZone = 1413
+    view:show("fishingLoot")
+    equal(during(3), 6)
+    view = open(ui, "treasury")
+    counts(view.table, "set")
+    equal(during(3), 3)
+    counts(core.awardLog, "update")
+    open(ui, "awardLog")
+    equal(during(3), 3)
+    -- With another size of the window it is laid out at the next half second.
+    stage.resize(900, 640)
+    drawn = 0
+    ui:refresh(nil, true)
+    ui:refresh(nil, true)
+    equal(drawn, 1)
+end)

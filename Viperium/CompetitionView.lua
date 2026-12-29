@@ -2700,9 +2700,15 @@ function View:refreshResults(record)
     self:drawStandings(self.resultRows, record, self.audit and {} or entries, offset, size, width - 2)
 end
 
-function View:refresh()
+--- `quiet` marks the refresh of every half second. The pages of the loot are
+--- always drawn again: it shows what their search has found meanwhile.
+function View:refresh(quiet)
     local at = self.core.platform:serverTime()
     local ready = at ~= nil and self.service:ready()
+    local searching = self.screen == "lootRules" or self.screen == "fishingLoot"
+    if addon.PageParts.settled(self, ready and at, quiet and not searching) then
+        return
+    end
     if self.character ~= self.core.character then
         self.character, self.screen, self.key, self.historyEntry = self.core.character, "board", nil, nil
         self.showPending = nil
