@@ -5,6 +5,13 @@ local View = addon.InboxView
 -- The options of the notices in InboxView: when each category is shown, and
 -- where, how big, how long and with which sounds a notice comes.
 
+-- The categories in the order of the page, under what they are about.
+local groups = {
+    { "guild", "announcements", "calendar", "events", "groups", "quests" },
+    { "crafting", "orders", "recipes", "upgrades" },
+    { "races", "competitions", "competitionPoints", "results", "scaglie" },
+}
+
 -- One preference row: a caption and a compact segmented control.
 local function preferenceRow(parent, caption, items, onSelect)
     local row = CreateFrame("Frame", nil, parent)
@@ -88,20 +95,33 @@ function View:buildCategories(body)
     for _, value in ipairs(Notice.modes) do
         modes[#modes + 1] = { value, L.noticeModesShort[value] }
     end
-    local y = Theme.sizes.panelHeader
-    for _, category in ipairs(Notice.categories) do
-        local row = preferenceRow(table_, L.noticeCategories[category], modes, function(value)
-            local stored = settings(self)
-            if stored then
-                stored[category] = value ~= "auto" and value or nil
-                self:refresh()
-            end
-        end)
-        row.category = category
-        row:SetPoint("TOPLEFT", 0, -y)
-        row:SetPoint("TOPRIGHT", 0, -y)
-        y = y + row:GetHeight()
-        self.preferences[#self.preferences + 1] = row
+    local y = Theme.sizes.panelHeader + 6
+    local function line(style, color, text, height)
+        local title = Theme.text(table_, style, color)
+        title:SetPoint("TOPLEFT", 0, -y)
+        title:SetPoint("RIGHT")
+        title:SetText(text)
+        y = y + height
+    end
+    line("meta", colors.muted, L.noticeAutoMeaning, 22)
+    for _, group in ipairs(groups) do
+        y = y + 8
+        line("panel", colors.goldTitle, L.noticeGroups[group[1]], 20)
+        for index = 2, #group do
+            local category = group[index]
+            local row = preferenceRow(table_, L.noticeCategories[category], modes, function(value)
+                local stored = settings(self)
+                if stored then
+                    stored[category] = value ~= "auto" and value or nil
+                    self:refresh()
+                end
+            end)
+            row.category = category
+            row:SetPoint("TOPLEFT", 0, -y)
+            row:SetPoint("TOPRIGHT", 0, -y)
+            y = y + row:GetHeight()
+            self.preferences[#self.preferences + 1] = row
+        end
     end
     self.categoryHeight = y + 1
 end

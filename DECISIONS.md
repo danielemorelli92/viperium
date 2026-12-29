@@ -1901,3 +1901,5 @@ Second group of the proposals above, from 6 to 16 without 5 and 12.
 - The places of a group are no longer drawn on the board: "Manca: Tank, 2 Danni" already said it in words, and the squares are on the page of the search. The room goes to what the player finds there.
 - The small notice of a group has the answer beside the title, so the line under it is short: name and level, or the hour of a group that leaves later before the name. Who wants to join has role and dungeon on the whole line below.
 - To write to somebody is "Scrivi" everywhere.
+- **The chapters of a class guide are tabs in one row**, never two: the names with their signs, the names alone when they do not fit, then a smaller font in the narrow window. A new chapter needs a name of one word. The class quests keep the list on the left: those are things to do, each with its state, not chapters.
+- **The options of the notices say the effect**, not the name of a mode, and a line under the title says what "Consigliato" does. Twelve kinds in three groups; the saved values are the same as before.

@@ -56,7 +56,7 @@ L.classGuideSections = {
     play = { "Situazioni", "Dove stare e cosa fare" },
     versus = { "Contro ogni classe", "Cosa temere e come rispondere" },
     kit = { "Consumabili", "Cosa portare con te" },
-    mistakes = { "Errori da evitare", "Gli sbagli più comuni" },
+    mistakes = { "Errori", "Gli sbagli più comuni" },
 }
 L.classQuestSummary = "Missioni di classe fatte: %d su %d"
 L.classQuestLevel = "Livello %d"

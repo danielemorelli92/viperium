@@ -3637,12 +3637,14 @@ do
         return shownBlocks
     end
     local function open(section)
-        for _, row in ipairs(view.rows) do
-            if row.section == section then
-                row.scripts.OnClick(row)
+        for _, tab in ipairs(view.tabs) do
+            if tab.section == section then
+                tab.scripts.OnClick(tab)
             end
         end
-        equal(view.title:GetText(), L.classGuideSections[section][1])
+        for _, tab in ipairs(view.tabs) do
+            assert(not tab:IsShown() or tab.marker:IsShown() == (tab.section == section))
+        end
     end
     equal(count("entry"), #view.build.spells)
     equal(count("flow"), 1)
@@ -3824,7 +3826,7 @@ do
     head.before.scripts.OnClick(head.before)
     equal(head.title:GetText(), L.classQuestMapStep:format(2, 4))
     page:openShellTab()
-    equal(page.title:GetText(), L.classGuideSections.overview[1])
+    assert(page.strip:IsShown() and not page.head:IsShown() and not page.list:IsShown())
     assert(not page.questCount:IsShown())
 end
 do
@@ -3883,7 +3885,7 @@ do
     member.level = 60
     view:refresh()
     equal(view.build.id, "feralCat")
-    equal(view.meta:GetText():match("^(.-) ·"), Guide.build(11, "feralCat").name)
+    equal(view.buildIcon.name, Guide.build(11, "feralCat").name)
     profile = { combat = profile.combat, buildStatus = "committed", talents = learned("druidBalance") }
     view:refresh()
     equal(view.build.id, "druidBalance")

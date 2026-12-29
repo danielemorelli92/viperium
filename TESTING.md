@@ -1115,3 +1115,5 @@ Automated: `tests/window.lua` (a button that is off), `tests/group_pages.lua`, t
 1. A low level character opens **Cerca compagni** with a search for a higher dungeon: **Mi interessa** and **Scrivi** are dim, and the pointer on them reads the level it takes. Then a character of the right level: they light up without a `/reload`.
 2. With two or more searches that suit the player only one button is gold. Press it: it becomes **Rinuncia**, and no other turns gold.
 3. The notice of a search: **Mi interessa** is beside the name, the line below is whole. Press it without opening the card.
+4. **Classe › Guida PvE** and **Guida PvP** in the smallest window and in the widest: the chapters are in one row, no name cut. Missioni di classe has its list on the left as before.
+5. **Opzioni › Avvisi**: the choices made before the update are still there. Set Gare on **Solo in elenco** and Annunci on **A schermo**, then a race and an announcement.

@@ -66,7 +66,13 @@ L.noticeSettings = "Scegli gli avvisi"
 L.noticeInbox = "Avvisi"
 L.noticeInboxCount = "Avvisi · %d"
 L.noticeWhen = "Quando avvisarti"
-L.noticeModesShort = { auto = "Auto", popup = "Avviso", center = "Centro", off = "Off" }
+L.noticeModesShort = { auto = "Consigliato", popup = "A schermo", center = "Solo in elenco", off = "Mai" }
+L.noticeAutoMeaning = "Consigliato: a schermo ciò che ti riguarda, il resto nell’elenco della campanella."
+L.noticeGroups = {
+    guild = "Gilda, eventi e gruppi",
+    crafting = "Artigianato ed equipaggiamento",
+    races = "Gare e Scaglie",
+}
 L.noticeDurationLabel = "Quanto restano a schermo"
 L.noticeSound = "Suono degli avvisi"
 L.noticeEventKeep = "Tieni aperti gli avvisi degli eventi"
@@ -85,9 +91,9 @@ L.noticeCategories = {
     announcements = "Annunci",
     groups = "Ricerca compagni",
     quests = "Compagni per le missioni",
-    competitions = "Competizioni",
-    competitionPoints = "Punti nelle competizioni",
-    results = "Risultati delle competizioni",
+    competitions = "Gare",
+    competitionPoints = "Punti nelle gare",
+    results = "Risultati delle gare",
     scaglie = "Scaglie vinte",
     events = "Nuovi eventi",
 }

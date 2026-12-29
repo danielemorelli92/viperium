@@ -12,6 +12,8 @@
 - **Aiuto › Cerca compagni**: one gold button, on the search that gives you most. The other searches and **Crea un gruppo** are plain, and **Scrivi** is a word. "Chi manca e cosa ci trovi" has the room of the empty places. On the page of a search the buttons are at the top, beside who searches.
 - The notice of a group has **Mi interessa** (or **Invita**) in place of the check mark, and the line below is whole.
 - A button that does nothing now looks the same on every page, and the pointer reads why: "Livello richiesto: dal 44 in su. Tu sei al 16.", "Scegli prima il dungeon.".
+- **Classe**: the chapters of the guide are in one row under the picture, and the page has the whole width.
+- **Opzioni › Avvisi**: the kinds of notice are in three groups, and the choices say what happens: **Consigliato**, **A schermo**, **Solo in elenco**, **Mai**. The choices already made stay.
 - New files: close and open the game again.
 
 ## 3.53.0

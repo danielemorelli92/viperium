@@ -2,18 +2,17 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Guide = Theme.colors, addon.ClassGuide
 local Blocks, Diagram, Pictures = addon.GuideBlocks, addon.DungeonGuideDiagram, addon.GuidePictures
--- Progressione › Classe: how to play one's class better. On top the choice
--- between normal play and play against others and the builds, each with a
--- guide of its own, on the player's at first; on the left the chapters of the guide,
--- on the right the chosen one (ClassGuideChapters.lua draws them). The third
--- choice, Missioni, is in ClassGuideQuestsView.lua: the class quests on the
--- left, their guide on the right.
+-- Progressione › Classe: how to play one's class better. On top the builds, each
+-- with a guide of its own, on the player's at first; under them the chapters of
+-- the guide in one row, then the chosen one (ClassGuideChapters.lua draws them).
+-- Missioni is in ClassGuideQuestsView.lua: the class quests on the left, their
+-- guide on the right.
 local View = {}
 View.__index = View
 addon.ClassGuideView = View
 
-local gap, bandHeight, headHeight = 10, 98, 58
-local rowHeight, rowGap = 46, 5
+local gap, bandHeight, headHeight, tabHeight = 10, 98, 58, 40
+local signRoom, tabPad = 34, 14
 
 -- The chapters: key, glyph and the only mode that has it. Names and captions are in L.classGuideSections.
 local sections = {
@@ -27,18 +26,11 @@ local sections = {
     { "mistakes", "watch" },
 }
 
-local function glyphOn(parent, x)
-    local glyph = parent:CreateTexture(nil, "ARTWORK")
-    glyph:SetSize(22, 22)
-    glyph:SetPoint("LEFT", x, 0)
-    return glyph
-end
-
 function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, rows = {}, section = "overview" }, View)
+    local self = setmetatable({ core = core, pane = pane, tabs = {}, section = "overview" }, View)
     self.band = addon.PageParts.band(pane, core, bandHeight)
     self.band:SetPoint("TOPLEFT")
     self.band:SetPoint("TOPRIGHT")
@@ -49,7 +41,15 @@ function View.new(core, frame, heading)
     self.questCount = Theme.text(self.band.top, "body", colors.goldTitle)
     self.questCount:SetWordWrap(false)
     self.buildButtons = {}
+    self.strip = CreateFrame("Frame", nil, pane)
+    self.strip:SetHeight(tabHeight)
+    self.strip:SetPoint("TOPLEFT", 0, -bandHeight - 4)
+    self.strip:SetPoint("TOPRIGHT", 0, -bandHeight - 4)
+    Theme.line(self.strip, "BOTTOM", colors.dividerStrong)
+    -- The class quests: their list, and the title over the chosen one.
     self.list = Theme.area(pane)
+    self.list:SetPoint("TOPLEFT", 0, -bandHeight - gap)
+    self.list:SetPoint("BOTTOMLEFT", 0, 0)
     self.listScroll = Widgets.scrollFrame(self.list)
     self.panel = Theme.area(pane)
     local head = CreateFrame("Frame", nil, self.panel)
@@ -57,6 +57,7 @@ function View.new(core, frame, heading)
     head:SetPoint("TOPRIGHT", -1, -1)
     head:SetHeight(headHeight)
     Theme.line(head, "BOTTOM", colors.divider)
+    self.head = head
     self.title = Theme.text(head, "bar", colors.goldTitle)
     self.title:SetPoint("TOPLEFT", 14, -10)
     self.title:SetPoint("RIGHT", -12, 0)
@@ -65,10 +66,8 @@ function View.new(core, frame, heading)
     self.meta:SetPoint("TOPLEFT", 14, -34)
     self.meta:SetPoint("RIGHT", -12, 0)
     self.meta:SetWordWrap(false)
-    local body = CreateFrame("Frame", nil, self.panel)
-    body:SetPoint("TOPLEFT", 0, -headHeight - 1)
-    body:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.scroll = Widgets.scrollFrame(body)
+    self.body = CreateFrame("Frame", nil, self.panel)
+    self.scroll = Widgets.scrollFrame(self.body)
     self.blocks = Blocks.new(core, self.scroll.content)
     pane:HookScript("OnSizeChanged", function(_, width, height)
         self:arrange(width, height)
@@ -267,7 +266,7 @@ function View:layoutBuilds()
     end
 end
 
---- Places everything again: the two kinds of list have their own width.
+--- Places everything again: the guide has tabs, the class quests a list.
 function View:rearrange()
     local width, height = self.width, self.height
     self.width = nil
@@ -280,80 +279,110 @@ function View:arrange(width, height)
         return
     end
     self.width, self.height = width, height
-    -- A small window keeps the glyphs of the chapters.
+    -- A small window keeps the signs of the class quests.
     self.compact, self.wide = width < 720, width >= 560
-    local left, top = self.compact and 74 or self.questMode and 262 or 232, bandHeight + gap
+    local quests, list = self.questMode == true, self.compact and 74 or 262
+    local left, top = quests and list + gap or 0, bandHeight + (quests and gap or 4 + tabHeight + 4)
     self.buildIcon:SetShown(self.wide)
     self.className:ClearAllPoints()
     self.className:SetPoint("TOPLEFT", self.wide and 94 or 14, -14)
     self:layoutBuilds()
-    self.list:ClearAllPoints()
-    self.list:SetPoint("TOPLEFT", 0, -top)
-    self.list:SetPoint("BOTTOMLEFT", 0, 0)
-    self.list:SetWidth(left)
-    self.rowWidth = left - 28
+    self.strip:SetShown(not quests)
+    self.list:SetShown(quests)
+    self.list:SetWidth(list)
+    self.rowWidth = list - 28
+    self.head:SetShown(quests)
+    self.body:ClearAllPoints()
+    self.body:SetPoint("TOPLEFT", 0, quests and -headHeight - 1 or 0)
+    self.body:SetPoint("BOTTOMRIGHT", 0, 0)
     self.panel:ClearAllPoints()
-    self.panel:SetPoint("TOPLEFT", left + gap, -top)
+    self.panel:SetPoint("TOPLEFT", left, -top)
     self.panel:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.bodyWidth = width - left - gap - 48
+    self.bodyWidth = width - left - 48
     self:layoutList()
     self:layoutPanel()
 end
 
-function View:listRow(index)
-    local row = self.rows[index]
-    if row then
-        return row
+function View:tab(index)
+    local tab = self.tabs[index]
+    if tab then
+        return tab
     end
-    row = Theme.surface(self.listScroll.content, function(control)
+    tab = Theme.surface(self.strip, function(control)
         self:choose(control.section)
     end)
-    row:SetHeight(rowHeight)
-    row.edge:Hide()
-    row.lip:Hide()
-    row.edges = Theme.outline(row, colors.divider)
-    row.glyph = glyphOn(row, 12)
-    row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("LEFT", 44, 0)
-    row.name:SetPoint("RIGHT", -8, 0)
-    row.name:SetWordWrap(false)
-    Theme.hint(row, function(control)
-        return self.compact and control.name:GetText()
+    tab:SetHeight(tabHeight)
+    tab.edge:Hide()
+    tab.lip:Hide()
+    tab.glyph = tab:CreateTexture(nil, "ARTWORK")
+    tab.glyph:SetSize(18, 18)
+    tab.glyph:SetPoint("LEFT", 10, 0)
+    tab.name = Theme.text(tab, "body", colors.text)
+    tab.name:SetWordWrap(false)
+    tab.marker = Theme.rectangle(tab, colors.gold, "ARTWORK")
+    tab.marker:SetPoint("BOTTOMLEFT")
+    tab.marker:SetPoint("BOTTOMRIGHT")
+    tab.marker:SetHeight(3)
+    Theme.hint(tab, function(control)
+        local names = L.classGuideSections[control.section]
+        return names[1], { names[2] }
     end)
-    self.rows[index] = row
-    return row
+    self.tabs[index] = tab
+    return tab
+end
+
+-- The tabs in use with their chapter, measured in a font; and what their names
+-- take together.
+function View:measureTabs(font)
+    local used, words = 0, 0
+    for _, section in ipairs(sections) do
+        if not section[3] or section[3] == self.build.mode then
+            used = used + 1
+            local tab = self:tab(used)
+            tab.section, tab.sign = section[1], section[2]
+            Theme.font(tab.name, font)
+            Theme.setText(tab.name, L.classGuideSections[section[1]][1])
+            tab.words = math.ceil(Theme.textWidth(tab.name, 7))
+            words = words + tab.words
+        end
+    end
+    return used, words
+end
+
+-- The chapters of the guide in one row: with their signs where there is room,
+-- else the names alone, smaller if they must.
+function View:layoutTabs()
+    local used, words = self:measureTabs("body")
+    local signs = words + used * (signRoom + tabPad) <= self.width
+    if not signs and words + used * 12 > self.width then
+        used, words = self:measureTabs("meta")
+    end
+    local pad = signs and tabPad or math.max(4, math.min(tabPad, (self.width - words) / used / 2))
+    local x = 0
+    for index, tab in ipairs(self.tabs) do
+        tab:SetShown(index <= used)
+        if index <= used then
+            local chosen = tab.section == self.section
+            tab.glyph:SetShown(signs)
+            Diagram.glyph(tab.glyph, tab.sign, chosen and colors.goldBright or colors.goldTitle)
+            tab.name:ClearAllPoints()
+            tab.name:SetPoint("LEFT", signs and signRoom or pad, 0)
+            tab.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
+            tab.fill:SetColorTexture(unpack(chosen and colors.tabSelected or { 0, 0, 0, 0 }))
+            tab.marker:SetShown(chosen)
+            tab:SetWidth((signs and signRoom or pad) + tab.words + pad)
+            tab:ClearAllPoints()
+            tab:SetPoint("TOPLEFT", x, 0)
+            x = x + tab:GetWidth()
+        end
+    end
 end
 
 function View:layoutList()
     if self.questMode then
-        for _, row in ipairs(self.rows) do
-            row:Hide()
-        end
         return self:layoutQuestList()
     end
-    local y, used = 6, 0
-    for _, section in ipairs(sections) do
-        if not section[3] or section[3] == self.build.mode then
-            used = used + 1
-            local row, chosen = self:listRow(used), section[1] == self.section
-            row.section = section[1]
-            row:SetWidth(self.rowWidth)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 6, -y)
-            row.fill:SetColorTexture(unpack(chosen and colors.selected or colors.surface))
-            Theme.setOutline(row.edges, chosen and colors.selectedEdge or colors.divider)
-            Diagram.glyph(row.glyph, section[2], chosen and colors.goldBright or colors.goldTitle)
-            Theme.setText(row.name, L.classGuideSections[section[1]][1])
-            row.name:SetTextColor(unpack(chosen and colors.selectedText or colors.text))
-            row.name:SetShown(not self.compact)
-            row:Show()
-            y = y + rowHeight + rowGap
-        end
-    end
-    for index = used + 1, #self.rows do
-        self.rows[index]:Hide()
-    end
-    self.listScroll.content:SetSize(self.rowWidth + 6, y)
+    self:layoutTabs()
 end
 
 function View:layoutPanel()
@@ -363,9 +392,6 @@ function View:layoutPanel()
     if self.questMode then
         return self:layoutQuestPanel()
     end
-    local names = L.classGuideSections[self.section]
-    Theme.setText(self.title, names[1])
-    Theme.setText(self.meta, self.build.name .. " · " .. names[2])
     self.missing, self.shownCaps = nil, nil
     self.blocks:begin(self.bodyWidth)
     self.chapters[self.section](self, self.build)
