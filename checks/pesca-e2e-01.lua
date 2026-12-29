@@ -85,6 +85,7 @@ end
 platform.jitter = function() return 0 end
 local packets, notifications = {}, 0
 local transport = {
+    queue = {},
     outbox = {canEnqueue = function() return true end},
     enqueue = function(_, frames)
         for _, packet in ipairs(frames) do packets[#packets + 1] = packet end

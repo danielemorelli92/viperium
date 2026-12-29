@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 3.43.0
+
+First part of a complete review of the code. More than a hundred corrections, no page changes its look; the simulated tests are 1,202 instead of 997. None of this was tried in the game yet.
+
+- **Loading screens**: the client may name no guild for some seconds. The addon no longer takes it for a departure: the saved data, the open page, the notices on screen and Seguimi stay as they were, and what the others send meanwhile is no longer lost.
+- **Logging in together**: who asks the guild for its data while a member is answering somebody else keeps its place. Events, answers, races, recipes, orders and the registrations of the artisans reach everybody, however many they are. With 12 events and twenty members who log in within a minute, everybody has them after 27 seconds on average instead of 174, and the organizer sends 123 messages instead of 720.
+- **Notices**: what happens to your races, events and Scaglie while you play another character of the account reaches the character it concerns. In a fight a minor notice no longer takes the place of an important one, and those that wait come back one under the other. A reminder pops up also for who logs in after its time.
+- **Gare** and **Tornei**: every client reaches the same result. The clock and the numbers of the organizer rule, results lost by a crash or a disconnection are asked again by themselves, who leaves a race keeps the points for the team, and a closing with more results replaces one that came too early.
+- **Gare** and **Tornei**, the pages: a tournament with more than eight stages or twelve participants can be read to the end; **Registra risultato** comes only once the race has begun and says at once when a result cannot count; **Inserisci punti** says what is wrong; a closed race shows the Scaglie really given; an open race no longer has the notice of the empty page over it.
+- **Calendario**: the page follows midnight, **Partecipa** proposes a role that the character can take, a cancelled event says so in the panel of the day too, and a text with accents is never longer than what the guild accepts.
+- **Gruppi**: the places are given so that nobody stays out when another order seats everyone; ending a search takes it out of the game's group finder too; the answers to a search whose author is away are kept; a click on **Invita** is no longer lost while the page refreshes; the card of who has withdrawn meanwhile no longer comes up.
+- **Equipaggiamento**: pieces with an enchantment or made by a player are read as the client writes them, so they are no longer missing from the comparisons. The direct damage of an effect counts once for Retribution, Protection Paladins and Enhancement. A new unique trinket next to another unique one is no longer uncertain, and the hit of one kind of attack stops at its cap.
+- **Equipaggiamento**, the advice: with two builds the pieces are looked for both; pieces of a lighter armor kind appear or not by the same rule everywhere; "Lo fa un gildano" is written only when somebody in the guild makes it; a quest reward is "Subito" only when the quest is ready to hand in; a merchant whose price nobody knows says so. Choosing a source in the lists no longer empties the first look.
+- **Artigianato**: every step of an order can be recorded by hand again, with what is left already written; who logs in later knows the registrations of the artisans, so a claim is no longer refused in silence; changing the quantity updates the materials brought by the requester; a mail that came back is counted once.
+- **Professioni** and **Guidami**: a batch no longer sends you to buy or make what a merchant sells or what you will have left over; the name of every item arrives by itself; the arrow of TomTom or World of Tools always leaves the step that is over; Guidami follows new prices and levels with the main window closed.
+- **Profiles of the members**: several are asked for at once. The page of a member in the game opens in one or two seconds, where after some offline ones it could wait for minutes. The recipes of an artisan are current also for who was away, with half of the messages.
+- **Seguimi**: a wipe in Upper Blackrock Spire, a guild change or a long wait in a room no longer begin a new run; a boss taken for dead by hand and then fought opens only that boss again; the steps ticked by hand are passed when a later boss dies; keys and pieces close their step as soon as they are in the bags; Gilnid has his own strategy; a map shows only the lines of that map. After a wipe the way back shows also with the strategy open.
+- **Dungeon** and **Missioni**: a quest of two dungeons leads to the right one, a quest with more objectives to the one still to do; quests between two others are on the page of their dungeon; the advice arrives also while you loot.
+- **Panoramica**: the cards count only what is really done, an event far away has its date, and a feast no longer counts the quests that are not open yet.
+- **Reputazioni**: those that start below Neutral show their standing and their bar.
+- **Guide delle classi**: the guide changes with the level and the talents, until you choose another build; the class quests lead to the objective still to do.
+- **Gilda**: the emblem of the class in the round portraits (it was never drawn), and three times less work on the page of Discord.
+- **Amministrazione**: the latest prizes are in order and with their sign.
+- **Window**: closed while it is dragged it no longer comes back stuck to the pointer; the lists under the names close with it; a page that cannot be built no longer freezes the game.
+- **Texts**: one thing is written as one everywhere ("1 missione", "un altro"), small chances are no longer "0%".
+- **Less work**: a comparison of equipment costs two fifths less, the pages of the races are drawn once a second instead of twice, the page of an administrator reads the ledger every five seconds (5.4 to 0.5 ms), Panoramica no longer compares every recipe at each loot, and the first opening of the window makes 1,225 objects instead of 1,617.
+- **App 0.3.4**: an update cut by the PC is put back by itself; two copies of the app no longer write the same folder together; a package that cannot be put in place is downloaded once, not every five minutes; the app finds its own new version also with the updates of the addon off, goes on when the disk of the game appears late or the clock goes back, and leaves nothing in the game after the addon is removed. The package is 12 MB instead of 41.
+
 ## 3.42.0
 
 - **Seguimi**: a long optional detour goes on a second line instead of leaving the window.

@@ -2271,6 +2271,16 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.43.0",
+            lines = {
+                "Prima parte di un controllo completo: più di cento errori corretti in tutto l'addon. Le pagine non cambiano aspetto.",
+                "Gare, tornei, eventi e ordini: arrivano a tutti, anche quando si entra in molti insieme o dopo una disconnessione.",
+                "Equipaggiamento: letti bene i pezzi incantati e quelli fatti dai gildani, e consigli giusti anche con due build.",
+                "Seguimi: un wipe o una lunga attesa non ricominciano più il dungeon da capo.",
+                "Profili dei gildani: si aprono in un paio di secondi, anche dopo quelli di chi non è collegato.",
+            },
+        },
+        {
             version = "3.42.0",
             lines = {
                 "Seguimi e le guide di Maraudon, Stratholme, Scholomance, Lower e Upper Blackrock Spire: mappe ridisegnate sulle piante vere, con il nord in alto.",

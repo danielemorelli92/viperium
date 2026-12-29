@@ -176,93 +176,19 @@ test("operational change notes reflect only newly installed versions", function(
     equal(release:notesSince("2.0.0"), nil)
     -- A first install shows only the newest entry up to the build; an upgrade
     -- across a major version shows only that major's notes.
-    local newest = addon.L.releaseChanges[1]
-    equal(newest.version, "3.42.0")
-    local major = #newest.lines
-        + #addon.L.releaseChanges[2].lines
-        + #addon.L.releaseChanges[3].lines
-        + #addon.L.releaseChanges[4].lines
-        + #addon.L.releaseChanges[5].lines
-        + #addon.L.releaseChanges[6].lines
-        + #addon.L.releaseChanges[7].lines
-        + #addon.L.releaseChanges[8].lines
-        + #addon.L.releaseChanges[9].lines
-        + #addon.L.releaseChanges[10].lines
-        + #addon.L.releaseChanges[11].lines
-        + #addon.L.releaseChanges[12].lines
-        + #addon.L.releaseChanges[13].lines
-        + #addon.L.releaseChanges[14].lines
-        + #addon.L.releaseChanges[15].lines
-        + #addon.L.releaseChanges[16].lines
-        + #addon.L.releaseChanges[17].lines
-        + #addon.L.releaseChanges[18].lines
-        + #addon.L.releaseChanges[19].lines
-        + #addon.L.releaseChanges[20].lines
-        + #addon.L.releaseChanges[21].lines
-        + #addon.L.releaseChanges[22].lines
-        + #addon.L.releaseChanges[23].lines
-        + #addon.L.releaseChanges[24].lines
-        + #addon.L.releaseChanges[25].lines
-        + #addon.L.releaseChanges[26].lines
-        + #addon.L.releaseChanges[27].lines
-        + #addon.L.releaseChanges[28].lines
-        + #addon.L.releaseChanges[29].lines
-        + #addon.L.releaseChanges[30].lines
-        + #addon.L.releaseChanges[31].lines
-        + #addon.L.releaseChanges[32].lines
-        + #addon.L.releaseChanges[33].lines
-        + #addon.L.releaseChanges[34].lines
-        + #addon.L.releaseChanges[35].lines
-        + #addon.L.releaseChanges[36].lines
-        + #addon.L.releaseChanges[37].lines
-        + #addon.L.releaseChanges[38].lines
-        + #addon.L.releaseChanges[39].lines
-        + #addon.L.releaseChanges[40].lines
-        + #addon.L.releaseChanges[41].lines
-        + #addon.L.releaseChanges[42].lines
-        + #addon.L.releaseChanges[43].lines
-        + #addon.L.releaseChanges[44].lines
-        + #addon.L.releaseChanges[45].lines
-        + #addon.L.releaseChanges[46].lines
-        + #addon.L.releaseChanges[47].lines
-        + #addon.L.releaseChanges[48].lines
-        + #addon.L.releaseChanges[49].lines
-        + #addon.L.releaseChanges[50].lines
-        + #addon.L.releaseChanges[51].lines
-        + #addon.L.releaseChanges[52].lines
-        + #addon.L.releaseChanges[53].lines
-        + #addon.L.releaseChanges[54].lines
-        + #addon.L.releaseChanges[55].lines
-        + #addon.L.releaseChanges[56].lines
-        + #addon.L.releaseChanges[57].lines
-        + #addon.L.releaseChanges[58].lines
-        + #addon.L.releaseChanges[59].lines
-        + #addon.L.releaseChanges[60].lines
-        + #addon.L.releaseChanges[61].lines
-        + #addon.L.releaseChanges[62].lines
-        + #addon.L.releaseChanges[63].lines
-        + #addon.L.releaseChanges[64].lines
-        + #addon.L.releaseChanges[65].lines
-        + #addon.L.releaseChanges[66].lines
-        + #addon.L.releaseChanges[67].lines
-        + #addon.L.releaseChanges[68].lines
-        + #addon.L.releaseChanges[69].lines
-        + #addon.L.releaseChanges[70].lines
-        + #addon.L.releaseChanges[71].lines
-        + #addon.L.releaseChanges[72].lines
-        + #addon.L.releaseChanges[73].lines
-        + #addon.L.releaseChanges[74].lines
-        + #addon.L.releaseChanges[75].lines
-        + #addon.L.releaseChanges[76].lines
-        + #addon.L.releaseChanges[77].lines
-        + #addon.L.releaseChanges[78].lines
-    release = connect(world, player, "3.42.0", "3.0.0", false).release
+    local newest, before = addon.L.releaseChanges[1], addon.L.releaseChanges[2]
+    equal(newest.version, addon.version)
+    local major, count = addon.version:match("^%d+"), 0
+    for _, entry in ipairs(addon.L.releaseChanges) do
+        count = count + (entry.version:match("^%d+") == major and #entry.lines or 0)
+    end
+    release = connect(world, player, newest.version, major .. ".0.0", false).release
     equal(#release:notesSince(nil), #newest.lines)
     local upgrade = release:notesSince("2.16.0")
-    equal(#upgrade, major)
+    equal(#upgrade, count)
     equal(upgrade[1], newest.lines[1])
-    equal(#release:notesSince("3.41.0"), #newest.lines)
-    equal(release:notesSince("3.42.0"), nil)
+    equal(#release:notesSince(before.version), #newest.lines)
+    equal(release:notesSince(newest.version), nil)
     release = connect(world, player, "2.0.0", "2.0.0", true).release
     equal(release:notesSince(nil), nil)
 end)
