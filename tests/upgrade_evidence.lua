@@ -1,4 +1,5 @@
 local addon, World, equal, test = ...
+addon.Upgrade.keepsEvidence = true
 local Upgrade = addon.Upgrade
 
 local function gear(id, slot, stats)

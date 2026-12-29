@@ -699,22 +699,24 @@ local function readEnhancements(platform, item, sourceStats)
             item.upgradeRank = { current = current, maximum = maximum }
         end
     end
-    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d+)(.*)$")
+    -- The client leaves a field of the link empty when it is zero.
+    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d*)(.*)$")
+    local enchantID = enchant == "" and 0 or tonumber(enchant)
     if
         not stem
-        or not addon.isInteger(tonumber(enchant), 0, 4294967295)
+        or not addon.isInteger(enchantID, 0, 4294967295)
         or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
     then
         item.permanentEnchant = observation(nil, "itemLink", "enchantID", "missing")
         item.partial = true
         return
     end
-    local enchantID = tonumber(enchant)
     item.permanentEnchant = observation(enchantID, "itemLink", "enchantID")
     if enchantID == 0 then
         return
     end
-    local bare = stem .. "0" .. suffix
+    -- Written like the rest of the link: GetItemInfo answers with the same spelling.
+    local bare = stem .. (suffix:sub(1, 2) == "::" and "" or "0") .. suffix
     local base, basePartial, baseData, baseIssues = itemStats(platform, bare)
     describeEnchant(platform, item, bare, sourceStats, base, basePartial)
     if base then

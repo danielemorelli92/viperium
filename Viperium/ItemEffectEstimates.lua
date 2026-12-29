@@ -1821,7 +1821,7 @@ function Estimates.read(text, facts)
     if facts.trigger == "onUse" then
         every = facts.cooldown
     elseif facts.trigger == "onProc" then
-        every = facts.period
+        every = facts.period or facts.every
     else
         every = facts.every
     end

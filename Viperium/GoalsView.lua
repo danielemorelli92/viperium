@@ -159,7 +159,7 @@ end
 
 --- Shows one of the two tabs, "gear" or "guild".
 function View:open(tab)
-    self.tab = tab
+    self.tab, self.roadAt = tab, nil
     self.tabs:select(tab)
     self.road:SetShown(tab == "gear")
     self.band:SetShown(tab == "guild")
@@ -492,7 +492,11 @@ function View:refresh()
         return
     end
     if self.tab == "gear" then
-        self.road:refresh(self.squads:fit(core.character))
+        local known, now = self.squads:fit(core.character), core.platform:time() or 0
+        if known ~= self.roadKnown or now >= (self.roadAt or 0) then
+            self.roadKnown, self.roadAt = known, now + 3
+            self.road:refresh(known)
+        end
         return
     end
     local upcoming = self.squads:upcoming(at)

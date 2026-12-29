@@ -233,10 +233,16 @@ local function pieces(service, list, loadout)
     return list.items
 end
 
--- The pieces by the place they take.
-local function sorted(items, dualWield)
-    local places, byKind = {}, { main = {}, off = {}, two = {} }
+-- The pieces by the place they take. An armor kind that is never suggested is
+-- not what a suggestion has to beat.
+local function sorted(items, context)
+    local places, byKind, suggested = {}, { main = {}, off = {}, two = {} }, {}
     for _, item in ipairs(items) do
+        if Upgrade.recommendsArmor(item, context) then
+            suggested[#suggested + 1] = item
+        end
+    end
+    for _, item in ipairs(suggested) do
         local options = Upgrade.slotOptions(item.invType)
         local first, last = options[1], options[#options]
         local targets
@@ -246,7 +252,7 @@ local function sorted(items, dualWield)
             targets = {
                 first == "MainHandSlot" and byKind.main or nil,
             }
-            if last == "SecondaryHandSlot" and (not item.weapon or dualWield) then
+            if last == "SecondaryHandSlot" and (not item.weapon or context.dualWield) then
                 targets[#targets + 1] = byKind.off
             end
         else
@@ -261,7 +267,7 @@ local function sorted(items, dualWield)
 end
 
 local function solve(service, loadout, list, entry)
-    local places, byKind = sorted(pieces(service, list, loadout), loadout.context.dualWield)
+    local places, byKind = sorted(pieces(service, list, loadout), loadout.context)
     entry.pending = list.pending
     local state, used = bench(loadout), {}
     for _, slot in ipairs(addon.Profile.slots) do

@@ -38,7 +38,16 @@ function Order.item(value)
     if type(value) ~= "string" then
         return nil
     end
+    -- The link of a crafted item carries the GUID of who made it: it says
+    -- nothing about the item.
+    if value:find(":Player-", 1, true) then
+        value = value:gsub(":Player%-%d+%-%x+", ":")
+    end
     local variant = value:match("|H(item:[%d:%-]+)|h") or value:match("^(item:[%d:%-]+)$")
+    if variant then
+        -- Level and specialization (9th and 10th field) are those of who writes the link.
+        variant = variant:gsub("^(item:%d+:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:)%d*(:?)%d*", "%1%2")
+    end
     if variant and #variant > 120 then
         return nil
     end

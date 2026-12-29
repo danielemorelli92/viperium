@@ -1117,6 +1117,19 @@ local function countsFor(only, context)
         or only.attacker and context.role ~= "HEALER"
 end
 
+-- What counts toward the cap of a stat: the stat itself and the bonuses that
+-- hold for one kind of attack only.
+local function capAmount(stats, stat, context)
+    local amount = stats[stat] or 0
+    for _, kind in ipairs(statOrder) do
+        local only = stats[kind] and kindStats[kind]
+        if only and only.stat == stat and countsFor(only, context) then
+            amount = amount + stats[kind]
+        end
+    end
+    return amount
+end
+
 -- What the talents add with this main-hand weapon.
 local function weaponTalentPoints(item, context)
     local points = 0
@@ -1162,7 +1175,7 @@ local function score(item, slot, context, changes, factor)
         local offhand = stat == "weaponDps" and slot == "SecondaryHandSlot"
         local measured = offhand and context.weights.offhandDps
         weight = measured or weight
-        if context.capState and context.capState[stat] and weight > 0 then
+        if context.capState and context.capState[weighed] and weight > 0 then
             -- Capped stats are scored for the whole replacement in `evaluate`.
             value = nil
         end
@@ -1494,6 +1507,11 @@ local function finite(value)
     return type(value) == "number" and value == value and math.abs(value) < math.huge
 end
 
+-- Whether a comparison keeps the whole evidence of its score (`detailFields`).
+-- No page shows it and a scan makes hundreds of comparisons: only the tests of
+-- the model turn it on.
+Upgrade.keepsEvidence = false
+
 -- Detached, flat evidence capture. Table boundaries are private sentinels;
 -- no source tables are kept and no nested detail tables are built until read.
 -- The reader/fixture schemas contain acyclic scalar-keyed observations.
@@ -1621,6 +1639,9 @@ end
 -- ID or a global cache. Only detached data is retained. The closure never
 -- returns its backing tables; separate results materialize independent copies.
 function Upgrade.prepareEvidence(context, fixtureSets, fixtureEffects, equipment)
+    if not Upgrade.keepsEvidence then
+        return nil
+    end
     local captured = capture(context)
     local sets, effects = capture(fixtureSets), capture(fixtureEffects)
     local fixture = fixtureSets ~= nil or fixtureEffects ~= nil
@@ -1896,12 +1917,12 @@ function Upgrade.comparisonResult(
     result.level = context.level
     local buildStatus, talentsObserved, inferred =
         context.buildStatus, context.talentsObserved, context.inferred
+    local kept = Upgrade.keepsEvidence
     prepared = prepared or Upgrade.prepareEvidence(context, fixtureSets, fixtureEffects, equipment)
-    result.candidateIdentity = identity(result.item)
     result.replacementSlots =
         evidenceCopy(result.replace or { result.item.bagKind .. ":" .. result.bag.ordinal })
     result.equippedIdentities = {}
-    local candidateEvidence, candidatePartial = captureItem(result.item), result.item.partial
+    local candidateEvidence, candidatePartial = kept and captureItem(result.item), result.item.partial
     local equippedEvidence = {}
     local modelSource = capacity and "bagReplacement" or result.modelSource or "unspecified"
     local equipmentSource = capacity and "bagSlotReader"
@@ -1915,7 +1936,7 @@ function Upgrade.comparisonResult(
     for _, slot in ipairs(result.replacementSlots) do
         local old = capacity and result.bag.id and result.bag or result.equipped and result.equipped[slot]
         result.equippedIdentities[slot] = identity(old)
-        equippedEvidence[slot] = captureItem(old)
+        equippedEvidence[slot] = kept and captureItem(old)
         if not capacity then
             result.itemLevels.slots[slot] = not old and 0 or old.itemLevel
         end
@@ -1931,6 +1952,10 @@ function Upgrade.comparisonResult(
             if not line then
                 return
             end
+            total = total + line.points
+            if not kept then
+                return
+            end
             local unit = (ratingUnits[stat] or kindStats[stat]) and "rating"
                 or stat == "weaponDps" and "damagePerSecond"
                 or stat == "weaponHit" and "damage"
@@ -1942,7 +1967,6 @@ function Upgrade.comparisonResult(
             local n = #contributionData
             contributionData[n + 1], contributionData[n + 2], contributionData[n + 3], contributionData[n + 4], contributionData[n + 5] =
                 stat, line.delta, line.points, unit, rule
-            total = total + line.points
         end
         for _, stat in ipairs(statOrder) do
             contribution(stat, result.changes[stat])
@@ -1954,16 +1978,16 @@ function Upgrade.comparisonResult(
     result.explanationConsistent = finite(total) and math.abs(total - result.deltaRaw) <= tolerance
     -- Set/effect rows are evaluator output. Capture only existing detail,
     -- never recompute scores or keep references to the original input.
-    local setChanges = result.sets and #result.sets > 0 and capture(result.sets)
+    local setChanges = kept and result.sets and #result.sets > 0 and capture(result.sets)
     local unsupported = {}
-    for _, effect in ipairs(result.effects or {}) do
+    for _, effect in ipairs(kept and result.effects or {}) do
         if effect.state == "unknown" then
             unsupported[#unsupported + 1] = capture(effect)
         end
     end
     local modelId, modelVersion, scenario = result.modelId, result.modelVersion, result.scenario
     setmetatable(result, {
-        __index = function(target, field)
+        __index = kept and function(target, field)
             local value
             if field == "provenance" then
                 local candidate = restore(candidateEvidence)
@@ -2004,7 +2028,7 @@ function Upgrade.comparisonResult(
                 rawset(target, field, value)
             end
             return value
-        end,
+        end or nil,
         contextFacts = function()
             return buildStatus, talentsObserved, inferred
         end,
@@ -2164,9 +2188,9 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
     local caps, capUnknown = {}, false
     for stat, rule in pairs(context.caps or {}) do
         local weight = context.weights[stat] or 0
-        local after, before = item.stats[stat] or 0, 0
+        local after, before = capAmount(item.stats, stat, context), 0
         for _, equipped in pairs(replaced) do
-            before = before + (equipped.stats[stat] or 0)
+            before = before + capAmount(equipped.stats, stat, context)
         end
         local state = context.capState and context.capState[stat]
         if weight > 0 and state and (before ~= 0 or after ~= 0) then
@@ -2199,6 +2223,12 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
                 local stats = bonus.stats or { [bonus.stat] = bonus.amount }
                 local points = score({ stats = stats }, nil, context, changes, factor)
                 points = points + cappedSetPoints(stats, context, changes, caps, factor)
+                for stat in pairs(context.caps or {}) do
+                    local known = context.capState and context.capState[stat]
+                    if stats[stat] and not known and (context.weights[stat] or 0) > 0 then
+                        capUnknown = true
+                    end
+                end
                 bonus.points = factor * points
                 if bonus.after then
                     value = value + points
@@ -2610,11 +2640,15 @@ local function missingMembership(item)
     return item and item.metadata and item.metadata.set and item.metadata.set.state == "missing"
 end
 
+-- Never read for a comparison: worn, they say nothing about the sets.
+local cosmeticSlots = { ShirtSlot = true, TabardSlot = true }
+
 local function snapshot(equipment)
     local sets, complete, conflict, seen = {}, true, false, {}
     for _, slot in ipairs(addon.Profile.slots) do
         local item = equipment[slot]
-        if item == nil or unknownMembership(item) or missingMembership(item) then
+        local unread = item == nil and not cosmeticSlots[slot]
+        if unread or unknownMembership(item) or missingMembership(item) then
             complete = false
         end
         if unknownMembership(item) then

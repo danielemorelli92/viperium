@@ -128,7 +128,7 @@ function Choices.ways(core, entry)
             dungeon = entry.source and entry.source.dungeonKey,
             questID = entry.source and entry.source.kind == "quest" and entry.source.id or nil,
             name = entry.source and entry.source.name,
-        }, entry)
+        }, entry, member(entry) and { action = entry } or nil)
     end
     table.sort(ways, function(a, b)
         if order[a.effort] ~= order[b.effort] then

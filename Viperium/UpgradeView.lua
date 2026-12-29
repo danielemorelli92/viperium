@@ -294,6 +294,26 @@ function View:selectPersonalProfile(row)
     self:refresh()
 end
 
+-- Where the item of a row comes from, under its tooltip.
+local function sourceLines(owner)
+    if owner.sourceDetails and GameTooltip and GameTooltip.AddLine and GameTooltip:IsOwned(owner) then
+        for position, line in ipairs(owner.sourceDetails) do
+            if type(line) == "string" then
+                GameTooltip:AddLine(line, 1, 1, 1, true)
+            else
+                -- A source: its name, then how hard it is.
+                if position > 1 then
+                    GameTooltip:AddLine(" ")
+                end
+                local gold, muted = colors.gold, colors.muted
+                GameTooltip:AddLine(line[1], gold[1], gold[2], gold[3], true)
+                GameTooltip:AddLine(line[2], muted[1], muted[2], muted[3], true)
+            end
+        end
+        GameTooltip:Show()
+    end
+end
+
 function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     if not addon.pageAvailable("upgrades") then
         return
@@ -596,24 +616,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
         control:SetHeight(38)
         Widgets.itemIcon(control, 24, 10)
         control.compareTooltip = true
-        control:HookScript("OnEnter", function(owner)
-            if owner.sourceDetails and GameTooltip and GameTooltip.AddLine and GameTooltip:IsOwned(owner) then
-                for position, line in ipairs(owner.sourceDetails) do
-                    if type(line) == "string" then
-                        GameTooltip:AddLine(line, 1, 1, 1, true)
-                    else
-                        -- A source: its name, then how hard it is.
-                        if position > 1 then
-                            GameTooltip:AddLine(" ")
-                        end
-                        local gold, muted = colors.gold, colors.muted
-                        GameTooltip:AddLine(line[1], gold[1], gold[2], gold[3], true)
-                        GameTooltip:AddLine(line[2], muted[1], muted[2], muted[3], true)
-                    end
-                end
-                GameTooltip:Show()
-            end
-        end)
+        control:HookScript("OnEnter", sourceLines)
         control.itemIcon:Hide()
         local action = Widgets.button(pane, "", 104, function()
             self:openEntrySource(self.visible[index])
@@ -726,8 +729,8 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot, go)
     pane:HookScript("OnSizeChanged", function()
         self.layoutWidth = nil
         self:fitModeMenu()
-        if self.pane:IsShown() and self.core:verified() and self.screen ~= "compare" then
-            self:refreshList()
+        if self.core:verified() and self.screen ~= "compare" then
+            self:redrawList()
         end
     end)
     pane:HookScript("OnHide", function()
@@ -828,6 +831,8 @@ local function choiceSource(choice)
             return option
         end
     end
+    local way = choice.ways[1]
+    return way and way.who and way.choice or nil
 end
 
 function View:actOnChoice(choice, option)
@@ -986,7 +991,7 @@ function View:refreshBoard()
             inventory and inventory.worth
         )
         if not working and not self.snapshotPages and pages then
-            self:saveSnapshot(boardPages(self.boardModel))
+            self:saveSnapshot(boardPages(self.boardModel), true)
         end
     end
     self.board:draw(self.boardModel, working, self.core.platform:time() or 0)
@@ -1321,6 +1326,14 @@ function View:personalSourceCurrent(entry, saved, kind, projection)
             return true
         end
     end
+    -- A row scrolled off the screen is still one of the list.
+    for _, page in ipairs(projection and projection.pages or {}) do
+        for _, row in ipairs(page) do
+            if row == entry then
+                return true
+            end
+        end
+    end
     -- The action of a source group header acts for its first row.
     return self.groupEntries ~= nil and self.groupEntries[entry] == true
 end
@@ -1389,7 +1402,7 @@ end
 -- `strict` (the automatic pick of a wide pane) opens only a current one.
 function View:openPersonalDetail(entry, strict)
     local saved, kind, projection = self.personalProjection, self.pilotKind, self.pilotProjection
-    local scan, service, selection, page = self.inventory, self.core.upgrades, self.manualSelection, self.page
+    local scan, service, selection = self.inventory, self.core.upgrades, self.manualSelection
     local result = entry.comparisonResult or entry.comparison
     local function current(e, s, r)
         return e == entry
@@ -1406,7 +1419,6 @@ function View:openPersonalDetail(entry, strict)
             and saved.selection == selection
             and scan.selection == selection
             and self.manualSelection == selection
-            and self.page == page
             and self:personalSourceCurrent(entry, saved, kind, projection)
             and service:currentPersonalResult(r, selection) == true
     end
@@ -1765,6 +1777,11 @@ end
 
 function View:pumpPersonal()
     local scan, service = self.inventory, self.core.upgrades
+    if self.passEnded then
+        self.passEnded = nil
+        self:refresh()
+        return
+    end
     if
         self.screen ~= "personal"
         or not scan
@@ -1776,10 +1793,12 @@ function View:pumpPersonal()
         return
     end
     local now = self.core.platform:time() or 0
+    if scan.clock == now then
+        return
+    end
     self.inventory = Suggestions.inventory(service, scan, now, self.activeSlotPilot, self.manualSelection)
     if not self.inventory.worker then
-        self.nextRefresh = 0
-        self:refresh()
+        self.nextRefresh, self.passEnded = 0, true
     end
 end
 
@@ -1865,7 +1884,10 @@ function View:read()
         self.pending = pending and 1 or 0
         self.nextRefresh = now + 0.5
     else
-        self.entries = service.crafted
+        self.entries = {}
+        for index, craft in ipairs(service.crafted) do
+            self.entries[index] = craft
+        end
     end
 end
 
@@ -2225,7 +2247,7 @@ function View:personalPilotPages(saved)
         end
     end
     if not pilot or not (refreshing or Suggestions.activePilotCurrent(service, self.inventory)) then
-        self.pilotKinds, self.pilotKind, self.pilotProjection = nil, nil, nil
+        self.pilotKinds, self.pilotProjection = nil, nil
         if not pilot then
             return saved and saved.pages
         end
@@ -2255,10 +2277,13 @@ function View:personalPilotPages(saved)
             and member ~= nil
             and scan.level == member.level
         )
+    -- The source chosen in the lists is not for the first look, which has no
+    -- control to show it.
+    local filter = not self:onBoard() and self.pilotKind or nil
     if
         not self.pilotProjection
         or self.pilotProjection.saved ~= saved
-        or self.pilotProjection.kind ~= self.pilotKind
+        or self.pilotProjection.kind ~= filter
         or (self.pilotProjection.pooled or false) ~= self:onBoard()
         or self.pilotProjection.verificationCurrent ~= verificationCurrent
     then
@@ -2326,7 +2351,7 @@ function View:personalPilotPages(saved)
         if self.pilotKind and not kinds[self.pilotKind] then
             self.pilotKind = nil
         end
-        local kind = self.pilotKind
+        local kind = not self:onBoard() and self.pilotKind or nil
         -- The board chooses among more; a list shows the best three.
         local limit = self:onBoard() and addon.EquipmentChoices.pool or 3
         local pieces = self:onBoard() and self:preRaidPieces() or nil
@@ -2638,6 +2663,14 @@ function View:pilotSourcesChanged()
     end
 end
 
+-- Draws the list again at once, where it is on screen: not over the first
+-- look and not while the window is closed.
+function View:redrawList()
+    if self.pane:IsVisible() and not self:onBoard() then
+        self:refreshList()
+    end
+end
+
 function View:retirePilotIfStale()
     if self.screen ~= "personal" or not self.pane:IsShown() then
         return
@@ -2649,7 +2682,7 @@ function View:retirePilotIfStale()
             self.inventory, self.personalProjection, self.pilotProjection = nil, nil, nil
             self.initial, self.pending = nil, nil
         end
-        self:refreshList()
+        self:redrawList()
     elseif
         self.manualSelection
         and self.personalProjection
@@ -2661,12 +2694,12 @@ function View:retirePilotIfStale()
             self.personalProjection = nil
         end
         self.pilotProjection = nil
-        self:refreshList()
+        self:redrawList()
     elseif
         self.pilotProjection and not Suggestions.activePilotCurrent(self.core.upgrades, self.inventory)
     then
         self.pilotProjection = nil
-        self:refreshList()
+        self:redrawList()
     elseif self.itemDetail and self.itemDetail.pane:IsShown() then
         self.itemDetail:refresh()
     end
@@ -2854,12 +2887,13 @@ function View:savedSnapshot()
     return self.snapshotProjection
 end
 
--- Keeps the complete automatic list of all sources once the scan is done.
-function View:saveSnapshot(pages)
+-- Keeps the complete automatic list of all sources once the scan is done:
+-- the one of the first look, which the longer list does not replace.
+function View:saveSnapshot(pages, first)
     if
         self.snapshotSaved == pages
         or self.manualSelection
-        or self.pilotKind
+        or self.pilotKind and not self:onBoard()
         or self.initial
         or (self.pending or 0) > 0
         or not self.inventory
@@ -2873,6 +2907,10 @@ function View:saveSnapshot(pages)
         return
     end
     self.snapshotSaved = pages
+    local last = record.upgradeSnapshot
+    if not first and type(last) == "table" and last.first and last.key == key then
+        return
+    end
     local rows, service = {}, self.core.upgrades
     for _, page in ipairs(pages) do
         local heading
@@ -2910,7 +2948,7 @@ function View:saveSnapshot(pages)
             end
         end
     end
-    record.upgradeSnapshot = { key = key, rows = rows, at = self.core.platform:serverTime() }
+    record.upgradeSnapshot = { key = key, rows = rows, first = first, at = self.core.platform:serverTime() }
 end
 
 -- The catalogue key of a dungeon from the name its group shows.
@@ -3544,6 +3582,7 @@ function View:refreshList()
         local item = isEntry and entry.cached and { id = entry.cached.id, link = entry.cached.link }
             or isEntry and (personal and (entry.comparisonResult or entry.comparison).item or self.screen == "gear" and entry.item or self.screen == "offers" and entry.comparison.item)
             or nil
+        local shownLink = row.control.itemLink
         if row.iconItem ~= item then
             row.iconItem = item
             Widgets.setItem(row.control, item and item.id, item and item.link)
@@ -3660,6 +3699,9 @@ function View:refreshList()
                 title, detail, replaces, slot, gain = self:entryText(entry)
             end
             row.control.sourceDetails = sourceDetails
+            if shownLink ~= row.control.itemLink then
+                sourceLines(row.control)
+            end
             if bySource and slot and slot ~= "" then
                 local labels = { slot }
                 if personal then
@@ -3832,7 +3874,7 @@ end
 -- controls hide under it and come back with "Torna alle migliorie".
 function View:coverList()
     local detail = self.itemDetail
-    local covered = self.narrow and self.screen == "personal" and detail ~= nil and detail.pane:IsShown()
+    local covered = not self.wide and self.screen == "personal" and detail ~= nil and detail.pane:IsShown()
     if covered then
         self:hideList()
     end
@@ -3845,7 +3887,9 @@ function View:hideList()
     self.groupingLabel:Hide()
     self.table:Hide()
     if self.pilotBuildMenu then
-        self.pilotBuildMenu:Hide()
+        if not self:onBoard() then
+            self.pilotBuildMenu:Hide()
+        end
         self.pilotSourceMenu:Hide()
     end
     self.previous:Hide()
@@ -3903,9 +3947,9 @@ function View:refreshFirstLook()
     self.pilotBuildMenu:SetShown(not guided)
     if guided then
         local choice = self.guideChoice
-        if not choice or not self.boardModel then
-            choice = self:choiceFor(self.guideID)
-            self.guideChoice = choice
+        if not choice or self.guideModel ~= self.boardModel then
+            choice = self:choiceFor(self.guideID, choice and choice.slot) or choice
+            self.guideChoice, self.guideModel = choice, self.boardModel
         end
         self.guide:open(self.guideID, choice, self.core.platform:time() or 0)
     else
@@ -3913,15 +3957,21 @@ function View:refreshFirstLook()
     end
 end
 
---- The choice of the last list for an item, nil when the scan has none.
-function View:choiceFor(id)
+--- The choice of the last list for an item, for `slot` when the item fits
+--- more than one; nil when the scan has none.
+function View:choiceFor(id, slot)
+    local other
     for _, row in ipairs(self.boardModel and self.boardModel.slots or {}) do
         for _, choice in ipairs(row.all) do
             if choice.id == id and choice.result then
-                return choice
+                if not slot or choice.slot == slot then
+                    return choice
+                end
+                other = other or choice
             end
         end
     end
+    return other
 end
 
 -- The build stands on the right of the title of the board, and over the list

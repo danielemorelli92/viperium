@@ -330,6 +330,10 @@ local function fingerprint(item)
         tostring(item.tooltipComplete),
         tostring(item.requirementsRead),
         tostring(#(item.effects or {})),
+        tostring(item.speed),
+        tostring(item.limit),
+        tostring(item.category),
+        tostring(item.blocked),
     }
     local keys = {}
     for key in pairs(item.stats or {}) do
