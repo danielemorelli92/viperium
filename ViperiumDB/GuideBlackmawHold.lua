@@ -356,6 +356,8 @@ add("blackmawHold", {
                 "Morto Clawbert, il Behemoth lo mangia, si cura e diventa più forte.",
                 "Quando gira, il tank lo porta in giro e chi è in mischia si stacca.",
             },
+            tank = "Tienili entrambi. Quando il Behemoth gira su sé stesso, portalo in giro.",
+            damage = "Prima Clawbert, poi il Behemoth. In mischia staccati quando gira.",
             mistakes = { "Dividere i danni fra i due: la vita persa dal Behemoth torna." },
         },
         [247231] = {

@@ -236,6 +236,7 @@ add("uldaman", {
                 "Uccidete ogni statua sveglia, poi tornate sul boss.",
                 "Dal 20% tutti su Archaedas: i Vault Warder muoiono con lui.",
             },
+            tank = "Tienilo al centro: un altro raccoglie le statue appena si muovono.",
         },
     },
 })

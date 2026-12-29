@@ -413,7 +413,7 @@ function View:refreshList()
         for index = 1, size do
             local entry = self.visible[index]
             local result = entry and not entry.section and (entry.comparisonResult or entry.comparison)
-            if result and result.contractVersion == 1 and personalRowCurrent(self, entry) then
+            if result and personalRowCurrent(self, entry) then
                 local same = previous and result.item and result.item.link == previous
                 table.insert(candidates, same and 1 or #candidates + 1, index)
             end

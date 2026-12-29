@@ -334,6 +334,7 @@ add("barrowDeeps", {
                 "Confrontate spesso la loro vita e rallentate su quello più basso.",
                 "Finiteli insieme con gli attacchi ad area.",
             },
+            tank = "Tieni Arrax al centro della sala, con una difesa pronta per Dreadful Pierce.",
             mistakes = {
                 "Scappare sulle ragnatele del bordo: rallentano te, non lui.",
                 "Un solo Poison Cleansing Totem: vale per un gruppo, non per tutti.",
@@ -434,6 +435,7 @@ add("barrowDeeps", {
                 "Il primo tank prende i colpi 1 e 3, il secondo il colpo 2. La difesa migliore va sul terzo.",
                 "A ogni cristallo spostatevi di poco e tutti insieme: lo spazio deve bastare fino alla fine.",
             },
+            tank = "Il primo prende i colpi 1 e 3 di Crystal Breaker, il secondo il colpo 2. La difesa migliore va sul terzo.",
             mistakes = {
                 "Il secondo tank riprende tardi: il boss va su chi fa più danni.",
                 "Spostarsi troppo: il giro della sala finisce prima del boss.",
@@ -550,6 +552,8 @@ add("barrowDeeps", {
                 "Quando parte Primal Attraction tutti cambiano bersaglio, senza eccezioni.",
                 "Le pozze vanno ai bordi, una accanto all'altra.",
             },
+            tank = "Tieni il tuo boss a un'estremità della sala: se si avvicinano diventano molto più forti.",
+            damage = "Con Primal Attraction colpisci il compagno attirato fino al 50% della vita, poi fermati.",
             mistakes = { "Lasciare danni nel tempo sul compagno liberato: muore dopo essere stato salvato." },
             draw = {
                 ground = "temple",

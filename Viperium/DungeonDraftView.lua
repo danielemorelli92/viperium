@@ -20,20 +20,6 @@ local function label(parent, caption, x, y, color, style)
     return text
 end
 
-local function tooltip(control, caption)
-    control:SetScript("OnEnter", function(anchor)
-        local text = caption()
-        if text then
-            GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
-            GameTooltip:SetText(text, 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    control:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-end
-
 function Draft.range(low, high)
     if low > 0 and high < 100 then
         return L.signalDungeonRange:format(low, high)
@@ -194,7 +180,7 @@ function Draft:buildOptions()
         self.view:pickQuests()
     end, 28)
     self.quests:SetPoint("TOPRIGHT", -36, -78)
-    tooltip(self.quests, function()
+    Theme.hint(self.quests, function()
         local names = {}
         for _, id in ipairs(self.input.quests) do
             names[#names + 1] = Widgets.display(self.input.questNames[id])
@@ -206,9 +192,7 @@ function Draft:buildOptions()
         self.view:refresh()
     end, 28)
     self.clear:SetPoint("TOPRIGHT", 0, -78)
-    tooltip(self.clear, function()
-        return L.signalClearQuests
-    end)
+    Theme.hint(self.clear, L.signalClearQuests)
 end
 
 function Draft:drawRows()

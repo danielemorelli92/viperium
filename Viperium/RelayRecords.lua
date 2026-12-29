@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The short copies of what members who are away have published (PublicRelay): the
+-- kinds, how a row travels, who may be spoken for, and where the rows come from.
 local Records = {}
 addon.RelayRecords = Records
 
@@ -116,9 +118,105 @@ function Records.allowed(core, kind, owner)
     return not capability or addon.Permissions.can(core.roster, core.policy.record, owner, capability)
 end
 
--- The relay reads the ordinary stores.
+-- What this client has of each kind, from the ordinary stores: `consider` gets
+-- owner, id, revision, date, expiry, whether it still holds, and its label.
+local sources = {}
+
+function sources.A(core, _, consider)
+    for _, row in pairs(core.guild.announcements or {}) do
+        consider(row.owner, row.id, row.revision, row.changed, row.expires, row.state == "A", row.text)
+    end
+end
+
+function sources.E(core, _, consider)
+    for _, record in pairs(core.guild.calendar or {}) do
+        local row = record.current
+        local ends = row.start + row.duration * 60
+        consider(row.owner, row.id, row.revision, row.changed, ends, not row.cancelled, row.title)
+    end
+end
+
+function sources.O(core, at, consider)
+    local Order, crafting = addon.Order, core.guild.crafting
+    for _, row in pairs(crafting and crafting.shared or {}) do
+        if not row.target then
+            local label = row.item .. ":" .. row.quantity
+            consider(
+                row.owner,
+                row.id,
+                row.revision,
+                row.changed,
+                Order.workUntil(row),
+                Order.open(row, at),
+                label
+            )
+        end
+    end
+end
+
+function sources.G(core, at, consider)
+    local Model = addon.SignalModel
+    for _, row in pairs(core.guild.signals or {}) do
+        if row.kind ~= "questing" then
+            local active = Model.active(row, at)
+            local label = active and core.groups:label(row) or ""
+            consider(row.owner, row.id, row.revision, row.changed, Model.expires(row), active, label)
+        end
+    end
+end
+
+-- The recipes of eight members at a time, from the one that `start` counts to.
+-- Returns where the next answer goes on.
+function sources.R(core, at, consider, start)
+    local exchange = core.guild.recipeExchange
+    local reviewed, eligible = 0, 0
+    for _, member in ipairs(core.roster.namedMembers) do
+        coroutine.yield()
+        local owner = member.guid
+        local rows = exchange and exchange[owner]
+        if rows and Records.allowed(core, "R", owner) then
+            eligible = eligible + 1
+            if eligible >= start then
+                for id, row in pairs(rows) do
+                    local expiry = row.expires == 0 and row.changed + 90 * day or row.expires
+                    local active = addon.RecipeExchangeModel.active(row, at)
+                    local label = row.item .. ":" .. (row.kind == "W" and 1 or 2)
+                    consider(owner, id, row.revision, row.changed, expiry, active, label)
+                end
+                reviewed = reviewed + 1
+                if reviewed >= 8 then
+                    return start + reviewed
+                end
+            end
+        end
+    end
+    return 1
+end
+
+function sources.C(core, _, consider)
+    for _, record in pairs(core.guild.competitions or {}) do
+        local row, cancelled, seal = record.event, record.cancelled, record.seal
+        coroutine.yield()
+        if row.hidden == false then
+            local changed = cancelled and cancelled.at or seal and seal.at or row.created
+            local ends = addon.CompetitionModel.limit(row)
+            consider(row.owner, row.id, 1, changed, ends, not cancelled and not seal, row.title)
+        end
+    end
+end
+
+function sources.F(core, _, consider)
+    for id, row in pairs(core.guild.competitionResults or {}) do
+        coroutine.yield()
+        if row.hidden == false and type(row.title) == "string" then
+            consider(row.owner, id:match(":(%x+)$"), 1, row.at, row.at + 30 * day, true, row.title)
+        end
+    end
+end
+
+--- Offers what this client holds of a kind for members who are away, one row
+--- for each turn of the coroutine that calls it. Returns the next `recipeStart`.
 function Records.visit(core, kind, at, offer, recipeStart)
-    local guild = core.guild
     local function consider(owner, id, revision, observedAt, expires, active, label)
         coroutine.yield()
         if expires and expires > at and Records.allowed(core, kind, owner) then
@@ -134,106 +232,5 @@ function Records.visit(core, kind, at, offer, recipeStart)
             })
         end
     end
-    if kind == "A" then
-        for _, row in pairs(guild.announcements or {}) do
-            consider(row.owner, row.id, row.revision, row.changed, row.expires, row.state == "A", row.text)
-        end
-    elseif kind == "E" then
-        for _, record in pairs(guild.calendar or {}) do
-            local row = record.current
-            consider(
-                row.owner,
-                row.id,
-                row.revision,
-                row.changed,
-                row.start + row.duration * 60,
-                not row.cancelled,
-                row.title
-            )
-        end
-    elseif kind == "O" then
-        for _, row in pairs(guild.crafting and guild.crafting.shared or {}) do
-            if not row.target then
-                consider(
-                    row.owner,
-                    row.id,
-                    row.revision,
-                    row.changed,
-                    addon.Order.workUntil(row),
-                    addon.Order.open(row, at),
-                    row.item .. ":" .. row.quantity
-                )
-            end
-        end
-    elseif kind == "G" then
-        for _, row in pairs(guild.signals or {}) do
-            if row.kind ~= "questing" then
-                local active = addon.SignalModel.active(row, at)
-                consider(
-                    row.owner,
-                    row.id,
-                    row.revision,
-                    row.changed,
-                    addon.SignalModel.expires(row),
-                    active,
-                    active and core.groups:label(row) or ""
-                )
-            end
-        end
-    elseif kind == "R" then
-        local reviewed, eligible = 0, 0
-        for _, member in ipairs(core.roster.namedMembers) do
-            coroutine.yield()
-            local owner = member.guid
-            local rows = guild.recipeExchange and guild.recipeExchange[owner]
-            if rows and Records.allowed(core, kind, owner) then
-                eligible = eligible + 1
-                if eligible >= recipeStart then
-                    for id, row in pairs(rows) do
-                        local expiry = row.expires == 0 and row.changed + 90 * day or row.expires
-                        consider(
-                            owner,
-                            id,
-                            row.revision,
-                            row.changed,
-                            expiry,
-                            addon.RecipeExchangeModel.active(row, at),
-                            row.item .. ":" .. (row.kind == "W" and 1 or 2)
-                        )
-                    end
-                    reviewed = reviewed + 1
-                    if reviewed >= 8 then
-                        return recipeStart + reviewed
-                    end
-                end
-            end
-        end
-        return 1
-    elseif kind == "C" then
-        for _, record in pairs(guild.competitions or {}) do
-            local row = record.event
-            coroutine.yield()
-            if row.hidden == false then
-                local changed = record.cancelled and record.cancelled.at
-                    or record.seal and record.seal.at
-                    or row.created
-                consider(
-                    row.owner,
-                    row.id,
-                    1,
-                    changed,
-                    addon.CompetitionModel.limit(row),
-                    not record.cancelled and not record.seal,
-                    row.title
-                )
-            end
-        end
-    elseif kind == "F" then
-        for keyID, row in pairs(guild.competitionResults or {}) do
-            coroutine.yield()
-            if row.hidden == false and type(row.title) == "string" then
-                consider(row.owner, keyID:match(":(%x+)$"), 1, row.at, row.at + 30 * day, true, row.title)
-            end
-        end
-    end
+    return sources[kind](core, at, consider, recipeStart)
 end

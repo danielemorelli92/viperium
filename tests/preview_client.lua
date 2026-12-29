@@ -1837,9 +1837,11 @@ function Client.new(options)
     }
     env.STANDARD_TEXT_FONT = friz
     env.UISpecialFrames = {}
+    -- An error that the addon contains stops the test in which it happens.
     env.geterrorhandler = function()
         return function(message)
             client.errors[#client.errors + 1] = tostring(message)
+            error(message, 0)
         end
     end
     env.GetScreenWidth = function()

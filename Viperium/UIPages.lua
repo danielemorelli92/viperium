@@ -448,8 +448,8 @@ local function makePageSafely(ui, name)
             before[child] = true
         end
     end
-    local ok, view = pcall(makePage, ui, name)
-    if ok and view then
+    local view = addon.guard(makePage, ui, name)
+    if view then
         return view
     end
     if frame.GetChildren then
@@ -457,12 +457,6 @@ local function makePageSafely(ui, name)
             if not before[child] then
                 child:Hide()
             end
-        end
-    end
-    if not ok then
-        local handler = type(_G.geterrorhandler) == "function" and _G.geterrorhandler()
-        if handler then
-            handler(view)
         end
     end
     return nil
@@ -533,7 +527,13 @@ function UI:refreshPage(quiet)
     end
     if name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
         view:refresh(changedView)
-    elseif name == "groups" or name == "competitions" or name == "treasury" or name == "awardLog" then
+    elseif
+        name == "groups"
+        or name == "calendar"
+        or name == "competitions"
+        or name == "treasury"
+        or name == "awardLog"
+    then
         view:refresh(quiet and not changedView)
     elseif view then
         view:refresh()

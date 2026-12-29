@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What an event is: its limits and checks, which of two edits is the newer one
+-- and who has a seat, the same on every client.
 local Event = {}
 addon.CalendarEvent = Event
 
@@ -47,6 +49,11 @@ function Event.key(owner, id)
     return owner .. ":" .. id
 end
 
+--- The second in which an event ends.
+function Event.finish(event)
+    return event.start + event.duration * 60
+end
+
 function Event.validText(text, minimum, limit)
     return type(text) == "string"
         and #text <= limit
@@ -76,8 +83,8 @@ function Event.valid(event, at)
         and addon.isInteger(event.changed, event.created, at + 120)
         and addon.isInteger(event.start, event.created, math.min(max, event.changed + Event.horizon))
         and addon.isInteger(event.duration, 1, Event.maxDuration)
-        and event.start + event.duration * 60 <= max
-        and event.start + event.duration * 60 >= at - Event.retention
+        and Event.finish(event) <= max
+        and Event.finish(event) >= at - Event.retention
         and addon.isInteger(event.cutoff, event.created, event.start)
         and addon.isInteger(event.minimum, 0, 255)
         and addon.isInteger(event.maximum, 0, 255)

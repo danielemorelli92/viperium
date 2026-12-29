@@ -37,6 +37,39 @@ test("every crafting route covers each rank from 1 to 299 with complete steps", 
     end
 end)
 
+test("the documents of the professions have every rank that the comparisons read", function()
+    local Offers, Slice = addon.RecipeOffers, addon.FarmLeatherworkingSlice
+    for rank = 1, 299 do
+        for _, maximum in ipairs({ 75, 150, 225, 300 }) do
+            local route = rank <= maximum
+                and Materials.leatherworkingRoute(skill(165, rank, maximum), "Horde")
+            if route then
+                assert(route.target > rank and addon.isInteger(route.firstYellow, 1, 300), rank)
+            end
+        end
+    end
+    for _, maximum in ipairs({ 75, 150, 225 }) do
+        local unlock = addon.ProfessionAdvice.rankRoute(165, maximum, "Horde")
+        assert(unlock.level and unlock.minimum and unlock.target > maximum)
+    end
+    local patterns = {}
+    for _, row in ipairs(Materials.leatherworkingPatterns()) do
+        patterns[row.spell] = true
+    end
+    for spell in pairs(Slice.firstGray) do
+        patterns[spell] = true
+    end
+    for _, rows in pairs(addon.RecipeOffersData.patterns) do
+        for _, row in ipairs(rows) do
+            patterns[row[2]] = true
+        end
+    end
+    for spell in pairs(patterns) do
+        local yellow, grey = Offers.ranks(spell)
+        assert(not grey or yellow and yellow < grey, spell)
+    end
+end)
+
 test("a route step scales its average crafts to the points left and to the rank cap", function()
     local whole = Routes.step(skill(171, 90), "Horde")
     equal(whole.recipe.name, "Elixir of Wisdom")

@@ -246,7 +246,7 @@ function Choices.read(core, entry, pieces)
     if type(result) ~= "table" or type(result.item) ~= "table" then
         return nil
     end
-    local value = result.contractVersion and result.deltaRaw or result.delta
+    local value = result.deltaRaw
     if type(value) ~= "number" or value ~= value or value <= 0 then
         return nil
     end

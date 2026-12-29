@@ -244,6 +244,22 @@ test("a vein nobody listed reaches the guild once and older clients ignore it", 
     equal(#a:spots(1411), 1)
 end)
 
+test("leather from a creature above the rank does not hide the same one from lower creatures", function()
+    local function hide(high, x)
+        return { item = 2319, skin = true, high = high, x = x, y = 0.5 }
+    end
+    local field = {
+        spots = function()
+            return { hide(40, 0.2), hide(15, 0.5), hide(16, 0.51) }
+        end,
+    }
+    local core = character(45, 393, 60, { fieldData = field })
+    -- No list has this map: only what the guild found counts.
+    local route = Advisor.areas(core, Advisor.goal(core, 393), 1)
+    equal(#route.areas, 1)
+    equal(route.areas[1].places, 2)
+end)
+
 test(
     "a new place is told although many kinds of creatures were looted, and asked only where no list has one",
     function()

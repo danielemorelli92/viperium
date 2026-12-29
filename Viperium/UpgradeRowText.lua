@@ -132,13 +132,13 @@ local function compactGain(result)
         return percent
     end
     if P.metric(result) == "score" then
-        return (P.number(result.contractVersion and result.deltaRaw or result.delta, 1, true))
+        return (P.number(result.deltaRaw, 1, true))
     end
     return (P.gain(result))
 end
 
 local function gainValue(result)
-    local raw = result and (result.contractVersion and result.deltaRaw or result.delta)
+    local raw = result and result.deltaRaw
     return type(raw) == "number" and raw == raw and raw or -math.huge
 end
 
@@ -330,7 +330,6 @@ local function verificationDuplicate(pilot, entry)
     local result = entry.comparisonResult or entry.comparison
     if
         not result
-        or result.contractVersion ~= 1
         or result.comparisonMetric ~= "score"
         or result.simulation
         or not result.item

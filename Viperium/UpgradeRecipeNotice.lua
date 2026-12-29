@@ -1,4 +1,6 @@
 local _, addon = ...
+-- "An artisan has learned a recipe that improves you": the packet with the IDs of
+-- the recipe, and the notice to whom its item helps.
 local Notice = {}
 addon.UpgradeRecipeNotice = Notice
 

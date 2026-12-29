@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What a search for companions is: kinds, checks, how long it lasts, whom it
+-- suits and who takes which place of a dungeon group.
 local Model = {
     categories = { "questing", "help", "dungeon", "battleground" },
     maxQuests = 32,

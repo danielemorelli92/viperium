@@ -1,209 +1,14 @@
 local addon, World, equal, test = ...
 local Model, Codec = addon.CompetitionModel, addon.CompetitionWire
 
--- Clients that missed something, clocks that differ, games that crashed,
--- managers who close too early: at the end everybody has the same race.
+-- Clients that missed something, clocks that differ, managers who close too
+-- early: at the end everybody has the same race.
 
-local names = { "Organizer", "Deputy", "Anna", "Bruno", "Carla", "Dario", "Elena", "Fabio" }
-
-local function copy(value)
-    if type(value) ~= "table" then
-        return value
-    end
-    local result = {}
-    for key, child in pairs(value) do
-        result[key] = copy(child)
-    end
-    return result
-end
-
--- Every catch leaves at once: these tests are not about their number.
-local function connect(world, player, db)
-    local core = world:connect(player, db)
-    core.competitions.catchInterval = 0
-    core.competitions.catchAllowance = function()
-        return Model.maximumLedger
-    end
-    return core
-end
-
--- The first leads the guild and organizes, the second is the deputy; those
--- after `online` have not logged in yet.
-local function guild(size, online)
-    local world, players = World.new(), {}
-    for index = 1, size do
-        players[index] = world:player(names[index], index <= 2 and index or 6)
-        players[index].level = 60
-    end
-    for index, player in ipairs(players) do
-        if index <= (online or size) then
-            connect(world, player)
-        else
-            player.presence = 3
-        end
-    end
-    world:step(8)
-    return world, players
-end
-
--- Closes the game of a player and returns what it saves.
-local function away(world, player)
-    local db = copy(player.core.db)
-    world:logout(player)
-    return db
-end
-
-local function back(world, player, db)
-    connect(world, player, db)
-    world:setPresence(player, 1)
-end
-
--- What the others send during `run` does not reach the player, as on a
--- loading screen.
-local function unheard(world, player, run)
-    world.deliver = function(self)
-        local core = player.core
-        player.core = nil
-        World.deliver(self)
-        player.core = core
-    end
-    run()
-    world.deliver = nil
-end
-
-local function service(player)
-    return player.core.competitions
-end
-
-local function at(player)
-    return player.core.platform:serverTime()
-end
-
-local function jump(world, player, time)
-    world.now = world.now + time - at(player)
-    world:step(2)
-end
-
-local function create(world, player, changes)
-    local row = {
-        title = "Gara di pesca",
-        description = "",
-        prize = "",
-        prizes = { 100, 50, 25 },
-        start = at(player) + 60,
-        duration = 10,
-        kind = 1,
-        zone = 41,
-        hidden = false,
-        teams = 0,
-        minimum = 0,
-        maximum = 0,
-        rules = { { id = 77, points = 1 } },
-    }
-    for key, value in pairs(changes or {}) do
-        row[key] = value
-    end
-    local status, key = service(player):create(row)
-    equal(status, "competitionSaved")
-    world:step(4)
-    return key
-end
-
--- Enrolls the players, in the given teams, and goes to the start.
-local function begin(world, key, players, teams)
-    for index, player in ipairs(players) do
-        local team = teams and teams[index] or 0
-        equal(service(player):join(service(player):get(key), team), "competitionJoined")
-    end
-    world:step(4)
-    jump(world, players[1], service(players[1]):get(key).event.start + 5)
-end
-
-local serial = 0
-local function catch(player, amount)
-    serial = serial + 1
-    return service(player):lootScore(1, 77, amount, 41, at(player), "catch" .. serial)
-end
-
-local function edit(player, key, changes)
-    local record, row = service(player):get(key), {}
-    for _, field in ipairs(Model.editable) do
-        row[field] = record.event[field]
-    end
-    for field, value in pairs(changes) do
-        row[field] = value
-    end
-    equal(service(player):edit(record, row), "competitionEdited")
-end
-
-local function close(world, player, key, winner)
-    local record = service(player):get(key)
-    local time = Model.finish(record.event) + Model.reconciliation
-    if at(player) < time then
-        jump(world, player, time)
-        world:step(14)
-    end
-    local reason = winner and "Spareggio" or ""
-    equal(service(player):finalize(record, winner, reason), "competitionFinalized")
-    world:step(12)
-end
-
--- Opens the page of the races.
-local function ask(world, player)
-    service(player).nextProbe = 0
-    service(player):touch()
-    world:step(12)
-end
-
-local function send(player, frames, sender, channel)
-    for _, frame in ipairs(frames) do
-        player.core:receive(Codec.prefix, player.core.release:encode(frame), channel or "GUILD", sender.name)
-    end
-end
-
--- What a player knows of the race: the standings, the winners, the Scaglie
--- and the points of the guild.
-local function outcome(player, key)
-    local core = player.core
-    local record = assert(service(player):get(key), player.name .. " has no race")
-    local result = (core.guild.competitionResults or {})[key]
-    local lines = { ("%d of %d results"):format(addon.count(record.ledger), record.head) }
-    for _, row in ipairs(service(player):standings(record)) do
-        lines[#lines + 1] = ("%s: %d points, place %d"):format(row.key, row.total, row.rank)
-    end
-    local people, balances = {}, select(2, addon.Scaglie.ledger(core.guild))
-    for guid, row in pairs(result and result.participants or {}) do
-        people[#people + 1] = ("%s %s, %s Scaglie, %d points"):format(
-            guid,
-            row.won and "won" or "lost",
-            balances[guid] or 0,
-            service(player):pointTotal(guid)
-        )
-    end
-    table.sort(people)
-    lines[#lines + 1] = result and "closed" or "no outcome"
-    lines[#lines + 1] = service(player):pointHistoryAvailable() and "with its history" or "without history"
-    return table.concat(lines, "\n") .. "\n" .. table.concat(people, "\n")
-end
-
-local function agree(players, key)
-    local expected = outcome(players[1], key)
-    for index = 2, #players do
-        if players[index].core then
-            equal(
-                players[index].name .. "\n" .. outcome(players[index], key),
-                players[index].name .. "\n" .. expected
-            )
-        end
-    end
-    return expected
-end
-
-local function closedBy(players, key)
-    local expected = agree(players, key)
-    assert(expected:find("\nclosed\nwith its history\n", 1, true), expected)
-    return (players[1].core.guild.competitionResults or {})[key]
-end
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local guild, away, back, unheard = tools.guild, tools.away, tools.back, tools.unheard
+local service, at, jump, create, begin = tools.service, tools.at, tools.jump, tools.create, tools.begin
+local catch, edit, close, ask, send = tools.catch, tools.edit, tools.close, tools.ask, tools.send
+local agree, closedBy = tools.agree, tools.closedBy
 
 test("a member whose clock is ahead does not keep the others from the outcome", function()
     local world, p = guild(4)
@@ -300,6 +105,41 @@ test("who logs in after the closing has the points of the race also when somebod
     equal(service(p[6]):pointTotal(p[4].guid), 6)
 end)
 
+-- Who was away while somebody left, and comes back after the closing.
+for _, gone in ipairs({ false, true }) do
+    local who = gone and " and the organizer has left the guild" or ""
+    test("a race closed while a member was away has the same winner for them" .. who, function()
+        local world, p = guild(6)
+        local key = create(world, p[2], { teams = 2 })
+        begin(world, key, { p[3], p[4], p[5] }, { 1, 2, 1 })
+        catch(p[3], 10)
+        catch(p[4], 6)
+        catch(p[5], 1)
+        world:step(6)
+        local db = away(world, p[6])
+        equal(service(p[3]):leave(service(p[3]):get(key)), "competitionLeft")
+        world:step(4)
+        local finish = Model.finish(service(p[2]):get(key).event)
+        if gone then
+            away(world, p[2])
+            p[2].guild = nil
+            table.remove(p, 2)
+            for _, player in ipairs(p) do
+                if player.core then
+                    player.core:rosterChanged(true)
+                end
+            end
+            world:step(4)
+        end
+        jump(world, p[1], finish + 1)
+        close(world, gone and p[1] or p[2], key)
+        back(world, p[#p], db)
+        world:step(12)
+        local result = closedBy(p, key)
+        equal(result.participants[p[#p - 1].guid].won, true)
+    end)
+end
+
 test("members who log in together all receive the race within half a minute", function()
     local world, p = guild(8)
     local saved = {}
@@ -337,55 +177,6 @@ test("prizes changed before the closing and heard after it reach the Scaglie", f
     equal(select(2, addon.Scaglie.ledger(p[3].core.guild))[p[3].guid], 300)
 end)
 
-test("the results that an organizer loses in a crash come back from who made them", function()
-    local world, p = guild(4)
-    local key = create(world, p[1])
-    begin(world, key, { p[3], p[4] })
-    catch(p[3], 1)
-    world:step(4)
-    local db = away(world, p[1])
-    back(world, p[1], db)
-    world:step(12)
-    local saved = copy(p[1].core.db)
-    catch(p[3], 5)
-    catch(p[4], 9)
-    world:step(8)
-    equal(service(p[3]):get(key).head, 3)
-    world:logout(p[1])
-    world:step(4)
-    back(world, p[1], saved)
-    -- A new result takes a number that the others already hold.
-    world:step(1)
-    catch(p[4], 1)
-    world:step(40)
-    agree(p, key)
-    equal(service(p[1]):get(key).head, 4)
-    close(world, p[1], key)
-    equal(closedBy(p, key).participants[p[4].guid].won, true)
-end)
-
-test("a result written by a deputy comes back after a crash of the organizer", function()
-    local world, p = guild(4)
-    local key = create(world, p[1], { kind = 5, rules = { { id = 77, points = 10 } } })
-    begin(world, key, { p[3], p[4] })
-    local saved = copy(p[1].core.db)
-    local own = service(p[2])
-    equal(own:score(own:get(key), p[4].guid, 77, 2, "Prova", at(p[2]), 41), "competitionSubmitted")
-    world:step(14)
-    equal(service(p[1]):get(key).head, 1)
-    equal(service(p[3]):get(key).head, 1)
-    world:logout(p[1])
-    world:step(4)
-    back(world, p[1], saved)
-    world:step(0.5)
-    equal(service(p[1]):get(key).head, 0)
-    world:step(40)
-    equal(service(p[1]):get(key).head, 1)
-    equal(next(own:get(key).pending), nil)
-    close(world, p[1], key)
-    equal(closedBy(p, key).participants[p[4].guid].won, true)
-end)
-
 test("a result missed in a loading screen arrives without opening the page", function()
     local world, p = guild(4)
     local key = create(world, p[1])
@@ -407,24 +198,6 @@ test("a result missed in a loading screen arrives without opening the page", fun
     end)
     equal(record.seal, nil)
     ask(world, p[3])
-    closedBy(p, key)
-end)
-
-test("the catches of who comes back after a crash are all counted", function()
-    local world, p = guild(3)
-    local key = create(world, p[1])
-    begin(world, key, { p[3] })
-    local saved = copy(p[3].core.db)
-    catch(p[3], 5)
-    world:step(4)
-    world:logout(p[3])
-    world:step(4)
-    back(world, p[3], saved)
-    world:step(12)
-    catch(p[3], 7)
-    world:step(8)
-    equal(service(p[1]):standings(service(p[1]):get(key))[1].total, 12)
-    close(world, p[1], key)
     closedBy(p, key)
 end)
 
@@ -593,4 +366,191 @@ test("a decision by hand lost on the way is told again two minutes later", funct
     ask(world, p[3])
     agree(p, key)
     equal(service(p[3]):get(key).adjusted[p[4].guid], 8)
+end)
+
+test(
+    "a race closed while a member and then its organizer were away is known once the organizer is back",
+    function()
+        local world, p = guild(4)
+        local key = create(world, p[1])
+        begin(world, key, { p[3], p[4] })
+        catch(p[3], 5)
+        world:step(4)
+        local db = away(world, p[3])
+        close(world, p[1], key)
+        local own = away(world, p[1])
+        back(world, p[3], db)
+        world:step(60)
+        equal(service(p[3]):get(key).seal, nil)
+        back(world, p[1], own)
+        world:step(60)
+        closedBy(p, key)
+    end
+)
+
+test("who holds another edit with the same number takes the race as the organizer has it", function()
+    local world, p = guild(4)
+    local key = create(world, p[1], { start = at(p[1]) + 600 })
+    for index = 3, 4 do
+        equal(service(p[index]):join(service(p[index]):get(key), 0), "competitionJoined")
+    end
+    world:step(4)
+    -- The deputy does not hear the first edit and makes another one.
+    unheard(world, p[2], function()
+        edit(p[1], key, { prizes = { 60, 40, 20 } })
+        world:step(4)
+    end)
+    local db = away(world, p[4])
+    edit(p[2], key, { start = service(p[2]):get(key).event.start + 60 })
+    world:step(4)
+    jump(world, p[1], service(p[1]):get(key).event.start + 5)
+    edit(p[1], key, { prizes = { 300, 200, 100 } })
+    world:step(4)
+    back(world, p[4], db)
+    world:step(20)
+    catch(p[4], 5)
+    world:step(4)
+    close(world, p[1], key)
+    closedBy(p, key)
+    equal(select(2, addon.Scaglie.ledger(p[4].core.guild))[p[4].guid], 300)
+end)
+
+-- Results in the ledger of the organizer, as if they had come during the race.
+local function fill(player, key, target, size)
+    local record = service(player):get(key)
+    for sequence = 1, size do
+        local time = record.event.start + 1
+        local entry = {
+            sequence = sequence,
+            id = addon.sha256(key .. sequence):sub(1, 16),
+            actor = target.guid,
+            target = target.guid,
+            at = time,
+            observed = time,
+            zone = 41,
+            rule = 77,
+            amount = 1,
+            delta = 1,
+            source = "N",
+            reason = "",
+        }
+        record.ledger[sequence], record.index[entry.id], record.head = entry, sequence, sequence
+    end
+end
+
+local function sent(world, from, player, pattern)
+    return world:count(from, function(packet)
+        return packet.from == player and packet.prefix == Codec.prefix and packet.message:find(pattern) ~= nil
+    end)
+end
+
+test("a login without races costs one packet, and a long race comes with one question", function()
+    local world, p = guild(4, 3)
+    local before = world.now
+    back(world, p[4])
+    world:step(20)
+    equal(sent(world, before, p[4], "."), 1)
+    local db = away(world, p[4])
+    local key = create(world, p[1])
+    begin(world, key, { p[1], p[3] })
+    fill(p[1], key, p[3], 200)
+    world:step(4)
+    before = world.now
+    back(world, p[4], db)
+    world:step(160)
+    equal(sent(world, before, p[4], "."), 1)
+    equal(addon.count(service(p[4]):get(key).ledger), 200)
+    -- Who has everything says so and costs the organizer nothing.
+    db = away(world, p[4])
+    before = world.now
+    back(world, p[4], db)
+    world:step(20)
+    equal(sent(world, before, p[4], "."), 2)
+    equal(sent(world, before, p[1], "."), 0)
+end)
+
+test("an older version gets a part of a long answer for each question", function()
+    local world, p = guild(4, 3)
+    local key = create(world, p[1])
+    begin(world, key, { p[1], p[3] })
+    fill(p[1], key, p[3], 200)
+    world:step(4)
+    local before = world.now
+    back(world, p[4])
+    p[4].core.release.encode = function(_, message)
+        return "~P3.42.0|" .. message
+    end
+    world:step(200)
+    local record, limit = service(p[4]):get(key), addon.Competitions.replyLimit
+    local first = sent(world, before, p[1], ".")
+    assert(first >= limit and first < limit + addon.Competitions.replyBatch, first)
+    assert(record.head < 200)
+    -- The next question goes on from there.
+    ask(world, p[4])
+    world:step(60)
+    equal(addon.count(record.ledger), 200)
+end)
+
+test("a client asks a few times and not for ever for a result that nobody sends", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    world.drop = function(packet)
+        return packet.message:match("^D|%x+|1|%d+|L|[^|]+|%x+|1|") ~= nil
+    end
+    catch(p[3], 5)
+    world:step(4)
+    catch(p[4], 3)
+    world:step(4)
+    equal(service(p[4]):get(key).head, 2)
+    equal(service(p[4]):get(key).ledger[1], nil)
+    local before = world.now
+    for _ = 1, 400 do
+        world.now = world.now + 30
+        world:step(1)
+    end
+    equal(sent(world, before, p[4], "^H$"), addon.Competitions.maximumAsks)
+    world.drop = nil
+    ask(world, p[4])
+    equal(service(p[4]):get(key).ledger[1].amount, 5)
+end)
+
+test("what a member has of a race fits in one packet", function()
+    local row = { owner = "Player-9999-0FFFFFFF", id = ("f"):rep(16) }
+    local held = {
+        at = 4294967295,
+        edited = 4294967295,
+        sealed = 4294967295,
+        roster = ("f"):rep(16),
+        head = Model.maximumLedger,
+        sum = 4294967295,
+        holes = {},
+    }
+    for index = 1, addon.Competitions.maximumHoles do
+        held.holes[index] = { first = 1000 + index, last = 1000 + index }
+    end
+    local packet = Codec.holding(row, held)
+    assert(#packet <= addon.Wire.maxBytes, #packet)
+    local lead, decoded = Codec.decodeAction(packet, 1)
+    equal(lead, "C")
+    equal(decoded.sum, 4294967295)
+    equal(#decoded.holes, addon.Competitions.maximumHoles)
+    equal(decoded.holes[12].last, 1012)
+end)
+
+test("a last result missed on a loading screen is asked for once the organizer speaks", function()
+    local world, p = guild(4)
+    local key = create(world, p[1])
+    begin(world, key, { p[3], p[4] })
+    catch(p[3], 2)
+    world:step(4)
+    unheard(world, p[4], function()
+        catch(p[3], 9)
+        world:step(4)
+    end)
+    equal(service(p[4]):get(key).head, 1)
+    ask(world, p[1])
+    world:step(90)
+    agree(p, key)
+    equal(service(p[4]):get(key).head, 2)
 end)

@@ -448,7 +448,6 @@ local cases = {
             }
             verify(Core.sendAddon(core, "P|fixture", nil, addon.OrderWire.prefix) == "dropped")
             verify(Core.sendAddon(core, "Q|fixture", nil, addon.ProfileSync.prefix) == "dropped")
-            verify(Core.sendAddon(core, "F|fixture", nil, addon.RecipeExchange.prefix) == "dropped")
             verify(Core.sendAddon(core, "R|fixture", nil, addon.CompetitionWire.prefix) == "dropped")
         end,
     },

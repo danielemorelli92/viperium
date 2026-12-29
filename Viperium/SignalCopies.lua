@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The planned searches of authors who are offline: asked to a member who has
+-- them, kept in memory and shown as a copy until the author is back.
 local Model, Codec = addon.SignalModel, addon.SignalWire
 local Copies = {}
 Copies.__index = Copies

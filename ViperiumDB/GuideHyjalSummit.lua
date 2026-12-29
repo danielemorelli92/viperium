@@ -337,6 +337,7 @@ add("hyjalSummit", {
                 "Due curatori e chi attacca vanno sull'orrore, due curatori restano con i tank.",
                 "Chi lo vede per primo chiama il segnale più vicino.",
             },
+            tank = "Porta il boss lontano dall'orrore, che vicino a lui si cura. Dopo Mournful Blow l'altro provoca subito.",
             mistakes = { "Cercarlo ognuno per conto suo: chiamate sempre il segnale." },
             draw = {
                 ground = "water",
@@ -704,6 +705,7 @@ add("hyjalSummit", {
                 "Il primo tank tiene il boss attivo, il secondo raccoglie gli aiutanti e poi il boss che entra.",
                 "Al secondo giro ognuno entra quando il precedente è al 10%, e muore davvero.",
             },
+            tank = "Il primo tiene il boss attivo, il secondo raccoglie gli aiutanti e poi il boss che entra.",
         },
         [257638] = {
             "Prima l'arciera, poi la sua cavalcatura, poi insieme. La vita è in comune e tutto premia chi sta largo.",
@@ -1132,6 +1134,7 @@ add("hyjalSummit", {
                 "La mischia sta su Sendariel, con gli alberi. Un {guerriero|Warrior} resta sempre su Mave.",
                 "Baelin e Lady Starsong hanno un curatore fisso ciascuno.",
             },
+            tank = "Tieni il tuo boss nel suo angolo, lontano dagli altri. Chi ha Sendariel raccoglie gli alberi.",
             mistakes = {
                 "Una sola Tranquility completa cancella un minuto di lavoro.",
                 "Continuare a colpire chi ha Barkskin.",

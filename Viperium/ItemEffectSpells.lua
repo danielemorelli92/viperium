@@ -6,6 +6,7 @@ local _, addon = ...
 -- asks here for the lines its own rules do not describe.
 --
 -- Sources and reasons: docs/research/gear/scoring/item-effects.md.
+local Effects = addon.ItemEffects
 local Spells = {}
 addon.ItemEffectSpells = Spells
 
@@ -14,23 +15,16 @@ local Data = addon.ItemEffectSpellsData
 local spells = Data.spells
 local idle = Data.idle
 
-local number = "([%d][%d%.,]*)"
-
-local function n(text)
-    return tonumber((text:gsub(",", ""):gsub("%.$", "")))
-end
-
 -- One stat and its value.
 local function each(perSecond, kind)
-    local effects = addon.ItemEffects
     if kind == "spell" then
-        return { "spellDamage", perSecond * effects.castTime }
+        return { "spellDamage", perSecond * Effects.castTime }
     elseif kind == "heal" then
-        return { "healing", perSecond * effects.castTime }
+        return { "healing", perSecond * Effects.castTime }
     elseif kind == "ranged" then
-        return { "rangedAttackPower", perSecond * effects.attackPowerPerDps }
+        return { "rangedAttackPower", perSecond * Effects.attackPowerPerDps }
     end
-    return { "meleePower", perSecond * effects.attackPowerPerDps }
+    return { "meleePower", perSecond * Effects.attackPowerPerDps }
 end
 
 -- More damage or healing in every cast.
@@ -38,84 +32,62 @@ local function more(spell, amount)
     return each(amount / spell.every, spell.kind)
 end
 
-local function cheaper(spell, mana)
-    return { spell.kind == "heal" and "healerMana" or "fightMana", mana * 5 / spell.every }
+local function cheaper(spell, amount, percent)
+    local mana = spell.cost and (percent and spell.cost * amount / 100 or amount)
+    return mana and { spell.kind == "heal" and "healerMana" or "fightMana", mana * 5 / spell.every }
+end
+
+local function stronger(spell, amount, percent)
+    return spell.amount and more(spell, percent and spell.amount * amount / 100 or amount)
+end
+
+-- A bonus "by up to": what the spell takes of it.
+local function gains(spell, amount)
+    return spell.gain and more(spell, spell.gain * amount)
 end
 
 -- { pattern of the line, function(spell, amount, percent) }: the pattern
--- captures the spells, the amount and, where it can be there, the "%".
+-- captures the spells, the amount (#) and, where it can be there, the "%".
 local rules = {
+    { "^reduces the mana cost of (.+) by #(%%?)", cheaper },
+    { "^decreases the mana cost of (.+) by #(%%?)", cheaper },
     {
-        "^reduces the mana cost of (.+) by " .. number .. "(%%?)",
-        function(spell, amount, percent)
-            return spell.cost and cheaper(spell, percent and spell.cost * amount / 100 or amount)
-        end,
-    },
-    {
-        "^decreases the mana cost of (.+) by " .. number .. "(%%?)",
-        function(spell, amount, percent)
-            return spell.cost and cheaper(spell, percent and spell.cost * amount / 100 or amount)
-        end,
-    },
-    {
-        "^increases the critical [hs]%a+ chance of (.+) by " .. number .. "(%%)$",
+        "^increases the critical [hs]%a+ chance of (.+) by #(%%)$",
         function(spell, amount)
             -- A critical heal or spell gives half as much again, a blow twice.
             local extra = (spell.kind == "melee" or spell.kind == "ranged") and 1 or 0.5
             return spell.amount and more(spell, spell.amount * extra * amount / 100)
         end,
     },
+    { "^increases the damage of (.+) by #(%%?)$", stronger },
+    { "^increases the damage %a+ by (.+) by #(%%?)$", stronger },
+    { "^increases the damage of (.+) by up to #()$", gains },
+    { "^increases d%a+ done by (.+) by up to #()$", gains },
+    { "^increases healing done by (.+) by up to #()$", gains },
     {
-        "^increases the damage of (.+) by " .. number .. "(%%?)$",
-        function(spell, amount, percent)
-            return spell.amount and more(spell, percent and spell.amount * amount / 100 or amount)
-        end,
-    },
-    {
-        "^increases the damage %a+ by (.+) by " .. number .. "(%%?)$",
-        function(spell, amount, percent)
-            return spell.amount and more(spell, percent and spell.amount * amount / 100 or amount)
-        end,
-    },
-    {
-        "^increases the damage of (.+) by up to " .. number .. "()$",
-        function(spell, amount)
-            return spell.gain and more(spell, spell.gain * amount)
-        end,
-    },
-    {
-        "^increases d%a+ done by (.+) by up to " .. number .. "()$",
-        function(spell, amount)
-            return spell.gain and more(spell, spell.gain * amount)
-        end,
-    },
-    {
-        "^increases healing done by (.+) by up to " .. number .. "()$",
-        function(spell, amount)
-            return spell.gain and more(spell, spell.gain * amount)
-        end,
-    },
-    {
-        "^reduces the cooldown of (.+) by " .. number .. "() sec$",
+        "^reduces the cooldown of (.+) by #() sec$",
         function(spell, amount)
             local rate = 1 / math.max(1, spell.every - amount) - 1 / spell.every
             return spell.amount and each(spell.amount * rate, spell.kind)
         end,
     },
     {
-        "^increases the duration of (.+) by " .. number .. "() sec$",
+        "^increases the duration of (.+) by #() sec$",
         function(spell, amount)
             return spell.ticks and more(spell, spell.amount * amount / spell.ticks)
         end,
     },
     {
-        "^reduces the casting time of (.+) by " .. number .. "() sec$",
+        "^reduces the casting time of (.+) by #() sec$",
         function(spell, amount)
             -- The time saved goes to more of the same spell.
             return spell.amount and more(spell, spell.amount * amount / spell.every)
         end,
     },
 }
+for _, rule in ipairs(rules) do
+    rule[1] = Effects.pattern(rule[1])
+end
 
 -- "your lightning bolt spell", "wrath and starfire": the names alone.
 local function names(text)
@@ -156,7 +128,7 @@ function Spells.read(text)
             for _, name in ipairs(names(found)) do
                 local spell = spells[name]
                 if spell then
-                    local worth = rule[2](spell, n(amount), mark == "%")
+                    local worth = rule[2](spell, Effects.value(amount), mark == "%")
                     if not worth then
                         return nil
                     end

@@ -1,12 +1,13 @@
 local _, addon = ...
+-- Artigianato › Ordini: what the artisan has to make, what the player asked
+-- for, every order in sight and, for the officers, the register. A click opens
+-- an order in place, with its materials and what can be done.
 local L, Theme, Parts = addon.L, addon.Theme, addon.PageParts
 local Order, Table = addon.Order, addon.ListTable
 local colors = Theme.colors
 local display = addon.Widgets.display
+local line = addon.CraftingView.ui.line
 
--- Artigianato › Ordini: what the artisan has to make, what the player asked
--- for, every order in sight and, for the officers, the register. A click opens
--- an order in place, with its materials and what can be done.
 local Board = {}
 Board.__index = Board
 addon.CraftingBoardView = Board
@@ -74,12 +75,6 @@ end
 
 local function key(order)
     return order.owner .. ":" .. order.id
-end
-
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
 end
 
 function Board.new(view, pane)
@@ -407,7 +402,8 @@ function Board:drawRecord(row, order)
     row:put("owner", display(view:name(order.owner)))
     local style, caption = Board.stateChip(view, order, self.now)
     row:put("state", caption, stateColors[style])
-    row:put("at", date(L.craftDateFormat, order.created))
+    -- The day, without the hour.
+    row:put("at", addon.CalendarDate.formatRome(order.created):sub(1, 10))
 end
 
 --- What the player can do from the open row, the first the next step.
@@ -509,16 +505,14 @@ function Board:fact(index)
     return row
 end
 
---- Fills what an open row shows and returns its height.
-function Board:drawDetail(order, width)
-    local view = self.owner
-    local left, gap, top = 60, 28, 4
-    local actionsAt = width - buttonWidth - 14
-    local column = math.floor((actionsAt - left - 2 * gap) / 2)
-    local factsAt = left + column + gap
+-- The three columns of an open row start here; each function returns where its own
+-- one ends.
+local detailTop = 4
 
-    -- The materials: what arrived once taken, what is promised before.
-    local y = top
+-- The materials: what arrived once taken, what is promised before.
+local function drawMaterials(self, order, left, width)
+    local view = self.owner
+    local y, promised = detailTop, 0
     self.materialsTitle:ClearAllPoints()
     self.materialsTitle:SetPoint("TOPLEFT", left, -y)
     y = y + 26
@@ -526,23 +520,19 @@ function Board:drawDetail(order, width)
         local row = self:materialRow(index)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", left, -y)
-        row:SetWidth(column)
+        row:SetWidth(width)
         local have = order.assignee and Order.held(material) or material.promised
         Theme.setText(row.name, display(view:itemName(material.item)))
         Theme.setText(row.count, L.goalsOf:format(have, material.needed))
         row.count:SetTextColor(unpack(have >= material.needed and colors.mint or colors.text))
         row:Show()
         y = y + 21
+        promised = promised + material.promised
     end
     for index = #order.materials + 1, #self.materials do
         self.materials[index]:Hide()
     end
-    local owner = display(view:name(order.owner))
-    local promised = 0
-    for _, material in ipairs(order.materials) do
-        promised = promised + material.promised
-    end
-    self.materialsNote:SetWidth(column)
+    self.materialsNote:SetWidth(width)
     self.materialsNote:ClearAllPoints()
     self.materialsNote:SetPoint("TOPLEFT", left, -y - 3)
     Theme.setText(
@@ -550,45 +540,51 @@ function Board:drawDetail(order, width)
         #order.materials == 0 and L.craftMaterialsUnlisted
             or promised == 0 and L.craftMaterialsByMaker
             or order.owner == view.core.character and L.craftMaterialsByYou
-            or L.craftMaterialsByOwner:format(owner)
+            or L.craftMaterialsByOwner:format(display(view:name(order.owner)))
     )
-    y = y + 3 + (self.materialsNote:GetStringHeight() or 14)
+    return y + 3 + (self.materialsNote:GetStringHeight() or 14)
+end
 
-    local at = top
+local function drawFacts(self, order, left, width)
+    local view, y = self.owner, detailTop
     self.factsTitle:ClearAllPoints()
-    self.factsTitle:SetPoint("TOPLEFT", factsAt, -at)
-    at = at + 26
+    self.factsTitle:SetPoint("TOPLEFT", left, -y)
+    y = y + 26
     local facts = {
         { L.craftCreateMethod, order.service and L.craftServiceMethod or L.craftMethods[order.method] },
         { L.craftColumnKind, order.target and L.craftPersonal or L.craftPublic },
     }
-    if self.owner.filter == "all" and order.assignee and order.owner ~= view.core.character then
+    if view.filter == "all" and order.assignee and order.owner ~= view.core.character then
         facts[#facts + 1] = { L.craftFactArtisan, display(view:name(order.assignee)) }
     end
     for index, fact in ipairs(facts) do
         local row = self:fact(index)
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", factsAt, -at)
-        row:SetWidth(column)
+        row:SetPoint("TOPLEFT", left, -y)
+        row:SetWidth(width)
         Theme.setText(row.key, fact[1])
         Theme.setText(row.value, fact[2])
         row:Show()
-        at = at + 21
+        y = y + 21
     end
     for index = #facts + 1, #self.facts do
         self.facts[index]:Hide()
     end
     self.notes:SetShown(order.notes ~= "")
     if order.notes ~= "" then
-        self.notes:SetWidth(column)
+        self.notes:SetWidth(width)
         self.notes:ClearAllPoints()
-        self.notes:SetPoint("TOPLEFT", factsAt, -at - 4)
+        self.notes:SetPoint("TOPLEFT", left, -y - 4)
         Theme.setText(self.notes, L.craftQuoted:format(display(order.notes)))
-        at = at + 4 + (self.notes:GetStringHeight() or 16)
+        y = y + 4 + (self.notes:GetStringHeight() or 16)
     end
+    return y
+end
 
+-- The first button is the green one: only the next step takes it.
+local function drawActions(self, order, left)
     local actions, primary = self:actions(order)
-    local down, used = top, primary and 1 or 2
+    local y, used = detailTop, primary and 1 or 2
     for _, action in ipairs(actions) do
         local control = self.buttons[used]
         if control then
@@ -596,9 +592,9 @@ function Board:drawDetail(order, width)
             Theme.setText(control.label, action[1])
             control.run = action[2]
             control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", actionsAt, -down)
+            control:SetPoint("TOPLEFT", left, -y)
             control:Show()
-            down, used = down + buttonHeight + 6, used + 1
+            y, used = y + buttonHeight + 6, used + 1
         end
     end
     if not primary then
@@ -607,7 +603,18 @@ function Board:drawDetail(order, width)
     for index = used, #self.buttons do
         self.buttons[index]:Hide()
     end
-    return math.ceil(math.max(y, at, down)) + 14
+    return y
+end
+
+--- Fills what an open row shows and returns its height.
+function Board:drawDetail(order, width)
+    local left, gap = 60, 28
+    local actionsAt = width - buttonWidth - 14
+    local column = math.floor((actionsAt - left - 2 * gap) / 2)
+    local materials = drawMaterials(self, order, left, column)
+    local facts = drawFacts(self, order, left + column + gap, column)
+    local actions = drawActions(self, order, actionsAt)
+    return math.ceil(math.max(materials, facts, actions)) + 14
 end
 
 function Board:resize(width)

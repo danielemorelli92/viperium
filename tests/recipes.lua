@@ -443,6 +443,52 @@ test(
     end
 )
 
+test("members who log in together all get the many listings of one author", function()
+    local world = World.new()
+    local author, members = world:player("Author", 1), {}
+    local core = connect(world, author)
+    for index = 1, 12 do
+        members[index] = world:player("Member" .. index, 6)
+    end
+    world:step(4)
+    local at = core.platform:serverTime()
+    for index = 1, 60 do
+        assert(core.recipes:store(core.character, {
+            kind = "W",
+            state = index % 6 == 0 and "cancelled" or "open",
+            item = 5000 + index,
+            spell = 6000 + index,
+            profession = 164,
+            revision = 1,
+            changed = at,
+            expires = 0,
+        }))
+    end
+    world:step(300)
+    local from, cores = #world.traffic, {}
+    for index, player in ipairs(members) do
+        cores[index] = connect(world, player)
+        world:setPresence(player, 1)
+    end
+    world:step(240)
+    for _, other in ipairs(cores) do
+        equal(addon.count(other.recipes:rows(core.character) or {}), 60)
+    end
+    -- One of them is answered at once, the others with one message to the guild.
+    local whispered, asked = {}, 0
+    for index = from + 1, #world.traffic do
+        local packet = world.traffic[index]
+        if packet.prefix == prefix and packet.from == author then
+            asked = asked + (packet.message == "H" and 1 or 0)
+            if packet.channel == "WHISPER" then
+                whispered[packet.target] = true
+            end
+        end
+    end
+    equal(addon.count(whispered), 1)
+    equal(asked, 0)
+end)
+
 test("old recipe closures leave active storage while retaining revision protection", function()
     local world = World.new()
     local core = connect(world, world:player("Author", 1))
@@ -650,6 +696,9 @@ test("recipe sources name the dungeon boss or the route vendor of a pattern", fu
     equal(Sources.of({ item = 1 }), nil)
     equal(#Sources.all({ item = 1 }), 0)
     equal(Sources.text(nil), nil)
+    -- 13485 is a recipe item and also the spell of an enchant.
+    equal(Sources.of({ item = 13485 }).name, "Magnus Frostwake")
+    equal(Sources.of({ spell = 13485 }), nil)
 end)
 
 test("recipe sources cover merchants, reputations, quests, random and raid drops", function()

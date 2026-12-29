@@ -1,6 +1,9 @@
 local addon, World, equal, test = ...
 local Model, Scaglie, AwardLog = addon.CompetitionModel, addon.Scaglie, addon.AwardLog
 
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local setTime = tools.setTime
+
 -- The administrator, a deputy who organizes and two players, all connected.
 local function guild()
     local world = World.new()
@@ -15,11 +18,6 @@ local function guild()
     }
     world:step(8)
     return world, clients, { admin = admin, deputy = deputy, first = first, second = second }
-end
-
-local function setTime(world, core, at)
-    world.now = world.now + at - core.platform:serverTime()
-    world:step(2)
 end
 
 -- A race of the deputy, closed after the results given by hand.

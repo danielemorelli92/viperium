@@ -125,9 +125,7 @@ local definitions = {
             end
             local ok, prepared = coroutine.resume(step.job)
             if not ok then
-                if addon.DebugLog then
-                    addon.DebugLog.capture(prepared, true)
-                end
+                addon.fault(prepared)
                 return "partial"
             end
             if coroutine.status(step.job) == "dead" then
@@ -406,9 +404,7 @@ function Preload:continueScan(now, elapsed)
     local service = core.upgrades
     local ok, result = pcall(addon.UpgradeSuggestions.inventory, service, scan, now, true, nil)
     if not ok then
-        if addon.DebugLog then
-            addon.DebugLog.capture(result, true)
-        end
+        addon.fault(result)
         self.backgroundOver = true
         return
     end
@@ -512,9 +508,7 @@ function Preload:pump()
         end
         local ok, result = pcall(step.definition.run, self, step, now)
         if not ok then
-            if addon.DebugLog then
-                addon.DebugLog.capture(result, true)
-            end
+            addon.fault(result)
             result = "partial"
         end
         if not result and step.active >= step.definition.timeout then

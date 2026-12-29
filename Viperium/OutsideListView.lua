@@ -112,10 +112,6 @@ function View:buildResult(row)
     end, 26)
     row.write:SetPoint("RIGHT", row.act, "LEFT", -6, 0)
     row.members = {}
-    for index = 1, maxTokens do
-        row.members[index] = Parts.medallion(row, 28)
-        row.members[index]:SetPoint("RIGHT", row.act, "LEFT", -(maxTokens - index) * 32 - 12, 0)
-    end
     row.name = line(row, "body", colors.text)
     row.place = line(row, "meta", colors.muted)
     row.comment = line(row, "meta", colors.text)
@@ -242,8 +238,12 @@ function View:drawResult(row, listing)
     Theme.setText(row.comment, comment or "")
 end
 
--- The members of a listed group, then its free places.
+-- The members of a listed group, then its free places. The first group that the row shows makes the pictures.
 function View.drawMembers(_, row, listing)
+    for index = #row.members + 1, maxTokens do
+        row.members[index] = Parts.medallion(row, 28)
+        row.members[index]:SetPoint("RIGHT", row.act, "LEFT", -(maxTokens - index) * 32 - 12, 0)
+    end
     local names = { [1] = "T", [2] = "H", [4] = "D" }
     local index = 0
     for _, person in ipairs(listing.members) do

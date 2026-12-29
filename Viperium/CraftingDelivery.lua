@@ -1,6 +1,6 @@
--- Mail drafting, delivery evidence confirmation and evidence results.
--- Mixed into the Crafting service.
 local _, addon = ...
+-- The delivery of an order: the mail prepared, what was seen of a trade or of a mail
+-- offered as evidence, and the answer to it.
 local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = addon.Crafting
 

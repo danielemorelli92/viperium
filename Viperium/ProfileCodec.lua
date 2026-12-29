@@ -1,4 +1,6 @@
 local _, addon = ...
+-- A profile on its way to another member: one row for each thing known, in pages
+-- when the recipes are many. What is received is checked field by field.
 local Profile = addon.Profile
 local Codec = { maxBytes = 65536 }
 addon.ProfileCodec = Codec
@@ -110,122 +112,128 @@ local rolesLine = 4294967295
 -- guildmates in the group, the time and the key of the dungeon.
 local runsLine = rolesLine - 100
 
-function Codec.encode(profile, owners, offset, link)
-    offset = offset or 0
-    local rows = {}
-    local function add(...)
-        rows[#rows + 1] = table.concat({ ... }, "|")
+-- `write` puts one row together from its fields.
+local function writeCombat(write, combat)
+    write("B", combat.observedAt, combat.role or "-", Profile.playedRole(combat) or "-", field(combat.name))
+    local declared = Profile.declaredRoles(combat)
+    if #Profile.rolesOf(declared) > 1 then
+        write("W", rolesLine, declared, 7, combat.observedAt, "roles")
     end
-    if offset == 0 then
-        if profile.lastLogoutAt then
-            add("L", profile.lastLogoutAt)
-        end
-        local combat = profile.combat
-        if combat then
-            add(
-                "B",
-                combat.observedAt,
-                combat.role or "-",
-                Profile.playedRole(combat) or "-",
-                field(combat.name)
-            )
-            local declared = Profile.declaredRoles(combat)
-            if #Profile.rolesOf(declared) > 1 then
-                add("W", rolesLine, declared, 7, combat.observedAt, "roles")
-            end
-            local runs = combat.runs
-            if type(runs) == "table" and addon.isInteger(runs.since, 1, combat.observedAt) then
-                add("W", runsLine, 0, 0, runs.since, "runs")
-                for index = 1, math.min(#runs, Profile.runLimit) do
-                    local run = runs[index]
-                    add("W", runsLine - index, run.mates, 40, run.at, field(run.key))
-                end
-            end
-            if combat.primary then
-                add("S", combat.primary)
-            end
-            for _, id in ipairs(sortedKeys(combat.armor or {})) do
-                add("A", id)
-            end
-            if combat.specialization then
-                add("s", combat.specialization)
-            end
-            for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
-                add("x", id)
-            end
-            for _, id in ipairs(Profile.weaponSkillIDs) do
-                local skill = combat.skills and combat.skills[id]
-                if skill then
-                    add("W", id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
-                end
-            end
-        end
-        if link then
-            add("M", link.observedAt, link.main or "-")
-        end
-        for _, guid in ipairs(owners or {}) do
-            add("I", guid)
-        end
-        for index, slot in ipairs(Profile.slots) do
-            local item = profile.equipment and profile.equipment[slot]
-            if item then
-                add("E", index, item.observedAt, item.id or 0, item.linkObservedAt or 0, field(item.link))
-            end
-        end
-        local skills = profile.professions
-        if skills then
-            add("P", skills.observedAt)
-            for index, id in ipairs(sortedKeys(skills.removed or {})) do
-                if index > 8 then
-                    break
-                end
-                add("X", id)
-            end
-            for _, skill in ipairs(skills.values) do
-                add("p", skill.slot, skill.id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
-            end
-        end
-        local talents = profile.talents
-        if talents then
-            add("T", talents.observedAt, talents.group)
-            for _, item in ipairs(talents.values) do
-                add("t", item.nodeID, item.entryID, item.rank, item.spellID or 0, field(item.name))
-            end
+    local runs = combat.runs
+    if type(runs) == "table" and addon.isInteger(runs.since, 1, combat.observedAt) then
+        write("W", runsLine, 0, 0, runs.since, "runs")
+        for index = 1, math.min(#runs, Profile.runLimit) do
+            local run = runs[index]
+            write("W", runsLine - index, run.mates, 40, run.at, field(run.key))
         end
     end
+    if combat.primary then
+        write("S", combat.primary)
+    end
+    for _, id in ipairs(sortedKeys(combat.armor or {})) do
+        write("A", id)
+    end
+    if combat.specialization then
+        write("s", combat.specialization)
+    end
+    for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
+        write("x", id)
+    end
+    for _, id in ipairs(Profile.weaponSkillIDs) do
+        local skill = combat.skills and combat.skills[id]
+        if skill then
+            write("W", id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
+        end
+    end
+end
+
+local function writeProfessions(write, professions)
+    write("P", professions.observedAt)
+    for index, id in ipairs(sortedKeys(professions.removed or {})) do
+        if index > 8 then
+            break
+        end
+        write("X", id)
+    end
+    for _, skill in ipairs(professions.values) do
+        write("p", skill.slot, skill.id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
+    end
+end
+
+local function writeTalents(write, talents)
+    write("T", talents.observedAt, talents.group)
+    for _, item in ipairs(talents.values) do
+        write("t", item.nodeID, item.entryID, item.rank, item.spellID or 0, field(item.name))
+    end
+end
+
+-- All but the recipes, on the first page.
+local function writeHead(write, profile, owners, link)
+    if profile.lastLogoutAt then
+        write("L", profile.lastLogoutAt)
+    end
+    if profile.combat then
+        writeCombat(write, profile.combat)
+    end
+    if link then
+        write("M", link.observedAt, link.main or "-")
+    end
+    for _, guid in ipairs(owners or {}) do
+        write("I", guid)
+    end
+    for index, slot in ipairs(Profile.slots) do
+        local item = profile.equipment and profile.equipment[slot]
+        if item then
+            write("E", index, item.observedAt, item.id or 0, item.linkObservedAt or 0, field(item.link))
+        end
+    end
+    if profile.professions then
+        writeProfessions(write, profile.professions)
+    end
+    if profile.talents then
+        writeTalents(write, profile.talents)
+    end
+end
+
+-- A recipe read when its group was says no date of its own.
+local function recipeRow(id, recipe, groupAt)
+    local output = recipe.output
+    local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
+    local row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
+    if not output then
+        return row
+    end
+    return row
+        .. "|"
+        .. table.concat({
+            output.item or 0,
+            output.minimum or 0,
+            output.maximum or 0,
+            encodeMaterials(output.materials),
+            encodeRequirements(output.requirements),
+            output.requirementsKnown and "1" or "0",
+        }, "|")
+end
+
+-- The recipes after the first `offset`, as many as fit. Returns how many were
+-- passed when some are left for the next page.
+local function writeRecipes(rows, recipes, offset)
     local bytes, index, added = #table.concat(rows, "~"), 0, 0
-    local recipes = profile.recipes or {}
     for _, skill in ipairs(sortedKeys(recipes)) do
         local group = recipes[skill]
         local groupName, groupAt = field(group.name), nil
         for _, id in ipairs(sortedKeys(group.values)) do
             index = index + 1
             if index > offset then
-                local recipe = group.values[id]
-                local output = recipe.output
-                local header
+                local recipe, header = group.values[id], nil
                 if not groupAt then
                     groupAt = recipe.observedAt
                     header = table.concat({ "g", skill, groupAt, groupName }, "|")
                 end
-                local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
-                local row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
-                if output then
-                    row = row
-                        .. "|"
-                        .. table.concat({
-                            output and output.item or 0,
-                            output and output.minimum or 0,
-                            output and output.maximum or 0,
-                            encodeMaterials(output and output.materials),
-                            encodeRequirements(output and output.requirements),
-                            output and output.requirementsKnown and "1" or "0",
-                        }, "|")
-                end
+                local row = recipeRow(id, recipe, groupAt)
                 local size = #row + 1 + (header and #header + 1 or 0)
                 if bytes + size > Codec.maxBytes - 16 or added >= 1900 then
-                    add("N", index - 1)
-                    return table.concat(rows, "~")
+                    return index - 1
                 end
                 if header then
                     rows[#rows + 1] = header
@@ -234,6 +242,24 @@ function Codec.encode(profile, owners, offset, link)
                 rows[#rows + 1] = row
             end
         end
+    end
+end
+
+--- One page of a profile. The first (`offset` 0 or nil) begins with all that is
+--- not a recipe; a page that leaves recipes out names the offset of the next.
+function Codec.encode(profile, owners, offset, link)
+    offset = offset or 0
+    local rows = {}
+    local function write(...)
+        rows[#rows + 1] = table.concat({ ... }, "|")
+    end
+    if offset == 0 then
+        writeHead(write, profile, owners, link)
+    end
+    local left = writeRecipes(rows, profile.recipes or {}, offset)
+    if left then
+        write("N", left)
+        return table.concat(rows, "~")
     end
     local body = table.concat(rows, "~")
     if #body > 0 and #body <= Codec.maxBytes then

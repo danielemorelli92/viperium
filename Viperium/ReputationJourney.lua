@@ -48,16 +48,18 @@ function Journey.questState(quest, rank, context)
     return quest.id and "open" or "unknown"
 end
 
---- The quests of a reputation with their state, what can be taken first.
---- Returns rows { quest, state } and totals: `done` and `count` of the quests
---- the client can answer for, `points` still to earn from those not done and
---- `solo` how many can be taken now without a group.
-function Journey.quests(id, rank, context)
+--- The quests of a reputation in numbers: `done` and `count` of those the
+--- client can answer for, `points` still to earn from those not done, and how
+--- many can be taken now without a group (`solo`, `soloPoints`). With `rows`,
+--- each one is added there with its state: { quest, state, index }.
+function Journey.totals(id, rank, context, rows)
     local journey = journeys[id]
-    local rows, totals = {}, { done = 0, count = 0, points = 0, solo = 0, soloPoints = 0 }
+    local totals = { done = 0, count = 0, points = 0, solo = 0, soloPoints = 0 }
     for index, quest in ipairs(journey and journey.quests or {}) do
         local state = Journey.questState(quest, rank, context)
-        rows[#rows + 1] = { quest = quest, state = state, index = index }
+        if rows then
+            rows[index] = { quest = quest, state = state, index = index }
+        end
         if quest.id then
             totals.count = totals.count + 1
             if state == "done" then
@@ -71,6 +73,14 @@ function Journey.quests(id, rank, context)
             totals.soloPoints = totals.soloPoints + (quest.gain or 0)
         end
     end
+    return totals
+end
+
+--- The quests of a reputation with their state, what can be taken first, and
+--- their totals.
+function Journey.quests(id, rank, context)
+    local rows = {}
+    local totals = Journey.totals(id, rank, context, rows)
     local order = { open = 1, unknown = 2, locked = 3, done = 4 }
     table.sort(rows, function(a, b)
         if a.state ~= b.state then

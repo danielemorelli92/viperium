@@ -115,10 +115,10 @@ end
 -- Only a piece known in full takes the place of a worn one: measured against
 -- an uncertain one, every other piece of the slot would be uncertain too.
 local function verified(item)
-    local set, enchant = item.metadata and item.metadata.set, item.permanentEnchant
+    local enchant = item.permanentEnchant
     return not item.partial
         and not item.partialStats
-        and not (set and set.state ~= "known")
+        and (item.setState or "known") == "known"
         and not (enchant and enchant.state ~= "known")
 end
 

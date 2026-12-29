@@ -1,4 +1,7 @@
 local _, addon = ...
+-- What the client says of an item, as one table for the engine: stats, text,
+-- requirements, effects, enchant. The readings of the character are in
+-- UpgradeReaderCharacter.
 local Bag = addon.BagUpgrade
 local Reader = {}
 addon.UpgradeReader = Reader
@@ -98,25 +101,10 @@ local scoreNames = {
     blockRating = "blockRating",
 }
 
-local function statUnit(stat)
-    if scoreNames[stat] then
-        return "rating"
-    elseif stat == "weaponDps" then
-        return "damagePerSecond"
-    elseif stat == "mana" then
-        return "unknownInterval"
-    end
-    return "points"
-end
-
+-- A stat the client gives only in the text of the item (`fromText`).
 local function tooltipStat(item, stat, value)
     if value ~= nil and not item.statData[stat] then
-        item.statData[stat] = {
-            value = value,
-            unit = statUnit(stat),
-            state = "known",
-            source = "C_TooltipInfo.GetHyperlink",
-        }
+        item.statData[stat] = { value = value, state = "known", fromText = true }
         item.stats[stat] = value
     end
 end
@@ -144,165 +132,9 @@ local weaponSkills = {
 local function numeric(value, low, high)
     return type(value) == "number" and value >= low and value <= high
 end
+Reader.numeric = numeric
 
--- Percent per rating point, read from the client. Melee keys are the
--- scoring stats; ranged and spell conversions keep their own keys and
--- Upgrade.applyRatingFactors picks the kind the model scores. The 3.2.1
--- probe (1.60.1.71619, level 50) read the level-60 table for every one of
--- them, melee, ranged and spell alike.
-local ratingGlobals = {
-    dodge = "CR_DODGE",
-    parry = "CR_PARRY",
-    blockRating = "CR_BLOCK",
-    hit = "CR_HIT_MELEE",
-    crit = "CR_CRIT_MELEE",
-    haste = "CR_HASTE_MELEE",
-    expertise = "CR_EXPERTISE",
-    rangedHit = "CR_HIT_RANGED",
-    rangedCrit = "CR_CRIT_RANGED",
-    rangedHaste = "CR_HASTE_RANGED",
-    spellHit = "CR_HIT_SPELL",
-    spellCrit = "CR_CRIT_SPELL",
-    spellHaste = "CR_HASTE_SPELL",
-}
-
-function Reader.ratingFactors(platform)
-    local api, factors = platform.api, {}
-    for stat, global in pairs(ratingGlobals) do
-        local rating = platform:plain(api[global])
-        if addon.isInteger(rating, 1, 100) then
-            local percent = platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100)
-            if numeric(percent, 0.0001, 1000) then
-                factors[stat] = percent / 100
-            end
-        end
-    end
-    return factors
-end
-
--- What the client answers about defense, parry and block, for Diagnostica.
--- The 3.2.1 probe (1.60.1.71619) read CR_DEFENSE_SKILL per100 = 100 (one
--- rating is one defense point) but GetCombatRating = 0 with 9 rating worn,
--- and UnitDefense is missing from that client: the skill pair below stays NA
--- there. What a point gives was measured in game (Upgrade.defensePerPoint).
-local defenseGlobals = {
-    { "defense", "CR_DEFENSE_SKILL" },
-    { "parry", "CR_PARRY" },
-    { "block", "CR_BLOCK" },
-}
-
-local function shown(value)
-    if type(value) ~= "number" then
-        return "NA"
-    end
-    return (("%.3f"):format(value):gsub("0+$", ""):gsub("%.$", ""))
-end
-
-function Reader.defenseValues(platform)
-    local api, values = platform.api, { ratings = {} }
-    values.level = platform:read(api.UnitLevel, "player")
-    for _, entry in ipairs(defenseGlobals) do
-        local stat, global = entry[1], entry[2]
-        local rating = platform:plain(api[global])
-        if addon.isInteger(rating, 1, 100) then
-            values.ratings[stat] = {
-                id = rating,
-                per100 = platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100),
-                rating = platform:read(api.GetCombatRating, rating),
-                bonus = platform:read(api.GetCombatRatingBonus, rating),
-            }
-        end
-    end
-    local ok, base, modifier = pcall(api.UnitDefense or error, "player")
-    if ok then
-        values.skillBase, values.skillBonus = platform:plain(base), platform:plain(modifier)
-    end
-    values.dodge = platform:read(api.GetDodgeChance)
-    values.parry = platform:read(api.GetParryChance)
-    values.block = platform:read(api.GetBlockChance)
-    return values
-end
-
-function Reader.defenseReadout(platform)
-    local values, parts = Reader.defenseValues(platform), {}
-    parts[#parts + 1] = "level=" .. shown(values.level)
-    for _, entry in ipairs(defenseGlobals) do
-        local stat, read = entry[1], values.ratings[entry[1]]
-        if read then
-            parts[#parts + 1] = ("%s=id%d per100=%s rating=%s bonus=%s"):format(
-                stat,
-                read.id,
-                shown(read.per100),
-                shown(read.rating),
-                shown(read.bonus)
-            )
-        else
-            parts[#parts + 1] = stat .. "=NA"
-        end
-    end
-    parts[#parts + 1] = ("skill=%s+%s"):format(shown(values.skillBase), shown(values.skillBonus))
-    parts[#parts + 1] = ("chance dodge=%s parry=%s block=%s"):format(
-        shown(values.dodge),
-        shown(values.parry),
-        shown(values.block)
-    )
-    return "defense ratings | " .. table.concat(parts, " | ")
-end
-
---- Two short rows for the Diagnostica table: the conversions per 100
---- rating, then the character's current defense values.
-function Reader.defenseRows(platform, L)
-    local values = Reader.defenseValues(platform)
-    local function conversion(stat, label)
-        local read = values.ratings[stat]
-        if not read then
-            return label .. " NA"
-        end
-        return ("%s %s (%s)"):format(label, shown(read.per100), shown(read.rating))
-    end
-    return {
-        L.diagnosticsDefenseConversion:format(
-            conversion("defense", L.diagnosticsDefenseSkill),
-            conversion("parry", L.diagnosticsDefenseParry),
-            conversion("block", L.diagnosticsDefenseBlock)
-        ),
-        L.diagnosticsDefenseCurrent:format(
-            shown(values.skillBase),
-            shown(values.skillBonus),
-            shown(values.dodge),
-            shown(values.parry),
-            shown(values.block),
-            shown(values.level)
-        ),
-    }
-end
-
--- The Forever character pane (Camelot PaperDollFrameStats, build 71139) shows
--- hit as GetCombatRatingBonus(CR_HIT_*) plus Get*HitModifier() (talents and
--- auras) and expertise as the first return of GetExpertise(), in percent.
-local hitSources = {
-    melee = { "CR_HIT_MELEE", "GetHitModifier" },
-    ranged = { "CR_HIT_RANGED", "GetRangedHitModifier" },
-    spell = { "CR_HIT_SPELL", "GetSpellHitModifier" },
-}
-
-function Reader.combatState(platform)
-    local api, state = platform.api, { hit = {} }
-    for kind, source in pairs(hitSources) do
-        local rating = platform:plain(api[source[1]])
-        local bonus = addon.isInteger(rating, 1, 100) and platform:read(api.GetCombatRatingBonus, rating)
-        local modifier = platform:read(api[source[2]])
-        if numeric(bonus, 0, 100) and numeric(modifier, -100, 100) then
-            state.hit[kind] = bonus + modifier
-        end
-    end
-    local expertise = platform:read(api.GetExpertise)
-    if numeric(expertise, 0, 100) then
-        state.expertise = expertise
-    end
-    return state
-end
-
+-- What GetItemInfo answers, or nil while the client has not loaded the item.
 local function readInfo(platform, query)
     local items = platform.api.C_Item
     if not items or type(items.GetItemInfo) ~= "function" then
@@ -310,22 +142,22 @@ local function readInfo(platform, query)
     end
     local ok, name, link, _, itemLevel, level, _, _, _, slot, _, _, class, subclass, bind, _, setID =
         pcall(items.GetItemInfo, query)
-    if not ok then
+    name, link = platform:plain(name), platform:plain(link)
+    if not ok or not name or not link then
         return nil
     end
-    local setSecret = platform.api.issecretvalue and platform.api.issecretvalue(setID)
-    name, link, level, slot =
-        platform:plain(name), platform:plain(link), platform:plain(level), platform:plain(slot)
-    return name,
-        link,
-        level,
-        slot,
-        platform:plain(class),
-        platform:plain(subclass),
-        platform:plain(bind),
-        platform:plain(setID),
-        platform:plain(itemLevel),
-        setSecret
+    return {
+        name = name,
+        link = link,
+        itemLevel = platform:plain(itemLevel),
+        level = platform:plain(level),
+        slot = platform:plain(slot),
+        class = platform:plain(class),
+        subclass = platform:plain(subclass),
+        bind = platform:plain(bind),
+        setID = platform:plain(setID),
+        setSecret = platform.api.issecretvalue and platform.api.issecretvalue(setID),
+    }
 end
 
 local function amountIn(text, template)
@@ -350,14 +182,12 @@ local function amountIn(text, template)
     end
 end
 
-local function observation(value, source, unit, state)
-    return {
-        value = value,
-        source = source,
-        unit = unit,
-        state = state or (value == nil and "missing" or "known"),
-    }
+-- What the client said of one value. `state` is "known", "missing" (no answer)
+-- or "conflict" (two answers, or one out of range); the last two have no value.
+local function observation(value, state)
+    return { value = value, state = state or (value == nil and "missing" or "known") }
 end
+Reader.observation = observation
 
 -- Stats Forever shows as green "Equip:" lines rather than "+N Stat" lines.
 local equipLineStats = {
@@ -424,7 +254,108 @@ local function uniqueLine(text, api)
     end
 end
 
--- Reads the text of the item, and returns what it says of its copies.
+-- A line with a requirement: the level apart, the others only as what they
+-- leave open or forbid.
+local function readRequirement(platform, item, line, kinds)
+    local kind, met = platform:plain(line.requirementType), platform:plain(line.isRequirementMet)
+    if kinds and kinds.Level ~= nil and kind == kinds.Level then
+        if type(met) == "boolean" then
+            item.levelMet = item.levelMet or {}
+            item.levelMet[#item.levelMet + 1] = met
+        end
+        return
+    end
+    item.specialRequirement = true
+    if met == false then
+        item.blocked = true
+    elseif met ~= true or type(kind) ~= "number" then
+        item.requirementsUnknown = true
+    end
+end
+
+-- A line with an enchant, an effect or a socket.
+local function readEffect(item, types, kind, text)
+    local effect, trigger
+    if kind == types.ItemEnchantmentPermanent then
+        effect = "enchant"
+    elseif kind == types.ItemSpellTriggerOnUse then
+        effect, trigger = "trigger", "onUse"
+    elseif kind == types.ItemSpellTriggerOnProc then
+        effect, trigger = "trigger", "onProc"
+    elseif kind == types.ItemSpellTriggerOnEquip then
+        effect, trigger = "trigger", "onEquip"
+    elseif kind == types.GemSocket or kind == types.GemSocketEnchantment then
+        effect = "socket"
+    end
+    -- An "Equip:" line whose amount is already a GetItemStats stat (Forever
+    -- renders spell power, attack power and ratings this way) is that stat,
+    -- not an extra effect.
+    if not effect or (trigger == "onEquip" and coveredByStats(item, text)) then
+        return
+    end
+    -- Triggers are weighed by `valueEffects`; enchants do not count.
+    if effect == "socket" then
+        item.partial = true
+    end
+    local description = addon.Profile.validText(text, 240) and text or nil
+    if (description or trigger) and #item.effects < 12 then
+        item.effects[#item.effects + 1] = { kind = effect, text = description or "?", trigger = trigger }
+    elseif trigger then
+        item.triggerOverflow, item.partial = true, true
+    end
+end
+
+local function readCapacity(item, api, text)
+    local capacity = Bag.capacity(text, api.CONTAINER_SLOTS)
+    if not capacity then
+        return
+    end
+    if item.capacity and item.capacity ~= capacity then
+        item.capacity, item.capacityConflict = nil, true
+    elseif not item.capacityConflict then
+        item.capacity = capacity
+    end
+end
+
+-- The damage per second and the speed, as the text of a weapon shows them.
+local function readWeapon(item, api, left, right)
+    local field = item.statData.weaponDps
+    -- The line of an enchanted weapon may include the enchant.
+    local dps = not (item.enchantIgnored and field) and amountIn(left, api.DPS_TEMPLATE)
+    if dps and field and field.fromText and field.value ~= dps then
+        field.value, field.state = nil, "conflict"
+        item.stats.weaponDps, item.partial = nil, true
+    elseif dps and field and field.state == "known" and field.value ~= dps then
+        -- The display may be rounded; do not assume a conversion or replace the structured value.
+        item.dpsDisagreement, item.partial = true, true
+    elseif dps then
+        tooltipStat(item, "weaponDps", dps)
+    end
+    local speed = amountIn(right, type(api.SPEED) == "string" and api.SPEED .. " %s")
+    if speed and (speed == 0 or (item.speed and item.speed ~= speed)) then
+        item.speed, item.speedConflict, item.partial = nil, true, true
+    elseif speed and not item.speedConflict then
+        item.speed = speed
+    end
+end
+
+-- The amounts the client gives only in the text.
+local function readAmounts(item, api, left, right)
+    if item.bagKind then
+        readCapacity(item, api, left)
+    end
+    tooltipStat(item, "armor", amountIn(left, api.ARMOR_TEMPLATE))
+    if item.invType == "INVTYPE_SHIELD" and type(api.SHIELD_BLOCK_TEMPLATE) == "string" then
+        -- "%d Block": the shield's block value when GetItemStats has none.
+        tooltipStat(item, "blockValue", amountIn(left, (api.SHIELD_BLOCK_TEMPLATE:gsub("%%d", "%%s"))))
+    end
+    if item.weapon then
+        readWeapon(item, api, left, right)
+    end
+end
+
+-- Reads the text of the item, and returns what it says of its copies and
+-- whether it names the set of the item ("Name (2/5)").
 local function readTooltip(platform, link, item)
     local api = platform.api
     local reader, enum = api.C_TooltipInfo, api.Enum
@@ -437,8 +368,7 @@ local function readTooltip(platform, link, item)
     end
     item.requirementsRead = type(types.UsageRequirement) == "number"
     item.tooltipComplete = true
-    local requirements = enum.TooltipDataUsageRequirementType
-    local copies
+    local copies, set
     for _, raw in ipairs(lines) do
         local line = platform:plain(raw)
         if type(line) ~= "table" then
@@ -449,135 +379,18 @@ local function readTooltip(platform, link, item)
             if type(kind) ~= "number" then
                 item.requirementsRead = false
             elseif kind == types.UsageRequirement then
-                local requirementType = platform:plain(line.requirementType)
-                local met = platform:plain(line.isRequirementMet)
-                local levelRequirement = requirements
-                    and requirements.Level ~= nil
-                    and requirementType == requirements.Level
-                local observedMet
-                if type(met) == "boolean" then
-                    observedMet = met
-                end
-                item.requirementLines[#item.requirementLines + 1] = {
-                    kind = observation(
-                        type(requirementType) == "number" and requirementType or nil,
-                        "C_TooltipInfo.GetHyperlink",
-                        "requirementType"
-                    ),
-                    met = observation(observedMet, "C_TooltipInfo.GetHyperlink", "boolean"),
-                    level = not not levelRequirement,
-                }
-                if not levelRequirement then
-                    item.specialRequirement = true
-                    if met == false then
-                        item.blocked = true
-                    elseif met ~= true or type(requirementType) ~= "number" then
-                        item.requirementsUnknown = true
-                    end
-                end
+                readRequirement(platform, item, line, enum.TooltipDataUsageRequirementType)
             elseif kind == types.ErrorLine or kind == types.DisabledLine then
-                item.blocked = true
-                item.specialRequirement = true
+                item.blocked, item.specialRequirement = true, true
             else
-                local effect
-                if kind == types.ItemEnchantmentPermanent then
-                    effect = "enchant"
-                elseif
-                    kind == types.ItemSpellTriggerOnUse
-                    or kind == types.ItemSpellTriggerOnProc
-                    or kind == types.ItemSpellTriggerOnEquip
-                then
-                    effect = "trigger"
-                elseif kind == types.GemSocket or kind == types.GemSocketEnchantment then
-                    effect = "socket"
-                end
-                -- An "Equip:" line whose amount is already a GetItemStats
-                -- stat (Forever renders spell power, attack power and
-                -- ratings this way) is that stat, not an extra effect.
-                if
-                    effect == "trigger"
-                    and kind == types.ItemSpellTriggerOnEquip
-                    and coveredByStats(item, left)
-                then
-                    effect = nil
-                end
-                if effect then
-                    -- Triggers are weighed by `valueEffects`; enchants do not count.
-                    if effect == "socket" then
-                        item.partial = true
-                    end
-                    local description = addon.Profile.validText(left, 240) and left or nil
-                    if (description or effect == "trigger") and #item.effects < 12 then
-                        local trigger = effect == "trigger"
-                                and (kind == types.ItemSpellTriggerOnUse and "onUse" or kind == types.ItemSpellTriggerOnProc and "onProc" or "onEquip")
-                            or nil
-                        item.effects[#item.effects + 1] = {
-                            kind = effect,
-                            text = description or "?",
-                            trigger = trigger,
-                            source = "C_TooltipInfo.GetHyperlink",
-                        }
-                    elseif effect == "trigger" then
-                        item.triggerOverflow, item.partial = true, true
-                    end
-                end
+                readEffect(item, types, kind, left)
             end
-            if item.bagKind then
-                local capacity = Bag.capacity(left, api.CONTAINER_SLOTS)
-                if capacity then
-                    if item.capacity and item.capacity ~= capacity then
-                        item.capacity, item.capacityConflict = nil, true
-                    elseif not item.capacityConflict then
-                        item.capacity = capacity
-                    end
-                end
-            end
-            if type(left) == "string" and left:find("%(%d+/%d+%)%s*$") then
-                item.setLineSeen = true
-            end
+            readAmounts(item, api, left, right)
+            set = set or type(left) == "string" and left:find("%(%d+/%d+%)%s*$") ~= nil
             copies = copies ~= "group" and uniqueLine(left, api) or copies
-            tooltipStat(item, "armor", amountIn(left, api.ARMOR_TEMPLATE))
-            if item.invType == "INVTYPE_SHIELD" and type(api.SHIELD_BLOCK_TEMPLATE) == "string" then
-                -- "%d Block": the shield's block value when GetItemStats has none.
-                local template = api.SHIELD_BLOCK_TEMPLATE:gsub("%%d", "%%s")
-                tooltipStat(item, "blockValue", amountIn(left, template))
-            end
-            if item.weapon then
-                -- The line of an enchanted weapon may include the enchant.
-                local dps = not (item.enchantIgnored and item.statData.weaponDps)
-                    and amountIn(left, api.DPS_TEMPLATE)
-                if dps then
-                    local tooltipDps = item.tooltipDps
-                    if not tooltipDps then
-                        item.tooltipDps = observation(dps, "C_TooltipInfo.GetHyperlink", "damagePerSecond")
-                    elseif tooltipDps.value ~= dps then
-                        tooltipDps.value, tooltipDps.state = nil, "conflict"
-                        item.partial = true
-                    end
-                    local field = item.statData.weaponDps
-                    if field and field.source == "C_TooltipInfo.GetHyperlink" and field.value ~= dps then
-                        field.value, field.state = nil, "conflict"
-                        item.stats.weaponDps, item.partial = nil, true
-                    elseif field and field.state == "known" and field.value ~= dps then
-                        -- The display may be rounded; do not assume a conversion or replace the structured value.
-                        item.dpsDisagreement, item.partial = true, true
-                    else
-                        tooltipStat(item, "weaponDps", dps)
-                    end
-                end
-                local speed = type(api.SPEED) == "string" and api.SPEED .. " %s"
-                local value = amountIn(right, speed)
-                if value then
-                    if value == 0 or (item.speed and item.speed ~= value) then
-                        item.speed, item.speedConflict, item.partial = nil, true, true
-                    elseif not item.speedConflict then
-                        item.speed = value
-                    end
-                end
-            end
         end
     end
-    return item.tooltipComplete and copies or nil
+    return item.tooltipComplete and copies or nil, set
 end
 
 local function readUnique(platform, item, copies)
@@ -621,21 +434,13 @@ local function itemStats(platform, link)
             if stat then
                 local field = data[stat]
                 if not field then
-                    field = {
-                        value = value,
-                        unit = statUnit(stat),
-                        state = "known",
-                        source = "C_Item.GetItemStats",
-                        aliases = {},
-                    }
-                    data[stat] = field
+                    data[stat] = { value = value, state = "known" }
                 elseif field.value ~= value then
                     field.state, field.value = "conflict", nil
                     if issues then
                         issues.alias_conflict = true
                     end
                 end
-                field.aliases[key] = value
             elseif value ~= 0 then
                 partial = true
                 if issues then
@@ -668,24 +473,22 @@ end
 
 -- What the enchant adds to the client's stats, only to name it on screen.
 local function describeEnchant(platform, item, bare, sourceStats, base, basePartial)
-    local source = "itemLink / C_Item.GetItemInfo / C_Item.GetItemStats"
-    local name, returned, _, _, _, _, _, _, bareItemLevel = readInfo(platform, bare)
-    local _, identity = addon.Order.item(returned)
-    if not name or identity ~= bare then
-        item.enchantDelta =
-            observation(nil, source, "nativeStatDifference", identity and "conflict" or "missing")
+    local info = readInfo(platform, bare)
+    local _, identity = addon.Order.item(info and info.link)
+    if identity ~= bare then
+        item.enchantDelta = observation(nil, identity and "conflict" or "missing")
         return
     end
-    if not addon.isInteger(bareItemLevel, 0, 100000) or item.itemLevel == nil then
-        item.enchantDelta = observation(nil, source, "nativeStatDifference", "missing")
+    if not addon.isInteger(info.itemLevel, 0, 100000) or item.itemLevel == nil then
+        item.enchantDelta = observation(nil, "missing")
         return
     end
-    if bareItemLevel ~= item.itemLevel then
-        item.enchantDelta = observation(nil, source, "nativeStatDifference", "conflict")
+    if info.itemLevel ~= item.itemLevel then
+        item.enchantDelta = observation(nil, "conflict")
         return
     end
     if not base or basePartial or item.partialStats then
-        item.enchantDelta = observation(nil, source, "nativeStatDifference", "missing")
+        item.enchantDelta = observation(nil, "missing")
         return
     end
     local deltas = {}
@@ -704,8 +507,7 @@ local function describeEnchant(platform, item, bare, sourceStats, base, basePart
         end
     end
     item.enchantStats = next(deltas) and deltas or nil
-    item.enchantDelta =
-        observation(deltas, source, "nativeStatDifference", incomplete and "missing" or "known")
+    item.enchantDelta = observation(deltas, incomplete and "missing" or "known")
 end
 
 -- The same enchant can be put on any other item of the slot, so a comparison
@@ -728,11 +530,11 @@ local function readEnhancements(platform, item, sourceStats)
         or not addon.isInteger(enchantID, 0, 4294967295)
         or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
     then
-        item.permanentEnchant = observation(nil, "itemLink", "enchantID", "missing")
+        item.permanentEnchant = observation(nil, "missing")
         item.partial = true
         return
     end
-    item.permanentEnchant = observation(enchantID, "itemLink", "enchantID")
+    item.permanentEnchant = observation(enchantID)
     if enchantID == 0 then
         return
     end
@@ -840,392 +642,164 @@ local function valueEffects(platform, item, spell)
     end
 end
 
+-- The skill line of the weapon, by its subclass.
+local function readSkill(item, enum)
+    for key, skill in pairs(weaponSkills) do
+        if enum.ItemWeaponSubclass and enum.ItemWeaponSubclass[key] == item.subclass then
+            if item.skill and item.skill ~= skill then
+                item.skill, item.skillConflict = nil, true
+            elseif not item.skillConflict then
+                item.skill = skill
+            end
+        end
+    end
+end
+
+-- The spell of the item, and what its effects are worth. A spell none of the
+-- lines speaks of is an effect nobody can weigh.
+local function readSpell(platform, item)
+    local ok, name, spell = pcall(platform.api.C_Item.GetItemSpell or error, item.link)
+    name = ok and platform:plain(name) or nil
+    valueEffects(platform, item, name and addon.Profile.id(platform:plain(spell)) or nil)
+    if not name then
+        return
+    end
+    for _, effect in ipairs(item.effects) do
+        if effect.kind == "trigger" then
+            return
+        end
+    end
+    item.partial = true
+    if #item.effects < 12 then
+        local text = addon.Profile.validText(name, 240) and name or "?"
+        item.effects[#item.effects + 1] = { kind = "trigger", text = text }
+    else
+        item.triggerOverflow = true
+    end
+end
+
+-- The variant (`item:...`) the client answers with, or nil while the answer
+-- lacks something or is about another item.
+local function answeredVariant(info, id, variant)
+    if
+        not info
+        or not addon.isInteger(info.class, 0, 255)
+        or not addon.isInteger(info.subclass, 0, 255)
+        or not addon.isInteger(info.level, 0, 255)
+        or type(info.slot) ~= "string"
+    then
+        return nil
+    end
+    local returnedID, returned = addon.Order.item(info.link)
+    if returnedID ~= id or (variant and returned ~= variant) then
+        return nil
+    end
+    return returned
+end
+
+-- "known" also for an item outside any set: GetItemInfo gives no setID, and a
+-- complete text without a "Name (n/m)" line confirms it.
+local function setState(item, secret, named)
+    if secret then
+        return "missing"
+    elseif item.setIdentityUnknown then
+        return "conflict"
+    end
+    return (item.setID or (item.tooltipComplete and not named)) and "known" or "missing"
+end
+
+--- What the client knows of an item (an ID or a link), or nil and the reason
+--- as an error key; "upgradeLoading" brings the ID too. `partial` marks a read
+--- with something missing, doubtful or not understood.
 function Reader.item(platform, input)
     local id, variant = addon.Order.item(input)
     if not id then
         return nil, "upgradeInput"
     end
-    local query = variant and input or id
-    local name, link, level, slot, class, subclass, bind, setID, itemLevel, setSecret =
-        readInfo(platform, query)
-    local info = "C_Item.GetItemInfo"
-    if not name or not link then
-        return nil, "upgradeLoading", id, { identity = observation(nil, info, "itemLink") }
+    local info = readInfo(platform, variant and input or id)
+    local identity = answeredVariant(info, id, variant)
+    if not identity then
+        return nil, "upgradeLoading", id
     end
-    local returnedID, returnedVariant = addon.Order.item(link)
-    if returnedID ~= id or (variant and returnedVariant and returnedVariant ~= variant) then
-        return nil, "upgradeLoading", id, { identity = observation(nil, info, "itemLink", "conflict") }
-    end
-    if not returnedVariant then
-        return nil, "upgradeLoading", id, { identity = observation(nil, info, "itemLink") }
-    end
-    local items, enum = platform.api.C_Item, platform.api.Enum or {}
-    local function validNumber(value, maximum, unit)
-        local valid = addon.isInteger(value, 0, maximum)
-        return observation(
-            valid and value or nil,
-            info,
-            unit,
-            not valid and value ~= nil and "conflict" or nil
-        )
-    end
-    local classData, subclassData =
-        validNumber(class, 255, "classID"), validNumber(subclass, 255, "subclassID")
-    local minLevelData, itemLevelData =
-        validNumber(level, 255, "level"), validNumber(itemLevel, 100000, "level")
-    local identityData = observation(returnedVariant, info, "itemLink")
-    identityData.requested = variant
-    identityData.queryKind = variant and "variant" or "idDefault"
-    if
-        classData.state ~= "known"
-        or subclassData.state ~= "known"
-        or minLevelData.state ~= "known"
-        or type(slot) ~= "string"
-    then
-        return nil,
-            "upgradeLoading",
-            id,
-            {
-                identity = identityData,
-                class = classData,
-                subclass = subclassData,
-                minLevel = minLevelData,
-                itemLevel = itemLevelData,
-                invType = observation(type(slot) == "string" and slot or nil, info, "inventoryType"),
-            }
-    end
-    local bagKind = Bag.kind(enum, class, subclass, slot)
-    if not bagKind and not addon.Upgrade.slotOptions(slot) then
+    local enum = platform.api.Enum or {}
+    local bagKind = Bag.kind(enum, info.class, info.subclass, info.slot)
+    if not bagKind and not addon.Upgrade.slotOptions(info.slot) then
         return nil, "upgradeUnsupported"
     end
-    local classes = enum.ItemClass or {}
-    local bindTypes = enum.ItemBind or {}
-    local variantLink = link
+    local link = info.link
     if variant and not link:find("|Hitem:", 1, true) and input:find("|Hitem:", 1, true) then
-        variantLink = input
+        link = input
     end
-    local stats, partial, statData, statProjectionIssues
-    if bagKind then
-        stats, statData = {}, {}
-    else
-        stats, partial, statData, statProjectionIssues = itemStats(platform, variantLink)
+    local stats, statData, partial, issues = {}, {}, nil, nil
+    if not bagKind then
+        stats, partial, statData, issues = itemStats(platform, link)
         if not stats then
             return nil, "upgradeLoading", id
         end
     end
+    local classes, bindTypes, bind = enum.ItemClass or {}, enum.ItemBind or {}, info.bind
+    local setID = addon.Profile.id(info.setID)
     local item = {
         id = id,
-        name = name,
-        link = variantLink,
-        identity = returnedVariant,
-        invType = slot,
-        class = class,
-        subclass = subclass,
-        minLevel = minLevelData.value,
-        itemLevel = itemLevelData.value,
+        name = info.name,
+        link = link,
+        identity = identity,
+        invType = info.slot,
+        class = info.class,
+        subclass = info.subclass,
+        minLevel = info.level,
+        itemLevel = addon.isInteger(info.itemLevel, 0, 100000) and info.itemLevel or nil,
         stats = stats,
         statData = statData,
         effects = {},
-        requirementLines = {},
         bagKind = bagKind,
-        setID = addon.Profile.id(setID),
-        setIdentityUnknown = not not (setSecret or (setID ~= nil and not addon.Profile.id(setID))),
-        weapon = class == classes.Weapon,
-        armor = class == classes.Armor,
+        setID = setID,
+        setIdentityUnknown = not not (info.setSecret or (info.setID ~= nil and not setID)),
+        weapon = info.class == classes.Weapon,
+        weaponUnknown = type(classes.Weapon) ~= "number" or nil,
+        armor = info.class == classes.Armor,
         transferable = type(bind) == "number"
             and (bind == bindTypes.None or bind == bindTypes.OnEquip or bind == bindTypes.OnUse),
         partial = partial,
         partialStats = partial,
-        statProjectionIssues = statProjectionIssues,
+        statProjectionIssues = issues,
     }
     if not bagKind then
         readEnhancements(platform, item, stats)
     end
-    local copies = readTooltip(platform, variantLink, item)
+    local copies, named = readTooltip(platform, link, item)
     if item.permanentEnchant and item.permanentEnchant.value == 0 then
         for _, effect in ipairs(item.effects) do
             if effect.kind == "enchant" then
-                item.permanentEnchant.state = "conflict"
-                item.permanentEnchant.value = nil
-                item.partial = true
+                item.permanentEnchant, item.partial = observation(nil, "conflict"), true
             end
         end
     end
     readUnique(platform, item, copies)
     if item.weapon then
-        for key, skill in pairs(weaponSkills) do
-            if enum.ItemWeaponSubclass and enum.ItemWeaponSubclass[key] == subclass then
-                if item.skill and item.skill ~= skill then
-                    item.skill, item.skillConflict = nil, true
-                elseif not item.skillConflict then
-                    item.skill = skill
-                end
-            end
-        end
+        readSkill(item, enum)
     end
-    local tooltip = "C_TooltipInfo.GetHyperlink"
-    local weaponState = not item.weapon
-            and (type(classes.Weapon) == "number" and "notApplicable" or "missing")
-        or nil
-    local requirementsState = (not item.requirementsRead or item.requirementsUnknown) and "missing" or "known"
-    local weaponClass
-    if type(classes.Weapon) == "number" then
-        weaponClass = item.weapon
-    end
-    -- GetItemInfo gives no setID for an item outside any set. A complete
-    -- tooltip without a "Set name (n/m)" line confirms that absence.
-    local setValue = item.setID
-    if
-        setValue == nil
-        and not setSecret
-        and not item.setIdentityUnknown
-        and item.tooltipComplete
-        and not item.setLineSeen
-    then
-        setValue = false
-    end
-    item.metadata = {
-        identity = identityData,
-        set = observation(
-            setValue,
-            info,
-            "setID",
-            setSecret and "missing" or item.setIdentityUnknown and "conflict" or nil
-        ),
-        itemLevel = itemLevelData,
-        minLevel = minLevelData,
-        class = classData,
-        subclass = subclassData,
-        invType = observation(item.invType, info, "inventoryType"),
-        weapon = observation(weaponClass, info .. " / Enum.ItemClass.Weapon", "boolean"),
-        requirements = observation(
-            requirementsState == "known" and true or nil,
-            tooltip,
-            "availability",
-            requirementsState
-        ),
-        skill = observation(
-            item.skill,
-            "Enum.ItemWeaponSubclass / weaponSkills",
-            "skillID",
-            weaponState or item.skillConflict and "conflict" or nil
-        ),
-        weaponDps = item.statData.weaponDps
-            or observation(nil, "C_Item.GetItemStats / " .. tooltip, "damagePerSecond", weaponState),
-        tooltipDps = item.tooltipDps or observation(nil, tooltip, "damagePerSecond", weaponState),
-        dpsAgreement = observation(
-            nil,
-            "C_Item.GetItemStats / " .. tooltip,
-            "agreement",
-            weaponState or item.dpsDisagreement and "conflict" or nil
-        ),
-        averageDamage = observation(nil, "not read", "damage", weaponState),
-        speed = observation(
-            item.speed,
-            tooltip,
-            "seconds",
-            weaponState or item.speedConflict and "conflict" or nil
-        ),
-        unique = observation(item.unique, "C_Item.GetItemUniquenessByID", "boolean"),
-        limit = observation(item.limit, "C_Item.GetItemUniquenessByID", "count"),
-        category = observation(item.category, "C_Item.GetItemUniquenessByID", "categoryID"),
-    }
-    if
-        item.statData.weaponDps
-        and item.statData.weaponDps.source == "C_Item.GetItemStats"
-        and item.statData.weaponDps.state == "known"
-        and item.tooltipDps
-        and item.tooltipDps.state == "known"
-        and not item.dpsDisagreement
-    then
-        item.metadata.dpsAgreement.value, item.metadata.dpsAgreement.state = true, "known"
-    end
+    item.setState = setState(item, info.setSecret, named)
     if
         (not bagKind and not item.itemLevel)
-        or requirementsState ~= "known"
+        or not item.requirementsRead
+        or item.requirementsUnknown
         or item.skillConflict
-        or weaponState == "missing"
+        or item.weaponUnknown
         or (not item.weapon and item.statData.weaponDps ~= nil)
     then
         item.partial = true
     end
     if bagKind then
-        item.family = platform:read(items.GetItemFamily, item.link)
+        item.family = platform:read(platform.api.C_Item.GetItemFamily, item.link)
         if not item.requirementsRead or item.family == nil then
             return nil, "upgradeLoading", id
         end
         return item
     end
-    if item.weapon and not item.stats.weaponDps then
+    if (item.weapon and not item.stats.weaponDps) or item.unique == nil then
         item.partial = true
     end
-    if item.unique == nil then
-        item.partial = true
-    end
-    local spellRead, itemSpell, spellID = pcall(items.GetItemSpell or error, variantLink)
-    itemSpell = spellRead and platform:plain(itemSpell) or nil
-    spellID = spellRead and platform:plain(spellID)
-    valueEffects(platform, item, itemSpell and addon.Profile.id(spellID) or nil)
-    if itemSpell then
-        local hasTrigger = false
-        for _, effect in ipairs(item.effects) do
-            hasTrigger = hasTrigger or effect.kind == "trigger"
-        end
-        if not hasTrigger then
-            item.partial = true
-            if #item.effects < 12 then
-                item.effects[#item.effects + 1] = {
-                    kind = "trigger",
-                    text = addon.Profile.validText(itemSpell, 240) and itemSpell or "?",
-                    source = "C_Item.GetItemSpell",
-                }
-            else
-                item.triggerOverflow = true
-            end
-        end
-    end
+    readSpell(platform, item)
     return item
-end
-
-local function eligibility(value, state, source)
-    local data = observation(value, source, "boolean", state)
-    data.scope = "itemUseBeforeLoadout"
-    return value, data
-end
-
-function Reader.player(platform, item, level)
-    local player = platform.api.C_PlayerInfo
-    -- A saved answer of this character and level (ReadCache) stands for the read.
-    local usable = item.savedUsable
-    if usable == nil then
-        usable = player and platform:read(player.CanUseItem, item.id)
-    end
-    local source = "C_PlayerInfo.CanUseItem + C_TooltipInfo.GetHyperlink + level"
-    if item.minLevel and type(level) == "number" then
-        local enough = level >= item.minLevel
-        for _, requirement in ipairs(item.requirementLines or {}) do
-            if requirement.level and requirement.met.state == "known" and requirement.met.value ~= enough then
-                return eligibility(nil, "conflict", source)
-            end
-        end
-        if not enough then
-            return eligibility(false, "known", source)
-        end
-    end
-    if usable == false or item.blocked then
-        return eligibility(false, "known", source)
-    end
-    if
-        usable ~= true
-        or not item.minLevel
-        or type(level) ~= "number"
-        or not item.requirementsRead
-        or item.requirementsUnknown
-    then
-        return eligibility(nil, "missing", source)
-    end
-    return eligibility(true, "known", source)
-end
-
-function Reader.primary(platform)
-    local specs = platform.api.C_SpecializationInfo
-    local index = specs and platform:read(specs.GetSpecialization)
-    if index and type(specs.GetSpecializationInfo) == "function" then
-        local ok, _, _, _, _, _, primary = pcall(specs.GetSpecializationInfo, index)
-        return ok and platform:plain(primary) or nil
-    end
-end
-
-function Reader.member(platform, item, equipment, context)
-    local source = "profile skills / armor / equipment + item metadata"
-    if item.minLevel and context.level and context.level < item.minLevel then
-        return eligibility(false, "known", source)
-    end
-    if
-        not item.minLevel
-        or not context.level
-        or not item.requirementsRead
-        or item.requirementsUnknown
-        or item.specialRequirement
-        or item.unique == nil
-        or (item.metadata and item.metadata.weapon and item.metadata.weapon.state == "missing")
-    then
-        return eligibility(nil, "missing", source)
-    end
-    if item.weapon then
-        local skill = item.skill and context.skills and context.skills[item.skill]
-        if skill and addon.isInteger(skill.rank, 0, 65535) then
-            return eligibility(skill.rank > 0, "inferred", source)
-        end
-        return eligibility(nil, "missing", source)
-    end
-    local armor = platform.api.Enum and platform.api.Enum.ItemArmorSubclass
-    if item.armor and armor and item.subclass == armor.Generic and item.invType ~= "INVTYPE_HOLDABLE" then
-        return eligibility(true, "inferred", source)
-    end
-    if item.armor and armor and context.armor then
-        for subclass, spell in pairs(addon.Profile.armorProficiencies) do
-            if item.subclass == armor[subclass] and context.armor[spell] == true then
-                return eligibility(true, "inferred", source)
-            end
-        end
-    end
-    for _, equipped in pairs(equipment) do
-        if
-            equipped
-            and equipped.class == item.class
-            and equipped.subclass == item.subclass
-            and (not addon.Upgrade.isArmorSlot(item) or addon.Upgrade.isArmorSlot(equipped))
-            and (item.invType ~= "INVTYPE_HOLDABLE" or equipped.invType == item.invType)
-        then
-            return eligibility(true, "inferred", source)
-        end
-    end
-    return eligibility(nil, "missing", source)
-end
-
--- Only the caller's current local hand may be sampled. Match the exact equipped
--- variant around the read; missing, restricted or malformed rows are not absence.
-function Reader.temporary(platform, slot, equipped)
-    local api = platform.api
-    if not equipped or not equipped.identity then
-        return "unknown"
-    end
-    local slots = api.Enum and api.Enum.WeaponSlot
-    local slotID = slots
-        and ((slot == "MainHandSlot" and slots.MainHand) or (slot == "SecondaryHandSlot" and slots.OffHand))
-    local read = api.C_Item and api.C_Item.GetWeaponEnchantInfo
-    if not addon.isInteger(slotID, 0, 64) or type(read) ~= "function" then
-        return "unknown"
-    end
-    local paper = api.C_PaperDollInfo
-    local index = paper and platform:read(paper.GetInventorySlotInfo, slot)
-    if not addon.isInteger(index, 1, 64) then
-        return "unknown"
-    end
-    local function matches()
-        local nativeID = platform:read(api.GetInventoryItemID, "player", index)
-        local id, identity = addon.Order.item(platform:read(api.GetInventoryItemLink, "player", index))
-        return nativeID == equipped.id and id == equipped.id and identity == equipped.identity
-    end
-    if not matches() then
-        return "unknown"
-    end
-    local rows = platform:read(read, slotID)
-    if type(rows) ~= "table" or not matches() then
-        return "unknown"
-    end
-    local inactive, unknown = false, false
-    for _, raw in pairs(rows) do
-        local row = platform:plain(raw)
-        local flag = type(row) == "table" and platform:plain(row.hasEnchant)
-        if flag == true then
-            return "active"
-        elseif type(row) == "table" and flag == false then
-            inactive = true
-        else
-            unknown = true
-        end
-    end
-    return inactive and not unknown and "inactive" or "unknown"
 end

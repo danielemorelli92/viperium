@@ -100,7 +100,8 @@ function View:refresh()
     Theme.setText(self.note, self.message or L.rehearsalNotes[self.group])
     self.note:SetTextColor(unpack(self.message and colors.goldTitle or colors.secondary))
     local count = 0
-    for _, case in ipairs(addon.Rehearsal.order) do
+    for _, id in ipairs(addon.Rehearsal.order) do
+        local case = addon.Rehearsal.cases[id]
         if case.group == self.group then
             count = count + 1
             local row, text = self:row(count), L.rehearsalCases[case.id]

@@ -415,8 +415,8 @@ function Service:advance(now)
     self.worker = nil
     if ok then
         self.found, self.done = rows, true
-    elseif addon.DebugLog then
-        addon.DebugLog.capture(rows, true)
+    else
+        addon.fault(rows)
     end
     -- Items still loading are asked again soon, the rest once in a while.
     self.nextAt = now + (self.state.pending > 0 and 4 or 60)

@@ -1,10 +1,11 @@
+local _, addon = ...
 -- Artigianato › Profilo artigiano: which professions take the orders of the
 -- guild, the recipes read for them and what the guild asks most.
-local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local display = addon.Widgets.display
 local View = addon.CraftingView
+local line = View.ui.line
 
 -- The professions with recipes, the ones an order can be made with.
 local ordered = {
@@ -20,12 +21,6 @@ local ordered = {
 }
 local rowHeight, askedHeight, columnGap = 46, 42, 40
 local mostAsked = 3
-
-local function line(parent, style, color)
-    local text = Theme.text(parent, style, color)
-    text:SetWordWrap(false)
-    return text
-end
 
 local function title(parent, text)
     local label = line(parent, "bar", colors.goldTitle)

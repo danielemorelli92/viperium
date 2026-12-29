@@ -8,26 +8,43 @@ addon.Core = Core
 Core.sendAddon = addon.GuildTransport.send
 Core.receive = addon.GuildTransport.receive
 
-local featureOrder = {
-    "crafting",
-    "calendar",
-    "groups",
-    "competitions",
-    "recipes",
-    "gearOffers",
-    "fieldData",
-    "profiles",
-    "announcements",
-    "discord",
-    "questShares",
-    "publicRelay",
-    "guildCopies",
+-- The services, in the order in which they are made, emptied and started.
+--   reset  what it holds belongs to one session
+--   start  the method that begins its session, once the client lets it listen
+--   turn   its place among those that take turns to send (Core:tick)
+-- A service of the debug builds is missing in the others.
+local services = {
+    { key = "release", class = "Release", reset = true },
+    { key = "policy", class = "GuildPolicy", reset = true },
+    { key = "profiles", class = "MemberProfiles", reset = true, start = "startTransport", turn = 8 },
+    { key = "crafting", class = "Crafting", reset = true, start = "start", turn = 1 },
+    { key = "recipes", class = "RecipeExchange", reset = true, start = "start", turn = 5 },
+    { key = "calendar", class = "Calendar", reset = true, start = "start", turn = 2 },
+    { key = "groups", class = "Groups", reset = true, start = "start", turn = 3 },
+    { key = "outside", class = "OutsideSearch", reset = true },
+    { key = "activities", class = "Activities", reset = true },
+    { key = "competitions", class = "Competitions", reset = true, start = "start", turn = 4 },
+    { key = "awardLog", class = "AwardLog", reset = true },
+    { key = "announcements", class = "Announcements", reset = true, start = "start", turn = 9 },
+    { key = "discord", class = "Discord", reset = true, start = "start", turn = 10 },
+    { key = "questShares", class = "QuestShares", reset = true, start = "start", turn = 11 },
+    { key = "gearOffers", class = "GearOffers", reset = true, start = "start", turn = 6 },
+    { key = "fieldData", class = "FieldData", reset = true, start = "start", turn = 7 },
+    { key = "dataReports", class = "DataReports", reset = true, start = "start" },
+    { key = "publicRelay", class = "PublicRelay", reset = true, start = "start", turn = 12 },
+    { key = "guildCopies", class = "GuildCopies", reset = true, start = "start", turn = 13 },
+    { key = "upgrades", class = "Upgrades" },
+    { key = "reputationGains", class = "ReputationGains" },
+    { key = "prices", class = "AuctionPrices" },
+    { key = "liveCheckNetwork", class = "LiveCheckNetwork", turn = 14 },
+    { key = "liveCheckShare", class = "LiveCheckShare", turn = 15 },
+    { key = "preload", class = "Preload" },
 }
-if addon.LiveCheckNetwork then
-    featureOrder[#featureOrder + 1] = "liveCheckNetwork"
-end
-if addon.LiveCheckShare then
-    featureOrder[#featureOrder + 1] = "liveCheckShare"
+local turns = {}
+for _, service in ipairs(services) do
+    if service.turn and addon[service.class] then
+        turns[service.turn] = service.key
+    end
 end
 
 function Core.new(platform, saved)
@@ -50,36 +67,11 @@ function Core.new(platform, saved)
         requestAt = 0,
     }, Core)
     Notifications.migrate(self.settings)
-    self.release = addon.Release.new(self)
-    self.policy = addon.GuildPolicy.new(self)
-    self.profiles = addon.MemberProfiles.new(self)
-    self.crafting = addon.Crafting.new(self)
-    self.upgrades = addon.Upgrades.new(self)
-    self.reputationGains = addon.ReputationGains.new(self)
-    self.gearOffers = addon.GearOffers.new(self)
-    self.fieldData = addon.FieldData.new(self)
-    self.dataReports = addon.DataReports.new(self)
+    for _, service in ipairs(services) do
+        local class = addon[service.class]
+        self[service.key] = class and class.new(self)
+    end
     self.private = addon.Private.new(platform, self.settings, self.fieldData)
-    self.recipes = addon.RecipeExchange.new(self)
-    self.calendar = addon.Calendar.new(self)
-    self.groups = addon.Groups.new(self)
-    self.outside = addon.OutsideSearch.new(self)
-    self.activities = addon.Activities.new(self)
-    self.prices = addon.AuctionPrices.new(self)
-    self.competitions = addon.Competitions.new(self)
-    self.awardLog = addon.AwardLog.new(self)
-    self.announcements = addon.Announcements.new(self)
-    self.discord = addon.Discord.new(self)
-    self.questShares = addon.QuestShares.new(self)
-    self.publicRelay = addon.PublicRelay.new(self)
-    self.guildCopies = addon.GuildCopies.new(self)
-    if addon.LiveCheckNetwork then
-        self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
-    end
-    if addon.LiveCheckShare then
-        self.liveCheckShare = addon.LiveCheckShare.new(self)
-    end
-    self.preload = addon.Preload.new(self)
     addon.ReadCache.attach(self)
     addon.activeCore = self
     return self
@@ -238,31 +230,17 @@ function Core:clearSession(lost)
         self:logTechnical("access")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
-    self.release:reset()
-    self.policy:reset()
+    for _, service in ipairs(services) do
+        if service.reset then
+            self[service.key]:reset()
+        end
+    end
+    self.upgrades = addon.Upgrades.new(self)
+    self.finalizationBackfill, self.nextBackfill = nil, nil
+    self.noticeSession = nil
     if addon.DebugRole then
         addon.DebugRole.set(self, 0)
     end
-    self.profiles:reset()
-    self.crafting:reset()
-    self.recipes:reset()
-    self.calendar:reset()
-    self.groups:reset()
-    self.outside:reset()
-    self.activities:reset()
-    self.competitions:reset()
-    self.awardLog:reset()
-    self.finalizationBackfill, self.nextBackfill = nil, nil
-    self.noticeSession = nil
-    self.announcements:reset()
-    self.discord:reset()
-    self.questShares:reset()
-    self.gearOffers:reset()
-    self.fieldData:reset()
-    self.dataReports:reset()
-    self.publicRelay:reset()
-    self.guildCopies:reset()
-    self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
 
@@ -278,21 +256,14 @@ function Core:retainRoster(now)
     return true
 end
 
-function Core:refresh(now)
-    self.refreshAt, self.rosterDirty, self.rosterUrgent = nil, nil, nil
-    self.lastRosterRead = now
-    local identity = self.platform:identity()
-    if
-        not identity.kind
-        and self.state == "authorized"
-        and self.roster
-        and self.identity
-        and self.platform:matches(self.identity)
-        and self:retainRoster(now)
-    then
-        self:schedule(now + 1)
-        return
-    end
+-- Later and later, until the client answers.
+local function retryLater(self, now)
+    self:schedule(now + self.retry)
+    self.retry = math.min(self.retry * 2, 30)
+end
+
+-- Who is playing, and what the client says of the guild.
+local function readAccess(self, identity, now)
     local previous = self.character
     if identity.guid then
         self.character = identity.guid
@@ -315,51 +286,54 @@ function Core:refresh(now)
         addon.DebugLog.event("access_" .. state)
     end
     self.state, self.reason, self.absenceSince = state, reason, absenceSince
+end
+
+-- The client names no guild for a moment (a loading screen): nothing is
+-- shown or sent, and the session goes on when it names the same one.
+local function pauses(self, identity, now)
     if
-        state == "unknown"
-        and self.sync
-        and self.identity
-        and (identity.kind == "absent" or not identity.kind)
+        self.state ~= "unknown"
+        or not self.sync
+        or not self.identity
+        or (identity.kind and identity.kind ~= "absent")
     then
-        -- The client names no guild for a moment (a loading screen): nothing is
-        -- shown or sent, and the session goes on when it names the same one.
-        self.pausedAt = self.pausedAt or now
-        if now - self.pausedAt < 30 then
-            self:schedule(now + self.retry)
-            self.retry = math.min(self.retry * 2, 30)
-            return
-        end
+        return false
     end
-    self.pausedAt = nil
-    if self.identity and self.identity.key ~= identity.key then
-        -- A different guild is a real change; a missing key is a pause.
-        self:clearSession(self.identity.key ~= nil and identity.key ~= nil)
+    self.pausedAt = self.pausedAt or now
+    if now - self.pausedAt >= 30 then
+        return false
     end
-    self.identity = identity
-    if state ~= "authorized" then
-        self:clearSession(state == "denied")
-        if state == "denied" and identity.kind == "absent" then
-            Store.retire(self.db, identity.guid, nil, identity.region)
-        elseif state == "denied" and identity.kind == "guild" then
-            -- A different native guild proves departure. Changes to the local hash
-            -- or a rename leave the current guild's partition locked and intact.
-            Store.retire(self.db, identity.guid, identity.key, identity.region)
-        end
-        if state == "unknown" and reason ~= "needsHash" and reason ~= "hashUnavailable" then
-            self:schedule(now + self.retry)
-            self.retry = math.min(self.retry * 2, 30)
-        end
-        return
+    retryLater(self, now)
+    return true
+end
+
+-- No access: the session ends, and a confirmed departure takes the data away.
+local function withoutAccess(self, identity, now)
+    self:clearSession(self.state == "denied")
+    if self.state == "denied" and identity.kind == "absent" then
+        Store.retire(self.db, identity.guid, nil, identity.region)
+    elseif self.state == "denied" and identity.kind == "guild" then
+        -- A different native guild proves departure. Changes to the local hash
+        -- or a rename leave the current guild's partition locked and intact.
+        Store.retire(self.db, identity.guid, identity.key, identity.region)
     end
+    if self.state == "unknown" and self.reason ~= "needsHash" and self.reason ~= "hashUnavailable" then
+        retryLater(self, now)
+    end
+end
+
+-- The saved data of the guild.
+local function openGuild(self, identity)
     Store.retire(self.db, identity.guid, identity.key, identity.region)
     self.guild = Store.associate(self.db, identity.key, identity.guid)
     self.release:bind(self.guild)
-    if self.release.blocked then
-        return
-    end
-    if self.guild.characterLinks and not self.guild.characterLinksAt then
+    if not self.release.blocked and self.guild.characterLinks and not self.guild.characterLinksAt then
         self.guild.characterLinksAt = self.platform:serverTime()
     end
+end
+
+-- The roster as the client gives it now; nil when it is not ready.
+local function readRoster(self, identity, now)
     local roster = addon.RosterReader.read(self.platform, identity)
     if not roster then
         if not self:retainRoster(now) then
@@ -370,9 +344,8 @@ function Core:refresh(now)
             self.requestAt = now + 10
             self.platform:requestRoster()
         end
-        self:schedule(now + self.retry)
-        self.retry = math.min(self.retry * 2, 30)
-        return
+        retryLater(self, now)
+        return nil
     end
     if self.rosterStaleAt or not addon.RosterReader.same(self.roster, roster) then
         self.roster = roster
@@ -380,40 +353,72 @@ function Core:refresh(now)
         self.policy:readRoster()
     end
     self.rosterStaleAt = nil
-    self.profiles:start(now)
+    return roster
+end
+
+local function startServices(self, roster, now)
+    addon.guard(self.profiles.start, self.profiles, now)
     if not self.registered then
         self.registered = self.platform:register()
     end
-    if self.registered then
-        if not self.sync then
-            self:startSync(now)
-        end
-        self.profiles:startTransport()
-        self.crafting:start(now)
-        self.recipes:start()
-        self.calendar:start(now)
-        self.groups:start(now)
-        self.competitions:start(now)
-        self.announcements:start()
-        self.discord:start()
-        self.questShares:start()
-        self.gearOffers:start()
-        self.fieldData:start(now)
-        self.dataReports:start(now)
-        self.publicRelay:start()
-        self.guildCopies:start(now)
-        self.sync:observeRoster(roster.members, now)
-        addon.NoticeSession.start(self, self.platform:serverTime())
-        self.retry = 1
-        -- A slow refresh recovers from a missed roster or club event.
-        self:schedule(now + 90)
-    else
+    if not self.registered then
         self:logTechnical("chat")
         if addon.DebugLog then
             addon.DebugLog.event("prefix_failed")
         end
-        self:schedule(now + self.retry)
-        self.retry = math.min(self.retry * 2, 30)
+        retryLater(self, now)
+        return
+    end
+    if not self.sync then
+        self:startSync(now)
+    end
+    for _, service in ipairs(services) do
+        local owner = self[service.key]
+        if service.start then
+            addon.guard(owner[service.start], owner, now)
+        end
+    end
+    self.sync:observeRoster(roster.members, now)
+    addon.guard(addon.NoticeSession.start, self, self.platform:serverTime())
+    self.retry = 1
+    -- A slow refresh recovers from a missed roster or club event.
+    self:schedule(now + 90)
+end
+
+--- Reads the access, the saved data and the roster again.
+function Core:refresh(now)
+    self.refreshAt, self.rosterDirty, self.rosterUrgent = nil, nil, nil
+    self.lastRosterRead = now
+    local identity = self.platform:identity()
+    if
+        not identity.kind
+        and self.state == "authorized"
+        and self.roster
+        and self.identity
+        and self.platform:matches(self.identity)
+        and self:retainRoster(now)
+    then
+        self:schedule(now + 1)
+        return
+    end
+    readAccess(self, identity, now)
+    if pauses(self, identity, now) then
+        return
+    end
+    self.pausedAt = nil
+    if self.identity and self.identity.key ~= identity.key then
+        -- A different guild is a real change; a missing key is a pause.
+        self:clearSession(self.identity.key ~= nil and identity.key ~= nil)
+    end
+    self.identity = identity
+    if self.state ~= "authorized" then
+        withoutAccess(self, identity, now)
+        return
+    end
+    openGuild(self, identity)
+    local roster = not self.release.blocked and readRoster(self, identity, now)
+    if roster then
+        startServices(self, roster, now)
     end
 end
 
@@ -483,6 +488,43 @@ function Core:startSync(now)
     }, now, self.roster.size)
 end
 
+-- The moment in which the player was last here, for what happens meanwhile,
+-- and at the first tick what happened while they were away.
+local function tickNotices(self, now)
+    local due = now >= (self.noticeCheckpointAt or 0)
+    local session = self.noticeSession
+    local unseeded = session and session.last and not session.seeded
+    local at = (due or unseeded) and self.platform:serverTime()
+    if due then
+        self.noticeCheckpointAt = now + 5
+        if at then
+            addon.NoticeSession.checkpoint(self, at)
+        end
+    end
+    if unseeded and at then
+        addon.NoticeSession.seed(self, at)
+    end
+end
+
+-- One service sends at a time: whoever does leaves the first place to the next.
+local function takeTurns(self, now)
+    local canSend = self.sync:canSendBackground(now)
+    local first = self.nextFeature or 1
+    for offset = 0, #turns - 1 do
+        if not self:ready() then
+            break
+        end
+        local index = (first + offset - 1) % #turns + 1
+        local service = self[turns[index]]
+        if addon.guard(service.tick, service, now, canSend) then
+            canSend = false
+            self.nextFeature = index % #turns + 1
+        end
+    end
+    -- Never takes a turn from the others: it speaks when nobody else does.
+    addon.guard(self.dataReports.tick, self.dataReports, now, canSend and self:ready())
+end
+
 function Core:tick()
     if not self.entered or not self.db or self.release.blocked then
         return
@@ -497,47 +539,24 @@ function Core:tick()
     if self.release.blocked then
         return
     end
-    self.profiles:refreshProfile(now)
+    local guard = addon.guard
+    guard(self.profiles.refreshProfile, self.profiles, now)
     if self:ready() then
-        self.activities:continueScan(now)
+        guard(self.activities.continueScan, self.activities, now)
         -- Reputation items that improve the character, kept current after
         -- the login preload (level, gear, build).
-        self.reputationGains:background()
+        guard(self.reputationGains.background, self.reputationGains)
     end
     if self:ready() and self.sync and not self.rosterStaleAt then
-        if now >= (self.noticeCheckpointAt or 0) then
-            self.noticeCheckpointAt = now + 5
-            local at = self.platform:serverTime()
-            if at then
-                addon.NoticeSession.checkpoint(self, at)
-            end
-        end
-        if self.noticeSession and self.noticeSession.last and not self.noticeSession.seeded then
-            local at = self.platform:serverTime()
-            if at then
-                addon.NoticeSession.seed(self, at)
-            end
-        end
-        addon.Finalizations.tick(self, now)
-        self.awardLog:tick(now)
-        self.upgrades:tick(now)
-        addon.GuildRuns.of(self):tick(now)
-        self.sync:tick(now)
-        self.release:tick(now)
-        local canSend = self.sync:canSendBackground(now)
-        local first = self.nextFeature or 1
-        for offset = 0, #featureOrder - 1 do
-            if not self:ready() then
-                break
-            end
-            local index = (first + offset - 1) % #featureOrder + 1
-            if self[featureOrder[index]]:tick(now, canSend) then
-                canSend = false
-                self.nextFeature = index % #featureOrder + 1
-            end
-        end
-        -- Never takes a turn from the others: it speaks when nobody else does.
-        self.dataReports:tick(now, canSend and self:ready())
+        local runs = addon.GuildRuns.of(self)
+        guard(tickNotices, self, now)
+        guard(addon.Finalizations.tick, self, now)
+        guard(self.awardLog.tick, self.awardLog, now)
+        guard(self.upgrades.tick, self.upgrades, now)
+        guard(runs.tick, runs, now)
+        guard(self.sync.tick, self.sync, now)
+        guard(self.release.tick, self.release, now)
+        takeTurns(self, now)
     end
 end
 
@@ -549,25 +568,6 @@ function Core:discover()
         return "nextDiscovery"
     end
     return "unavailable"
-end
-
-function Core:setHash(hash)
-    if not self.settings then
-        return "unavailable"
-    end
-    if addon.configuredGuildHash then
-        return "hashConfigured"
-    end
-    hash = addon.asciiLower(addon.trim(hash or ""))
-    if not addon.isHex(hash, 64) then
-        return "configInvalid"
-    end
-    if hash ~= self.settings.guildHash then
-        self.settings.guildHash = hash
-        self:clearSession()
-        self:invalidate(true)
-    end
-    return "configSaved"
 end
 
 function Core:hash()

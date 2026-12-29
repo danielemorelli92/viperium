@@ -64,20 +64,23 @@ end
 -- rewards this character can use first. Consumables are not a goal.
 function Guide.nextRewards(faction, rank, context)
     local target
+    local now, later = {}, {}
     for _, reward in ipairs(faction.rewards) do
-        if not reward.minor and reward.rank > rank and Guide.usable(reward, context) ~= "no" then
-            target = math.min(target or reward.rank, reward.rank)
-        end
-    end
-    local rows = {}
-    for _, wanted in ipairs({ "yes", "later" }) do
-        for _, reward in ipairs(faction.rewards) do
-            if not reward.minor and reward.rank == target and Guide.usable(reward, context) == wanted then
+        if not reward.minor and reward.rank > rank and reward.rank <= (target or exalted) then
+            local use = Guide.usable(reward, context)
+            if use ~= "no" then
+                if reward.rank ~= target then
+                    target, now, later = reward.rank, {}, {}
+                end
+                local rows = use == "yes" and now or later
                 rows[#rows + 1] = reward
             end
         end
     end
-    return target, rows
+    for _, reward in ipairs(later) do
+        now[#now + 1] = reward
+    end
+    return target, now
 end
 
 -- The rewards by reaction, lowest first, for the character ("mine") or all;
@@ -111,7 +114,7 @@ end
 local function questsState(faction, step, rank, context)
     local solo, points, left = 0, 0, 0
     for _, id in ipairs(type(step.quests) == "table" and step.quests or { faction.id }) do
-        local _, totals = addon.ReputationJourney.quests(id, rank, context)
+        local totals = addon.ReputationJourney.totals(id, rank, context)
         solo, points = solo + totals.solo, points + totals.soloPoints
         left = left + totals.count - totals.done
     end
@@ -358,10 +361,37 @@ function Guide.tooltip(platform, item)
     return result
 end
 
+-- The builds of the character, as the suggestions of equipment value them.
+local function builds(service, member)
+    local loadout = service and service:loadoutBoth(member)
+    local second = loadout and loadout.second and loadout.second.loadout
+    local contexts = { loadout and loadout.context }
+    contexts[#contexts + 1] = second and second.context
+    return contexts
+end
+
 -- Asks the roster at each call: the read is kept for a while and may precede
 -- the first roster.
 local function fitsClass(core)
     local platform = core.platform
+    local contexts, revision
+    -- What the class wears, and the lighter armor that Equipaggiamento may
+    -- suggest to one of the builds: Home and this page give the same answer.
+    local function suits(facts, member, level)
+        if addon.DungeonLootModel.forClass(facts, member.classID, level) then
+            return true
+        end
+        local service = core.upgrades
+        if not contexts or revision ~= (service and service.personalRevision) then
+            contexts, revision = builds(service, member), service and service.personalRevision
+        end
+        for _, context in ipairs(contexts) do
+            if addon.UpgradeSuggestions.wearable(facts, context, member.classID, level) then
+                return true
+            end
+        end
+        return false
+    end
     return function(reward)
         local roster = core.roster
         local member = roster and roster.members and roster.members[core.character]
@@ -371,7 +401,7 @@ local function fitsClass(core)
         local level = addon.isInteger(member.level, 1, 65535) and member.level or 1
         local item = Guide.version(reward, level)
         local facts = addon.DungeonCatalogue.itemFacts(platform, item)
-        if not addon.DungeonLootModel.forClass(facts, member.classID, level) then
+        if not suits(facts, member, level) then
             return false
         elseif not facts or facts.invType ~= "INVTYPE_TRINKET" then
             return true

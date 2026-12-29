@@ -173,6 +173,9 @@ local function stage(platform, step)
     return nil, ids[1]
 end
 
+--- The states of a step that leads somewhere now.
+Quests.open = { offer = true, active = true, ready = true }
+
 --- How far the player is: for each step { state, quest }, where the state is
 --- "done", "ready" (to hand in), "active", "offer" (to take now), "level"
 --- (to take, at a higher level) or "waiting". Also how many are done and the

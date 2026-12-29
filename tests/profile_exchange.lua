@@ -29,7 +29,8 @@ local function open(player, skill, name, recipes)
 end
 
 local function rows(core, what)
-    return #addon.CraftCatalog.search(core.crafting, what)
+    local catalog = addon.CraftCatalog
+    return #catalog.filter(core.crafting, catalog.read(core.crafting), what)
 end
 
 -- Keeps the catalogue open for so many seconds, or until it lists the recipe.

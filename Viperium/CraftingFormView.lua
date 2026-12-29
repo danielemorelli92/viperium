@@ -1,5 +1,6 @@
--- New order form, material editor and recipe detail of the crafting view.
 local _, addon = ...
+-- The form of a new order: the recipe, how many, who can take it, how and until
+-- when, and which materials the player brings.
 local L, Order, Theme = addon.L, addon.Order, addon.Theme
 local colors = Theme.colors
 local display = addon.Widgets.display
@@ -135,117 +136,6 @@ function View:submit()
     end
 end
 
-function View:chooseMaterial(callback)
-    self.picker:open(L.craftMaterialInput, function(query)
-        return Names.items(self.core, query)
-    end, callback, nil, L.pickerItemsEmpty)
-end
-
-function View:addMaterial()
-    self:chooseMaterial(function(item)
-        for i, row in ipairs(self.formMaterials) do
-            if row.item == item.id then
-                self:editMaterial(i)
-                return
-            end
-        end
-        self:editMaterial(nil, item.id)
-    end)
-end
-
-function View:editMaterial(index, item)
-    local row = index and self.formMaterials[index]
-    self:need("materials")
-    self.materialEditIndex, self.materialEditItem = index, row and row.item or item
-    self.materialNeeded:SetText(tostring(row and row.needed or 1))
-    self.materialPromised:SetText(tostring(row and row.promised or 0))
-    self:show("materials")
-end
-
-function View:saveMaterial()
-    local item, index = self.materialEditItem, self.materialEditIndex
-    local needed, promised =
-        tonumber(self.materialNeeded:GetText()), tonumber(self.materialPromised:GetText())
-    if
-        not item
-        or not addon.isInteger(needed, 1, Order.maxQuantity)
-        or not addon.isInteger(promised, 0, needed)
-    then
-        self:setStatus("craftMaterialInvalid")
-        return
-    end
-    if not index and #self.formMaterials >= Order.maxMaterials then
-        self:setStatus("craftMaterialLimit")
-        return
-    end
-    self.formMaterials[index or (#self.formMaterials + 1)] =
-        { item = item, needed = needed, promised = promised }
-    self.materialsModified, self.materialEditItem = true, nil
-    self:setStatus(nil)
-    self:show("create")
-end
-
-function View:buildMaterials(parent)
-    local panel = Theme.part(parent, L.craftCreateMaterials)
-    panel:SetPoint("TOPLEFT")
-    panel:SetPoint("BOTTOMRIGHT", 0, 22)
-    local body = panel.body
-    local add = Theme.link(panel.header, L.craftAddMaterial, function()
-        self:addMaterial()
-    end)
-    add:SetPoint("RIGHT")
-    self.materialEmpty = ui.text(body, "body", colors.muted)
-    self.materialEmpty:SetPoint("TOPLEFT", 0, -2)
-    self.materialEmpty:SetText(L.craftNoMaterials)
-    self.materialList = {}
-    for index = 1, Order.maxMaterials do
-        local row = Theme.tableRow(body, function()
-            self:editMaterial(index)
-        end)
-        row:SetHeight(30)
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * 30)
-        row:SetPoint("TOPRIGHT", 0, -(index - 1) * 30)
-        row.slot = Theme.itemSlot(row, 22)
-        row.slot:SetPoint("LEFT", 4, 0)
-        row.label = ui.text(row, "body", colors.text)
-        row.label:SetPoint("LEFT", 34, 0)
-        row.label:SetPoint("RIGHT", -8, 0)
-        row.label:SetWordWrap(false)
-        row:SetFontString(row.label)
-        self.materialList[index] = row
-    end
-    local editPane = CreateFrame("Frame", nil, body)
-    editPane:SetPoint("BOTTOMLEFT")
-    editPane:SetPoint("BOTTOMRIGHT")
-    editPane:SetHeight(64)
-    Theme.line(editPane, "TOP", colors.divider)
-    self.materialEditor = editPane
-    self.materialTitle = ui.text(editPane, "body", colors.goldTitle)
-    self.materialTitle:SetPoint("TOPLEFT", 0, -10)
-    local neededCaption = ui.caption(editPane, L.craftMaterialNeeded)
-    neededCaption:SetPoint("TOPLEFT", 0, -32)
-    self.materialNeeded = Theme.textField(editPane, 60, "", 5)
-    self.materialNeeded:SetHeight(28)
-    self.materialNeeded:SetPoint("LEFT", neededCaption, "RIGHT", 8, 0)
-    local promisedCaption = ui.caption(editPane, L.craftMaterialPromised)
-    promisedCaption:SetPoint("LEFT", self.materialNeeded, "RIGHT", 14, 0)
-    self.materialPromised = Theme.textField(editPane, 60, "", 5)
-    self.materialPromised:SetHeight(28)
-    self.materialPromised:SetPoint("LEFT", promisedCaption, "RIGHT", 8, 0)
-    local save = Theme.actionButton(editPane, "primary", L.craftSaveMaterial, 130, function()
-        self:saveMaterial()
-    end, 30)
-    save:SetPoint("BOTTOMRIGHT", 0, 2)
-    self.materialRemove = Theme.actionButton(editPane, "red", L.lootRemove, 90, function()
-        if self.materialEditIndex then
-            table.remove(self.formMaterials, self.materialEditIndex)
-            self.materialsModified, self.materialEditItem = true, nil
-            self:show("create")
-        end
-    end, 30)
-    self.materialRemove:SetPoint("RIGHT", save, "LEFT", -8, 0)
-end
-
 -- A - [n] + stepper around a numeric field.
 local function stepper(parent)
     local box = CreateFrame("Frame", nil, parent)
@@ -290,17 +180,8 @@ end
 
 local fieldLeft = 118
 
-function View:buildDraft(pane)
-    local scroll = addon.Widgets.scrollFrame(pane)
-    scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT")
-    scroll:SetPoint("BOTTOMRIGHT", -14, 20)
-    self.draftScroll = scroll
-    local details = CreateFrame("Frame", nil, scroll.content)
-    local options = Theme.part(scroll.content, L.craftCreateMaterials)
-    self.draftDetails, self.draftOptions = details, options
-
-    -- The recipe: what is asked and how many can make it.
+-- The recipe: what is asked and how many can make it.
+local function buildCard(self, details)
     local card = CreateFrame("Frame", nil, details)
     card:SetPoint("TOPLEFT")
     card:SetPoint("TOPRIGHT")
@@ -321,21 +202,14 @@ function View:buildDraft(pane)
     self.createScope:SetPoint("RIGHT", self.itemChange, "LEFT", -10, 0)
     self.createScope:SetWordWrap(false)
     self.recipeCard = card
+end
 
-    local rows = {
-        field(details, L.craftCreateQty),
-        field(details, L.craftAskWho),
-        field(details, L.craftCreateMethod),
-        field(details, L.craftCreateDuration),
-        field(details, L.craftCreateNotes, 60),
-    }
-    rows[5].rule:Hide()
-    self.draftFields = rows
-    self.quantityBox = stepper(rows[1])
+local function buildInputs(self, quantity, notes)
+    self.quantityBox = stepper(quantity)
     self.quantityBox:SetPoint("TOPLEFT", fieldLeft, -7)
     self.inputs = {
         quantity = self.quantityBox.field,
-        notes = Theme.textField(rows[5], 200, L.craftNotesHint, 100),
+        notes = Theme.textField(notes, 200, L.craftNotesHint, 100),
     }
     self.inputs.notes:SetPoint("TOPLEFT", fieldLeft, -10)
     self.inputs.notes:SetPoint("RIGHT")
@@ -349,7 +223,11 @@ function View:buildDraft(pane)
             self:layoutDraft(self.width or 600)
         end
     end)
-    self.scopeChoice = Theme.segmentedBar(rows[2], 32, function(key)
+end
+
+-- The whole guild, or one artisan picked by name.
+local function buildScopeChoice(self, row)
+    self.scopeChoice = Theme.segmentedBar(row, 32, function(key)
         if key == "guild" then
             self.target = nil
             self:refresh()
@@ -357,42 +235,103 @@ function View:buildDraft(pane)
             local suppliers = self:suppliers()
             self.picker:open(L.craftAskWho, function(query)
                 return Names.results(suppliers, query)
-            end, function(row)
-                self.target = row.id
+            end, function(supplier)
+                self.target = supplier.id
                 self:refresh()
             end)
         end
     end)
     self.scopeChoice:SetPoint("TOPLEFT", fieldLeft, -7)
-    self.methodChoice = Theme.segmentedBar(rows[3], 32, function(key)
+end
+
+local function buildMethodChoice(self, row)
+    self.methodChoice = Theme.segmentedBar(row, 32, function(key)
         if not self.formService then
             self.method = key
             self:refresh()
         end
     end)
     self.methodChoice:SetPoint("TOPLEFT", fieldLeft, -7)
-    self.durationButton = Picker.dropdown(
-        rows[4],
-        L.craftDurations[Order.defaultDuration],
-        130,
-        0,
-        0,
-        function(_, menu)
-            for index, label in ipairs(L.craftDurations) do
-                menu:CreateRadio(label, function(value)
-                    return self.duration == value
-                end, function(value)
-                    self.duration = value
-                    self:refresh()
-                end, index)
-            end
+end
+
+local function buildDurationChoice(self, row)
+    local caption = L.craftDurations[Order.defaultDuration]
+    self.durationButton = Picker.dropdown(row, caption, 130, 0, 0, function(_, menu)
+        for index, label in ipairs(L.craftDurations) do
+            menu:CreateRadio(label, function(value)
+                return self.duration == value
+            end, function(value)
+                self.duration = value
+                self:refresh()
+            end, index)
         end
-    )
+    end)
     self.durationButton:ClearAllPoints()
     self.durationButton:SetPoint("TOPLEFT", fieldLeft, -8)
     self.durationButton:SetSize(140, 30)
+end
 
-    -- The materials: how many are needed and how many the player brings.
+local function buildFields(self, details)
+    local rows = {
+        field(details, L.craftCreateQty),
+        field(details, L.craftAskWho),
+        field(details, L.craftCreateMethod),
+        field(details, L.craftCreateDuration),
+        field(details, L.craftCreateNotes, 60),
+    }
+    rows[5].rule:Hide()
+    self.draftFields = rows
+    buildInputs(self, rows[1], rows[5])
+    buildScopeChoice(self, rows[2])
+    buildMethodChoice(self, rows[3])
+    buildDurationChoice(self, rows[4])
+end
+
+local function buildDraftRow(self, body, index)
+    local row = CreateFrame("Frame", nil, body)
+    row:SetHeight(materialHeight)
+    Theme.line(row, "BOTTOM", colors.divider)
+    row.slot = Theme.itemSlot(row, 28)
+    row.slot:SetPoint("LEFT")
+    row.mine = Theme.stepper(row, function(delta)
+        local material = self.formMaterials[index]
+        if material then
+            material.promised = math.max(0, math.min(material.needed, material.promised + delta))
+            -- Kept for a new quantity: who brings all of it still does.
+            self.formPromises[material.item] = material.promised == material.needed and math.huge
+                or material.promised
+            self:refresh()
+        end
+    end, 96)
+    row.mine:SetPoint("RIGHT")
+    row.count = ui.text(row, "body", colors.text)
+    row.count:SetPoint("RIGHT", row.mine, "LEFT", -16, 0)
+    row.count:SetJustifyH("RIGHT")
+    row.count:SetWidth(40)
+    row.name = Theme.button(row, "", 100, 20, function()
+        self:editMaterial(index)
+    end)
+    row.name.fill:SetColorTexture(0, 0, 0, 0)
+    row.name.edge:Hide()
+    row.name.lip:Hide()
+    row.name.label:ClearAllPoints()
+    row.name.label:SetPoint("LEFT")
+    row.name.label:SetPoint("RIGHT")
+    row.name.label:SetJustifyH("LEFT")
+    Theme.buttonFont(row.name, "body")
+    row.name:SetPoint("TOPLEFT", 38, -5)
+    row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+    row.have = ui.text(row, "meta", colors.muted)
+    row.have:SetPoint("TOPLEFT", 38, -26)
+    row.have:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+    row.have:SetWordWrap(false)
+    row:SetPoint("TOPLEFT", 0, -20 - (index - 1) * materialHeight)
+    row:SetPoint("TOPRIGHT", 0, -20 - (index - 1) * materialHeight)
+    return row
+end
+
+-- The materials: how many are needed and how many the player brings.
+local function buildDraftMaterials(self, options)
     local add = Theme.link(options.header, L.craftAddShort, function()
         self:addMaterial()
     end)
@@ -413,52 +352,27 @@ function View:buildDraft(pane)
     self.materialHeads[3]:SetPoint("TOPRIGHT")
     self.draftRows = {}
     for index = 1, Order.maxMaterials do
-        local row = CreateFrame("Frame", nil, body)
-        row:SetHeight(materialHeight)
-        Theme.line(row, "BOTTOM", colors.divider)
-        row.slot = Theme.itemSlot(row, 28)
-        row.slot:SetPoint("LEFT")
-        row.mine = Theme.stepper(row, function(delta)
-            local material = self.formMaterials[index]
-            if material then
-                material.promised = math.max(0, math.min(material.needed, material.promised + delta))
-                -- Kept for a new quantity: who brings all of it still does.
-                self.formPromises[material.item] = material.promised == material.needed and math.huge
-                    or material.promised
-                self:refresh()
-            end
-        end, 96)
-        row.mine:SetPoint("RIGHT")
-        row.count = ui.text(row, "body", colors.text)
-        row.count:SetPoint("RIGHT", row.mine, "LEFT", -16, 0)
-        row.count:SetJustifyH("RIGHT")
-        row.count:SetWidth(40)
-        row.name = Theme.button(row, "", 100, 20, function()
-            self:editMaterial(index)
-        end)
-        row.name.fill:SetColorTexture(0, 0, 0, 0)
-        row.name.edge:Hide()
-        row.name.lip:Hide()
-        row.name.label:ClearAllPoints()
-        row.name.label:SetPoint("LEFT")
-        row.name.label:SetPoint("RIGHT")
-        row.name.label:SetJustifyH("LEFT")
-        Theme.buttonFont(row.name, "body")
-        row.name:SetPoint("TOPLEFT", 38, -5)
-        row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
-        row.have = ui.text(row, "meta", colors.muted)
-        row.have:SetPoint("TOPLEFT", 38, -26)
-        row.have:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
-        row.have:SetWordWrap(false)
-        row:SetPoint("TOPLEFT", 0, -20 - (index - 1) * materialHeight)
-        row:SetPoint("TOPRIGHT", 0, -20 - (index - 1) * materialHeight)
-        self.draftRows[index] = row
+        self.draftRows[index] = buildDraftRow(self, body, index)
     end
     self.materialChoice = ui.text(body, "body", colors.muted)
     self.materialChoice:SetPoint("TOPLEFT")
     self.materialChoice:SetText(L.craftNoMaterials)
     self.materialStatus = ui.text(body, "meta", colors.muted)
     self.materialStatus:SetWordWrap(true)
+end
+
+function View:buildDraft(pane)
+    local scroll = addon.Widgets.scrollFrame(pane)
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -14, 20)
+    self.draftScroll = scroll
+    local details = CreateFrame("Frame", nil, scroll.content)
+    local options = Theme.part(scroll.content, L.craftCreateMaterials)
+    self.draftDetails, self.draftOptions = details, options
+    buildCard(self, details)
+    buildFields(self, details)
+    buildDraftMaterials(self, options)
     self.draftSubmit = Theme.actionButton(pane, "primary", L.craftCreateSubmit, 140, function()
         self:submit()
     end, 34)
@@ -609,118 +523,4 @@ function View:refreshCreate()
     end
     Picker.caption(self.durationButton, L.craftDurations[self.duration])
     self:layoutDraft(self.width or 600)
-end
-
-function View:refreshMaterials()
-    self.materialEmpty:SetShown(#self.formMaterials == 0)
-    for index, row in ipairs(self.materialList) do
-        local material = self.formMaterials[index]
-        row:SetShown(material ~= nil)
-        if material then
-            Theme.setItemSlot(row.slot, material.item)
-            row:SetText(
-                L.craftMaterialDraft:format(
-                    display(self:itemName(material.item)),
-                    material.needed,
-                    material.promised
-                )
-            )
-            Theme.stripeRow(row, index)
-            Theme.selectRow(row, self.materialEditIndex == index and self.materialEditItem ~= nil)
-        end
-    end
-    self.materialEditor:SetShown(self.materialEditItem ~= nil)
-    self.materialRemove:SetShown(self.materialEditIndex ~= nil)
-    self.materialTitle:SetText(self.materialEditItem and display(self:itemName(self.materialEditItem)) or "")
-end
-
-function View:buildRecipe(recipe)
-    local panel = Theme.part(recipe, "")
-    panel:SetPoint("TOPLEFT")
-    panel:SetPoint("BOTTOMRIGHT", 0, 64)
-    self.recipePanel = panel
-    self.recipeItem = Theme.itemSlot(panel.body, 44)
-    self.recipeItem:SetPoint("TOPLEFT")
-    self.recipeName = ui.text(panel.body, "body", colors.text)
-    self.recipeName:SetPoint("TOPLEFT", 54, -4)
-    self.recipeName:SetPoint("TOPRIGHT", 0, -4)
-    self.recipeName:SetWordWrap(false)
-    self.recipeMeta = ui.text(panel.body, "meta", colors.muted)
-    self.recipeMeta:SetPoint("TOPLEFT", 54, -24)
-    self.recipeMeta:SetPoint("TOPRIGHT", 0, -24)
-    self.recipeMeta:SetWordWrap(false)
-    self.recipeBody = ui.text(panel.body, "body", colors.text)
-    self.recipeBody:SetPoint("TOPLEFT", 0, -58)
-    self.recipeBody:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.recipeBody:SetJustifyV("TOP")
-    self.recipeBody:SetWordWrap(true)
-    self.recipeNext = Theme.link(panel.header, L.craftMoreDetails, function()
-        self.page = self.page % self.recipePages + 1
-        self:refresh()
-    end)
-    self.recipeNext:SetPoint("RIGHT")
-    self.recipePublic = Theme.actionButton(recipe, "primary", L.craftNew, 150, function()
-        self:openForm(self.selectedRecipe)
-    end)
-    self.recipePublic:SetPoint("BOTTOMRIGHT", 0, 22)
-    self.recipePersonal = Theme.actionButton(recipe, "secondary", L.craftPersonalWith, 150, function()
-        self:openForm(self.selectedRecipe, true)
-    end)
-    self.recipePersonal:SetPoint("RIGHT", self.recipePublic, "LEFT", -8, 0)
-    self.recipeCompare = Theme.actionButton(recipe, "secondary", L.upgradeCompare, 112, function()
-        self.openUpgrade(self.selectedRecipe)
-    end)
-    self.recipeCompare:SetPoint("RIGHT", self.recipePersonal, "LEFT", -8, 0)
-end
-
-function View:refreshRecipe()
-    local row = self.selectedRecipe
-    self.recipePanel.title:SetText(display(row.professionName))
-    local color = Theme.setItemSlot(self.recipeItem, row.item, row.variant)
-    Theme.setText(self.recipeName, display(addon.GameNames.recipe(row.name)))
-    self.recipeName:SetTextColor(unpack(row.service and Theme.qualityColor(4) or color))
-    Theme.setText(
-        self.recipeMeta,
-        display(row.member) .. " · " .. L.craftRecipeKnown:format(date(L.profileDateFormat, row.observedAt))
-    )
-    local lines = {}
-    local output = row.output
-    if row.service then
-        lines[#lines + 1] = L.craftRecipeService
-    elseif row.item and output then
-        local range = output.minimum == output.maximum and tostring(output.minimum)
-            or ("%d–%d"):format(output.minimum, output.maximum)
-        lines[#lines + 1] = L.craftRecipeOutput:format(display(self:itemName(row.item)), range)
-    else
-        lines[#lines + 1] = L.craftResultUnseen
-    end
-    if output and output.materials then
-        lines[#lines + 1] = L.craftRecipeMaterials
-        for _, ingredient in ipairs(output.materials) do
-            local names = {}
-            for _, option in ipairs(ingredient.options) do
-                names[#names + 1] = option.currency and L.craftRecipeCurrency:format(option.id)
-                    or display(self:itemName(option.id))
-            end
-            lines[#lines + 1] = L.craftRecipeReagent:format(ingredient.quantity, table.concat(names, " / "))
-        end
-    end
-    if output and output.requirements then
-        lines[#lines + 1] = L.craftRecipeRequirements
-        for _, requirement in ipairs(output.requirements) do
-            lines[#lines + 1] = display(requirement.name)
-        end
-    end
-    if not output or not output.materials or not output.requirements then
-        lines[#lines + 1] = L.craftRecipeMissingMetadata
-    end
-    local perPage = math.max(3, math.floor(((self.recipePanel:GetHeight() or 240) - 110) / 16))
-    self.recipePages = math.max(1, math.ceil(#lines / perPage))
-    self.page = math.min(self.page, self.recipePages)
-    local from = (self.page - 1) * perPage + 1
-    self.recipeBody:SetText(table.concat(lines, "\n", from, math.min(from + perPage - 1, #lines)))
-    self.recipeNext:SetShown(self.recipePages > 1)
-    self.recipeCompare:SetEnabled(row.item ~= nil)
-    self.recipePublic:SetEnabled((row.item ~= nil or row.service == true) and self.service:hasSupplier(row))
-    self.recipePersonal:SetEnabled(row.guid ~= self.core.character and self.service:eligible(row.guid, row))
 end

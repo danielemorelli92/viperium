@@ -1,6 +1,6 @@
 local _, addon = ...
 local Theme, Art = addon.Theme, addon.Art
-local colors = Theme.colors
+local colors, sizes = Theme.colors, Theme.sizes
 
 -- Parts shared by the pages without a layout of their own: the notice of an
 -- empty list, a row with its picture and the picture band on top of a page.
@@ -296,7 +296,7 @@ function Parts.confirm(parent)
     Theme.rectangle(box, shade):SetAllPoints()
     local card = Theme.dialog(box, "")
     card:SetPoint("CENTER", 0, 10)
-    card.title:SetPoint("RIGHT", -Theme.sizes.dialogPadding, 0)
+    card.title:SetPoint("RIGHT", -sizes.dialogPadding, 0)
     card.title:SetWordWrap(false)
     box.text = Theme.text(card.body, "body", colors.text)
     box.text:SetPoint("TOPLEFT")
@@ -321,7 +321,7 @@ function Parts.confirm(parent)
         Theme.setText(card.title, data.title)
         local room = number(parent:GetWidth())
         local width = math.min(520, room > 0 and room - 24 or 520)
-        local inner = width - 2 * Theme.sizes.dialogPadding
+        local inner = width - 2 * sizes.dialogPadding
         card:SetWidth(width)
         box.text:SetWidth(inner)
         box.text:SetText(data.text)
@@ -355,7 +355,7 @@ function Parts.confirm(parent)
         end
         local foot = stacked and #box.actions * 40 - 6 or 34
         local height = math.max(20, number(box.text:GetStringHeight()))
-        card:SetHeight(Theme.sizes.panelHeader + 2 * Theme.sizes.dialogPadding + height + 18 + foot)
+        card:SetHeight(sizes.panelHeader + 2 * sizes.dialogPadding + height + 18 + foot)
         box:Show()
     end
     return box
@@ -439,8 +439,8 @@ function Parts.beside(form, aside, width, top, bottom)
     aside:SetWidth(math.max(1, side))
     form:ClearAllPoints()
     form:SetPoint("TOPLEFT", 0, -top)
-    form:SetPoint("BOTTOMRIGHT", wide and -(side + Theme.sizes.gap) or 0, bottom)
-    return width - (wide and side + Theme.sizes.gap or 0)
+    form:SetPoint("BOTTOMRIGHT", wide and -(side + sizes.gap) or 0, bottom)
+    return width - (wide and side + sizes.gap or 0)
 end
 
 local medals = { Theme.hex("#D9A441"), Theme.hex("#B9C2C6"), Theme.hex("#B0713F") }
@@ -538,10 +538,25 @@ function Parts.standing(parent, onClick)
     return row
 end
 
---- Page controls in the lower right corner of a panel: "1 / 3  ‹  ›", hidden
---- when one page holds everything. `turn(step)` runs when one is pressed.
+--- Sets page controls ({ prev, next, count }) for `total` rows, `size` on a page:
+--- hidden when one page holds everything. Returns `page`, kept between the first
+--- and the last one, and the rows that come before it.
+function Parts.turnPages(controls, page, total, size)
+    local pages = math.max(1, math.ceil(total / size))
+    page = math.max(1, math.min(page, pages))
+    controls.prev:SetShown(pages > 1)
+    controls.next:SetShown(pages > 1)
+    controls.prev:SetEnabled(page > 1)
+    controls.next:SetEnabled(page < pages)
+    Theme.setText(controls.count, pages > 1 and ("%d / %d"):format(page, pages) or "")
+    return page, (page - 1) * size
+end
+
+--- Page controls in the lower right corner of a panel: "1 / 3  ‹  ›".
+--- `turn(step)` runs when one is pressed; pager:set(page, total, size) draws them
+--- as turnPages does.
 function Parts.pager(parent, turn)
-    local pager = {}
+    local pager = { set = Parts.turnPages }
     local function control(caption, step)
         return addon.Widgets.button(parent, caption, 30, function()
             turn(step)
@@ -553,20 +568,23 @@ function Parts.pager(parent, turn)
     pager.prev:SetPoint("RIGHT", pager.next, "LEFT", -4, 0)
     pager.count = Theme.text(parent, "meta", colors.muted)
     pager.count:SetPoint("RIGHT", pager.prev, "LEFT", -8, 0)
-
-    --- Draws them for `total` rows, `size` on a page. Returns `page`, kept
-    --- between the first and the last one, and the rows that come before it.
-    function pager.set(_, page, total, size)
-        local pages = math.max(1, math.ceil(total / size))
-        page = math.max(1, math.min(page, pages))
-        pager.prev:SetShown(pages > 1)
-        pager.next:SetShown(pages > 1)
-        pager.prev:SetEnabled(page > 1)
-        pager.next:SetEnabled(page < pages)
-        Theme.setText(pager.count, pages > 1 and ("%d / %d"):format(page, pages) or "")
-        return page, (page - 1) * size
-    end
     return pager
+end
+
+--- The size of the pane of `view`; before the first layout, the room that the
+--- window (`view.parent`) leaves to a page.
+function Parts.size(view)
+    local width, height = view.pane:GetWidth(), view.pane:GetHeight()
+    if type(width) ~= "number" or width <= 0 then
+        width = (view.parent:GetWidth() or sizes.window[1]) - sizes.contentLeft - sizes.padX - sizes.frame
+    end
+    if type(height) ~= "number" or height <= 0 then
+        height = (view.parent:GetHeight() or sizes.window[2])
+            - sizes.contentTop
+            - sizes.padBottom
+            - sizes.frame
+    end
+    return width, height
 end
 
 --- Whether the refresh of every half second (`quiet`) finds `view` drawn in this

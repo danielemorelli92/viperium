@@ -57,10 +57,52 @@ function addon.trim(value)
     return (value:gsub("^[ \t\r\n]+", ""):gsub("[ \t\r\n]+$", ""))
 end
 
+--- A whole number as the guild reads it: 12.345 for 12345.
+function addon.grouped(value)
+    local text = tostring(math.floor(value))
+    local changed
+    repeat
+        text, changed = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
+    until changed == 0
+    return text
+end
+
 function addon.asciiLower(value)
     return (value:gsub("[A-Z]", function(letter)
         return string.char(letter:byte() + 32)
     end))
+end
+
+-- The client hears of a message once: a broken part can fail at every tick.
+local told, messages = {}, 0
+local function tellClient(issue)
+    local handler = type(_G.geterrorhandler) == "function" and _G.geterrorhandler()
+    issue = tostring(issue)
+    if handler and not told[issue] and messages < 50 then
+        told[issue], messages = true, messages + 1
+        handler(issue)
+    end
+end
+
+--- Reports an error that was caught where the code goes on without the result:
+--- in the log of a debug build, otherwise to the client as any other error.
+function addon.fault(issue)
+    if addon.DebugLog then
+        addon.DebugLog.capture(issue, true)
+    else
+        tellClient(issue)
+    end
+end
+
+--- Runs one part of the addon: its failure is told to the client and does not
+--- stop the parts after it. Gives back the first result, nil after a failure.
+--- Not around code that calls `breathe`: Lua 5.1 cannot yield across pcall.
+function addon.guard(run, ...)
+    local ok, result = pcall(run, ...)
+    if ok then
+        return result
+    end
+    tellClient(result)
 end
 
 --- A new table with the same fields; the values are not copied.
@@ -79,6 +121,16 @@ function addon.count(rows)
         size = size + 1
     end
     return size
+end
+
+--- Whether a list has a value; no list has none.
+function addon.contains(list, value)
+    for _, entry in ipairs(list or {}) do
+        if entry == value then
+            return true
+        end
+    end
+    return false
 end
 
 --- The parts of `text` between one-character separators, the empty ones too.

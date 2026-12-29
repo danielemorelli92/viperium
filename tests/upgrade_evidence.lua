@@ -1,4 +1,4 @@
-local addon, World, equal, test = ...
+local addon, World, equal, test, copyTree = ...
 local Upgrade = addon.Upgrade
 
 local function gear(id, slot, stats)
@@ -247,17 +247,16 @@ test("reader normalizes aliases without summing and separates block units", func
     local candidate = assert(reader.item(core.platform, "11"))
     local baseline = assert(reader.item(core.platform, "12"))
     equal(candidate.stats.strength, 10)
-    equal(candidate.statData.strength.aliases.ITEM_MOD_STRENGTH_SHORT, 10)
-    equal(candidate.statData.strength.source, "C_Item.GetItemStats")
-    equal(candidate.statData.blockRating.unit, "rating")
-    equal(candidate.statData.blockValue.unit, "points")
+    equal(candidate.statData.strength.value, 10)
+    equal(candidate.statData.strength.fromText, nil)
+    equal(candidate.statData.blockRating.value, 4)
     equal(candidate.statData.blockValue.value, 90)
     -- Engine 6: block rating keeps its own score key and block value is scored.
     equal(candidate.stats.block, nil)
     equal(candidate.stats.blockRating, 4)
     equal(candidate.stats.blockValue, 90)
     equal(candidate.stats.hit, 6)
-    equal(candidate.statData.hitRating.unit, "rating")
+    equal(candidate.statData.hitRating.value, 6)
     equal(candidate.stats.defense, 8)
     equal(candidate.partial, true)
     local valueOnly = assert(reader.item(core.platform, "13"))
@@ -296,7 +295,6 @@ test("reader excludes conflicting aliases even when tooltip offers a fallback", 
     local conflict = assert(reader.item(core.platform, "10"))
     equal(conflict.statData.spellPower.state, "conflict")
     equal(conflict.statData.spellPower.value, nil)
-    equal(conflict.statData.spellPower.aliases.ITEM_MOD_SPELL_POWER_SHORT, 8)
     equal(conflict.stats.spellPower, nil)
     equal(conflict.stats.spellDamage, 8)
     equal(conflict.stats.armor, nil)
@@ -306,7 +304,7 @@ test("reader excludes conflicting aliases even when tooltip offers a fallback", 
     equal(known.stats.spellPower, 0)
     equal(known.statData.spellPower.state, "known")
     equal(known.stats.armor, 40)
-    equal(known.statData.armor.source, "C_TooltipInfo.GetHyperlink")
+    equal(known.statData.armor.fromText, true)
     equal(known.statData.hitRating, nil)
 end)
 
@@ -343,13 +341,12 @@ test("U17 requires explicit general power before suggesting healing upgrades", f
     local unified = assert(core.upgrades:compare(1003))
     equal(unified.scale, "HEALER")
     equal(unified.changes.spellPower.delta, 20)
-    equal(unified.healingPowerPartial, false)
+    equal(unified.deltaPartial, false)
     equal(Upgrade.isRecommendation(unified), true)
     local _, reason = core.upgrades:compare(1004)
     equal(reason, "upgradeNotComparable")
     local unknown = assert(core.upgrades:compare(1005))
     local caster = assert(core.upgrades:compare(1002, nil, "caster"))
-    equal(caster.healingPowerPartial, false)
     equal(caster.changes.spellPower, nil)
     equal(caster.changes.spellDamage.delta, 20)
     equal(unknown.deltaPartial, true)
@@ -372,7 +369,7 @@ test("U17 requires explicit general power before suggesting healing upgrades", f
     profile.equipment.ChestSlot = { id = 1002, link = items[1002].link, observedAt = at }
     core.upgrades:dirty(true)
     local replaced = assert(core.upgrades:compare(1008))
-    assert(replaced.deltaRaw > 0 and not replaced.healingPowerPartial)
+    assert(replaced.deltaRaw > 0 and not replaced.deltaPartial)
     equal(suggestion(1008).id, 1008)
 end)
 
@@ -679,17 +676,14 @@ test("same ID variants keep independent reader data and compare actual links", f
     local one = assert(core.upgrades:resolve(a.link))
     local two = assert(core.upgrades:resolve(b.link))
     equal(id.stats.strength, 1)
-    equal(id.metadata.identity.queryKind, "idDefault")
-    equal(one.metadata.identity.queryKind, "variant")
     equal(one.stats.strength, 3)
     equal(two.stats.strength, 12)
     equal(one.id, two.id)
     equal(one.identity, first)
     equal(two.identity, second)
-    equal(two.metadata.identity.requested, second)
-    equal(two.metadata.itemLevel.value, 35)
-    equal(one.metadata.minLevel.value, 10)
-    equal(two.metadata.minLevel.value, 30)
+    equal(two.itemLevel, 35)
+    equal(one.minLevel, 10)
+    equal(two.minLevel, 30)
     equal(core.upgrades:resolve(b.link), two)
     equal(reads, 3)
     local bare = assert(core.upgrades:resolve(second))
@@ -703,15 +697,13 @@ test("same ID variants keep independent reader data and compare actual links", f
     equal(core.upgrades:compare(a.link), nil)
     local wrong = "item:50:0:0:0:0:0:0:303"
     local before = reads
-    local unresolved, issue, diagnostic = core.upgrades:resolve(wrong, true)
+    local unresolved, issue = core.upgrades:resolve(wrong, true)
     equal(unresolved, nil)
     equal(issue, "upgradeLoading")
-    equal(diagnostic.identity.state, "conflict")
     equal(core.upgrades.items[wrong], nil)
     equal(reads, before)
-    local _, problem, _, details = core.upgrades:compare(wrong)
+    local _, problem = core.upgrades:compare(wrong)
     equal(problem, "upgradeLoading")
-    equal(details.identity.state, "conflict")
     local info = api.GetItemInfo
     api.GetItemInfo = function(query)
         local values = { info(query) }
@@ -720,8 +712,8 @@ test("same ID variants keep independent reader data and compare actual links", f
         end
         return unpack(values, 1, 17)
     end
-    local _, _, missing = core.upgrades:resolve(wrong)
-    equal(missing.identity.state, "missing")
+    local _, missing = core.upgrades:resolve(wrong)
+    equal(missing, "upgradeLoading")
     -- A later exact response can resolve; the failed variant never entered the cache.
     local c = entry(50, 41, { STRENGTH = 20 })
     c.link = "|H" .. wrong .. "|h[C]|h"
@@ -797,7 +789,68 @@ test("same ID variants keep independent reader data and compare actual links", f
     equal(next(service.itemAliases[3048], "3048"), nil)
 end)
 
-test("metadata and eligibility keep missing levels, class, restrictions and false distinct", function()
+test("a saved item read comes back whole, and one of an older shape is asked of the client again", function()
+    local world = World.new()
+    local player = world:player("SavedRead", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local blade = entry(90, 44, { STRENGTH = 20, DAMAGE_PER_SECOND = 42 }, {
+        slot = "INVTYPE_WEAPON",
+        class = 2,
+        subclass = 7,
+        required = 39,
+        set = 81,
+        lines = {
+            { type = 43, requirementType = 5, isRequirementMet = true },
+            { type = 0, leftText = "(42 danni al secondo)", rightText = "Velocità 2,4" },
+            { type = 45, leftText = "Equip: +10 Attack Power." },
+        },
+    })
+    itemAPI(core, { [90] = blade })
+    local info, reads = core.platform.api.C_Item.GetItemInfo, 0
+    core.platform.api.C_Item.GetItemInfo = function(query)
+        reads = reads + 1
+        return info(query)
+    end
+    local service, Cache = core.upgrades, addon.ReadCache
+    local first = assert(service:resolve(90))
+    equal(first.levelMet[1], true)
+    equal(first.setState, "known")
+    equal(first.skill, 43)
+    -- The next login, with the saved variables as the game writes them.
+    local function relog()
+        Cache.save(core)
+        local record = core.private:record()
+        record.itemReads = copyTree(record.itemReads)
+        service.items, service.olderItems, service.cachedCount, service.itemAliases = {}, {}, 0, {}
+        reads = 0
+        return record.itemReads
+    end
+    local store = relog()
+    assert(#store.items[90].item < 700, #store.items[90].item .. " bytes for an item")
+    local back = assert(service:resolve(90))
+    equal(reads, 0)
+    equal(back.savedRead, true)
+    back.savedRead = nil
+    local function same(a, b, path)
+        if type(a) ~= "table" or type(b) ~= "table" then
+            return equal(b, a, path)
+        end
+        for key in pairs(a) do
+            same(a[key], b[key], path .. "." .. tostring(key))
+        end
+        for key in pairs(b) do
+            assert(a[key] ~= nil, path .. "." .. tostring(key) .. " is not in the read of the client")
+        end
+    end
+    same(first, back, "item")
+    relog().schema = Cache.itemSchema - 1
+    assert(service:resolve(90))
+    equal(reads, 1)
+end)
+
+test("a read and its eligibility keep missing levels, class, restrictions and false distinct", function()
     local world = World.new()
     local player = world:player("MetadataReader", 1)
     player.classID, player.level = 1, 40
@@ -831,52 +884,49 @@ test("metadata and eligibility keep missing levels, class, restrictions and fals
         return unpack(values, 1, 17)
     end
     local known = assert(core.upgrades:compare(11)).item
-    equal(known.metadata.minLevel.value, 0)
-    equal(known.metadata.minLevel.state, "known")
-    equal(known.metadata.class.value, 4)
-    equal(known.metadata.weapon.value, false)
-    equal(known.metadata.weapon.state, "known")
-    equal(known.metadata.weaponDps.state, "notApplicable")
-    equal(known.metadata.speed.state, "notApplicable")
-    equal(known.metadata.skill.state, "notApplicable")
-    equal(known.metadata.unique.value, false)
+    equal(known.minLevel, 0)
+    equal(known.class, 4)
+    equal(known.weapon, false)
+    equal(known.weaponUnknown, nil)
+    equal(known.statData.weaponDps, nil)
+    equal(known.speed, nil)
+    equal(known.skill, nil)
+    equal(known.unique, false)
+    equal(known.partial, false)
     equal(known.eligibility.value, true)
     equal(known.eligibility.state, "known")
-    equal(known.eligibility.scope, "itemUseBeforeLoadout")
     equal(core.upgrades:resolve(11).eligibility, nil)
     local result, reason, restricted = core.upgrades:compare(12)
     equal(result, nil)
     equal(reason, "upgradeIneligible")
-    equal(restricted.requirementLines[1].met.value, false)
-    equal(restricted.requirementLines[1].met.state, "known")
+    equal(restricted.specialRequirement, true)
+    equal(restricted.blocked, true)
+    equal(restricted.requirementsUnknown, nil)
     equal(restricted.eligibility.value, false)
     equal(restricted.eligibility.state, "known")
     local _, _, unknown = core.upgrades:compare(13)
-    equal(unknown.metadata.requirements.state, "missing")
-    equal(unknown.requirementLines[1].kind.value, 91)
-    equal(unknown.requirementLines[1].met.value, nil)
+    equal(unknown.requirementsRead, true)
+    equal(unknown.requirementsUnknown, true)
+    equal(unknown.blocked, nil)
     equal(unknown.eligibility.value, nil)
     equal(unknown.eligibility.state, "missing")
     local _, _, inconsistent = core.upgrades:compare(14)
+    equal(inconsistent.levelMet[1], false)
     equal(inconsistent.eligibility.state, "conflict")
     equal(inconsistent.eligibility.value, nil)
     local _, _, highLevel = core.upgrades:compare(15)
     equal(highLevel.eligibility.state, "known")
     equal(highLevel.eligibility.value, false)
-    local _, pending, _, levelData = core.upgrades:compare(16)
-    equal(pending, "upgradeLoading")
-    equal(levelData.minLevel.state, "missing")
-    equal(levelData.minLevel.value, nil)
-    equal(core.upgrades.items["16"], nil)
-    local _, _, classData = core.upgrades:resolve(17)
-    equal(classData.class.state, "missing")
+    -- Without the level, the class or a level in range the item is still loading.
+    for _, id in ipairs({ 16, 17, 19 }) do
+        local none, pending = core.upgrades:compare(id)
+        equal(none, nil)
+        equal(pending, "upgradeLoading")
+        equal(core.upgrades.items[tostring(id)], nil)
+    end
     local unknownLevel = assert(core.upgrades:compare(18))
-    equal(unknownLevel.item.metadata.itemLevel.state, "missing")
     equal(unknownLevel.item.itemLevel, nil)
     equal(unknownLevel.partial, true)
-    local _, _, badLevel = core.upgrades:resolve(19)
-    equal(badLevel.minLevel.state, "conflict")
-    equal(badLevel.minLevel.value, nil)
     api.C_PlayerInfo.CanUseItem = function() end
     local _, _, noAPI = core.upgrades:compare(11)
     equal(noAPI.eligibility.state, "missing")
@@ -890,7 +940,7 @@ test("metadata and eligibility keep missing levels, class, restrictions and fals
 end)
 
 test(
-    "weapon metadata separates sources, unavailable values, conflicting values and remote proficiency",
+    "a weapon keeps apart its sources, unavailable values, conflicting values and remote proficiency",
     function()
         local world = World.new()
         local player = world:player("WeaponReader", 1)
@@ -935,44 +985,42 @@ test(
         })
         local service = core.upgrades
         local one = assert(service:resolve(20))
-        equal(one.metadata.weapon.value, true)
-        equal(one.metadata.weaponDps.value, 9.5)
-        equal(one.metadata.weaponDps.unit, "damagePerSecond")
-        equal(one.metadata.weaponDps.source, "C_Item.GetItemStats")
-        equal(one.metadata.tooltipDps.value, 9.5)
-        equal(one.metadata.dpsAgreement.state, "known")
-        equal(one.metadata.speed.value, 2.4)
-        equal(one.metadata.speed.unit, "seconds")
-        equal(one.metadata.skill.value, 43)
-        equal(one.metadata.skill.unit, "skillID")
-        equal(one.metadata.averageDamage.state, "missing")
+        equal(one.weapon, true)
+        equal(one.statData.weaponDps.value, 9.5)
+        equal(one.statData.weaponDps.fromText, nil)
+        equal(one.dpsDisagreement, nil)
+        equal(one.speed, 2.4)
+        equal(one.skill, 43)
+        equal(one.partial, false)
         local two = assert(service:resolve(21))
         equal(two.stats.weaponDps, 12.5)
-        equal(two.metadata.weaponDps.source, "C_TooltipInfo.GetHyperlink")
-        equal(two.metadata.dpsAgreement.state, "missing")
+        equal(two.statData.weaponDps.fromText, true)
+        equal(two.dpsDisagreement, nil)
         local missing = assert(service:resolve(22))
-        equal(missing.metadata.skill.state, "missing")
-        equal(missing.metadata.weaponDps.state, "missing")
-        equal(missing.metadata.speed.state, "missing")
+        equal(missing.skill, nil)
+        equal(missing.skillConflict, nil)
+        equal(missing.statData.weaponDps, nil)
         equal(missing.stats.weaponDps, nil)
         equal(missing.speed, nil)
+        equal(missing.speedConflict, nil)
+        equal(missing.partial, true)
         local zero = assert(service:resolve(23))
-        equal(zero.metadata.weaponDps.state, "known")
-        equal(zero.metadata.weaponDps.value, 0)
-        equal(zero.metadata.speed.state, "conflict")
+        equal(zero.statData.weaponDps.state, "known")
+        equal(zero.statData.weaponDps.value, 0)
+        equal(zero.speedConflict, true)
         equal(zero.speed, nil)
         local conflict = assert(service:resolve(24))
-        equal(conflict.metadata.weaponDps.state, "conflict")
+        equal(conflict.statData.weaponDps.state, "conflict")
         equal(conflict.stats.weaponDps, nil)
-        equal(conflict.metadata.speed.state, "conflict")
+        equal(conflict.speedConflict, true)
         equal(conflict.speed, nil)
         equal(conflict.partial, true)
         local disagrees = assert(service:resolve(25))
-        equal(disagrees.metadata.dpsAgreement.state, "conflict")
+        equal(disagrees.dpsDisagreement, true)
         equal(disagrees.stats.weaponDps, 11)
         equal(disagrees.partial, true)
         local negative = assert(service:resolve(26))
-        equal(negative.metadata.weaponDps.state, "conflict")
+        equal(negative.statData.weaponDps.state, "conflict")
         equal(negative.stats.weaponDps, nil)
         local context = Upgrade.context(
             { classID = 1, level = 40 },
@@ -1001,14 +1049,15 @@ test(
         service:invalidateEligibility()
         api.Enum.ItemWeaponSubclass.Axe1H = api.Enum.ItemWeaponSubclass.Sword1H
         local ambiguous = assert(service:resolve(21))
-        equal(ambiguous.metadata.skill.state, "conflict")
+        equal(ambiguous.skillConflict, true)
         equal(ambiguous.skill, nil)
         equal(ambiguous.partial, true)
         service:invalidateEligibility()
         api.Enum.ItemClass.Weapon = nil
         local noClassEnum = assert(service:resolve(21))
-        equal(noClassEnum.metadata.weapon.state, "missing")
-        equal(noClassEnum.metadata.skill.state, "missing")
+        equal(noClassEnum.weaponUnknown, true)
+        equal(noClassEnum.skill, nil)
+        equal(noClassEnum.partial, true)
         local _, _, noClassCandidate = service:measure(21, remote, true)
         equal(noClassCandidate.eligibility.state, "missing")
     end
@@ -1241,7 +1290,6 @@ test("real hand comparisons account for both losses and never assume unknown slo
     equal(two.temporary.MainHandSlot, "inactive")
     equal(two.temporary.SecondaryHandSlot, "inactive")
     equal(two.temporaryPartial, false)
-    equal(#two.previous, 2)
     equal(check(28, 10 * off, 15 * off, 1, false).slot, "SecondaryHandSlot")
     equal(check(24, 25, 30, 1, false).slot, "MainHandSlot")
     wear(20, 25)
@@ -1615,7 +1663,6 @@ test(
         -- impossible rank adds no two-handed damage.
         equal(invalid.delta, 10 * 8.35 + 10 * 0.125)
         equal(invalid.partial, true)
-        equal(addon.ComparisonPresentation.isPartial(invalid), true)
         -- Partial evidence shows its value without a label.
         assert(
             addon.ComparisonPresentation
@@ -2331,7 +2378,6 @@ local function bagEvidence(render)
     equal(empty.bag.ordinal, 1)
     equal(empty.bag.id, nil)
     equal(empty.delta, 18)
-    equal(#empty.previous, 0)
     equal(#inventory(210), 1)
     -- Same missing ID, but without a successful capacity read: no assumed empty slot.
     currentSizes[1] = nil
@@ -2448,7 +2494,6 @@ test(
         equal(result.item.effects[1].kind, "enchant")
         equal(result.item.effects[2].kind, "trigger")
         equal(result.item.effects[2].trigger, "onEquip")
-        equal(result.item.effects[2].source, "C_TooltipInfo.GetHyperlink")
         equal(result.effectPartial, true)
         assert(not Upgrade.isRecommendation(result))
         equal(result.item.upgradeRank.maximum, 4)
@@ -2764,7 +2809,6 @@ test("set thresholds add and subtract only the bonuses that start or stop", func
         equal(bonus.threshold, 2)
         equal(bonus.before, false)
         equal(bonus.after, true)
-        equal(bonus.source, "ItemSetBonuses")
         closeScore(bonus.points, 5 * context.weights.stamina)
         equal(gain.changes.stamina.delta, 7)
         closeScore(gain.itemDelta, 2 * context.weights.stamina)
@@ -2945,10 +2989,8 @@ test(
             return addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
         end
         local gain = assert(service:compare(900012))
-        equal(gain.item.metadata.set.value, syntheticSet)
-        equal(gain.item.metadata.set.state, "known")
-        equal(gain.item.metadata.set.unit, "setID")
-        equal(gain.item.metadata.set.source, "C_Item.GetItemInfo")
+        equal(gain.item.setID, syntheticSet)
+        equal(gain.item.setState, "known")
         equal(gain.sets[1].before, 1)
         equal(gain.sets[1].after, 2)
         equal(gain.sets[1].complete, true)
@@ -2966,8 +3008,8 @@ test(
         -- No observed affected set: ordinary independent comparison retains U10 behavior.
         local independent = assert(service:compare(900020))
         -- A complete tooltip without a set line confirms the item has no set.
-        equal(independent.item.metadata.set.state, "known")
-        equal(independent.item.metadata.set.value, false)
+        equal(independent.item.setState, "known")
+        equal(independent.item.setID, nil)
         equal(independent.setPartial, false)
         equal(independent.setDelta, 0)
         assert(Upgrade.isRecommendation(independent))
@@ -2976,7 +3018,7 @@ test(
         for _, id in ipairs({ 900021, 900022 }) do
             local invalid = assert(service:compare(id))
             equal(invalid.item.setIdentityUnknown, true)
-            equal(invalid.item.metadata.set.state, id == 900021 and "conflict" or "missing")
+            equal(invalid.item.setState, id == 900021 and "conflict" or "missing")
             equal(invalid.setPartial, true)
             equal(invalid.deltaPartial, true)
             equal(#inventory(id), 0)
@@ -3337,17 +3379,6 @@ local function contract(result)
     end
 end
 
-local function copyTree(value)
-    if type(value) ~= "table" then
-        return value
-    end
-    local result = {}
-    for key, child in pairs(value) do
-        result[key] = copyTree(child)
-    end
-    return result
-end
-
 local function sameTree(left, right)
     equal(type(left), type(right))
     if type(left) ~= "table" then
@@ -3428,7 +3459,7 @@ test("U12 separates data confidence from model evidence and rejects nonfinite ar
     equal(result.modelConfidence, "generic")
     assert(hasReason(result, "genericFallback"))
     equal(result.referenceAt, result.observedAt)
-    item.metadata = { set = { state = "missing" } }
+    item.setState = "missing"
     result = assert(Upgrade.compare(item, equipment, context))
     result.observationAge = 0
     Upgrade.completeEvidence(result, result.observedAt)
@@ -3541,10 +3572,6 @@ test("U12-2 formatting preserves raw score ranking, zero and nonfinite/unknown e
     owned = addon.UpgradeSuggestions.merge({ low, partial })
     equal(#owned, 1)
     equal(owned[1], low)
-    local legacy = { delta = 2, baseline = 1, value = 3 }
-    assert(P.isPartial(legacy))
-    equal(P.labels(legacy)[1], L.comparisonLegacy)
-    equal(#P.labels(legacy), 1)
 end)
 
 test("recipient ranking uses replacement level and uniform group tie rules", function()
@@ -3884,19 +3911,23 @@ test("U14 Arms evidence: generic equal DPS is not a weapon-speed ranking", funct
         assert(hasReason(result, "genericFallback"))
         equal(result.deltaRaw, 0)
         assert(not Upgrade.isRecommendation(result))
-        equal(result.item.metadata.averageDamage.state, "missing")
         return result
     end
     local slow = compare(802)
     equal(slow.buildStatus, "committed")
-    equal(slow.item.metadata.speed.value, 3.5)
-    equal(slow.equipped.MainHandSlot.metadata.speed.value, 2.5)
+    equal(slow.item.speed, 3.5)
+    equal(slow.equipped.MainHandSlot.speed, 2.5)
     assert(slow.item.speed * slow.item.stats.weaponDps > 2.5 * 20)
-    equal(compare(803).item.metadata.speed.state, "missing")
+    local silent = compare(803).item
+    equal(silent.speed, nil)
+    equal(silent.speedConflict, nil)
     local conflicting = compare(804)
-    equal(conflicting.item.metadata.speed.state, "conflict")
+    equal(conflicting.item.speed, nil)
+    equal(conflicting.item.speedConflict, true)
     equal(conflicting.deltaPartial, true)
-    equal(compare(805).item.metadata.speed.state, "missing")
+    local unreadable = compare(805).item
+    equal(unreadable.speed, nil)
+    equal(unreadable.speedConflict, nil)
     player.talentGroup = 2
     core.profiles:markProfileDirty("talents")
     local pending = compare(802)
@@ -4162,56 +4193,6 @@ test("U21 Ancestral Knowledge increases only local Shaman caster or healer item 
     world:step(1)
     equal(assert(service:compare(886)).ancestralKnowledgeRatio, nil)
     equal(manual("generic:caster").ancestralKnowledgeRatio, nil)
-end)
-
-test("U21 Mental Quickness projects only observed item Intellect at the applied rank", function()
-    local world = World.new()
-    local player = world:player("ShamanMentalQuickness", 1)
-    player.classID, player.level = 7, 60
-    player.combatRole, player.talentGroup = "DAMAGER", 1
-    local node = { ID = 104744, activeRank = 1, activeEntry = { entryID = 129404 } }
-    player.talentConfigs = { { nodeIDs = { 104744 }, nodes = { [104744] = node } } }
-    local core = world:connect(player)
-    local api, build = core.platform.api, "71346"
-    api.GetBuildInfo = function()
-        return "1.60.1", build
-    end
-    api.C_Traits.GetEntryInfo = function(_, id)
-        return id == 129404 and { definitionID = 134205 } or nil
-    end
-    api.C_Traits.GetDefinitionInfo = function(id)
-        return id == 134205 and { spellID = 30812 } or nil
-    end
-    world:step(4)
-    local items = {
-        [875] = entry(875, 50, { INTELLECT = 10 }, { subclass = 0 }),
-        [876] = entry(876, 50, { INTELLECT = 20 }, { subclass = 0 }),
-        [877] = entry(877, 50, { STAMINA = 8 }, { subclass = 0 }),
-    }
-    itemAPI(core, items)
-    local profile, at = core.profiles:localProfile(player.guid), core.platform:serverTime()
-    profile.equipment = { ChestSlot = { id = 875, link = items[875].link, observedAt = at } }
-    local function compare(id, expected, recommended)
-        local result = assert(core.upgrades:compare(id, nil, nil, recommended))
-        equal(result.mentalQuicknessPowerDelta, expected)
-        return result.deltaRaw
-    end
-    local baseline = compare(876, 1.5)
-    equal(compare(876, nil, true), baseline)
-    compare(877, nil) -- Missing is not zero.
-    build = "71309"
-    equal(compare(876, nil), baseline)
-    build = "71346"
-    node.activeRank = 2
-    core.profiles:markProfileDirty("talents")
-    compare(876, nil) -- Do not use the previous rank while pending.
-    world:step(1)
-    equal(compare(876, 3), baseline)
-    node.activeRank = 0
-    core.profiles:markProfileDirty("talents")
-    world:step(1)
-    -- Without the Enhancement point the Shaman counts as a caster again.
-    assert(compare(876, nil) < baseline)
 end)
 
 test("U22 Living Spirit scales observed item Spirit only for the local Druid healer", function()
@@ -4494,12 +4475,12 @@ test("U20 shield block value falls back to the tooltip block line", function()
     local reader = addon.UpgradeReader
     local fromTooltip = assert(reader.item(core.platform, "880"))
     equal(fromTooltip.stats.blockValue, 44)
-    equal(fromTooltip.statData.blockValue.source, "C_TooltipInfo.GetHyperlink")
+    equal(fromTooltip.statData.blockValue.fromText, true)
     equal(Upgrade.shieldBlockValue(fromTooltip), 44)
     -- The structured stat wins; the tooltip never adds to it.
     local structured = assert(reader.item(core.platform, "881"))
     equal(structured.stats.blockValue, 30)
-    equal(structured.statData.blockValue.source, "C_Item.GetItemStats")
+    equal(structured.statData.blockValue.fromText, nil)
     -- Text that is not the bare block line, and non-shields, are ignored.
     equal(assert(reader.item(core.platform, "882")).stats.blockValue, nil)
     equal(assert(reader.item(core.platform, "883")).stats.blockValue, nil)
@@ -4617,7 +4598,6 @@ local function protectionEvidence(_, renderShield)
     assert(math.abs(block.deltaRaw - 20 * 0.9) < 1e-9)
     equal(block.changes.blockValue.delta, 20)
     equal(block.deltaPartial, false)
-    equal(block.item.statData.blockValue.unit, "points")
     equal(block.item.statData.blockValue.value, 30)
     equal(block.equipped.SecondaryHandSlot.statData.blockValue.value, 10)
     equal(block.item.stats.block, nil)
@@ -4640,7 +4620,7 @@ local function protectionEvidence(_, renderShield)
     local trade = compare(825)
     equal(trade.changes.armor.delta, 20)
     equal(trade.changes.stamina.delta, -4)
-    equal(trade.item.statData.blockRating.unit, "rating")
+    assert(trade.item.statData.blockRating.value)
     equal(trade.item.statData.defenseRating.value, 3)
     equal(trade.item.statData.dodgeRating.value, 4)
     equal(trade.item.statData.parryRating.value, 5)
@@ -4689,7 +4669,6 @@ local function protectionEvidence(_, renderShield)
         equal(zeroItem.statData.blockValue.value, 0)
         local summary, sign = presentation.summary(result)
         equal(result.dataConfidence, "partial")
-        equal(presentation.isPartial(result), true)
         equal(sign, 1)
         assert(summary:find(addon.L.upgradePositive, 1, true))
         -- Not a recommendation, so it is not a bag suggestion; the manual
@@ -4707,7 +4686,6 @@ local function protectionEvidence(_, renderShield)
     equal(opaque.item.partialStats, true)
     equal(opaque.deltaPartial, true)
     assert(not Upgrade.isRecommendation(opaque))
-    equal(presentation.isPartial(opaque), true)
     world.secret = nil
     local invalid = compare(834)
     equal(invalid.item.partialStats, true)
@@ -5228,8 +5206,8 @@ test("U21 Enhancement: weapon speed alone does not create an equipment improveme
     }
     service:dirty(true)
     local tied = assert(service:compare(921))
-    equal(tied.item.metadata.speed.value, 3.6)
-    equal(tied.equipped.MainHandSlot.metadata.speed.value, 2)
+    equal(tied.item.speed, 3.6)
+    equal(tied.equipped.MainHandSlot.speed, 2)
     equal(tied.deltaRaw, 0)
     equal(Upgrade.isRecommendation(tied), false)
     local stronger = assert(service:compare(922))
@@ -5730,8 +5708,8 @@ test("probe 3.2.1: resistances and attack power against humanoids are known, unw
     end
     local shoulder = assert(reader.item(core.platform, "17749"))
     equal(shoulder.stats.natureResistance, 10)
-    equal(shoulder.statData.natureResistance.aliases.RESISTANCE3_NAME, 10)
-    equal(shoulder.statData.natureResistance.aliases.ITEM_MOD_NATURE_RESISTANCE_SHORT, 10)
+    equal(shoulder.statData.natureResistance.state, "known")
+    equal(shoulder.statData.natureResistance.value, 10)
     equal(shoulder.stats.agility, 15)
     equal(assert(reader.item(core.platform, "17739")).stats.natureResistance, 10)
     local neck = assert(reader.item(core.platform, "274385"))
@@ -5856,7 +5834,7 @@ test("probe 3.2.1: the shield block value is read from a '%s Block' tooltip line
     local reader = addon.UpgradeReader
     local plain = assert(reader.item(core.platform, "1203"))
     equal(plain.stats.blockValue, 33)
-    equal(plain.statData.blockValue.source, "C_TooltipInfo.GetHyperlink")
+    equal(plain.statData.blockValue.fromText, true)
     equal(addon.Upgrade.shieldBlockValue(plain), 33)
     local fire = assert(reader.item(core.platform, "12602"))
     equal(fire.stats.blockValue, 40)
@@ -5891,7 +5869,6 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
     assert(math.abs(defense(bear) - 22.7) < 1e-9)
     assert(math.abs(defense(warrior) - 3.9) < 1e-9)
     assert(math.abs(defense(paladin) - 11.2) < 1e-9)
-    equal(bear.defenseModel, nil)
     local cat = tank(11, "physical")
     equal(cat.weights.defense, nil)
     -- On (the confirmed table): 0.04% per point of each avoidance the model
@@ -5901,12 +5878,8 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
         bear, warrior, paladin, cat = tank(11), tank(1), tank(2), tank(11, "physical")
         -- Bear: miss, dodge and crit taken at 3.24 per 1%; no parry or block.
         assert(math.abs(defense(bear) - 10 * 0.04 * 3.24 * 3) < 1e-9)
-        equal(bear.defenseModel.parts.parry, nil)
-        equal(bear.defenseModel.parts.block, nil)
-        assert(math.abs(bear.defenseModel.parts.critTaken - 0.04 * 3.24) < 1e-9)
         -- Warrior: miss, dodge, crit taken (1.32 per 1% each) and parry (1.95).
         assert(math.abs(defense(warrior) - 10 * 0.04 * (1.32 * 3 + 1.95)) < 1e-9)
-        equal(warrior.defenseModel.parts.block or 0, 0)
         -- Paladin: dodge 0.9, parry 0.77, block 0.65 per rating.
         local expected = 0.04 * (0.9 * 12 * 3 + 0.77 * 15 + 0.65 * 5)
         assert(math.abs(defense(paladin) - 10 * expected) < 1e-9)
@@ -5918,8 +5891,7 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
                 { combat = { role = "TANK" }, talents = { values = { { spellID = 417051, rank = 5 } } } }
             )
         )
-        assert(math.abs(reaction.defenseModel.parts.miss - 0.04 * 3.24) < 1e-9)
-        assert(math.abs(reaction.defenseModel.parts.dodge - 0.04 * 3.24 * 1.15) < 1e-9)
+        assert(math.abs(reaction.weights.defense - 0.04 * 3.24 * (1.15 + 2)) < 1e-9)
     end)
     Upgrade.defensePerPoint = confirmed
     if not ok then

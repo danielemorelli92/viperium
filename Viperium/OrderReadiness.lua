@@ -1,4 +1,6 @@
 local _, addon = ...
+-- For the artisan: the objects made for an order are in the bags, and who asked for
+-- them is online.
 local Order, day = addon.Order, 86400
 local Readiness = {}
 addon.OrderReadiness = Readiness

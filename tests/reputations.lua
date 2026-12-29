@@ -218,23 +218,17 @@ test("the reward filter follows class and professions, and consumables are never
     equal((Guide.nextRewards(faction, 4, context)), 6)
 end)
 
-test("the class filter reads item types and the classes a trinket names", function()
-    local items = {
-        [272060] = { "INVTYPE_TRINKET", 4, 0 },
-        [272061] = { "INVTYPE_TRINKET", 4, 0 },
-        [272103] = { "INVTYPE_SHOULDER", 4, 1 },
-        [272105] = { "INVTYPE_SHOULDER", 4, 2 },
-        [272107] = { "INVTYPE_SHOULDER", 4, 4 },
-    }
-    local classes = { [272060] = "Classi: Mago, Druido", [272061] = "Classi: Mago, Prete" }
-    local fake = {
+-- A character of level 60 before a client that knows the kind of `items`
+-- (slot, class, subclass) and the classes that their tooltips name.
+local function wearer(classID, className, items, classes, upgrades)
+    local client = {
         api = {
             ITEM_CLASSES_ALLOWED = "Classi: %s",
             UnitLevel = function()
                 return 60
             end,
             UnitClass = function()
-                return "Druido", "DRUID", 11
+                return className, className:upper(), classID
             end,
             C_Item = {
                 GetItemInfoInstant = function(id)
@@ -265,13 +259,25 @@ test("the class filter reads item types and the classes a trinket names", functi
     }
     local original = addon.ProfileReader.professions
     addon.ProfileReader.professions = function() end
-    local ok, _, context = pcall(Guide.readNow, {
-        platform = fake,
+    local ok, rows, context = pcall(Guide.readNow, {
+        platform = client,
         character = "A",
-        roster = { members = { A = { classID = 11, level = 60 } } },
+        roster = { members = { A = { guid = "A", classID = classID, level = 60 } } },
+        upgrades = upgrades,
     })
     addon.ProfileReader.professions = original
-    assert(ok)
+    assert(ok, rows)
+    return context, rows
+end
+
+test("the class filter reads item types and the classes a trinket names", function()
+    local context = wearer(11, "Druido", {
+        [272060] = { "INVTYPE_TRINKET", 4, 0 },
+        [272061] = { "INVTYPE_TRINKET", 4, 0 },
+        [272103] = { "INVTYPE_SHOULDER", 4, 1 },
+        [272105] = { "INVTYPE_SHOULDER", 4, 2 },
+        [272107] = { "INVTYPE_SHOULDER", 4, 4 },
+    }, { [272060] = "Classi: Mago, Druido", [272061] = "Classi: Mago, Prete" })
     local use = {}
     for _, reward in ipairs(Guide.faction(2798).rewards) do
         use[reward.item] = Guide.usable(reward, context)
@@ -281,6 +287,60 @@ test("the class filter reads item types and the classes a trinket names", functi
     equal(use[272103], "no")
     equal(use[272105], "yes")
     equal(use[272107], "no")
+end)
+
+test("a lighter reward counts when the suggestions of equipment may propose it", function()
+    -- The four shoulders of one reputation: cloth, leather, mail and plate.
+    local shoulders = {
+        [272103] = { "INVTYPE_SHOULDER", 4, 1 },
+        [272105] = { "INVTYPE_SHOULDER", 4, 2 },
+        [272106] = { "INVTYPE_SHOULDER", 4, 3 },
+        [272107] = { "INVTYPE_SHOULDER", 4, 4 },
+    }
+    local rewards = {}
+    for _, reward in ipairs(Guide.faction(2798).rewards) do
+        rewards[reward.item] = reward
+    end
+    -- What fits, from cloth to plate, for the builds of a character.
+    local function fitting(classID, active, second)
+        local service = { personalRevision = 1 }
+        function service.loadoutBoth()
+            service.asked = (service.asked or 0) + 1
+            return { context = active, second = second and { loadout = { context = second } } }
+        end
+        local context, rows = wearer(classID, "Prova", shoulders, {}, service)
+        local result = {}
+        for index, item in ipairs({ 272103, 272105, 272106, 272107 }) do
+            result[index] = Guide.usable(rewards[item], context) == "yes" and "x" or "-"
+        end
+        return table.concat(result), service, context, rows
+    end
+    local healer = { preferredArmor = 2, scale = "HEALER" }
+    local cat = { preferredArmor = 2, scale = "feralCat" }
+    equal(fitting(11, cat), "-x--")
+    equal(fitting(11, healer), "xx--")
+    -- One of two builds is enough.
+    equal(fitting(11, cat, healer), "xx--")
+    equal(fitting(3, { preferredArmor = 3, scale = "physical" }), "-xx-")
+    equal(fitting(1, { preferredArmor = 4, scale = "TANK" }), "--xx")
+    -- Before the equipment is read the class alone answers.
+    equal(fitting(3), "--x-")
+    -- Asked once for each reading, and again after a change of build.
+    local text, service, context, rows = fitting(11, cat)
+    equal(text, "-x--")
+    equal(service.asked, 1)
+    function service.loadoutBoth()
+        return { context = healer }
+    end
+    equal(Guide.usable(rewards[272103], context), "no")
+    service.personalRevision = 2
+    equal(Guide.usable(rewards[272103], context), "yes")
+    -- Home compares it and proposes it.
+    local compared = {}
+    for _, item in ipairs(Guide.candidates(rows, context)) do
+        compared[item] = true
+    end
+    assert(compared[272103] and compared[272105] and not compared[272107])
 end)
 
 test("every picture of a profession, a competition or an event ships with the addon", function()

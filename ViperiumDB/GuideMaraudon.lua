@@ -298,6 +298,7 @@ add("maraudon", {
                 "Durante Dust Field la mischia viene spinta via: aspettate e tornate insieme.",
                 "Chi può toglie la paura al tank per primo.",
             },
+            tank = "Portala in fondo alla piattaforma, contro la parete.",
             mistakes = { "Combattere vicino al bordo: la spinta vi butta di sotto." },
             draw = {
                 ground = "cave",

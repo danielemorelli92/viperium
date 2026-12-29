@@ -1,73 +1,12 @@
-local addon, World, equal, test, _, files = ...
 -- Guidami and the pages of the professions in the real addon, with its window,
 -- on the simulated client: what the player sees while time and events go by.
-local Client = assert(loadfile("tests/preview_client.lua"))()
-local Fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
-
-local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
-local player = world:administrator(world:player("Muzio Visconti", 1))
-local env = world:api(player)
-for key, value in pairs(client.env) do
-    env[key] = value
-end
-setmetatable(env, { __index = _G })
-env._G, env.SlashCmdList, env.print = env, {}, function() end
-env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-env.GetCursorPosition = function()
-    return 0, 0
-end
-env.ViperiumDB = nil
-Fixtures.prepare(world, player, env, addon)
-
-local runtime, ui, root = {}, nil, nil
-assert(loadfile("tests/database.lua"))()(env)
-for _, file in ipairs(files) do
-    setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
-    if file == "Base.lua" then
-        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        runtime.administratorName = player.name
-    elseif file == "UI.lua" then
-        local construct = runtime.UI.new
-        runtime.UI.new = function(...)
-            local made = construct(...)
-            ui = ui or made
-            return made
-        end
-    end
-end
-for _, object in ipairs(client.objects) do
-    if object._events.PLAYER_ENTERING_WORLD then
-        root = object
-    end
-end
-
--- Half a second for each turn of the ticker, ten frames in it.
-local function wait(seconds)
-    for _ = 1, seconds * 2 do
-        world.now = world.now + 0.5
-        for _, ticker in ipairs(client.tickers or {}) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        world:deliver()
-        client.settle(10)
-    end
-end
-local function fire(event, ...)
-    root._scripts.OnEvent(root, event, ...)
-end
-fire("ADDON_LOADED", "Viperium")
-fire("PLAYER_ENTERING_WORLD")
-fire("GUILD_ROSTER_UPDATE")
-local core = ui.core
-for _ = 1, 60 do
-    wait(1)
-    if core.preload.finished then
-        break
-    end
-end
+local addon, World, equal, test = ...
+local game = assert(loadfile("tests/game.lua"))().start(addon, World, { frames = 1 })
+local client, world, player, runtime = game.client, game.world, game.player, game.runtime
+local ui, core, fire, wait = game.ui, game.core, game.fire, game.tick
+game.wait(function()
+    return core.preload.finished
+end, 60)
 assert(core:ready() and core.preload.finished, "the login of the test is over")
 
 local bags, api = {}, core.platform.api
@@ -384,4 +323,85 @@ guided("a later step with a name on its way does not break the page", function()
     end)
     api.C_Item.GetItemNameByID, api.C_Item.GetItemInfo = nameOf, infoOf
     assert(ok, message)
+end)
+
+guided("a gathering step of the guided batch opens the map of its zone", function()
+    local route = runtime.RewardRecipeMaterials.leatherworkingRoute(leather, "Horde")
+    local reagents = route.materials or runtime.FarmLeatherworkingSliceData.verifiedReagents[route.recipe.id]
+    local recipe, cloth = food(route.recipe.id, route.recipe.name, 5966), reagents[2][1]
+    for index, row in ipairs(reagents) do
+        recipe.materials[index] = { quantity = row[2], options = { { id = row[1] } } }
+    end
+    learn({ leather, { id = 393, name = "Scuoiatura", rank = 225, maximum = 225 } }, { [165] = { recipe } })
+    -- Everything read, and only the leather to skin is missing.
+    local function read(slots)
+        return { complete = true, observedAt = world.now, containers = { [0] = { slots = slots } } }
+    end
+    core.private:record().farmInventory = {
+        bags = read({ { id = cloth, count = 200 } }),
+        bank = read({}),
+        mailbox = { complete = true, observedAt = world.now, slots = {} },
+    }
+    local view = open(165)
+    view:setGuidamiActive(true, true)
+    local farm = view.farmingPanel
+    local button = farm.mapButtons[1]
+    assert(button:IsShown(), "the step has a zone")
+    button:Click()
+    equal(farm.zone.frame:IsShown(), true)
+    button:Click()
+    equal(farm.zone.frame:IsShown(), false)
+end)
+
+guided("the cards of the professions are chosen with the mouse and with the keys", function()
+    local aid = { id = 129, name = "Pronto soccorso", rank = 200, maximum = 225 }
+    local fishing = { id = 356, name = "Pesca", rank = 91, maximum = 150 }
+    learn({ aid, leather, cooking, fishing })
+    local view = open(165)
+    view:showCards()
+    client.settle()
+    local first, second, both = view.tabs[1], view.tabs[2], view.tabs[3]
+    equal(#view.skills, 3)
+    equal(view.guide:IsShown(), false)
+    equal(first.marker:IsShown(), false)
+    equal(second.marker:IsShown(), true) -- Leatherworking, the last one opened
+    -- Cooking and Fishing share a card, with a bar for each.
+    equal(both.skillID, "combined")
+    assert(both.ranks[1].label:GetText():find("91/150", 1, true))
+    assert(both.ranks[2].label:GetText():find("180/225", 1, true))
+    assert(both.ranks[1].fraction ~= both.ranks[2].fraction)
+    both._scripts.OnEnter(both)
+    equal(both.focusLine:IsShown(), true)
+    both._scripts.OnLeave(both)
+    equal(both.focusLine:IsShown(), false)
+    fishing.rank = 92
+    learn({ aid, leather, cooking, fishing })
+    view:refresh(true)
+    assert(both == view.tabs[3] and both.ranks[1].label:GetText():find("92/150", 1, true))
+    local press = view.choiceKeys._scripts.OnKeyDown
+    press(view.choiceKeys, "TAB")
+    equal(view.choiceFocus, 1)
+    equal(first.focusLine:IsShown(), true)
+    press(view.choiceKeys, "ENTER")
+    equal(view.selectedSkill, 129)
+    equal(view.guide:IsShown(), true)
+    equal(second:IsShown(), false)
+    learn({ leather })
+    view:showCards()
+    equal(first.skillID, 165)
+    equal(first:IsShown(), true)
+    equal(second:IsShown(), false)
+end)
+
+guided("the cards say their next step when the profession on the page is unlearned", function()
+    learn({ leather, cooking })
+    local view = open(185)
+    -- Every reading of the client brings new rows.
+    learn({ addon.copy(leather) })
+    view:refresh()
+    equal(view.guide:IsShown(), false)
+    equal(view.tabs[1].skillID, 165)
+    equal(view.tabs[1].nextStep:IsShown(), true)
+    -- What the page works out stays out of the saved profile.
+    equal(core.profiles:localProfile(core.character).professions.values[1].nextLine, nil)
 end)

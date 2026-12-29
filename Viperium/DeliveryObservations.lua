@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the trades and the mails of this character handed over, kept for a week, and
+-- the steps of its orders that they can confirm.
 local Order, Reader = addon.Order, addon.DeliveryReader
 local Observations = {}
 Observations.__index = Observations

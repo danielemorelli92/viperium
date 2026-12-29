@@ -1,63 +1,12 @@
-local addon, World, equal, test, _, files = ...
-local Client = assert(loadfile("tests/preview_client.lua"))()
+local addon, World, equal, test = ...
+local Game = assert(loadfile("tests/game.lua"))()
 
--- The whole addon on the geometry-aware client, as a member of a small guild
--- sees it: the window, the menu and the notices, with real frames and clicks.
+-- The whole addon as a member of a small guild sees it: the window, the menu
+-- and the notices, with real frames and clicks.
 local function boot()
-    local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
-    local player = world:player("Muzio", 1)
-    local env = world:api(player)
-    for key, value in pairs(client.env) do
-        env[key] = value
-    end
-    setmetatable(env, { __index = _G })
-    env._G, env.SlashCmdList, env.print = env, {}, function() end
-    env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-    env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-    env.GetCursorPosition = function()
-        return 0, 0
-    end
-    env.ViperiumDB = nil
-    assert(loadfile("tests/database.lua"))()(env)
-    local game = { client = client, world = world, player = player, env = env, runtime = {} }
-    for _, file in ipairs(files) do
-        setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", game.runtime)
-        if file == "Base.lua" then
-            game.runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        elseif file == "UI.lua" then
-            local construct = game.runtime.UI.new
-            game.runtime.UI.new = function(...)
-                local made = construct(...)
-                game.ui = game.ui or made
-                return made
-            end
-        end
-    end
-    local root
-    for _, object in ipairs(client.objects) do
-        root = object._events.PLAYER_ENTERING_WORLD and object or root
-    end
-    function game.fire(event, ...)
-        root._scripts.OnEvent(root, event, ...)
-    end
-    function game.tick(seconds)
-        for _ = 1, seconds * 2 do
-            world.now = world.now + 0.5
-            for _, ticker in ipairs(client.tickers or {}) do
-                if not ticker.cancelled then
-                    ticker.fn(ticker)
-                end
-            end
-            world:deliver()
-            client.settle(1)
-        end
-    end
-    game.fire("ADDON_LOADED", "Viperium")
-    game.fire("PLAYER_ENTERING_WORLD")
-    player.core = game.ui.core
-    game.fire("GUILD_ROSTER_UPDATE")
+    local game = Game.start(addon, World, { alone = true, frames = 1 })
     game.tick(3)
-    assert(game.ui.core:ready(), "the guild is read")
+    assert(game.core:ready(), "the guild is read")
     return game
 end
 
@@ -455,4 +404,63 @@ test("the one-pixel lines are sized again only when their scale or the screen ch
     Theme.refreshLines()
     equal(line:GetHeight(), 768 / 1080 / 2)
     equal(other:GetHeight(), 768 / 1080)
+end)
+
+test("a skill-up starts the advice again only when a profession has a new rank", function()
+    local game = boot()
+    local core, player = game.ui.core, game.player
+    local staves = { skillID = 136, name = "Bastoni", isHeader = false, rank = 40, maxRank = 45 }
+    player.combatRole, player.weaponSkills = "DAMAGER", { [136] = staves }
+    player.professions = { [9] = { id = 164, name = "Forgiatura", rank = 20, maximum = 150 } }
+    player.professionSlots = { 9 }
+    game.fire("SKILL_LINES_CHANGED")
+    game.tick(3)
+    local saved = core.profiles:localProfile(player.guid)
+    equal(saved.professions.values[1].rank, 20)
+    local function marks()
+        core.guidamiInputsChanged = nil
+        return ("%d %d %d"):format(
+            core.activities.recommendationRevision,
+            core.upgrades.revision,
+            core.crafting.catalogueRevision
+        )
+    end
+    -- Weapons and defense: the client says the same each time.
+    local before, read = marks(), saved.professions.observedAt
+    for _ = 1, 3 do
+        staves.rank = staves.rank + 1
+        game.fire("SKILL_LINES_CHANGED")
+        game.tick(3)
+    end
+    equal(marks(), before)
+    assert(saved.professions.observedAt > read, "the professions are read all the same")
+    player.professions[9].rank = 21
+    game.fire("SKILL_LINES_CHANGED")
+    game.tick(3)
+    equal(saved.professions.values[1].rank, 21)
+    local advice, comparisons, catalogue = marks():match("(%d+) (%d+) (%d+)")
+    local oldAdvice, oldComparisons, oldCatalogue = before:match("(%d+) (%d+) (%d+)")
+    assert(tonumber(advice) > tonumber(oldAdvice), "the advice")
+    assert(tonumber(comparisons) > tonumber(oldComparisons), "the comparisons")
+    assert(tonumber(catalogue) > tonumber(oldCatalogue), "the catalogue")
+end)
+
+test("the talents of one's own profile are asked for again only when they are not whole", function()
+    local game = boot()
+    local ui, profiles = game.ui, game.ui.core.profiles
+    ui:show()
+    game.tick(60)
+    ui:navigate("members")
+    ui.members:openMember(game.player.guid)
+    game.tick(3)
+    local asked = 0
+    function profiles.markProfileDirty(_, category)
+        asked = asked + (category == "talents" and 1 or 0)
+    end
+    for index, status in ipairs({ "committed", "incomplete" }) do
+        profiles.buildStatus = status
+        ui.members.profileView:selectTab("summary")
+        ui.members.profileView:selectTab("talents")
+        equal(asked, index - 1, status)
+    end
 end)

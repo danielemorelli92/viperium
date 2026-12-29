@@ -1,59 +1,11 @@
 local addon, World, equal, test = ...
 local Model, Codec = addon.CompetitionModel, addon.CompetitionWire
 
-local function draft(core, changes)
-    local row = {
-        title = "Gara di prova",
-        description = "Regole iniziali",
-        prize = "Premio manuale",
-        start = core.platform:serverTime() + 90,
-        duration = 5,
-        kind = 5,
-        zone = 41,
-        hidden = false,
-        teams = 0,
-        minimum = 0,
-        maximum = 0,
-        rules = { { id = 77, points = 10 } },
-    }
-    for key, value in pairs(changes or {}) do
-        row[key] = value
-    end
-    return row
-end
-
-local function create(core, changes)
-    local status, key = core.competitions:create(draft(core, changes))
-    equal(status, "competitionSaved")
-    return assert(key)
-end
-
-local function changes(event, values)
-    local row = {}
-    for _, key in ipairs(Model.editable) do
-        row[key] = event[key]
-    end
-    for key, value in pairs(values or {}) do
-        row[key] = value
-    end
-    return row
-end
-
-local function setTime(world, core, at)
-    world.now = world.now + at - core.platform:serverTime()
-    world:step(2)
-end
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local create, changes, setTime = tools.publish, tools.changed, tools.setTime
 
 local function notices(core, key)
-    local total = 0
-    for _, entry in
-        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
-    do
-        if entry.key == key then
-            total = total + 1
-        end
-    end
-    return total
+    return #tools.notices(core, key)
 end
 
 local function inject(core, packet, sender)

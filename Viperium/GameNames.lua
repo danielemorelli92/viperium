@@ -142,6 +142,21 @@ function Names.searchKey(shown, original)
     return key
 end
 
+--- The search key of a recipe name, for one search: each name is translated and
+--- normalized once, because the artisans of the guild know the same recipes.
+--- Not kept for the next search: QuestIT can be switched on or off meanwhile.
+function Names.recipeKeys()
+    local keys = {}
+    return function(name)
+        local key = keys[name]
+        if not key then
+            key = Names.searchKey(Names.recipe(name), name)
+            keys[name] = key
+        end
+        return key
+    end
+end
+
 -- The original name of the item with this full Italian name, nil otherwise.
 function Names.originalItem(text)
     local find = module("Search")

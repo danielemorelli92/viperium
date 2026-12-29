@@ -151,13 +151,11 @@ function Copies:query(now)
     self.exhausted = best == nil
 end
 
-local answered = { E = "calendar", C = "competitions" }
-
 function Copies:store(entry, at)
     entry.settled = Records.accept(self.core, entry.kind, entry.actor, entry.text, at, function(guid)
         return self:offline(guid)
     end)
-    local service = entry.settled and answered[entry.kind]
+    local service = entry.settled and Records.answers(entry.kind)
     if service then
         self.greetAt[service] = self.core.platform:time() + 8
     end

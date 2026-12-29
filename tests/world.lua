@@ -50,6 +50,17 @@ function World.itemLink(id, name, enchant, maker)
     )
 end
 
+-- A dungeon as the group finder of the client describes it.
+function World.activity(name, low, high)
+    return {
+        categoryID = 2,
+        shortName = name,
+        minLevel = low,
+        minLevelSuggestion = low,
+        maxLevelSuggestion = high,
+    }
+end
+
 -- What the correction form of versions before 3.10 did: an entry out of the
 -- rules in the ledger of the race. `honest` keeps the checks of this version.
 function World.correct(core, record, target, delta, reason, honest)
@@ -364,8 +375,8 @@ function World:connect(player, db, setHash)
     end
     local core = addon.Core.new(platform, db)
     player.core = core
-    if setHash ~= false then
-        core:setHash(addon.Auth.nameDigest(guildName))
+    if setHash ~= false and core.settings then
+        core.settings.guildHash = addon.Auth.nameDigest(guildName)
     end
     core:enter()
     return core

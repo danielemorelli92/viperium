@@ -247,18 +247,13 @@ test("few talents or none never give a class a role it does not play", function(
     for _, role in ipairs({ "DAMAGER", false }) do
         for _, primary in ipairs({ 1, 2, 4, false }) do
             local function scale(classID, talents)
-                local result = context(classID, talents or {}, { role = role or nil }, primary or nil)
-                return result.scale, result.primaryStat
+                return context(classID, talents or {}, { role = role or nil }, primary or nil).scale
             end
             for _, classID in ipairs(physical) do
-                local kind, stat = scale(classID)
-                equal(kind, "physical")
-                assert(stat ~= "intellect")
+                equal(scale(classID), "physical")
             end
             for _, classID in ipairs(caster) do
-                local kind, stat = scale(classID)
-                equal(kind, "caster")
-                equal(stat, "intellect")
+                equal(scale(classID), "caster")
             end
             -- Shaman and Druid: the first point says which damage.
             equal(scale(7, { { spellID = 17364, rank = 1 } }), "physical")

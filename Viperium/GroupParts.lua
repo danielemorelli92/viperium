@@ -41,18 +41,23 @@ function Parts.roleIcon(texture, role, alpha)
     letter:SetAlpha(alpha or 1)
 end
 
-local function showRole(texture)
-    texture:Show()
+-- The emblem with the initial that stands in for it.
+local function showRole(texture, shown)
+    texture:SetShown(shown)
     if texture.letter then
-        texture.letter:Show()
+        texture.letter:SetShown(shown)
     end
 end
 
-local function hideRole(texture)
-    texture:Hide()
-    if texture.letter then
-        texture.letter:Hide()
-    end
+--- A name in the color of its class.
+function Parts.classed(name, classID)
+    local color = Theme.classColor(classID)
+    return ("|cff%02x%02x%02x%s|r"):format(
+        color[1] * 255,
+        color[2] * 255,
+        color[3] * 255,
+        Widgets.display(name or L.none)
+    )
 end
 
 --- "Name · Class 38" for a member, with the name in the class color.
@@ -60,11 +65,7 @@ function Parts.author(member, own, brief)
     if not member and not own then
         return L.none
     end
-    local name = own and L.groupsYou or Widgets.display(member.target or member.name or L.none)
-    if not own then
-        local color = Theme.classColor(member.classID)
-        name = ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, name)
-    end
+    local name = own and L.groupsYou or Parts.classed(member.target or member.name, member.classID)
     if brief then
         return member and member.level and name .. " · " .. member.level or name
     elseif member and member.className then
@@ -206,6 +207,26 @@ end
 -- A free place has a ring of small beads instead of the solid one.
 local beads = 16
 
+-- What only a free place shows. Most places are never free: a token makes these twenty pieces the first time that it is.
+local function vacancy(token, size)
+    local inner, reach = math.floor(size * 0.62), size / 2 - 1
+    local core = Theme.disc(token, inner, colors.frame, "ARTWORK", 1)
+    core:SetPoint("CENTER")
+    local well = Theme.disc(token, inner - 3, colors.selected, "ARTWORK", 2)
+    well:SetPoint("CENTER")
+    local discs = { core, well }
+    for index = 1, beads do
+        local angle = 2 * math.pi * index / beads
+        local bead = Theme.disc(token, math.max(2, math.floor(size / 14)), colors.goldTitle, "ARTWORK", 1)
+        bead:SetPoint("CENTER", math.cos(angle) * reach, math.sin(angle) * reach)
+        discs[#discs + 1] = bead
+    end
+    local icon = token:CreateTexture(nil, "OVERLAY", nil, 1)
+    icon:SetSize(math.floor(size * 0.46), math.floor(size * 0.46))
+    icon:SetPoint("CENTER")
+    return { discs = discs, well = well, icon = icon }
+end
+
 --- A place of a group as a round picture: the class of who holds it with the
 --- role at its corner, or the role still missing inside a ring of beads.
 --- token:set(person, role, waiting) and token:vacant(role) draw it.
@@ -216,21 +237,6 @@ function Parts.medallion(parent, size)
     token.halo = Theme.disc(token, size + 6, colors.mint, "BACKGROUND", 0)
     token.halo:SetPoint("CENTER")
     token.halo:SetAlpha(0.5)
-    token.core = Theme.disc(token, math.floor(size * 0.62), colors.frame, "ARTWORK", 1)
-    token.core:SetPoint("CENTER")
-    token.well = Theme.disc(token, math.floor(size * 0.62) - 3, colors.selected, "ARTWORK", 2)
-    token.well:SetPoint("CENTER")
-    token.beads = {}
-    for index = 1, beads do
-        local angle = 2 * math.pi * index / beads
-        local bead = Theme.disc(token, math.max(2, math.floor(size / 14)), colors.goldTitle, "ARTWORK", 1)
-        local reach = size / 2 - 1
-        bead:SetPoint("CENTER", math.cos(angle) * reach, math.sin(angle) * reach)
-        token.beads[index] = bead
-    end
-    token.role = token:CreateTexture(nil, "OVERLAY", nil, 1)
-    token.role:SetSize(math.floor(size * 0.46), math.floor(size * 0.46))
-    token.role:SetPoint("CENTER")
     -- Over the class picture, at the lower right.
     local corner = CreateFrame("Frame", nil, token)
     local small = math.max(12, math.floor(size * 0.42))
@@ -247,16 +253,18 @@ function Parts.medallion(parent, size)
         return self.title, self.lines
     end)
 
+    local free
     local function taken(shown)
         token.ring:SetShown(shown)
         token.initial:SetShown(shown)
-        token.core:SetShown(not shown)
-        token.well:SetShown(not shown)
-        for _, bead in ipairs(token.beads) do
-            bead:SetShown(not shown)
+        if not shown then
+            free = free or vacancy(token, size)
         end
-        if shown then
-            hideRole(token.role)
+        if free then
+            for _, disc in ipairs(free.discs) do
+                disc:SetShown(not shown)
+            end
+            showRole(free.icon, not shown)
         end
     end
     function token.set(_, person, role, waiting)
@@ -280,10 +288,9 @@ function Parts.medallion(parent, size)
         end
         token.halo:Hide()
         corner:Hide()
-        token.well:SetVertexColor(unpack(Parts.roleColors[role]))
-        token.well:SetAlpha(0.35)
-        Parts.roleIcon(token.role, role)
-        showRole(token.role)
+        free.well:SetVertexColor(unpack(Parts.roleColors[role]))
+        free.well:SetAlpha(0.35)
+        Parts.roleIcon(free.icon, role)
         token.title, token.lines = L.calendarRoles[role], { L.groupsPlace }
     end
     return token
@@ -326,12 +333,11 @@ function Parts.personRow(parent, core, done, brief)
         row.person = person
         local shown = role or (person.roles == 4 and "D") or (person.roles == 2 and "H")
         shown = shown or (person.roles == 1 and "T")
-        hideRole(row.icon)
         row.name:SetTextColor(unpack(colors.text))
         if shown then
             Parts.roleIcon(row.icon, shown)
-            showRole(row.icon)
         end
+        showRole(row.icon, shown ~= false)
         Theme.setText(
             row.name,
             person.outsider and Widgets.display(person.name) or Parts.author(person.member, person.own, brief)
@@ -354,7 +360,7 @@ function Parts.personRow(parent, core, done, brief)
     function row.vacant(_, role)
         row.person = nil
         Parts.roleIcon(row.icon, role, 0.35)
-        showRole(row.icon)
+        showRole(row.icon, true)
         Theme.setText(row.name, L.groupsPlace)
         row.name:SetTextColor(unpack(colors.muted))
         row.name:SetAlpha(0.8)

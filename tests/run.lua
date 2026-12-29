@@ -8,17 +8,28 @@
 -- Every file gets the same values: `addon` with all its files loaded, `World`
 -- (tests/world.lua), `equal`, `test`, `copy` and the list of the addon's files.
 bit = require("bit")
+-- What the addon contains so that the rest goes on (addon.guard, addon.fault)
+-- fails the test in which it happens.
+local function strict(problem)
+    error(problem, 0)
+end
+rawset(_G, "geterrorhandler", function()
+    return strict
+end)
 
 local suites = {
     "core",
+    "load_order",
     "milestone09",
     "notifications",
     "crafting",
+    "crafting_pages",
     "profile_exchange",
     "services",
     "profession_routes",
     "profession_pairs",
     "slices",
+    "faults",
     "reply_turns",
     "saved_reads",
     "auction_prices",
@@ -30,24 +41,38 @@ local suites = {
     "upgrades",
     "recipes",
     "calendar",
+    "calendar_series",
+    "calendar_notices",
+    "calendar_logins",
     "calendar_pages",
     "groups",
+    "group_search",
     "outside",
     "group_pages",
     "activities",
+    "activities_quests",
+    "activities_loot",
     "dungeon_loot",
     "newcomer",
     "dungeon_guide",
     "dungeon_quests",
     "dungeon_walk",
+    "dungeon_walk_data",
+    "dungeon_walk_classic",
+    "dungeon_walk_forever",
+    "dungeon_walk_return",
     "class_guide",
     "class_quests",
     "training",
     "class_coverage",
     "pvp_builds",
     "competitions",
+    "competition_catches",
+    "fishing_loot",
     "competition_changes",
     "competition_recovery",
+    "competition_crashes",
+    "competition_points",
     "battleground_honor",
     "tournaments",
     "tournament_links",
@@ -133,6 +158,7 @@ for line in io.lines("Viperium/Viperium.toc") do
         end
     end
 end
+addon.fault = strict
 assert(addon.configuredGuildHash == nil)
 local World = assert(loadfile("tests/world.lua"))(addon)
 

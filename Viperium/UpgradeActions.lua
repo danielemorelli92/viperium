@@ -162,7 +162,7 @@ function View:openEntry(entry)
             return
         end
         local result = entry.comparisonResult or entry.comparison
-        if self.activeSlotPilot and result and result.contractVersion == 1 and self.personalProjection then
+        if self.activeSlotPilot and result and self.personalProjection then
             if self:openPersonalDetail(entry) then
                 self:placeDetail()
                 self:coverList()
@@ -370,11 +370,6 @@ function View:openPersonalDetail(entry, strict)
             end
         end,
     }
-    -- The same item from a list made again: the panel takes the new row and
-    -- is drawn again only when what it shows changed.
-    if detail.pane:IsShown() and detail:rebind(entry, saved, callbacks) then
-        return true
-    end
     return detail:open(entry, saved, callbacks)
 end
 

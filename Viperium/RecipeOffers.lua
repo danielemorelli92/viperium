@@ -20,10 +20,10 @@ local ARTISAN = 200
 -- Leatherworking recipes of the last trainers although their rank is lower.
 local ARTISAN_LEATHER = 180
 
--- Recipes on a cooldown of days: no use for leveling. Transmutes, Mooncloth.
-local cooldowns = { [18560] = true, [25146] = true, [11479] = true, [11480] = true, [17187] = true }
+--- Recipes on a cooldown of days: no use for leveling. Transmutes, Mooncloth.
+Offers.cooldowns = { [18560] = true, [25146] = true, [11479] = true, [11480] = true, [17187] = true }
 for spell = 17559, 17566 do
-    cooldowns[spell] = true
+    Offers.cooldowns[spell] = true
 end
 
 -- Spells from here on are Forever's own, with ranks unlike the others'.
@@ -206,9 +206,9 @@ local function describe(platform, spell)
 end
 
 -- The recipe as ProfessionChoice compares it, or nil when it is still too
--- hard, already green at this rank, or unknown to the client.
+-- hard, already green at this rank, on a cooldown or unknown to the client.
 local function offer(platform, skill, row, learn)
-    if skill.rank < row.rank then
+    if skill.rank < row.rank or Offers.cooldowns[row.spell] then
         return nil
     end
     local yellow, grey = Offers.ranks(row.spell)
@@ -343,6 +343,13 @@ end
 -- spread over more points than these.
 Offers.span = 20
 
+--- The level of the character, nil until the guild list says it.
+function Offers.level(prices)
+    local core = prices.core
+    local member = core and core.roster and core.roster.members[core.character]
+    return member and member.level
+end
+
 --- The recipes to compare for { id, rank, maximum }. `saved` holds the learned
 --- ones, by spell: without it nobody knows what is missing. `stock` counts an
 --- item. Each is a recipe of a profession reading plus `learn` = { source =
@@ -409,9 +416,7 @@ function Offers.list(prices, skill, saved, stock)
     end
     -- The other patterns, drops above all: only while somebody sells them, or
     -- when the character already owns one.
-    local member = prices.core.roster and prices.core.roster.members[prices.core.character]
-    local level = member and member.level
-    local bySpell = {}
+    local level, bySpell = Offers.level(prices), {}
     local readable = readings[platform] or {}
     for _, item in ipairs((addon.RecipeItems or {})[skill.id] or {}) do
         addon.breathe()
@@ -420,16 +425,20 @@ function Offers.list(prices, skill, saved, stock)
         local open = not soldByItem[item] and not (before and saved[before.spell])
         local owned = open and stock and stock(item)
         owned = addon.isInteger(owned, 1, 10000000)
-        local recipe = open and (owned or onSale(prices, item)) and reading(platform, item)
+        local price = open and (owned and 0 or onSale(prices, item))
+        local recipe = price and reading(platform, item)
         if
             recipe
             and recipe.profession == skill.id
             and not recipe.restricted
-            and not cooldowns[recipe.spell]
             and (owned or recipe.transferable ~= false)
             and not (recipe.level and level and level < recipe.level)
         then
-            bySpell[recipe.spell] = { pattern = item, spell = recipe.spell, rank = recipe.rank }
+            local other = bySpell[recipe.spell]
+            if not other or price < other.price then
+                bySpell[recipe.spell] =
+                    { pattern = item, spell = recipe.spell, rank = recipe.rank, price = price }
+            end
         end
     end
     for _, row in ipairs(sold[skill.id] or {}) do
@@ -445,7 +454,7 @@ function Offers.list(prices, skill, saved, stock)
             buy({
                 pattern = item,
                 spell = row.spell,
-                rank = row.rank or 1,
+                rank = row.rank,
                 place = row.npc and { npc = row.npc, map = row.map } or nil,
             })
         end

@@ -1,10 +1,10 @@
 local _, addon = ...
+-- Where a character gathers best: the zones in order, for a rank to raise, for
+-- gold or for a material. Everything is worked out on the client from the known
+-- places (GatheringSpots) and those the guild found (FieldData), when a page
+-- asks for it.
 local Spots = addon.GatheringSpots
--- Where a character gathers best: the zones in order, the areas of a zone worth
--- a visit and a loop through them. Everything is worked out on the client from
--- the known places (GatheringSpots) and those the guild found (FieldData),
--- when a page asks for it.
---
+
 -- Nobody knows how fast things come back on Forever, nor how many of the places
 -- are taken at a time. The figures below are assumptions: they put the zones in
 -- order, and the pages show no yield, only places and a rough duration.
@@ -18,7 +18,7 @@ local WALK, RIDE, RIDING_LEVEL = 7, 11.2, 40 -- yards a second
 local DETOUR = 1.3 -- walked over straight yards
 local RESPAWN = 600 -- a lap is worth no more than one harvest in this time
 -- Seconds at one place, share of the places taken, units it gives.
-local work = {
+Advisor.harvest = {
     [HERBALISM] = { 5, 0.3, 2 },
     [MINING] = { 8, 0.3, 3 },
     [SKINNING] = { 30, 0.8, 1 },
@@ -26,11 +26,8 @@ local work = {
 }
 local RARE = 0.1 -- a rare vein in a place where it may appear
 local ISLAND, GUARDED = 2521, 1431 -- Zephras Isle, a paid pack; Duskwood, an Alliance town
-Advisor.maximumAreas = 8
-local HERDS = 4 -- areas for Skinning: creatures come back while one hunts
 local ABOVE = 2 -- levels a creature or a zone may be above the character
 local FEW = 12 -- a zone with fewer places counts less: others empty it
-local REACH = 0.055 -- radius of an area, as a share of the width of the map
 local leathers = { 2318, 2319, 4234, 4304, 8170 }
 
 local function digit(byte)
@@ -115,8 +112,8 @@ local function parentOf(platform, map)
     return type(info) == "table" and platform:plain(info.parentMapID) or nil
 end
 
--- Width and height of a zone in yards.
-local function sizeOf(platform, map)
+--- Width and height of a zone in yards.
+function Advisor.sizeOf(platform, map)
     local maps = platform.api.C_Map
     if maps and type(maps.GetMapWorldSize) == "function" then
         local ok, width, height = pcall(maps.GetMapWorldSize, map)
@@ -207,67 +204,57 @@ local function leathersOf(kinds)
     return items
 end
 
--- The places of a zone that serve the goal, by kind: { name, weight, count,
--- places, low, high, presumed }. The guild's own places come last, each kind apart.
-local function sources(core, goal, map, values)
-    local zone, rows, unpriced = Spots.zones[map], {}, {}
-    local function add(row, required, items)
-        local weight, guess = valueOf(core, goal, required, items, values)
-        if weight then
-            row.weight = weight * (row.rare and RARE or 1)
-            rows[#rows + 1] = row
-        elseif guess then
-            row.weight = guess * (row.rare and RARE or 1) / 1000
-            unpriced[#unpriced + 1] = row
+-- The creatures to skin, each kind with its places.
+local function addHerds(goal, zone, add)
+    local rankFor = addon.GatheringPlaces.skinningRank
+    for _, herd in ipairs(zone and zone.skins or {}) do
+        local name, low, high, kinds, places, presumed = unpack(herd)
+        -- The same margin as GatheringPlaces.material.
+        if high <= goal.level + ABOVE then
+            add({
+                name = name,
+                creature = true,
+                low = low,
+                high = high,
+                places = places,
+                count = #places / 3,
+                presumed = presumed,
+            }, rankFor(high), leathersOf(kinds))
         end
     end
-    if goal.skill == SKINNING then
-        local rankFor = addon.GatheringPlaces.skinningRank
-        for _, herd in ipairs(zone and zone.skins or {}) do
-            local name, low, high, kinds, places, presumed = unpack(herd)
-            -- The same margin as GatheringPlaces.material.
-            if high <= goal.level + ABOVE then
-                add({
-                    name = name,
-                    creature = true,
-                    low = low,
-                    high = high,
-                    places = places,
-                    count = #places / 3,
-                    presumed = presumed,
-                }, rankFor(high), leathersOf(kinds))
-            end
-        end
-    else
-        local waters = goal.skill == FISHING and addon.FishingData.zones[map]
-        -- Below this rank nothing bites; above, more and more stays on the hook.
-        local hooked = 1
-        if goal.skill == FISHING then
-            local skill = waters and waters.skill or 1
-            hooked = goal.rank >= skill and 1 or math.max(0, (goal.rank - (skill - 95)) / 95)
-        end
-        for index, places in pairs(hooked > 0 and zone and zone.nodes or {}) do
-            local node = Spots.nodes[index]
-            if node[1] == goal.skill then
-                add({
-                    name = node[3],
-                    order = index,
-                    rare = node.rare,
-                    places = places,
-                    count = #places / 3,
-                }, node[2], node[4])
-            end
-        end
-        for _, row in ipairs(rows) do
-            row.weight = row.weight * hooked
+end
+
+-- The herbs, the veins or the pools, each kind with its places.
+local function addNodes(goal, zone, add)
+    for index, places in pairs(zone and zone.nodes or {}) do
+        local node = Spots.nodes[index]
+        if node[1] == goal.skill then
+            add({
+                name = node[3],
+                order = index,
+                rare = node.rare,
+                places = places,
+                count = #places / 3,
+            }, node[2], node[4])
         end
     end
-    -- With some prices known, what has none is left out of the comparison.
-    if not rows[1] then
-        rows = unpriced
+end
+
+-- The share of the fish that stays on the hook: below a rank nothing bites;
+-- above, more and more.
+local function hooked(goal, map)
+    if goal.skill ~= FISHING then
+        return 1
     end
-    local field = core.fieldData
-    local found = {}
+    local waters = addon.FishingData.zones[map]
+    local skill = waters and waters.skill or 1
+    return goal.rank >= skill and 1 or math.max(0, (goal.rank - (skill - 95)) / 95)
+end
+
+-- The places that the guild found, each item apart. `guesses` lets in what has
+-- no price, for a zone where nothing has one.
+local function addFinds(core, goal, map, values, rows, guesses)
+    local field, found = core.fieldData, {}
     for _, spot in ipairs(field and field:spots(map) or {}) do
         local node = Spots.nodes[nodeOf[spot.item] or 0]
         local skill = spot.skin and SKINNING or node and node[1]
@@ -275,9 +262,10 @@ local function sources(core, goal, map, values)
             or node and node[2]
         if skill == goal.skill and required and (not spot.skin or spot.high <= goal.level + ABOVE) then
             local row = found[spot.item]
+            -- A refusal is not kept: the same leather also comes from lower creatures.
             if not row then
                 local weight, guess = valueOf(core, goal, required, { spot.item }, values)
-                weight = weight or guess and rows == unpriced and guess / 1000
+                weight = weight or guess and guesses and guess / 1000
                 row = weight
                         and {
                             name = node and node[3],
@@ -291,9 +279,7 @@ local function sources(core, goal, map, values)
                         }
                     or false
                 found[spot.item] = row
-                if row then
-                    rows[#rows + 1] = row
-                end
+                rows[#rows + 1] = row or nil
             end
             if row then
                 row.spots[#row.spots + 1] = spot
@@ -301,6 +287,37 @@ local function sources(core, goal, map, values)
             end
         end
     end
+end
+
+--- The places of a zone that serve the goal, by kind: { name, weight, count,
+--- places, low, high, presumed }. The guild's own places come last, each kind apart.
+function Advisor.sources(core, goal, map, values)
+    local zone, rows, unpriced = Spots.zones[map], {}, {}
+    local function add(row, required, items)
+        local weight, guess = valueOf(core, goal, required, items, values)
+        if weight then
+            row.weight = weight * (row.rare and RARE or 1)
+            rows[#rows + 1] = row
+        elseif guess then
+            row.weight = guess * (row.rare and RARE or 1) / 1000
+            unpriced[#unpriced + 1] = row
+        end
+    end
+    if goal.skill == SKINNING then
+        addHerds(goal, zone, add)
+    else
+        local share = hooked(goal, map)
+        if share > 0 then
+            addNodes(goal, zone, add)
+        end
+        for _, row in ipairs(rows) do
+            row.weight = row.weight * share
+        end
+    end
+    -- With some prices known, what has none is left out of the comparison.
+    local priced = rows[1] ~= nil
+    rows = priced and rows or unpriced
+    addFinds(core, goal, map, values, rows, not priced)
     table.sort(rows, function(a, b)
         local left, right = a.weight * a.count, b.weight * b.count
         if left ~= right then
@@ -311,32 +328,40 @@ local function sources(core, goal, map, values)
     return rows
 end
 
-local function speedOf(goal)
-    return goal.level >= RIDING_LEVEL and RIDE or WALK
+--- Whether a zone has nothing but rare veins. Elsewhere one of them takes the
+--- place of a common one, already counted.
+function Advisor.onlyRare(rows)
+    for _, row in ipairs(rows) do
+        if not row.rare then
+            return false
+        end
+    end
+    return true
 end
 
--- Yards of a round trip through `count` places spread over an area.
-local function tour(count, area)
-    return 0.71 * math.sqrt(count * area) * DETOUR
+--- Seconds to cover so many yards of a map, where no road is straight.
+function Advisor.travel(goal, yards)
+    return yards * DETOUR / (goal.level >= RIDING_LEVEL and RIDE or WALK)
+end
+
+--- Yards of a round trip through `count` places spread over an area.
+function Advisor.roundTrip(count, area)
+    return 0.71 * math.sqrt(count * area)
 end
 
 -- What a lap of the whole zone gives for each second.
 local function rate(core, goal, map, rows)
-    local seconds, taken, units = unpack(work[goal.skill])
-    local width, height = sizeOf(core.platform, map)
-    local places, stops, gain, onlyRare = 0, 0, 0, true
-    for _, row in ipairs(rows) do
-        onlyRare = onlyRare and row.rare
-    end
+    local seconds, taken, units = unpack(Advisor.harvest[goal.skill])
+    local width, height = Advisor.sizeOf(core.platform, map)
+    local places, stops, gain, onlyRare = 0, 0, 0, Advisor.onlyRare(rows)
     for _, row in ipairs(rows) do
         local present = row.count * taken
-        -- A rare vein takes the place of a common one, already counted.
         if onlyRare or not row.rare then
             places, stops = places + row.count, stops + present
         end
         gain = gain + present * row.weight * (goal.mode == "rank" and 1 or units)
     end
-    local lap = tour(places, width * height) / speedOf(goal) + stops * seconds
+    local lap = Advisor.travel(goal, Advisor.roundTrip(places, width * height)) + stops * seconds
     return gain / math.max(lap, RESPAWN), places
 end
 
@@ -375,7 +400,7 @@ function Advisor.zones(core, goal)
         local continent = parentOf(platform, here)
         for map, zone in pairs(Spots.zones) do
             -- Who has no pack cannot reach the isle: only for those already there.
-            local rows = (map ~= ISLAND or map == here) and sources(core, goal, map, values) or {}
+            local rows = (map ~= ISLAND or map == here) and Advisor.sources(core, goal, map, values) or {}
             if rows[1] then
                 local score, places = rate(core, goal, map, rows)
                 if map == here then
@@ -474,173 +499,6 @@ function Advisor.material(core, item, place)
         result.maps = { first.map, zones[2] and zones[2].map }
     end
     return result
-end
-
-local function distance(a, b, width, height)
-    return math.sqrt(((a.x - b.x) * width) ^ 2 + ((a.y - b.y) * height) ^ 2)
-end
-
-local function length(areas, width, height)
-    local total = 0
-    for index = 1, #areas do
-        total = total + distance(areas[index], areas[index % #areas + 1], width, height)
-    end
-    return total
-end
-
--- Nearest first from `start`, then crossings are undone.
-local function order(areas, start, width, height)
-    local left, result, from = addon.copy(areas), {}, start or areas[1]
-    while left[1] do
-        local best = 1
-        for index = 2, #left do
-            if distance(from, left[index], width, height) < distance(from, left[best], width, height) then
-                best = index
-            end
-        end
-        from = table.remove(left, best)
-        result[#result + 1] = from
-    end
-    local improved = true
-    while improved do
-        improved = false
-        for first = 2, #result - 1 do
-            for last = first + 1, #result do
-                local turned = {}
-                for index = 1, #result do
-                    turned[index] = index >= first and index <= last and result[first + last - index]
-                        or result[index]
-                end
-                if length(turned, width, height) < length(result, width, height) - 0.01 then
-                    result, improved = turned, true
-                end
-            end
-        end
-    end
-    return result
-end
-
-local COLUMNS, ROWS = 24, 16
-
---- The richest areas of a zone, in the order of a loop that starts from `start`
---- ({ x, y } as shares of the map): { areas = { { x, y, places, names } }, dots,
---- minutes, reach }. `reach` is the radius of an area as a share of the width.
-function Advisor.areas(core, goal, map, start)
-    local rows = goal and sources(core, goal, map, {}) or {}
-    if not rows[1] then
-        return nil
-    end
-    local width, height = sizeOf(core.platform, map)
-    local tall = height / width
-    local points, onlyRare = {}, true
-    for _, row in ipairs(rows) do
-        onlyRare = onlyRare and row.rare
-        local function add(x, y)
-            points[#points + 1] = { x = x, y = y, weight = row.weight, row = row }
-        end
-        if row.places then
-            Advisor.unpack(row.places, add)
-        end
-        for _, spot in ipairs(row.spots or {}) do
-            add(spot.x, spot.y)
-        end
-    end
-    local areas, first = {}, nil
-    while #areas < (goal.skill == SKINNING and HERDS or Advisor.maximumAreas) do
-        -- The richest block of three by three cells, then the middle of its places.
-        local cells, top, topKey = {}, 0, nil
-        for _, point in ipairs(points) do
-            if not point.area then
-                local column, line = math.floor(point.x * COLUMNS), math.floor(point.y * ROWS)
-                for i = column - 1, column + 1 do
-                    for j = line - 1, line + 1 do
-                        local key = i * 100 + j
-                        -- The middle cell counts more, so the block centres itself.
-                        local share = i == column and j == line and 1 or 0.5
-                        cells[key] = (cells[key] or 0) + point.weight * share
-                        if cells[key] > top or cells[key] == top and key < topKey then
-                            top, topKey = cells[key], key
-                        end
-                    end
-                end
-            end
-        end
-        if not topKey then
-            break
-        end
-        local line = topKey % 100
-        local center = { x = ((topKey - line) / 100 + 0.5) / COLUMNS, y = (line + 0.5) / ROWS }
-        local area
-        for _ = 1, 3 do
-            local x, y, weight = 0, 0, 0
-            for _, point in ipairs(points) do
-                if not point.area and distance(point, center, 1, tall) <= REACH then
-                    x, y = x + point.x * point.weight, y + point.y * point.weight
-                    weight = weight + point.weight
-                end
-            end
-            if weight == 0 then
-                break
-            end
-            center = { x = x / weight, y = y / weight }
-            area = { x = center.x, y = center.y, weight = 0, places = 0, kinds = {}, names = {} }
-        end
-        if not area then
-            break
-        end
-        for _, point in ipairs(points) do
-            if not point.area and distance(point, area, 1, tall) <= REACH then
-                point.area = area
-                area.weight = area.weight + point.weight
-                if onlyRare or not point.row.rare then
-                    area.places = area.places + 1
-                end
-                area.kinds[point.row] = (area.kinds[point.row] or 0) + point.weight
-            end
-        end
-        first = first or area.weight
-        if area.weight == 0 or #areas >= 3 and area.weight < first * 0.3 then
-            for _, point in ipairs(points) do
-                point.area = point.area ~= area and point.area or nil
-            end
-            break
-        end
-        areas[#areas + 1] = area
-    end
-    if not areas[1] then
-        return nil
-    end
-    local seconds, taken = unpack(work[goal.skill])
-    local reach, time = REACH * width, 0
-    for _, area in ipairs(areas) do
-        local kinds = {}
-        for _, row in ipairs(rows) do
-            kinds[#kinds + 1] = area.kinds[row] and row or nil
-        end
-        area.names = Advisor.names(kinds, 3)
-        time = time
-            + tour(area.places, math.pi * reach * reach) / speedOf(goal)
-            + area.places * taken * seconds
-    end
-    areas = order(areas, start, width, height)
-    time = time + length(areas, width, height) * DETOUR / speedOf(goal)
-    local dots, seen = {}, {}
-    for _, point in ipairs(points) do
-        local key = math.floor(point.x * 100) * 1000 + math.floor(point.y * 70)
-        if not seen[key] and (onlyRare or not point.row.rare) then
-            seen[key] = true
-            dots[#dots + 1] =
-                { x = point.x, y = point.y, inside = point.area ~= nil, found = point.row.found }
-        end
-    end
-    return {
-        areas = areas,
-        dots = dots,
-        reach = REACH,
-        tall = tall,
-        minutes = math.max(5, math.floor(time / 300 + 0.5) * 5),
-        names = Advisor.names(rows, 4),
-    }
 end
 
 --- The names of the kinds that weigh most, without repeats.

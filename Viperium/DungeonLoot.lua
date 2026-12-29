@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the loot of a dungeon is worth for a character: for the build in play, for the
+-- second one or for the other role, the best first. DungeonUpgrades keeps the answers.
 local Loot = {}
 addon.DungeonLoot = Loot
 
@@ -166,6 +168,11 @@ end
 
 local ranks = { gain = 1, estimate = 2, role = 3 }
 
+--- Whether the gain of a row is not sure: an estimate, or for the companion role.
+function Loot.soft(row)
+    return row.kind == "estimate" or row.kind == "role"
+end
+
 local function moreUseful(a, b)
     if ranks[a.kind] ~= ranks[b.kind] then
         return ranks[a.kind] < ranks[b.kind]
@@ -261,15 +268,8 @@ function Loot.useful(items, service, builds, measure, step)
                 and addon.Upgrade.recommendsArmor(result.item, builds.other.loadout.context)
             then
                 local loadout = builds.other.loadout
-                local other = addon.Upgrade.compare(
-                    result.item,
-                    loadout.equipment,
-                    loadout.context,
-                    nil,
-                    nil,
-                    nil,
-                    true
-                )
+                local other =
+                    addon.Upgrade.compare(result.item, loadout.equipment, loadout.context, nil, nil, true)
                 step()
                 if other and other.delta > 0 and not other.deltaPartial then
                     add(builds.other.label, "role", other)

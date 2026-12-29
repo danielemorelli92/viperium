@@ -263,8 +263,8 @@ function ProfileSync:startReply(job, now)
         profile = session.profile
         session.expires = now + TRANSFER_LIFETIME
     end
-    local ok, body = pcall(Codec.encode, profile or {}, owners, offset, link)
-    if ok and body then
+    local body = addon.guard(Codec.encode, profile or {}, owners, offset, link)
+    if body then
         self.outgoing = {
             peer = sender,
             ticket = job.ticket,

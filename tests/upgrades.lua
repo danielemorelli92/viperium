@@ -320,7 +320,7 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     local spear = assert(core.upgrades:compare(harpoon))
     equal(spear.scale, "feralBear")
     equal(spear.offhandCovered, true)
-    equal(#spear.previous, 1)
+    equal(#spear.replace, 1)
     equal(staff.changes.intellect.points, 0)
     equal(staff.changes.armor.delta, -60)
     assert(staff.changes.attackPower.points < 0 and staff.changes.weaponDps.points > 0)
@@ -402,13 +402,11 @@ test("generic ratings use the client conversion, else the level-60 table at ever
     local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
     local context = Upgrade.context(member, profile, 1)
     equal(context.scale, "physical")
-    equal(context.derivedPercentWeights, true)
     -- 1.16 per crit rating at the level-60 conversion is 16.24 per 1%.
     assert(math.abs(context.percentWeights.crit - 1.16 * 14) < 1e-9)
     -- Without a client conversion the level-60 table converts (engine 8):
     -- the 3.2.1 probe read it at level 50, so the change is not partial.
     equal(context.ratingFactors.crit, 1 / 14)
-    equal(context.ratingFactorSources.crit, "level60")
     local item = gear(30, "INVTYPE_CHEST", { crit = 14 })
     local base = { ChestSlot = gear(29, "INVTYPE_CHEST", { stamina = 0 }) }
     local raw = assert(Upgrade.compare(item, base, context))
@@ -416,7 +414,7 @@ test("generic ratings use the client conversion, else the level-60 table at ever
     assert(math.abs(raw.changes.crit.points - 14 * 1.16) < 1e-9)
     -- The player's own conversion comes first (14 rating = 2% here).
     Upgrade.applyRatingFactors(context, { crit = 2 / 14 })
-    equal(context.ratingFactorSources.crit, "client")
+    equal(context.ratingFactors.crit, 2 / 14)
     local converted = assert(Upgrade.compare(item, base, context))
     equal(converted.ratingPartial, false)
     assert(math.abs(converted.changes.crit.points - 2 * 1.16 * 14) < 1e-9)
@@ -437,7 +435,6 @@ test("generic ratings use the client conversion, else the level-60 table at ever
         { combat = { role = "DAMAGER" }, talents = { values = {} } }
     )
     equal(mage.scale, "caster")
-    equal(mage.derivedPercentWeights, true)
     assert(math.abs(mage.percentWeights.crit - 0.86 * 14) < 1e-9)
     Upgrade.applyRatingFactors(mage, { crit = 1, spellCrit = 1 / 14, hit = 1 })
     equal(mage.ratingFactors.crit, 1 / 14)
@@ -507,7 +504,6 @@ test("Retribution uses hybrid damage weights and compares weapon damage for Seal
     local fallback = Upgrade.context(member, { combat = { primary = 4 } }, 4)
     -- Intellect as the client's primary stat does not make a caster of it.
     equal(fallback.scale, "physical")
-    equal(fallback.primaryStat, "strength")
     assert(fallback.inferred)
 end)
 
@@ -634,6 +630,41 @@ test("a piece still to get is compared with the best owned one, the bags with th
     equal(service.personalRevision, revision + 1)
 end)
 
+test("the first slice of a scan counts the time of the loadouts", function()
+    local world = World.new()
+    local player = world:player("Slices", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    itemAPI(core, {
+        [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 }),
+        [11] = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 12 }, { subclass = 4 }),
+    })
+    seed(core, 10)
+    core.private:record().bags =
+        { observedAt = core.platform:serverTime(), containers = { { slots = { { id = 11 } } } } }
+    local service, clock = core.upgrades, 0
+    core.platform.api.debugprofilestop = function()
+        return clock
+    end
+    local both = service.loadoutBoth
+    service.loadoutBoth = function(...)
+        clock = clock + 10
+        return both(...)
+    end
+    local inventory = addon.UpgradeSuggestions.inventory
+    local scan = inventory(service, nil, core.platform:time())
+    equal(scan.itemObservation.phase, "loadout")
+    equal(scan.itemObservation.read, 0)
+    assert(scan.worker and not scan.rows)
+    scan = inventory(service, scan, core.platform:time())
+    equal(scan.worker, nil)
+    equal(#scan.rows, 1)
+    -- Loadouts read within the budget leave room for the rest.
+    service.loadoutBoth = nil
+    equal(#inventory(service, nil, core.platform:time()).rows, 1)
+end)
+
 test("a piece counts the same bare, enchanted or crafted, whatever way its link is written", function()
     -- The client leaves the zeros of a link empty; older versions wrote them.
     local function zeros(id, name, enchant, maker)
@@ -749,7 +780,7 @@ test("personal upgrades reuse private observations and deduplicate equipment acr
         {}
     )
     equal(owned[1].kind, "bags")
-    equal(owned[1].comparison.previous[1], worn.name)
+    equal(owned[1].comparison.equipped[owned[1].comparison.slot].name, worn.name)
     equal(owned[2].kind, "bank")
     equal(owned[2].observedAt, at - 90)
     equal(#acquire, 1)
@@ -875,7 +906,7 @@ test("gear offers withdrawn leave their place to the others", function()
     equal(#service:list(at), 1)
 end)
 
-test("Forever item metadata preserves uncertainty, restrictions and asynchronous loading", function()
+test("a Forever item read keeps uncertainty, restrictions and asynchronous loading", function()
     local world = World.new()
     local player = world:player("Observer", 1)
     player.classID, player.level = 1, 40
@@ -1772,7 +1803,7 @@ test("Serpent Gloves are a downgrade from Glyphed Mitts for a level-48 Feral Dru
     -- and an item outside any set is a verified absence: the comparison is
     -- complete, a confirmed (negative) result rather than an estimate.
     equal(cat.effectPartial, false)
-    equal(cat.item.metadata.set.state, "known")
+    equal(cat.item.setState, "known")
     equal(cat.dataConfidence, "observed")
     equal(cat.deltaPartial, false)
     assert(not Upgrade.isRecommendation(cat))

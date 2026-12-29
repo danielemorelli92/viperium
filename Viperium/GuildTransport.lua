@@ -66,9 +66,6 @@ local routes = {
         service = function(core)
             return core.recipes.registered and core.recipes
         end,
-        broadcast = function(message)
-            return not isWhisperPacket("F", message)
-        end,
     },
     [addon.QuestShares.prefix] = {
         service = function(core, channel)

@@ -90,8 +90,8 @@ function Slices:pump()
     if ok and job.finish and not job.again then
         ok, issue = pcall(job.finish, unpack(results, 2, table.maxn(results)))
     end
-    if not ok and addon.DebugLog then
-        addon.DebugLog.capture(issue, true)
+    if not ok then
+        addon.fault(issue)
     end
     if #self.jobs == 0 then
         self:clear()

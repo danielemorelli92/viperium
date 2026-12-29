@@ -2,63 +2,21 @@
 -- Runs every in-game rehearsal (Diagnostica > Prove) in the real addon on the
 -- simulated client: each one shows what it promises, raises no error, sends
 -- nothing and leaves the SavedVariables as they were.
-bit = require("bit")
-
-local addon, files = {}, {}
-assert(loadfile("tests/database.lua"))()()
-for line in io.lines("Viperium/Viperium.toc") do
-    if line:match("%.lua$") then
-        files[#files + 1] = line
-        if line ~= "Main.lua" then
-            assert(loadfile("Viperium/" .. line))("Viperium", addon)
-        end
-    end
-end
-local World = assert(loadfile("tests/world.lua"))(addon)
-local Client = assert(loadfile("tests/preview_client.lua"))()
-local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
-local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
-local player = world:administrator(world:player("Muzio Visconti", 1))
-local env = world:api(player)
-for key, value in pairs(client.env) do
-    env[key] = value
-end
-setmetatable(env, { __index = _G })
-env._G, env.SlashCmdList = env, {}
+local Game = assert(loadfile("tests/game.lua"))()
+local addon, World = Game.library()
 local printed = {}
-env.print = function(text)
-    printed[#printed + 1] = tostring(text)
-end
-env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-env.GetCursorPosition = function()
-    return 0, 0
-end
-env.ViperiumDB = nil
-local context = fixtures.prepare(world, player, env, addon)
-local runtime, ui = {}, nil
-assert(loadfile("tests/database.lua"))()(env)
-for _, file in ipairs(files) do
-    setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
-    if file == "Base.lua" then
-        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        runtime.administratorName = player.name
-    elseif file == "UI.lua" then
-        local construct = runtime.UI.new
-        runtime.UI.new = function(...)
-            local made = construct(...)
-            ui = ui or made
-            return made
+local game = Game.start(addon, World, {
+    guild = true,
+    before = function(game)
+        function game.env.print(text)
+            printed[#printed + 1] = tostring(text)
         end
-    end
-end
-local root
-for _, object in ipairs(client.objects) do
-    if object._events.PLAYER_ENTERING_WORLD then
-        root = object
-    end
-end
--- Timers follow the clock here, so a toast stays for its seconds.
+    end,
+})
+local client, world, env, runtime = game.client, game.world, game.env, game.runtime
+local ui, core, fire = game.ui, game.core, game.fire
+-- From here on timers follow the clock, so a toast stays for its seconds. With
+-- `only`, a ticker, nothing else of the addon goes on.
 local timers = {}
 env.C_Timer.After = function(seconds, action)
     timers[#timers + 1] = { at = world.now + seconds, action = action }
@@ -75,38 +33,14 @@ local function tick(seconds, only)
                 timers[#timers + 1] = timer
             end
         end
-        for _, ticker in ipairs(client.tickers or {}) do
-            if not ticker.cancelled and (not only or ticker == only) then
-                ticker.fn(ticker)
-            end
-        end
         if not only then
-            world:deliver()
-            for _, peer in ipairs(world.players) do
-                if peer.core and peer ~= player then
-                    peer.core:tick()
-                end
-            end
+            game.beat()
+        elseif not only.cancelled then
+            only.fn(only)
         end
     end
     client.settle()
 end
-for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GUILD_ROSTER_UPDATE" }) do
-    if root._events[event] or event == "ADDON_LOADED" then
-        root._scripts.OnEvent(root, event, event == "ADDON_LOADED" and "Viperium" or nil)
-    end
-end
-local core = ui.core
-player.core = core
-tick(3)
-fixtures.populate(context, core, tick)
-for _ = 1, 120 do
-    if core.preload.finished then
-        break
-    end
-    tick(1)
-end
-assert(core:ready(), "the fixture guild is ready")
 
 -- A stable text of a table, to compare it before and after.
 local function dump(value, seen)
@@ -271,8 +205,11 @@ local wanted = {
 run("fullGuild")
 local before = saved()
 sends = 0
-local notices, scenes = 0, 0
-for _, case in ipairs(Rehearsal.order) do
+local notices, scenes, listed = 0, 0, {}
+for _, id in ipairs(Rehearsal.order) do
+    assert(not listed[id], id .. " is in the list once")
+    listed[id] = true
+    local case = assert(Rehearsal.cases[id], id .. " is in the list and has no rehearsal")
     local text = runtime.L.rehearsalCases[case.id]
     assert(type(text) == "table" and text[1] and text[2], case.id .. " has its texts")
     local seen = run(case.id)
@@ -293,6 +230,9 @@ for _, case in ipairs(Rehearsal.order) do
 end
 for id in pairs(runtime.L.rehearsalCases) do
     assert(Rehearsal.cases[id], id .. " has texts but no rehearsal")
+end
+for id in pairs(Rehearsal.cases) do
+    assert(listed[id], id .. " has no place in Rehearsal.order")
 end
 
 -- Collezione follows the row that is clicked and the names that arrive late.
@@ -609,6 +549,21 @@ do
     assert(walk.plan.step.id == "lock" and card.map.pane:IsShown() and not card.routes[1]:IsShown())
     press(card.list)
     assert(card.steps[11]:IsShown() and not card.map.pane:IsShown())
+    local pages, asked = runtime.DungeonWalkReturn.pages, 0
+    runtime.DungeonWalkReturn.pages = function(...)
+        asked = asked + 1
+        return pages(...)
+    end
+    walk:refresh()
+    walk:fromEntrance()
+    assert(asked == 0 and walk.plan.page.level == "prison", "the way from the entrance is looked for once")
+    walk:finish()
+    assert(asked == 0)
+    walk:fromEntrance()
+    assert(asked == 1, "and again when something is over")
+    runtime.DungeonWalkReturn.pages = pages
+    walk:back()
+    press(card.list)
     press(card.steps[4])
     assert(walk.plan.step.id == "phalanx" and card.asides[2]:IsShown())
     press(card.asides[1])
@@ -783,7 +738,7 @@ do
     walk:finish()
     assert(walk.plan.step.id == "key")
     held = 1
-    root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
+    fire("BAG_UPDATE_DELAYED")
     assert(walk.plan.step == nil, "the key is in the bags")
     -- The end of the way offers to start again; from the list a step opens again.
     walk.run.target = "doan"
@@ -791,7 +746,7 @@ do
     walk:update()
     walk:back()
     assert(walk.plan.step.id == "doan" and not walk.run.done.key, "Indietro opens it again")
-    root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
+    fire("BAG_UPDATE_DELAYED")
     assert(not walk.run.done.key, "with the key still in the bags")
     walk:back()
     assert(not walk.run.done[3974], "and goes on to the step before")

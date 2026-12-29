@@ -113,9 +113,7 @@ function Session.seed(core, at)
             session.seeded, session.worker = ok, nil
             if not ok then
                 session.retryAt = at + 5
-            end
-            if not ok and addon.DebugLog then
-                addon.DebugLog.capture(issue, true)
+                addon.fault(issue)
             end
             return
         end

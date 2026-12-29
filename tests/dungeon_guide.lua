@@ -12,6 +12,26 @@ test("Every instance has a guide and every encounter a strategy", function()
     end
 end)
 
+test("A boss has the same number and the same neighbours in its guide and in its loot", function()
+    for _, entry in ipairs(Catalogue.journal()) do
+        local bosses, order = {}, Guide.get(entry.key).order or {}
+        for _, group in ipairs(Catalogue.lootGroups(entry.key).groups) do
+            if group.index then
+                bosses[#bosses + 1] = group
+                equal(group.index, #bosses, entry.key)
+                equal(group.id, order[#bosses] or group.id, entry.key .. ": the order of the way")
+            end
+        end
+        local stops, count = addon.DungeonRoute.stops(entry.key)
+        equal(count, #bosses, entry.key)
+        for _, stop in ipairs(stops) do
+            if stop.kind == "boss" then
+                equal(stop.group, bosses[stop.position], entry.key .. " " .. stop.name)
+            end
+        end
+    end
+end)
+
 test("Guides name only encounters, plans and actions that exist", function()
     local function check(card, where)
         assert(Guide.actions[card.action], where .. " action " .. tostring(card.action))
@@ -37,6 +57,41 @@ test("Guides name only encounters, plans and actions that exist", function()
             assert(#boss.summary > 0 and #boss.summary <= 170, where)
             for _, ability in ipairs(boss.abilities) do
                 check(ability, where)
+            end
+        end
+    end
+end)
+
+-- What the page of a boss can ask of a role against the line of its plan
+-- (L.dungeonGuidePlans): with these words that role has a line of its own.
+local against = {
+    tank = {
+        range = { "parete", "angolo", "muro", "fuori dalla" },
+        spread = { "parete", "angolo", "muro" },
+        move = { "Tienilo al centro" },
+        kite = { "tank tiene", "tank li tiene", "tank lo gira" },
+        adds = { "tank tiene", "tank porta", "tank lo porta" },
+        swap = { "primo tank" },
+    },
+    damage = {
+        control = { "colpitelo" },
+        adds = { "colpitelo fino", "abbatte lei", "Uccidi prima lui", "Uccidi prima %s" },
+    },
+}
+
+test("A role never reads the opposite of what the page of the boss says", function()
+    for _, entry in ipairs(Catalogue.journal()) do
+        for id, boss in pairs(Guide.get(entry.key).bosses) do
+            local texts = { boss.summary, unpack(boss.steps or {}) }
+            for _, ability in ipairs(boss.abilities) do
+                texts[#texts + 1] = ability.advice
+            end
+            local page, name = table.concat(texts, "\n"), Data.bossNames[id]
+            for role, plans in pairs(against) do
+                for _, words in ipairs(not boss.roles[role] and plans[boss.plan] or {}) do
+                    words = words:format(name)
+                    assert(not page:find(words, 1, true), name .. ", " .. role .. ": " .. words)
+                end
             end
         end
     end

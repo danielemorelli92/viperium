@@ -4,6 +4,9 @@ local addon, World, equal, test = ...
 local Codec, Model, Scaglie = addon.CompetitionWire, addon.CompetitionModel, addon.Scaglie
 local Adjustments = addon.Adjustments
 
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local setTime = tools.setTime
+
 local names = { "leader", "admin", "vice", "first", "second", "third" }
 
 local function guild()
@@ -23,11 +26,6 @@ local function guild()
     end
     world:step(8)
     return world, c, p
-end
-
-local function setTime(world, core, at)
-    world.now = world.now + at - core.platform:serverTime()
-    world:step(2)
 end
 
 -- A race of the deputy with First and Second in it, already started.

@@ -2,18 +2,15 @@
 -- scripts/check.sh).
 --
 -- First open of every page and sub-view after the login preload (3.2.4).
--- Boots the real addon on the preview client with the fixture guild of
--- tests/preview_fixtures.lua (plus the Leatherworking recipe catalogue of
--- tests/recipe_world.lua), lets the login preload finish with real frames
--- (0.1 s each: OnUpdate scripts, tickers every half second), then opens each
--- view of Fixtures.views and counts the seconds until no loading state is on
--- screen: an inline skeleton (LoadingView) or a "reading / loading" line.
+-- Starts the real addon in the guild of the previews (tests/game.lua) with the
+-- Leatherworking recipe catalogue of tests/recipe_world.lua, lets the login
+-- preload finish with real frames (0.1 s each), then opens each page of the
+-- previews and counts the seconds until no loading state is on screen: an
+-- inline skeleton (LoadingView) or a "reading / loading" line.
 --
 -- --measure prints the time of every view; without it the run fails when a
 -- view in `instant` shows a loading state on its first open, or any view
 -- stays loading longer than `limit` seconds.
-bit = require("bit")
-
 local measure, only = false, {}
 for _, value in ipairs(arg or {}) do
     if value == "--measure" then
@@ -23,146 +20,35 @@ for _, value in ipairs(arg or {}) do
     end
 end
 
-local addon = {}
-local files = {}
-do
-    assert(loadfile("tests/database.lua"))()()
-    local toc = assert(io.open("Viperium/Viperium.toc", "r"))
-    for line in toc:lines() do
-        if line:match("%.lua$") then
-            files[#files + 1] = line
-            if line ~= "Main.lua" then
-                assert(loadfile("Viperium/" .. line))("Viperium", addon)
-            end
-        end
-    end
-    toc:close()
-end
-local World = assert(loadfile("tests/world.lua"))(addon)
-local Client = assert(loadfile("tests/preview_client.lua"))()
-local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
+local Game = assert(loadfile("tests/game.lua"))()
 local RecipeWorld = assert(loadfile("tests/recipe_world.lua"))()
+local addon, World = Game.library()
 
-local client = Client.new({ width = 1600, height = 1000 })
-local world = World.new()
-local player = world:administrator(world:player("Muzio Visconti", 1))
-local env = world:api(player)
-for key, value in pairs(client.env) do
-    env[key] = value
-end
-setmetatable(env, { __index = _G })
-env._G = env
-env.SlashCmdList = {}
-env.print = function() end
-env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
-env.Minimap:SetSize(140, 140)
-env.Minimap:SetPoint("TOPRIGHT", -20, -20)
-env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
-env.GameTooltip:Hide()
-env.GameTooltip.SetOwner = function(self, owner)
-    self.owner = owner
-end
-env.GameTooltip.IsOwned = function(self, owner)
-    return self.owner == owner
-end
-env.GetCursorPosition = function()
-    return 0, 0
-end
-env.ViperiumDB = nil
-local profileClock = 0
-env.debugprofilestop = function()
-    return profileClock
-end
-
-local context = fixtures.prepare(world, player, env, addon)
-RecipeWorld.install(env, addon, { profession = 165, name = "Conciatura" })
-
-local runtime = {}
-local mainUi
-assert(loadfile("tests/database.lua"))()(env)
-for _, file in ipairs(files) do
-    local chunk = assert(loadfile("Viperium/" .. file))
-    setfenv(chunk, env)("Viperium", runtime)
-    if file == "Base.lua" then
-        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
-        runtime.administratorName = player.name
-    elseif file == "UI.lua" then
-        local construct = runtime.UI.new
-        runtime.UI.new = function(...)
+-- The simulated time of the profiler, and every inline skeleton that is made.
+local profileClock, skeletons = 0, {}
+local game = Game.start(addon, World, {
+    guild = true,
+    frames = 5,
+    before = function(game)
+        game.env.debugprofilestop = function()
+            return profileClock
+        end
+        RecipeWorld.install(game.env, addon, { profession = 165, name = "Conciatura" })
+    end,
+    loaded = function(game)
+        local construct = game.runtime.LoadingView.new
+        function game.runtime.LoadingView.new(...)
             local made = construct(...)
-            mainUi = mainUi or made
+            skeletons[#skeletons + 1] = made
             return made
         end
-    elseif file == "LoadingView.lua" then
-        -- Every inline skeleton, to see which are on screen.
-        local construct = runtime.LoadingView.new
-        runtime.LoadingView.skeletons = {}
-        runtime.LoadingView.new = function(...)
-            local made = construct(...)
-            local list = runtime.LoadingView.skeletons
-            list[#list + 1] = made
-            return made
-        end
-    end
-end
+    end,
+    eachFrame = function()
+        profileClock = profileClock + 100
+    end,
+})
+local client, ui, core, L = game.client, game.ui, game.core, game.runtime.L
 
-local root
-for _, object in ipairs(client.objects) do
-    if object._events.PLAYER_ENTERING_WORLD then
-        root = object
-    end
-end
-local function fire(event, ...)
-    if root._events[event] then
-        root._scripts.OnEvent(root, event, ...)
-    end
-end
-
--- One frame of 0.1 s; tickers, deliveries and peers every half second.
-local frames = 0
-local function frame()
-    frames = frames + 1
-    world.now = world.now + 0.1
-    profileClock = profileClock + 100
-    if frames % 5 == 0 then
-        for _, ticker in ipairs(client.tickers or {}) do
-            if not ticker.cancelled then
-                ticker.fn(ticker)
-            end
-        end
-        world:deliver()
-        for _, peer in ipairs(world.players) do
-            if peer.core and peer ~= player then
-                peer.core:tick()
-            end
-        end
-    end
-    client.settle(1)
-end
-local function tick(seconds)
-    for _ = 1, math.floor((seconds or 1) * 10 + 0.5) do
-        frame()
-    end
-    client.settle()
-end
-
-fire("ADDON_LOADED", "Viperium")
-fire("PLAYER_ENTERING_WORLD")
-local core = assert(mainUi, "Main.lua built no UI").core
-player.core = core
-fire("GUILD_ROSTER_UPDATE")
-tick(3)
-fixtures.populate(context, core, tick)
-tick(2)
-assert(core:ready(), "the fixture guild did not become ready: " .. tostring(core.reason))
-
--- The login preload ends (its own caps bound it).
-for _ = 1, 1200 do
-    if core.preload.finished then
-        break
-    end
-    frame()
-end
 assert(core.preload.finished, "the login preload did not finish")
 local preloadTime = core.preload.finished - core.preload.started
 -- The preload asked the guild for its gear offers (In gilda opens on them).
@@ -170,7 +56,6 @@ assert(core.gearOffers.probed, "the login preload sent no gear offers probe")
 
 -- Loading states ------------------------------------------------------------------
 
-local L = runtime.L
 local loadingKeys = {
     "recipeCatalogReading",
     "craftMissing",
@@ -195,10 +80,9 @@ for _, key in ipairs(loadingKeys) do
     end
 end
 
-local ui = mainUi
 -- The key of the loading state on screen, or nil.
 local function loadingState()
-    for _, skeleton in ipairs(runtime.LoadingView.skeletons) do
+    for _, skeleton in ipairs(skeletons) do
         if skeleton.message and skeleton.pane:IsVisible() then
             return "skeleton:" .. (loadingTexts[skeleton.message] or skeleton.message)
         end
@@ -245,8 +129,7 @@ local instant = {
 local limit = 30
 local skip = { caricamento = true }
 
-client.tick = tick
-local views = fixtures.views(ui, client)
+local views = game.views()
 ui:show()
 client.settle()
 local rows, failures = {}, {}
@@ -263,7 +146,7 @@ for _, view in ipairs(views) do
         local first = state
         local seconds = 0
         while state and seconds < limit do
-            frame()
+            game.frame()
             seconds = seconds + 0.1
             state = loadingState()
         end

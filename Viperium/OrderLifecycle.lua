@@ -1,10 +1,27 @@
 local _, addon = ...
+-- What happens to the orders without a click: claims confirmed or forgotten,
+-- reservations that end, the notices to who made them.
 local Order, day = addon.Order, 86400
 local Lifecycle = {}
 addon.OrderLifecycle = Lifecycle
 
+-- Drops the claims that cannot be confirmed any more: the order is closed, a day
+-- has passed, who asked is gone. While one waits the orders are checked every two
+-- seconds; an artisan still there repeats its claim by itself.
+local function forgetClaims(self, at)
+    for id, claim in pairs(self.claims) do
+        local order = self:get(self.core.character, id)
+        if at >= claim.decideAt and not (order and Order.open(order, at) and self:candidate(order)) then
+            self.claims[id] = nil
+        end
+    end
+end
+
 function Lifecycle.reconcile(self, at)
     local core = self.core
+    if core:verified() then
+        forgetClaims(self, at)
+    end
     for _, order in ipairs(self:list()) do
         if order.owner == core.character and Order.open(order, at) then
             local claim = self.claims[order.id]
@@ -48,6 +65,21 @@ function Lifecycle.reconcile(self, at)
     end
 end
 
+-- The weeks without an artisan count from the day of the order: a new deadline
+-- repeats only what depends on it. Versions before 3.44 kept one phase for both.
+local function untold(order, phase, deadline)
+    local last = order.reminderPhase or 0
+    if phase < 3 then
+        local weeks = order.reminderWeeks or last < 3 and last or 0
+        order.reminderWeeks = math.max(weeks, phase)
+        return phase > weeks
+    elseif order.reminderDeadline == deadline and phase <= last then
+        return false
+    end
+    order.reminderDeadline, order.reminderPhase = deadline, phase
+    return true
+end
+
 function Lifecycle.remind(self, order, at)
     local state = Order.state(order, at)
     if state == "completed" or state == "cancelled" or order.sent > order.received then
@@ -66,8 +98,7 @@ function Lifecycle.remind(self, order, at)
             phase, notice = 1, "noticeOrderUnassigned"
         end
     end
-    if phase and (order.reminderDeadline ~= deadline or phase > (order.reminderPhase or 0)) then
-        order.reminderDeadline, order.reminderPhase = deadline, phase
+    if phase and untold(order, phase, deadline) then
         local eventTimes = {
             order.created + 7 * day,
             order.created + 14 * day,

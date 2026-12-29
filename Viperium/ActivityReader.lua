@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the client and the catalogue know of a quest: whether the character can take it,
+-- where it is offered, what it gives or unlocks and which one follows it.
 local Catalogue = addon.DungeonCatalogue
 local Data = addon.QuestData
 local Reader = {}
@@ -90,24 +92,12 @@ local function prerequisites(platform, all, any)
     return true
 end
 
-local function raceAllowed(quest, race)
-    if not quest.races then
-        return true
-    end
-    for _, id in ipairs(quest.races) do
-        if id == race then
-            return true
-        end
-    end
-    return false
-end
-
 local function catalogueEligible(quest, member, level, faction)
     return level >= quest.minimum
         and (not quest.maximum or level <= quest.maximum)
         and (not quest.faction or quest.faction == faction)
         and (not quest.class or quest.class == member.classID)
-        and raceAllowed(quest, member.raceID)
+        and (not quest.races or addon.contains(quest.races, member.raceID))
 end
 
 local function catalogueRequirements(platform, quest, log)

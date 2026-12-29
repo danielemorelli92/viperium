@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The bags: what a new one gives over the smallest worn of its kind, in places.
+-- Reads the containers of the character playing, never those of others.
 local Bag = {}
 addon.BagUpgrade = Bag
 

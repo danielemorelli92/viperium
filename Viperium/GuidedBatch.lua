@@ -1,13 +1,12 @@
 local _, addon = ...
 -- The guided Leatherworking batch: its actions, map and materials.
-local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
-local Board = addon.ProfessionBoard
+local L, Theme, Choice, Board = addon.L, addon.Theme, addon.ProfessionChoice, addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local destinationName, itemLabel, itemRow, leatherLearningSource =
-    ui.destinationName, ui.itemLabel, ui.itemRow, ui.leatherLearningSource
-local professionArt, professionCaptures, recipeLearned =
-    ui.professionArt, ui.professionCaptures, ui.recipeLearned
+local farmingArea, itemLabel, itemRow, leatherLearningSource =
+    ui.farmingArea, ui.itemLabel, ui.itemRow, ui.leatherLearningSource
+local professionArt, professionCaptures, recipeLabel, recipeLearned =
+    ui.professionArt, ui.professionCaptures, ui.recipeLabel, ui.recipeLearned
 
 local function farmingAvailable(skill, faction)
     return addon.FarmLeatherworkingSlice
@@ -49,86 +48,10 @@ local function procuring(current)
     return false
 end
 
-local function farmingArea(platform, zone)
-    local name = destinationName(platform, zone.map) or L.farmSourceUnknown
-    return zone.areaKey and ("%s, %s"):format(L[zone.areaKey], name) or name
-end
-
--- "Crea 16 × Thick Leather con 96 × Heavy Leather".
-local function makeText(platform, action)
-    local inputs = {}
-    for index, input in ipairs(action.inputs) do
-        inputs[index] = ("%d × %s"):format(input.quantity, itemLabel(platform, input.id))
-    end
-    return L.farmConvertAction:format(
-        action.quantity,
-        itemLabel(platform, action.item),
-        table.concat(inputs, " + ")
-    )
-end
-
--- A sentence with what a conversion takes and what it gives.
-local function convertText(platform, action, format)
-    local inputs = {}
-    for index, input in ipairs(action.inputs) do
-        local name = itemLabel(platform, input.id)
-        inputs[index] = index == 1 and name or ("%d × %s"):format(input.quantity, name)
-    end
-    return format:format(
-        action.consumed,
-        table.concat(inputs, " + "),
-        action.quantity,
-        itemLabel(platform, action.item)
-    )
-end
-
-local function farmingAction(action, platform, name)
-    if action.kind == "withdraw" then
-        return L.farmWithdrawAction:format(
-            action.quantity,
-            name,
-            action.source == "bank" and L.farmBank or L.farmMailbox
-        )
-    elseif action.kind == "convert" then
-        return makeText(platform, action)
-    elseif action.kind == "gather" then
-        local area = action.zone and farmingArea(platform, action.zone)
-            or destinationName(platform, action.map)
-            or L.farmSourceUnknown
-        local text = L.farmGatherAction:format(action.quantity, name, area)
-        if action.zone and action.alternative then
-            local alternative = action.alternative
-            text = text
-                .. " · "
-                .. Names.npc(action.zone.npcName, true)
-                .. "\n"
-                .. L.farmZoneAlternative:format(
-                    farmingArea(platform, alternative) .. " · " .. Names.npc(alternative.npcName, true)
-                )
-        end
-        return text
-    elseif action.kind == "purchase" then
-        return (action.source == "vendor" and L.farmVendorAction or L.farmAuctionAction):format(
-            action.quantity,
-            name
-        )
-    end
-    if action.kind == "skinning_skillup" or action.kind == "skinning_trainer" then
-        local format = action.kind == "skinning_skillup" and L.farmSkinningSkillup or L.farmSkinningTrainer
-        return format:format(
-            action.target,
-            Names.npc(action.npc, action.kind == "skinning_skillup"),
-            destinationName(platform, action.map) or L.farmSourceUnknown
-        ) .. (action.levelUnverified and L.farmSkinningTrainerLevel or "")
-    end
-    local source = action.source == "bank" and L.farmBank or L.farmMailbox
-    return L.farmVerifyReserveAction:format(source, name)
-end
-
 local function farmingMapButtons(farm, platform)
     local selected = farm.zone and farm.zone.frame:IsShown() and farm.zone.zone
     local available = selected or (farm.zoneRemaining and farm.zoneRemaining > 0)
-    for index, button in ipairs(farm.mapButtons or {}) do
+    for index, button in ipairs(farm.mapButtons) do
         local zone = farm.zoneCandidates and farm.zoneCandidates[index]
         button:SetShown(zone ~= nil and not not available)
         if zone then
@@ -201,9 +124,8 @@ end
 --- Back to the followed profession and its current step, once the page is no
 --- longer open.
 function View:followGuided()
-    if self.guided and (self.selectedSkill ~= self.guided or self.inspectedStage) then
-        self.selectedSkill, self.inspectedStage = self.guided, nil
-        self.materialPlan.shown = nil
+    if self.guided and self.selectedSkill ~= self.guided then
+        self.selectedSkill = self.guided
         self:refresh(true)
     end
 end
@@ -231,9 +153,6 @@ end
 
 function View:presentFarmingMap(skill, recipeID, level, current, stop)
     local farm = self.farmingPanel
-    if not farm.mapButtons then
-        return
-    end
     if not current or (not current.materials and current.status ~= "await_inventory") then
         self:closeFarmingMap()
         return
@@ -384,7 +303,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
     for index = first, math.min(last, #coverage.bands) do
         local band = coverage.bands[index]
         local step = projection[band.from]
-        local name = addon.Widgets.display(Names.recipe(band.recipe.name))
+        local name = recipeLabel(band.recipe)
         local route = addon.RewardRecipeMaterials.leatherworkingRoute(
             { id = skill.id, rank = band.from, maximum = 300 },
             faction
@@ -569,10 +488,6 @@ function View:presentFarmMaterials(farm, current, preview, choice)
     return switchable
 end
 
-ui.convertText = convertText
-ui.farmCacheMatches = farmCacheMatches
-ui.farmingAction = farmingAction
-ui.farmingArea = farmingArea
 ui.farmingAvailable = farmingAvailable
 ui.farmingMapButtons = farmingMapButtons
 ui.procuring = procuring

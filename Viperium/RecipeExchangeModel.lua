@@ -1,4 +1,6 @@
 local _, addon = ...
+-- A listing of the exchange: how long it lasts, its packet, and in which order the
+-- members who could use a recipe are proposed. No client calls.
 local Model = {}
 addon.RecipeExchangeModel = Model
 
@@ -59,9 +61,6 @@ function Model.decode(message, at)
 end
 
 function Model.encode(record)
-    if record.kind == "F" then
-        return ("F|%d|%d|%d|%d"):format(record.item, record.spell, record.profession, record.changed)
-    end
     return ("D|%s|%s|%d|%d|%d|%d|%d|%d"):format(
         record.kind,
         record.state,

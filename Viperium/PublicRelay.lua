@@ -281,6 +281,7 @@ function Relay:prepare(response)
     for _ = 1, 64 do
         local ok, cursor, withdrawal = coroutine.resume(response.worker)
         if not ok then
+            addon.fault(cursor)
             self.response = nil
             return
         end

@@ -49,15 +49,9 @@ local function paginate(view, controls, total, room, height, limit)
         size = math.floor((room - FOOT) / height)
     end
     size = math.max(1, math.min(limit, size))
-    local pages = math.max(1, math.ceil(total / size))
-    local page = math.max(1, math.min(view[controls.field], pages))
+    local page, before = Parts.turnPages(controls, view[controls.field], total, size)
     view[controls.field] = page
-    controls.prev:SetShown(pages > 1)
-    controls.next:SetShown(pages > 1)
-    controls.prev:SetEnabled(page > 1)
-    controls.next:SetEnabled(page < pages)
-    Theme.setText(controls.count, pages > 1 and ("%d / %d"):format(page, pages) or "")
-    return (page - 1) * size, size
+    return before, size
 end
 
 function View.new(core, parent, heading)
@@ -450,17 +444,11 @@ function View:refresh(quiet)
         -- gone, and keeps it while the client reads the roster again.
         return
     end
-    if addon.PageParts.settled(self, self.core.platform:serverTime(), quiet) then
+    if Parts.settled(self, self.core.platform:serverTime(), quiet) then
         return
     end
     self.log:update()
-    local width, height = self.pane:GetWidth(), self.pane:GetHeight()
-    if type(width) ~= "number" or width <= 0 then
-        width = (self.parent:GetWidth() or sizes.window[1]) - sizes.contentLeft - sizes.padX - sizes.frame
-    end
-    if type(height) ~= "number" or height <= 0 then
-        height = (self.parent:GetHeight() or sizes.window[2]) - sizes.contentTop - 18
-    end
+    local width, height = Parts.size(self)
     local side = math.max(150, math.min(250, math.floor(width * 0.3)))
     local main = width - side - sizes.gap
     local low = math.max(100, math.min(230, math.floor(height * 0.34)))

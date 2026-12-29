@@ -1,4 +1,6 @@
 local _, addon = ...
+-- A comparison in words: the gain, what it is a share of, the piece it takes
+-- the place of. The numbers are the ones the engine has already made.
 local L, Widgets = addon.L, addon.Widgets
 local Presentation = {}
 addon.ComparisonPresentation = Presentation
@@ -21,31 +23,52 @@ function Presentation.number(value, precision, signed)
     return (sign < 0 and "-" or signed and "+" or "") .. magnitude, sign
 end
 
--- Only stamped personal evidence is eligible for the freshness gate.
--- An unstamped canonical activity result is not a legacy projection.
+--- The change of a stat, without trailing zeros: +7, +0,5.
+function Presentation.amount(value)
+    local text = Presentation.number(value, 2, true)
+    if text:find("%.") then
+        text = text:gsub("0+$", ""):gsub("%.$", "")
+    end
+    return (text:gsub("%.", ","))
+end
+
+--- The stats a comparison changes, the largest change first; with `limit` only
+--- the first ones.
+function Presentation.statChanges(result, limit)
+    local rows = {}
+    for key, change in pairs(result.changes or {}) do
+        if L.upgradeStats[key] and change.delta ~= 0 then
+            rows[#rows + 1] = { label = L.upgradeStats[key], value = change.delta }
+        end
+    end
+    table.sort(rows, function(a, b)
+        if math.abs(a.value) ~= math.abs(b.value) then
+            return math.abs(a.value) > math.abs(b.value)
+        end
+        return a.label < b.label
+    end)
+    for index = #rows, (limit or #rows) + 1, -1 do
+        rows[index] = nil
+    end
+    return rows
+end
+
+-- Whether a comparison of the player's own gear is of another moment. One that
+-- was never stamped is not measured by this.
 function Presentation.personalStale(result, service)
     return result and service and service.currentPersonalResult and not service:currentPersonalResult(result)
 end
 
 function Presentation.metric(result)
-    if result.contractVersion then
-        return result.comparisonMetric
-    end
-    return result.metric == "capacity" and "capacity" or "score"
+    return result.comparisonMetric
 end
 
+-- The gain, and the score (or the places of a bag) before and after.
 local function values(result)
-    if result.contractVersion then
-        local metric = Presentation.metric(result)
-        if metric == "capacity" then
-            return result.deltaRaw, result.baselineCapacity, result.candidateCapacity
-        elseif metric == "score" then
-            return result.deltaRaw, result.baselineScore, result.candidateScore
-        end
-        return nil
+    if result.comparisonMetric == "capacity" then
+        return result.deltaRaw, result.baselineCapacity, result.candidateCapacity
     end
-    -- Older projected rows/fixtures have no contract. Do not invent evidence.
-    return result.delta, result.baseline, result.value
+    return result.deltaRaw, result.baselineScore, result.candidateScore
 end
 
 -- The builds an item improves, for a character with two; nil otherwise.
@@ -57,26 +80,13 @@ function Presentation.buildNote(result)
     return builds[2] and addon.L.activityLootBoth:format(builds[1], builds[2]) or builds[1]
 end
 
-function Presentation.isPartial(result)
-    local raw, baseline, candidate = values(result)
-    return not result.contractVersion
-        or not finite(raw)
-        or not finite(baseline)
-        or not finite(candidate)
-        or result.deltaPartial
-        or result.partial
-        or result.dataConfidence ~= "observed"
-        or result.explanationConsistent == false
-end
-
 function Presentation.gain(result)
-    local raw = values(result)
-    local metric = Presentation.metric(result)
-    if metric ~= "score" and metric ~= "capacity" or not finite(raw) then
+    local raw, capacity = result.deltaRaw, result.comparisonMetric == "capacity"
+    if not finite(raw) then
         return L.comparisonUpdating, nil
     end
-    local formatted, sign = Presentation.number(raw, metric == "capacity" and 0 or 2, true)
-    local gain = (metric == "capacity" and L.comparisonCapacity or L.comparisonPoints):format(formatted)
+    local formatted, sign = Presentation.number(raw, capacity and 0 or 2, true)
+    local gain = (capacity and L.comparisonCapacity or L.comparisonPoints):format(formatted)
     if sign == 0 and raw ~= 0 then
         gain = gain .. " · " .. (raw > 0 and L.comparisonTinyPositive or L.comparisonTinyNegative)
     end
@@ -117,20 +127,20 @@ end
 -- The value alone: whether some of its evidence is partial only decides the
 -- order of the lists, and never becomes a label on screen.
 function Presentation.summary(result)
-    local metric = Presentation.metric(result)
+    local capacity = result.comparisonMetric == "capacity"
     local gain, sign = Presentation.gain(result)
     local raw, baseline, candidate = values(result)
-    local precision = metric == "capacity" and 0 or 2
+    local precision = capacity and 0 or 2
     if not sign or not finite(baseline) or not finite(candidate) then
         return gain, 0
     end
-    local key = sign > 0 and (metric == "capacity" and "comparisonCapacityPositive" or "upgradePositive")
-        or sign < 0 and (metric == "capacity" and "comparisonCapacityNegative" or "upgradeNegative")
+    local key = sign > 0 and (capacity and "comparisonCapacityPositive" or "upgradePositive")
+        or sign < 0 and (capacity and "comparisonCapacityNegative" or "upgradeNegative")
         or raw ~= 0 and "comparisonTiny"
-        or metric == "capacity" and "comparisonEqualCapacity"
+        or capacity and "comparisonEqualCapacity"
         or "upgradeEqual"
     local label = L[key]
-    local format = metric == "capacity" and L.comparisonBagSummary or L.comparisonSummary
+    local format = capacity and L.comparisonBagSummary or L.comparisonSummary
     return format:format(
         label,
         gain,
@@ -140,18 +150,12 @@ function Presentation.summary(result)
         sign
 end
 
--- Scalar evidence only: neither row nor selected detail needs the expensive
--- context, fingerprint, or provenance to describe its model and scenario.
+-- What the score is made for: the build, whether it is inferred, a profile
+-- chosen by hand.
 function Presentation.labels(result)
     local labels = {}
-    if not result.contractVersion then
-        labels[#labels + 1] = L.comparisonLegacy
-        return labels
-    end
-    if result.modelConfidence == "generic" or result.modelKind == "generic" then
+    if result.modelConfidence == "generic" then
         labels[#labels + 1] = L.comparisonGeneric
-    elseif result.modelConfidence ~= "heuristic" and result.modelConfidence ~= "notApplicable" then
-        labels[#labels + 1] = L.comparisonModelUnknown
     end
     if result.modelSource == "inferred" then
         labels[#labels + 1] = L.comparisonInferred
@@ -159,7 +163,7 @@ function Presentation.labels(result)
     if result.simulation then
         labels[#labels + 1] =
             L.comparisonSimulation:format(L.upgradeModes[result.simulation] or L.comparisonUnknown)
-    elseif Presentation.metric(result) == "score" then
+    elseif result.comparisonMetric == "score" then
         labels[#labels + 1] = L.comparisonProfile
     end
     return labels
@@ -184,24 +188,18 @@ function Presentation.reasons(result, lines)
     end
 end
 
+-- What to write in place of the name of a worn piece: nil when it has one.
 function Presentation.slotStatus(result, slot, item)
     if item then
-        if not item.name then
-            return L.pickerUnknownItem
-        end
-        return nil
+        return not item.name and L.pickerUnknownItem or nil
     end
-    if result.contractVersion then
-        if Presentation.metric(result) == "capacity" then
-            return result.bag and not result.bag.id and result.baselineCapacity == 0 and L.upgradeEmptySlot
-                or L.upgradeUnknownSlot
-        end
-        if result.equippedIdentities and result.equippedIdentities[slot] == false then
-            return L.upgradeEmptySlot
-        end
-        return L.upgradeUnknownSlot
+    local empty
+    if result.comparisonMetric == "capacity" then
+        empty = result.bag and not result.bag.id and result.baselineCapacity == 0
+    else
+        empty = result.equippedIdentities and result.equippedIdentities[slot] == false
     end
-    return L.upgradeUnknownSlot
+    return empty and L.upgradeEmptySlot or L.upgradeUnknownSlot
 end
 
 -- The name of a piece to replace, with where it is when it is not worn.
@@ -221,31 +219,27 @@ function Presentation.holds(result)
     return false
 end
 
+-- What an item takes the place of: one name, or two for two hands.
 function Presentation.replaced(result)
+    if result.comparisonMetric == "capacity" then
+        local bag = result.bag
+        local item = bag and bag.id and bag
+        return item and item.name and Widgets.display(addon.GameNames.item(item.name))
+            or Presentation.slotStatus(result, nil, item)
+    end
     local names = {}
-    if result.contractVersion then
-        if Presentation.metric(result) == "capacity" then
-            local bag = result.bag
-            local item = bag and bag.id and bag
-            return item and item.name and Widgets.display(addon.GameNames.item(item.name))
-                or Presentation.slotStatus(result, nil, item)
-        end
-        for _, slot in ipairs(result.replacementSlots or {}) do
-            local item = result.equipped and result.equipped[slot]
-            names[#names + 1] = item and item.name and owned(item)
-                or Presentation.slotStatus(result, slot, item)
-        end
-    else
-        for _, name in ipairs(result.previous or {}) do
-            names[#names + 1] = Widgets.display(name)
-        end
+    for _, slot in ipairs(result.replacementSlots or {}) do
+        local item = result.equipped and result.equipped[slot]
+        names[#names + 1] = item and item.name and owned(item) or Presentation.slotStatus(result, slot, item)
     end
     return #names > 0 and table.concat(names, " + ") or L.upgradeUnknownSlot
 end
 
+-- The level of the item offered, or with `slot` of the one worn there. Without
+-- a comparison, of the item alone.
 function Presentation.itemLevel(result, item, slot)
     local level
-    if result and result.contractVersion then
+    if result then
         local levels = result.itemLevels
         level = levels and (slot and levels.slots and levels.slots[slot] or not slot and levels.candidate)
     else

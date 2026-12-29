@@ -24,14 +24,7 @@ local primary = {
 }
 local secondary = { 129, 185, 356 }
 
-local function number(value)
-    local text = tostring(math.floor(value))
-    local changed
-    repeat
-        text, changed = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
-    until changed == 0
-    return text
-end
+local number = addon.grouped
 Advice.number = number
 
 function Advice.standingName(rank)
@@ -285,19 +278,6 @@ local function gear(input, add)
             target = row,
         })
     end
-end
-
---- "Friendly · 900 punti a Honored" for a reputation row.
-function Advice.reputationMeta(status)
-    if status.complete then
-        return Advice.standingName(status.rank)
-    end
-    local goal = status.target or status.rank + 1
-    local missing = L.reputationMissing:format(number(status.missing), Advice.standingName(goal))
-    return joined({
-        status.known and Advice.standingName(status.rank) or L.reputationUnknown,
-        missing,
-    })
 end
 
 -- An item to wear, never a reputation for its own sake: without an

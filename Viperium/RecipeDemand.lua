@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The requests of the others for a recipe that this character has in the bags or in
+-- the bank: one notice for each request.
 local Model = addon.RecipeExchangeModel
 local Demand = {}
 addon.RecipeDemand = Demand

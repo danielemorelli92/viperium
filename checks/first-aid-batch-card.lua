@@ -79,7 +79,7 @@ assert(loadfile(source .. "/PageParts.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
     platform = {
@@ -188,7 +188,7 @@ stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, 2)
 check(30, 2, 28)
 assert(view.step:IsShown())
 assert(pathText(view):find("Compra 28 × #4338", 1, true) == 1, pathText(view))
-assert(not view.openMap:IsShown() and not view.details:IsShown() and not view.farmingPanel)
+assert(not view.openMap:IsShown() and not view.farmingPanel)
 stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, nil)
 check(30, false, false)
 stage(225, 300, 10840, "Mageweave Bandage", 4338, 1, 30)

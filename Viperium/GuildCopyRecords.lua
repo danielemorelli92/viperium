@@ -1,7 +1,7 @@
+local _, addon = ...
 -- What GuildCopies compares and hands over: the live public records of each
 -- service, who answers for them, how they travel and how they are stored.
-local _, addon = ...
-local Records = {}
+local Records = { maxBody = 3000 }
 addon.GuildCopyRecords = Records
 
 local CalendarWire, CompetitionWire = addon.CalendarWire, addon.CompetitionWire
@@ -9,7 +9,21 @@ local OrderWire, Order = addon.OrderWire, addon.Order
 local Event, Races, Exchange = addon.CalendarEvent, addon.CompetitionModel, addon.RecipeExchangeModel
 local fields = addon.fields
 
-Records.maxBody = 3000
+-- One table for each kind of copy. `accept` stores one that a third member handed
+-- over. `place` gives the table that holds what it describes, its key there and,
+-- when the key does not say it all, the name that all its versions share. The
+-- rows of a `bundle` travel together, although each member may hold different
+-- ones. `answers` is the service whose members told something of their own about
+-- the record: they repeat it to who has just received it.
+local kinds = {
+    E = { answers = "calendar" },
+    B = { bundle = true },
+    A = {},
+    C = { answers = "competitions" },
+    X = {},
+    O = {},
+    W = { bundle = true },
+}
 
 -- The body inside the frames of a native packet.
 local function body(frames)
@@ -31,6 +45,12 @@ local function join(rows, head)
         kept[#kept + 1] = row
     end
     return kept[2] and table.concat(kept, ";") or nil
+end
+
+-- An author and an identifier, as most records are keyed.
+local function firstTwo(text)
+    local parts = fields(text, "|")
+    return parts[1] .. ":" .. (parts[2] or "")
 end
 
 local function calendarItems(core, at, actor, visit)
@@ -132,6 +152,55 @@ local function calendarItems(core, at, actor, visit)
     end
 end
 
+function kinds.E.accept(core, actor, text, at)
+    local event = CalendarWire.unpack(text, at)
+    if event and event.start + event.duration * 60 > at then
+        return core.calendar:acceptSnapshot(event, actor, at, "COPY")
+    end
+end
+
+function kinds.E.place(core, _, text)
+    return core.calendar:data(), firstTwo(text)
+end
+
+function kinds.B.accept(core, _, text, at, offline)
+    local rows = fields(text, ";")
+    local owner, id = rows[1]:match("^([^,]+),(%x+)$")
+    local event, any = { owner = owner, id = id }, false
+    for index = 2, owner and math.min(#rows, 2 * Event.maxParticipants + 1) or 1 do
+        local lead, actor, revision, stamp, rest = rows[index]:match("^([RP]),([^,]+),(%d+),(%d+),(.+)$")
+        revision, stamp = addon.RecordWire.number(revision), addon.RecordWire.number(stamp)
+        if revision and stamp and offline(actor) then
+            local detail = rest:gsub(",", "|")
+            local message = ("%s|%s|%s|%.0f|%.0f|%s"):format(
+                lead,
+                event.owner,
+                event.id,
+                revision,
+                stamp,
+                detail
+            )
+            local kind, action = CalendarWire.decodeAction(message, at)
+            if kind and core.calendar:acceptAction(kind, action, actor, at, "COPY") then
+                any = true
+            end
+        end
+    end
+    return any
+end
+
+function kinds.B.place(core, _, text)
+    local event, lead, author, rest = text:match("^([^;]+);([RP]),([^,]+),%d+,%d+,(.+)$")
+    if not event then
+        return nil, text
+    end
+    local target = lead == "R" and author or rest:match("^[^,]+")
+    local record = core.calendar:get((event:gsub(",", ":")))
+    return record and (lead == "R" and record.responses or record.decisions),
+        target,
+        table.concat({ event, lead, target }, "|")
+end
+
 local function announcementItems(core, at, actor, visit)
     local service = core.announcements
     for id, row in pairs(service:data() or {}) do
@@ -151,6 +220,15 @@ local function announcementItems(core, at, actor, visit)
             })
         end
     end
+end
+
+function kinds.A.accept(core, actor, text, at)
+    local row = core.announcements.codec.unpack(text, at)
+    return row and core.announcements:acceptSnapshot(row, actor, at, "COPY")
+end
+
+function kinds.A.place(core, _, text)
+    return core.announcements:data(), firstTwo(text)
 end
 
 local function raceItems(core, at, actor, visit)
@@ -285,6 +363,37 @@ local function tournamentItems(core, at, actor, visit)
     end
 end
 
+function kinds.C.accept(core, actor, text, at)
+    local row = CompetitionWire.unpack(text, at)
+    if row and (row.packet ~= "E" or Races.limit(row) > at) then
+        return core.competitions:acceptSnapshot(row, actor, at, "COPY")
+    end
+end
+
+-- A race, a tournament ("T") or one of its stages ("U").
+local function competition(core, text)
+    local races, parts = core.competitions, fields(text, "|")
+    local packet = parts[1]
+    if packet == "T" or packet == "U" then
+        return races.tournaments:data(), (parts[2] or "") .. ":" .. (parts[packet == "U" and 4 or 3] or "")
+    end
+    return races:data(), (parts[2] or "") .. ":" .. (parts[3] or "")
+end
+
+function kinds.C.place(core, _, text)
+    local rows, key = competition(core, text)
+    return rows, key, table.concat({ text:match("^([^|]*)|([^|]*)|([^|]*)") }, "|")
+end
+
+function kinds.X.accept(core, actor, text, at)
+    local lead, row = CompetitionWire.decodeAction(text, at)
+    return lead == "X" and core.competitions:acceptAction(lead, row, actor, at, "COPY")
+end
+
+function kinds.X.place(core, _, text)
+    return competition(core, text)
+end
+
 local function orderItems(core, at, actor, visit)
     local data = core.crafting:data(false)
     for key, order in pairs(data and data.shared or {}) do
@@ -310,6 +419,18 @@ local function orderItems(core, at, actor, visit)
             })
         end
     end
+end
+
+function kinds.O.accept(core, actor, text, at)
+    local id, revision, packed = text:match("^(%x+),(%d+),(.+)$")
+    revision = OrderWire.number(revision, 1, 4294967295)
+    local order = addon.isHex(id, 16) and revision and OrderWire.unpack(packed, id, revision, actor, at)
+    return order and not order.target and Order.open(order, at) and core.crafting:acceptSnapshot(order, true)
+end
+
+function kinds.O.place(core, actor, text)
+    local data = core.crafting:data(false)
+    return data and data.shared, Order.key(actor, text:match("^%x+") or "")
 end
 
 local function recipeItems(core, at, actor, visit)
@@ -360,6 +481,23 @@ local function recipeItems(core, at, actor, visit)
     end
 end
 
+function kinds.W.accept(core, actor, text, at)
+    local any = false
+    for index, packed in ipairs(fields(text, ";")) do
+        local row = index > 1 and index <= Exchange.limit + 1 and Exchange.decode(packed, at)
+        if row and Exchange.active(row, at) and core.recipes:acceptListing(actor, row, true) then
+            any = true
+        end
+    end
+    return any
+end
+
+function kinds.W.place(core, actor, text)
+    local found, spell = text:match(";D|(%u)|%a+|%d+|(%d+)|")
+    local key = (found or "") .. ":" .. (spell or "")
+    return (core.guild.recipeExchange or {})[actor], key, actor .. "|" .. key
+end
+
 -- Most useful first: an answer has a limited size.
 local sources = {
     { service = "calendar", items = calendarItems },
@@ -397,82 +535,9 @@ function Records.ask(core)
     end
 end
 
-local accept = {}
-
-function accept.E(core, actor, text, at)
-    local event = CalendarWire.unpack(text, at)
-    if event and event.start + event.duration * 60 > at then
-        return core.calendar:acceptSnapshot(event, actor, at, "COPY")
-    end
-end
-
-function accept.B(core, _, text, at, offline)
-    local rows = fields(text, ";")
-    local owner, id = rows[1]:match("^([^,]+),(%x+)$")
-    local event, any = { owner = owner, id = id }, false
-    for index = 2, owner and math.min(#rows, 2 * Event.maxParticipants + 1) or 1 do
-        local lead, actor, revision, stamp, rest = rows[index]:match("^([RP]),([^,]+),(%d+),(%d+),(.+)$")
-        revision, stamp = addon.RecordWire.number(revision), addon.RecordWire.number(stamp)
-        if revision and stamp and offline(actor) then
-            local detail = rest:gsub(",", "|")
-            local message = ("%s|%s|%s|%.0f|%.0f|%s"):format(
-                lead,
-                event.owner,
-                event.id,
-                revision,
-                stamp,
-                detail
-            )
-            local kind, action = CalendarWire.decodeAction(message, at)
-            if kind and core.calendar:acceptAction(kind, action, actor, at, "COPY") then
-                any = true
-            end
-        end
-    end
-    return any
-end
-
-function accept.A(core, actor, text, at)
-    local row = core.announcements.codec.unpack(text, at)
-    return row and core.announcements:acceptSnapshot(row, actor, at, "COPY")
-end
-
-function accept.C(core, actor, text, at)
-    local row = CompetitionWire.unpack(text, at)
-    if row and (row.packet ~= "E" or Races.limit(row) > at) then
-        return core.competitions:acceptSnapshot(row, actor, at, "COPY")
-    end
-end
-
-function accept.X(core, actor, text, at)
-    local lead, row = CompetitionWire.decodeAction(text, at)
-    return lead == "X" and core.competitions:acceptAction(lead, row, actor, at, "COPY")
-end
-
-function accept.O(core, actor, text, at)
-    local id, revision, packed = text:match("^(%x+),(%d+),(.+)$")
-    revision = OrderWire.number(revision, 1, 4294967295)
-    local order = addon.isHex(id, 16) and revision and OrderWire.unpack(packed, id, revision, actor, at)
-    return order and not order.target and Order.open(order, at) and core.crafting:acceptSnapshot(order, true)
-end
-
-function accept.W(core, actor, text, at)
-    local any = false
-    for index, packed in ipairs(fields(text, ";")) do
-        local row = index > 1 and index <= Exchange.limit + 1 and Exchange.decode(packed, at)
-        if row and Exchange.active(row, at) and core.recipes:acceptListing(actor, row, true) then
-            any = true
-        end
-    end
-    return any
-end
-
--- Rows that travel together, although each member may hold different ones.
-local bundles = { B = true, W = true }
-
 --- The parts of a copy that are compared and stored one by one.
 function Records.split(kind, text)
-    if not bundles[kind] then
+    if not (kinds[kind] and kinds[kind].bundle) then
         return { text }
     end
     local rows, list = fields(text, ";"), {}
@@ -482,55 +547,28 @@ function Records.split(kind, text)
     return list
 end
 
--- The tables that hold what a copy describes, and its key there.
-local function place(core, kind, actor, text)
-    local parts = fields(text, "|")
-    if kind == "E" or kind == "A" then
-        return core[kind == "E" and "calendar" or "announcements"]:data(), parts[1] .. ":" .. (parts[2] or "")
-    elseif kind == "O" then
-        local data = core.crafting:data(false)
-        return data and data.shared, Order.key(actor, text:match("^%x+") or "")
-    elseif kind == "W" then
-        local found, spell = text:match(";D|(%u)|%a+|%d+|(%d+)|")
-        return (core.guild.recipeExchange or {})[actor], (found or "") .. ":" .. (spell or "")
-    elseif kind == "B" then
-        local key, lead, author, rest = text:match("^([^;]+);([RP]),([^,]+),%d+,%d+,(.+)$")
-        local record = key and core.calendar:get((key:gsub(",", ":")))
-        if record then
-            return lead == "R" and record.responses or record.decisions,
-                lead == "R" and author or rest:match("^[^,]+")
-        end
-        return nil, text
-    end
-    local races, packet = core.competitions, parts[1]
-    if packet == "T" or packet == "U" then
-        return races.tournaments:data(), (parts[2] or "") .. ":" .. (parts[packet == "U" and 4 or 3] or "")
-    end
-    return races:data(), (parts[2] or "") .. ":" .. (parts[3] or "")
-end
-
 --- Names what a copy describes, the same for all its versions, and tells
 --- whether this client already holds something about it.
 function Records.subject(core, kind, actor, text)
-    local rows, key = place(core, kind, actor, text)
-    local name = kind == "W" and actor .. "|" .. key or key
-    if kind == "C" then
-        name = table.concat({ text:match("^([^|]*)|([^|]*)|([^|]*)") }, "|")
-    elseif kind == "B" then
-        local event, lead, author, rest = text:match("^([^;]+);([RP]),([^,]+),%d+,%d+,(.+)$")
-        name = event and table.concat({ event, lead, lead == "R" and author or rest:match("^[^,]+") }, "|")
-            or text
+    if not kinds[kind] then
+        return kind .. "|" .. text, false
     end
-    return kind .. "|" .. tostring(name), rows and rows[key] and true or false
+    local rows, key, name = kinds[kind].place(core, actor, text)
+    return kind .. "|" .. tostring(name or key), rows and rows[key] and true or false
 end
 
 --- Stores a copy that a third member handed over. `offline` tells whether a
 --- member is away: nobody speaks for who is online.
 function Records.accept(core, lead, actor, text, at, offline)
-    if not accept[lead] or (lead ~= "B" and not offline(actor)) then
+    if not kinds[lead] or (lead ~= "B" and not offline(actor)) then
         return false
     end
-    return accept[lead](core, actor, text, at, offline) or false
+    return kinds[lead].accept(core, actor, text, at, offline) or false
+end
+
+--- The service whose members repeat what they said of a record of this kind.
+function Records.answers(kind)
+    return kinds[kind] and kinds[kind].answers
 end
 
 --- Whether a third member may hand the item over: only what it received from

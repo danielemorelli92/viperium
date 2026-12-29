@@ -46,13 +46,7 @@ function Release:reset()
 end
 
 local MAX_STAMP = 4294967295
-
-local function decimal(text)
-    if type(text) == "string" and #text <= 10 and text:match("^[1-9]%d*$") then
-        local value = tonumber(text)
-        return value <= MAX_STAMP and value or nil
-    end
-end
+local decimal = addon.Wire.decimal
 
 -- The administrator's latest decision wins, whether it raises or lowers the floor.
 local function newerRecord(candidate, previous)
@@ -278,6 +272,13 @@ function Release:observe(guid, text, mode, now)
     if version.code < self.current.code and self:administrator() then
         self:prompt(now)
     end
+end
+
+--- Whether a member runs `text` or a later release, from the packets heard
+--- in this session.
+function Release:runs(guid, text)
+    local version = parse((self.observed[guid] or ""):sub(1, -2))
+    return version ~= nil and version.code >= parse(text).code
 end
 
 function Release:observeDebug(guid, version, mode)

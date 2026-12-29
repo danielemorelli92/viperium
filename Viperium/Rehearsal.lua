@@ -1,5 +1,5 @@
 local _, addon = ...
-local Rehearsal = { order = {}, cases = {}, groups = { "notices", "scenes" } }
+local Rehearsal = { cases = {}, groups = { "notices", "scenes" } }
 Rehearsal.__index = Rehearsal
 addon.Rehearsal = Rehearsal
 
@@ -12,11 +12,10 @@ addon.Rehearsal = Rehearsal
 -- Adding one: see "In-game rehearsals" in docs/DEVELOPMENT.md.
 
 --- Registers a rehearsal: { id, group = "notices" | "scenes", run = function(stage) }.
---- Its title and help are L.rehearsalCases[id].
+--- Its title and help are L.rehearsalCases[id], its place Rehearsal.order.
 function Rehearsal.add(case)
     assert(not Rehearsal.cases[case.id], case.id)
     Rehearsal.cases[case.id] = case
-    Rehearsal.order[#Rehearsal.order + 1] = case
 end
 
 local function deepCopy(value)

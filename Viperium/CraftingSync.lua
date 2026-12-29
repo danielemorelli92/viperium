@@ -1,6 +1,6 @@
--- Order snapshot exchange: full answers to peers, per-order queries and
--- validation of incoming snapshots. Mixed into the Crafting service.
 local _, addon = ...
+-- The orders and the registrations between the members: the answers to who asks,
+-- one order asked again, and the snapshots that arrive.
 local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = addon.Crafting
 

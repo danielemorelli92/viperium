@@ -341,7 +341,6 @@ function View:read()
             self.issue = not self.result and "upgradeLoading" or nil
         elseif
             selected
-            and selected.contractVersion
             and (not self.compareSelection or service:currentPersonalResult(selected, self.compareSelection))
             and (
                 not (self.origin or self.offer or self.gearListing or selected.personalRevision ~= nil)

@@ -650,6 +650,51 @@ test("the running addon keeps a comparison until something it used changes", fun
     equal(Choice.computed, before + 3)
 end)
 
+test("the running addon counts an item once for each change of the bags", function()
+    local owned, bank, asked = { [1] = 10 }, {}, { bags = 0, all = 0 }
+    local prices, state = fixture({
+        C_Item = {
+            GetItemCount = function(id, withBank)
+                asked[withBank and "all" or "bags"] = asked[withBank and "all" or "bags"] + 1
+                return (owned[id] or 0) + (withBank and bank[id] or 0)
+            end,
+        },
+    })
+    local Choice = addon.ProfessionChoice
+    prices.core.slices, prices.core.upgrades = {}, { bagRevision = 1 }
+    prices:store().items = { [1] = { p = 100, q = 999, t = NOW }, [2] = { p = 60, q = 999, t = NOW } }
+    local skill = { id = 165, rank = 210, maximum = 225 }
+    local capture = {
+        rank = 210,
+        maximum = 225,
+        recipes = { known(11, "optimal", { { 1, 10 } }), known(12, "optimal", { { 2, 20 } }) },
+    }
+    local function ask()
+        asked.bags, asked.all = 0, 0
+        return Choice.compare(prices, skill, capture, nil, Choice.bagStock(prices.platform), false, true)
+    end
+    local choice, before = ask(), Choice.computed
+    equal(choice.recipe.id, 11)
+    -- The bags are asked only for what is somewhere, the rest is asked once.
+    equal(asked.bags, 1)
+    assert(asked.all > 1)
+    -- Nothing changed: nobody counts again.
+    equal(ask(), choice)
+    equal(asked.all, 0)
+    -- Something else was looted: the items are counted, the answer stays.
+    prices.core.upgrades.bagRevision = 2
+    equal(ask(), choice)
+    assert(asked.all > 1)
+    equal(ask(), choice)
+    equal(asked.all, 0)
+    -- The bank changes without that signal: a moment later it counts too.
+    bank[2] = 300
+    equal(ask(), choice)
+    state.now = NOW + 2
+    equal(ask().recipe.id, 12)
+    equal(Choice.computed, before + 1)
+end)
+
 test("professions that work at an anvil are compared too, a missing tool is not", function()
     local prices = fixture()
     prices:store().items = {
@@ -1363,6 +1408,109 @@ test("patterns met at a merchant are remembered with the place", function()
     assert(ok, problem)
 end)
 
+test("a pattern the client still loads at the merchant waits for its rank", function()
+    local reader, loaded, open = addon.RecipeItemReader.read, false, true
+    local prices, _, values = learner(197, { [777] = { 778, { { 4338, 2 } } } }, { 12053 }, {
+        GetMerchantNumItems = function()
+            return open and 1 or 0
+        end,
+        GetMerchantItemID = function()
+            return 776
+        end,
+        GetMerchantItemInfo = function()
+            return "Pattern", nil, 5000, 1, 1, true, nil, false
+        end,
+        UnitName = function()
+            return "Millie Gregorian"
+        end,
+    })
+    -- Known from the client's own tables before its tooltip arrives.
+    addon.RecipeItemReader.read = function(_, item)
+        return item == 776 and { item = 776, spell = 777, profession = 197, rank = loaded and 190 or nil }
+            or nil
+    end
+    local trades = prices.platform.api.C_TradeSkillUI
+    trades.GetRecipeInfo = function(id)
+        return id == 777 and { name = "Robe", learned = false, maxTrivialLevel = 235 } or nil
+    end
+    local function offered(rank)
+        local skill = { id = 197, name = "Sartoria", rank = rank, maximum = 225 }
+        return #addon.RecipeOffers.list(prices, skill, values, none)
+    end
+    local ok, problem = pcall(function()
+        prices:merchant()
+        equal(prices:store().recipes[776], nil)
+        equal(offered(20), 0)
+        -- An older version kept it without the rank: it is no advice either.
+        prices:store().recipes[776] = { spell = 777, skill = 197 }
+        equal(offered(20), 0)
+        prices:merchant()
+        loaded = true
+        prices:itemChanged(776)
+        equal(prices:store().recipes[776].rank, 190)
+        equal(offered(189), 0)
+        equal(offered(195), 1)
+        -- Arrived after the merchant was left: read at the next visit.
+        prices:store().recipes[776], loaded = nil, false
+        prices:merchant()
+        loaded, open = true, false
+        prices:itemChanged(776)
+        equal(prices:store().recipes[776], nil)
+    end)
+    addon.RecipeItemReader.read = reader
+    assert(ok, problem)
+end)
+
+test("a pattern somebody else met is read again at the merchant", function()
+    local reader = addon.RecipeItemReader.read
+    local prices = fixture({
+        GetMerchantNumItems = function()
+            return 1
+        end,
+        GetMerchantItemID = function()
+            return 776
+        end,
+        GetMerchantItemInfo = function()
+            return "Pattern", nil, 4500, 1, -1, true, nil, false
+        end,
+        UnitName = function()
+            return "Millie Gregorian"
+        end,
+    })
+    local told = {}
+    prices.core.fieldData = {
+        items = function(_, kind)
+            return kind == "R" and { [776] = true } or {}
+        end,
+        seen = function(_, kind, id)
+            return kind == "R" and id == 776 and { price = 5000, npc = 1 } or nil
+        end,
+        npc = function()
+            return { name = "Millie Gregorian", map = 1454 }
+        end,
+        speaker = function()
+            return { reaction = 5, npc = 1 }
+        end,
+        price = function(_, kind, id, copper)
+            told[#told + 1] = kind .. id .. "=" .. copper
+        end,
+    }
+    addon.RecipeItemReader.read = function(_, item)
+        return item == 776 and { item = 776, spell = 777, profession = 197, rank = 190 } or nil
+    end
+    local ok, problem = pcall(function()
+        equal(prices:pattern(776), 5000)
+        prices:merchant()
+        -- This character's own price, told to the others as a pattern's.
+        equal(prices:pattern(776), 4500)
+        equal(table.concat(told, " "), "R776=4500")
+        equal(prices:store().recipes[776].rank, 190)
+        equal(prices:store().vendors[776], nil)
+    end)
+    addon.RecipeItemReader.read = reader
+    assert(ok, problem)
+end)
+
 test("every crafting profession offers lessons, with a trainer to visit", function()
     for _, skill in ipairs({ 129, 164, 165, 171, 185, 197, 202, 333 }) do
         local rows = addon.TrainerRecipes[skill]
@@ -1477,6 +1625,96 @@ test("a dropped recipe is advised only while somebody sells it", function()
     addon.RecipeItemReader.read = reader
 end)
 
+test("a recipe on a cooldown of days is no way to raise a profession", function()
+    -- Transmute: Mithril to Truesilver, which would even pay for itself.
+    local prices, _, values = learner(171, { [11480] = { 6037, { { 3860, 1 } } } }, { 11449 })
+    prices:store().items = {
+        [3860] = { p = 100, q = 900, t = NOW },
+        [6037] = { p = 5000, q = 90, t = NOW },
+        [3821] = { p = 400, q = 900, t = NOW },
+    }
+    prices.platform.api.C_TradeSkillUI.GetRecipeInfo = function(id)
+        return { name = "R" .. id, learned = false, maxTrivialLevel = 300 }
+    end
+    local transmute = known(11480, "optimal", { { 3860, 1 } })
+    local potion = known(11449, "medium", { { 3821, 2 } })
+    transmute.item, transmute.grey = 6037, 300
+    local capture = { rank = 230, maximum = 300, recipes = { transmute, potion } }
+    equal(prices:cheapest(capture, none).recipe.id, 11449)
+    -- Nor one to learn from a merchant met on the way.
+    prices:store().recipes[9305] = { spell = 11480, skill = 171, rank = 225, npc = "Test", map = 1446 }
+    prices:store().patterns[9305] = 10
+    local skill = { id = 171, name = "Alchimia", rank = 230, maximum = 300 }
+    for _, offer in ipairs(addon.RecipeOffers.list(prices, skill, values, none)) do
+        assert(offer.id ~= 11480)
+    end
+end)
+
+test("of two patterns for the same recipe the owned one counts, else the cheaper", function()
+    local reader, items = addon.RecipeItemReader.read, addon.RecipeItems[164]
+    addon.RecipeItems[164] = { 9000001, 9000002, 9000003 }
+    addon.RecipeItemReader.read = function(_, item)
+        return { item = item, spell = 3325, profession = 164, rank = 35, transferable = true }
+    end
+    local ok, problem = pcall(function()
+        local prices, _, values = learner(164, { [3325] = { 3474, { { 2840, 2 } } } }, { 2662 })
+        prices:store().items = {
+            [9000001] = { p = 700, q = 1, t = NOW },
+            [9000002] = { p = 600, q = 1, t = NOW },
+            [9000003] = { p = 900, q = 1, t = NOW },
+        }
+        local skill = { id = 164, name = "Forgiatura", rank = 40, maximum = 75 }
+        local function first(owned)
+            local offer = addon.RecipeOffers.list(prices, skill, values, function(id)
+                return id == owned and 1 or 0
+            end)[1]
+            return offer.learn
+        end
+        equal(first().pattern, 9000002)
+        equal(first().cost, 600)
+        equal(first(9000001).source, "owned")
+        equal(first(9000001).pattern, 9000001)
+    end)
+    addon.RecipeItemReader.read, addon.RecipeItems[164] = reader, items
+    assert(ok, problem)
+end)
+
+test("a point of Mining and a level change a comparison of a moment ago", function()
+    local Choice, reader, items = addon.ProfessionChoice, addon.RecipeItemReader.read, addon.RecipeItems[164]
+    local ok, problem = pcall(function()
+        -- Copper Chain Belt needs no lesson; the pattern on sale wants level 20.
+        local prices = learner(164, { [3325] = { 3474, { { 2840, 1 } } } }, { 2662 })
+        addon.RecipeItems[164] = { 9000001 }
+        addon.RecipeItemReader.read = function(_, item)
+            return { item = item, spell = 3325, profession = 164, rank = 35, level = 20, transferable = true }
+        end
+        prices:store().items = {
+            [2770] = { p = 1, q = 999, t = NOW },
+            [2771] = { p = 1, q = 999, t = NOW },
+            [2841] = { p = 900, q = 999, t = NOW },
+            [9000001] = { p = 10, q = 1, t = NOW },
+        }
+        local mining = { id = 186, rank = 64, maximum = 75 }
+        local profile, member = prices.core.profiles:localProfile("A"), { level = 19 }
+        profile.professions = { values = { mining } }
+        prices.core.slices, prices.core.roster = {}, { members = { A = member } }
+        local capture = { rank = 40, maximum = 75, recipes = { known(2662, "optimal", { { 2841, 6 } }) } }
+        local function ask()
+            local skill = { id = 164, rank = 40, maximum = 75 }
+            return Choice.compare(prices, skill, capture, nil, none, true, true)
+        end
+        equal(ask().cost, 5400)
+        -- Bronze is smelted from here on: the ore costs less than the bars.
+        mining.rank = 65
+        assert(ask().cost < 100, ask().cost)
+        equal(ask().recipe.id, 2662)
+        member.level = 20
+        equal(ask().recipe.id, 3325)
+    end)
+    addon.RecipeItemReader.read, addon.RecipeItems[164] = reader, items
+    assert(ok, problem)
+end)
+
 test("the auction search covers the patterns of the professions still growing", function()
     local prices = learner(164, {}, { 1 })
     local profile = prices.core.profiles.localProfile(nil, "A")
@@ -1518,6 +1756,17 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     equal(step.state, "fish")
     equal(other, nil)
     assert(choice.fished and choice.cost <= 0)
+    -- Free also for a client that counts the bags and finds no fish in them.
+    prices.platform.api.C_Item = {
+        GetItemCount = function()
+            return 0
+        end,
+    }
+    step, other, choice = combined(Choice.bagStock(prices.platform))
+    equal(step.state, "fish")
+    equal(other, nil)
+    assert(choice.fished and choice.cost <= 0)
+    prices.platform.api.C_Item = nil
     -- At the rank cap of Fishing the fish has to be bought: the omelet wins.
     fishing.rank = 225
     step, other, choice = combined()
@@ -1531,6 +1780,34 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     step, other = combined()
     equal(step.state, "fish")
     equal(other, nil)
+end)
+
+test("the last point of Fishing changes the advice at once, also a moment after a loot", function()
+    local prices = learner(185, {}, { 7755, 3376 })
+    local profile = prices.core.profiles.localProfile(nil, "A")
+    local fishing = { id = 356, name = "Pesca", rank = 224, maximum = 225 }
+    profile.professions = { values = { { id = 185, name = "Cucina", rank = 135, maximum = 225 }, fishing } }
+    prices:store().items = {
+        [6308] = { p = 200, q = 99, t = NOW },
+        [3685] = { p = 80, q = 99, t = NOW },
+        [2692] = { p = 40, q = 99, t = NOW },
+    }
+    local capture = {
+        rank = 135,
+        maximum = 225,
+        recipes = {
+            known(7755, "optimal", { { 6308, 1 } }, "gated", {}),
+            known(3376, "optimal", { { 3685, 1 }, { 2692, 1 } }, "gated", {}),
+        },
+    }
+    -- The running addon: the fish is looted, then the point arrives.
+    prices.core.prices, prices.core.slices, prices.core.upgrades = prices, {}, { bagRevision = 1 }
+    local function advised()
+        return select(2, addon.ProfessionChoice.combined(prices.core, profile, "Horde", 40, capture, none))
+    end
+    equal(advised(), nil)
+    fishing.rank = 225
+    equal(advised().recipe.id, 3376)
 end)
 
 test("materials name a zone, and the creature to kill or skin", function()

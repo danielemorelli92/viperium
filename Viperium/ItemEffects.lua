@@ -41,6 +41,30 @@ Effects.swing, Effects.blowEvery, Effects.blockEvery = 2.5, 2, 10
 local function rating(stat, percent)
     return percent * addon.Upgrade.level60RatingsPerPercent[stat]
 end
+Effects.rating = rating
+
+-- A number in a line, and its value.
+local number = "([%d][%d%.,]*)"
+
+local function numberOf(text)
+    return tonumber((text:gsub(",", ""):gsub("%.$", "")))
+end
+Effects.value = numberOf
+
+--- A pattern written with # for a number, which it captures.
+function Effects.pattern(text)
+    return (text:gsub("#", function()
+        return number
+    end))
+end
+
+-- The patterns of this file, each made once.
+local patterns = setmetatable({}, {
+    __index = function(made, text)
+        made[text] = Effects.pattern(text)
+        return made[text]
+    end,
+})
 
 local flat = {
     ["strength"] = { "strength" },
@@ -118,10 +142,8 @@ local percents = {
     ["melee attack speed"] = { "attackSpeed", "haste" },
 }
 
-local number = "([%d][%d%.,]*)"
-
 local function amount(text)
-    local value = tonumber((text:gsub(",", ""):gsub("%.$", "")))
+    local value = numberOf(text)
     return value and value > 0 and value < 100000 and value or nil
 end
 
@@ -144,6 +166,13 @@ end
 
 local function add(values, stat, value)
     values[stat] = (values[stat] or 0) + value
+end
+
+-- `share` is the part of the time the bonuses are up, when it is not all of it.
+local function addAll(values, bonus, share)
+    for stat, value in pairs(bonus) do
+        add(values, stat, value * (share or 1))
+    end
 end
 
 local function named(name, value, percent, values)
@@ -172,9 +201,9 @@ local function atom(text, values)
         :gsub("^your ", "")
         :gsub("^additional ", "")
         :gsub(", doubled against .+$", "")
-    local value = text:match("^" .. number .. " mana per 5 sec$")
-        or text:match("^mana regen " .. number .. " per 5 sec$")
-        or text:match("^" .. number .. " mana every 5 sec$")
+    local value = text:match(patterns["^# mana per 5 sec$"])
+        or text:match(patterns["^mana regen # per 5 sec$"])
+        or text:match(patterns["^# mana every 5 sec$"])
     if value then
         local count = amount(value)
         if count then
@@ -183,12 +212,12 @@ local function atom(text, values)
         return count ~= nil
     end
     local name, percent
-    name, value, percent = text:match("^(.-) by " .. number .. "(%%?)$")
+    name, value, percent = text:match(patterns["^(.-) by #(%%?)$"])
     if not name then
-        name, value, percent = text:match("^(.-) ?%+" .. number .. "(%%?)$")
+        name, value, percent = text:match(patterns["^(.-) ?%+#(%%?)$"])
     end
     if not name or name == "" then
-        value, percent, name = text:match("^%+?" .. number .. "(%%?) (.+)$")
+        value, percent, name = text:match(patterns["^%+?#(%%?) (.+)$"])
     end
     local count = value and amount(value)
     return count ~= nil and named(name, count, percent == "%", values)
@@ -198,9 +227,7 @@ end
 local function bonuses(text, values)
     local whole = {}
     if atom(text, whole) then
-        for stat, value in pairs(whole) do
-            add(values, stat, value)
-        end
+        addAll(values, whole)
         return true
     end
     for _, separator in ipairs({ "/", ", and ", ", ", " and " }) do
@@ -212,9 +239,7 @@ local function bonuses(text, values)
             end
             local parts = {}
             if atom(text:sub(1, first - 1), parts) and bonuses(text:sub(last + 1), parts) then
-                for stat, value in pairs(parts) do
-                    add(values, stat, value)
-                end
+                addAll(values, parts)
                 return true
             end
             from = last + 1
@@ -386,8 +411,8 @@ local function damage(text)
     end
     local total
     -- "10 nature damage every 1 sec ... for 7 sec" ticks; "18 damage over 6 sec" is a sum.
-    local rest = text:gsub(number .. " ?%a* damage every " .. number .. " sec(.*)", function(each, step, tail)
-        local lasts = tail:match("for " .. number .. " sec") or tail:match("lasts for " .. number .. " sec")
+    local rest = text:gsub(patterns["# ?%a* damage every # sec(.*)"], function(each, step, tail)
+        local lasts = tail:match(patterns["for # sec"]) or tail:match(patterns["lasts for # sec"])
         local hit, every, duration = amount(each), amount(step), lasts and amount(lasts)
         if hit and every and duration then
             total = (total or 0) + hit * duration / every
@@ -395,25 +420,22 @@ local function damage(text)
         return ""
     end)
     -- "10 health and mana every 1 sec for 10 sec", taken from the target.
-    rest = rest:gsub(
-        number .. " health ?[%a ]- every " .. number .. " sec[^%d]- for " .. number .. " sec",
-        function(each, step, lasts)
-            local hit, every, duration = amount(each), amount(step), amount(lasts)
-            if hit and every and duration then
-                total = (total or 0) + hit * duration / every
-            end
-            return ""
+    rest = rest:gsub(patterns["# health ?[%a ]- every # sec[^%d]- for # sec"], function(each, step, lasts)
+        local hit, every, duration = amount(each), amount(step), amount(lasts)
+        if hit and every and duration then
+            total = (total or 0) + hit * duration / every
         end
-    )
+        return ""
+    end)
     rest = rest:gsub(" or %a+ damage", " damage")
-    for value in rest:gmatch(number .. " ?%a* damage") do
+    for value in rest:gmatch(patterns["# ?%a* damage"]) do
         total = (total or 0) + (amount(value) or 0)
     end
-    for value in rest:gmatch("steal[sing]* " .. number .. " life") do
+    for value in rest:gmatch(patterns["steal[sing]* # life"]) do
         total = (total or 0) + (amount(value) or 0)
     end
     -- "42 fire and 14 frost damage": the first amount has no "damage" of its own.
-    local first = rest:match(number .. " %a+ and " .. number .. " %a+ damage")
+    local first = rest:match(patterns["# %a+ and # %a+ damage"])
     if first and not rest:find(" by " .. first, 1, true) then
         total = (total or 0) + (amount(first) or 0)
     end
@@ -429,15 +451,15 @@ local triggers = {
     { "^chance on hit to (.+)$", "hit" },
     { "^attacks have a chance to (.+)$", "hit" },
     { "^melee and ranged attacks have a chance to (.+)$", "hit" },
-    { "^when struck in combat has a " .. number .. "%% chance of (.+)$", "struck", true },
-    { "^when struck in melee combat, has a " .. number .. "%% chance of (.+)$", "struck", true },
+    { patterns["^when struck in combat has a #%% chance of (.+)$"], "struck", true },
+    { patterns["^when struck in melee combat, has a #%% chance of (.+)$"], "struck", true },
     { "^when damaged, has a chance to (.+)$", "struck" },
 }
 
 local function manaIn(text)
-    local value = text:match("restore " .. number .. " mana")
-        or text:match("drain " .. number .. " mana")
-        or text:match("^reduce the mana cost of your next spell cast within %d+ sec by " .. number .. "$")
+    local value = text:match(patterns["restore # mana"])
+        or text:match(patterns["drain # mana"])
+        or text:match(patterns["^reduce the mana cost of your next spell cast within %d+ sec by #$"])
     return value and amount(value)
 end
 
@@ -455,12 +477,10 @@ local function triggered(text, kind, every, facts, values)
         end
         return false
     end
-    local body, lasts = text:match("^(.-) for " .. number .. " sec$")
+    local body, lasts = text:match(patterns["^(.-) for # sec$"])
     local parts, duration = {}, lasts and amount(lasts)
     if duration and buff(body:gsub("^grant you ", ""), parts) then
-        for stat, value in pairs(parts) do
-            add(values, stat, value * math.min(1, duration / every))
-        end
+        addAll(values, parts, math.min(1, duration / every))
         return true
     end
     local mana, hit = kind ~= "struck" and manaIn(text), damage(text)
@@ -481,19 +501,15 @@ end
 
 -- Damage added to every spell, blow or block, without a chance.
 local function constant(text, facts, values)
-    local cast = text:match("^harmful spell casts sear the target for " .. number .. " %a+ damage$")
-    local both = text:match("^spells and attacks deal " .. number .. " %a+ damage$")
-    local melee = text:match("^adds " .. number .. " %a+ damage to your melee attacks$")
-        or text:match("^melee weapon attacks deal " .. number .. " %a+ damage to both you and your target$")
-    local block = text:match("^deals " .. number .. " ?%a* damage every time you block$")
-        or text:match("^deals " .. number .. " ?%a* damage whenever you block$")
+    local cast = text:match(patterns["^harmful spell casts sear the target for # %a+ damage$"])
+    local both = text:match(patterns["^spells and attacks deal # %a+ damage$"])
+    local melee = text:match(patterns["^adds # %a+ damage to your melee attacks$"])
+        or text:match(patterns["^melee weapon attacks deal # %a+ damage to both you and your target$"])
+    local block = text:match(patterns["^deals # ?%a* damage every time you block$"])
+        or text:match(patterns["^deals # ?%a* damage whenever you block$"])
     local struck = text:match("^when struck in combat,? y?o?u? ?inflicts? (.+) to the attacker$")
     local first, step, stacks = text:match(
-        "^melee attacks with this weapon torture the target, dealing "
-            .. number
-            .. " %a+ damage and increasing your damage dealt to that target with this effect by "
-            .. number
-            .. ", stacking up to (%d+) times$"
+        patterns["^melee attacks with this weapon torture the target, dealing # %a+ damage and increasing your damage dealt to that target with this effect by #, stacking up to (%d+) times$"]
     )
     local swing = facts.weapon and facts.speed or Effects.swing
     local value = amount(cast or both or melee or block or first or "") or struck and damage(struck)
@@ -552,96 +568,88 @@ local function cooldownIn(text)
     return seconds(inside), rest
 end
 
--- "Values" of one sentence, or nil when no rule describes it. `share` is the
--- part of the time a bonus with a duration is up.
-local function sentence(text, facts, values)
-    if matches(situational, text) then
+-- Mana given back each time, at once or over some seconds.
+local function manaRestored(text)
+    local whole = text:match(patterns["^restores # mana$"])
+        or text:match(patterns["^instantly restores # mana$"])
+    if whole then
+        return amount(whole)
+    end
+    local each, step, lasts = text:match(patterns["^restores # mana every # sec for # sec$"])
+    if each and amount(each) and amount(step) and amount(lasts) then
+        return amount(each) * amount(lasts) / amount(step)
+    end
+end
+
+-- What a proc of a weapon adds to its blows.
+local function weaponProc(text, every, facts, values)
+    local certain = text:match(
+        patterns["^all attacks are guaranteed to land and will be critical strikes for the next # sec$"]
+    )
+    if certain and amount(certain) then
+        add(values, "crit", rating("crit", 100 * amount(certain) / every))
         return true
     end
+    local plus, gap, lasts =
+        text:match(patterns["^attack all nearby enemies, dealing weapon damage plus # every # sec for # sec"])
+    if plus and facts.speed and facts.dps and amount(gap) and amount(lasts) then
+        local blow = facts.speed * facts.dps + (amount(plus) or 0)
+        add(values, "weaponDps", blow * amount(lasts) / amount(gap) / every)
+        return true
+    end
+    local hit = damage(text)
+    if hit then
+        add(values, "weaponDps", hit / every)
+        return true
+    end
+    if text:find("^grants an extra attack on your next swing") and facts.speed and facts.dps then
+        add(values, "weaponDps", facts.speed * facts.dps / every)
+        return true
+    end
+    return false
+end
+
+-- An effect that returns every so often: a "Use:" after its cooldown, a "Chance
+-- on hit:" at the rate of its procs. True when a rule describes it.
+local function repeated(text, body, duration, facts, values)
+    local every = facts.cooldown
     if facts.trigger == "onProc" then
-        text = text:gsub("^knocks target silly for %d+ sec and ", "")
+        every = facts.period
     end
-    local body, lasts, unit = text:match("^(.-) for " .. number .. " (%a+)$")
-    local duration = lasts and units[unit] and amount(lasts) and amount(lasts) * units[unit]
-    local timed = facts.trigger == "onUse" or facts.trigger == "onProc"
-    if timed then
-        local every = facts.trigger == "onUse" and facts.cooldown
-            or facts.trigger == "onProc" and facts.period
-        if every then
-            local restored = text:match("^restores " .. number .. " mana$")
-                or text:match("^instantly restores " .. number .. " mana$")
-            local each, step, over = text:match(
-                "^restores " .. number .. " mana every " .. number .. " sec for " .. number .. " sec$"
-            )
-            local mana = restored and amount(restored)
-                or each
-                    and amount(each)
-                    and amount(step)
-                    and amount(over)
-                    and amount(each) * amount(over) / amount(step)
-            if mana then
-                add(values, "mana", mana * 5 / every)
-                return true
-            end
-            local parts = {}
-            if duration and buff(body, parts) then
-                for stat, value in pairs(parts) do
-                    add(values, stat, value * math.min(1, duration / every))
-                end
-                return true
-            end
-            local cheaper, span = text:match(
-                "^reduces the mana cost of all spells by " .. number .. " for " .. number .. " sec$"
-            )
-            if cheaper and amount(cheaper) and amount(span) then
-                add(values, "mana", amount(cheaper) * amount(span) / Effects.castTime * 5 / every)
-                return true
-            end
-            local burst = facts.trigger == "onUse" and strike(text)
-            if burst then
-                add(values, "strike", burst * Effects.attackPowerPerDps / every)
-                return true
-            end
-            if facts.trigger == "onProc" and facts.weapon then
-                local certain = text:match(
-                    "^all attacks are guaranteed to land and will be critical strikes for the next "
-                        .. number
-                        .. " sec$"
-                )
-                if certain and amount(certain) then
-                    add(values, "crit", rating("crit", 100 * amount(certain) / every))
-                    return true
-                end
-                local plus, gap, lastsFor = text:match(
-                    "^attack all nearby enemies, dealing weapon damage plus "
-                        .. number
-                        .. " every "
-                        .. number
-                        .. " sec for "
-                        .. number
-                        .. " sec"
-                )
-                if plus and facts.speed and facts.dps and amount(gap) and amount(lastsFor) then
-                    local blow = facts.speed * facts.dps + (amount(plus) or 0)
-                    add(values, "weaponDps", blow * amount(lastsFor) / amount(gap) / every)
-                    return true
-                end
-                local hit = damage(text)
-                if hit then
-                    add(values, "weaponDps", hit / every)
-                    return true
-                end
-                if text:find("^grants an extra attack on your next swing") and facts.speed and facts.dps then
-                    add(values, "weaponDps", facts.speed * facts.dps / every)
-                    return true
-                end
-            end
+    if not every then
+        return false
+    end
+    local mana = manaRestored(text)
+    if mana then
+        add(values, "mana", mana * 5 / every)
+        return true
+    end
+    local parts = {}
+    if duration and buff(body, parts) then
+        addAll(values, parts, math.min(1, duration / every))
+        return true
+    end
+    local cheaper, span = text:match(patterns["^reduces the mana cost of all spells by # for # sec$"])
+    if cheaper and amount(cheaper) and amount(span) then
+        add(values, "mana", amount(cheaper) * amount(span) / Effects.castTime * 5 / every)
+        return true
+    end
+    if facts.trigger == "onUse" then
+        local burst = strike(text)
+        if burst then
+            add(values, "strike", burst * Effects.attackPowerPerDps / every)
         end
-        return worthless(text)
+        return burst ~= nil
     end
-    local own = text:match("^melee attacks with this weapon deal " .. number .. " %a+ damage$")
-        or text:match("^%+?" .. number .. " weapon damage$")
-        or text:match("^weapon damage %+" .. number .. "$")
+    return facts.weapon and weaponProc(text, every, facts, values)
+end
+
+-- An "Equip:" line: a bonus always there, or what a chance or a condition of the
+-- line gives on average. True when a rule describes it.
+local function permanent(text, duration, facts, values)
+    local own = text:match(patterns["^melee attacks with this weapon deal # %a+ damage$"])
+        or text:match(patterns["^%+?# weapon damage$"])
+        or text:match(patterns["^weapon damage %+#$"])
     if own then
         local value = facts.weapon and facts.speed and amount(own)
         if value then
@@ -649,7 +657,7 @@ local function sentence(text, facts, values)
         end
         return value ~= nil and value ~= false
     end
-    local extra = text:match("^" .. number .. "%% chance on melee hit to gain 1 extra attack$")
+    local extra = text:match(patterns["^#%% chance on melee hit to gain 1 extra attack$"])
     if extra and amount(extra) then
         add(values, "attackSpeed", rating("haste", amount(extra)))
         return true
@@ -659,11 +667,7 @@ local function sentence(text, facts, values)
         return true
     end
     local low, limit = text:match(
-        "^improves your chance to get a critical strike or heal by "
-            .. number
-            .. "%% against targets below "
-            .. number
-            .. "%% health$"
+        patterns["^improves your chance to get a critical strike or heal by #%% against targets below #%% health$"]
     )
     if low and amount(low) and amount(limit) then
         add(values, "crit", rating("crit", amount(low) * amount(limit) / 100))
@@ -672,12 +676,29 @@ local function sentence(text, facts, values)
     end
     local parts = {}
     if not duration and buff(text, parts) then
-        for stat, value in pairs(parts) do
-            add(values, stat, value)
-        end
+        addAll(values, parts)
         return true
     end
-    return worthless(text)
+    return false
+end
+
+-- Adds to `values` what one sentence is worth; false when no rule describes it.
+local function sentence(text, facts, values)
+    if matches(situational, text) then
+        return true
+    end
+    if facts.trigger == "onProc" then
+        text = text:gsub("^knocks target silly for %d+ sec and ", "")
+    end
+    local body, lasts, unit = text:match(patterns["^(.-) for # (%a+)$"])
+    local duration = lasts and units[unit] and amount(lasts) and amount(lasts) * units[unit]
+    local known
+    if facts.trigger == "onUse" or facts.trigger == "onProc" then
+        known = repeated(text, body, duration, facts, values)
+    else
+        known = permanent(text, duration, facts, values)
+    end
+    return known or worthless(text)
 end
 
 local prefixes = { "^use: *", "^equip: *", "^chance on hit: *" }

@@ -35,6 +35,10 @@ local loadfile51 = loadfile
 -- Files that were divided after the fixtures were written: a fixture names only
 -- the old one and gets them all, in the order of Viperium.toc.
 local divided = {
+    Main = { "MainEvents", "Main" },
+    Private = { "Private", "PrivateInventory", "PrivateProfessions" },
+    MemberProfiles = { "MemberProfiles", "MemberProfilesOwn" },
+    Store = { "Store", "StoreDeparture" },
     Theme = { "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" },
     UI = {
         "UI",
@@ -49,13 +53,87 @@ local divided = {
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",
+        "ProfessionLayout",
+        "ProfessionBanner",
         "ProfessionCards",
+        "ProfessionSources",
+        "ProfessionFacts",
         "ProfessionSteps",
         "GuidedBatch",
+        "GuidedBatchPanel",
+        "GuidedBatchAction",
         "GuidedBatchPage",
+        "GuidedBatchState",
+        "ProfessionPathFood",
+        "ProfessionPathRoute",
+        "ProfessionPath",
+        "GuidamiPathStops",
+        "GuidamiPathState",
         "GuidamiPath",
         "ProfessionPages",
     },
+    Calendar = { "Calendar", "CalendarEdits", "CalendarArrivals", "CalendarSignups", "CalendarNotices" },
+    CalendarView = {
+        "CalendarView",
+        "CalendarBoardView",
+        "CalendarDayView",
+        "CalendarDetailView",
+        "CalendarLineupView",
+    },
+    CompetitionView = {
+        "CompetitionView",
+        "CompetitionBoardView",
+        "CompetitionDetailView",
+        "CompetitionStandingsView",
+        "CompetitionOrganizerView",
+        "CompetitionHistoryView",
+        "CompetitionFormView",
+        "CompetitionPointsView",
+    },
+    Competitions = {
+        "Competitions",
+        "CompetitionEdits",
+        "CompetitionPlayers",
+        "CompetitionPackets",
+        "CompetitionResults",
+        "CompetitionCatches",
+        "CompetitionBattlegrounds",
+        "CompetitionPoints",
+        "CompetitionOutcome",
+        "CompetitionArchive",
+        "CompetitionRecovery",
+    },
+    Tournaments = { "Tournaments", "TournamentEdits", "TournamentPackets", "TournamentRecovery" },
+    Guides = { "Guides", "GuidesReaders", "GuidesChoice" },
+    RewardExperienceView = { "RewardExperienceView", "RewardExperienceRows", "RewardExperienceQuest" },
+    RewardRecipeMaterials = {
+        "RewardRecipeMaterials",
+        "RewardRecipeMaterialsProgress",
+        "RewardRecipeMaterialsPoints",
+        "RewardRecipeMaterialsPlaces",
+    },
+    FarmLeatherworkingSlice = {
+        "FarmLeatherworkingSlice",
+        "FarmLeatherworkingZones",
+        "FarmLeatherworkingBatch",
+        "FarmLeatherworkingLater",
+    },
+    ProfessionChoice = { "ProfessionChoice", "ProfessionChoiceCompare", "ProfessionChoiceAdvice" },
+    AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
+    GuidamiFrame = { "GuidamiFrame", "GuidamiFrameContent" },
+    Activities = { "Activities", "ActivitiesScan" },
+    Upgrade = {
+        "Upgrade",
+        "UpgradeWeights",
+        "UpgradeSlots",
+        "UpgradeCaps",
+        "UpgradeContext",
+        "UpgradeScore",
+        "UpgradeSets",
+        "UpgradeEvidence",
+        "UpgradeRecipients",
+    },
+    Upgrades = { "Upgrades", "UpgradesItems", "UpgradesLoadout", "UpgradesOffers", "UpgradesRecipients" },
 }
 -- The facts are in ViperiumDB: a file of Viperium finds those the fixture did
 -- not write itself.
@@ -180,12 +258,13 @@ local function loadSingle(path, ...)
         function usePrices(core)
             for _, part in ipairs({ "Slices", "AuctionPrices" }) do
                 if not addon[part] then
-                    assert(loadfile51((path:gsub("RewardRecipeMaterialsView", part))))(name, addon)
+                    assert(loadfile((path:gsub("RewardRecipeMaterialsView", part))))(name, addon)
                 end
             end
-            core.platform.serverTime = core.platform.serverTime or function()
-                return 100
-            end
+            core.platform.serverTime = core.platform.serverTime
+                or function()
+                    return 100
+                end
             core.private.rankCost = core.private.rankCost or function() end
             core.prices = addon.AuctionPrices.new(core)
         end
@@ -259,7 +338,10 @@ function checkMaterial(view, index, total, have)
     local row = view.reagentRows[index]
     local expected = have and ("%d/%d"):format(math.min(have, total), total) or ("× %d"):format(total)
     local text = row.count.text or ""
-    assert(row.shown and (text == expected or text:find(expected .. " · ", 1, true) == 1), index .. ": " .. text)
+    assert(
+        row.shown and (text == expected or text:find(expected .. " · ", 1, true) == 1),
+        index .. ": " .. text
+    )
 end
 
 -- A page that names something to craft shows it as the current or a later step.

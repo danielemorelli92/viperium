@@ -14,10 +14,6 @@ function Card.new(ui, entrance)
     return setmetatable({ ui = ui, core = ui.core, entrance = entrance }, Card)
 end
 
-local function fraction(value)
-    return type(value) == "number" and value >= -0.5 and value <= 0.5 and value or nil
-end
-
 function Card:saved()
     local record = self.entrance:record()
     if not record then
@@ -29,23 +25,10 @@ function Card:saved()
     return record.entranceCard
 end
 
-function Card:place()
-    local frame, saved = self.frame, self:saved()
-    if frame.dragging then
-        return
-    end
-    -- By default under the arrow.
-    local x, y = fraction(saved and saved.x) or 0, fraction(saved and saved.y) or 0.26
-    frame:ClearAllPoints()
-    frame:SetPoint("TOP", UIParent, "CENTER", x * UIParent:GetWidth(), y * UIParent:GetHeight())
-end
-
 local function build(self)
     local frame = CreateFrame("Frame", nil, UIParent)
     frame:SetFrameStrata("MEDIUM")
     Theme.solid(frame)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
     frame:SetWidth(WIDTH)
     Window.ground(frame)
     local header = Window.addHeader(frame, {
@@ -61,28 +44,14 @@ local function build(self)
     Theme.font(frame.heading, "panel")
     frame.heading:SetPoint("RIGHT", frame.close, "LEFT", -6, 0)
     Window.addStep(frame)
-    local function finishDrag()
-        if not frame.dragging then
-            return
-        end
-        frame:StopMovingOrSizing()
-        frame.dragging = false
-        local saved = self:saved()
-        local x, top = frame:GetCenter(), frame:GetTop()
-        local cx, cy = UIParent:GetCenter()
-        if saved and x and top and cx then
-            saved.x = math.max(-0.5, math.min(0.5, (x - cx) / UIParent:GetWidth()))
-            saved.y = math.max(-0.5, math.min(0.5, (top - cy) / UIParent:GetHeight()))
-        end
-        self:place()
-    end
-    header:SetScript("OnDragStart", function()
-        Theme.hideTooltip()
-        frame.dragging = true
-        frame:StartMoving()
-    end)
-    header:SetScript("OnDragStop", finishDrag)
-    frame:SetScript("OnHide", finishDrag)
+    -- By default under the arrow.
+    frame.place = Window.movable(frame, header, {
+        saved = function()
+            return self:saved()
+        end,
+        x = 0,
+        y = 0.26,
+    })
     frame.item = CreateFrame("Button", nil, frame)
     frame.item:SetSize(ICON, ICON)
     frame.item:SetPoint("TOPLEFT", PAD, -(HEADER + PAD))
@@ -182,6 +151,6 @@ function Card:open(key, need)
     frame.known:SetPoint("TOPRIGHT", -PAD, -y)
     frame.known:SetWidth(width)
     frame:SetHeight(y + 24 + PAD)
-    self:place()
+    frame.place()
     frame:Show()
 end

@@ -1,7 +1,7 @@
 local source = assert(arg[1])
 local addon = {}
 for _, name in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice",
-    "RewardRecipeMaterials", "FarmSlicePlanner", "AuctionPurchases", "FarmLeatherworkingSlice" }) do
+    "RewardRecipeMaterials", "AuctionPurchases", "FarmLeatherworkingSlice" }) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 
@@ -19,7 +19,8 @@ local record = { farmInventory = {
 } }
 local skinning
 local function run(previous)
-    return addon.FarmLeatherworkingSlice.plan(skill, capture, record, "Horde", skinning, 5, nil, previous)
+    return addon.FarmLeatherworkingSlice.plan(skill, "Horde", 5,
+        { capture = capture, record = record, skinning = skinning, previous = previous })
 end
 
 local ready = run()
@@ -94,7 +95,8 @@ inv.bank = { complete = true, observedAt = 200, containers = {
 inv.mailbox = { observedAt = 200, slots = { { id = 4304, count = 999 } } }
 local withdrawal = { source = "bank", bags = inv.bags, snapshot = inv.bank }
 local function batch(skin, level, verifiedWithdrawal)
-    return addon.FarmLeatherworkingSlice.plan(skill, capture, record, "Horde", skin, level, verifiedWithdrawal)
+    return addon.FarmLeatherworkingSlice.plan(skill, "Horde", level,
+        { capture = capture, record = record, skinning = skin, withdrawal = verifiedWithdrawal })
 end
 local function action(row, kind)
     for _, entry in ipairs(row.actions) do

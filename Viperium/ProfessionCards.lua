@@ -1,13 +1,13 @@
 local _, addon = ...
 -- The cards of Professioni › Le mie professioni, on the picture of each: the
--- ranks and one line with the next step of its guide.
+-- ranks and one line with the next step of its guide; and how one is chosen,
+-- with the mouse, the keys or from another page.
 local L, Theme, Art, Names, Choice = addon.L, addon.Theme, addon.Art, addon.GameNames, addon.ProfessionChoice
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, destinationName = ui.bagCount, ui.destinationName
-local professionCaptures, setCardRank, skillName, titleStyle =
-    ui.professionCaptures, ui.setCardRank, ui.skillName, ui.titleStyle
-local wrapped = ui.wrapped
+local destinationName, professionCaptures, recipeLabel =
+    ui.destinationName, ui.professionCaptures, ui.recipeLabel
+local skillName, wrapped = ui.skillName, ui.wrapped
 
 -- Sends the rank steps of a Pesca e Cucina step to the player's city.
 local function localUnlocks(step, capital)
@@ -32,19 +32,14 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         -- Only a reading of the recipes can prefer another one.
         local _, other
         if capture then
-            _, other = Choice.combined(core, profile, faction, level, capture, function(id)
-                return bagCount(platform, id)
-            end)
+            _, other = Choice.combined(core, profile, faction, level, capture, Choice.bagStock(platform))
         end
         if other then
-            return (other.learn and next.learn or next.craft):format(
-                addon.Widgets.display(Names.recipe(other.recipe.name))
-            ),
-                shared
+            return (other.learn and next.learn or next.craft):format(recipeLabel(other.recipe)), shared
         end
         local stage = step.stage
         if stage and stage.batch and stage.batch.name then
-            return next.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))), shared
+            return next.craft:format(recipeLabel(stage.batch)), shared
         elseif step.state == "cap" and step.unlock and step.unlock.trainer then
             return next.rank:format(Names.npc(step.unlock.trainer)), shared
         end
@@ -78,10 +73,7 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
     elseif state == "disenchant" then
         return next.disenchant, chip
     elseif craft then
-        return (craft.learn and next.learn or next.craft):format(
-            addon.Widgets.display(Names.recipe(craft.name))
-        ),
-            chip
+        return (craft.learn and next.learn or next.craft):format(recipeLabel(craft)), chip
     elseif state == "gather" and progress.npc then
         local creature = Names.npc(progress.npc, true)
         return zone and next.gather:format(creature, zone) or creature, chip
@@ -111,8 +103,11 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
     return nil, chip
 end
 
+-- The line and the chip of every card, by profession. Apart from the rows,
+-- which are those of the saved profile.
 function View:summarizeSkills(skills, profile, faction, level)
     local captures = professionCaptures(self.core.activities, self.core.character)
+    self.nextSteps = {}
     for _, skill in ipairs(skills) do
         local ok, line, chip = pcall(
             nextStepLine,
@@ -124,7 +119,7 @@ function View:summarizeSkills(skills, profile, faction, level)
             self.capital,
             captures and captures[skill.id == "combined" and 185 or skill.id]
         )
-        skill.nextLine, skill.chip = ok and line or nil, ok and chip or nil
+        self.nextSteps[skill.id] = ok and { line = line, chip = chip } or nil
     end
 end
 
@@ -135,6 +130,120 @@ local function cardName(skill)
         or skillName(skill)
 end
 
+-- A serif gold title.
+local function titleStyle(label)
+    Theme.font(label, "panel")
+    label:SetTextColor(unpack(Theme.colors.goldTitle))
+    return label
+end
+
+-- One of the two ranks at the foot of a card: its text and its bar.
+local function newRank(top, first)
+    local label = wrapped(top, "GameFontHighlight", Theme.colors.text, 14)
+    Theme.font(label, "meta")
+    label:SetTextColor(unpack(Theme.colors.text))
+    if label.SetShadowOffset then
+        label:SetShadowColor(0, 0, 0, 1)
+        label:SetShadowOffset(0, -1)
+    end
+    local track = Theme.rectangle(top, Theme.hex("#26342D"), "BORDER")
+    track:SetHeight(7)
+    local fill = Theme.rectangle(top, first and Theme.colors.gold or Theme.colors.success, "ARTWORK")
+    fill:SetPoint("TOPLEFT", track, "TOPLEFT")
+    fill:SetHeight(7)
+    return { label = label, track = track, fill = fill }
+end
+
+-- The picture of the profession fills the card; the texts stand at its foot,
+-- where it is darker.
+local function newCard(view)
+    local card = Theme.surface(view.content, function(button)
+        view:openSkill(button.skillID)
+    end)
+    card.band = addon.PageParts.band(card, view.core, 10, 0.34)
+    card.band:SetAllPoints()
+    local top = card.band.top
+    Theme.setOutline(card.band.edges, Theme.colors.divider)
+    card.label = titleStyle(wrapped(top, "GameFontNormalLarge", Theme.colors.goldBright, 14))
+    Theme.font(card.label, "bar")
+    card.label:SetWordWrap(false)
+    card.chip = Theme.chip(top, "gold", "")
+    card.chip:SetPoint("TOPRIGHT", -12, -12)
+    card.chip:Hide()
+    card.marker = Theme.label(top, "GameFontNormalLarge", Theme.colors.gold)
+    card.marker:SetPoint("TOPLEFT", 14, -12)
+    card.nextStep = Theme.text(top, "meta", Theme.colors.text)
+    card.nextStep:SetWordWrap(false)
+    card.focusLine = Theme.rectangle(top, Theme.colors.gold, "OVERLAY")
+    card.focusLine:SetPoint("TOPLEFT")
+    card.focusLine:SetPoint("BOTTOMLEFT")
+    card.focusLine:SetWidth(3)
+    card.ranks = { newRank(top, true), newRank(top, false) }
+    card:SetScript("OnEnter", function(button)
+        button.hovered = true
+        view:updateChoiceStates()
+    end)
+    card:SetScript("OnLeave", function(button)
+        button.hovered = nil
+        view:updateChoiceStates()
+    end)
+    card:HookScript("OnHide", function(button)
+        button.hovered = nil
+    end)
+    return card
+end
+
+local function skillRank(skill)
+    return addon.isInteger(skill.maximum, 1, 65535)
+            and addon.isInteger(skill.rank, 0, skill.maximum)
+            and ("%d/%d"):format(skill.rank, skill.maximum)
+        or L.rewardProfessionSkillUnknown
+end
+
+local function setCardRank(rank, profession, named)
+    local text = skillRank(profession)
+    Theme.setText(rank.label, named and ("%s · %s"):format(skillName(profession), text) or text)
+    rank.fraction = text ~= L.rewardProfessionSkillUnknown and profession.rank / profession.maximum or nil
+    rank.label:Show()
+    rank.track:SetShown(rank.fraction ~= nil)
+    rank.fill:SetShown(rank.fraction ~= nil and rank.fraction > 0)
+end
+
+-- Name, picture, ranks and next step of a profession, or of two joined ones.
+local function fillCard(card, skill, step)
+    local combined = skill.id == "combined"
+    card.skillID = skill.id
+    card.band:show(Art.professionPicture(combined and 356 or skill.id))
+    Theme.setText(card.label, cardName(skill))
+    local other = combined and skill.cooking or skill.farmingSkinning or skill.gathering
+    setCardRank(card.ranks[1], combined and skill.fishing or skill, other)
+    if other then
+        setCardRank(card.ranks[2], other, true)
+    else
+        local extra = card.ranks[2]
+        extra.label:Hide()
+        extra.track:Hide()
+        extra.fill:Hide()
+    end
+    card.nextStep:SetShown(step.line ~= nil)
+    Theme.setText(card.nextStep, step.line or "")
+    card.chip:SetShown(step.chip ~= nil)
+    if step.chip then
+        Theme.setChip(card.chip, step.chip[1], step.chip[2])
+    end
+end
+
+function View:updateChoiceStates()
+    for i, card in ipairs(self.tabs) do
+        local focused = i == self.choiceFocus or card.hovered == true
+        local lastOpened = card.skillID ~= nil and card.skillID == self.lastOpenedSkill
+        card.marker:SetShown(focused or lastOpened)
+        Theme.setText(card.marker, focused and "›" or "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
+        card.focusLine:SetShown(focused)
+    end
+end
+
+--- The cards to choose from; with a profession open they are only made ready.
 function View:presentSkills(skills)
     local choosing = not self.selectedSkill and #skills > 0
     self.choiceKeys:SetShown(choosing)
@@ -147,86 +256,11 @@ function View:presentSkills(skills)
     if not choosing or (self.choiceFocus and self.choiceFocus > #skills) then
         self.choiceFocus = nil
     end
+    local steps = self.nextSteps or {}
     for index, skill in ipairs(skills) do
-        local card = self.tabs[index]
-        if not card then
-            card = Theme.surface(self.content, function(button)
-                self:openSkill(button.skillID)
-            end)
-            -- The picture of the profession fills the card; the texts stand
-            -- at its foot, where it is darker.
-            card.band = addon.PageParts.band(card, self.core, 10, 0.34)
-            card.band:SetAllPoints()
-            local top = card.band.top
-            Theme.setOutline(card.band.edges, Theme.colors.divider)
-            card.label = titleStyle(wrapped(top, "GameFontNormalLarge", Theme.colors.goldBright, 14))
-            Theme.font(card.label, "bar")
-            card.label:SetWordWrap(false)
-            card.chip = Theme.chip(top, "gold", "")
-            card.chip:SetPoint("TOPRIGHT", -12, -12)
-            card.chip:Hide()
-            card.marker = Theme.label(top, "GameFontNormalLarge", Theme.colors.gold)
-            card.marker:SetPoint("TOPLEFT", 14, -12)
-            card.nextStep = Theme.text(top, "meta", Theme.colors.text)
-            card.nextStep:SetWordWrap(false)
-            card.focusLine = Theme.rectangle(top, Theme.colors.gold, "OVERLAY")
-            card.focusLine:SetPoint("TOPLEFT")
-            card.focusLine:SetPoint("BOTTOMLEFT")
-            card.focusLine:SetWidth(3)
-            card.ranks = {}
-            for row = 1, 2 do
-                local label = wrapped(top, "GameFontHighlight", Theme.colors.text, 14)
-                Theme.font(label, "meta")
-                label:SetTextColor(unpack(Theme.colors.text))
-                if label.SetShadowOffset then
-                    label:SetShadowColor(0, 0, 0, 1)
-                    label:SetShadowOffset(0, -1)
-                end
-                local track = Theme.rectangle(top, Theme.hex("#26342D"), "BORDER")
-                track:SetHeight(7)
-                local fill =
-                    Theme.rectangle(top, row == 1 and Theme.colors.gold or Theme.colors.success, "ARTWORK")
-                fill:SetPoint("TOPLEFT", track, "TOPLEFT")
-                fill:SetHeight(7)
-                card.ranks[row] = { label = label, track = track, fill = fill }
-            end
-            card:SetScript("OnEnter", function(button)
-                button.hovered = true
-                self:updateChoiceStates()
-            end)
-            card:SetScript("OnLeave", function(button)
-                button.hovered = nil
-                self:updateChoiceStates()
-            end)
-            card:HookScript("OnHide", function(button)
-                button.hovered = nil
-            end)
-            self.tabs[index] = card
-        end
-        local combined = skill.id == "combined"
-        card.skillID = skill.id
-        local line = combined and 356 or skill.id
-        card.band:show(Art.professionPicture(line))
-        Theme.setText(card.label, cardName(skill))
-        local gathering = skill.farmingSkinning or skill.gathering
-        setCardRank(card.ranks[1], combined and skill.fishing or skill, combined or gathering)
-        if combined then
-            setCardRank(card.ranks[2], skill.cooking, true)
-        elseif gathering then
-            setCardRank(card.ranks[2], gathering, true)
-        else
-            local extra = card.ranks[2]
-            extra.label:Hide()
-            extra.track:Hide()
-            extra.fill:Hide()
-        end
-        -- The next step and a chip for guided paths (computed in refresh).
-        card.nextStep:SetShown(skill.nextLine ~= nil)
-        Theme.setText(card.nextStep, skill.nextLine or "")
-        card.chip:SetShown(skill.chip ~= nil)
-        if skill.chip then
-            Theme.setChip(card.chip, skill.chip[1], skill.chip[2])
-        end
+        local card = self.tabs[index] or newCard(self)
+        self.tabs[index] = card
+        fillCard(card, skill, steps[skill.id] or {})
         card:SetShown(choosing)
     end
     for index = #skills + 1, #self.tabs do
@@ -241,6 +275,61 @@ function View:presentSkills(skills)
             self.onTab()
         end
     end
+end
+
+function View:chooseByKey(key)
+    local platform = self.core.platform
+    local api = platform.api
+    if platform:read(api.InCombatLockdown) ~= false then
+        return
+    end
+    local keys = self.choiceKeys
+    keys:SetPropagateKeyboardInput(true)
+    if platform:read(api.GetCurrentKeyBoardFocus) then
+        return
+    end
+    local count = #(self.skills or {})
+    local index = self.choiceFocus
+    if key == "TAB" and count > 0 then
+        keys:SetPropagateKeyboardInput(false)
+        local reverse = platform:read(api.IsShiftKeyDown)
+        index = index and ((index - 1 + (reverse and -1 or 1)) % count + 1) or (reverse and count or 1)
+        self.choiceFocus = index
+        self:updateChoiceStates()
+        local card = self.tabs[index]
+        local top = self.scroll:GetVerticalScroll()
+        local height = self.scroll:GetHeight()
+        if card.top < top or card.bottom > top + height then
+            self.scroll:SetVerticalScroll(math.min(card.top, math.max(0, card.bottom - height)))
+        end
+    elseif (key == "ENTER" or key == "NUMPADENTER") and index and self.tabs[index]:IsShown() then
+        keys:SetPropagateKeyboardInput(false)
+        self.tabs[index]:Click()
+    end
+end
+
+-- Shows one guide from its top, or the cards without an id.
+function View:openSkill(id)
+    self.selectedSkill, self.lastOpenedSkill = id, id or self.lastOpenedSkill
+    self.scroll:SetVerticalScroll(0)
+    self:refresh(true)
+end
+
+--- Back from a guide to the cards of the professions.
+function View:showCards()
+    self:openSkill(nil)
+end
+
+-- Opens the guide of one profession, as Home profession tiles do.
+function View:showSkill(id)
+    if not addon.isInteger(id, 1, 100000) then
+        return
+    end
+    if self.owner ~= self.core.character or self.guild ~= self.core.guild then
+        -- A first refresh resets the selection for a new character.
+        self:refresh(true)
+    end
+    self:openSkill(id)
 end
 
 --- The path in the bar: the professions, then the guide with the others.

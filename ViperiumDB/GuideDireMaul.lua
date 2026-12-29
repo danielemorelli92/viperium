@@ -408,6 +408,7 @@ add("direMaulWest", {
                 "Quando teletrasporta un compagno, il tank provoca subito: la minaccia si azzera.",
                 "Dal 50% colpisce molto più forte: difese pronte e danni al massimo.",
             },
+            tank = "Tienilo dove si trova. Quando teletrasporta un compagno provoca subito: la minaccia si azzera.",
             mistakes = { "Ignorare gli occhi: lanciano di continuo e presto sono troppi." },
             draw = {
                 ground = "stone",
@@ -441,6 +442,7 @@ add("direMaulWest", {
                 "Dopo Arcane Blast fermate i danni finché il tank lo riprende.",
                 "Quando gira su sé stesso la mischia esce.",
             },
+            tank = "Tienilo in un angolo: le spinte non ti spostano. Dopo Arcane Blast riprendilo subito.",
         },
     },
 })

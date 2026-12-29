@@ -1,18 +1,14 @@
 local _, addon = ...
--- The page of the guided Leatherworking batch, step by step, and what the
--- Guidami window shows of it.
+-- The page of the guided Leatherworking batch: its plan, the path below the
+-- current step and the state of the widgets.
 local L, Theme, Names, Choice = addon.L, addon.Theme, addon.GameNames, addon.ProfessionChoice
 local Board = addon.ProfessionBoard
 local View = addon.RewardRecipeMaterialsView
 local ui = View.ui
-local bagCount, convertText, destinationName, farmingAction =
-    ui.bagCount, ui.convertText, ui.destinationName, ui.farmingAction
-local farmingArea, farmingMapButtons, gatherRequest, itemLabel =
-    ui.farmingArea, ui.farmingMapButtons, ui.gatherRequest, ui.itemLabel
-local leatherLearningFacts, procuring, professionArt, recipeLearned =
-    ui.leatherLearningFacts, ui.procuring, ui.professionArt, ui.recipeLearned
-local showTrainer, skillName, trainerSource, wrapped =
-    ui.showTrainer, ui.skillName, ui.trainerSource, ui.wrapped
+local destinationName, farmingArea, gatherRequest, itemLabel =
+    ui.destinationName, ui.farmingArea, ui.gatherRequest, ui.itemLabel
+local procuring, professionArt, recipeLabel, skillName =
+    ui.procuring, ui.professionArt, ui.recipeLabel, ui.skillName
 
 -- The material lines of a step: icon, name and source, bags/total.
 local function fillStepLines(view, card, entries)
@@ -72,15 +68,13 @@ local stepOrder = { "withdraw", "verify_reserve", "convert", "gather", "purchase
 -- While something is to be procured, the stocks are a stop on the way.
 local procureOrder = { "convert", "gather", "purchase", "withdraw", "verify_reserve", "craft" }
 
--- The path below the current step: the remaining groups of the batch, in
--- order, then the craft. The current step card gets its kind, place and
--- material lines.
-function View:presentFarmSteps(farm, current, activeKind, observed, skill, recipeName, switchable)
-    local platform = self.core.platform
-    local groups = {}
+-- The steps of the batch by kind: { material, action, source } for each
+-- material, and the craft at the end.
+local function groupSteps(view, batch, recipeName)
+    local current, skill, groups = batch.current, batch.skill, {}
     for _, material in ipairs(current and current.materials or {}) do
         for _, stage in ipairs({ "reserves", "convert", "missing" }) do
-            local kind, action = materialStep(self, material, switchable or {}, stage)
+            local kind, action = materialStep(view, material, batch.switchable, stage)
             if kind then
                 groups[kind] = groups[kind] or {}
                 local source
@@ -92,90 +86,111 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
             end
         end
     end
-    local craftable = current and addon.isInteger(current.craftCount, 1, 65535) and recipeName
-    if craftable then
+    if current and addon.isInteger(current.craftCount, 1, 65535) and recipeName then
         local target = addon.isInteger(current.target, 1, 300) and current.target or skill.maximum
         groups.craft = { { name = skillName(skill), count = ("%d/%d"):format(skill.rank, target) } }
     end
-    -- One material is named with its quantity, several share a title.
-    local function title(kind)
-        local titles, entries = L.professionStepTitles, groups[kind]
-        local single = #entries == 1 and titles[kind .. "One"]
-        local action = single and entries[1].action
-        if action and addon.isInteger(action.quantity, 1, 10000000) then
-            local id = entries[1].material.id
-            local name = itemLabel(platform, id)
-            return single:format(action.quantity, name)
-        end
-        local mail = kind == "withdraw"
-        for _, entry in ipairs(entries) do
-            mail = mail and entry.action ~= nil and entry.action.source == "mailbox"
-        end
-        return mail and titles.mailbox or titles[kind] or L.professionStepKinds[kind]
+    return groups
+end
+
+-- One material is named with its quantity, several share a title.
+local function stepTitle(platform, kind, entries)
+    local titles = L.professionStepTitles
+    local single = #entries == 1 and titles[kind .. "One"]
+    local action = single and entries[1].action
+    if action and addon.isInteger(action.quantity, 1, 10000000) then
+        return single:format(action.quantity, itemLabel(platform, entries[1].material.id))
     end
-    local function place(kind, entries)
-        local first = entries and entries[1]
-        local action = first and first.action
-        if kind == "gather" and action then
-            return action.zone and farmingArea(platform, action.zone) or destinationName(platform, action.map)
-        elseif kind == "withdraw" or kind == "verify_reserve" then
-            return action and (action.source == "bank" and L.farmBank or L.farmMailbox)
-        elseif kind == "purchase" and first then
-            for _, entry in ipairs(entries) do
-                local vendor = entry.action.source == "vendor" and observed.vendor(entry.material.id)
-                if vendor and vendor.city then
-                    return addon.Widgets.display(vendor.city)
-                end
+    local mail = kind == "withdraw"
+    for _, entry in ipairs(entries) do
+        mail = mail and entry.action ~= nil and entry.action.source == "mailbox"
+    end
+    return mail and titles.mailbox or titles[kind] or L.professionStepKinds[kind]
+end
+
+local function stepPlace(platform, kind, entries, observed)
+    local first = entries and entries[1]
+    local action = first and first.action
+    if kind == "gather" and action then
+        return action.zone and farmingArea(platform, action.zone) or destinationName(platform, action.map)
+    elseif kind == "withdraw" or kind == "verify_reserve" then
+        return action and (action.source == "bank" and L.farmBank or L.farmMailbox)
+    elseif kind == "purchase" and first then
+        for _, entry in ipairs(entries) do
+            local vendor = entry.action.source == "vendor" and observed.vendor(entry.material.id)
+            if vendor and vendor.city then
+                return addon.Widgets.display(vendor.city)
             end
         end
     end
-    local action = farm.action
-    local kinds = L.professionStepKinds
-    Board.setKind(action, activeKind)
-    Theme.setText(action.place, place(activeKind, groups[activeKind]) or "")
-    -- The zone of a gathering step opens on the map while Guidami is off.
-    local first = groups[activeKind] and groups[activeKind][1]
-    local gatherMap = activeKind == "gather" and first and first.action and first.action.map
-    farm.placeMap = gatherMap or nil
-    farm.placeGather = gatherMap and first.material and gatherRequest(first.material.id, gatherMap) or nil
-    fillStepLines(self, action, activeKind ~= "craft" and groups[activeKind] or {})
+end
+
+-- The kind, the place and the materials on the card of the current step. The
+-- zone of a gathering step opens on the map while Guidami is off.
+local function fillCurrentStep(view, batch, kind, entries)
+    local farm, platform = batch.farm, view.core.platform
+    Board.setKind(farm.action, kind)
+    Theme.setText(farm.action.place, stepPlace(platform, kind, entries, batch.observed) or "")
+    local first = entries and entries[1]
+    local map = kind == "gather" and first and first.action and first.action.map
+    farm.placeMap = map or nil
+    farm.placeGather = map and first.material and gatherRequest(first.material.id, map) or nil
     -- Guidami window: every material of this kind of step, and the step after.
-    self.guidamiEntries, self.guidamiNext = activeKind ~= "craft" and groups[activeKind] or {}, nil
-    local count, number = 0, 1
+    view.guidamiEntries, view.guidamiNext = kind ~= "craft" and entries or {}, nil
+    fillStepLines(view, farm.action, view.guidamiEntries)
+end
+
+-- The remaining steps of the batch, in order, then the craft.
+local function fillLaterSteps(view, batch, activeKind, groups, recipeName)
+    local farm, platform, current = batch.farm, view.core.platform, batch.current
+    local kinds, titles = L.professionStepKinds, L.professionStepTitles
+    local count = 0
     local after = activeKind == nil or groups[activeKind] == nil and activeKind ~= "craft"
     for _, kind in ipairs(procuring(current) and procureOrder or stepOrder) do
+        local entries = groups[kind]
         if kind == activeKind then
             after = true
-        elseif after and groups[kind] and not (kind == "verify_reserve" and groups.withdraw) then
-            count, number = count + 1, number + 1
+        elseif after and entries and not (kind == "verify_reserve" and groups.withdraw) then
+            count = count + 1
             local card = farm.steps[count] or Board.laterCard(farm.frame)
             farm.steps[count] = card
-            Theme.setText(card.number, tostring(number))
+            Theme.setText(card.number, tostring(count + 1))
             Theme.setText(card.tag, kinds[kind])
             card.tag:SetTextColor(unpack(Theme.colors[Board.tagColors[kind]] or {}))
-            local titles = L.professionStepTitles
             Theme.setText(
                 card.title,
-                kind == "craft" and titles.craft:format(current.craftCount, recipeName) or title(kind)
+                kind == "craft" and titles.craft:format(current.craftCount, recipeName)
+                    or stepTitle(platform, kind, entries)
             )
-            Theme.setText(card.place, place(kind, groups[kind]) or "")
-            fillStepLines(self, card, groups[kind])
+            Theme.setText(card.place, stepPlace(platform, kind, entries, batch.observed) or "")
+            fillStepLines(view, card, entries)
             card:Show()
-            if not self.guidamiNext then
-                local firstEntry = groups[kind][1]
-                self.guidamiNext = {
+            view.guidamiNext = view.guidamiNext
+                or {
                     kind = kind,
                     tag = kinds[kind],
                     title = card.title:GetText(),
                     place = card.place:GetText(),
-                    item = firstEntry and firstEntry.material and firstEntry.material.id,
+                    item = entries[1].material and entries[1].material.id,
                 }
-            end
         end
     end
     for index = count + 1, #farm.steps do
         farm.steps[index]:Hide()
     end
+end
+
+-- The card of the current step gets its kind, place and material lines, the
+-- path below it the steps after.
+local function presentSteps(view, batch, recipeName)
+    local farm, choice, current = batch.farm, batch.choice, batch.current
+    local kind = choice and choice.kind
+        or batch.nextAction and "trainer"
+        or current and current.status == "covered" and "craft"
+        or nil
+    local groups = groupSteps(view, batch, recipeName)
+    fillCurrentStep(view, batch, kind, groups[kind])
+    fillLaterSteps(view, batch, kind, groups, recipeName)
     Theme.setText(
         farm.pathBox.meta,
         current and addon.isInteger(current.target, 1, 300) and L.professionPathTarget:format(current.target)
@@ -190,423 +205,12 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     )
 end
 
--- What learning a recipe costs: the price a trainer or merchant showed this
--- player (second result true), else the published one; nil when unknown.
-function View:learningPrice(recipe)
-    local core = self.core
-    if recipe.price then
-        -- A recipe chosen by price brings its own; one already owned is free.
-        return recipe.price > 0 and recipe.price or nil, recipe.priceSeen == true
-    end
-    if recipe.source == "vendor" then
-        local seen = core.prices and core.prices:pattern(recipe.pattern)
-        return seen or addon.ProfessionCosts.pattern(recipe.pattern), seen ~= nil
-    elseif recipe.source == "trainer" and core.private then
-        return core.private:learningCost(recipe.id)
-    end
-end
-
--- The auction house as another way to a pattern that somebody far away sells
--- or drops (a fact of the Guidami window), nil when it is no use.
-function View:marketFact(recipe)
-    local prices, labels = self.core.prices, L.guidamiFacts
-    if not prices or not recipe.pattern or recipe.source == "auction" or recipe.source == "owned" then
-        return nil
-    end
-    local market = addon.RecipeOffers.market(prices, recipe.pattern)
-    return market
-        and { labels.orAuction, market.price and prices:money(market.price) or labels.orAuctionLook }
-end
-
-function View:learningText(recipe)
-    local cost, seen = self:learningPrice(recipe)
-    local prices = self.core.prices
-    if cost and prices then
-        local text = prices:money(cost)
-        return seen and text or L.learningListed:format(text)
-    end
-end
-
--- The rank the trainer at hand also teaches: the one whose window is open,
--- or the one to visit for a recipe. Only when the player can learn it now.
-function View:rankOffer(skill, trainer)
-    local private = self.core.private
-    if skill.maximum >= 300 or not private then
-        return nil
-    end
-    local cap, cost
-    for _, rank in ipairs(private.trainerRanks or {}) do
-        if rank.skill == skill.id and rank.available and rank.cap > skill.maximum then
-            cap, cost = rank.cap, rank.cost
-        end
-    end
-    local seen = cost ~= nil
-    if not cap and trainer then
-        local unlock = addon.ProfessionAdvice.rankRoute(skill.id, skill.maximum, self.faction)
-        local teaches = addon.ProfessionAdvice.trainerCap(skill.id, trainer.npc)
-        if
-            unlock
-            and unlock.action == "trainer"
-            and teaches
-            and teaches >= unlock.target
-            and skill.rank >= unlock.minimum
-            and addon.SignalModel.level(self.level)
-            and self.level >= unlock.level
-        then
-            cap = unlock.target
-            cost, seen = private:rankCost(skill.id, cap)
-        end
-    end
-    if not cap then
-        return nil
-    end
-    local labels, prices = L.guidamiFacts, self.core.prices
-    if not cost or not prices then
-        return labels.rank:format(cap)
-    end
-    local text = prices:money(cost)
-    return labels.rankCost:format(cap, seen and text or L.learningListed:format(text))
-end
-
--- What the bags and the reserves hold of a material, for the step card.
-function View.stockFacts(need)
-    local labels = L.guidamiFacts
-    local facts, reserves =
-        {
-            { labels.inBags, L.farmOfTotal:format(need.inBags or 0, need.total) },
-        }, need.reserves or {}
-    if (reserves.bank or 0) > 0 then
-        facts[#facts + 1] = { labels.inBank, tostring(reserves.bank) }
-    end
-    if (reserves.mailbox or 0) > 0 then
-        facts[#facts + 1] = { labels.inMailbox, tostring(reserves.mailbox) }
-    end
-    return facts
-end
-
--- The facts of the Guidami window are { label, value } rows or sentences.
--- Stocks out of the bags and sources of the material to procure.
-function View:materialFacts(need)
-    local platform, labels, facts = self.core.platform, L.guidamiFacts, {}
-    local reserves = need.reserves or {}
-    if (reserves.bank or 0) > 0 then
-        facts[#facts + 1] = { labels.inBank, tostring(reserves.bank) }
-    end
-    if (reserves.mailbox or 0) > 0 then
-        facts[#facts + 1] = { labels.inMailbox, tostring(reserves.mailbox) }
-    end
-    if need.gather then
-        local function spot(zone)
-            return farmingArea(platform, zone) .. " · " .. Names.npc(zone.npcName, true)
-        end
-        local zone, alternative = need.gather.zone, need.gather.alternative
-        facts[#facts + 1] = {
-            labels.gather,
-            zone and spot(zone)
-                or need.gather.spot
-                or destinationName(platform, need.gather.map)
-                or L.farmSourceUnknown,
-        }
-        if zone and alternative then
-            facts[#facts + 1] = { labels.alternative, spot(alternative) }
-        end
-    end
-    if need.auction then
-        local prices = self.core.prices
-        local unit = prices and prices:unit(need.id)
-        facts[#facts + 1] =
-            { labels.auction, unit and prices:money(unit.price * need.quantity) or labels.auctionUnread }
-    end
-    if need.makes then
-        facts[#facts + 1] =
-            { labels.makes, ("%d × %s"):format(need.makes.quantity, itemLabel(platform, need.makes.item)) }
-    end
-    if need.lacking then
-        local names = {}
-        for index, row in ipairs(need.lacking) do
-            names[index] = ("%d × %s"):format(row.quantity, itemLabel(platform, row.id))
-        end
-        facts[#facts + 1] = labels.lacking:format(table.concat(names, ", "))
-    end
-    if need.refused then
-        facts[#facts + 1] = convertText(platform, need.refused, labels.convertRefused)
-    end
-    return facts
-end
-
--- Seller, zone and price of the recipe to learn, for the Guidami window. The
--- price is the one a trainer or merchant showed this player, else about the
--- published one.
-function View:recipeFacts(route)
-    local platform, prices, recipe = self.core.platform, self.core.prices, route.recipe
-    local preview, labels = route.preview or {}, L.guidamiFacts
-    local trainer = self.farmLearnTrainer
-    local npc = trainer and trainer.npc or preview.npc or recipe.npc
-    local zone = destinationName(platform, trainer and trainer.map or preview.map)
-    local cost = self:learningPrice(recipe)
-    local facts = {}
-    if npc and labels[recipe.source] and recipe.source ~= "auction" then
-        facts[#facts + 1] = { labels[recipe.source], Names.npc(npc) }
-    end
-    if zone then
-        facts[#facts + 1] = { labels.zone, addon.Widgets.display(zone) }
-    end
-    if cost and prices then
-        facts[#facts + 1] =
-            { recipe.source == "auction" and labels.auction or labels.cost, prices:money(cost) }
-    end
-    facts[#facts + 1] = self:marketFact(recipe)
-    return facts
-end
-
--- Who sells what a stop buys, where, and what it costs when every price is
--- known. `rows` are { id, quantity }.
-function View:vendorFacts(vendor, rows)
-    local prices, labels, facts, cost = self.core.prices, L.guidamiFacts, {}, 0
-    facts[1] = { labels.vendor, addon.Widgets.display(Names.npc(vendor.name)) }
-    if vendor.city then
-        facts[2] = { labels.zone, addon.Widgets.display(vendor.city) }
-    end
-    for _, row in ipairs(rows) do
-        local price = #rows == 1 and vendor.price or prices and prices:vendor(row.id)
-        cost = cost and price and cost + price * row.quantity
-    end
-    if cost and cost > 0 and prices then
-        facts[#facts + 1] = { labels.cost, prices:money(cost) }
-    end
-    return facts
-end
-
--- The current action of the guided batch in the shape of the Guidami window:
--- a short title, what is in the bags of the item it is about (`goal`), the
--- materials it takes or the things to get (`lines`) and its facts.
-function View:actionState(guide, vendor)
-    local choice, material, stop, bags = guide.choice, guide.material, guide.stop, guide.bags
-    local platform, labels = self.core.platform, L.guidamiFacts
-    local titles, kinds = L.professionStepTitles, L.guidamiKinds
-    local kind = choice.kind
-    if kind == "skinning_skillup" or kind == "skinning_trainer" then
-        local raise = kind == "skinning_skillup"
-        local zone = destinationName(platform, choice.map)
-        return {
-            title = (raise and L.guidamiSkinning or L.guidamiSkinningRank):format(choice.target),
-            facts = {
-                { raise and labels.drop or labels.trainer, Names.npc(choice.npc, raise) },
-                zone and { labels.zone, zone } or nil,
-            },
-        }
-    end
-    local name = itemLabel(platform, material.id)
-    local state = {
-        facts = {},
-        kind = kind == "convert" and kinds.convert
-            or kind == "purchase" and (choice.source == "vendor" and kinds.vendor or kinds.auction)
-            or (kind == "withdraw" or kind == "verify_reserve") and choice.source == "mailbox" and kinds.mailbox
-            or nil,
-    }
-    local rows = stop and stop.rows
-    if not rows and kind == "withdraw" then
-        -- The same visit takes everything the bank (or the mail) holds.
-        rows = {}
-        for _, entry in ipairs(self.guidamiEntries or {}) do
-            if entry.action.kind == kind and entry.action.source == choice.source then
-                rows[#rows + 1] = {
-                    id = entry.material.id,
-                    quantity = entry.action.quantity,
-                    inBags = entry.material.inBags,
-                    total = entry.material.total,
-                }
-            end
-        end
-    end
-    -- Bought already: ticked while the rest is still to get.
-    local waiting = {}
-    if kind == "gather" or kind == "purchase" and choice.source == "auction" then
-        for _, row in ipairs(guide.materials or {}) do
-            for _, action in ipairs(row.actions) do
-                if action.kind == "withdraw" and action.source == "mailbox" then
-                    waiting[#waiting + 1] =
-                        { item = row.id, total = row.total, short = (row.uncovered or 0) > 0 }
-                end
-            end
-        end
-    end
-    if rows and #rows > 1 then
-        state.title = kind == "purchase" and L.guidamiBuyList
-            or choice.source ~= "mailbox" and L.farmWithdrawBankList
-            or titles.mailbox
-        state.lines, state.linesTitle = {}, L.guidamiList
-        for index, row in ipairs(rows) do
-            state.lines[index] = { id = row.id, name = itemLabel(platform, row.id), need = row.quantity }
-        end
-    else
-        rows = { { id = material.id, quantity = choice.quantity } }
-        if material.total then
-            state.goal = { have = math.min(material.inBags or 0, material.total), need = material.total }
-        end
-        state.lines = {}
-        if self:addBought(state.lines, waiting, { { item = material.id } }) then
-            state.linesTitle = L.guidamiInMail
-        end
-    end
-    if kind == "convert" then
-        state.title = titles.convertOne:format(choice.quantity, name)
-        state.lines, state.linesTitle = {}, L.guidamiMaterials
-        for index, input in ipairs(choice.inputs) do
-            state.lines[index] = {
-                id = input.id,
-                name = itemLabel(platform, input.id),
-                have = addon.FarmLeatherworkingSlice.inBags(bags, input.id),
-                need = input.quantity,
-            }
-        end
-    elseif kind == "verify_reserve" then
-        state.title = L.guidamiCheck[choice.source == "bank" and "bank" or "mailbox"]:format(name)
-    elseif not state.title then
-        local need = self.farmNeed
-        local text = kind == "gather" and (need and need.auction and L.guidamiProcure or L.guidamiGather)
-            or need and need.gather and L.guidamiProcure
-            or titles[kind .. "One"]
-        state.title = text:format(choice.quantity, name)
-    end
-    if vendor then
-        state.facts = self:vendorFacts(vendor, rows)
-    elseif self.farmNeed then
-        state.facts = self:materialFacts(self.farmNeed)
-    end
-    -- What else this kind of step asks for comes before the next kind.
-    local shown = {}
-    for _, row in ipairs(rows) do
-        shown[row.id] = true
-    end
-    for _, entry in ipairs(self.guidamiEntries or {}) do
-        local text = titles[entry.action.kind .. "One"] or entry.action.kind == "gather" and L.guidamiGather
-        if not shown[entry.material.id] and text and entry.action.quantity then
-            state.next = {
-                title = text:format(entry.action.quantity, itemLabel(platform, entry.material.id)),
-                item = entry.material.id,
-            }
-            break
-        end
-    end
-    return state
-end
-
--- What the Guidami window shows for the current step: the profession and
--- its rank, the step (kind, title, place, goal, materials, facts), the
--- step after and the destinations its actions open. The icon and the title
--- are read from the page's step card when the window draws.
-function View:guidamiStateFor(farm, skill, current, diagnostic, route)
-    local kind = farm.action.heading:GetText()
-    local map
-    local vendor = diagnostic.vendor
-    if vendor and addon.isInteger(vendor.map, 1, 100000) then
-        local x, y = vendor.x, vendor.y
-        map = {
-            map = vendor.map,
-            x = type(x) == "number" and x * 100 or nil,
-            y = type(y) == "number" and y * 100 or nil,
-            label = Names.npc(vendor.name),
-        }
-    elseif farm.trainerSource then
-        local source = farm.trainerSource
-        map = {
-            map = source.map,
-            x = source.x,
-            y = source.y,
-            label = Names.npc(source.npc),
-            quest = source.quest,
-        }
-    elseif diagnostic.zone and addon.isInteger(diagnostic.zone.map, 1, 100000) then
-        map = { map = diagnostic.zone.map, label = Names.npc(diagnostic.zone.npcName, true) }
-    elseif farm.placeMap then
-        map = { map = farm.placeMap }
-    end
-    local gather = map and map.map == farm.placeMap and not map.x and farm.placeGather or nil
-    local craft = diagnostic.action == "craft"
-    local labels, prices, guide = L.guidamiFacts, self.core.prices, self.farmGuide
-    local shown = {}
-    if guide then
-        shown = self:actionState(guide, vendor)
-    elseif craft then
-        shown = { kind = L.guidamiKinds.craft, lines = {}, linesTitle = L.guidamiMaterials }
-        for _, material in ipairs(current.materials or {}) do
-            -- What makes another material is used up by now.
-            if not material.makes then
-                shown.lines[#shown.lines + 1] = {
-                    id = material.id,
-                    name = itemLabel(self.core.platform, material.id),
-                    have = material.inBags,
-                    need = material.total,
-                }
-            end
-        end
-    elseif self.farmLearning then
-        if self:patternInMail(route.recipe) then
-            local pattern = itemLabel(self.core.platform, route.recipe.pattern)
-            shown = {
-                kind = L.guidamiKinds.mailbox,
-                title = L.professionStepTitles.withdrawOne:format(1, pattern),
-            }
-        else
-            shown = { kind = L.guidamiKinds.learn, facts = self:recipeFacts(route) }
-        end
-    elseif self.farmUnmet then
-        shown = { facts = { { labels.unmet, self.farmUnmet } } }
-    end
-    local facts = shown.facts or {}
-    local rank = self.farmRank
-    if rank then
-        local zone = destinationName(self.core.platform, rank.source.map)
-        shown.kind, shown.title = L.guidamiKinds.rank, L.guidamiRank:format(rank.target)
-        facts[#facts + 1] = { labels.trainer, Names.npc(rank.source.npc) }
-        if zone then
-            facts[#facts + 1] = { labels.zone, addon.Widgets.display(zone) }
-        end
-        facts[#facts + 1] = { labels.level, tostring(rank.requiredLevel) }
-        local cost = self.core.private and prices and self.core.private:rankCost(skill.id, rank.target)
-        if cost then
-            facts[#facts + 1] = { labels.cost, prices:money(cost) }
-        end
-    end
-    local after = shown.next or self.guidamiNext
-    if after and after.kind == "craft" and route then
-        after.item = route.preview and route.preview.item or route.recipe.item
-    end
-    local offer = not rank and self:rankOffer(skill, self.farmLearnTrainer)
-    if offer then
-        facts[#facts + 1] = { labels.offer, offer }
-    end
-    return {
-        title = shown.title,
-        profession = addon.Widgets.display(skill.name) or skillName(skill),
-        rank = skill.rank,
-        maximum = skill.maximum,
-        target = current and addon.isInteger(current.target, 1, 300) and current.target or nil,
-        kind = shown.kind or kind,
-        action = guide and guide.choice.kind or diagnostic.action,
-        -- The kind of step already says "bank" or "mail".
-        place = not (guide and guide.choice.source and guide.choice.kind ~= "purchase")
-                and farm.action.place:GetText()
-            or nil,
-        goal = shown.goal,
-        lines = shown.lines or {},
-        linesTitle = shown.linesTitle,
-        next = after,
-        facts = facts,
-        map = map,
-        gather = gather,
-        skill = skill.id,
-        recipe = current and current.recipe or route and route.recipe and route.recipe.id or nil,
-        openProfession = craft or self.farmOpenProfession == true,
-    }
-end
-
 -- While the batch is not planned (no read, recipe to learn), the right
 -- column previews the catalogue materials of the current band: totals with
 -- the bag count when the band has a craft count, per craft otherwise.
-function View.farmMaterialsPreview(_, coverage, route, record)
-    local band = coverage and coverage.bands and coverage.bands[1]
+local function materialsPreview(batch)
+    local coverage, route, record = batch.coverage, batch.route, batch.record
+    local band = coverage.bands and coverage.bands[1]
     if not band or band.beyondCap then
         return nil
     end
@@ -632,508 +236,191 @@ function View.farmMaterialsPreview(_, coverage, route, record)
     return #rows > 0 and rows or nil, L.farmMaterialsPerCraft
 end
 
--- The step while the current batch waits on the profession window: read
--- it (no read for this rank yet), learn the recipe (the read lacks it),
--- meet its requirements, or check it in the window. Names the profession
--- as the client does. Returns the text and the detail line.
-function View:recipeReadStep(skill, route, current, recipeName)
-    local platform = self.core.platform
-    local profession = addon.Widgets.display(skill.name) or skillName(skill)
-    local capture = self.capture
-    self.farmOpenProfession = true
-    if current.status == "await_recipe_observation" or not capture then
-        return L.farmReadProfession:format(profession), nil
-    end
-    local recipe
-    for _, row in ipairs(capture.recipes or {}) do
-        if row.id == route.recipe.id then
-            recipe = row
-            break
-        end
-    end
-    if not recipe then
-        if recipeLearned(platform, self.recipes, 165, route.recipe.id) == true then
-            -- Learned, but not among the crafts that still give points.
-            return L.farmCheckRecipe:format(recipeName, profession), nil
-        end
-        self.farmOpenProfession, self.farmLearning = nil, true
-        local source = route.recipe.source
-        if source == "trainer" or source == "known" then
-            local npc = route.preview and route.preview.npc
-            local trainer =
-                addon.ProfessionAdvice.recipeTrainer(skill.id, route.minimum or skill.rank, npc, self.capital)
-            if trainer then
-                local zone = destinationName(platform, trainer.map)
-                self.farmLearnTrainer = trainer
-                return L.farmLearnRecipe:format(recipeName),
-                    {
-                        {
-                            L.rewardLeatherLearnType.trainer,
-                            zone and ("%s · %s"):format(Names.npc(trainer.npc), zone)
-                                or Names.npc(trainer.npc),
-                        },
-                    }
-            end
-        end
-        -- A merchant with a known zone gets the map button too.
-        local preview, wanted = route.preview or {}, route.recipe
-        local place = preview.place
-        if not place and (wanted.source == "vendor" or wanted.source == "drop") then
-            -- The step of the guide itself, not one chosen by price.
-            place = { npc = wanted.npc or preview.npc, map = preview.map }
-        end
-        self.farmLearnTrainer = place and trainerSource(place) or nil
-        return L.farmLearnRecipe:format(recipeName), leatherLearningFacts(platform, route)
-    end
-    if recipe.gates == "gated" then
-        local unmet = {}
-        local observation = recipe.requirementObservation
-        for _, requirement in ipairs(observation and observation.values or {}) do
-            if requirement.met ~= true then
-                unmet[#unmet + 1] = addon.Widgets.display(requirement.name)
-            end
-        end
-        self.farmUnmet = #unmet > 0 and table.concat(unmet, " · ") or nil
-        return L.farmRecipeGated:format(recipeName),
-            self.farmUnmet and { { L.guidamiFacts.unmet, self.farmUnmet } }
-    end
-    return L.farmCheckRecipe:format(recipeName, profession), nil
-end
-
-function View:presentFarming(skill, faction, level, record, withdrawal)
-    local farm = self.farmingPanel
-    if not farm then
-        local frame = CreateFrame("Frame", nil, self.guide)
-        frame:SetAllPoints(self.guide)
-        -- Panel backgrounds first, below the path and material widgets.
-        local pathBox = Board.box(frame, L.professionPathTitle)
-        local materialsBox = Board.box(frame, L.farmMaterials)
-        local action = Board.currentCard(frame)
-        farm = {
-            frame = frame,
-            pathBox = pathBox,
-            materialsBox = materialsBox,
-            steps = {},
-            action = action,
-            routeRows = {},
-            complete = wrapped(pathBox, "GameFontHighlight", Theme.colors.gold, 4),
-            lastReading = addon.Facts.new(pathBox),
-            priceNote = addon.Facts.new(materialsBox),
-        }
-        farm.routeToggle = Theme.button(frame, L.farmRouteExpand, 234, 28, function()
-            farm.routeExpanded = not farm.routeExpanded
-            self:refresh(true)
-        end)
-        farm.toggle = self.guideToggle
-        Board.button(farm.routeToggle, "secondary")
-        farm.placeMapButton = Board.button(
-            Theme.button(frame, L.experienceZoneMap, 180, 30, function()
-                if not farm.frame:IsShown() then
-                    return
-                elseif farm.placeGather and self.openGathering and self.openGathering(farm.placeGather) then
-                    return
-                elseif farm.placeMap and addon.Navigation then
-                    addon.Navigation.openMap(self.core.platform, farm.placeMap)
-                end
-            end),
-            "primary"
-        )
-        farm.placeMapButton:Hide()
-        -- Materials of the current batch, each with its own Raccogli/Asta
-        -- source when both are possible, and one button that buys them all.
-        farm.materialRows = {}
-        farm.buyAll = Board.buyAll(frame, function()
-            self:buyAll(farm.switchable)
-        end)
-        -- The Skinning or Leatherworking rank NPC of the current action.
-        farm.trainerMap = Board.button(
-            Theme.button(frame, L.experienceZoneMap, 210, 28, function()
-                if farm.frame:IsShown() then
-                    showTrainer(self.core, farm.trainerSource)
-                end
-            end),
-            "primary"
-        )
-        farm.trainerMap:Hide()
-        farm.readProfession = self:openerButton(frame)
-        if addon.FarmZoneMap then
-            farm.mapButtons = {}
-            for index = 1, 2 do
-                local slot = index
-                local button = Theme.button(frame, "", 234, 28, function()
-                    local zone = farm.zoneCandidates and farm.zoneCandidates[slot]
-                    if
-                        not zone
-                        or not self.farmingEnabled
-                        or not farm.frame:IsShown()
-                        or not farm.mapButtons[slot]:IsShown()
-                    then
-                        return
-                    end
-                    local platform = self.core.platform
-                    if not farm.zone then
-                        farm.zone = addon.FarmZoneMap.new(frame, platform, function()
-                            if self.farmDiagnostic then
-                                self.farmDiagnostic.map = farm.zone.artStatus
-                            end
-                            self:layout()
-                        end)
-                    end
-                    if farm.zone.frame:IsShown() and farm.zone.zone == zone then
-                        farm.zone:close()
-                    else
-                        farm.zone:open(zone, farmingArea(platform, zone))
-                        farm.zone:setRemaining(farm.zoneRemaining)
-                    end
-                    if self.farmDiagnostic then
-                        self.farmDiagnostic.map = farm.zone.frame:IsShown() and farm.zone.artStatus
-                            or "zone-only"
-                    end
-                    farmingMapButtons(farm, platform)
-                    self:layout()
-                end)
-                Board.button(button, "secondary")
-                button:Hide()
-                farm.mapButtons[slot] = button
-            end
-        end
-        farm.buttons = { farm.placeMapButton, farm.trainerMap, farm.readProfession }
-        for _, button in ipairs(farm.mapButtons or {}) do
-            farm.buttons[#farm.buttons + 1] = button
-        end
-        farm.extras = {
-            {
-                widget = farm.complete,
-                height = function(text)
-                    return text:GetStringHeight() + 12
-                end,
-            },
-            {
-                widget = farm.lastReading,
-                height = function(facts, width)
-                    return facts:arrange(width) + 8
-                end,
-            },
-        }
-        self.farmingPanel = farm
-    end
-    farm.frame:Show()
-    self.farmSource = self.farmSource or {}
-    self.legacyGuide:Hide()
-    self.guide:Show()
-    local guidamiAvailable = not self.core.settings or self.core.settings.guidamiEnabled ~= false
-    farm.toggle:SetShown(guidamiAvailable)
-    self:presentToggle()
+-- What the character has and knows, and the plan of the batch from it: what
+-- the functions of the page and of its action share.
+local function planBatch(view, skill, faction, level, record, withdrawal)
+    local core, farm = view.core, view.farmingPanel
     local vendors = {}
     local observed = {
-        capture = self.capture,
+        capture = view.capture,
         record = record,
         skinning = skill.farmingSkinning,
         withdrawal = withdrawal,
         project = farm.routeExpanded == true,
-        supply = self.farmingEnabled,
-        localMap = self.core.farmLocalMap,
+        supply = view.farmingEnabled,
+        localMap = core.farmLocalMap,
         level = level,
         vendor = function(item)
             if vendors[item] == nil then
-                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(self.core.platform, item)
+                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(core.platform, item)
                     or false
             end
             return vendors[item] or nil
         end,
     }
-    local route, costs = Choice.leatherworking(self.core.prices, skill, faction, self.capture, function(id)
-        return bagCount(self.core.platform, id)
-    end)
+    local stock = Choice.bagStock(core.platform)
+    local route, costs = Choice.leatherworking(core.prices, skill, faction, view.capture, stock)
     observed.route = route
-    observed.conversion = Choice.conversion(self.core.prices, skill.id, function(item)
-        return self:materialPlace(item)
+    observed.conversion = Choice.conversion(core.prices, skill.id, function(item)
+        return view:materialPlace(item)
     end)
     local coverage = addon.FarmLeatherworkingSlice.coverage(skill, faction, level, observed)
-    self:presentFarmingRoute(farm, coverage, skill, faction)
-    local platform, current, nextAction = self.core.platform, coverage.current, coverage.nextAction
-    local diagnostic = { mode = self.farmingEnabled and "on" or "off" }
-    local metrics = self.farmMetrics or { steps = 0, replans = 0, hits = 0 }
-    self.farmMetrics = metrics
-    if current and self.farmingEnabled then
-        metrics.replans = metrics.replans + 1
+    local nextAction = coverage.nextAction
+    local complete = nextAction and nextAction.kind == "complete"
+    return {
+        farm = farm,
+        skill = skill,
+        level = level,
+        record = record,
+        observed = observed,
+        route = route,
+        costs = costs,
+        coverage = coverage,
+        current = coverage.current,
+        nextAction = nextAction,
+        complete = complete,
+        diagnostic = {
+            mode = view.farmingEnabled and "on" or "off",
+            action = complete and "none" or nil,
+            reason = complete and "complete" or nil,
+        },
+    }
+end
+
+-- The quantities of a batch planned with the profession window open are kept;
+-- they are given back when nothing was read at this rank.
+local function savedPlan(view, batch)
+    local private, capture, skill = view.core.private, view.capture, batch.skill
+    if capture and capture.rank == skill.rank and capture.maximum == skill.maximum then
+        if
+            view.savedPlanCapture ~= capture
+            and private
+            and private.rememberLeatherworkingPlan
+            and private:rememberLeatherworkingPlan(skill, batch.current)
+        then
+            view.savedPlanCapture = capture
+        end
+        return nil
     end
-    if nextAction and nextAction.kind == "complete" then
-        diagnostic.action, diagnostic.reason = "none", "complete"
-    end
-    local private = self.core.private
-    local capture = self.capture
-    local matchingCapture = capture and capture.rank == skill.rank and capture.maximum == skill.maximum
-    if
-        matchingCapture
-        and self.savedPlanCapture ~= capture
-        and private
-        and private.rememberLeatherworkingPlan
-        and private:rememberLeatherworkingPlan(skill, current)
-    then
-        self.savedPlanCapture = capture
-    end
-    local saved = not matchingCapture
-        and private
+    return private
         and private.lastLeatherworkingPlan
-        and private:lastLeatherworkingPlan(skill, route.recipe.id)
-    local history = {}
+        and private:lastLeatherworkingPlan(skill, batch.route.recipe.id)
+end
+
+local function presentLastReading(view, batch)
+    local platform, saved, history = view.core.platform, savedPlan(view, batch), {}
     if saved then
         local dateText = platform:read(platform.api.date, "%Y-%m-%d %H:%M", saved.at)
         history[1] = { title = L.farmLastReading, hint = dateText }
         history[2] = {
-            addon.Widgets.display(Names.recipe(route.recipe.name)),
+            recipeLabel(batch.route.recipe),
             L.rewardCraftBatchCount:format(saved.target, saved.count),
         }
         for _, reagent in ipairs(saved.reagents) do
             history[#history + 1] = { itemLabel(platform, reagent.id), tostring(reagent.total) }
         end
     end
-    farm.lastReading:setFacts(history)
-    local trainer
-    farm.trainerSource = nil
-    self.farmOpenProfession, self.farmLearnTrainer, self.farmLearning = nil, nil, nil
-    self.farmNeed, self.farmGuide, self.farmRank, self.farmUnmet = nil, nil, nil, nil
-    self.faction = faction
-    if nextAction and nextAction.kind == "trainer" and nextAction.source then
-        local source =
-            addon.ProfessionAdvice.localTrainer(skill.id, nextAction.source, nextAction.target, self.capital)
-        nextAction.source = source
-        local zone = destinationName(platform, source.map)
-        local destination = zone and ("%s · %s"):format(Names.npc(source.npc), zone) or Names.npc(source.npc)
-        trainer = L.farmTrainer:format(destination, nextAction.requiredLevel)
-        self.farmRank = nextAction
+    batch.farm.lastReading:setFacts(history)
+end
+
+-- Forgets what the step before left for the buttons and for Guidami.
+local function forgetStep(view)
+    view.farmingPanel.trainerSource = nil
+    view.farmOpenProfession, view.farmLearnTrainer, view.farmLearning = nil, nil, nil
+    view.farmNeed, view.farmGuide, view.farmRank, view.farmUnmet = nil, nil, nil, nil
+end
+
+-- The trainer of the next rank nearest to the capital: who, where, and the
+-- level it takes.
+local function rankTrainer(view, batch)
+    local nextAction = batch.nextAction
+    if not (nextAction and nextAction.kind == "trainer" and nextAction.source) then
+        return nil
     end
-    local complete = nextAction and nextAction.kind == "complete"
-    farm.complete:SetShown(complete)
-    Theme.setText(farm.complete, L.farmRouteComplete)
-    farm.action:SetShown(not complete)
-    local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
-    local switchable = self:presentFarmMaterials(farm, current, preview, costs)
-    if not complete then
-        local recipeName = addon.Widgets.display(Names.recipe(route.recipe.name))
-        local text, detail, choice, material, actionTexture
-        local item = route.preview and route.preview.item or (route.recipe.id == 2881 and 2318)
-        if not item and current and current.recipe then
-            for _, recipe in ipairs(self.capture and self.capture.recipes or {}) do
-                if recipe.id == current.recipe and addon.Profile.id(recipe.item) then
-                    item = recipe.item
-                    break
-                end
-            end
-        end
-        choice, material = View.currentAction(current, function(id)
-            return switchable[id] and self.farmSource[id]
-        end)
-        local stop = addon.FarmLeatherworkingSlice.supplyStop(
-            current,
-            coverage.supplyProjection,
-            observed,
-            choice,
-            material,
-            farm.supplyStop
-        )
-        if not stop and farm.supplyStop and choice then
-            stop = addon.FarmLeatherworkingSlice.supplyStop(
-                current,
-                coverage.supplyProjection,
-                observed,
-                choice,
-                material
+    local source = addon.ProfessionAdvice.localTrainer(
+        batch.skill.id,
+        nextAction.source,
+        nextAction.target,
+        view.capital
+    )
+    nextAction.source = source
+    view.farmRank = nextAction
+    local zone, name = destinationName(view.core.platform, source.map), Names.npc(source.npc)
+    return L.farmTrainer:format(zone and ("%s · %s"):format(name, zone) or name, nextAction.requiredLevel)
+end
+
+-- The icon of the card: the item, or the picture of the step.
+local function presentIcon(view, batch, step)
+    local card, platform = batch.farm.action, view.core.platform
+    card.iconItem = step.item
+    addon.Widgets.setItem(card, step.item)
+    if step.item then
+        view:requestLeatherItemIcon(card, step.item)
+        return
+    end
+    local api = platform.api
+    local texture = step.texture
+        or not batch.nextAction
+            and platform:read(
+                api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture,
+                batch.route.recipe.id
             )
-        end
-        farm.supplyStop = stop
-        self:presentFarmingMap(skill, route.recipe.id, level, self.farmingEnabled and current or nil, stop)
-        if stop then
-            local row = stop.rows[1]
-            choice = {
-                kind = stop.kind,
-                source = stop.source,
-                zone = stop.zone,
-                quantity = row.quantity,
-                map = stop.zone and stop.zone.map,
-            }
-            material = row
-        end
-        local bags = record and record.farmInventory and record.farmInventory.bags
-        self.farmGuide = choice
-                and {
-                    choice = choice,
-                    material = material,
-                    materials = current.materials,
-                    stop = stop,
-                    bags = bags,
-                }
-            or nil
-        if choice and (choice.kind == "skinning_skillup" or choice.kind == "skinning_trainer") then
-            local spot
-            if choice.kind == "skinning_trainer" then
-                spot = addon.ProfessionAdvice.localTrainer(
-                    393,
-                    { map = choice.map, npc = choice.npc },
-                    choice.target,
-                    self.capital
-                )
-                choice.map, choice.npc = spot.map, spot.npc
-            end
-            text = farmingAction(choice, platform)
-            item, actionTexture = nil, professionArt[393]
-            farm.trainerSource = trainerSource(spot, choice.map, choice.npc)
-            diagnostic.action = choice.kind
-            diagnostic.reason = choice.kind == "skinning_trainer" and "skinning_cap" or "skinning_rank"
-        elseif choice then
-            local reagent = material.id
-            local name = itemLabel(platform, reagent)
-            text = farmingAction(choice, platform, name)
-            detail = View.stockFacts(material)
-            if choice.kind == "gather" or choice.kind == "purchase" and choice.source == "auction" then
-                local need = {
-                    id = reagent,
-                    name = name,
-                    quantity = choice.quantity,
-                    total = material.total,
-                    inBags = material.inBags,
-                }
-                for _, row in ipairs(current.materials) do
-                    for _, action in ipairs(row.id == reagent and row.actions or {}) do
-                        need.reserves, need.refused = row.reserves, row.refused
-                        need.makes, need.lacking = row.makes, row.lacking
-                        if action.kind == "gather" then
-                            need.gather = action
-                        elseif action.kind == "purchase" and action.source == "auction" then
-                            need.auction = action
-                        end
-                    end
-                end
-                -- A source chosen on the page is the only one offered.
-                if need.gather and need.auction and self.farmSource[reagent] then
-                    need[self.farmSource[reagent] == "auction" and "gather" or "auction"] = nil
-                end
-                self.farmNeed = need
-                detail = View.stockFacts(need)
-            end
-            if not stop and choice.kind == "withdraw" and choice.source == "bank" then
-                local withdrawals = {}
-                for _, row in ipairs(current.materials) do
-                    for _, action in ipairs(row.actions) do
-                        if action.kind == "withdraw" and action.source == "bank" then
-                            local itemName = itemLabel(platform, row.id)
-                            withdrawals[#withdrawals + 1] = { itemName, tostring(action.quantity) }
-                        end
-                    end
-                end
-                if #withdrawals > 1 then
-                    text = L.farmWithdrawBankList
-                    detail = withdrawals
-                end
-            end
-            if choice.kind == "purchase" and choice.source == "vendor" then
-                local vendor = stop and stop.vendor or observed.vendor(reagent)
-                if vendor and vendor.city then
-                    text = L.farmNamedVendorAction:format(
-                        choice.quantity,
-                        name,
-                        addon.Widgets.display(Names.npc(vendor.name)),
-                        addon.Widgets.display(vendor.city)
-                    )
-                    local known = self.core.prices
-                    local cost = vendor.price or known and known:vendor(reagent)
-                    if cost then
-                        local money = known and known:money(cost) or L.farmCopper:format(cost)
-                        detail[#detail + 1] = { L.farmPrice, L.priceEach:format(money) }
-                    end
-                    diagnostic.vendor = vendor
-                end
-            end
-            if stop and #stop.rows > 1 then
-                local supplies = {}
-                for _, row in ipairs(stop.rows) do
-                    local itemName = itemLabel(platform, row.id)
-                    supplies[#supplies + 1] = { itemName, tostring(row.quantity) }
-                end
-                text = stop.vendor and L.farmBuyStop:format(Names.npc(stop.vendor.name), stop.vendor.city)
-                    or L.farmWithdrawBankList
-                detail = supplies
-            end
-            if choice.kind == "gather" or choice.kind == "purchase" then
-                local inventory = record and record.farmInventory
-                if not inventory or not inventory.bank or not inventory.mailbox then
-                    detail[#detail + 1] = L.farmUnreadReserves
-                end
-            end
-            item = reagent
-            diagnostic.action, diagnostic.reason = choice.kind, current.status
-            if choice.kind == "verify_reserve" then
-                diagnostic.reason = choice.source .. "_unverified"
-            elseif choice.kind == "withdraw" then
-                diagnostic.reason = (choice.saved and "saved_" or "observed_") .. choice.source
-            end
-            if choice.kind == "gather" then
-                diagnostic.zone = choice.zone
-            end
-            diagnostic.item, diagnostic.left = reagent, choice.quantity
-        elseif nextAction then
-            text, item = trainer or L.farmUnknownRank, nil
-            farm.trainerSource = trainer and trainerSource(nextAction.source) or nil
-            diagnostic.action = trainer and "trainer" or "none"
-            diagnostic.reason = nextAction.eligible and "rank_cap"
-                or (
-                    nextAction.kind == "gap" and "rank_unverified"
-                    or nextAction.levelKnown and "level_required"
-                    or "level_unverified"
-                )
-        elseif current.status == "covered" then
-            diagnostic.action, diagnostic.reason = "craft", current.evidence
-            diagnostic.item, diagnostic.left = item or nil, 0
-            text = L.farmCraftAction:format(current.craftCount, recipeName)
-            if not current.lotOnly then
-                detail = { L.farmCraftTarget:format(current.target) }
-            end
-        elseif current.status == "await_inventory" then
-            text = L.farmAwaitStock
-            diagnostic.action, diagnostic.reason = "none", "await_inventory"
-        else
-            text, detail = self:recipeReadStep(skill, route, current, recipeName)
-            farm.trainerSource = self.farmLearnTrainer
-            diagnostic.action, diagnostic.reason = "observe", current.status
-        end
-        local activeKind = choice and (choice.kind == "purchase" and "purchase" or choice.kind)
-            or (nextAction and "trainer")
-            or (current and current.status == "covered" and "craft")
-            or nil
-        self:presentFarmSteps(farm, current, activeKind, observed, skill, recipeName, switchable)
-        if previewMeta and not (current and current.materials and current.materials[1]) then
-            Theme.setText(farm.materialsBox.meta, previewMeta)
-        end
-        farm.action.iconItem = item
-        addon.Widgets.setItem(farm.action, item)
-        if item then
-            self:requestLeatherItemIcon(farm.action, item)
-        else
-            local api = platform.api
-            local texture = actionTexture
-                or not nextAction
-                    and platform:read(
-                        api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture,
-                        route.recipe.id
-                    )
-            farm.action.itemIcon:SetTexture(texture or professionArt[165])
-            farm.action.itemIcon:Show()
-        end
-        Theme.setText(farm.action.label, text)
-        farm.action.facts:setFacts(detail or {})
+    card.itemIcon:SetTexture(texture or professionArt[165])
+    card.itemIcon:Show()
+end
+
+-- The card of the step to do now, and the path below it.
+local function presentStep(view, batch, materialsMeta)
+    local farm, current = batch.farm, batch.current
+    local recipeName = recipeLabel(batch.route.recipe)
+    view:chooseFarmingAction(batch)
+    local step = view:farmingStep(batch, recipeName)
+    presentSteps(view, batch, recipeName)
+    if materialsMeta and not (current and current.materials and current.materials[1]) then
+        Theme.setText(farm.materialsBox.meta, materialsMeta)
     end
-    if complete then
-        farm.supplyStop = nil
-        self:closeFarmingMap()
-        for _, card in ipairs(farm.steps) do
-            card:Hide()
-        end
+    presentIcon(view, batch, step)
+    Theme.setText(farm.action.label, step.text)
+    farm.action.facts:setFacts(step.detail or {})
+end
+
+-- The last rank is reached: nothing to do and nothing on the map.
+local function hideSteps(view, farm)
+    farm.supplyStop = nil
+    view:closeFarmingMap()
+    for _, card in ipairs(farm.steps) do
+        card:Hide()
     end
+end
+
+-- One button at most opens a map: the trainer, the zones or the place.
+local function presentMapButtons(view, batch)
+    local farm, platform = batch.farm, view.core.platform
+    if not addon.WorldMap.available(platform) then
+        farm.trainerSource = nil
+    end
+    farm.trainerMap:SetShown(farm.trainerSource ~= nil)
+    local zones = false
+    for _, button in ipairs(farm.mapButtons) do
+        zones = zones or button:IsShown()
+    end
+    farm.placeMapButton:SetShown(
+        not batch.complete
+            and farm.placeMap ~= nil
+            and not zones
+            and not farm.trainerMap:IsShown()
+            and addon.Navigation ~= nil
+            and addon.Navigation.canOpenMap(platform)
+    )
+end
+
+-- What the report of the diagnostics says of the batch: the step, and how many
+-- there were.
+local function diagnose(view, batch)
+    local farm, diagnostic, previous = batch.farm, batch.diagnostic, view.farmDiagnostic
     if farm.zoneCandidates then
         diagnostic.map = farm.zone and farm.zone.frame:IsShown() and farm.zone.artStatus or "zone-only"
     end
-    local previous = self.farmDiagnostic
     if
         diagnostic.mode == "on"
         and (
@@ -1144,26 +431,43 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             or previous.left ~= diagnostic.left
         )
     then
-        metrics.steps = metrics.steps + 1
+        view.farmMetrics.steps = view.farmMetrics.steps + 1
     end
-    if not addon.WorldMap.available(platform) then
-        farm.trainerSource = nil
+    view.farmDiagnostic = diagnostic
+end
+
+--- Shows the guided batch of `skill`: the step to do now, the path, the
+--- materials, and what the window of Guidami takes from them.
+function View:presentFarming(skill, faction, level, record, withdrawal)
+    local farm = self.farmingPanel or self:createFarmingPanel()
+    farm.frame:Show()
+    self.farmSource, self.faction = self.farmSource or {}, faction
+    self.legacyGuide:Hide()
+    self.guide:Show()
+    farm.toggle:SetShown(not self.core.settings or self.core.settings.guidamiEnabled ~= false)
+    self:presentToggle()
+    local batch = planBatch(self, skill, faction, level, record, withdrawal)
+    self:presentFarmingRoute(farm, batch.coverage, skill, faction)
+    self.farmMetrics = self.farmMetrics or { steps = 0, replans = 0, hits = 0 }
+    if batch.current and self.farmingEnabled then
+        self.farmMetrics.replans = self.farmMetrics.replans + 1
     end
-    farm.trainerMap:SetShown(farm.trainerSource ~= nil)
-    local zoneButtons = false
-    for _, button in ipairs(farm.mapButtons or {}) do
-        zoneButtons = zoneButtons or button:IsShown()
+    presentLastReading(self, batch)
+    forgetStep(self)
+    batch.trainer = rankTrainer(self, batch)
+    farm.complete:SetShown(batch.complete)
+    Theme.setText(farm.complete, L.farmRouteComplete)
+    farm.action:SetShown(not batch.complete)
+    local preview, previewMeta = materialsPreview(batch)
+    batch.switchable = self:presentFarmMaterials(farm, batch.current, preview, batch.costs)
+    if batch.complete then
+        hideSteps(self, farm)
+    else
+        presentStep(self, batch, previewMeta)
     end
-    farm.placeMapButton:SetShown(
-        not complete
-            and farm.placeMap ~= nil
-            and not zoneButtons
-            and not farm.trainerMap:IsShown()
-            and addon.Navigation ~= nil
-            and addon.Navigation.canOpenMap(platform)
-    )
-    self.farmDiagnostic = diagnostic
-    self.guidamiState = not complete and self:guidamiStateFor(farm, skill, current, diagnostic, route) or nil
+    presentMapButtons(self, batch)
+    diagnose(self, batch)
+    self.guidamiState = not batch.complete and self:guidamiStateFor(batch) or nil
     self:presentOpener(farm.readProfession, self.guidamiState)
     self.guidamiInputsPending = nil
     self:layout()

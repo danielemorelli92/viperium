@@ -1,4 +1,7 @@
 local _, addon = ...
+-- What the advice says of an expedition or of a quest, in panels: whether it is time to
+-- look for a group, the quests in the order they are done, the loot worth getting. The
+-- second half of the file draws them.
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Catalogue, Names = addon.DungeonCatalogue, addon.NameCatalog
 local colors = Theme.colors
@@ -312,7 +315,7 @@ local function lootPanel(row, sections, service, expanded)
             link = result and result.item and result.item.link,
             value = lootValue(item, service),
             note = addon.DungeonLoot.note(item, loot.dual),
-            soft = item.kind == "role" or item.kind == "estimate",
+            soft = addon.DungeonLoot.soft(item),
         }
     end
     if #items > lootShown + 1 then
@@ -579,6 +582,131 @@ function Details:placeReadiness(width)
     return height + columnGap
 end
 
+-- What a click on a row opens: the quest, where it is, its page, or the rows that
+-- are folded.
+function Details:bind(control, entry)
+    local platform, api = self.platform, self.platform.api
+    control.quest = entry.quest
+            and type(api.QuestMapFrame_OpenToQuestDetails) == "function"
+            and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, entry.quest) == true
+            and entry.quest
+        or nil
+    control.place = entry.place and addon.WorldMap.available(platform) and entry.place or nil
+    control.toggle = entry.toggle
+    control.page = self.openQuest and self.row.dungeonKey and entry.questID or nil
+    control:EnableMouse(
+        entry.item ~= nil
+            or control.quest ~= nil
+            or control.place ~= nil
+            or control.toggle ~= nil
+            or control.page ~= nil
+    )
+end
+
+-- The name of an item, asked of the client once when it is not there yet.
+function Details:itemTitle(entry)
+    local platform, api = self.platform, self.platform.api
+    local name = Names.itemName(platform, entry.item)
+    if not name and self.requested[entry.item] == nil then
+        self.requested[entry.item] = true
+        platform:read(api.C_Item and api.C_Item.RequestLoadItemDataByID, entry.item)
+    end
+    return name and Widgets.display(name) or entry.title or L.activityLootItemLoading
+end
+
+-- A text on the right of a row, and the space it takes from those on its left.
+local function side(text, shown)
+    text:SetShown(shown ~= nil and shown ~= false)
+    Theme.setText(text, shown or "")
+    return shown and math.ceil(Theme.textWidth(text, 6)) + 10 or 0
+end
+
+-- The colours of a row, by the quality of its item and the state of its quest.
+function Details:paint(control, entry)
+    local api, waiting = self.platform.api, entry.state == "waiting"
+    control.tint:SetShown(entry.heading == true)
+    control.edge:SetShown(entry.state ~= nil)
+    if entry.state then
+        control.edge:SetColorTexture(unpack(stateColors[entry.state]))
+    end
+    control.value:SetTextColor(unpack(entry.soft and colors.goldTitle or colors.successText))
+    local quality = entry.item
+        and self.platform:read(api.C_Item and api.C_Item.GetItemQualityByID, entry.link or entry.item)
+    local plain = (entry.heading or entry.toggle) and colors.goldTitle
+        or waiting and colors.muted
+        or colors.text
+    control.main:SetTextColor(unpack(qualityColors[quality] or plain))
+    control.number:SetTextColor(unpack(waiting and colors.muted or colors.gold))
+end
+
+-- Writes a row, `width` wide: the title, what is on its right, the detail and the
+-- objectives. Returns its height.
+function Details:fill(control, entry, width)
+    Widgets.setItem(control, entry.item, entry.link)
+    control.iconEdge:SetShown(entry.item ~= nil)
+    self:bind(control, entry)
+    self:paint(control, entry)
+    control.guide:SetShown(control.place ~= nil)
+    control.number:SetShown(entry.number ~= nil)
+    Theme.setText(control.number, entry.number and tostring(entry.number) or "")
+    local title = entry.title
+    if entry.item then
+        title = self:itemTitle(entry)
+    end
+    local inset = entry.item and 44 or entry.number and 38 or entry.state and 12 or 10
+    local valueWidth, noteWidth = side(control.value, entry.value), side(control.note, entry.note)
+    if control.place then
+        valueWidth, noteWidth = 72, 72
+    end
+    Theme.setText(control.main, title or entry.detail or "")
+    control.main:ClearAllPoints()
+    control.main:SetPoint("TOPLEFT", inset, -7)
+    control.main:SetPoint("TOPRIGHT", -10 - valueWidth, -7)
+    control.sub:ClearAllPoints()
+    control.sub:SetPoint("TOPRIGHT", -10 - noteWidth, 0)
+    local height = math.max(14, control.main:GetStringHeight() or 0) + 12
+    local detail = title and entry.detail
+    if detail then
+        Theme.setText(control.sub, detail)
+        control.sub:SetPoint("TOPLEFT", inset, -height + 3)
+        height = height + math.max(12, control.sub:GetStringHeight() or 0) + 3
+    end
+    control.sub:SetShown(detail ~= nil and detail ~= false and detail ~= "")
+    if entry.objectives then
+        height = placeObjectives(control, entry.questID, entry.objectives, height - 2, width, inset) + 4
+    else
+        placeObjectives(control, nil, nil, 0, 0, 0)
+    end
+    return math.max(height, entry.item and 40 or Theme.sizes.row)
+end
+
+-- Draws a section in its panel; returns the height of the panel.
+function Details:fillPanel(panel, content, width)
+    Theme.setIcon(panel.icon, content.icon, colors.gold)
+    Theme.setText(panel.title, content.caption)
+    Theme.setText(panel.count, content.count and tostring(content.count) or "")
+    local tint = content.state ~= "waiting" and stateColors[content.state]
+    panel.count:SetTextColor(unpack(tint or colors.text))
+    panel:SetWidth(width)
+    panel:Show()
+    local y = headerHeight + 2
+    for index, entry in ipairs(content.rows) do
+        local control = panel.rows[index] or makeLine(self, panel)
+        panel.rows[index] = control
+        Widgets.span(control, panel, 1, -y, 1)
+        local height = self:fill(control, entry, width)
+        control:SetHeight(height)
+        control.rule:SetShown(index < #content.rows)
+        control:Show()
+        y = y + height
+    end
+    for index = #content.rows + 1, #panel.rows do
+        panel.rows[index]:Hide()
+    end
+    panel:SetHeight(y + 4)
+    return y + 4
+end
+
 -- Sections are panels with a header strip; on a wide page they fill two
 -- columns, each panel going to the shorter one.
 function Details:arrange(width)
@@ -589,114 +717,12 @@ function Details:arrange(width)
     self.parent:SetWidth(width)
     local columns = width >= 560 and #self.sections > 1 and 2 or 1
     local columnWidth = math.floor((width - columnGap * (columns - 1)) / columns)
-    local top, platform = self:placeReadiness(width), self.platform
+    local top = self:placeReadiness(width)
     local heights = { top, top }
     for index, content in ipairs(self.sections) do
         local panel = self.panels[index] or makePanel(self.parent, content)
         self.panels[index] = panel
-        Theme.setIcon(panel.icon, content.icon, colors.gold)
-        Theme.setText(panel.title, content.caption)
-        Theme.setText(panel.count, content.count and tostring(content.count) or "")
-        local tint = content.state ~= "waiting" and stateColors[content.state]
-        panel.count:SetTextColor(unpack(tint or colors.text))
-        panel:SetWidth(columnWidth)
-        panel:Show()
-        local y = headerHeight + 2
-        for rowIndex, entry in ipairs(content.rows) do
-            local control = panel.rows[rowIndex] or makeLine(self, panel)
-            panel.rows[rowIndex] = control
-            Widgets.span(control, panel, 1, -y, 1)
-            Widgets.setItem(control, entry.item, entry.link)
-            control.iconEdge:SetShown(entry.item ~= nil)
-            local api = platform.api
-            control.quest = entry.quest
-                    and type(api.QuestMapFrame_OpenToQuestDetails) == "function"
-                    and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, entry.quest) == true
-                    and entry.quest
-                or nil
-            control.place = entry.place and addon.WorldMap.available(platform) and entry.place or nil
-            control.toggle = entry.toggle
-            control.page = self.openQuest and self.row.dungeonKey and entry.questID or nil
-            control:EnableMouse(
-                entry.item ~= nil
-                    or control.quest ~= nil
-                    or control.place ~= nil
-                    or control.toggle ~= nil
-                    or control.page ~= nil
-            )
-            control.tint:SetShown(entry.heading == true)
-            control.guide:SetShown(control.place ~= nil)
-            control.number:SetShown(entry.number ~= nil)
-            Theme.setText(control.number, entry.number and tostring(entry.number) or "")
-            local title = entry.title
-            if entry.item then
-                local name = Names.itemName(platform, entry.item)
-                if not name and self.requested[entry.item] == nil then
-                    self.requested[entry.item] = true
-                    platform:read(api.C_Item and api.C_Item.RequestLoadItemDataByID, entry.item)
-                end
-                title = name and Widgets.display(name) or title or L.activityLootItemLoading
-            end
-            local inset = entry.item and 44 or entry.number and 38 or entry.state and 12 or 10
-            local waiting = entry.state == "waiting"
-            control.edge:SetShown(entry.state ~= nil)
-            if entry.state then
-                control.edge:SetColorTexture(unpack(stateColors[entry.state]))
-            end
-            local function side(text, shown)
-                text:SetShown(shown ~= nil and shown ~= false)
-                Theme.setText(text, shown or "")
-                return shown and math.ceil(Theme.textWidth(text, 6)) + 10 or 0
-            end
-            local valueWidth, noteWidth = side(control.value, entry.value), side(control.note, entry.note)
-            if control.place then
-                valueWidth, noteWidth = 72, 72
-            end
-            control.value:SetTextColor(unpack(entry.soft and colors.goldTitle or colors.successText))
-            Theme.setText(control.main, title or entry.detail or "")
-            local quality = entry.item
-                and platform:read(api.C_Item and api.C_Item.GetItemQualityByID, entry.link or entry.item)
-            local plain = (entry.heading or entry.toggle) and colors.goldTitle
-                or waiting and colors.muted
-                or colors.text
-            control.main:SetTextColor(unpack(qualityColors[quality] or plain))
-            control.number:SetTextColor(unpack(waiting and colors.muted or colors.gold))
-            control.main:ClearAllPoints()
-            control.main:SetPoint("TOPLEFT", inset, -7)
-            control.main:SetPoint("TOPRIGHT", -10 - valueWidth, -7)
-            control.sub:ClearAllPoints()
-            control.sub:SetPoint("TOPRIGHT", -10 - noteWidth, 0)
-            local height = math.max(14, control.main:GetStringHeight() or 0) + 12
-            local detail = title and entry.detail
-            if detail then
-                Theme.setText(control.sub, detail)
-                control.sub:SetPoint("TOPLEFT", inset, -height + 3)
-                height = height + math.max(12, control.sub:GetStringHeight() or 0) + 3
-            end
-            control.sub:SetShown(detail ~= nil and detail ~= false and detail ~= "")
-            if entry.objectives then
-                height = placeObjectives(
-                    control,
-                    entry.questID,
-                    entry.objectives,
-                    height - 2,
-                    columnWidth,
-                    inset
-                ) + 4
-            else
-                placeObjectives(control, nil, nil, 0, 0, 0)
-            end
-            height = math.max(height, entry.item and 40 or Theme.sizes.row)
-            control:SetHeight(height)
-            control.rule:SetShown(rowIndex < #content.rows)
-            control:Show()
-            y = y + height
-        end
-        for rowIndex = #content.rows + 1, #panel.rows do
-            panel.rows[rowIndex]:Hide()
-        end
-        local height = y + 4
-        panel:SetHeight(height)
+        local height = self:fillPanel(panel, content, columnWidth)
         local column = columns == 2 and (content.column or heights[2] < heights[1] and 2) or 1
         panel:ClearAllPoints()
         panel:SetPoint(

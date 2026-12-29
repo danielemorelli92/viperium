@@ -173,49 +173,33 @@ local function enrolment(event, row)
     return event.teams ~= row.teams or event.minimum ~= row.minimum or event.maximum ~= row.maximum
 end
 
+-- What members enrol for: the teams, the levels, the start, the zone and what
+-- gives points.
+local function plan(event, row)
+    return enrolment(event, row)
+        or event.start ~= row.start
+        or event.zone ~= row.zone
+        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameSeries(event, row)
+        or not sameRules(event.rules, row.rules)
+end
+
 -- What a race in progress cannot change: it would alter the points already
 -- made or leave out somebody who plays.
 function Model.locked(event, row)
-    return enrolment(event, row)
-        or event.start ~= row.start
-        or event.zone ~= row.zone
-        or event.hidden ~= row.hidden
-        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
-        or not sameSeries(event, row)
-        or not sameRules(event.rules, row.rules)
+    return plan(event, row) or event.hidden ~= row.hidden
 end
 
--- A change that would invalidate scores, enrolment plans or reminders: the
--- interval, the zone, the scoring rules, the creature drop option, the
--- visibility of the standings, the number of battlegrounds and their scoring,
--- the teams, the level range and the Scaglie prizes.
-function Model.structural(event, row)
-    return enrolment(event, row)
-        or not addon.Scaglie.same(event.prizes, row.prizes)
-        or event.start ~= row.start
-        or event.duration ~= row.duration
-        or event.zone ~= row.zone
-        or event.hidden ~= row.hidden
-        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
-        or not sameSeries(event, row)
-        or not sameRules(event.rules, row.rules)
-end
-
--- Participants are told about changes to the schedule, the zone, the rules,
--- the teams, the level range and the Scaglie prizes.
+-- What participants are told: the plan, the end and the Scaglie prizes.
 function Model.meaningful(event, row)
-    return enrolment(event, row)
-        or not addon.Scaglie.same(event.prizes, row.prizes)
-        or event.start ~= row.start
+    return plan(event, row)
         or event.duration ~= row.duration
-        or event.zone ~= row.zone
-        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
-        or not sameSeries(event, row)
-        or not sameRules(event.rules, row.rules)
+        or not addon.Scaglie.same(event.prizes, row.prizes)
 end
 
 function Model.changed(event, row)
-    return Model.structural(event, row)
+    return Model.meaningful(event, row)
+        or event.hidden ~= row.hidden
         or event.title ~= row.title
         or event.description ~= row.description
         or event.prize ~= row.prize
@@ -416,6 +400,101 @@ function Model.rule(row, id)
     end
 end
 
+--- Whether an automatic result says how many it adds up, or is always one.
+function Model.sendsAmount(event)
+    return event.kind <= 2 or event.kind == Model.battleground or event.totals == true
+end
+
+--- Whether a result fits the race. `accepted` by the organizer, who alone
+--- judges the time: somebody else can have moved or shortened the race before
+--- the organizer knew, and a result it accepted by then stays, or nobody
+--- could rebuild the ledger of the seal.
+function Model.validScore(record, entry, accepted)
+    local row = record.event
+    local inside = accepted or (entry.observed >= row.start and entry.observed < Model.limit(row))
+    if entry.source == "C" then
+        return not entry.opponent
+            and entry.delta ~= 0
+            and entry.rule == 0
+            and entry.amount == 0
+            and entry.zone == 0
+            and not entry.match
+            and entry.observed >= row.created
+    end
+    if
+        (entry.match ~= nil) ~= (row.matches ~= nil)
+        or (entry.match and not addon.isInteger(entry.match, 1, row.matches))
+    then
+        return false
+    end
+    -- A battleground played without points leaves an entry worth 0.
+    if entry.rule == 0 then
+        return entry.match ~= nil
+            and entry.source == "N"
+            and entry.actor == entry.target
+            and not entry.opponent
+            and entry.amount == 0
+            and entry.delta == 0
+            and entry.zone == row.zone
+            and inside
+    end
+    if row.kind == 4 then
+        if not Model.duelKey(entry.target, entry.opponent) or entry.amount ~= 1 or entry.source ~= "M" then
+            return false
+        end
+    elseif entry.opponent then
+        return false
+    end
+    if entry.source == "D" and (row.kind ~= 2 or not row.creatureDrops or entry.actor ~= entry.target) then
+        return false
+    end
+    local points = Model.rule(row, entry.rule)
+    return points
+        and entry.zone == row.zone
+        and inside
+        and entry.amount > 0
+        and entry.delta == points * entry.amount
+        and (
+            entry.source ~= "N"
+            or (
+                entry.actor == entry.target
+                and (Model.sendsAmount(row) or (row.kind == 3 and entry.amount == 1))
+            )
+        )
+end
+
+--- Gives a place to the rows, already in the order of their `total`: equal
+--- totals share it, and the next one counts them all (1, 1, 3).
+function Model.rank(rows)
+    local rank, before
+    for index, row in ipairs(rows) do
+        if before ~= row.total then
+            rank, before = index, row.total
+        end
+        row.rank = rank
+    end
+    return rows
+end
+
+--- The place of each member from the points of each, shared in the same way:
+--- no points, no place.
+function Model.places(points)
+    local order, places = {}, {}
+    for guid, total in pairs(points) do
+        if total > 0 then
+            order[#order + 1] = guid
+        end
+    end
+    table.sort(order, function(a, b)
+        return points[a] > points[b]
+    end)
+    for index, guid in ipairs(order) do
+        local above = order[index - 1]
+        places[guid] = above and points[above] == points[guid] and places[above] or index
+    end
+    return places
+end
+
 function Model.board(record, individual)
     local scores, result = {}, {}
     local teamMode = record.event.teams > 0 and not individual
@@ -439,14 +518,7 @@ function Model.board(record, individual)
     table.sort(result, function(a, b)
         return a.total > b.total or (a.total == b.total and a.key < b.key)
     end)
-    local rank, before
-    for index, row in ipairs(result) do
-        if before ~= row.total then
-            rank, before = index, row.total
-        end
-        row.rank = rank
-    end
-    return result
+    return Model.rank(result)
 end
 
 function Model.duelKey(first, second)

@@ -15,7 +15,7 @@ Melee Survival needs both Predator's Edge (1310627, off-hand damage) and Strider
 
 ## Weights
 
-Units are those of the role tables in `Upgrade.lua` ([Forever stat weights](forever-stat-weights-71542.md)): two attack power for physical roles, 2.5 ranged attack power for Hunters, one spell power for casters, one healing for healers. Only differences from the class table are listed. Crit is per rating (14 rating = 1% at level 60).
+Units are those of the role tables in `UpgradeWeights.lua` ([Forever stat weights](forever-stat-weights-71542.md)): two attack power for physical roles, 2.5 ranged attack power for Hunters, one spell power for casters, one healing for healers. Only differences from the class table are listed. Crit is per rating (14 rating = 1% at level 60).
 
 **Engine version 15 (2026-12-25)** replaces the table below, kept as history of version 9:
 

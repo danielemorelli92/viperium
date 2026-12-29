@@ -316,21 +316,33 @@ local function mark(result, key, creature)
     end
 end
 
+--- The enemies of a random drop: their levels and the IDs of their zones, nil
+--- when the piece is of a known enemy.
+function Sources.random(entry, source)
+    local row = source.letter == "w" and fact(entry, "w")
+    local low, high = (row and row[1] or ""):match("(%d+)%-(%d+)")
+    return low and { low = tonumber(low), high = tonumber(high), maps = row[2] } or nil
+end
+
+--- The names of some zones, by the text of their IDs.
+function Sources.zones(core, maps)
+    local names = {}
+    for map in maps:gmatch("%d+") do
+        names[#names + 1] = zoneName(core, tonumber(map))
+    end
+    return table.concat(names, ", ")
+end
+
 local describe, brief = {}, {}
 
 function describe.world(core, id, source, entry, result)
     local L, facts = addon.L, result.facts
-    local random = source.letter == "w" and fact(entry, "w")
+    local random = Sources.random(entry, source)
     if random then
-        local low, high = random[1]:match("(%d+)%-(%d+)")
-        local zones = {}
-        for map in random[2]:gmatch("%d+") do
-            zones[#zones + 1] = zoneName(core, tonumber(map))
-        end
-        add(facts, "from", levels(tonumber(low), tonumber(high)))
-        add(facts, "where", table.concat(zones, ", "))
+        add(facts, "from", levels(random.low, random.high))
+        add(facts, "where", Sources.zones(core, random.maps))
         auction(core, facts, id, entry)
-        result.ground = { low = tonumber(low), high = tonumber(high), maps = random[2] }
+        result.ground = random
         facts[#facts + 1] = entry.bind == BOUND and L.howToRandomBound or L.howToRandom
         return
     end
@@ -351,10 +363,9 @@ function describe.world(core, id, source, entry, result)
 end
 
 function brief.world(core, _, source, entry)
-    local random = source.letter == "w" and fact(entry, "w")
+    local random = Sources.random(entry, source)
     if random then
-        local low, high = random[1]:match("(%d+)%-(%d+)")
-        return levels(tonumber(low), tonumber(high))
+        return levels(random.low, random.high)
     end
     local row = drops(entry, source)[1]
     if not row then
@@ -724,8 +735,8 @@ local kept = {}
 
 --- How to get item `id` from a source of WorldGear: { facts (list of Facts),
 --- place = { map, x, y, label } or nil, quest, mapCaption, and what places()
---- needs), nil when nothing
---- is known. The same table comes back for a few seconds.
+--- needs }, nil when nothing is known. The same table comes back for a few
+--- seconds.
 function Sources.describe(core, id, source)
     local run = type(source) == "table"
         and type(source.key) == "string"

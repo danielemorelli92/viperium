@@ -130,7 +130,7 @@ test("owned gear: a piece not known in full does not take the place of the worn 
     local worn = piece(1, "INVTYPE_CHEST", { spellPower = 10 })
     local unclear = piece(2, "INVTYPE_CHEST", { spellPower = 90 }, { partial = true })
     local unread = piece(3, "INVTYPE_CHEST", { spellPower = 80 }, {
-        metadata = { set = { state = "missing" } },
+        setState = "missing",
     })
     local clear = piece(4, "INVTYPE_CHEST", { spellPower = 40 })
     local service, loadout = fixture({ ChestSlot = worn }, { { unclear, "bags" }, { unread, "bank" } })

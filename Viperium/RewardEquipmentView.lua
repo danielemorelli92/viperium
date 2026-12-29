@@ -1,7 +1,9 @@
 local _, addon = ...
+-- The words of a way to a piece of equipment, and the lines of the debug report
+-- on the reviewed pieces (RewardEquipmentReader).
 local L = addon.L
+-- Where a proposed piece comes from, in words.
 local View = {}
-View.__index = View
 addon.RewardEquipmentView = View
 
 local function sourceText(source)
@@ -48,41 +50,4 @@ function View.sourceLines(source)
             or L[hint.reason]
     end
     return lines
-end
-
-local function candidateSummary(trace)
-    local items = {}
-    for _, entry in ipairs(trace) do
-        items[#items + 1] = ("%d:%s:%s"):format(entry.id, entry.outcome, tostring(entry.routes or "-"))
-    end
-    return table.concat(items, ", ")
-end
-
-local function collectSlot(core, slot, read)
-    local trace = {}
-    local result, reason = read(core, trace)
-    local state = reason
-        or (result and result.pending and "loading")
-        or (result and result.incomplete and "partial")
-        or (result and "read")
-        or "unknown"
-    return ("Equip %s | slot=%s | profile=%s | state=%s | cache-variants=%s | offers=%s | to-verify=%s | %s"):format(
-        slot,
-        trace.equipped or "unknown",
-        trace.profileState or "unknown",
-        state,
-        result and result.cache and tostring(#result.cache) or "-",
-        result and tostring(#(result.slots[slot] or {})) or "-",
-        result and tostring(#result.verify) or "-",
-        candidateSummary(trace)
-    )
-end
-
-function View.appendEquipmentChecks(core, lines)
-    if not addon.pageAvailable("rewardEquipment") then
-        return
-    end
-    local reader = addon.RewardEquipmentReader
-    lines[#lines + 1] = collectSlot(core, "ShoulderSlot", reader.pilotShoulder)
-    lines[#lines + 1] = collectSlot(core, "NeckSlot", reader.pilotNeck)
 end

@@ -1,15 +1,14 @@
--- Order detail: steps, next step, materials, history and the other actions.
 local _, addon = ...
-local L, Order, Audit, Theme = addon.L, addon.Order, addon.OrderAudit, addon.Theme
+-- The page of an order: what it is about, the steps done, the next one and the
+-- materials. What the player can do is in CraftingStepView, the column beside it
+-- in CraftingHistoryView.
+local L, Order, Theme = addon.L, addon.Order, addon.Theme
 local colors, sizes = Theme.colors, Theme.sizes
-local display, printLine = addon.Widgets.display, addon.Widgets.printLine
+local display = addon.Widgets.display
 local View = addon.CraftingView
 local Board = addon.CraftingBoardView
 local ui = View.ui
-local sideWidth, partsGap, headHeight, timelineRows, materialHeight = 280, 32, 54, 6, 32
-local redActions = { release = true, cancel = true, moderate = true }
--- These record an amount: they go through the box of the next step.
-local countedActions = { sent = true, receive = true, material = true, refund = true, returned = true }
+local sideWidth, partsGap, headHeight, materialHeight = 280, 32, 54, 32
 
 function View:canViewAudit()
     if not self.core.rosterStaleAt then
@@ -62,258 +61,6 @@ function View:selectedOrder()
     return key and self.service:get(key.owner, key.id)
 end
 
-function View:run(action, argument, order, material)
-    order = order or self:selectedOrder()
-    if not order then
-        return
-    end
-    if action == "public" and not self.confirmPublic then
-        self.confirmPublic = true
-        printLine(L.craftConfirmPublic)
-        self.status:SetText(L.craftConfirmPublic)
-        return
-    end
-    self.confirmPublic = nil
-    local status = self.service:act(order, action, argument, material)
-    if status == "craftSaved" or status == "craftAwaiting" then
-        self.chosenAction, self.quantityFor, self.selectedMaterial = nil, nil, nil
-    end
-    self:setStatus(status)
-    self:refresh()
-end
-
---- Puts an action that records an amount in the box of the next step, where
---- the amount can be changed before the button records it.
-function View:choose(action)
-    local order = self:selectedOrder()
-    if order and self.service:pendingFor(order) then
-        self:setStatus("craftAwaiting")
-        return
-    end
-    -- On a narrow page the box is under the other link.
-    self.chosenAction, self.detailTab = action, "progress"
-    self:setStatus(nil)
-    self:refresh()
-end
-
-local function promisedLeft(material)
-    return material.promised - Order.held(material)
-end
-
--- What the requester promised comes first; more than that can arrive too.
-local function materialLeft(material)
-    local promised = promisedLeft(material)
-    return promised > 0 and promised or material.needed - Order.held(material)
-end
-
--- The material with something left to record: the selected one, else the first.
-local function materialWith(order, selected, left, before)
-    local material = order.materials[selected]
-    if material and left(material) > 0 then
-        return selected
-    end
-    for _, amount in ipairs({ before or left, left }) do
-        for index, row in ipairs(order.materials) do
-            if amount(row) > 0 then
-                return index
-            end
-        end
-    end
-end
-
---- An action that records an amount, as the box of the next step shows it: all
---- that is left, for one material when it is about them. Nil when the player
---- can not do it now.
-function View:countedStep(order, action)
-    local now = self.core.platform:serverTime()
-    local quantity, row, text
-    if action == "sent" then
-        quantity = order.quantity - order.sent
-        text = L.craftStepSend:format(quantity)
-    elseif action == "receive" then
-        quantity = (order.sent > order.received and order.sent or order.quantity) - order.received
-        text = L.craftStepReceive:format(quantity)
-    elseif action == "returned" then
-        quantity = order.sent - order.received
-        text = L.craftStepReceive:format(quantity)
-    elseif action == "material" then
-        row = materialWith(order, self.selectedMaterial, materialLeft, promisedLeft)
-        local material = order.materials[row]
-        if material then
-            local name = display(self:itemName(material.item))
-            quantity = materialLeft(material)
-            text = quantity == 1 and L.craftStepMissingOne:format(name)
-                or L.craftStepMissing:format(quantity, name)
-        end
-    elseif action == "refund" then
-        row = materialWith(order, self.selectedMaterial, Order.held)
-        local material = order.materials[row]
-        quantity = material and Order.held(material)
-        text = L.craftMaterialsOutstanding:format(
-            Order.materialBalance(order),
-            display(self:name(order.materialHolder))
-        )
-    end
-    local argument = { quantity = quantity, row = row or 0 }
-    if quantity and Order.canApply(order, self.core.character, action, argument, now) then
-        return {
-            action = action,
-            caption = self:actionName(order, action),
-            text = text,
-            quantity = quantity,
-            material = row,
-        }
-    end
-end
-
--- The single next step of an order for the player, or nil.
-function View:nextStep(order)
-    local service, core = self.service, self.core
-    local now, me = core.platform:serverTime(), core.character
-    local owner, artisan = order.owner == me, order.assignee == me
-    local state = Order.state(order, now)
-    local pending = service:pendingFor(order)
-    if pending then
-        return nil
-    end
-    local option = service:deliverySuggestions(order)[1]
-    if option then
-        local source = L.craftObservationMethods[option.source]
-        local text = option.row > 0
-                and L.craftConfirmMaterialObservation:format(
-                    self:actionName(order, option.action),
-                    option.quantity,
-                    option.row,
-                    source
-                )
-            or L.craftConfirmObservation:format(
-                self:actionName(order, option.action),
-                option.quantity,
-                source
-            )
-        return { action = "observation", option = option, caption = L.craftConfirmDelivery, text = text }
-    end
-    if
-        not owner
-        and state == "open"
-        and service:eligible(me, order)
-        and not service:publicClaim(order, now)
-    then
-        return { action = "claim", caption = L.craftTakeOrder, text = L.craftStepClaim }
-    end
-    -- Who held it before still has materials: nobody else can take it until
-    -- the requester confirms that they came back.
-    if owner and Order.open(order, now) and not order.assignee and Order.materialBalance(order) > 0 then
-        return self:countedStep(order, "refund")
-    end
-    if Order.open(order, now) and owner and service:candidate(order) then
-        return {
-            action = "confirm",
-            caption = L.craftActionNames.confirm,
-            text = L.craftProvisional:format(display(self:name(service:candidate(order)))),
-        }
-    end
-    if artisan and service:canDraft(order) then
-        local ready = service:inBags(order)
-        if ready or order.status == "working" or order.sent > 0 then
-            return {
-                action = "mail",
-                caption = L.craftDraftMail,
-                text = ready and L.craftStepMail or L.craftStepSend:format(order.quantity - order.sent),
-            }
-        end
-    end
-    if artisan and Order.open(order, now) then
-        if order.status == "assigned" or order.status == "materials" then
-            for _, material in ipairs(order.materials) do
-                if promisedLeft(material) > 0 then
-                    return self:countedStep(order, "material")
-                end
-            end
-            return { action = "work", caption = L.craftActionNames.work, text = L.craftStepWork }
-        end
-        if order.sent < order.quantity then
-            return self:countedStep(order, "sent")
-        end
-    end
-    if owner and Order.receivable(order, now) and order.sent > order.received then
-        return self:countedStep(order, "receive")
-    end
-    if owner and Order.revivable(order, now) then
-        return {
-            action = "extend",
-            argument = Order.defaultDuration,
-            caption = L.craftActionNames.extend,
-            text = L.craftExpiredExtend,
-        }
-    end
-    if owner and not Order.open(order, now) then
-        return self:countedStep(order, "refund")
-    end
-end
-
--- From the list a step that needs a quantity opens the order instead.
-function View:runStep(order, step, fromList)
-    if not step then
-        return
-    end
-    if step.action == "observation" then
-        self:setStatus(self.service:confirmDelivery(order, step.option))
-        self:refresh()
-    elseif step.action == "mail" then
-        self:setStatus(self.service:draftMail(order))
-        self:refresh()
-    elseif step.quantity and fromList then
-        self:selectOrder(order)
-    elseif step.quantity then
-        self:run(step.action, tonumber(self.quantity:GetText()) or step.quantity, order, step.material)
-    else
-        self:run(step.action, step.argument, order)
-    end
-end
-
--- Every other action the player may take on the order, in menu order.
-function View:otherActions(order, primary)
-    local service, core = self.service, self.core
-    local now, me = core.platform:serverTime(), core.character
-    local owner, artisan = order.owner == me, order.assignee == me
-    local rows = {}
-    local function add(action, available)
-        if available and action ~= primary then
-            rows[#rows + 1] = action
-        end
-    end
-    if service:canDraft(order) then
-        add("mail", true)
-    end
-    local extend, method = false, false
-    if Order.open(order, now) then
-        add("claim", not owner and order.status == "open" and service:eligible(me, order))
-        add("confirm", owner and service:candidate(order) ~= nil)
-        local none = { quantity = 0, row = 0 }
-        add("wait", order.status ~= "materials" and Order.canApply(order, me, "wait", none, now))
-        add("work", order.status ~= "working" and Order.canApply(order, me, "work", none, now))
-        add("release", artisan and order.sent == 0 and order.received == 0)
-        add("sent", self:countedStep(order, "sent") ~= nil)
-        add("material", self:countedStep(order, "material") ~= nil)
-        local manages = owner or (not order.target and service:canModerate(me))
-        if manages then
-            extend = true
-            method = order.sent == 0 and order.received == 0 and not order.service
-        end
-        add("public", owner and order.target and order.status == "open")
-        add("cancel", owner)
-        add("moderate", not owner and not order.target and service:canModerate(me))
-    end
-    if owner and Order.revivable(order, now) then
-        extend = true
-    end
-    add("receive", self:countedStep(order, "receive") ~= nil)
-    add("refund", self:countedStep(order, "refund") ~= nil)
-    add("returned", self:countedStep(order, "returned") ~= nil)
-    return rows, extend, method
-end
-
 local function node(parent)
     local circle = CreateFrame("Frame", nil, parent)
     circle:SetSize(26, 26)
@@ -342,8 +89,8 @@ local function setNode(circle, index, mode)
     Theme.setText(circle.mark, done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" or tostring(index))
 end
 
-function View:buildDetail(detail)
-    -- What the order is about, on top; who asked it is in the path.
+-- What the order is about, on top; who asked it is in the path.
+local function buildHead(self, detail)
     local head = CreateFrame("Frame", nil, detail)
     head:SetPoint("TOPLEFT")
     head:SetPoint("TOPRIGHT")
@@ -363,10 +110,9 @@ function View:buildDetail(detail)
         self:refresh()
     end)
     self.detailSwitch:SetPoint("TOPRIGHT", 0, -8)
+end
 
-    local progress = Theme.part(detail, L.craftProgress)
-    self.progressPanel = progress
-    local body = progress.body
+local function buildNodes(self, body)
     self.connector = Theme.rectangle(body, Theme.hex("#3A463F"), "BACKGROUND")
     self.connector:SetHeight(2)
     self.connectorDone = Theme.rectangle(body, colors.successText, "BACKGROUND")
@@ -380,6 +126,9 @@ function View:buildDetail(detail)
     self.detailNote:SetPoint("TOPLEFT", 0, -50)
     self.detailNote:SetPoint("TOPRIGHT", 0, -50)
     self.detailNote:SetWordWrap(false)
+end
+
+local function buildNextBox(self, body)
     local nextBox = CreateFrame("Frame", nil, body)
     nextBox:SetPoint("TOPLEFT", 0, -68)
     nextBox:SetPoint("TOPRIGHT", 0, -68)
@@ -406,7 +155,35 @@ function View:buildDetail(detail)
     quantity:SetPoint("RIGHT", self.detailPrimary, "LEFT", -8, 0)
     self.quantity = quantity
     self.nextText:SetPoint("RIGHT", quantity, "LEFT", -10, 0)
+end
 
+local function buildMaterialRow(self, body, index)
+    local strip = self.materialStrip
+    local row = Theme.tableRow(body, function()
+        self.selectedMaterial = index
+        self:refresh()
+    end)
+    row:SetHeight(materialHeight)
+    row:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -(index - 1) * materialHeight)
+    row:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, -(index - 1) * materialHeight)
+    row.slot = Theme.itemSlot(row, 24)
+    row.slot:SetPoint("LEFT", 4, 0)
+    row.name = ui.text(row, "body", colors.text)
+    row.name:SetPoint("LEFT", 36, 0)
+    row.name:SetWordWrap(false)
+    row.count = ui.text(row, "body", colors.mint)
+    row.count:SetPoint("RIGHT", -4, 0)
+    row.count:SetJustifyH("RIGHT")
+    row.count:SetWidth(60)
+    row.source = ui.text(row, "meta", colors.muted)
+    row.source:SetPoint("RIGHT", row.count, "LEFT", -10, 0)
+    row.source:SetJustifyH("RIGHT")
+    row.source:SetWordWrap(false)
+    row.name:SetPoint("RIGHT", row.source, "LEFT", -10, 0)
+    return row
+end
+
+local function buildMaterialList(self, body)
     local strip = CreateFrame("Frame", nil, body)
     strip:SetPoint("TOPLEFT", 0, -134)
     strip:SetPoint("TOPRIGHT", 0, -134)
@@ -419,152 +196,22 @@ function View:buildDetail(detail)
     self.materialStrip = strip
     self.materialRows = {}
     for index = 1, Order.maxMaterials do
-        local row = Theme.tableRow(body, function()
-            self.selectedMaterial = index
-            self:refresh()
-        end)
-        row:SetHeight(materialHeight)
-        row:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -(index - 1) * materialHeight)
-        row:SetPoint("TOPRIGHT", strip, "BOTTOMRIGHT", 0, -(index - 1) * materialHeight)
-        row.slot = Theme.itemSlot(row, 24)
-        row.slot:SetPoint("LEFT", 4, 0)
-        row.name = ui.text(row, "body", colors.text)
-        row.name:SetPoint("LEFT", 36, 0)
-        row.name:SetWordWrap(false)
-        row.count = ui.text(row, "body", colors.mint)
-        row.count:SetPoint("RIGHT", -4, 0)
-        row.count:SetJustifyH("RIGHT")
-        row.count:SetWidth(60)
-        row.source = ui.text(row, "meta", colors.muted)
-        row.source:SetPoint("RIGHT", row.count, "LEFT", -10, 0)
-        row.source:SetJustifyH("RIGHT")
-        row.source:SetWordWrap(false)
-        row.name:SetPoint("RIGHT", row.source, "LEFT", -10, 0)
-        self.materialRows[index] = row
+        self.materialRows[index] = buildMaterialRow(self, body, index)
     end
+end
 
+function View:buildDetail(detail)
+    buildHead(self, detail)
+    local progress = Theme.part(detail, L.craftProgress)
+    self.progressPanel = progress
+    buildNodes(self, progress.body)
+    buildNextBox(self, progress.body)
+    buildMaterialList(self, progress.body)
     local history = Theme.part(detail, L.craftHistoryTitle)
     history:SetPoint("TOPRIGHT", 0, -headHeight)
     history:SetPoint("BOTTOMRIGHT", 0, 22)
     self.historyPanel = history
     self:buildHistory(history.body)
-end
-
-function View:buildHistory(body)
-    self.timeline = {}
-    for index = 1, timelineRows do
-        local row = CreateFrame("Frame", nil, body)
-        row:SetHeight(36)
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * 38)
-        row:SetPoint("TOPRIGHT", 0, -(index - 1) * 38)
-        row.dot = Theme.rectangle(row, colors.gold, "ARTWORK")
-        row.dot:SetSize(8, 8)
-        row.dot:SetPoint("TOPLEFT", 0, -4)
-        row.title = ui.text(row, "meta", colors.text)
-        row.title:SetPoint("TOPLEFT", 16, 0)
-        row.title:SetPoint("TOPRIGHT", 0, 0)
-        row.title:SetWordWrap(false)
-        row.when = ui.text(row, "meta", Theme.hex("#9FAD9C"))
-        row.when:SetPoint("TOPLEFT", 16, -16)
-        row.when:SetPoint("TOPRIGHT", 0, -16)
-        row.when:SetWordWrap(false)
-        self.timeline[index] = row
-    end
-    self.historyRetry = Theme.link(body, L.craftAuditRefresh, function()
-        local order = self:selectedOrder()
-        if order then
-            self:setStatus(Audit.request(self.service, order))
-            self:refresh()
-        end
-    end)
-    self.historyRetry:SetPoint("TOPLEFT", 0, 0)
-
-    -- Facts above the action buttons, bottom-aligned.
-    local actions = CreateFrame("Frame", nil, body)
-    actions:SetPoint("BOTTOMLEFT")
-    actions:SetPoint("BOTTOMRIGHT")
-    actions:SetHeight(30)
-    self.actionArea = actions
-    self.actionButtons = {}
-    self.extendMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
-    self.extendMenu:SetSize(110, 26)
-    self.extendMenu:SetDefaultText(L.craftActionNames.extend)
-    self.extendMenu:SetupMenu(function(_, menu)
-        for index, label in ipairs(L.craftDurations) do
-            menu:CreateButton(label, function()
-                self:run("extend", index)
-            end)
-        end
-    end)
-    self.methodMenu = CreateFrame("DropdownButton", nil, actions, "WowStyle1DropdownTemplate")
-    self.methodMenu:SetSize(110, 26)
-    self.methodMenu:SetDefaultText(L.craftCreateMethod)
-    self.methodMenu:SetupMenu(function(_, menu)
-        local order = self:selectedOrder()
-        for index = 0, 2 do
-            if order and order.method ~= index then
-                menu:CreateButton(L.craftMethods[index], function()
-                    self:run("method", index)
-                end)
-            end
-        end
-    end)
-    self.copyReference = Theme.actionButton(actions, "secondary", L.craftCopyReference, 120, function()
-        local order = self:selectedOrder()
-        if order and self.canCopyReference then
-            self.copyingReference = true
-            self.copyReference:Hide()
-            self.reference:SetText("VM-" .. order.id)
-            self.reference:Show()
-            self.reference:SetFocus()
-            self.reference:HighlightText()
-        end
-    end, 30)
-    local reference = Theme.textField(actions, 120, "", 19)
-    reference:SetHeight(30)
-    reference:SetScript("OnEditFocusLost", function()
-        self.copyingReference = nil
-        reference:Hide()
-        self.copyReference:SetShown(self.canCopyReference)
-    end)
-    reference:Hide()
-    self.reference = reference
-    self.contact = Theme.actionButton(actions, "secondary", L.profileContact, 96, function()
-        local order = self:selectedOrder()
-        if order then
-            self:contactParty(order)
-        end
-    end, 30)
-    self.facts = {}
-    for index = 1, 4 do
-        local key = ui.text(body, "meta", colors.muted)
-        local value = ui.text(body, "meta", colors.text)
-        value:SetJustifyH("RIGHT")
-        value:SetWordWrap(false)
-        self.facts[index] = { key = key, value = value }
-    end
-end
-
-local function actionButton(self, index)
-    local control = self.actionButtons[index]
-    if not control then
-        control = Theme.actionButton(self.actionArea, "secondary", "", 100, function(button)
-            local action = button.action
-            if action == "mail" then
-                local order = self:selectedOrder()
-                if order then
-                    self:setStatus(self.service:draftMail(order))
-                    self:refresh()
-                end
-            elseif countedActions[action] then
-                self:choose(action)
-            else
-                self:run(action)
-            end
-        end, 30)
-        self.actionButtons[index] = control
-    end
-    return control
 end
 
 function View:layoutDetail(width)
@@ -598,18 +245,7 @@ function View:layoutDetail(width)
     self.historyWidth = wide and sideWidth or width
 end
 
-function View:refreshDetail()
-    local order = self:selectedOrder()
-    if not order or not self.core.roster.members[order.owner] then
-        self:show("board")
-        return
-    end
-    self:layoutDetail(self.width or 600)
-    local service, core = self.service, self.core
-    local now, me = core.platform:serverTime(), core.character
-    local state = Order.state(order, now)
-    local owner, artisan = order.owner == me, order.assignee == me
-    local ownerName = display(self:name(order.owner))
+local function drawHead(self, order, now)
     local color = Theme.setItemSlot(self.detailItem, order.item ~= 0 and order.item or nil, order.variant)
     local pictured = self.detailItem.itemLink ~= nil
     self.detailItem:SetShown(pictured)
@@ -642,10 +278,15 @@ function View:refreshDetail()
         self.detailDue,
         Order.open(order, now) and L.craftDueIn:format(self:remaining(Order.workUntil(order) - now)) or ""
     )
+end
 
-    -- Steps.
-    self.progressPanel.count:SetText(owner and L.craftYouRequester or artisan and L.craftYouArtisan or "")
-    local reached = Board.steps[state] or Board.steps[order.status] or 1
+-- The five steps of an order: those behind it and the one it waits for.
+local function drawNodes(self, order, now)
+    local me = self.core.character
+    self.progressPanel.count:SetText(
+        order.owner == me and L.craftYouRequester or order.assignee == me and L.craftYouArtisan or ""
+    )
+    local reached = Board.steps[Order.state(order, now)] or Board.steps[order.status] or 1
     local open = Order.open(order, now)
     for index, circle in ipairs(self.nodes) do
         setNode(
@@ -655,29 +296,34 @@ function View:refreshDetail()
         )
     end
     self.connectorDone:SetWidth(math.max(1, (self.stepWidth or 50) * (reached - 1)))
+end
 
-    -- One note line: what blocks or explains the current state.
-    local note
+-- One line on what blocks or explains the current state, or nil.
+local function noteOf(self, order, now)
+    local service, me = self.service, self.core.character
+    local owner, artisan = order.owner == me, order.assignee == me
     local candidate = owner and service:candidate(order)
-    local pending = service:pendingFor(order)
+    local open, pending = Order.open(order, now), service:pendingFor(order)
     if service:incompatible(order, now) then
-        note = L.craftIncompatible
+        return L.craftIncompatible
     elseif order.assignee and open and not service:eligible(order.assignee, order) then
-        note = L.craftNoEligibility
+        return L.craftNoEligibility
     elseif pending and pending.evidence then
-        note = L.craftEvidencePending
+        return L.craftEvidencePending
     elseif pending then
-        note = pending.action == "claim" and L.craftPendingClaim or L.craftAwaiting
+        return pending.action == "claim" and L.craftPendingClaim or L.craftAwaiting
     elseif service:deliveryOutcome(order) then
-        note = L.craftEvidenceOutcomes[service:deliveryOutcome(order)]
+        return L.craftEvidenceOutcomes[service:deliveryOutcome(order)]
     elseif order.service and open and (owner or artisan) and not candidate then
-        note = L.craftServiceHint
+        return L.craftServiceHint
     end
-    self.detailNote:SetShown(note ~= nil)
-    Theme.setText(self.detailNote, note or "")
+end
 
-    -- The next step, or the action chosen among the others.
-    local step = self.chosenAction and not pending and self:countedStep(order, self.chosenAction)
+-- The next step, or the action chosen among the others.
+local function drawStep(self, order)
+    local step = self.chosenAction
+        and not self.service:pendingFor(order)
+        and self:countedStep(order, self.chosenAction)
     if not step then
         self.chosenAction, step = nil, self:nextStep(order)
     end
@@ -697,12 +343,10 @@ function View:refreshDetail()
             self.quantity:SetText(tostring(step.quantity))
         end
     end
-    local top = step and 134 or 68
-    if note == nil and not step then
-        top = 54
-    end
+    return step
+end
 
-    -- Materials.
+local function drawMaterials(self, order, step, top)
     local materials = order.materials
     self.materialStrip:SetShown(#materials > 0)
     self.materialStrip:SetPoint("TOPLEFT", 0, -top)
@@ -715,6 +359,7 @@ function View:refreshDetail()
     )
     local panelHeight = (self.progressPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
     local fit = math.max(0, math.floor((panelHeight - top - 26) / materialHeight))
+    local ownerName = display(self:name(order.owner))
     for index, row in ipairs(self.materialRows) do
         local material = index <= fit and materials[index]
         row:SetShown(not not material)
@@ -731,149 +376,22 @@ function View:refreshDetail()
             Theme.selectRow(row, (step and step.material or self.selectedMaterial) == index)
         end
     end
+end
 
+function View:refreshDetail()
+    local order = self:selectedOrder()
+    if not order or not self.core.roster.members[order.owner] then
+        self:show("board")
+        return
+    end
+    self:layoutDetail(self.width or 600)
+    local now = self.core.platform:serverTime()
+    drawHead(self, order, now)
+    drawNodes(self, order, now)
+    local note = noteOf(self, order, now)
+    self.detailNote:SetShown(note ~= nil)
+    Theme.setText(self.detailNote, note or "")
+    local step = drawStep(self, order)
+    drawMaterials(self, order, step, step and 134 or note and 68 or 54)
     self:refreshHistory(order, step and step.action)
-end
-
-local function timelineEntries(self, order)
-    local entries, status = Audit.entries(self.service, order)
-    if entries then
-        return entries, nil
-    end
-    return nil, status
-end
-
-function View:refreshHistory(order, primary)
-    local core = self.core
-    local entries, status = timelineEntries(self, order)
-    local rows = {}
-    if entries then
-        for index = #entries, 1, -1 do
-            local entry = entries[index]
-            local action = self:actionName(order, entry.action)
-            local material = order.materials[entry.row]
-            if material then
-                action = action .. " · " .. display(self:itemName(material.item))
-            end
-            rows[#rows + 1] = {
-                title = L.craftTimelineRow:format(display(self:name(entry.actor)), action, entry.quantity),
-                when = date(L.profileDateFormat, entry.at)
-                    .. " · "
-                    .. L.craftObservationMethods[entry.source],
-            }
-        end
-    elseif order.lastAction then
-        rows[#rows + 1] = {
-            title = L.craftEvidence:format(self:actionName(order, order.lastAction)),
-            when = date(L.profileDateFormat, order.changed),
-        }
-    end
-    rows[#rows + 1] = {
-        title = L.craftTimelineCreated:format(display(self:name(order.owner))),
-        when = date(L.profileDateFormat, order.created),
-    }
-    local retry = not core.rosterStaleAt
-        and order.owner ~= core.character
-        and (status == "craftAuditRetry" or status == "craftAuditRequested")
-    self.historyRetry:SetShown(retry and status == "craftAuditRetry")
-    local offset = retry and status == "craftAuditRetry" and 30 or 0
-
-    -- Facts.
-    local facts = {
-        { L.craftFactRequester, display(self:name(order.owner)) },
-    }
-    if order.assignee then
-        facts[#facts + 1] = { L.craftFactArtisan, display(self:name(order.assignee)) }
-    elseif order.target then
-        facts[#facts + 1] = { L.craftFactTarget, display(self:name(order.target)) }
-    end
-    facts[#facts + 1] =
-        { L.craftCreateMethod, order.service and L.craftServiceMethod or L.craftMethods[order.method] }
-    if order.notes ~= "" then
-        facts[#facts + 1] = { L.craftFactNotes, L.craftQuoted:format(display(order.notes)) }
-    end
-
-    -- Other actions, wrapped from the bottom.
-    local actions, extend, method = self:otherActions(order, primary)
-    local width = self.historyWidth or 246
-    local controls = {}
-    local other = order.owner == core.character and order.assignee or order.owner
-    if other and other ~= core.character and core.platform.api.ChatFrameUtil then
-        controls[#controls + 1] = self.contact
-    end
-    self.contact:SetShown(controls[1] == self.contact)
-    for index, action in ipairs(actions) do
-        local control = actionButton(self, index)
-        control.action = action
-        local caption = action == "mail" and L.craftDraftMail or self:actionName(order, action)
-        control:SetText(caption)
-        Theme.setText(control.label, caption)
-        Theme.styleButton(control, redActions[action] and "red" or "secondary")
-        control:SetWidth(math.min(width, math.ceil(Theme.textWidth(control.label, 7)) + 24))
-        controls[#controls + 1] = control
-    end
-    for index = #actions + 1, #self.actionButtons do
-        self.actionButtons[index]:Hide()
-    end
-    self.extendMenu:SetShown(extend)
-    if extend then
-        controls[#controls + 1] = self.extendMenu
-    end
-    self.methodMenu:SetShown(method)
-    if method then
-        controls[#controls + 1] = self.methodMenu
-    end
-    self.canCopyReference = order.assignee
-            and (order.assignee == core.character or order.owner == core.character)
-        or order.materialHolder == core.character
-    if not self.canCopyReference and self.copyingReference then
-        self.reference:ClearFocus()
-    end
-    self.copyReference:SetShown(self.canCopyReference and not self.copyingReference)
-    self.reference:SetShown(self.canCopyReference and self.copyingReference == true)
-    if self.canCopyReference then
-        controls[#controls + 1] = self.copyingReference and self.reference or self.copyReference
-    end
-    local x, line = 0, 0
-    for _, control in ipairs(controls) do
-        local w = control:GetWidth() or 100
-        if x > 0 and x + w > width then
-            x, line = 0, line + 1
-        end
-        control:ClearAllPoints()
-        control:SetPoint("TOPLEFT", x, -line * 34)
-        control:Show()
-        x = x + w + 6
-    end
-    local actionHeight = #controls > 0 and (line + 1) * 34 or 0
-    self.actionArea:SetHeight(math.max(1, actionHeight))
-    local factTop = actionHeight + #facts * 20 + 8
-    for index, fact in ipairs(self.facts) do
-        local row = facts[index]
-        fact.key:SetShown(row ~= nil)
-        fact.value:SetShown(row ~= nil)
-        if row then
-            local y = factTop - (index - 1) * 20
-            fact.key:ClearAllPoints()
-            fact.key:SetPoint("BOTTOMLEFT", self.actionArea, "BOTTOMLEFT", 0, y - 16)
-            fact.value:ClearAllPoints()
-            fact.value:SetPoint("BOTTOMRIGHT", self.actionArea, "BOTTOMRIGHT", 0, y - 16)
-            fact.value:SetPoint("LEFT", fact.key, "RIGHT", 8, 0)
-            Theme.setText(fact.key, row[1])
-            Theme.setText(fact.value, row[2])
-        end
-    end
-    local panelHeight = (self.historyPanel:GetHeight() or 300) - sizes.partHeader - sizes.partGap
-    local fit = math.max(0, math.floor((panelHeight - factTop - offset - 10) / 38))
-    for index, row in ipairs(self.timeline) do
-        local entry = index <= fit and rows[index]
-        row:SetShown(not not entry)
-        if entry then
-            row:SetPoint("TOPLEFT", 0, -offset - (index - 1) * 38)
-            row:SetPoint("TOPRIGHT", 0, -offset - (index - 1) * 38)
-            row.dot:SetColorTexture(unpack(index == 1 and colors.goldTitle or colors.gold))
-            Theme.setText(row.title, entry.title)
-            Theme.setText(row.when, entry.when)
-        end
-    end
 end

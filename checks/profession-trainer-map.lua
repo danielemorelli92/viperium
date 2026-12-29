@@ -114,10 +114,14 @@ local api = {
     },
 }
 local core = {
-    private = { farmMissing = function() return "" end },
+    private = {},
     character = "player",
     profiles = { localProfile = function() return profile end },
-    platform = { read = function(_, fn, ...) return fn and fn(...) end, api = api },
+    platform = {
+        read = function(_, fn, ...) return fn and fn(...) end,
+        inCombat = function() return combat end,
+        api = api,
+    },
     upgrades = {}, activities = {},
     verified = function() return true end,
     roster = { members = { player = { level = 35 } } },
@@ -217,7 +221,7 @@ assert(not view.trainerMap.shown and not view.openMap.shown)
 -- with a fresh target each time; without the addon nothing is marked.
 do
     local seen, timers = {}, {}
-    local platform = { api = api, read = core.platform.read }
+    local platform = { api = api, read = core.platform.read, inCombat = core.platform.inCombat }
     local canvas = frame()
     api.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
     api.WorldMapFrame = { GetCanvas = function() return canvas end }

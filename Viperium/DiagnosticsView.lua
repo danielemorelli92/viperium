@@ -240,37 +240,31 @@ local function placeTiles(view)
     end
 end
 
-function View:statusRows()
-    local core = self.core
+-- The roster, the chat and what the members exchange through it.
+local function addTraffic(add, core)
+    local names, roster = L.diagnosticsRows, core.roster
     local sync = core:ready() and core.sync
-    local build = core.build
-    local rows = {}
-    local function add(name, detail, state, chip)
-        rows[#rows + 1] = { name, detail, state = state, chip = chip or L.diagnosticsStates[state] }
-    end
-    local roster = core.roster
     if core.rosterStaleAt then
-        add(L.diagnosticsRows.roster, L.rosterRefreshing, "busy")
+        add(names.roster, L.rosterRefreshing, "busy")
     elseif core:ready() and roster then
-        add(L.diagnosticsRows.roster, L.diagnosticsRosterDetail:format(roster.size or 0), "ok")
+        add(names.roster, L.diagnosticsRosterDetail:format(roster.size or 0), "ok")
     else
-        add(L.diagnosticsRows.roster, L[core.reason], "warn")
+        add(names.roster, L[core.reason], "warn")
     end
-    local registered = core:ready() and core.registered
     add(
-        L.diagnosticsRows.chat,
+        names.chat,
         L.diagnosticsCodes:format(core.platform.registerCode or L.none, core.platform.lastSendCode or L.none),
-        registered and "ok" or "error"
+        core:ready() and core.registered and "ok" or "error"
     )
     local failed = sync and sync.failed or 0
     add(
-        L.diagnosticsRows.sync,
+        names.sync,
         L.diagnosticsTraffic:format(sync and sync.heard or 0, sync and sync.sent or 0, failed),
         not sync and "warn" or failed > 0 and "warn" or "ok"
     )
     local rejected, incompatible = sync and sync.rejected or 0, sync and sync.incompatible or 0
     add(
-        L.diagnosticsRows.rejected,
+        names.rejected,
         L.diagnosticsRejected:format(rejected, incompatible),
         (rejected + incompatible) > 0 and "warn" or "ok"
     )
@@ -278,7 +272,7 @@ function View:statusRows()
         local traffic = core.featureTraffic
         local moduleFailed = traffic and traffic.failed or 0
         add(
-            L.diagnosticsRows.modules,
+            names.modules,
             L.diagnosticsModules:format(
                 traffic and traffic.sent or 0,
                 moduleFailed,
@@ -287,22 +281,26 @@ function View:statusRows()
             moduleFailed > 0 and "warn" or "ok"
         )
     end
+end
+
+-- The client, the addon and the permissions in force.
+local function addVersions(add, core)
+    local names, build, policy = L.diagnosticsRows, core.build, core.policy
     add(
-        L.diagnosticsRows.client,
+        names.client,
         L.diagnosticsClient:format(build.version or L.none, build.build or L.none, build.interface or L.none),
         "ok",
         ""
     )
     add(
-        L.diagnosticsRows.addon,
+        names.addon,
         L.diagnosticsAddon:format(addon.version, addon.Wire.protocol, addon.Store.schema),
         addon.DebugLog and "busy" or "ok",
         addon.DebugLog and L.debugMode or L.diagnosticsStates.ok
     )
-    if core.policy:can("guildDiagnostics") and roster then
-        local policy = core.policy
+    if policy:can("guildDiagnostics") and core.roster then
         add(
-            L.diagnosticsRows.policy,
+            names.policy,
             L.diagnosticsPolicy:format(
                 policy.record and policy.record.revision or 0,
                 L.policySources[policy:source()]
@@ -311,36 +309,52 @@ function View:statusRows()
             ""
         )
     end
-    -- Equipaggiamento: what the build menu used to list besides the choices.
-    if addon.UpgradeView and core:verified() then
-        local name = addon.UpgradeView.activeBuildLabel(core) or L.upgradeBuildUnknown
-        local other = addon.UpgradeView.secondBuildLabel(core)
-        add(
-            L.diagnosticsUpgradeBuild,
-            L.upgradeDetectedActive:format(name)
-                .. " · "
-                .. (other and L.upgradeSecondBuild:format(other) or L.upgradeSecondBuildUnknown),
-            "ok",
-            ""
-        )
-        add(L.diagnosticsUpgradeChecks, L.upgradePreviousBuildLiveChecks, "ok", "")
-        add(
-            L.diagnosticsUpgradeManual,
-            L.upgradeManualCoverageSources .. " " .. L.upgradeManualEligibilityOwn,
-            "ok",
-            ""
-        )
-        -- The client's defense, parry and block conversions, shown so the
-        -- owner can check them in game before they feed any score.
-        local platform = core.platform
-        if platform and type(platform.read) == "function" and addon.UpgradeReader.defenseRows then
-            local ok, lines = pcall(addon.UpgradeReader.defenseRows, platform, L)
-            if ok and lines then
-                add(L.diagnosticsDefenseRatings, lines[1], "ok", "")
-                add(L.diagnosticsDefenseNow, lines[2], "ok", "")
-            end
+end
+
+-- Equipaggiamento: what the build menu used to list besides the choices.
+local function addEquipment(add, core)
+    if not addon.UpgradeView or not core:verified() then
+        return
+    end
+    local name = addon.UpgradeView.activeBuildLabel(core) or L.upgradeBuildUnknown
+    local other = addon.UpgradeView.secondBuildLabel(core)
+    add(
+        L.diagnosticsUpgradeBuild,
+        L.upgradeDetectedActive:format(name)
+            .. " · "
+            .. (other and L.upgradeSecondBuild:format(other) or L.upgradeSecondBuildUnknown),
+        "ok",
+        ""
+    )
+    add(L.diagnosticsUpgradeChecks, L.upgradePreviousBuildLiveChecks, "ok", "")
+    add(
+        L.diagnosticsUpgradeManual,
+        L.upgradeManualCoverageSources .. " " .. L.upgradeManualEligibilityOwn,
+        "ok",
+        ""
+    )
+    -- The client's defense, parry and block conversions, shown so the
+    -- owner can check them in game before they feed any score.
+    local platform = core.platform
+    if platform and type(platform.read) == "function" and addon.UpgradeReader.defenseRows then
+        local lines = addon.guard(addon.UpgradeReader.defenseRows, platform, L)
+        if lines then
+            add(L.diagnosticsDefenseRatings, lines[1], "ok", "")
+            add(L.diagnosticsDefenseNow, lines[2], "ok", "")
         end
     end
+end
+
+function View:statusRows()
+    local core, rows = self.core, {}
+    -- An empty `chip` leaves the row without one.
+    local function add(name, detail, state, chip)
+        chip = chip or L.diagnosticsStates[state]
+        rows[#rows + 1] = { name, detail, state = state, chip = chip ~= "" and chip or nil }
+    end
+    addTraffic(add, core)
+    addVersions(add, core)
+    addEquipment(add, core)
     for _, line in ipairs(addon.BattlegroundHonor.report(core.competitions)) do
         add(L.diagnosticsRows.battlegrounds, line, "ok", "")
     end
@@ -352,11 +366,6 @@ function View:statusRows()
             "busy",
             ""
         )
-    end
-    for _, row in ipairs(rows) do
-        if row.chip == "" then
-            row.chip = nil
-        end
     end
     return rows
 end

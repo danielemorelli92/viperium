@@ -129,6 +129,7 @@ local function boot(saved)
         assert(name, "Missing core upvalue")
         if name == "core" then debug.setupvalue(onEvent, i, core); break end
     end
+    addon.MainEvents.bind({platform = core.platform, core = core})
     dispatch = function(event, ...) return onEvent(eventFrame, event, ...) end
 end
 

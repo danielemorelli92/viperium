@@ -13,8 +13,9 @@ local empty = "-"
 
 local split = addon.fields
 
-local function decimal(value)
-    if #value > 10 or not value:match("^[1-9]%d*$") then
+--- A revision or a server time from another client: digits, never zero.
+function Wire.decimal(value)
+    if type(value) ~= "string" or #value > 10 or not value:match("^[1-9]%d*$") then
         return nil
     end
     local number = tonumber(value)
@@ -22,6 +23,7 @@ local function decimal(value)
         return number
     end
 end
+local decimal = Wire.decimal
 
 -- The administrator's policy record: `A|revision|at|-|ranks|caps`. Each caps
 -- digit is the lowest role (1-6) holding a capability, 0 disables it.

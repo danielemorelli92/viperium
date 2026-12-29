@@ -210,7 +210,7 @@ local function activeHands(ctx)
         for index, shown in ipairs(view.rows) do
             local entry = shown == widget and view.visible[index]
             local result = entry and (entry.comparisonResult or entry.comparison)
-            if entry and (entry.estimate or result and r.ComparisonPresentation.isPartial(result)) then
+            if entry and (entry.estimate or result and result.dataConfidence ~= "observed") then
                 return true
             end
         end

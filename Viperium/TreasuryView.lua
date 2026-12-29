@@ -187,13 +187,13 @@ function View:buildMovements(pane)
     self.movementsEmpty = addon.PageParts.notice(movements.body, "treasury")
 end
 
-local function shortDay(at, now)
-    local _, month, day = Date.parts(Date.midnight(Date.toRome(at)))
+-- The day of a movement, or its hour today.
+local function dayOrHour(at, now)
     if Date.midnight(Date.toRome(at)) == Date.midnight(Date.toRome(now)) then
         local _, _, _, hour, minute = Date.parts(Date.toRome(at))
         return L.treasuryToday:format(hour, minute)
     end
-    return ("%d %s"):format(day, L.calendarMonths[month]:sub(1, 3):lower())
+    return addon.DatePicker.shortDay(at)
 end
 
 --- The next race whose first place is worth Scaglie: a competition not yet
@@ -247,7 +247,7 @@ local function describe(row, at)
     return {
         amount = row.amount,
         name = row.direct and reason or ("%s · %s"):format(Widget.display(row.title or ""), reason),
-        note = shortDay(row.at, at) .. " · " .. kind,
+        note = dayOrHour(row.at, at) .. " · " .. kind,
     }
 end
 
@@ -259,14 +259,7 @@ function View:refresh(quiet)
     if addon.PageParts.settled(self, ready and at, quiet) then
         return
     end
-    local width = self.pane:GetWidth()
-    if type(width) ~= "number" or width <= 0 then
-        width = (self.parent:GetWidth() or sizes.window[1]) - sizes.contentLeft - sizes.padX - sizes.frame
-    end
-    local height = self.pane:GetHeight()
-    if type(height) ~= "number" or height <= 0 then
-        height = (self.parent:GetHeight() or sizes.window[2]) - sizes.contentTop - 18
-    end
+    local width, height = addon.PageParts.size(self)
     if not ready and self.drawn == core.character then
         -- The client is reading the roster again: the page keeps what it shows.
         -- UI.lua closes it when the access is gone.

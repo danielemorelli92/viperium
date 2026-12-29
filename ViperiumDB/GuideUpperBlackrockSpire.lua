@@ -256,6 +256,8 @@ add("upperBlackrockSpire", {
                 "Gli altri uccidono le due guardie, una alla volta.",
                 "Poi il {cacciatore|Hunter} lo riporta. Il tank lo gira contro il muro, il secondo lo riprende se il primo brucia.",
             },
+            tank = "Tieni le due guardie. Quando Drakkisath torna, giralo contro il muro.",
+            damage = "Uccidi le due guardie, una alla volta. Poi Drakkisath, dai fianchi.",
             mistakes = {
                 "Chi lo porta in giro si ferma troppo presto o troppo lontano: deve restare a portata di cura.",
                 "Restare vicini a chi brucia con Conflagration.",

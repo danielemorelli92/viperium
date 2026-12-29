@@ -36,13 +36,7 @@ local function line(parent, style, color)
 end
 
 local function colored(person)
-    local color = Theme.classColor(person.classID or person.member and person.member.classID)
-    return ("|cff%02x%02x%02x%s|r"):format(
-        color[1] * 255,
-        color[2] * 255,
-        color[3] * 255,
-        Widgets.display(person.name or L.none)
-    )
+    return Parts.classed(person.name, person.classID or person.member and person.member.classID)
 end
 
 -- A scrolling list that makes and draws only the rows in sight.
@@ -160,12 +154,12 @@ function View:buildHero()
     self.title:SetPoint("TOPLEFT", 16, -12)
     self.info = line(hero.top, "body", colors.railText)
     self.stop = action(hero.top, "red", L.signalWithdraw, function()
-        local status = self.service:stop(self.key)
+        local status, listing = self.service:stop(self.key)
         if status == "signalWithdrawn" then
             Parts.sound(self.core, "leave")
             self.owner:open()
         end
-        self.owner.message = status
+        self.owner.message = listing or status
         self.owner:refresh()
     end)
     self.stop:SetPoint("TOPRIGHT", -12, -10)

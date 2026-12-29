@@ -96,7 +96,8 @@ local function documented(recipe)
         build()
     end
     local item = recipe.item
-    local key = item or recipe.spell
+    -- Some numbers are both an item and a spell.
+    local key = item or recipe.spell and -recipe.spell
     if not key then
         return {}
     end

@@ -202,6 +202,7 @@ add("shapersTerrace", {
                 "Evocatelo, poi portatelo fuori dalla grotta e lontano dai cristalli blu.",
                 "Il tank lo tiene lontano da chi cura e da chi colpisce a distanza.",
             },
+            tank = "Portalo fuori dalla grotta, lontano dai cristalli blu e da chi sta a distanza.",
         },
         [261974] = {
             "Stordisce il tank per 4 secondi: il secondo in minaccia deve reggere.",
@@ -251,6 +252,7 @@ add("shapersTerrace", {
         [261811] = {
             "Combatte con Izha'Rel. Uccidi prima Tor'Rel.",
             "adds",
+            damage = "Prima Tor'Rel, poi Izha'Rel.",
             { 1287756, "Fiery Talons", "dispel", "Dissolvi il fuoco dal tank." },
             { 15089, "Frost Shock", "watch", "Rallenta il bersaglio." },
             { 1287747, "Berserk", "tank", "Dal 30% attacca più in fretta." },

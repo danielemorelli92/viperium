@@ -2,37 +2,8 @@ local addon, World, equal, test = ...
 local Model, Codec, Scaglie = addon.CompetitionModel, addon.CompetitionWire, addon.Scaglie
 local Tournament, TournamentWire = addon.TournamentModel, addon.TournamentWire
 
-local function draft(core, changes)
-    local row = {
-        title = "Gara a premi",
-        description = "",
-        prize = "",
-        start = core.platform:serverTime() + 90,
-        duration = 5,
-        kind = 5,
-        zone = 41,
-        hidden = false,
-        teams = 0,
-        minimum = 0,
-        maximum = 0,
-        rules = { { id = 77, points = 10 } },
-    }
-    for key, value in pairs(changes or {}) do
-        row[key] = value
-    end
-    return row
-end
-
-local function create(core, changes)
-    local status, key = core.competitions:create(draft(core, changes))
-    equal(status, "competitionSaved")
-    return assert(key)
-end
-
-local function setTime(world, core, at)
-    world.now = world.now + at - core.platform:serverTime()
-    world:step(2)
-end
+local tools = assert(loadfile("tests/competition_tools.lua"))(addon, World, equal)
+local draft, create, setTime = tools.draft, tools.publish, tools.setTime
 
 local function body(frames, parts)
     local result = {}
@@ -221,7 +192,7 @@ test("Scaglie are credited only at the seal, ties share a place and a team split
     local movement = Scaglie.movements(clients[3], players[3].guid)[1]
     equal(movement.place, 3)
     equal(movement.amount, 25)
-    equal(movement.title, "Gara a premi")
+    equal(movement.title, "Gara di prova")
     -- One notice per credit, not repeated on reload.
     equal(#notices(clients[1]), 1)
     equal(notices(clients[1])[1].points, 100)

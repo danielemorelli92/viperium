@@ -14,6 +14,27 @@ local captions = {
     ubrs = "accessUBRS",
     scholomance = "accessScholomance",
 }
+-- One key opens for everybody: the levels, how the door opens and how else to
+-- get in; then where the instance is.
+local sharedKeys = {
+    ubrs = {
+        "accessDungeonLevels",
+        "accessUBRSGate",
+        "accessUBRSAlternative",
+        entrance = "upperBlackrockSpire",
+        place = "blackrock",
+        map = 1428,
+    },
+    scholomance = {
+        "accessDungeonLevels",
+        "accessScholomanceGate",
+        "accessScholomanceAlternatives",
+        entrance = "scholomance",
+        place = "caerDarrow",
+        map = 1422,
+    },
+    barrow = { "accessBarrowLevel", "accessBarrowEntrance", "accessBarrowFinalGate" },
+}
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
 local cardHeight, cardGap, headHeight = 104, 12, 44
 local sideWidth, columnGap, narrow = 300, 28, 700
@@ -259,100 +280,106 @@ end
 
 -- Reads the chosen key and draws its steps.
 function View:showTarget()
-    local core = self.core
-    if not core:verified() then
+    if not self.core:verified() then
         self.lastDalaran = nil
         self:render({}, { { text = L.unavailable, state = "info" } })
-        return
+    elseif sharedKeys[self.target] then
+        self:showShared(self.target)
+    elseif self.target == "dalaran" then
+        self:showDalaran()
+    else
+        self:showOnyxia()
     end
-    local target = self.target
-    -- One key opens for everybody: that first, then how to get your own.
-    local shared = ({
-        ubrs = { L.accessDungeonLevels, L.accessUBRSGate, L.accessUBRSAlternative },
-        scholomance = { L.accessDungeonLevels, L.accessScholomanceGate, L.accessScholomanceAlternatives },
-        barrow = { L.accessBarrowLevel, L.accessBarrowEntrance, L.accessBarrowFinalGate },
-    })[target]
-    if shared then
-        local route = addon.RewardKeys.read(core.platform, target)
-        local chip = route.hasKey and { "green", L.accessKeyChip } or nil
-        local items = { { text = shared[2], state = "info" }, { text = shared[3], state = "info" } }
-        addRoute(items, route, target)
-        local entrance = target ~= "barrow"
-            and {
-                key = target == "ubrs" and "upperBlackrockSpire" or "scholomance",
-                place = target == "ubrs" and L.accessPlaces.blackrock or L.accessPlaces.caerDarrow,
-                map = target == "ubrs" and 1428 or 1422,
-            }
-        self:render({ { "gold", shared[1] }, chip }, items, nextStop(route, target), entrance or nil)
-        return
-    end
-    if target == "dalaran" then
-        local data = addon.RewardDalaran.read(core.platform)
-        local route = addon.RewardKeys.read(core.platform, "dalaran")
-        local items = {}
-        local hasKey = data.keyCount and data.keyCount > 0
-        -- Horde: a quest of the log marks its step of the route.
-        local observed, notes = {}, {}
-        local function add(quest, item)
-            observed[#observed + 1] = quest
-            for index, step in ipairs(addon.RewardKeys.routes.dalaran.steps) do
-                for _, id in ipairs(#route.steps > 0 and step.quests or {}) do
-                    if id == quest.id then
-                        local other = notes[index]
-                        if other then
-                            item.text = other.text .. "\n" .. item.text
-                        end
-                        notes[index] = item
-                        return
+end
+
+function View:showShared(target)
+    local shared = sharedKeys[target]
+    local route = addon.RewardKeys.read(self.core.platform, target)
+    local chip = route.hasKey and { "green", L.accessKeyChip } or nil
+    local items = { { text = L[shared[2]], state = "info" }, { text = L[shared[3]], state = "info" } }
+    addRoute(items, route, target)
+    local entrance = shared.entrance
+        and { key = shared.entrance, place = L.accessPlaces[shared.place], map = shared.map }
+    self:render({ { "gold", L[shared[1]] }, chip }, items, nextStop(route, target), entrance)
+end
+
+-- The quests for Dalaran in the log, and those seen there until a moment ago.
+-- Horde: one that belongs to a step of the route is its note, by step; the
+-- others go in `items`. Also says whether there is any.
+local function dalaranQuests(self, data, route, items)
+    local observed, notes = {}, {}
+    local function add(quest, item)
+        observed[#observed + 1] = quest
+        for index, step in ipairs(addon.RewardKeys.routes.dalaran.steps) do
+            for _, id in ipairs(#route.steps > 0 and step.quests or {}) do
+                if id == quest.id then
+                    local other = notes[index]
+                    if other then
+                        item.text = other.text .. "\n" .. item.text
                     end
-                end
-            end
-            items[#items + 1] = item
-        end
-        for _, quest in ipairs(data.activeQuests) do
-            add(quest, {
-                text = (quest.turnIn and L.accessTurnInStep or L.accessActiveStep):format(quest.title),
-                title = quest.title,
-                meta = quest.turnIn and L.accessStepMeta.turnIn or L.accessStepMeta.active,
-                state = "current",
-            })
-        end
-        local last = self.lastDalaran
-        if data.faction and last and data.faction == last.faction then
-            for _, quest in ipairs(last.quests) do
-                if not data.journal or data.journal[quest.id] == nil then
-                    add(quest, {
-                        text = L.accessDalaranLastQuest:format(quest.title),
-                        title = quest.title,
-                        meta = L.accessStepMeta.last,
-                        state = "todo",
-                    })
+                    notes[index] = item
+                    return
                 end
             end
         end
-        self.lastDalaran = { faction = data.faction, quests = observed }
-        if data.guide and #observed == 0 and not hasKey then
-            items[#items + 1] = guideStep(data.guide, "todo")
-        end
-        table.insert(items, 1, { text = L.accessDalaranGate, state = "info" })
-        table.insert(items, 2, { text = L.accessDalaranGateAlternatives, state = "info" })
-        if #route.steps > 0 then
-            addRoute(items, route, "dalaran", notes)
-        end
-        local keyChip = hasKey and { "green", L.accessDalaranKeyFound }
-            or {
-                data.keyCount and "grey" or "gold",
-                data.keyCount and L.accessDalaranKeyMissing or L.accessDalaranKeyUnknown,
-            }
-        -- Tarren Mill and Southshore, where both routes start, are in Hillsbrad.
-        self:render(
-            { keyChip },
-            items,
-            not hasKey and data.keyCount ~= nil and (nextStop(route, "dalaran") or { map = 1424 })
-        )
-        return
+        items[#items + 1] = item
     end
-    local access = addon.RewardAccess.readOnyxia(core.platform, true)
+    for _, quest in ipairs(data.activeQuests) do
+        add(quest, {
+            text = (quest.turnIn and L.accessTurnInStep or L.accessActiveStep):format(quest.title),
+            title = quest.title,
+            meta = quest.turnIn and L.accessStepMeta.turnIn or L.accessStepMeta.active,
+            state = "current",
+        })
+    end
+    local last = self.lastDalaran
+    if data.faction and last and data.faction == last.faction then
+        for _, quest in ipairs(last.quests) do
+            if not data.journal or data.journal[quest.id] == nil then
+                add(quest, {
+                    text = L.accessDalaranLastQuest:format(quest.title),
+                    title = quest.title,
+                    meta = L.accessStepMeta.last,
+                    state = "todo",
+                })
+            end
+        end
+    end
+    self.lastDalaran = { faction = data.faction, quests = observed }
+    return notes, #observed > 0
+end
+
+function View:showDalaran()
+    local platform = self.core.platform
+    local data = addon.RewardDalaran.read(platform)
+    local route = addon.RewardKeys.read(platform, "dalaran")
+    local hasKey = data.keyCount and data.keyCount > 0
+    local items = {
+        { text = L.accessDalaranGate, state = "info" },
+        { text = L.accessDalaranGateAlternatives, state = "info" },
+    }
+    local notes, any = dalaranQuests(self, data, route, items)
+    if data.guide and not any and not hasKey then
+        items[#items + 1] = guideStep(data.guide, "todo")
+    end
+    if #route.steps > 0 then
+        addRoute(items, route, "dalaran", notes)
+    end
+    local keyChip = hasKey and { "green", L.accessDalaranKeyFound }
+        or {
+            data.keyCount and "grey" or "gold",
+            data.keyCount and L.accessDalaranKeyMissing or L.accessDalaranKeyUnknown,
+        }
+    -- Tarren Mill and Southshore, where both routes start, are in Hillsbrad.
+    self:render(
+        { keyChip },
+        items,
+        not hasKey and data.keyCount ~= nil and (nextStop(route, "dalaran") or { map = 1424 })
+    )
+end
+
+function View:showOnyxia()
+    local access = addon.RewardAccess.readOnyxia(self.core.platform, true)
     local chips = { { stateChips[access.status] or "grey", L.accessState[access.status] } }
     -- No amulet and a starting direction: the chain is still to begin.
     if access.status == "verify" and access.amulets == 0 and access.guide and access.passed == 0 then
