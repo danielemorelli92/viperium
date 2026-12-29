@@ -1955,7 +1955,7 @@ local function makePageSafely(ui, name)
     end
     local ok, view = pcall(makePage, ui, name)
     if ok and view then
-        return true, view
+        return view
     end
     if frame.GetChildren then
         for _, child in ipairs({ frame:GetChildren() }) do
@@ -1970,7 +1970,33 @@ local function makePageSafely(ui, name)
             handler(view)
         end
     end
-    return ok, nil
+    return nil
+end
+
+--- Keeps a page closed for this session.
+function UI:breakPage(name)
+    self.brokenPages = self.brokenPages or {}
+    self.brokenPages[name] = true
+end
+
+--- The view of a page, made on first use; nil when it cannot be made. A page
+--- that failed stays closed for this session: making it again on every refresh
+--- would stack half-made panes.
+function UI:pageView(name)
+    if self.brokenPages and self.brokenPages[name] then
+        return nil
+    end
+    if not self.frame then
+        -- The link of a floating card, before the window was ever opened.
+        self:build()
+    end
+    if not self[name] then
+        self[name] = makePageSafely(self, name)
+        if not self[name] then
+            self:breakPage(name)
+        end
+    end
+    return self[name]
 end
 
 function UI:refreshPage(quiet)
@@ -1981,23 +2007,16 @@ function UI:refreshPage(quiet)
     if self.windowPage ~= page then
         self:applyWindowBounds()
     end
-    local name = page == "overview" and self.core:ready() and "dashboard" or page
+    -- Without its page Home is the plain text of the window.
+    local home = self.core:ready() and not (self.brokenPages and self.brokenPages.dashboard)
+    local name = page == "overview" and home and "dashboard" or page
     local view
     if pageViews[name] then
-        view = self[name]
+        view = self:pageView(name)
         if not view then
-            local made
-            made, view = makePageSafely(self, name)
-            if not made then
-                -- A page that failed to build stays closed for this session:
-                -- rebuilding it on every refresh would stack half-made panes.
-                self.brokenPages = self.brokenPages or {}
-                self.brokenPages[name] = true
-                self.page = "overview"
-                return self:refreshPage()
-            end
+            self.page = "overview"
+            return self:refreshPage()
         end
-        self[name] = view
     end
     if self.styledPage ~= page then
         self.styledPage = page
@@ -2026,8 +2045,7 @@ function UI:refreshPage(quiet)
     end
     if view and view.failed then
         -- Its parts are made after the page itself: closed like one that failed.
-        self.brokenPages = self.brokenPages or {}
-        self.brokenPages[name] = true
+        self:breakPage(name)
         self.page = "overview"
         return self:refreshPage()
     end
@@ -2054,16 +2072,9 @@ function UI:prepareReputations()
     if self[name] or not core.slices or not preload or not core:ready() or not addon.pageAvailable(name) then
         return
     end
-    if self.brokenPages and self.brokenPages[name] or preload:inCombat() then
-        return
-    end
-    local made, view = makePageSafely(self, name)
-    if made and view then
-        self[name] = view
+    local view = not preload:inCombat() and self:pageView(name)
+    if view then
         view:prepare()
-    else
-        self.brokenPages = self.brokenPages or {}
-        self.brokenPages[name] = true
     end
 end
 
@@ -2124,11 +2135,10 @@ function UI:navigate(page, card, target)
             then
                 return
             end
-            local view = self[page] or makePage(self, page)
-            if not view:selectExactRecommendation(target.source) then
+            local view = self:pageView(page)
+            if not view or not view:selectExactRecommendation(target.source) then
                 return
             end
-            self[page] = view
             target = nil
         elseif self[page] then
             self[page].exactRecommendation = nil
@@ -2137,16 +2147,17 @@ function UI:navigate(page, card, target)
     if page == "rewardExperience" and card ~= "exactRecommendation" then
         local view = self.rewardExperience
         if type(target) == "table" and target.kind == "quest" and self.core:ready() then
-            view = view or makePage(self, page)
-            self.rewardExperience, view.questLink = view, true
+            view = self:pageView(page)
+            if view then
+                view.questLink = true
+            end
         elseif view then
             view.questLink = nil
         end
     end
     if page == "rewardAccess" and type(target) == "string" and self.core:ready() then
-        local view = self.rewardAccess or makePage(self, "rewardAccess")
-        self.rewardAccess = view
-        if view.target ~= target then
+        local view = self:pageView(page)
+        if view and view.target ~= target then
             view.target, view.fresh = target, nil
         end
     end
