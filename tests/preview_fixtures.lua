@@ -4052,6 +4052,7 @@ function Fixtures.views(ui, client)
     moment("gnomeregan-entrata", "", 0)
     moment("gnomeregan-salto", "", 1)
     moment("gnomeregan-electrocutioner", "The Hall of Gears", 2, diary({ [4602] = "on" }))
+    moment("gnomeregan-clean", "The Clean Zone", 2)
     moment("gnomeregan-pummeler", "Launch Bay", 3)
     moment("gnomeregan-ascensore", "Engineering Labs", 4)
     moment("gnomeregan-tunnel", "", 4, diary({ [2841] = "on" }))
@@ -4063,6 +4064,26 @@ function Fixtures.views(ui, client)
     moment("blackfathom-kelris", "Moonshrine Ruins", 4, diary({ [6561] = "on" }))
     moment("blackfathom-bracieri", "Moonshrine Sanctum", 5)
     moment("blackfathom-akumai", "Moonshrine Sanctum", 6)
+    moment("blackfathom-tuffo", "Moonshrine Ruins", 4, function()
+        walk.floor = "deep"
+        walk:refresh()
+    end)
+    -- After a wipe: the page of the way back, and the steps already over.
+    for _, wiped in ipairs({
+        { "gnomeregan", 4, 2 },
+        { "blackfathomDeeps", 6, 2 },
+        { "razorfenDowns", 2, 1 },
+    }) do
+        local dungeon, over, page = unpack(wiped)
+        key = dungeon
+        moment("wipe-" .. dungeon .. "-" .. page, "", over, function()
+            walk:leave()
+            walk:arrive(dungeon, "")
+            for _ = 2, page do
+                walk:turn(walk.run.back.page + 1)
+            end
+        end)
+    end
     key = "razorfenDowns"
     moment("downs-entrata", "", 0)
     moment("downs-mordresh", "The Murder Pens", 1)
