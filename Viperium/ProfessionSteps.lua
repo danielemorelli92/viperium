@@ -8,6 +8,7 @@ local ui = View.ui
 local Board = addon.ProfessionBoard
 local bagCount, destinationName, guardianOpener, itemLabel, itemRow =
     ui.bagCount, ui.destinationName, ui.guardianOpener, ui.itemLabel, ui.itemRow
+local nameArrived, requestName = ui.nameArrived, ui.requestName
 local professionArt, recipeLearned, skillRank = ui.professionArt, ui.recipeLearned, ui.skillRank
 local skillName, trainerSource, wrapped = ui.skillName, ui.trainerSource, ui.wrapped
 
@@ -360,6 +361,7 @@ function View:presentEvidence(progress, result, recipes)
         local row = self:materialRow(self.board, index)
         local crafts = self.batch and creations or 1
         addon.Widgets.setItem(row, stock.id)
+        self:requestRouteItem(stock.id)
         local name = addon.NameCatalog.itemName(platform, stock.id)
             or View.materialName(stock.id)
             or self.combined and L.rewardProfessionCombinedFishNames[stock.id]
@@ -545,12 +547,10 @@ function View:previewItemInfoUpdated(item)
     if not item then
         return
     end
-    if self.routeRequests and self.routeRequests[item] then
-        -- Asked once: an item the client does not know keeps its number.
-        self.routeRequests[item] = false
-        if self.pane:IsVisible() then
-            self:refresh(true)
-        end
+    if nameArrived(self.core.platform, item) then
+        -- Names come many at a time: one refresh shows them all.
+        self.fresh = nil
+        self.core.guidamiInputsChanged = true
     end
     if item == self.previewItem then
         leatherItemIcon(self.core.platform, self.step, item)
@@ -591,8 +591,7 @@ local function leatherLearningFacts(platform, route)
         facts[#facts + 1] = { labels.needs, L.rewardLeatherLearnSkill:format(preview.minimum) }
     end
     if recipe.pattern then
-        local name = addon.NameCatalog.itemName(platform, recipe.pattern)
-        facts[#facts + 1] = { labels.pattern, name and addon.Widgets.display(name) or "#" .. recipe.pattern }
+        facts[#facts + 1] = { labels.pattern, itemLabel(platform, recipe.pattern) }
     end
     return facts
 end
@@ -727,9 +726,6 @@ function View:presentRoute(skill, step, recipes, stock)
     self.board.priceNote:setFacts(costs)
     self:presentEvidence(evidence, result, recipes)
     self.evidence.recipe, self.evidence.steps = step.recipe, choice and choice.steps
-    for _, reagent in ipairs(result and result.reagents or {}) do
-        self:requestRouteItem(reagent.id)
-    end
     Theme.setText(self.body, table.concat(lines, "\n"))
     self.stepFacts:setFacts(facts)
     self:presentStages(skill, step, choice, recipes)
@@ -912,13 +908,8 @@ end
 -- Names of materials never seen by the client load on request.
 function View:requestRouteItem(item)
     local platform = self.core.platform
-    local request = platform.api.C_Item and platform.api.C_Item.RequestLoadItemDataByID
-    self.routeRequests = self.routeRequests or {}
-    if type(request) == "function" and self.routeRequests[item] == nil then
-        if not addon.NameCatalog.itemName(platform, item) then
-            self.routeRequests[item] = true
-            platform:read(request, item)
-        end
+    if not addon.NameCatalog.itemName(platform, item) then
+        requestName(platform, item)
     end
 end
 

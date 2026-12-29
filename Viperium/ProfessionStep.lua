@@ -32,8 +32,13 @@ local function zoneName(platform, map)
     return name and addon.Widgets.display(name) or nil
 end
 
+-- Nil while the client loads it: Home reads the step again after a while.
 local function itemName(platform, id)
-    local name = addon.NameCatalog.itemName(platform, id) or addon.RewardRecipeMaterialsView.materialName(id)
+    local View, name = addon.RewardRecipeMaterialsView, addon.NameCatalog.itemName(platform, id)
+    if not name then
+        View.ui.requestName(platform, id)
+        name = View.materialName(id)
+    end
     return name and addon.Widgets.display(name) or nil
 end
 

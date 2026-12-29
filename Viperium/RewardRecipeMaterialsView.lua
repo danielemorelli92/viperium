@@ -57,10 +57,37 @@ function View.materialName(id)
     return Names.item(sourceText[id] and sourceText[id].name or farmItems[id])
 end
 
+-- The names asked of each client: true until the answer, then false. Each item is
+-- asked for once: one that the client does not know keeps its number.
+local asked = setmetatable({}, { __mode = "k" })
+
+local function requestName(platform, id)
+    local request = platform.api.C_Item and platform.api.C_Item.RequestLoadItemDataByID
+    local names = asked[platform] or {}
+    asked[platform] = names
+    if type(request) == "function" and names[id] == nil then
+        names[id] = true
+        platform:read(request, id)
+    end
+end
+
+--- Whether the item just loaded is one whose name was asked for.
+local function nameArrived(platform, id)
+    local names = asked[platform]
+    if not names or not names[id] then
+        return false
+    end
+    names[id] = false
+    return true
+end
+
 -- The name of an item as shown: the client's, the catalogue's or its number.
 local function itemLabel(platform, id)
-    local name = addon.NameCatalog.itemName(platform, id) or View.materialName(id) or "#" .. id
-    return addon.Widgets.display(name)
+    local name = addon.NameCatalog.itemName(platform, id)
+    if not name then
+        requestName(platform, id)
+    end
+    return addon.Widgets.display(name or View.materialName(id) or "#" .. id)
 end
 
 local function printableAuction(text, evidence)
@@ -981,9 +1008,11 @@ View.ui = {
     itemLabel = itemLabel,
     itemRow = itemRow,
     materialLines = materialLines,
+    nameArrived = nameArrived,
     professionArt = professionArt,
     professionCaptures = professionCaptures,
     recipeLearned = recipeLearned,
+    requestName = requestName,
     setCardRank = setCardRank,
     showTrainer = showTrainer,
     skillName = skillName,

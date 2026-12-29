@@ -225,6 +225,99 @@ guided("a profession unlearned while Guidami follows it ends the guide", functio
     equal(ui.guidamiMinimap:IsShown(), false)
 end)
 
+-- Items the client has not loaded yet: named once `answer` has told of them.
+local function unloaded(from, to, run)
+    local items, loaded, asked = api.C_Item, {}, {}
+    local nameOf, infoOf, request = items.GetItemNameByID, items.GetItemInfo, items.RequestLoadItemDataByID
+    local function hidden(id)
+        return type(id) == "number" and id >= from and id <= to and not loaded[id]
+    end
+    items.GetItemNameByID = function(id)
+        return not hidden(id) and (loaded[id] or nameOf(id)) or nil
+    end
+    items.GetItemInfo = function(id, ...)
+        if not hidden(id) then
+            return infoOf(id, ...)
+        end
+    end
+    local saved = runtime.ReadCache.name
+    runtime.ReadCache.name = function(kind, id)
+        return not (kind == "item" and hidden(id)) and saved(kind, id) or nil
+    end
+    items.RequestLoadItemDataByID = function(id)
+        asked[id] = (asked[id] or 0) + 1
+    end
+    local ok, message = xpcall(function()
+        run(asked, function(id)
+            loaded[id] = "Oggetto " .. id
+            fire("ITEM_DATA_LOAD_RESULT", id, true)
+        end)
+    end, debug.traceback)
+    items.GetItemNameByID, items.GetItemInfo, items.RequestLoadItemDataByID = nameOf, infoOf, request
+    runtime.ReadCache.name = saved
+    assert(ok, message)
+end
+
+guided("the window of Guidami shows a name as soon as the client has it", function()
+    unloaded(90001, 90001, function(asked, answer)
+        price({ [90001] = 150 })
+        learn({ cooking }, { [185] = { food(15855, "Roast Raptor", 12210, 90001) } })
+        local view = follow(185)
+        assert(view.guidamiState.title:find("#90001", 1, true), view.guidamiState.title)
+        equal(asked[90001], 1)
+        answer(90001)
+        wait(2)
+        assert(view.guidamiState.title:find("Oggetto 90001", 1, true), view.guidamiState.title)
+        equal(asked[90001], 1)
+    end)
+end)
+
+guided("Home asks for the name of what to gather and says it when it has it", function()
+    unloaded(2835, 2835, function(asked, answer)
+        learn({
+            { id = 164, name = "Forgiatura", rank = 1, maximum = 75 },
+            { id = 186, name = "Estrazione", rank = 1, maximum = 75 },
+        })
+        price({ [2835] = 12 })
+        equal(runtime.ProfessionStep.read(core, 164, 10).kind, "next")
+        equal(asked[2835], 1)
+        answer(2835)
+        local step = runtime.ProfessionStep.read(core, 164, 10)
+        equal(step.kind, "gather")
+        assert(step.text:find("Oggetto 2835", 1, true), step.text)
+    end)
+end)
+
+guided("the names that arrive together redraw the page once", function()
+    unloaded(90011, 90018, function(asked, answer)
+        local recipe, costs = food(15855, "Roast Raptor", 12210, 90011), { [90011] = 10 }
+        for id = 90012, 90018 do
+            table.insert(recipe.materials, { quantity = 1, options = { { id = id } } })
+            costs[id] = 10
+        end
+        price(costs)
+        learn({ cooking }, { [185] = { recipe } })
+        local view = open(185)
+        wait(2)
+        local drawn, layout = 0, view.layout
+        view.layout = function(self)
+            drawn = drawn + 1
+            layout(self)
+        end
+        for id = 90011, 90018 do
+            equal(asked[id], 1)
+            answer(id)
+        end
+        equal(drawn, 0)
+        wait(1)
+        view.layout = nil
+        assert(drawn > 0 and drawn <= 2, drawn)
+        for index = 1, 8 do
+            equal(view.reagentRows[index].name:GetText(), "Oggetto " .. 90010 + index)
+        end
+    end)
+end)
+
 guided("a later step with a name on its way does not break the page", function()
     -- The stage after this one takes four materials: the second has no name yet.
     local nameOf, infoOf = api.C_Item.GetItemNameByID, api.C_Item.GetItemInfo
