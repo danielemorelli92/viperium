@@ -82,6 +82,7 @@ local function comparePrices(core, add)
     local field = core.fieldData
     for _, kind in ipairs(prices) do
         for id in pairs(field:items(kind[1])) do
+            addon.breathe()
             local published = publishedPrice(kind[1], id)
             local row, members = nil, nil
             if published then
@@ -138,6 +139,7 @@ end
 local function compareFishing(core, add)
     local field = core.fieldData
     for map, zone in pairs(addon.FishingData.zones) do
+        addon.breathe()
         local caught = field:fishing(map)
         if caught and caught.total >= Check.catches and (zone.forever or zone.waters) then
             local shares = publishedShares(zone)
@@ -174,6 +176,7 @@ end
 local function compareSellers(core, add)
     local field = core.fieldData
     for item in pairs(field:items("R")) do
+        addon.breathe()
         local sellers, told = addon.RecipeSources.sellers(item), {}
         for _, row in ipairs(sellers and field:prices("R", item) or {}) do
             local npc = not sellers.ids[row.npc] and not told[row.npc] and field:npc(row.npc)
@@ -214,6 +217,7 @@ local function compareMaterials(core, add)
         return addon.NameCatalog.zoneName(core.platform, map) or L.reportZone:format(map)
     end
     for item in pairs(field:items("M")) do
+        addon.breathe()
         for _, row in ipairs(addon.GatheringPlaces.differences(item, field:places(item))) do
             local levels = row.what == "levels"
             local published = levels and L.reportLevels:format(unpack(row.published)) or zone(row.published)
@@ -245,6 +249,7 @@ local function compareVendors(core, add)
         end
     end
     for entry in pairs(field:items("N")) do
+        addon.breathe()
         local npc = field:npc(entry)
         local place = npc and npc.x and vendors[npc.name]
         if place and not Check.near(core.platform, place, npc.map, npc.x, npc.y, Check.distance) then
@@ -309,6 +314,7 @@ local function newSpots(core, add)
     for map, rows in pairs(field:spotted()) do
         local list, keys, names = {}, {}, {}
         for _, row in ipairs(rows) do
+            addon.breathe()
             local key = ("spot|%d|%d:%.1f/%.1f"):format(map, row.item, row.x * 100, row.y * 100)
             if not (inbox and inbox.done[key]) and not inLists(map, row, key) then
                 local place = ("%d %.1f %.1f"):format(row.item, row.x * 100, row.y * 100)
@@ -353,7 +359,8 @@ local order = { price = 1, seller = 2, npc = 3, zone = 4, levels = 5, fish = 6, 
 
 --- Every difference: { key, kind, subject, published, seen, note, raw }. The
 --- key changes with the values, so one taken off the list comes back only
---- when the game says something new.
+--- when the game says something new. In a job it gives the frames back (see
+--- Slices), never while one of the answers of FieldData is being made.
 function Check.rows(core)
     local rows = {}
     if not core.fieldData or not core:ready() then
