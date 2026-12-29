@@ -758,7 +758,7 @@ do
     profileText("Elmo dell'alt")
     profileText(runtime.L.equipmentSlots.HeadSlot)
     tooltipFor("|Hitem:24|h[Elmo dell'alt]|h")
-    profileText(runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)))
+    profileText(runtime.L.profileObserved:format(runtime.CalendarDate.formatRome(1800000000)))
     goBack()
     click(online)
     searchFor("LEADER")

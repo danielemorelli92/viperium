@@ -681,7 +681,9 @@ function View:refreshRecipe()
     self.recipeName:SetTextColor(unpack(row.service and Theme.qualityColor(4) or color))
     Theme.setText(
         self.recipeMeta,
-        display(row.member) .. " · " .. L.craftRecipeKnown:format(date(L.profileDateFormat, row.observedAt))
+        display(row.member)
+            .. " · "
+            .. L.craftRecipeKnown:format(addon.CalendarDate.formatRome(row.observedAt))
     )
     local lines = {}
     local output = row.output

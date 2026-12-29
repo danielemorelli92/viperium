@@ -14,6 +14,7 @@ local suites = {
     "milestone09",
     "notifications",
     "crafting",
+    "crafting_pages",
     "profile_exchange",
     "services",
     "profession_routes",

@@ -407,7 +407,8 @@ function Board:drawRecord(row, order)
     row:put("owner", display(view:name(order.owner)))
     local style, caption = Board.stateChip(view, order, self.now)
     row:put("state", caption, stateColors[style])
-    row:put("at", date(L.craftDateFormat, order.created))
+    -- The day, without the hour.
+    row:put("at", addon.CalendarDate.formatRome(order.created):sub(1, 10))
 end
 
 --- What the player can do from the open row, the first the next step.

@@ -2,6 +2,7 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Model, Catalog, Sources = addon.RecipeExchangeModel, addon.NameCatalog, addon.RecipeSources
 local colors, sizes = Theme.colors, Theme.sizes
+local formatRome = addon.CalendarDate.formatRome
 local View = {}
 View.__index = View
 addon.RecipeExchangeView = View
@@ -57,9 +58,6 @@ function View.new(core, parent, heading)
         -- Lowest skill first until a column caption is clicked.
         sort = { field = "skill", descending = false },
     }, View)
-    self.dateText = function(at)
-        return self:date(at)
-    end
     self.modes = Theme.segmentedBar(pane, 34, function(mode)
         self.mode, self.page, self.selection, self.status = mode, 1, nil, nil
         self.search:SetText("")
@@ -289,7 +287,6 @@ function View:layout(width, height)
         self.skills:SetPoint("RIGHT", self.search, "LEFT", -10, 0)
     end
     self.list:SetPoint("TOPLEFT", 0, -top)
-    self.side:SetPoint("TOPRIGHT", 0, -top)
     self.capacity =
         math.max(1, math.min(maxRows, math.floor((height - top - 22 - sizes.tableHeader - 2) / sizes.row)))
     local narrow = width < 560
@@ -381,7 +378,7 @@ function View:missing(at)
 end
 
 -- Where the recipe is: text and tone for the "Dove trovarla" column.
-local function whereText(entry, missing, date, core)
+local function whereText(entry, missing, core)
     if missing then
         if entry.location then
             return L[entry.location], colors.secondary
@@ -408,7 +405,7 @@ local function whereText(entry, missing, date, core)
             if place.place == "bags" then
                 parts[#parts + 1] = entry.acquired and L.recipeRecent or L.recipeOwnedBags
             else
-                local when = place.at and date and date(place.at) or L.none
+                local when = place.at and formatRome(place.at) or L.none
                 parts[#parts + 1] = (place.place == "bank" and L.recipeOwnedBank or L.recipeOwnedMail):format(
                     when
                 )
@@ -433,7 +430,7 @@ local function sorted(entries, sort, missing, core)
         keys[entry] = {
             name = Catalog.key(addon.GameNames.item(recipe.name) or ""),
             skill = recipe.rank or 0,
-            where = sort.field == "where" and Catalog.key((whereText(entry, missing, nil, core))) or "",
+            where = sort.field == "where" and Catalog.key((whereText(entry, missing, core))) or "",
             item = recipe.item or 0,
         }
     end
@@ -576,7 +573,7 @@ function View:refreshList(at)
             if entry.tier then
                 View.fillTier(row, entry)
             else
-                View.fillRecipe(row, entry, missing, self.dateText, self.core)
+                View.fillRecipe(row, entry, missing, self.core)
             end
             Theme.stripeRow(row, index)
             Theme.selectRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
@@ -628,7 +625,7 @@ function View.fillTier(row, entry)
     row.action:Hide()
 end
 
-function View.fillRecipe(row, entry, missing, date, core)
+function View.fillRecipe(row, entry, missing, core)
     row.slot:Show()
     row.chevron:Hide()
     row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
@@ -638,7 +635,7 @@ function View.fillRecipe(row, entry, missing, date, core)
     Theme.setText(row.name, nameOf(recipe))
     row.name:SetTextColor(unpack(color))
     Theme.setText(row.skill, recipe.rank and tostring(recipe.rank) or "")
-    local where, tone = whereText(entry, missing, date, core)
+    local where, tone = whereText(entry, missing, core)
     Theme.setText(row.where, where)
     row.where:SetTextColor(unpack(tone))
     local action, primary
@@ -704,7 +701,7 @@ function View:refreshDetail(at)
         lines[#lines + 1] = L[owned]
         if owned == "recipeInBank" then
             local status, scannedAt = self.recipes:bankStatus()
-            lines[#lines + 1] = L[status]:format(scannedAt and self:date(scannedAt) or "")
+            lines[#lines + 1] = L[status]:format(scannedAt and formatRome(scannedAt) or "")
         end
     end
     local records = selection.owner and self.recipes:rows(selection.owner)
@@ -718,7 +715,7 @@ function View:refreshDetail(at)
         lines[#lines + 1] = {
             L[status],
             Widgets.display(member and member.target or L.none),
-            detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(self:date(row.expires)),
+            detail = row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(formatRome(row.expires)),
         }
         if Model.active(row, at) then
             if selection.owner == self.core.character then
@@ -783,10 +780,6 @@ function View:refreshDetail(at)
         end
     end
     self.detailFacts:setFacts(facts)
-end
-
-function View:date(at)
-    return self.core.platform:read(self.core.platform.api.date, L.profileDateFormat, at) or L.none
 end
 
 function View:appendCandidates(recipe, lines, at)
@@ -860,8 +853,9 @@ function View:refresh()
     self:fitColumns((self.pane:GetWidth() or 600) - (side and sideWidth + sizes.gap or 0))
     self.side:SetWidth(side and sideWidth or (self.pane:GetWidth() or 600))
     self.side:SetShown(detail)
-    -- Over the whole page the card also takes the room of the filters.
-    self.side:SetPoint("TOPRIGHT", 0, side and -48 or 0)
+    -- Next to the list the card begins with it; over the whole page it also
+    -- takes the room of the filters.
+    self.side:SetPoint("TOPRIGHT", 0, side and -self.listTop or 0)
     self.modes:SetShown(not detail or side)
     self.back:SetShown(detail and not side)
     self.detailItem:SetPoint("TOPLEFT", 0, side and 0 or -28)

@@ -3,6 +3,7 @@ local _, addon = ...
 local L, Order, Audit, Theme = addon.L, addon.Order, addon.OrderAudit, addon.Theme
 local colors, sizes = Theme.colors, Theme.sizes
 local display, printLine = addon.Widgets.display, addon.Widgets.printLine
+local formatRome = addon.CalendarDate.formatRome
 local View = addon.CraftingView
 local Board = addon.CraftingBoardView
 local ui = View.ui
@@ -757,20 +758,18 @@ function View:refreshHistory(order, primary)
             end
             rows[#rows + 1] = {
                 title = L.craftTimelineRow:format(display(self:name(entry.actor)), action, entry.quantity),
-                when = date(L.profileDateFormat, entry.at)
-                    .. " · "
-                    .. L.craftObservationMethods[entry.source],
+                when = formatRome(entry.at) .. " · " .. L.craftObservationMethods[entry.source],
             }
         end
     elseif order.lastAction then
         rows[#rows + 1] = {
             title = L.craftEvidence:format(self:actionName(order, order.lastAction)),
-            when = date(L.profileDateFormat, order.changed),
+            when = formatRome(order.changed),
         }
     end
     rows[#rows + 1] = {
         title = L.craftTimelineCreated:format(display(self:name(order.owner))),
-        when = date(L.profileDateFormat, order.created),
+        when = formatRome(order.created),
     }
     local retry = not core.rosterStaleAt
         and order.owner ~= core.character
