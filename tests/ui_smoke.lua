@@ -1811,6 +1811,18 @@ if runtime.LiveChecks then
             )
     end
     assert(visibleStatus)
+    -- Every page that the menu opens has its place in the report.
+    local report = { started = 1, pages = {} }
+    for key in pairs(mainUi.tabs) do
+        local page = key:match("^[^#]+")
+        runtime.LiveChecks.observePage(report, page, 700, 1)
+        assert(report.pages[page], page)
+    end
+    for page, layout in pairs(runtime.LiveChecks.restorePages(report.pages)) do
+        equal(report.pages[page], layout)
+        report.pages[page] = nil
+    end
+    equal(next(report.pages), nil)
 end
 local recipeExchange = assert(mainUi.tabs.recipeExchange)
 upgrades.scripts.OnClick(upgrades)
