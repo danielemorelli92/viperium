@@ -1,0 +1,672 @@
+-- The pages Equipaggiamento and Obiettivi in the whole addon: the real window
+-- on the geometry-aware client (tests/preview_client.lua) with the fixture
+-- guild, driven as a player and the events of the game do. The addon starts
+-- once; every test opens the page again.
+local addon, World, equal, test = ...
+
+local client, world, env, runtime, ui, core, root, views
+local L, view
+
+local function fire(event, ...)
+    root._scripts.OnEvent(root, event, ...)
+end
+
+-- Seconds of game time: the ticks of the addon and the frames between them.
+local function tick(seconds)
+    for _ = 1, seconds * 2 do
+        world.now = world.now + 0.5
+        for _, ticker in ipairs(client.tickers) do
+            if not ticker.cancelled then
+                ticker.fn(ticker)
+            end
+        end
+        world:deliver()
+        for _, peer in ipairs(world.players) do
+            if peer.core and peer.core ~= core then
+                peer.core:tick()
+            end
+        end
+    end
+    client.settle()
+end
+
+local function settled()
+    return (view.pending or 0) == 0 and view.inventory ~= nil and not view.inventory.worker
+end
+
+-- Until the reading of the character is over and its list is on screen.
+local function settle()
+    for _ = 1, 80 do
+        tick(1)
+        if settled() then
+            break
+        end
+    end
+    assert(settled(), "the reading never ends")
+    tick(1)
+end
+
+-- The character with its talents and gear read, as after a login in the game:
+-- the fixture has neither, and its comparisons would all be incomplete.
+local function commitBuild()
+    local profiles, at = core.profiles, core.platform:serverTime()
+    local profile = profiles:localProfile(core.character)
+    profile.combat = profile.combat or { role = "DAMAGER" }
+    profile.combat.observedAt = at
+    profile.talents = { values = { { spellID = 12294, rank = 1, entryID = 12294 } }, observedAt = at }
+    profiles.buildSnapshot = { talents = profile.talents, combat = profile.combat }
+    profiles.buildStatus, profiles.buildTransition = "committed", nil
+    profiles.equipmentComparisonPending = nil
+    local service = core.upgrades
+    for _, name in ipairs({ "measure", "measureBoth" }) do
+        local original = service[name]
+        service[name] = function(...)
+            local result, reason, candidate = original(...)
+            if type(result) == "table" and result.item then
+                result.dataConfidence, result.partial, result.deltaPartial = "observed", nil, nil
+                result.contractVersion = result.contractVersion or 1
+            end
+            return result, reason, candidate
+        end
+    end
+end
+
+local function boot()
+    local Client = assert(loadfile("tests/preview_client.lua"))()
+    local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
+    client, world = Client.new({ width = 1600, height = 1000 }), World.new()
+    local player = world:administrator(world:player("Muzio Visconti", 1))
+    env = world:api(player)
+    for key, value in pairs(client.env) do
+        env[key] = value
+    end
+    setmetatable(env, { __index = _G })
+    env._G, env.SlashCmdList, env.ViperiumDB = env, {}, nil
+    env.print = function() end
+    env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
+    env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
+    env.GameTooltip:Hide()
+    function env.GameTooltip:SetOwner(owner)
+        self.owner = owner
+    end
+    function env.GameTooltip:IsOwned(owner)
+        return self.owner == owner
+    end
+    env.GetCursorPosition = function()
+        return 0, 0
+    end
+    local context = fixtures.prepare(world, player, env, addon)
+    runtime = {}
+    context.runtime = runtime
+    assert(loadfile("tests/database.lua"))()(env)
+    for file in io.lines("Viperium/Viperium.toc") do
+        if file:match("%.lua$") then
+            setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
+            if file == "Base.lua" then
+                runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+                runtime.administratorName = player.name
+            elseif file == "UI.lua" then
+                local construct = runtime.UI.new
+                runtime.UI.new = function(...)
+                    local made = construct(...)
+                    ui = ui or made
+                    return made
+                end
+            end
+        end
+    end
+    L = runtime.L
+    for _, object in ipairs(client.objects) do
+        root = object._events.PLAYER_ENTERING_WORLD and object or root
+    end
+    fire("ADDON_LOADED", "Viperium")
+    fire("PLAYER_ENTERING_WORLD")
+    core = ui.core
+    player.core = core
+    fire("GUILD_ROSTER_UPDATE")
+    tick(3)
+    fixtures.populate(context, core, tick)
+    for _ = 1, 120 do
+        if core.preload.finished then
+            break
+        end
+        tick(1)
+    end
+    assert(core:ready(), "the fixture guild is not ready")
+    commitBuild()
+    views = {}
+    for _, row in ipairs(fixtures.views(ui, client)) do
+        views[row.name] = row
+    end
+end
+
+-- Opens the page anew, on the worn pieces, with the list of the character. A
+-- reading still good is handed on, so that only the first test waits for it.
+local function open(width, height)
+    if not views then
+        boot()
+    end
+    client.errors = {}
+    ui:show()
+    ui.preferredWidth, ui.preferredHeight = width or 1120, height or 720
+    ui:applyWindowBounds()
+    local reading = view and view.inventory
+    views["progressione-equipaggiamento"].open()
+    view = ui.upgrades
+    view.inventory, view.lastRevision = reading, nil
+    settle()
+    assert(view:onBoard() and view.boardModel)
+end
+
+local function noErrors()
+    equal(client.errors[1], nil)
+end
+
+local function visible(region)
+    return region ~= nil and region:IsVisible()
+end
+
+-- What the long list has on screen: its table, its switches, its rows.
+local function listOnScreen()
+    local shown = visible(view.table) or visible(view.groupingBar) or visible(view.chips)
+    for _, row in ipairs(view.rows) do
+        shown = shown or visible(row.control) or visible(row.band) or visible(row.action)
+    end
+    return shown
+end
+
+-- The choices of the first look, over every slot.
+local function choices()
+    local count = 0
+    for _, row in ipairs(view.boardModel.slots) do
+        count = count + #row.choices
+    end
+    return count
+end
+
+-- Presses an entry of a dropdown menu.
+local function choose(menu, data)
+    for _, entry in ipairs(menu:menuEntries()) do
+        if entry.kind == "radio" and entry.data == data then
+            entry.callback(data)
+            client.settle()
+            return
+        end
+    end
+    error("not in the menu: " .. tostring(data))
+end
+
+local function wheel(notches)
+    view.table._scripts.OnMouseWheel(view.table, -notches)
+end
+
+local function press(button)
+    button._scripts.OnClick(button)
+    client.settle()
+end
+
+-- Puts a piece on in place of the worn one, which it returns.
+local function wear(slot, piece)
+    local profile, at = core.profiles:localProfile(core.character), core.platform:serverTime()
+    local old = profile.equipment[slot]
+    profile.equipment = runtime.copy(profile.equipment)
+    profile.equipment[slot] = piece
+            and { id = piece.id, link = piece.link, observedAt = at, linkObservedAt = at }
+        or nil
+    core.upgrades:dirty(true)
+    return old
+end
+
+-- The choice of the first look for an item, over every slot.
+local function choiceOf(id)
+    for _, row in ipairs(view.boardModel.slots) do
+        for _, choice in ipairs(row.all) do
+            if choice.id == id then
+                return choice
+            end
+        end
+    end
+end
+
+test("equipment pages: the source chosen in the lists does not empty the first look", function()
+    open()
+    local before = choices()
+    assert(before > 40, before)
+    view:showLists()
+    choose(view.pilotSourceMenu, "vendor")
+    local listed = view.scrollRows
+    view:showBoard()
+    tick(1)
+    equal(choices(), before)
+    -- A list read again with the choice still on is kept whole for the login.
+    local record = core.private:record()
+    record.upgradeSnapshot = nil
+    core.upgrades:dirty(true)
+    settle()
+    equal(view.pilotKind, "vendor")
+    equal(#record.upgradeSnapshot.rows, before)
+    -- The lists are where the player left them.
+    view:showLists()
+    tick(1)
+    equal(view.scrollRows, listed)
+    noErrors()
+end)
+
+test("equipment pages: an event of the game never draws the list over the first look", function()
+    open()
+    local drawn = 0
+    local refreshList = view.refreshList
+    view.refreshList = function(...)
+        drawn = drawn + 1
+        return refreshList(...)
+    end
+    for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "UPDATE_FACTION" }) do
+        fire(event)
+        assert(not listOnScreen(), event)
+        settle()
+    end
+    -- Nor does the grip of the window.
+    ui.preferredWidth = 1040
+    ui:applyWindowBounds()
+    client.settle(1)
+    assert(not listOnScreen(), "a new size")
+    equal(drawn, 0)
+    -- Where the list is on screen it still follows both at once.
+    view:showLists()
+    tick(1)
+    drawn = 0
+    fire("BAG_UPDATE_DELAYED")
+    equal(drawn, 1)
+    assert(listOnScreen())
+    ui.preferredWidth = 1120
+    ui:applyWindowBounds()
+    client.settle(1)
+    assert(drawn > 1)
+    noErrors()
+end)
+
+test("equipment pages: a loot with the window closed costs the page nothing", function()
+    open()
+    view:showLists()
+    tick(1)
+    local drawn, built = 0, 0
+    local refreshList, personalPilotPages = view.refreshList, view.personalPilotPages
+    view.refreshList = function(...)
+        drawn = drawn + 1
+        return refreshList(...)
+    end
+    view.personalPilotPages = function(...)
+        built = built + 1
+        return personalPilotPages(...)
+    end
+    ui:toggle()
+    assert(not view.pane:IsVisible())
+    fire("BAG_UPDATE_DELAYED")
+    tick(1)
+    fire("BAG_UPDATE_DELAYED")
+    equal(drawn, 0)
+    equal(built, 0)
+    -- The list is read again as soon as the window is back.
+    ui:toggle()
+    settle()
+    assert(drawn > 0 and listOnScreen())
+    assert(runtime.UpgradeSuggestions.activePilotCurrent(core.upgrades, view.inventory))
+    noErrors()
+end)
+
+test("equipment pages: what only the guild has is asked for from the first look and its guide", function()
+    open()
+    local service, gear, at = core.upgrades, core.gearOffers, core.platform:serverTime()
+    -- A piece for the legs that nothing in the catalogue of the game gives.
+    local id, link, other = 4, "item:4:0", nil
+    for _, member in ipairs(core:visibleMembers()) do
+        if member.guid ~= core.character then
+            other = member
+            break
+        end
+    end
+    local asked = {}
+    local chat, offersChunk, canOrder = core.platform.api.ChatFrameUtil, service.offersChunk, service.canOrder
+    core.platform.api.ChatFrameUtil = {
+        SendTell = function(name)
+            asked[#asked + 1] = name
+        end,
+    }
+    view.openOrder = function(offer)
+        asked[#asked + 1] = offer.member
+    end
+    service.canOrder = function()
+        return true
+    end
+    local function offers()
+        local own = service:loadoutBoth(core.roster.members[core.character])
+        local offer = { guid = other.guid, member = other.target, item = id, profession = 165, recipe = 1 }
+        offer.comparison = service:measureBoth(link, own)
+        offer.comparison.item.transferable = true
+        return { offer }
+    end
+    local listing = { owner = other.guid, id = id, variant = link, state = "A", revision = 1 }
+    listing.changed, listing.expires = at, at + 80000
+    local listings, key = gear:data(true), other.guid .. "/" .. id
+    for _, case in ipairs({
+        { caption = L.itemStepWriteAction, listing = listing },
+        { caption = L.itemStepOrderAction, offers = offers },
+    }) do
+        listings[key], gear.cache = case.listing, nil
+        service.offersChunk = function()
+            return nil, case.offers and case.offers() or {}, 0
+        end
+        service:dirty()
+        settle()
+        local choice, board = assert(choiceOf(id), case.caption), view.board
+        equal(choice.effort, "guild")
+        equal(choice.ways[1].who, other.target)
+        board:select(choice.slot)
+        press(board.filters.buttons.guild)
+        for index, option in ipairs(board.shown) do
+            if option == choice then
+                press(board.options[index])
+            end
+        end
+        equal(board.chosen, choice)
+        equal(board.action.label:GetText(), case.caption)
+        press(board.action)
+        equal(asked[#asked], other.target)
+        -- The first step of its guide does the same.
+        press(board.guide)
+        local step = view.guide.data.steps[1]
+        equal(#step.buttons, 1)
+        equal(step.buttons[1][1], case.caption)
+        step.buttons[1][2]()
+        view:showBoard()
+    end
+    equal(#asked, 4)
+    listings[key], gear.cache = nil, nil
+    core.platform.api.ChatFrameUtil, service.offersChunk, service.canOrder = chat, offersChunk, canOrder
+    service:dirty()
+    noErrors()
+end)
+
+test("equipment pages: the open guide of a piece follows the gear that changes", function()
+    open()
+    local row = view.boardModel.bySlot.LegsSlot
+    local first, second = row.choices[1], row.choices[2]
+    local function gain()
+        return L.itemGuideGain:format(
+            L.equipmentSlots.LegsSlot,
+            runtime.EquipmentBoard.points(assert(view:choiceFor(first.id)).value)
+        )
+    end
+    view:openGuide(first.id, first)
+    local before = view.guide.gain:GetText()
+    equal(before, gain())
+    local old = wear("LegsSlot", second)
+    settle()
+    assert(view.guideID == first.id and visible(view.guide.frame))
+    assert(gain() ~= before)
+    equal(view.guide.gain:GetText(), gain())
+    wear("LegsSlot", old)
+    noErrors()
+end)
+
+test("equipment pages: a ring keeps its place in the open guide", function()
+    open()
+    local slot
+    for _, name in ipairs({ "Finger0Slot", "Finger1Slot" }) do
+        slot = #view.boardModel.bySlot[name].choices > 0 and name or slot
+    end
+    local choice = view.boardModel.bySlot[assert(slot)].choices[1]
+    local other = slot == "Finger0Slot" and "Finger1Slot" or "Finger0Slot"
+    -- The same item is offered for the other finger too, and comes first.
+    local twin = setmetatable({ slot = other }, { __index = choice })
+    table.insert(view.boardModel.slots, 1, { slot = other, all = { twin }, choices = { twin } })
+    equal(view:choiceFor(choice.id), twin)
+    equal(view:choiceFor(choice.id, slot), choice)
+    table.remove(view.boardModel.slots, 1)
+    -- An item left only on the other finger is still found.
+    equal(view:choiceFor(choice.id, other), choice)
+    equal(view:choiceFor(0, slot), nil)
+end)
+
+test("equipment pages: a piece made while the page of the crafts is open appears on it", function()
+    open()
+    local service = core.upgrades
+    local made = service.crafted
+    service.crafted = {}
+    view:load("crafts")
+    for index, id in ipairs({ 34, 35, 47 }) do
+        service.crafted[index] =
+            { id = id, link = "item:" .. id .. ":0", at = core.platform:serverTime(), notified = true }
+        service:dirty()
+        tick(2)
+        equal(view.scrollRows, index)
+        assert(visible(view.rows[index].control))
+    end
+    service.crafted = made
+    view:showBoard()
+    noErrors()
+end)
+
+test("equipment pages: the detail beside the list keeps its buttons while the list scrolls", function()
+    open()
+    view:showLists()
+    tick(1)
+    local detail = view.itemDetail
+    local entry = detail.entry
+    assert(view.wide and visible(detail.pane) and detail.compare:IsEnabled())
+    wheel(4)
+    tick(1)
+    for _, shown in pairs(view.visible) do
+        assert(shown ~= entry, "the row is still on screen")
+    end
+    equal(detail.entry, entry)
+    assert(detail.compare:IsEnabled())
+    -- What is not in the list has no action.
+    equal(
+        view:personalSourceCurrent({}, view.personalProjection, view.pilotKind, view.pilotProjection),
+        false
+    )
+    press(detail.compare)
+    equal(view.screen, "compare")
+    equal(view.result, entry.comparisonResult)
+    noErrors()
+end)
+
+test("equipment pages: a gain of reputation keeps the source chosen in the lists", function()
+    open()
+    view:showLists()
+    choose(view.pilotSourceMenu, "dungeon")
+    local caption = view.pilotSourceMenu.selection
+    fire("UPDATE_FACTION")
+    equal(view.pilotKind, "dungeon")
+    settle()
+    equal(view.pilotKind, "dungeon")
+    equal(view.pilotSourceMenu.selection, caption)
+    -- Also while the window is closed.
+    ui:toggle()
+    fire("UPDATE_FACTION")
+    tick(1)
+    ui:toggle()
+    settle()
+    equal(view.pilotKind, "dungeon")
+    -- A source that no longer has a piece is left.
+    view.pilotKind, view.pilotProjection = "event", nil
+    view:refreshList()
+    equal(view.pilotKind, nil)
+    noErrors()
+end)
+
+test("equipment pages: a look at the lists keeps the list saved for the next login", function()
+    open()
+    local record = core.private:record()
+    record.upgradeSnapshot = nil
+    core.upgrades:dirty(true)
+    settle()
+    local saved = record.upgradeSnapshot
+    local pieces, before = view:preRaidPieces(), 0
+    for _, row in ipairs(saved.rows) do
+        before = before + (pieces[row.id] and 1 or 0)
+    end
+    assert(before > 0, "no piece of the pre-raid list to lose")
+    view:showLists()
+    tick(2)
+    equal(record.upgradeSnapshot, saved)
+    -- With other gear on, the list on screen is what there is to keep.
+    local old = wear("LegsSlot", choiceOf(saved.rows[1].id))
+    settle()
+    assert(record.upgradeSnapshot ~= saved and record.upgradeSnapshot.key ~= saved.key)
+    equal(record.upgradeSnapshot.first, nil)
+    -- And the first look puts its own back.
+    view:showBoard()
+    tick(1)
+    equal(record.upgradeSnapshot.first, true)
+    wear("LegsSlot", old)
+    noErrors()
+end)
+
+test("equipment pages: the tooltip says where the item comes from also after the wheel", function()
+    open()
+    view:showLists()
+    local tip = env.GameTooltip
+    local lines, addLine, setHyperlink = 0, rawget(tip, "AddLine"), rawget(tip, "SetHyperlink")
+    tip.AddLine = function()
+        lines = lines + 1
+    end
+    tip.SetHyperlink = function()
+        lines = 0
+    end
+    -- A row that has sources before and after a notch of the wheel.
+    local row
+    for top = 1, view.scrollRows do
+        view.page, view.topIdentity = top, nil
+        view:refreshList()
+        for index = 1, view.scrollSize - 2 do
+            local now, later = view.rows[index].control, view.rows[index + 2].control
+            if visible(now) and now.sourceDetails and visible(later) and later.sourceDetails then
+                row = row or now
+            end
+        end
+        if row then
+            break
+        end
+    end
+    row._scripts.OnEnter(row)
+    local item = row.itemLink
+    assert(lines > 0)
+    wheel(1)
+    assert(row.itemLink ~= item and tip:IsOwned(row))
+    assert(lines > 0, "the tooltip lost its sources")
+    -- Drawn again with the same item, nothing is added twice.
+    local after = lines
+    view:refreshList()
+    equal(lines, after)
+    row._scripts.OnLeave(row)
+    tip.AddLine, tip.SetHyperlink = addLine, setHyperlink
+    noErrors()
+end)
+
+test("equipment pages: a detail over the list hides it at every width of the window", function()
+    for _, width in ipairs({ 760, 820, 860, 1120 }) do
+        open(width, 700)
+        view:showLists()
+        tick(1)
+        if not visible(view.itemDetail and view.itemDetail.pane) then
+            for _, entry in ipairs(view.visible) do
+                if not entry.section then
+                    view:openEntry(entry)
+                    break
+                end
+            end
+        end
+        tick(1)
+        assert(visible(view.itemDetail.pane), width)
+        equal(listOnScreen(), view.wide)
+        equal(visible(view.scrollThumb), view.wide)
+        equal(view.wide, width == 1120)
+    end
+    noErrors()
+end)
+
+test("equipment pages: the first look does not make its menu again at every refresh", function()
+    open()
+    local shown = 0
+    view.pilotBuildMenu:HookScript("OnShow", function()
+        shown = shown + 1
+    end)
+    tick(5)
+    equal(shown, 0)
+    -- In the lists it hides under a detail and comes back with them.
+    view:openGuide(view.boardModel.bySlot.LegsSlot.choices[1].id)
+    assert(not visible(view.pilotBuildMenu))
+    view:showBoard()
+    assert(visible(view.pilotBuildMenu))
+    equal(shown, 1)
+    noErrors()
+end)
+
+test("equipment pages: one slice of the reading for each frame, the list in the next one", function()
+    open()
+    local Suggestions = runtime.UpgradeSuggestions
+    local inventory, slices, most, ended = Suggestions.inventory, 0, 0, nil
+    Suggestions.inventory = function(service, scan, ...)
+        local working = scan and scan.worker
+        slices = slices + (working and 1 or 0)
+        local result = inventory(service, scan, ...)
+        ended = ended or working and not result.worker and view.personalProjection or nil
+        return result
+    end
+    core.upgrades:dirty(true)
+    for frame = 1, 400 do
+        world.now = world.now + 0.02
+        slices = 0
+        if frame % 25 == 0 then
+            for _, ticker in ipairs(client.tickers) do
+                ticker.fn(ticker)
+            end
+        end
+        client.settle(1)
+        most = math.max(most, slices)
+        if ended then
+            break
+        end
+    end
+    Suggestions.inventory = inventory
+    equal(most, 1)
+    -- The frame of the last slice leaves the old list, the next one draws.
+    equal(view.personalProjection, assert(ended))
+    world.now = world.now + 0.02
+    client.settle(1)
+    assert(view.personalProjection ~= ended)
+    noErrors()
+end)
+
+test("goals: the own road is read again when something changed, else every three seconds", function()
+    open()
+    ui:navigate("goals")
+    tick(1)
+    local goals = ui.goals
+    local reads, refresh = 0, goals.road.refresh
+    goals.road.refresh = function(...)
+        reads = reads + 1
+        return refresh(...)
+    end
+    goals:open("gear")
+    equal(reads, 1)
+    for _ = 1, 5 do
+        world.now = world.now + 0.5
+        goals:refresh()
+    end
+    equal(reads, 1)
+    world.now = world.now + 0.5
+    goals:refresh()
+    equal(reads, 2)
+    -- A new comparison of the player is on screen at once.
+    local fit = goals.squads.fit
+    goals.squads.fit = function()
+        return { state = "level", build = "warriorFury" }
+    end
+    goals:refresh()
+    equal(reads, 3)
+    goals.squads.fit = fit
+    noErrors()
+end)
