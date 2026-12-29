@@ -14,8 +14,8 @@ local itemHeight, itemGap, sectionHeight = 52, 8, 28
 local drawerHeight = 114
 -- Item names requested per refresh (0.5 s).
 local requestsPerRefresh = 20
--- The search reads the names of the whole catalogue a batch per refresh,
--- each at most this many times.
+-- The search reads the names the client had to load a batch per refresh, each
+-- at most this many times.
 local shortestSearch, namesPerRefresh, nameTries, resultLimit = 3, 100, 6, 200
 
 local softStyle, gainStyle = Theme.chipStyles.gold, Theme.chipStyles.green
@@ -275,22 +275,31 @@ function View:itemName(id)
     return name
 end
 
--- Reads the next batch of names for the search. True when one matches.
-function View:learnNames()
-    local queue = self.unread
-    if not queue then
-        queue = {}
-        local seen = {}
-        for _, entry in ipairs(Catalogue.journal()) do
-            for _, id in ipairs(Catalogue.lootGroups(entry.key).items) do
-                if not seen[id] then
-                    seen[id] = true
-                    queue[#queue + 1] = { id = id, tries = 0 }
+-- The first search asks the client for the name of every item, once: those it
+-- does not know yet wait here for learnNames.
+function View:startNames()
+    if self.unread then
+        return
+    end
+    self.unread, self.nextName, self.nameCount, self.namesRead = {}, 1, 0, 0
+    local seen = {}
+    for _, entry in ipairs(Catalogue.journal()) do
+        for _, id in ipairs(Catalogue.lootGroups(entry.key).items) do
+            if not seen[id] then
+                seen[id], self.nameCount = true, self.nameCount + 1
+                if self:itemName(id) then
+                    self.namesRead = self.namesRead + 1
+                else
+                    self.unread[#self.unread + 1] = { id = id, tries = 0 }
                 end
             end
         end
-        self.unread, self.nextName, self.nameCount, self.readNames = queue, 1, #queue, 0
     end
+end
+
+-- Reads the next batch of the names that wait. True when one matches.
+function View:learnNames()
+    local queue = self.unread
     local query, found = addon.NameCatalog.key(self.query), false
     local api = self.core.platform.api.C_Item
     local last = math.min(#queue, self.nextName + namesPerRefresh - 1)
@@ -298,7 +307,7 @@ function View:learnNames()
         local row = queue[index]
         queue[index] = false
         if self:itemName(row.id) then
-            self.readNames = self.readNames + 1
+            self.namesRead = self.namesRead + 1
             found = found or self.nameKeys[row.id]:find(query, 1, true) ~= nil
         else
             row.tries = row.tries + 1
@@ -315,7 +324,7 @@ function View:learnNames()
 end
 
 function View:namesPending()
-    return not self.unread or self.nextName <= #self.unread
+    return self.nextName <= #self.unread
 end
 
 -- Asks the client for a name once; the refresh picks it up when it arrives.
@@ -340,10 +349,11 @@ function View:rebuild(top)
             return Catalogue.itemFacts(platform, id)
         end,
         nameKey = function(id)
-            return self:itemName(id) and self.nameKeys[id]
+            return self.nameKeys[id]
         end,
     }
     if self:searching() then
+        self:startNames()
         self.sections, self.found = Model.search(self.query, self.key, options, resultLimit)
         self:showResults()
     elseif self.picking then
@@ -362,9 +372,7 @@ end
 function View:showResults()
     local text
     if self:namesPending() then
-        text = L.dungeonLootSearching:format(
-            self.unread and math.floor(self.readNames / self.nameCount * 100) or 0
-        )
+        text = L.dungeonLootSearching:format(math.floor(self.namesRead / self.nameCount * 100))
     else
         local query = Widgets.display(self.query)
         text = self.found == 1 and L.dungeonLootOneResult:format(query)

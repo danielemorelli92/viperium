@@ -3466,7 +3466,24 @@ do
     journal:openList()
     journal.query = "abomination"
     journal:layoutPage()
+    -- The first search asks for every name, once; the next letters for none, not
+    -- even for one that the client still has to load.
+    local items, asked, late = platform.api.C_Item, {}, 9379
+    local known = items.GetItemNameByID
+    items.GetItemNameByID = function(id)
+        asked[id] = (asked[id] or 0) + 1
+        return id ~= late and known(id) or nil
+    end
     journal:rebuild(true)
+    equal(journal.found, 1)
+    equal(asked[late], 1)
+    equal(#journal.unread, 1)
+    journal.query = "abominatio"
+    journal:rebuild(true)
+    equal(journal.found, 1)
+    equal(asked[late], 1)
+    items.GetItemNameByID = known
+    journal.query = "abomination"
     for _ = 1, 30 do
         journal:refresh()
     end
