@@ -246,7 +246,7 @@ addon.DungeonWalkData.blackfathomDeeps = {
             level = "shrine",
             optional = true,
             during = { "kelris" },
-            aside = "Baron Aquanis: Fathom Stone",
+            aside = "Baron Aquanis, sul fondo",
             bosses = { { 12876, 2694, name = "Baron Aquanis" } },
             quests = {
                 { 6921, "prendi il Fathom Core dalla Fathom Stone" },

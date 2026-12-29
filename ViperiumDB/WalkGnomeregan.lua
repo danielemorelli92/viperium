@@ -269,7 +269,7 @@ addon.DungeonWalkData.gnomeregan = {
             level = "court",
             optional = true,
             during = { "thermaplugg" },
-            aside = "Dark Iron Ambassador, se c'è",
+            aside = "Ambassador, se c'è",
             bosses = { { 6228, name = "Dark Iron Ambassador" } },
             tip = "È raro: se non lo vedete, saltatelo.",
             way = { "Nel tunnel verso Thermaplugg" },

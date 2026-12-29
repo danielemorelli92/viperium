@@ -2254,6 +2254,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.40.0",
+            lines = {
+                "Seguimi nei dungeon: la finestra è più piccola e la ridimensioni trascinando l'angolo in basso a destra. L'ingranaggio in alto regola anche la trasparenza.",
+            },
+        },
+        {
             version = "3.39.0",
             lines = {
                 "Seguimi: i quadratini della strada scorrono verso la meta, così la mappa mostra anche la direzione.",
@@ -3978,6 +3984,11 @@ addon.L = {
         close = "Chiudi. Si riapre dal pulsante accanto alla minimappa.",
         collapse = "Riduci a una riga",
         expand = "Mostra tutto",
+        tune = "Dimensione e trasparenza",
+        clear = "Trasparenza",
+        width = "Dimensione",
+        resize = "Dimensione",
+        resizeTip = { { "Trascina", "allarga o stringi" }, { "Doppio clic", "misura di partenza" } },
         go = "DOVE ANDARE",
         here = "SEI ARRIVATO",
         kill = "DA UCCIDERE",
@@ -5755,7 +5766,7 @@ addon.L = {
         },
         dungeonWalk = {
             "Seguimi in un dungeon",
-            "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti.",
+            "La finestra ti accompagna in Sunken Temple: ogni pochi secondi il gruppo cambia stanza o uccide un boss. Prova anche i pulsanti, l'angolo in basso a destra per la dimensione e il simbolo in alto per la trasparenza.",
         },
         entrance = {
             "Davanti a un dungeon con la chiave",
