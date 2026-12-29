@@ -371,7 +371,7 @@ function Window.movable(card, handle, options)
     handle:RegisterForDrag("LeftButton")
     handle:SetScript("OnDragStart", function()
         Theme.hideTooltip()
-        card.dragging = true
+        card.dragging, card.moved = true, true
         card:StartMoving()
     end)
     handle:SetScript("OnDragStop", stop)

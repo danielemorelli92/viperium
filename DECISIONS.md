@@ -1875,5 +1875,5 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **A contact taken without a word** goes back to everybody after five minutes, on every client by itself. When two take one together, the first wins.
 - **The outside search comes first**: a whisper to an open conversation of `OutsideSearch` is not an answer to the campaign.
 - **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
-- **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source.
+- **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
 - In a window where the tabs do not fit, "Reclutamento" and "Discord e Telegram" are "Recluta" and "Discord".

@@ -84,6 +84,8 @@ local function setSend(control, view, caption)
         Theme.setText(control.label, caption)
         Theme.styleButton(control, view.on and "primary" or "secondary")
         control:SetEnabled(view.on)
+        -- The hint says why it waits.
+        control:SetMotionScriptsWhileDisabled(true)
         control.label:SetTextColor(unpack(view.on and Theme.buttonStyles.primary.text or colors.muted))
         Theme.setOutline(control.edges, view.on and Theme.buttonStyles.primary.edge or colors.dividerStrong)
     end
@@ -205,7 +207,16 @@ function Looks.round(parent, actions)
     glow:SetPoint("CENTER")
     frame.icon = Theme.icon(control, "announcements", 28, colors.goldTitle)
     frame.icon:SetPoint("CENTER")
-    control:SetScript("OnClick", actions.send)
+    -- The handle too: a disabled button would neither be dragged nor say why it
+    -- waits, and the click that ends a drag sends nothing.
+    control:SetScript("OnMouseDown", function()
+        frame.moved = nil
+    end)
+    control:SetScript("OnClick", function()
+        if frame.on and not frame.moved then
+            actions.send()
+        end
+    end)
     -- A ring of small lights, on for the time left.
     frame.ticks = {}
     for index = 1, TICKS do
@@ -244,7 +255,8 @@ function Looks.round(parent, actions)
     frame.send, frame.handle = control, control
     function frame.show(_, view)
         frame.icon:SetAlpha(view.on and 1 or 0.4)
-        control:SetEnabled(view.on)
+        frame.on = view.on
+        glow:SetAlpha(view.on and 1 or 0)
         local lit = math.ceil(view.fraction * TICKS)
         local color = view.on and colors.goldTitle or dull
         for index, tick in ipairs(frame.ticks) do

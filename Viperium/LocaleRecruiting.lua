@@ -7,9 +7,9 @@ L.navigationTabs.recruiting = "Reclutamento"
 L.recruit = {
     -- Written like a player would. {gilda} and {membri} come from the client.
     defaults = {
-        ["1"] = "{gilda}, gilda italiana, recluta tutti i livelli! Dungeon, eventi e raid nel weekend. /w me per info",
-        ["2"] = "Cerchi una gilda ita? {gilda} recluta, siamo in {membri}+ e si livella in compagnia. /w me per invito",
-        ["3"] = "{gilda} recluta italiani, anche se avete appena iniziato. Discord, dungeon di gilda e raid in arrivo. /w me",
+        ["1"] = "<{gilda}> recluta! Nuova gilda ITALIANA aperta a veterani e nuovi giocatori. PvE, PvP e divertimento in compagnia, senza obblighi né pressioni. Attivi principalmente dopo le 18:00. Scrivetemi in privato!",
+        ["2"] = "<{gilda}>, nuova gilda ITALIANA, cerca giocatori! Veterani o alle prime armi, si gioca insieme tra PvE e PvP, senza obblighi né pressioni. Di solito siamo online dopo le 18:00. Per entrare scrivetemi in privato!",
+        ["3"] = "Cercate una gilda ITALIANA? <{gilda}> è nuova e aperta a tutti, esperti e non. PvE, PvP e buona compagnia, senza obblighi né pressioni. Ci trovate soprattutto dopo le 18:00. Per info scrivetemi in privato!",
         h = "ciao! ora ti scrive un nostro reclutatore",
         g = "ciao! risulti ancora in un'altra gilda. se vuoi entrare da noi, quando sei fuori scrivimi e ti invito",
         w = "5.15",

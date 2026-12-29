@@ -312,6 +312,46 @@ quests:choose(nil)
 assert(quests.list:IsShown() and #quests.rows > 6)
 list.rehearsal:finish(true)
 
+-- The round button moves also while the zone waits, and moving it sends nothing.
+do
+    list:start("recruitTurn")
+    local stage = list.rehearsal
+    tick(3, stage.ticker)
+    local hud, service = stage.ui.recruitHud, stage.core.recruiting
+    hud:setStyle("round")
+    local frame, sent = hud.shown, 0
+    local handle = frame.handle
+    service.send = function()
+        sent = sent + 1
+    end
+    local function press(drag)
+        handle:GetScript("OnMouseDown")(handle)
+        if drag then
+            handle:GetScript("OnDragStart")(handle)
+            assert(frame.dragging)
+            handle:GetScript("OnDragStop")(handle)
+        end
+        handle:Click()
+    end
+    assert(service:status().kind == "wait" and handle:IsEnabled())
+    press(true)
+    press(false)
+    assert(sent == 0, "the zone waits")
+    local status = service.status
+    service.status = function(...)
+        local state = status(...)
+        state.kind, state.left, state.total = "mine", 5, 10
+        return state
+    end
+    hud:tick()
+    press(true)
+    assert(sent == 0, "a drag sends nothing")
+    press(false)
+    assert(sent == 1, "a click sends")
+    service.send, service.status = nil, nil
+    list.rehearsal:finish(true)
+end
+
 -- What a rehearsal invents ends with it: the party, the journal and what the
 -- pages were told to show are not there in the next one.
 do
