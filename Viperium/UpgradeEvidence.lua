@@ -242,6 +242,6 @@ end
 
 --- A comparison as the pages and the services read it, or nil when one of its
 --- numbers is not one.
-function Upgrade.comparisonResult(result, context, deferred)
-    return Upgrade.finiteResult(result) and Upgrade.describe(result, context, deferred) or nil
+function Upgrade.comparisonResult(result, context)
+    return Upgrade.finiteResult(result) and Upgrade.describe(result, context) or nil
 end

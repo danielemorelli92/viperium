@@ -186,11 +186,10 @@ end
 
 --- Replaces a tank model's defense weight with the avoidance a defense
 --- point gives, when `Upgrade.defensePerPoint` is set; otherwise nothing.
-function Upgrade.applyDefenseModel(context, perPoint)
-    perPoint = perPoint or Upgrade.defensePerPoint
-    local kinds = defenseAvoidance[context.scale]
+function Upgrade.applyDefenseModel(context)
+    local perPoint, kinds = Upgrade.defensePerPoint, defenseAvoidance[context.scale]
     if type(perPoint) ~= "table" or not kinds then
-        return context
+        return
     end
     local weight = 0
     for _, kind in ipairs(kinds) do
@@ -200,5 +199,4 @@ function Upgrade.applyDefenseModel(context, perPoint)
         end
     end
     context.weights.defense = weight
-    return context
 end
