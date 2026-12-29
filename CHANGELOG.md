@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **Seguimi**: the window can be resized by dragging its lower right corner, and it starts narrower than before (264 units instead of 320); a double click on the corner gives the first size back. The gear in the header opens **Trasparenza**, up to 70%, and **Dimensione**. Both choices are kept for the character. Only the grounds fade: texts, roads, signs and buttons stay whole (not tried in the game yet).
+
+## 3.39.0
+
 - **Seguimi**: the dots of the way flow towards the goal, so the map also tells the direction. They move only while the map is on screen (not tried in the game yet).
 
 ## 3.38.0
