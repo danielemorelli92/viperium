@@ -163,9 +163,13 @@ UpgradeSets.lua
 UpgradeEvidence.lua
 UpgradeRecipients.lua
 BagUpgrade.lua
+ItemEffects.lua
 ItemEffectSpells.lua
 ItemEffectEstimates.lua
-ItemEffects.lua
+ItemEffectEstimatesAttack.lua
+ItemEffectEstimatesDefense.lua
+ItemEffectEstimatesClass.lua
+ItemEffectEstimatesNeutral.lua
 ItemEffectValues.lua
 UpgradeReader.lua
 UpgradeRecipeNotice.lua

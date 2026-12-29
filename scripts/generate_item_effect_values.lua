@@ -10,9 +10,6 @@
 --
 -- Only the numbers our rules give are written, never the texts.
 local addon = {
-    trim = function(text)
-        return (text:gsub("^%s+", ""):gsub("%s+$", ""))
-    end,
     Upgrade = {
         level60RatingsPerPercent = {
             hit = 10,
@@ -28,9 +25,14 @@ local addon = {
 for _, file in ipairs({
     "ViperiumDB/ItemEffectRates",
     "ViperiumDB/ItemEffectSpellsData",
+    "Viperium/Base",
+    "Viperium/ItemEffects",
     "Viperium/ItemEffectSpells",
     "Viperium/ItemEffectEstimates",
-    "Viperium/ItemEffects",
+    "Viperium/ItemEffectEstimatesAttack",
+    "Viperium/ItemEffectEstimatesDefense",
+    "Viperium/ItemEffectEstimatesClass",
+    "Viperium/ItemEffectEstimatesNeutral",
 }) do
     assert(loadfile(file .. ".lua"))("Viperium", addon)
 end
