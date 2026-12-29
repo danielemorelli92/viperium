@@ -184,15 +184,18 @@ test("owned gear: rings keep the two best, weapons count together", function()
 end)
 
 test("owned gear: the hit of the worn pieces does not count for the owned ones", function()
-    local plate = piece(1, "INVTYPE_CHEST", { spellPower = 10, hit = 20 })
-    local robe = piece(2, "INVTYPE_CHEST", { spellPower = 200, hit = 5 })
-    local service, loadout = fixture({ ChestSlot = plate }, { { robe, "bags" } })
-    local worn = loadout("HEALER")
-    worn.context.capState = { hit = { current = 3, factor = 0.1 } }
-    local held = Owned.best(service, worn, "role:HEALER")
-    equal(held.equipment.ChestSlot.id, 2)
-    equal(held.context.capState.hit.current, 1.5)
-    equal(worn.context.capState.hit.current, 3)
+    -- The hit of one kind of attack moves the percentage of who attacks so.
+    for stat, left in pairs({ hit = 1.5, spellHit = 1.5, feralHit = 3 }) do
+        local plate = piece(1, "INVTYPE_CHEST", { spellPower = 10, [stat] = 20 })
+        local robe = piece(2, "INVTYPE_CHEST", { spellPower = 200, [stat] = 5 })
+        local service, loadout = fixture({ ChestSlot = plate }, { { robe, "bags" } })
+        local worn = loadout("HEALER")
+        worn.context.capState = { hit = { current = 3, factor = 0.1 } }
+        local held = Owned.best(service, worn, "role:HEALER")
+        equal(held.equipment.ChestSlot.id, 2)
+        equal(held.context.capState.hit.current, left, stat)
+        equal(worn.context.capState.hit.current, 3)
+    end
 end)
 
 test("owned gear: only a different best set retires the comparisons", function()

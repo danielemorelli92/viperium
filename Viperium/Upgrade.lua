@@ -1129,9 +1129,9 @@ local function countsFor(only, context)
         or only.attacker and context.role ~= "HEALER"
 end
 
--- What counts toward the cap of a stat: the stat itself and the bonuses that
--- hold for one kind of attack only.
-local function capAmount(stats, stat, context)
+--- What counts toward the cap of a stat: the stat itself and the bonuses that
+--- hold for one kind of attack only.
+function Upgrade.capAmount(stats, stat, context)
     local amount = stats[stat] or 0
     for _, kind in ipairs(statOrder) do
         local only = stats[kind] and kindStats[kind]
@@ -2126,9 +2126,9 @@ end
 local function cappedSetPoints(stats, context, changes, caps, factor)
     local points = 0
     for stat, rule in pairs(context.caps or {}) do
-        local amount, weight = stats[stat], context.weights[stat] or 0
+        local amount, weight = Upgrade.capAmount(stats, stat, context), context.weights[stat] or 0
         local state = context.capState and context.capState[stat]
-        if amount and weight > 0 and state then
+        if amount ~= 0 and weight > 0 and state then
             local perPercent = context.percentWeights and context.percentWeights[stat]
                 or weight / state.factor
             local reached = caps[stat]
@@ -2204,9 +2204,9 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
     local caps, capUnknown = {}, false
     for stat, rule in pairs(context.caps or {}) do
         local weight = context.weights[stat] or 0
-        local after, before = capAmount(item.stats, stat, context), 0
+        local after, before = Upgrade.capAmount(item.stats, stat, context), 0
         for _, equipped in pairs(replaced) do
-            before = before + capAmount(equipped.stats, stat, context)
+            before = before + Upgrade.capAmount(equipped.stats, stat, context)
         end
         local state = context.capState and context.capState[stat]
         if weight > 0 and state and (before ~= 0 or after ~= 0) then
@@ -2241,7 +2241,8 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
                 points = points + cappedSetPoints(stats, context, changes, caps, factor)
                 for stat in pairs(context.caps or {}) do
                     local known = context.capState and context.capState[stat]
-                    if stats[stat] and not known and (context.weights[stat] or 0) > 0 then
+                    local moved = Upgrade.capAmount(stats, stat, context) ~= 0
+                    if moved and not known and (context.weights[stat] or 0) > 0 then
                         capUnknown = true
                     end
                 end

@@ -3160,11 +3160,22 @@ test("the hit of a set bonus stops at the cap", function()
     closeScore(hitGain(cap), 0)
     -- Of a companion the current hit is not known: as with the hit of an item,
     -- the gain is not a sure one.
-    context.capState = nil
-    local remote = assert(Upgrade.compare(fifth, equipment, context))
-    equal(remote.capUnknown, true)
-    equal(remote.deltaPartial, true)
-    assert(remote.delta > 0 and not Upgrade.isRecommendation(remote))
+    local function remoteGain()
+        context.capState = nil
+        local remote = assert(Upgrade.compare(fifth, equipment, context))
+        equal(remote.capUnknown, true)
+        equal(remote.deltaPartial, true)
+        assert(remote.delta > 0 and not Upgrade.isRecommendation(remote))
+    end
+    remoteGain()
+    -- A bonus that holds for one kind of attack only stops there too.
+    local row = addon.ItemSetBonuses[set]
+    addon.ItemSetBonuses[set] = { [5] = { offhandHit = 10 } }
+    context.buildIdentity = { classID = 1 }
+    closeScore(hitGain(0), whole)
+    closeScore(hitGain(cap), 0)
+    remoteGain()
+    addon.ItemSetBonuses[set] = row
 end)
 
 test("every set row holds thresholds and stats the score knows", function()
