@@ -81,6 +81,8 @@ addon.L.wish = {
     toList = "Apri La mia lista",
     doneAll = "Hai già tutti i pezzi di questo percorso",
     -- Opzioni.
+    row = "Mostra «Lo voglio» sugli oggetti",
+    rowHint = "La riga con il tasto sui pezzi che non hai. Senza la riga il tasto funziona lo stesso",
     share = "Mostra alla gilda i pezzi che cerco",
     shareHint = "I gildani vedono i pezzi salvati con «Lo voglio», mai i BIS né cosa hai in borsa o in banca",
 }

@@ -1,7 +1,7 @@
 local _, addon = ...
 -- The panel of one piece, beside the lists of Equipaggiamento or over them: what
 -- it gives, how to get it and what changes, as UpgradeItemDetail reads it.
-local L, Theme = addon.L, addon.Theme
+local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Reading, colors = addon.UpgradeItemDetail, Theme.colors
 local worseColor = Theme.hex("#F2A08F")
 local Detail = {}
@@ -77,6 +77,7 @@ function Detail.new(platform, parent)
     self.header:SetScript("OnLeave", function()
         hideTooltip(self)
     end)
+    Widgets.setItemClick(self.header)
     self.compare = Theme.button(pane, L.upgradeCompare, 120, 34, function()
         self:dispatch()
     end, true)
@@ -321,6 +322,7 @@ end
 function Detail:clear()
     hideTooltip(self)
     self.entry, self.saved, self.result, self.callbacks, self.link, self.stale = nil, nil, nil, nil, nil, nil
+    self.header.itemLink = nil
     self.shown = nil
     for _, row in ipairs(self.rows) do
         row.route, row.how = nil, nil
@@ -481,6 +483,7 @@ function Detail:open(entry, saved, callbacks)
         self:clear()
     end
     self.entry, self.saved, self.result, self.callbacks, self.link = entry, saved, result, callbacks, link
+    self.header.itemLink = link
     self.stale = not current or nil
     if same then
         for index, source in ipairs(shown.sources) do

@@ -430,6 +430,36 @@ do
     list.rehearsal:finish(true)
 end
 
+-- Who answers waits for the end of a fight or of a dungeon: the button beside the
+-- minimap says how many they are.
+do
+    list:start("recruitAnswer")
+    local stage = list.rehearsal
+    tick(3, stage.ticker)
+    local hud, api = stage.ui.recruitHud, stage.core.platform.api
+    local card = hud.card.frame
+    assert(card:IsShown() and hud.waiting == 1)
+    local function during(what, set)
+        set(true)
+        hud:tick()
+        assert(not card:IsShown() and hud.waiting == 1, what)
+        set(false)
+        hud:tick()
+        assert(card:IsShown(), what)
+    end
+    during("a fight", function(on)
+        stage.combat = on
+    end)
+    during("a dungeon", function(on)
+        stage:replace(api, "IsInInstance", function()
+            return on
+        end)
+    end)
+    tick(10, stage.ticker)
+    assert(card.lines[2]:GetText() == runtime.L.recruit.unwritten and card.lines[2]:IsShown())
+    list.rehearsal:finish(true)
+end
+
 -- What a rehearsal invents ends with it: the party, the journal and what the
 -- pages were told to show are not there in the next one.
 do

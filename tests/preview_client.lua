@@ -838,8 +838,8 @@ function Client.new(options)
         return self._scripts[script]
     end
 
-    function Region.HasScript()
-        return true
+    function Region:HasScript(script)
+        return script ~= "OnClick" or buttonKinds[self._kind] == true
     end
 
     function Region:HookScript(script, fn)

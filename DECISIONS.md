@@ -1873,6 +1873,11 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **A recruiter** is whoever the client lets invite (`CanGuildInvite`), not a rank of ours. The campaign ends with the last one; five minutes of grace cover a reload, and after three hours it asks whether to go on.
 - **Contacts are the exception to "outsiders are never stored"** (Search outside the guild). Kept: name, class, zone, state and who takes care of them, for seven days, on the clients of the recruiters. What they wrote leaves the client that received it only with "Passa a un reclutatore", and only for recruiters. The past campaigns hold numbers and members, never the name of who did not join.
 - **A contact taken without a word** goes back to everybody after five minutes, on every client by itself. When two take one together, the first wins.
+- **Written means that a message has left** (`CHAT_MSG_WHISPER_INFORM`). "Scrivi" only opens the chat, so until then the contact is taken and the five minutes run. The ready phrases and an invitation are words too.
+- **Who cannot invite keeps no contacts**: the ones they received go away when they leave, when the campaign ends and when they come back too late to resume it. The list is one for the characters of an account, so nothing else is touched.
+- **An invitation counts once, when the game has sent it**: with its own sentence, or after ten seconds without a refusal, since not every client says it. Each open invitation waits for its own answer, five minutes at most.
+- **Friends are not an answer**: of the character, of Battle.net and the companions of the group, like the members of the guild.
+- **The cards wait for the end of a fight and of a dungeon**, with their sound and the question on going on. What stays is the number on the button beside the minimap.
 - **The outside search comes first**: a whisper to an open conversation of `OutsideSearch` is not an answer to the campaign.
 - **No ranking of who sends**: people are in order of name, and there are no points or Scaglie.
 - **Texts** are records with their author, the last one of each key in force. The name of the guild is `{gilda}` in the defaults, given by the client: it is never in the source. The defaults follow the message the guild used before the addon (owner, 2026-12-29), with an invitation to whisper at the end, since only whispers count.
@@ -1888,6 +1893,7 @@ What the review of 3.43.0 and 3.44.0 decided, where a later change could undo it
 - **Shared by default, only the list of "Lo voglio"**: never the best pieces, nor what is in the bags or in the bank. It says what a player would like, not what they have.
 - **The key is given once for each character and only when free**, outside a fight. Who takes it away does not get it again. Clicks with Shift and Ctrl belong to the game: no new click.
 - "In Panoramica" (once "Segui") in the guide of a piece stays: it puts the guide on Panoramica, "Lo voglio" puts the piece in the list.
+- **The row on the descriptions can be taken away** (`settings.wishRow`), not the key. A piece of the list still says "in lista": that is news, the row is a reminder.
 
 ## What waits for the player (owner choice on the design proposals, 2026-12-29)
 
@@ -1941,4 +1947,14 @@ Proposals 5 and 12. The owner first wanted them after a try in the game, then to
 - **While the game is read again the former rows stay**, or the other tags would go off for a moment at every piece.
 - **The zone comes from the guild list of the game**, so everybody online has one, not only who shares their quests: `ClubMemberInfo.zone`, else the sixth value of `GetGuildRosterInfo`. The zone that the addon of a member sends with its quests is used only when the game gives none. Who is in the list has not changed: a member sees those with Viperium, the administrator everybody. "Vicino a me" compares the two zones as the game writes them.
 - **The list is asked for again every 30 seconds, only while Membri is open** (`Core:askRoster`): the game ignores who asks more than once in ten. A member who moves is not a changed roster: only the zones are taken, nothing else is worked out again.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Clicks on the pictures of the items (owner, 2026-12-30)
+
+- Owner: Shift+click links an item in the chat and Ctrl+click shows it worn, on every picture of an item, as in the game. The link goes only in a chat line that is already open: with none open nothing happens.
+- **One place knows the clicks** (`Widgets.itemClick`): `Widgets.itemIcon` gives them to a picture together with its tooltip. The game is asked for the action (`CHATLINK`, `DRESSUP`), not for the key, so who changed the keys finds their own.
+- **A page sets its click with `Widgets.setItemClick`**, never with `SetScript("OnClick")` on a picture, which would take the clicks of the game away. A picture without a click of its own passes it to the button it stands on, so a row answers everywhere in the same way.
+- **The dressing room comes in front of our window** until it is closed: the window covers the middle of the screen and the panel would open under it. In a fight a panel of the game does not open from an addon, and a line in the chat says to wait.
+- The rule `item` of `tests/preview_lint.lua` tries every picture of every previewed page and floating window.
+- The picture in the notice of an order and the one of a class quest are not items to click: they stand for the notice and for the quest.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

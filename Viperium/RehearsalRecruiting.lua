@@ -238,14 +238,22 @@ add("notices", "recruitAnswer", function(stage)
     client(stage, true)
     local service = campaign(stage, 3)
     service:join()
-    contact(stage, 1)
+    local function only(index, fields)
+        for key in pairs(service:contacts()) do
+            service:contacts()[key] = nil
+        end
+        contact(stage, index, fields)
+    end
+    only(1)
     stage:after(10, function()
-        service:contacts()[addon.OutsideModel.nameKey(texts.names[1])] = nil
-        contact(stage, 2, { state = "open", from = stage.guests[2], map = BARRENS, shared = true })
+        -- Five minutes after a chat opened and left empty.
+        only(1, { state = "open" })
     end)
     stage:after(20, function()
-        service:contacts()[addon.OutsideModel.nameKey(texts.names[2])] = nil
-        contact(stage, 3, { state = "otherGuild", by = me(stage) })
+        only(2, { state = "open", from = stage.guests[2], map = BARRENS, shared = true })
+    end)
+    stage:after(30, function()
+        only(3, { state = "otherGuild", by = me(stage) })
     end)
 end)
 

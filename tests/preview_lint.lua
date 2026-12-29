@@ -7,6 +7,7 @@
 --   wording   one thing with a plural ("1 missioni"), or a number that wants
 --             another article ("dal 8 febbraio", "al 83%")
 --   leftover  regions of another page's view while this page is shown
+--   item      an item that does not answer to Shift and Ctrl as in the game
 local Lint = {}
 
 local controlKinds = { Button = true, CheckButton = true, DropdownButton = true, EditBox = true }
@@ -324,6 +325,34 @@ function Lint.run(client, ui, regions, info)
         report("leftover", tag .. " is visible on this page")
     end
     table.sort(findings)
+    return findings
+end
+
+--- The pictures of the items: a click with Ctrl on each of them asks the game
+--- for the dressing room and does nothing else. For the page and for the windows
+--- outside it.
+function Lint.items(client, env, window, view)
+    local findings, asked = {}, 0
+    local before = { env.IsModifiedClick, env.HandleModifiedItemClick }
+    function env.IsModifiedClick(action)
+        return action == "DRESSUP"
+    end
+    function env.HandleModifiedItemClick()
+        asked = asked + 1
+    end
+    for _, object in ipairs(client.visibleTree(window)) do
+        if rawget(object, "itemLink") then
+            local answers = asked
+            local click = object:GetScript(object:HasScript("OnClick") and "OnClick" or "OnMouseUp")
+            if click then
+                click(object, "LeftButton")
+            end
+            if asked ~= answers + 1 then
+                findings[#findings + 1] = view .. " | item | " .. describe(client, object)
+            end
+        end
+    end
+    env.IsModifiedClick, env.HandleModifiedItemClick = before[1], before[2]
     return findings
 end
 

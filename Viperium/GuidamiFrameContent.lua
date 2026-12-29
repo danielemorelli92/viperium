@@ -162,7 +162,7 @@ end
 
 local function measureNext(card, content, state)
     content.nextLeft = PAD + math.ceil(Theme.textWidth(card.nextTag)) + 10
-    content.nextText = content.nextLeft + (card.nextTexture and 22 or 0)
+    content.nextText = content.nextLeft + (card.nextIcon.itemLink and 22 or 0)
     content.nextHeight = 0
     if state.next then
         card.nextTitle:ClearAllPoints()
@@ -347,8 +347,7 @@ local function arrangeNext(card, content, y)
     local top = y + 9
     put(card.nextTag, card, top + 2)
     card.nextTag:Show()
-    if card.nextTexture then
-        card.nextIcon:SetTexture(card.nextTexture)
+    if card.nextIcon.itemLink then
         card.nextIcon:ClearAllPoints()
         card.nextIcon:SetPoint("TOPLEFT", card, "TOPLEFT", content.nextLeft, -top)
         card.nextIcon:Show()

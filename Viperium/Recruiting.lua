@@ -124,6 +124,12 @@ function Service.home(platform)
     return alliance and { 1453, 1455, 1457 } or { 1454, 1456, 1458 }
 end
 
+--- In a fight or in a dungeon nothing asks the player anything: it waits.
+function Service:busy()
+    local platform = self.core.platform
+    return platform:inCombat() or platform:read(platform.api.IsInInstance) == true
+end
+
 --- Whether the page has something for this player: who takes part, who can
 --- start a campaign and who writes the texts. Nobody else sees it.
 function Service:visible()
@@ -311,6 +317,7 @@ function Service:resumeSession(now)
         sessions[self.core.character] = nil
         me.left = me.left or saved.at
         self:archive(campaign, saved.at, true)
+        self:forgetContacts(me)
     end
 end
 
@@ -377,7 +384,7 @@ function Service:leave()
     end
     if self.solo then
         local solo = self.solo
-        me.left, self.solo, self.pending, self.awaiting = at, nil, nil, nil
+        me.left, self.solo, self.pending = at, nil, nil
         self:watch()
         self:table("sessions", true)[self.core.character] = nil
         if me.sent > 0 then
@@ -396,21 +403,24 @@ function Service:leave()
     if last then
         self:finish(at, true)
     end
-    self:leaveContacts()
+    self:forgetContacts(me)
     return "recruitLeft"
 end
 
 --- Closes the campaign for this client. `tells`: the past campaign goes to who
 --- reads them from here.
 function Service:finish(at, tells)
-    local campaign = self.campaign
-    if self.joined then
+    local campaign, me = self.campaign, self.joined and self:own()
+    self.campaign, self.joined, self.pending, self.beaconAt = nil, nil, nil, nil
+    if me then
         self.notice = "recruitEnded"
         self:table("sessions", true)[self.core.character] = nil
         self:watch()
     end
-    self.campaign, self.joined, self.pending, self.beaconAt = nil, nil, nil, nil
     self:archive(campaign, at, tells)
+    if me then
+        self:forgetContacts(me)
+    end
 end
 
 --- The invitation to a campaign, once: { starter }, nil when there is none.
@@ -557,12 +567,14 @@ local function countTurns(self, now)
 end
 
 --- A recruiter who forgot the campaign on is asked once every few hours; no
---- answer is a yes to leaving.
+--- answer is a yes to leaving. The question waits for the end of a fight.
 function Service:askToGoOn(now)
-    if self.askUntil and now >= self.askUntil then
-        self:leave()
-        self.notice = "recruitForgotten"
-    elseif not self.askUntil and self:own().recruiter and now >= (self.askAt or math.huge) then
+    if self.askUntil then
+        if now >= self.askUntil then
+            self:leave()
+            self.notice = "recruitForgotten"
+        end
+    elseif self:own().recruiter and now >= (self.askAt or math.huge) and not self:busy() then
         self.askUntil = now + Service.grace
     end
 end
@@ -579,7 +591,7 @@ end
 function Service:watch()
     local heard = self.core.recruitWatch
     if heard then
-        heard(self.pending ~= nil, self.awaiting ~= nil)
+        heard(self.pending ~= nil, next(self.awaiting) ~= nil)
     end
 end
 

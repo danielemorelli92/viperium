@@ -333,6 +333,13 @@ test("wishes: the key, the chat link and the dressing room save a piece", functi
     env.ItemRefTooltip:Show()
     post(env.ItemRefTooltip, { id = ids[2] })
     equal(env.ItemRefTooltip.said, game.runtime.L.wish.want .. "=ALT-V;")
+    -- The option takes the row away and leaves the key; what is in the list says so.
+    core.settings.wishRow, env.ItemRefTooltip.said, tip.said = false, nil, nil
+    post(env.ItemRefTooltip, { id = ids[2] })
+    equal(env.ItemRefTooltip.said, nil)
+    post(tip, { id = ids[1] })
+    equal(tip.said, game.runtime.L.wish.inList .. ";")
+    core.settings.wishRow = nil
     ui.wishCapture.link:Click()
     assert(core.wishes:get(ids[2]))
     ui.wishCapture.link:Click()

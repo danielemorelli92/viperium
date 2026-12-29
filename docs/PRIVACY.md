@@ -1,6 +1,6 @@
 # Informativa sulla privacy dell'app Viperium
 
-Ultimo aggiornamento: 29 dicembre 2026 · [English version](#privacy-policy-of-the-viperium-app)
+Ultimo aggiornamento: 30 dicembre 2026 · [English version](#privacy-policy-of-the-viperium-app)
 
 Viperium è un'app gratuita per PC che installa e aggiorna l'addon Viperium per World of Warcraft: Forever. L'autore non ha server propri: non riceve, non conserva e non vende dati di chi usa l'app. Non ci sono pubblicità, statistiche d'uso o account di Viperium.
 
@@ -29,7 +29,7 @@ Le regole di questi servizi sono nelle informative di [GitHub](https://docs.gith
 
 ## Reclutamento nell'addon
 
-Se in gioco partecipi a una campagna di reclutamento, l'addon tiene per sette giorni il nome del personaggio che ti risponde in privato, la classe, la zona e lo stato del contatto. Li vedono solo i gildani che possono invitare. Ciò che ha scritto passa a loro solo se premi **Passa a un reclutatore**. Le campagne finite conservano solo numeri e nomi dei gildani. L'app non manda questi dati a nessuno.
+Se in gioco partecipi a una campagna di reclutamento, l'addon tiene il nome del personaggio che ti risponde in privato, la classe, la zona e lo stato del contatto: per sette giorni se puoi invitare, altrimenti solo finché non esci dalla campagna o finisce. Li vedono solo i gildani che possono invitare. Ciò che ha scritto passa a loro solo se premi **Passa a un reclutatore**. Le campagne finite conservano solo numeri e nomi dei gildani. L'app non manda questi dati a nessuno.
 
 ## Come controlli i dati
 
@@ -47,7 +47,7 @@ Per domande apri una [segnalazione su GitHub](https://github.com/danielemorelli9
 
 # Privacy policy of the Viperium app
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 Viperium is a free PC app that installs and updates the Viperium addon for World of Warcraft: Forever. The author runs no servers and does not receive, keep or sell data about the people who use the app. There are no ads, analytics or Viperium accounts.
 
@@ -76,7 +76,7 @@ These services follow their own policies: [GitHub](https://docs.github.com/site-
 
 ## Recruiting in the addon
 
-If you take part in a recruiting campaign in the game, the addon keeps for seven days the name of the character who answers you in private, the class, the zone and the state of the contact. Only the members who can invite see them. What they wrote reaches those members only if you press **Passa a un reclutatore**. The campaigns that are over keep only numbers and names of guild members. The app sends these data to nobody.
+If you take part in a recruiting campaign in the game, the addon keeps the name of the character who answers you in private, the class, the zone and the state of the contact: for seven days if you can invite, otherwise only until you leave the campaign or it ends. Only the members who can invite see them. What they wrote reaches those members only if you press **Passa a un reclutatore**. The campaigns that are over keep only numbers and names of guild members. The app sends these data to nobody.
 
 ## Pieces you look for
 

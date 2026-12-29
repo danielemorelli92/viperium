@@ -23,10 +23,8 @@ local function itemLine(parent, offset)
     row:SetPoint("TOPLEFT", 11, -offset)
     row:SetPoint("TOPRIGHT", -11, -offset)
     row:SetHeight(34)
-    row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetPoint("LEFT")
-    row.icon:SetSize(28, 28)
-    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    Widgets.itemIcon(row, 28, 0)
+    row.itemIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.name = Theme.font(Theme.label(row, "GameFontNormal", colors.text), "body")
     row.name:SetPoint("TOPLEFT", 38, 0)
     row.name:SetPoint("TOPRIGHT", -2, 0)
@@ -35,18 +33,6 @@ local function itemLine(parent, offset)
     row.detail:SetPoint("TOPLEFT", 38, -17)
     row.detail:SetPoint("TOPRIGHT", -2, -17)
     row.detail:SetWordWrap(false)
-    row:SetScript("OnEnter", function(button)
-        if GameTooltip and button.link and GameTooltip.SetHyperlink then
-            GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(button.link)
-            GameTooltip:Show()
-        end
-    end)
-    row:SetScript("OnLeave", function()
-        if GameTooltip then
-            GameTooltip:Hide()
-        end
-    end)
     return row
 end
 
@@ -329,13 +315,13 @@ function Comparison:refreshHow()
     self:arrange(self.pane:GetWidth() or self.width)
 end
 
-function Comparison:showItem(control, item, detail, slotStatus)
+local function showItem(control, item, detail, slotStatus)
     local name = item and item.name
-    local api = self.platform.api.C_Item
-    local icon = item and api and self.platform:read(api.GetItemIconByID, item.id)
-    control.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    control.icon:SetShown(item ~= nil or not slotStatus)
-    control.link = item and item.link
+    Widgets.setItem(control, item and item.id, item and item.link)
+    if not control.itemLink and (item or not slotStatus) then
+        control.itemIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+        control.itemIcon:Show()
+    end
     Theme.setText(
         control.name,
         name and Widgets.display(addon.GameNames.item(name)) or slotStatus or L.pickerUnknownItem
@@ -358,7 +344,7 @@ function Comparison:showCandidate(result, item)
     if item then
         local level = not (result and P.metric(result) == "capacity") and P.itemLevel(result, item) or nil
         local slot = result and result.slot and equipmentSlot(item, result.slot)
-        self:showItem(self.candidate.rows[1], item, slotAndLevel(slot, level))
+        showItem(self.candidate.rows[1], item, slotAndLevel(slot, level))
     end
 end
 
@@ -369,7 +355,7 @@ function Comparison:showBag(result)
         or bag.ordinal and L.upgradeNormalBag:format(bag.ordinal)
         or L.upgradeUnknownSlot
     local worn = bag.id and bag or nil
-    self:showItem(self.current.rows[1], worn, slot, P.slotStatus(result, nil, worn))
+    showItem(self.current.rows[1], worn, slot, P.slotStatus(result, nil, worn))
 end
 
 -- The pieces the new one takes the place of: one, or two for two hands.
@@ -378,11 +364,11 @@ function Comparison:showWorn(result)
         local item = result.equipped[slot]
         local level = item and P.itemLevel(result, item, slot)
         local detail = slotAndLevel(equipmentSlot(item, slot) or L.upgradeUnknownSlot, level)
-        self:showItem(self.current.rows[index], item, detail, P.slotStatus(result, slot, item))
+        showItem(self.current.rows[index], item, detail, P.slotStatus(result, slot, item))
     end
     if result.offhandCovered then
         local slot = L.equipmentSlots.SecondaryHandSlot
-        self:showItem(self.current.rows[2], nil, slot, L.upgradeOffhandCovered)
+        showItem(self.current.rows[2], nil, slot, L.upgradeOffhandCovered)
     end
 end
 

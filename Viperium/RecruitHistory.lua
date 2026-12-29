@@ -115,6 +115,10 @@ function Service:lateEntry(contact, at)
             and at - row.stop < Service.keep
         then
             person.entered = person.entered + 1
+            if not contact.counted then
+                -- The invitation was after the end too.
+                contact.counted, person.invited = true, person.invited + 1
+            end
             row.joined[contact.member] = true
             tell(self, row)
             return

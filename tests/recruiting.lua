@@ -390,7 +390,15 @@ end)
 test("recruiting: a forgotten campaign asks once and then lets go", function()
     local world, _, services = guild()
     join(world, services, 1)
+    -- The question waits for the end of a fight.
+    local api, fighting = services[1].core.platform.api, true
+    api.InCombatLockdown = function()
+        return fighting
+    end
     services[1].askAt = world.now
+    world:step(2)
+    equal(services[1].askUntil, nil)
+    fighting = false
     world:step(2)
     assert(services[1].askUntil)
     services[1]:goOn()
@@ -412,6 +420,13 @@ test("recruiting: only outsiders who answer soon are contacts", function()
     equal(answer(helper, players[5].name, "ciao"), false)
     equal(helper:whispered("ciao", "Oren Dusk", "", nil, true), false)
     equal(helper:whispered("ciao", "Oren Dusk", "GM", nil, false), false)
+    -- A friend of Battle.net who writes with one of their characters.
+    helper.core.platform.api.C_BattleNet = {
+        GetAccountInfoByGUID = function(guid)
+            return guid == "Player-7-0000FEED" and { isFriend = true } or { isFriend = false }
+        end,
+    }
+    equal(answer(helper, "Oren Dusk", "ciao", "Player-7-0000FEED"), false)
     equal(answer(helper, "Oren Dusk", "ciao, cercate gente?"), true)
     equal(answer(helper, "Oren Dusk", "sono un 34"), true)
     equal(helper:own().replies[2], 1)
@@ -463,6 +478,106 @@ test("recruiting: a contact passes to the recruiters, one of them takes it", fun
     equal(services[3]:cards()[1].kind, "offer")
 end)
 
+test("recruiting: opening the chat is not writing", function()
+    local world, players, services = guild()
+    join(world, services, 1, 3)
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:write(key(services[1]))
+    world:step(3)
+    equal(key(services[1]).state, "taken")
+    equal(services[1]:cards()[1].kind, "mine")
+    equal(key(services[3]).by, players[1].guid)
+    -- Pressed again, the five minutes start again.
+    world:step(200)
+    services[1]:write(key(services[1]))
+    world:step(200)
+    equal(key(services[3]).state, "taken")
+    -- Nothing left: who received them reads the same card, the others an offer. The
+    -- line was never told.
+    world:step(101)
+    equal(services[1]:cards()[1].kind, "own")
+    equal(services[3]:cards()[1].kind, "offer")
+    equal(key(services[3]).text, nil)
+    equal(services[3]:quote(key(services[3])), addon.L.recruit.wroteUs)
+    -- The message that leaves counts, also late.
+    services[1]:wroteTo("Oren Dusk")
+    world:step(3)
+    equal(key(services[3]).state, "written")
+    equal(#services[1]:cards() + #services[3]:cards(), 0)
+    world:step(301)
+    equal(key(services[1]).state, "written")
+    -- Let go by who received them, everybody lets go.
+    answer(services[1], "Tobin Vale", "cerco una gilda inglese")
+    services[1]:write(key(services[1], "Tobin Vale"))
+    world:step(301)
+    services[1]:discard(key(services[1], "Tobin Vale"))
+    world:step(3)
+    equal(key(services[1], "Tobin Vale"), nil)
+    equal(key(services[3], "Tobin Vale").state, "refused")
+end)
+
+test("recruiting: a recruiter who hands over hears again only when nobody comes", function()
+    local world, _, services = guild()
+    join(world, services, 1, 3)
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:pass(key(services[1]))
+    world:step(3)
+    equal(#services[1]:cards(), 0)
+    equal(services[3]:cards()[1].kind, "offer")
+    world:step(120)
+    equal(services[1]:cards()[1].kind, "untaken")
+    services[1]:write(key(services[1]))
+    world:step(3)
+    equal(#services[3]:cards(), 0)
+end)
+
+test("recruiting: contacts are kept only by who can invite, whichever the character", function()
+    local function kept(finish)
+        local world, _, services = contacted()
+        local helper = services[4]
+        -- The same account has a character who can invite, with a contact of theirs.
+        helper:contacts()[addon.OutsideModel.nameKey("Tobin Vale")] = {
+            name = "Tobin Vale",
+            state = "new",
+            from = "Player-100-0000ABCD",
+            version = 1,
+            map = ORGRIMMAR,
+            at = helper.core.platform:serverTime(),
+            changed = helper.core.platform:serverTime(),
+        }
+        finish(world, services, helper)
+        equal(helper:active(), false)
+        equal(key(helper), nil)
+        assert(key(helper, "Tobin Vale"))
+    end
+    kept(function(_, _, helper)
+        helper:leave()
+    end)
+    -- The campaign ends because the recruiters leave it.
+    kept(function(world, services)
+        services[1]:leave()
+        services[3]:leave()
+        world:step(3)
+    end)
+    -- They closed the game in the campaign and come back the day after.
+    kept(function(world, _, helper)
+        helper:resetContacts()
+        helper.campaign, helper.joined, helper.resumed = nil, nil, nil
+        world.now = world.now + 86400
+        helper:resumeSession(world.now)
+    end)
+    local _, _, services = contacted()
+    services[1]:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = services[1].core.platform:serverTime(), wait = 300 }
+    answer(services[1], "Oren Dusk", "ciao")
+    services[1]:leave()
+    assert(key(services[1]))
+end)
+
 test("recruiting: who is not taken goes back to who received it", function()
     local world, _, services = contacted()
     services[4]:pass(key(services[4]))
@@ -507,7 +622,54 @@ test("recruiting: an invitation is refused, held by another guild or accepted", 
     world:step(11)
     equal(key(services[1]).state, "entered")
     equal(services[1]:totals(services[1]:pastList()[1]).entered, 1)
+    equal(services[1]:totals(services[1]:pastList()[1]).invited, 1)
     equal(services[1]:totals(services[1]:pastList()[1]).stayed, 1)
+end)
+
+test("recruiting: each open invitation has its answer, and only who was invited counts", function()
+    local world, players, services = guild()
+    join(world, services, 1)
+    local service, api = services[1], players[1].core.platform.api
+    api.ERR_GUILD_INVITE_S = "You have invited %s to join your guild."
+    api.ERR_ALREADY_IN_GUILD_S = "%s is already in a guild."
+    api.ERR_ALREADY_INVITED_TO_GUILD_S = "%s has already been invited to a guild."
+    api.ERR_GUILD_DECLINE_S = "%s declines your guild invitation."
+    api.ERR_GUILD_PLAYER_NOT_FOUND_S = '"%s" not found.'
+    service:own().sends[1] =
+        { map = ORGRIMMAR, version = 1, at = service.core.platform:serverTime(), wait = 300 }
+    local names = { "Oren Dusk", "Tobin Vale", "Mirra Fenn", "Halvar Stone", "Ysolde" }
+    for _, name in ipairs(names) do
+        answer(service, name, "ciao")
+        services[1]:invite(key(service, name))
+    end
+    equal(service:own().invited, 0)
+    service:systemLine('"Tobin Vale" not found.')
+    equal(key(service, "Tobin Vale").state, "written")
+    equal(key(service, "Tobin Vale").absent, "away")
+    service:systemLine("Halvar Stone has already been invited to a guild.")
+    equal(key(service, "Halvar Stone").absent, "asked")
+    service:systemLine("You have invited Oren Dusk to join your guild.")
+    equal(service:own().invited, 1)
+    equal(key(service).state, "invited")
+    service:systemLine("Mirra Fenn declines your guild invitation.")
+    service:systemLine("Oren Dusk declines your guild invitation.")
+    equal(key(service).state, "refused")
+    equal(key(service, "Mirra Fenn").state, "refused")
+    equal(service:own().invited, 2)
+    -- A client that says nothing: no refusal is a yes, and the wait ends.
+    equal(players[1].system, true)
+    world:step(9)
+    equal(service:own().invited, 2)
+    world:step(3)
+    equal(service:own().invited, 3)
+    equal(key(service, "Ysolde").state, "invited")
+    world:step(300)
+    equal(players[1].system, false)
+    -- Invited again, they are not one more.
+    service:invite(key(service, "Tobin Vale"))
+    service:invite(key(service, "Ysolde"))
+    world:step(12)
+    equal(service:own().invited, 4)
 end)
 
 test("recruiting: a deputy writes the texts, only the leader the waits, and the register says who", function()

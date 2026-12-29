@@ -55,7 +55,7 @@ local function gear(parent, size, onClick)
     slot.badge = mark(slot, 18)
     slot.badge:SetPoint("CENTER", slot, "BOTTOMRIGHT", -2, 2)
     if onClick then
-        slot:SetScript("OnClick", function()
+        addon.Widgets.setItemClick(slot, function()
             onClick(slot.place)
         end)
     end

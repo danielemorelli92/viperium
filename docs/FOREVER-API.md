@@ -372,7 +372,9 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `C_ChatInfo.GetChannelInfoFromIdentifier(index)` with `zoneChannelID == 1` finds General in any language; `localID` is its number. Without it the button says that the client is not in the channel.
 - `C_ChatInfo.SendChatMessage(text, "CHANNEL", nil, number)` from a click. The message counts when `CHAT_MSG_CHANNEL` brings it back from the player; after 5 seconds without it nothing is counted and the zone stays free. A line whose fields are secret counts as sent.
 - `CanGuildInvite()` says who is a recruiter; `C_GuildInfo.Invite(name)` or `GuildInvite(name)` from a click.
-- The answer to an invitation is read from `CHAT_MSG_SYSTEM` with the client's own sentences: `ERR_ALREADY_IN_GUILD_S`, `ERR_GUILD_DECLINE_S`, `ERR_GUILD_DECLINE_AUTO_S`, `ERR_GUILD_PLAYER_NOT_FOUND_S`. A missing one leaves the contact as invited; who enters is found in the roster.
+- The answer to an invitation is read from `CHAT_MSG_SYSTEM` with the client's own sentences: `ERR_GUILD_INVITE_S` (sent), `ERR_ALREADY_IN_GUILD_S`, `ERR_GUILD_DECLINE_S`, `ERR_GUILD_DECLINE_AUTO_S`, `ERR_GUILD_PLAYER_NOT_FOUND_S`, `ERR_ALREADY_INVITED_TO_GUILD_S`. A missing one leaves the contact as invited, counted after ten seconds; who enters is found in the roster.
+- `CHAT_MSG_WHISPER_INFORM` says that a whisper of the player has left.
+- `C_FriendList.IsFriend(guid)` and `C_BattleNet.GetAccountInfoByGUID(guid).isFriend` tell the friends; without them who writes counts as an answer.
 - `C_Map.GetBestMapForUnit("player")` up to the parent of type `Zone`; `UnitIsAFK`, `GetUnitSpeed`, `IsInInstance`.
 
 ## Wished pieces
@@ -383,3 +385,12 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)` adds the rows; without it the tooltips stay as they are and the key still works.
 - `hooksecurefunc` on `DressUpItemLink` and `DressUpItemLocation` (`C_Item.GetItemID(location)`) says what is tried on; `DressUpFrame` holds the button inside its lower edge.
 - `GetBindingKey`, `GetBindingAction`, `SetBinding`, `SaveBindings(GetCurrentBindingSet())` give `ALT-V` once, out of combat. No default binding of the client uses it (`Bindings_Camelot.xml`).
+
+## Clicks on the pictures of the items
+
+`Widgets.lua`. **NOT RUN** on Forever by us.
+
+- `IsModifiedClick("CHATLINK")` and `IsModifiedClick("DRESSUP")` say what a click means with the keys of the player: on Forever since 1.60.1.
+- `HandleModifiedItemClick(link)` puts the link in the open chat line or opens the dressing room, as the bags of the game do. We have no proof yet that Forever has it: without it the clicks stay those of the page. The diagnostics name it when it is missing.
+- The second value of `C_Item.GetItemInfo(id)` is the whole link, once the client has read the item. Until then nothing is linked, and the dressing room gets `item:<id>`.
+- `DressUpFrame` and `SideDressUpFrame` (beside the auction house) go to the layer `FULLSCREEN` until they are closed. In combat a closed one is not asked to open.

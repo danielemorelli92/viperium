@@ -86,14 +86,7 @@ function View:itemRow(index)
     end
     row = Theme.surface(self.scroll.content, function(control)
         local item = control.item
-        local api = self.core.platform.api.C_Item
-        local modified = _G.IsModifiedClick
-        if modified and modified() then
-            local _, link = self.core.platform:read(api and api.GetItemInfo, item.id)
-            if link and _G.HandleModifiedItemClick then
-                _G.HandleModifiedItemClick(link)
-            end
-        elseif control.dungeon then
+        if control.dungeon then
             self.go.loot(control.dungeon.key, item.group, item)
         else
             -- A second click on the chosen card closes its drawer.

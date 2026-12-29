@@ -27,6 +27,8 @@ function Widgets.span(control, parent, left, top, right)
     control:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -right, top)
 end
 
+-- Items ---------------------------------------------------------------------
+
 local function showItemTooltip(control)
     if GameTooltip and control.itemLink then
         GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
@@ -45,6 +47,99 @@ local function hideItemTooltip(control)
     end
 end
 
+-- The whole link of an item, the one a chat line takes. The client has it once
+-- it has read the item, which the tooltip already asks for.
+local function wholeLink(link)
+    if link:find("|H", 1, true) then
+        return link
+    end
+    local api = _G.C_Item
+    local ok, _, whole = pcall(api and api.GetItemInfo or _G.GetItemInfo, link)
+    return ok and type(whole) == "string" and whole or nil
+end
+
+-- The dressing room of the game, or the narrow one beside the auction house.
+local function dressingRoom()
+    for _, name in ipairs({ "DressUpFrame", "SideDressUpFrame" }) do
+        local room = _G[name]
+        if type(room) == "table" and room:IsShown() then
+            return room
+        end
+    end
+end
+
+-- The layer each dressing room had before it came in front of ours.
+local layers = {}
+
+-- The dressing room opens under our window, which covers the middle of the
+-- screen: it stays in front until it is closed. A panel of the game does not
+-- open from an addon in a fight.
+local function tryOn(link)
+    local fighting = _G.InCombatLockdown
+    if not dressingRoom() and fighting and fighting() then
+        return Widgets.printLine(addon.L.why.combat)
+    end
+    _G.HandleModifiedItemClick(wholeLink(link) or link)
+    local room = dressingRoom()
+    if room and not layers[room] then
+        room:HookScript("OnHide", function()
+            room:SetFrameStrata(layers[room])
+        end)
+        layers[room] = room:GetFrameStrata()
+    end
+    if room then
+        room:SetFrameStrata("FULLSCREEN")
+    end
+end
+
+--- What the game does with a click on an item: with Shift its link goes in the
+--- open chat line, with Ctrl the piece is tried on (the keys are those of the
+--- game). True when the click was one of these and has nothing else to do.
+function Widgets.itemClick(control)
+    local link, modified = control.itemLink, _G.IsModifiedClick
+    if not (link and modified and _G.HandleModifiedItemClick) then
+        return false
+    elseif modified("CHATLINK") then
+        local whole = wholeLink(link)
+        if whole then
+            _G.HandleModifiedItemClick(whole)
+        end
+        return true
+    elseif modified("DRESSUP") then
+        tryOn(link)
+        return true
+    end
+    return false
+end
+
+-- The button a picture stands on: its row, or the card around it.
+local function buttonUnder(control)
+    local parent = control:GetParent()
+    while parent and not parent:HasScript("OnClick") do
+        parent = parent:GetParent()
+    end
+    return parent and parent:IsEnabled() and parent or nil
+end
+
+--- The other clicks on the picture of an item: `onClick` of the page or, without
+--- one, the click of the button it stands on.
+function Widgets.setItemClick(control, onClick)
+    control:SetScript("OnClick", function(_, mouse)
+        if Widgets.itemClick(control) then
+            return
+        elseif onClick then
+            return onClick(control, mouse)
+        end
+        local under = buttonUnder(control)
+        local click = under and under:GetScript("OnClick")
+        if click then
+            click(under, mouse)
+        end
+    end)
+end
+
+--- The picture of an item, with its tooltip and its clicks, on a button or on a
+--- plain frame. A button that gets its own click later sets it with setItemClick.
 function Widgets.itemIcon(control, size, inset)
     local icon = control:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)
@@ -53,6 +148,12 @@ function Widgets.itemIcon(control, size, inset)
     control:HookScript("OnEnter", showItemTooltip)
     control:HookScript("OnLeave", hideItemTooltip)
     control:HookScript("OnHide", hideItemTooltip)
+    if control:HasScript("OnClick") then
+        Widgets.setItemClick(control, control:GetScript("OnClick"))
+    else
+        control:EnableMouse(true)
+        control:HookScript("OnMouseUp", Widgets.itemClick)
+    end
 end
 
 --- The icon of an item, or nil. GetItemIcon is missing from Forever

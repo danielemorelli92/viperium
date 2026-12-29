@@ -106,8 +106,8 @@ function Parts.icon(parent, size, onClick)
     slot.badge = Parts.badge(slot, 20)
     slot.badge:SetPoint("CENTER", slot, "BOTTOMRIGHT", -2, 2)
     slot.badge:Hide()
-    slot:SetScript("OnClick", function()
-        if slot.id and onClick then
+    addon.Widgets.setItemClick(slot, onClick and function()
+        if slot.id then
             onClick(slot.id)
         end
     end)

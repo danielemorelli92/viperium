@@ -3,7 +3,8 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 -- How a piece met in the game enters the list: a key while the pointer is on
 -- it, a button in the dressing room and one under an item opened from the chat.
--- The tooltip of an item says the key and who in the guild looks for it.
+-- The tooltip of an item says the key, unless the player hides that row, and who
+-- in the guild looks for it.
 local Capture = {}
 Capture.__index = Capture
 addon.WishCapture = Capture
@@ -91,7 +92,7 @@ function Capture:describe(tooltip, id)
     local text, key = colors.text, addon.WishParts.key()
     if wishes:get(id) then
         tooltip:AddLine(L.wish.inList, green[1], green[2], green[3])
-    elseif key and not addon.ItemSteps.owned(core, id) then
+    elseif key and core.settings.wishRow ~= false and not addon.ItemSteps.owned(core, id) then
         tooltip:AddDoubleLine(L.wish.want, key, gold[1], gold[2], gold[3], text[1], text[2], text[3])
     end
     local seekers = wishes:seekers(id)

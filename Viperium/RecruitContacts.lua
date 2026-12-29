@@ -7,7 +7,8 @@ local Wire, Service, Model = addon.RecruitWire, addon.Recruiting, addon.OutsideM
 -- A helper passes the contact to the recruiters with a click; only then the line
 -- leaves this client, and only for them. One recruiter takes care of it, the
 -- others see who. A contact kept without writing or inviting goes back to
--- everybody after five minutes. Contacts are kept a week.
+-- everybody after five minutes: opening the chat is not writing. Contacts are kept
+-- a week by who can invite, and by the others while they take part.
 
 -- Seconds after the own message in which a whisper is an answer.
 Service.window = 900
@@ -18,6 +19,10 @@ Service.untaken = 120
 Service.keep = 7 * 86400
 -- Two who take a contact at once: the first wins.
 local TOGETHER = 10
+-- An invitation that the game does not refuse in this time was sent; its answer is
+-- awaited for longer.
+Service.settled = 10
+Service.unanswered = 300
 local MAXIMUM = 200
 
 local classIDs = {
@@ -33,7 +38,7 @@ local classIDs = {
 }
 
 function Service:resetContacts()
-    self.hidden, self.awaiting, self.rosterSeen, self.told = {}, nil, nil, {}
+    self.hidden, self.awaiting, self.rosterSeen = {}, {}, nil
 end
 
 function Service:contacts(create)
@@ -52,6 +57,22 @@ end
 
 local function mine(self, contact)
     return contact.from == self.core.character
+end
+
+-- Whether the player takes care of who answers: as a recruiter of the campaign, or
+-- without one as whoever can invite.
+local function recruiter(self)
+    local own = self:own()
+    if own then
+        return own.recruiter == true
+    end
+    return self:recruits()
+end
+
+--- Whether a contact waits for the first word of who received it: nobody else has
+--- heard what they wrote.
+function Service:unwritten(contact)
+    return contact.state == "new" or contact.state == "open" and not contact.shared and mine(self, contact)
 end
 
 local function tellPerson(self, contact, guid, withLine)
@@ -137,8 +158,13 @@ local function known(self, key, guid)
     elseif not guid then
         return false
     end
-    local friends = platform.api.C_FriendList
-    return platform:inOwnGroup(guid) or friends ~= nil and platform:read(friends.IsFriend, guid) == true
+    local friends, battle = platform.api.C_FriendList, platform.api.C_BattleNet
+    if platform:inOwnGroup(guid) or friends and platform:read(friends.IsFriend, guid) == true then
+        return true
+    end
+    -- A friend of Battle.net, whatever the character.
+    local account = battle and platform:read(battle.GetAccountInfoByGUID, guid)
+    return type(account) == "table" and platform:plain(account.isFriend) == true
 end
 
 --- A whisper received. Returns true when it is an answer to the campaign.
@@ -191,30 +217,32 @@ function Service:whispered(text, name, flag, guid, claimed)
     return true
 end
 
---- The first whisper that the player sends to somebody: they are no answer.
+--- A whisper of the player has left: only now somebody wrote to the contact.
 function Service:wroteTo(name)
-    local key = Model.nameKey(name)
+    local key, me = Model.nameKey(name), self.core.character
     local contact = key and self:contacts()[key]
-    if contact and contact.state == "taken" and contact.by == self.core.character then
-        set(self, contact, "written", self.core.character)
+    if not contact or not recruiter(self) then
+        return
+    elseif contact.state == "open" or contact.state == "taken" and contact.by == me then
+        set(self, contact, "written", me)
     end
 end
 
 -- What the player does ------------------------------------------------------
 
---- Opens the whisper to a contact, for the player to write.
+--- Opens the whisper to a contact, for the player to write. Nothing has left yet:
+--- the recruiter has the contact for a while, and `wroteTo` hears the message.
 function Service:write(contact)
-    local platform = self.core.platform
+    local platform, me = self.core.platform, self.core.character
     local chat = platform.api.ChatFrameUtil
     if chat and type(chat.SendTell) == "function" then
         platform:read(chat.SendTell, contact.name)
     end
-    local own = self:own()
-    local recruiter = own and own.recruiter or not own and self:recruits()
-    if recruiter and (contact.state == "new" or contact.state == "taken") then
-        set(self, contact, "written", self.core.character)
-    elseif not recruiter then
+    local held = contact.state == "taken" and contact.by == me
+    if not recruiter(self) then
         self:hide(contact)
+    elseif held or contact.state == "new" or contact.state == "open" then
+        set(self, contact, "taken", me)
     end
 end
 
@@ -264,11 +292,26 @@ end
 --- It was not about the guild: as if they had never answered.
 function Service:discard(contact)
     local me, key = self:own(), Model.nameKey(contact.name)
+    if contact.state ~= "new" then
+        -- The others have it too.
+        self:refuse(contact)
+    end
     if me and mine(self, contact) and me.replies[contact.version] > 0 then
         me.replies[contact.version] = me.replies[contact.version] - 1
         self:announce(self.core.platform:time() + 5)
     end
     self:contacts()[key] = nil
+end
+
+-- One more invited, once for each contact and only when the game has sent it: who
+-- is not in the game or has a guild was not invited.
+local function count(self, contact)
+    local me = self:own()
+    if me and not contact.counted then
+        contact.counted = true
+        me.invited = me.invited + 1
+        self:announce(self.core.platform:time() + 5)
+    end
 end
 
 function Service:invite(contact)
@@ -279,18 +322,13 @@ function Service:invite(contact)
     if not self:recruits() or type(call) ~= "function" then
         return "recruitCannotInvite"
     end
-    self.awaiting = { key = Model.nameKey(contact.name), now = platform:time() }
+    local key = Model.nameKey(contact.name)
+    self.awaiting[key] = { now = platform:time() }
     self:watch()
     if not pcall(call, contact.name) then
-        self.awaiting = nil
+        self.awaiting[key] = nil
         self:watch()
         return "recruitCannotInvite"
-    end
-    local me = self:own()
-    if me and not contact.counted then
-        contact.counted = true
-        me.invited = me.invited + 1
-        self:announce(platform:time() + 5)
     end
     set(self, contact, "invited", self.core.character)
     return "recruitInvited"
@@ -305,26 +343,39 @@ local function matches(pattern, text)
     return text:match("^" .. plain .. "$")
 end
 
+-- What becomes of a contact after each sentence. The first says that the invitation
+-- has left: its answer may still come.
+local sentences = {
+    ERR_GUILD_INVITE_S = "invited",
+    ERR_ALREADY_IN_GUILD_S = "otherGuild",
+    ERR_GUILD_DECLINE_S = "refused",
+    ERR_GUILD_DECLINE_AUTO_S = "refused",
+    ERR_GUILD_PLAYER_NOT_FOUND_S = "written",
+    ERR_ALREADY_INVITED_TO_GUILD_S = "written",
+}
+-- Why who could not be invited has to wait.
+local delays = { ERR_GUILD_PLAYER_NOT_FOUND_S = "away", ERR_ALREADY_INVITED_TO_GUILD_S = "asked" }
+
 --- A line of the system, heard only while an invitation is open.
 function Service:systemLine(text)
-    local awaiting, api = self.awaiting, self.core.platform.api
-    local contact = awaiting and self:contacts()[awaiting.key]
-    if not contact or type(text) ~= "string" then
+    local api = self.core.platform.api
+    if type(text) ~= "string" then
         return
     end
-    for global, state in pairs({
-        ERR_ALREADY_IN_GUILD_S = "otherGuild",
-        ERR_GUILD_DECLINE_S = "refused",
-        ERR_GUILD_DECLINE_AUTO_S = "refused",
-        ERR_GUILD_PLAYER_NOT_FOUND_S = "written",
-    }) do
+    for global, state in pairs(sentences) do
         local name = matches(api[global], text)
-        if name and Model.nameKey(name) == awaiting.key then
-            self.awaiting = nil
-            self:watch()
-            contact.absent = state == "written" or nil
-            self.hidden[awaiting.key] = nil
-            set(self, contact, state, self.core.character)
+        local key = name and Model.nameKey(name)
+        local contact = key and self.awaiting[key] and self:contacts()[key]
+        if contact then
+            if state == "invited" or state == "refused" then
+                count(self, contact)
+            end
+            if state ~= "invited" then
+                self.awaiting[key], self.hidden[key] = nil, nil
+                self:watch()
+                contact.absent = delays[global]
+                set(self, contact, state, self.core.character)
+            end
             return
         end
     end
@@ -393,12 +444,34 @@ local function entered(self, contact, at)
         return
     end
     contact.state, contact.by, contact.changed = "entered", contact.by or self.core.character, at
+    if contact.by ~= self.core.character or before ~= "invited" then
+        return
+    end
     local me = self:own()
-    if me and contact.by == self.core.character and before == "invited" then
+    if me then
+        count(self, contact)
         me.entered = me.entered + 1
         self:announce(self.core.platform:time() + 5)
-    elseif contact.by == self.core.character and before == "invited" then
+    else
         self:lateEntry(contact, at)
+    end
+end
+
+-- The invitations that are open: sent when nothing says otherwise, and forgotten
+-- after a while.
+local function tickInvitations(self)
+    local now, open = self.core.platform:time(), next(self.awaiting) ~= nil
+    for key, invitation in pairs(self.awaiting) do
+        local waited, contact = now - invitation.now, self:contacts()[key]
+        if contact and waited >= Service.settled then
+            count(self, contact)
+        end
+        if not contact or waited > Service.unanswered then
+            self.awaiting[key] = nil
+        end
+    end
+    if open and next(self.awaiting) == nil then
+        self:watch()
     end
 end
 
@@ -420,27 +493,30 @@ function Service:tickContacts(at)
             end
         end
     end
-    local awaiting = self.awaiting
-    if awaiting and self.core.platform:time() - awaiting.now > 300 then
-        self.awaiting = nil
-        self:watch()
-    end
+    tickInvitations(self)
 end
 
---- A player who leaves the campaign keeps the contacts only if they can invite.
-function Service:leaveContacts()
-    if not self:recruits() then
-        local data = self:data()
-        if data then
-            data.contacts = nil
+--- Who took part as `me` keeps the contacts only if they can invite. The list is one
+--- for the characters of the account: only what this one received goes away.
+function Service:forgetContacts(me)
+    if me.recruiter then
+        return
+    end
+    local contacts = self:contacts()
+    for key, contact in pairs(contacts) do
+        if type(contact) ~= "table" or mine(self, contact) then
+            contacts[key] = nil
         end
     end
 end
 
---- The line of a contact between quotes, or that they wrote.
-function Service.quote(contact)
+--- The line of a contact between quotes, or that they wrote and to whom.
+function Service:quote(contact)
     local texts = addon.L.recruit
-    return contact.text and texts.quote:format(addon.Widgets.display(contact.text)) or texts.wroteYou
+    if contact.text then
+        return texts.quote:format(addon.Widgets.display(contact.text))
+    end
+    return mine(self, contact) and texts.wroteYou or texts.wroteUs
 end
 
 -- What to show --------------------------------------------------------------
@@ -452,15 +528,16 @@ end
 local priority = { helper = 1, own = 1, offer = 2, mine = 3, handed = 4, untaken = 1, otherGuild = 2 }
 
 -- The card of a contact for this player, nil when it asks nothing of them.
-local function cardOf(self, contact, at, recruiter)
+local function cardOf(self, contact, at, invites)
     local me = self.core.character
-    if contact.state == "new" then
-        return recruiter and "own" or "helper"
+    if self:unwritten(contact) then
+        return invites and "own" or "helper"
     elseif contact.state == "open" then
-        if mine(self, contact) and not recruiter then
+        if mine(self, contact) then
+            -- Handed over: they hear when nobody takes it.
             return at - contact.changed >= Service.untaken and "untaken" or nil
         end
-        return recruiter and "offer" or nil
+        return invites and "offer" or nil
     elseif contact.by == me then
         if contact.state == "taken" or contact.state == "written" and contact.absent then
             return "mine"
@@ -481,17 +558,16 @@ end
 --- The contacts that ask something of the player now, { kind, contact }, the
 --- most pressing first. Without a campaign only recruiters have any.
 function Service:cards()
-    local at, own = self.core.platform:serverTime(), self:own()
+    local at, own, invites = self.core.platform:serverTime(), self:own(), recruiter(self)
     local result = {}
-    local recruiter = own and own.recruiter or not own and self:recruits()
-    if not at or not own and not recruiter then
+    if not at or not own and not invites then
         return result
     end
     for key, contact in pairs(self:contacts()) do
-        local kind = cardOf(self, contact, at, recruiter)
+        local kind = cardOf(self, contact, at, invites)
         local again = (contact.wrote or 0) > contact.changed
-        -- Without a campaign: who writes again, or was just handed over.
-        local asked = own or again or kind == "offer" and at - contact.changed < Service.window
+        -- Without a campaign: who writes again, was just handed over or came back.
+        local asked = own or again or contact.state == "open" and at - contact.changed < Service.window
         if kind and self.hidden[key] ~= (contact.wrote or contact.changed) and asked then
             result[#result + 1] = { kind = kind, contact = contact }
         end

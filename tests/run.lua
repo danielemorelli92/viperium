@@ -98,6 +98,7 @@ local suites = {
     "pre_raid",
     "squads",
     "wishes",
+    "item_clicks",
     "upgrade_pages",
     "owned_gear",
     "guild_board",

@@ -1094,6 +1094,11 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 6. `/reload` in the campaign: it goes on. The last recruiter leaves: it ends for everybody and is in Quadro › Reclutamento.
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
 8. A deputy changes a text: the leader reads it in the register with the name of the deputy.
+9. **Scrivi** on a contact, then close the chat without a word: five minutes later the card is back with **Non gli hai ancora scritto**. Write for real: the contact goes among **In corso**.
+10. Two invitations one after the other, one accepted and one declined: each contact has its own end, and Statistiche counts two invited and one who joined. Invite somebody who has just left the game: not counted, and the card says **Ora non è in gioco**. Note the sentences of the game.
+11. A whisper arrives in a fight, another in a dungeon: no card and no sound, the number on the minimap button goes up. The card comes at the end.
+12. A helper leaves the campaign and joins again: their contacts are gone, those of the recruiter are not.
+13. A friend of Battle.net who is not in the guild whispers during the campaign: no card.
 
 ## Wished pieces and their road (owner, 2026-12-29)
 
@@ -1106,6 +1111,7 @@ Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the step
 5. Follow twelve and one more: the window asks which one rests.
 6. Buy or loot a saved piece: it leaves the list and a window says so.
 7. Two members with the same piece in the list: each reads the name of the other on its tooltip within a minute. One turns the option off: the name goes away.
+8. Opzioni › **Mostra «Lo voglio» sugli oggetti** off: the row is gone from the tooltips, `Alt+V` still saves, a piece of the list still says **in lista**.
 
 ## What waits for the player (owner, 2026-12-29)
 
@@ -1153,3 +1159,15 @@ Automated: `tests/owned_gear.lua`, `tests/equipment_choices.lua`, `tests/upgrade
 6. The guide of a piece that is in the bags: the last step has **Indossa**.
 7. **Gilda › Membri** with at least two members online in different zones: the zone of each; for the administrator also of who has no addon. When one moves the page follows within a minute, without touching it. **Vicino a me** lists who is in the zone of the player. A profile says "Online · zone" where there is room.
 8. **Diagnostica › Prove › Pezzi migliori già nelle borse**: an invented warrior with three pieces at hand. Two are put on, the ring is refused and the page says what to do. Close it: nothing has moved in the real bags.
+
+## Clicks on the pictures of the items (owner, 2026-12-30)
+
+Automated: `tests/item_clicks.lua`, the rule `item` of `tests/preview_lint.lua` on every previewed page and floating window. On Forever: **NOT RUN**.
+
+1. After the update `/reload` is enough. Open a chat line with Enter, then Shift+click on an item in Equipaggiamento, in the loot of a dungeon, in the materials of a profession, in Cerca and in Artigianato: the link is in the line and can be sent. With no chat line open nothing happens.
+2. Ctrl+click on a piece of armor: the dressing room is in front of the window, with **Lo voglio** at the bottom. Close it and open it from the bags: it is where the game puts it.
+3. Ctrl+click on a material or on a recipe: nothing opens and the page does not change.
+4. A click without keys does what it did before. In Cerca the picture opens its row too.
+5. In a fight Ctrl+click writes in the chat that it can be done when the fight is over.
+6. With the auction house open, Ctrl+click on a piece: note where the dressing room is.
+7. **Guidami**: the pointer on the picture of the step and on the small one beside **Poi** reads the item.

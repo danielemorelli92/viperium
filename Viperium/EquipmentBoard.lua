@@ -180,12 +180,9 @@ function Board:cell(index)
     cell.mark:SetHeight(3)
     cell.icon = Theme.itemSlot(cell, cellIcon)
     cell.icon:SetPoint("TOP", 0, -11)
-    -- The icon takes the click for the whole cell and keeps its own tooltip.
-    local function pick()
+    cell:SetScript("OnClick", function()
         self:select(cell.slot)
-    end
-    cell:SetScript("OnClick", pick)
-    cell.icon:SetScript("OnClick", pick)
+    end)
     cell.name = line(cell, "meta", colors.text)
     cell.name:SetPoint("TOPLEFT", 1, -(cellIcon + 17))
     cell.name:SetPoint("TOPRIGHT", -1, -(cellIcon + 17))
@@ -660,9 +657,6 @@ local function placePieces(card, group, width)
         local slot = card.pieces[index]
         if choice and not slot then
             slot = Theme.itemSlot(card.top, cardIcon)
-            slot:SetScript("OnClick", function()
-                card:GetScript("OnClick")(card)
-            end)
             slot:SetPoint("BOTTOMLEFT", 14 + (index - 1) * (cardIcon + 6), 12)
             card.pieces[index] = slot
         end

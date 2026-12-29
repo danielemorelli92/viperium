@@ -665,3 +665,13 @@ Ragefire Chasm, the Stockade and the Scarlet Monastery (read on 2026-12-28, `Wal
 - [C_Club.GetMemberInfo](https://warcraft.wiki.gg/wiki/API_C_Club.GetMemberInfo): `zone` may be missing, and is secret while the client locks the chat. [GetGuildRosterInfo](https://warcraft.wiki.gg/wiki/API_GetGuildRosterInfo): the zone is the sixth value. Both on Forever since 1.60.1.
 - [C_GuildInfo.GuildRoster](https://warcraft.wiki.gg/wiki/API_C_GuildInfo.GuildRoster): a request less than ten seconds after another is ignored.
 - [Broker TinyGuild](https://www.curseforge.com/wow/addons/broker-tinyguild) 1.4.2 for Forever shows the zones of the members online: high certainty that the client gives them.
+
+## Answers to an invitation and clicks on the items (read on 2026-12-29)
+
+`RecruitContacts`, `Widgets`. Nothing was tried in the game by us. Behaviour only: no code or text was copied.
+
+- [UI_ERROR_MESSAGE](https://warcraft.wiki.gg/wiki/UI_ERROR_MESSAGE): the names of the sentences of an invitation, `ERR_GUILD_INVITE_S` (it has left) and `ERR_ALREADY_INVITED_TO_GUILD_S` among them. The words are read from the client, never written by us. That the first one arrives with `CHAT_MSG_SYSTEM` on Forever is not proved, so an invitation counts also after ten seconds without a refusal.
+- [C_BattleNet.GetAccountInfoByGUID](https://warcraft.wiki.gg/wiki/API:C_BattleNet.GetAccountInfoByGUID): `isFriend`, on Forever since 1.60.1.
+- [IsModifiedClick](https://warcraft.wiki.gg/wiki/API_IsModifiedClick): the actions `CHATLINK` and `DRESSUP`, on Forever since 1.60.1.
+- `HandleModifiedItemClick` is a function of the interface, not of the client: the wiki has no page for it. [A discussion of the official forum](https://us.forums.blizzard.com/en/wow/t/fizzlemizz-handlemodifieditemclick/2228116) uses it for the items of the bags. High certainty for Forever, still to see.
+- That a panel of the game does not open from an addon in combat comes from [one message of a forum](https://wowinterface.com/forums/showthread.php?p=337659): low certainty, and the addon waits all the same.

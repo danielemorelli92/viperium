@@ -90,7 +90,6 @@ local function buildRow(self, index)
     row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * sizes.row)
     row.slot = Theme.itemSlot(row, 22)
     row.slot:SetPoint("LEFT", 10, 0)
-    row.slot:SetScript("OnClick", pick)
     -- Rank group rows: an arrow instead of the item.
     row.chevron = Theme.icon(row, "down", 14, colors.gold)
     row.chevron:SetPoint("LEFT", 14, 0)

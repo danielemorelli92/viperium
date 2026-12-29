@@ -167,6 +167,12 @@ local function makeWidget()
     widget.SetScript = function(self, event, fn)
         self.scripts[event] = fn
     end
+    widget.GetScript = function(self, event)
+        return self.scripts[event]
+    end
+    widget.HasScript = function(self, event)
+        return event ~= "OnClick" or self.kind == "Button" or self.kind == "CheckButton"
+    end
     widget.HookScript = function(self, event, fn)
         local before = self.scripts[event]
         self.scripts[event] = function(...)

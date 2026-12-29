@@ -94,7 +94,9 @@ local function createStep(card)
     card.place:SetWordWrap(false)
     card.iconFrame = CreateFrame("Frame", nil, card)
     Theme.outline(card.iconFrame, Theme.colors.frame)
-    card.icon = card.iconFrame:CreateTexture(nil, "ARTWORK")
+    addon.Widgets.itemIcon(card.iconFrame, 1, 1)
+    card.icon = card.iconFrame.itemIcon
+    card.icon:ClearAllPoints()
     card.icon:SetPoint("TOPLEFT", 1, -1)
     card.icon:SetPoint("BOTTOMRIGHT", -1, 1)
     card.title = Theme.text(card, "panel", Theme.colors.goldBright)
@@ -123,8 +125,9 @@ local function createLists(card)
     card.divider:SetHeight(1)
     card.nextTag = Theme.text(card, "label", Theme.colors.gold)
     Theme.setText(card.nextTag, L.guidamiNext)
-    card.nextIcon = card:CreateTexture(nil, "ARTWORK")
+    card.nextIcon = CreateFrame("Frame", nil, card)
     card.nextIcon:SetSize(16, 16)
+    addon.Widgets.itemIcon(card.nextIcon, 16, 0)
     card.nextTitle = Theme.text(card, "meta", Theme.colors.secondary)
     card.nextTitle:SetJustifyH("LEFT")
     card.nextTitle:SetWordWrap(true)
@@ -343,6 +346,8 @@ function Guide.present(card, state, action)
     card.tone = tones[state.action]
     card.kind:SetTextColor(unpack(Theme.colors[card.tone] or Theme.colors.goldTitle))
     card.icon:SetTexture(state.icon or action and action.itemIcon:GetTexture())
+    card.iconFrame.itemLink = state.item and "item:" .. state.item
+        or not state.icon and action and action.itemLink
     local title = state.title or action and action.label:GetText() or ""
     card.fullTitle = title
     Theme.setText(card.title, title)
@@ -356,7 +361,7 @@ function Guide.present(card, state, action)
     Theme.setText(card.place, place)
     Theme.setText(card.linesTitle, state.linesTitle or L.guidamiMaterials)
     local after = state.next
-    card.nextTexture = after and after.item and addon.Widgets.itemTexture(after.item) or nil
+    addon.Widgets.setItem(card.nextIcon, after and after.item)
     Theme.setText(card.nextTitle, after and after.title or "")
     card.mapButton.available = state.map ~= nil and card.actions.canMap()
     -- An exact place gets the arrow too, a zone only its map.

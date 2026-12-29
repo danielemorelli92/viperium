@@ -405,7 +405,7 @@ local function makeLine(details, panel)
     end, 24)
     button.guide:SetPoint("TOPRIGHT", -8, -7)
     button.objectives = {}
-    button:SetScript("OnClick", function(self)
+    Widgets.setItemClick(button, function(self)
         if self.toggle then
             details:expand(self.toggle)
         elseif self.page then

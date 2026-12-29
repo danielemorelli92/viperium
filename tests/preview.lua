@@ -252,6 +252,9 @@ for _, size in ipairs(sizes) do
             for _, finding in ipairs(result) do
                 findings[#findings + 1] = finding
             end
+            for _, finding in ipairs(args.lint and Lint.items(client, game.env, window, name) or {}) do
+                findings[#findings + 1] = finding
+            end
             for _, message in ipairs(client.errors) do
                 findings[#findings + 1] = name
                     .. " | error | "

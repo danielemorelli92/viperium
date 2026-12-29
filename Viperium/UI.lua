@@ -130,7 +130,7 @@ function UI:recruitEvent(method, ...)
     if self.core:ready() then
         local answered = self.core.recruiting[method](self.core.recruiting, ...)
         if self.recruitHud then
-            if answered then
+            if answered and not self.core.recruiting:busy() then
                 addon.GroupParts.sound(self.core, "interest")
             end
             self.recruitHud:tick()

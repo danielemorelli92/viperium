@@ -249,11 +249,15 @@ The debug build includes a session-local guild role preview for the addon admini
 
 `guild.recruiting` in the SavedVariables: `sessions` (to resume after a reload, 5 minutes), `zones`, `edits`, `contacts` (7 days, at most 200), `history` (60). The rights are `Permissions.directs` (leader, deputies, administrator) for texts and history, `Permissions.adjusts` for the waits, `CanGuildInvite` for contacts.
 
-`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message or an invitation waits for its answer. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro.
+A contact goes through `new`, `open`, `taken`, `written`, `invited` and then `otherGuild`, `refused` or `entered`. `Service:write` opens the chat and takes the contact, `Service:wroteTo` hears the whisper that leaves. `awaiting` holds the open invitations by name: `systemLine` reads the answer of the game, `tickInvitations` counts the ones that nothing refused. `forgetContacts` empties the list of who cannot invite.
+
+`RecruitHud` is what is over the game: the button in one of the looks of `RecruitLooks`, the cards of `RecruitCard` (hidden while `Service:busy`, in a fight or in a dungeon) and the button beside the minimap. `CHAT_MSG_CHANNEL` and `CHAT_MSG_SYSTEM` are registered only while a sent message or an invitation waits for its answer. `RecruitView` is the page, with `RecruitNumbers` and `RecruitTextsView`; `RecruitBoardView` the history in Quadro.
 
 ## Window, pages and shared parts
 
 `Shell` owns the menu of symbols, its flyout and the bar on top; its `navigation` table is the only list of pages (`page#screen` for a page with more than one). A view names its path with `shellPath` and answers a tab with `onTab`. `ListTable`, `PictureCard`, `StepList`, `PageParts` and `Facts` are the parts of a page; `Theme.panel` is a section without box and `Theme.dialog` a box.
+
+`Widgets.itemIcon` is the picture of an item on a button or on a plain frame, `Theme.itemSlot` the same in a framed square: both bring its tooltip and the clicks of the game (link in the chat, dressing room). `Widgets.setItem` says which item it is, `Widgets.setItemClick` what the page does with the other clicks; without it the click goes to the button under the picture.
 
 `Guides` holds the followed guides and sums any of them up for Panoramica: `GuidesReaders` reads each kind (reputation, access, profession, holiday, dungeon, raid, item), `GuidesChoice` picks them until the player edits the list; `GuidePicker` edits it. `EquipmentChoices` sorts what the scan of `UpgradeSuggestions` compared, without comparing again, and puts first what is in the bags; `EquipmentBoard` draws it, with the button that puts a piece on, `ItemSteps` and `ItemGuideView` turn a source into steps. `DungeonHead`, `DungeonRoute` and `DungeonUpgrades` are parts of the page of a dungeon.
 

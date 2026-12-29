@@ -55,7 +55,7 @@ function ProfileView:buildSummary()
         if not plainSlots[key] then
             local slot = Theme.itemSlot(self.worn, 36)
             slot.key = key
-            slot:SetScript("OnClick", function()
+            Widgets.setItemClick(slot, function()
                 self:selectTab("equipment")
             end)
             self.wornSlots[#self.wornSlots + 1] = slot

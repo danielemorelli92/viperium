@@ -236,7 +236,7 @@ function contacts.helper(service, contact, act, texts)
     local write = { texts.write, free > 0 and "secondary" or "primary", act.write, 0.32 }
     local pass = { texts.pass, free > 0 and "primary" or "secondary", act.pass, 0.68 }
     return {
-        { service.quote(contact) },
+        { service:quote(contact) },
         { free > 0 and plural(texts.passAbout, free) or texts.passNobody, colors.secondary, true },
     }, { { write, pass }, { { texts.discard, "secondary", act.discard } } }
 end
@@ -246,7 +246,9 @@ function contacts.own(service, contact, act, texts)
     if #service:others() > 0 then
         below[2] = { texts.hand, "secondary", act.pass }
     end
-    return { { service.quote(contact) } }, {
+    -- The chat was opened and nothing left: the others see them too by now.
+    local late = contact.state == "open" and { texts.unwritten, colors.goldTitle, true } or nil
+    return { { service:quote(contact) }, late }, {
         { { texts.write, "secondary", act.write }, { texts.invite, "primary", act.invite } },
         below,
     }
@@ -255,7 +257,7 @@ end
 function contacts.offer(service, contact, act, texts, name)
     return {
         { Widgets.display(contact.name), Theme.classColor(service:classOf(contact)) },
-        { service.quote(contact) },
+        { service:quote(contact) },
         { texts.from:format(name(contact.from), service:zoneName(contact.map)), colors.secondary, true },
     },
         { { { texts.take, "primary", act.take } } },
@@ -264,8 +266,8 @@ end
 
 function contacts.mine(service, contact, act, texts)
     return {
-        { service.quote(contact) },
-        { contact.absent and texts.absent or texts.takenByYou, colors.successText },
+        { service:quote(contact) },
+        { texts.absent[contact.absent] or texts.takenByYou, colors.successText },
     }, { { { texts.write, "secondary", act.write }, { texts.invite, "primary", act.invite } } }
 end
 
@@ -278,7 +280,7 @@ end
 
 function contacts.untaken(service, contact, act, texts)
     return {
-        { service.quote(contact) },
+        { service:quote(contact) },
         { texts.untaken, colors.goldTitle },
         { texts.untakenAbout, colors.secondary, true },
     }, { { { texts.write, "primary", act.write } } }
@@ -326,26 +328,25 @@ end
 
 --- Shows what asks something of the player now. Returns how many contacts wait.
 function Card:refresh()
-    local core = self.core
-    local service, platform = core.recruiting, core.platform
+    local service = self.core.recruiting
     local cards = service:cards()
-    local content
+    local content, behind = nil, #cards
     if self.leaving and service:last() then
         content = lastRecruiter(self)
     elseif service.askUntil then
         content = forgotten(self)
-    elseif cards[1] then
-        content = contactCard(self, cards[1])
-    else
-        -- Never in a fight or in a dungeon: it waits for the way out.
-        local campaign = service:invitation()
-        if campaign and not platform:inCombat() and platform:read(platform.api.IsInInstance) ~= true then
-            content = invitation(self, campaign)
+    elseif not service:busy() then
+        -- In a fight and in a dungeon they wait for the way out: until then the
+        -- button beside the minimap says how many.
+        if cards[1] then
+            content, behind = contactCard(self, cards[1]), #cards - 1
+        elseif service:invitation() then
+            content = invitation(self, service:invitation())
         end
     end
     self.leaving = self.leaving and service:last() or nil
     if content then
-        self:show(content, content.lines and cards[1] and #cards - 1 or 0)
+        self:show(content, behind)
     else
         self:close()
     end

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **The items on every page answer as those of the game**: Shift+click on the picture of an item puts its link in the open chat line, Ctrl+click shows the piece worn in the dressing room, in front of the window of the addon. The keys are the ones set in the game.
+- The picture of an item in **Cerca** and among the materials of an order now opens its row, like the rest of the row.
+- **Guidami**: the pictures of the step and of the next one show what the item is under the pointer.
+- **Gilda › Reclutamento**: a contact counts as written when your message leaves, not when the chat opens. A chat left empty goes back to everybody after five minutes, and the card says **Non gli hai ancora scritto**.
+- Every open invitation is followed, not only the last one. It counts once, when the game has sent it: who is not in the game, has a guild or already has an open invitation is not counted, and the card says which.
+- The card of who answers waits, without a sound, for the end of a fight or of a dungeon. The number on the button beside the minimap stays.
+- Who takes part without being able to invite keeps no contacts after leaving the campaign or at its end. Who can invite keeps them for seven days, as before.
+- Friends of Battle.net who write to you are no longer taken for an answer to the campaign.
+- **Passa ad altri** no longer shows the same contact again at once to who passed it.
+- **Testi** says "Spazio usato: 102 di 255" in place of the bytes.
+- **Opzioni**: **Mostra «Lo voglio» sugli oggetti** takes the row away from the descriptions of the items. The key keeps working.
+
 ## 3.57.0
 
 - **Equipaggiamento**: a better piece that is already in the bags is marked **in borsa** on its slot, the line on top counts them ("4 da indossare subito") and **Indossa** puts it on. Then the next one opens. In a fight the button is off, and the pointer says why.

@@ -55,6 +55,13 @@ function View.new(core, parent, say)
     for _, key in ipairs({ "waits", "texts", "handover", "guildNote", "register" }) do
         self.titles[key] = Theme.section(content, texts[key])
     end
+    -- What the numbers beside the texts are, at the end of each title.
+    self.lengths = {}
+    for _, key in ipairs({ "texts", "handover", "guildNote" }) do
+        self.lengths[key] = line(content, "meta", colors.muted)
+        self.lengths[key]:SetJustifyH("RIGHT")
+        self.lengths[key]:SetText(texts.lengthTitle)
+    end
     self.about = line(content, "meta", colors.muted)
     self.about:SetText(texts.textsAbout .. " · " .. texts.placeholders)
     self.steps = {}
@@ -272,6 +279,7 @@ function View:arrange()
     end
     y = y + 46
     put(self.titles.texts, 0, y, width)
+    put(self.lengths.texts, width - 108, y + 7, 108)
     put(self.about, 0, y + 34, width)
     y = y + 56
     local hidden = 0
@@ -295,7 +303,9 @@ function View:arrange()
         y = y + 42
     end
     for index, row in ipairs(self.phrases) do
-        put(self.titles[index == 1 and "handover" or "guildNote"], 0, y, width)
+        local key = index == 1 and "handover" or "guildNote"
+        put(self.titles[key], 0, y, width)
+        put(self.lengths[key], width - 108, y + 7, 108)
         put(row.box, 0, y + 38, width - 116)
         put(row.size, width - 108, y + 45, 108)
         y = y + 38 + row.box:GetHeight() + 14

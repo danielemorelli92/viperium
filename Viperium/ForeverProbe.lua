@@ -179,6 +179,9 @@ Probe.guardedFunctions = {
     "GetSpellHitModifier",
     "GetCombatRating",
     "GetCombatRatingBonus",
+    "IsModifiedClick",
+    "HandleModifiedItemClick",
+    "DressUpItemLink",
 }
 
 -- Build gates in the code: the same 1.60.1 client with a build at least

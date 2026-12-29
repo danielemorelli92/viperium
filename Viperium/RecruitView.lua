@@ -290,7 +290,7 @@ end
 -- What a recruiter can do with a contact, the main step last.
 local function stepsOf(service, contact)
     local mine = contact.by == service.core.character
-    if contact.state == "new" then
+    if service:unwritten(contact) then
         return { "discard", "write", "invite" }
     elseif contact.state == "open" then
         return { "take" }
@@ -379,7 +379,7 @@ function View:contactsPanel()
             if state and contact.state ~= "refused" and contact.state ~= "entered" then
                 meta = texts.counts:format(state, meta)
             end
-            row:put("line", service.quote(contact), colors.text, meta)
+            row:put("line", service:quote(contact), colors.text, meta)
             local closed = contact.state == "refused" or contact.state == "entered"
             Theme.setText(
                 row.result,
