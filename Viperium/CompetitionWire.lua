@@ -444,6 +444,8 @@ function Codec.unpack(body, now)
         return addon.Removals.decode(body, now)
     elseif marker == "B|" then
         return addon.Adjustments.decode(body, now)
+    elseif marker == "H|" then
+        return addon.CompetitionPrices.decode(body, now)
     end
     local f = fields(body, "|")
     if not addon.isGUID(f[2]) or not addon.isHex(f[3], 16) then
@@ -546,24 +548,30 @@ end
 
 -- Packets that are not about one race: a tournament (K) or the final points of
 -- a race for one (I), and what was decided by hand (S how much there is, O a
--- request for it).
+-- request for it; V and W say the same of the changed points).
 local function readSource(text)
     local owner, id = addon.TournamentModel.source(text)
     return owner and { owner = owner, id = id }
 end
 
+local function readSummary(text)
+    local size, sum = text:match("^(%d+)|(%x+)$")
+    size = n(size)
+    return size and #sum == 16 and { count = size, summary = text }
+end
+
+local function readRequest(text)
+    local offset = n(text)
+    return offset and { offset = offset }
+end
+
 local questions = {
     K = readSource,
     I = readSource,
-    S = function(text)
-        local size, sum = text:match("^(%d+)|(%x+)$")
-        size = n(size)
-        return size and #sum == 16 and { count = size, summary = text }
-    end,
-    O = function(text)
-        local offset = n(text)
-        return offset and { offset = offset }
-    end,
+    S = readSummary,
+    O = readRequest,
+    V = readSummary,
+    W = readRequest,
 }
 
 -- The packets of one race: each reader adds to `row` what follows the race,
@@ -646,7 +654,7 @@ function Codec.decodeAction(text, now)
     if text == "Y" or text == "K" then
         return text
     end
-    local lead, rest = text:match("^([KISO])|(.*)$")
+    local lead, rest = text:match("^([KISOVW])|(.*)$")
     if lead then
         local row = questions[lead](rest)
         return row and lead or nil, row or nil

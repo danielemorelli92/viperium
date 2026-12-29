@@ -127,6 +127,8 @@ function Service:acceptSnapshot(row, actor, at, channel)
         return self.removals:accept(row, actor)
     elseif lead == "B" then
         return self.adjustments:accept(row, actor, channel)
+    elseif lead == "H" then
+        return self.prices:accept(row, actor, channel)
     elseif self:removed(row, actor) then
         return false
     elseif lead == "T" or lead == "U" then
@@ -179,6 +181,8 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         return false
     elseif lead == "S" or lead == "O" then
         return self.adjustments:exchange(lead, row, actor, now, channel)
+    elseif lead == "V" or lead == "W" then
+        return self.prices:exchange(lead, row, actor, now, channel)
     elseif lead == "I" or lead == "K" or lead == "Y" then
         self:answerQuestion(lead, row, actor, at, channel, now)
         return true

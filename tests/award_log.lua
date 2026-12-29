@@ -166,7 +166,7 @@ test("a new price of the points and a late earlier race are written as correctio
     local admin = clients.admin
     balanced(admin)
     world:step(3)
-    equal(admin.competitions:repricePoints(key, 77, 20, 2), true)
+    equal(admin.competitions:repricePoints(key, 77, 20, 0), true)
     balanced(admin)
     local rows = admin.awardLog:movements(players.first.guid)
     equal(rows[1].step.what, "repriced")

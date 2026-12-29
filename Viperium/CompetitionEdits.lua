@@ -262,6 +262,7 @@ function Service:acceptCancellation(record, row, actor)
         self:voidOutcome(record)
     end
     self.adjustments:erase("C", Model.key(event))
+    self.prices:erase("C", Model.key(event))
     record.adjusted, record.adjustedLater = nil, nil
     self.core.guild.pointTotals = nil
     addon.AwardLog.touch(self.core)

@@ -479,6 +479,7 @@ function Service:recover(recipient, now, at, since)
     -- First, so that what the member still holds is not sent back.
     self.removals:recover(recipient, now)
     self.adjustments:recover(recipient, now)
+    self.prices:recover(recipient, now)
     -- An organizer whose addon has just started gets the waiting results soon.
     for _, record in pairs(self:data() or {}) do
         if record.event.owner == recipient then
