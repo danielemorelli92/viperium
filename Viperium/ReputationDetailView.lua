@@ -544,13 +544,14 @@ local builders = {
     people = Detail.peopleCards,
 }
 
-local function stepMeta(entry)
+-- What a step still asks for, then what it gives.
+local function stepMeta(entry, status, context)
     local step, parts = entry.step, {}
     if entry.state == "locked" then
-        if step.from and step.from > 1 then
+        if step.from and status.rank < step.from then
             parts[#parts + 1] = L.reputationStepFrom:format(standingName(step.from))
         end
-        if step.level then
+        if step.level and context.level < step.level then
             parts[#parts + 1] = L.reputationStepLevel:format(step.level)
         end
     end
@@ -575,7 +576,7 @@ function Detail:drawSteps(width)
         done = done + (entry.state == "done" and 1 or 0)
         steps[index] = {
             title = texts[index],
-            meta = stepMeta(entry),
+            meta = stepMeta(entry, status, self.context),
             state = entry.state == "done" and "done" or now and "current" or "todo",
             note = entry.state == "locked" and L.reputationLater or nil,
             buttons = now and self:mapped(entry.step) and {

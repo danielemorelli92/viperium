@@ -296,6 +296,10 @@ function Rewards:drawCard(entry, width)
     local reward, status, context = entry.reward, self.status, self.context
     local faction, advice = status.faction, addon.HomeAdvice
     local item = self.version or entry.item
+    local shown = { reward = reward, level = entry.level }
+    for _, version in ipairs(reward.versions or {}) do
+        shown.level = version[2] == item and version[1] or shown.level
+    end
     local y = 0
     local function place(text, value, color)
         text:SetShown(value ~= nil)
@@ -328,8 +332,9 @@ function Rewards:drawCard(entry, width)
                 L.reputationNeedSkill:format(L.reputationSkills[reward.skill], reward.need or 1)
             ) or L.reputationOtherClass)
         or nil
-    local lacking = Rewards.missing(entry, context)
-    local usable = entry.use == "yes" and L.reputationUsable or nil
+    -- Of the version on show, which may be for a higher level than the usual one.
+    local lacking = Rewards.missing(shown, context)
+    local usable = entry.use ~= "no" and not lacking and L.reputationUsable or nil
     place(
         self.need,
         other or lacking and L.reputationOtherSkill:format(lacking) or usable,

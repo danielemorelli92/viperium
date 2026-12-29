@@ -3140,6 +3140,14 @@ do
     -- The map would open behind the window: map buttons close it.
     assert(not mainUi.frame:IsShown(), "the quest map closes the window")
     mainUi:show()
+    -- Drawn during a fight, the buttons of the quest come back at its end.
+    player.combat = true
+    tick()
+    assert(not experience.trackQuest:IsEnabled() and not experience.journal:IsEnabled())
+    player.combat = false
+    tick()
+    assert(experience.trackQuest:IsEnabled() and experience.journal:IsEnabled())
+    player.combat = combat
     local offerRow
     for _, row in ipairs(experience.rows) do
         if shown(row) and row.quest and row.quest.id == 102 then
@@ -3984,6 +3992,123 @@ do
     equal(visible(home.followed), before)
     homeSettings.done.scripts.OnClick(homeSettings.done)
     assert(shownText(runtime.L.homeLendHand) and shownText(runtime.L.homeUpcomingEvents))
+    -- An event after the next days has its date, or it would look like the one
+    -- of this week.
+    local Date, at = runtime.CalendarDate, mainUi.core.platform:serverTime()
+    local function eventWhen(start)
+        function home.events()
+            return { { page = "calendar", key = "x", title = "Prova", start = start } }
+        end
+        home:refresh(true)
+        home.events = nil
+        return home.eventsColumn.rows[1].meta:GetText()
+    end
+    local noon = Date.midnight(Date.toRome(at)) + 43200
+    local _, month, day, _, _, weekday = Date.parts(noon + 7 * Date.day)
+    local name = runtime.L.homeWeekdaysShort[weekday]
+    equal(
+        eventWhen(Date.fromRome(noon + 7 * Date.day)),
+        ("%s %d %s 12:00"):format(name, day, runtime.L.calendarMonths[month]:sub(1, 3):lower())
+    )
+    name = runtime.L.homeWeekdaysShort[weekday % 7 + 1]
+    equal(eventWhen(Date.fromRome(noon + Date.day)), name .. " 12:00")
+    -- With a full list a suggestion has no "Segui": there is no place for it.
+    function home.discoveries()
+        return { { title = "Prova", subject = {}, page = "rewardAccess", target = "ubrs", follow = ubrs } }
+    end
+    home:refresh(true)
+    local open, follow = unpack(home.discovered[1].buttons)
+    assert(shown(open) and shown(follow))
+    for _, faction in ipairs(runtime.ReputationGuide.factions) do
+        guides:follow(Guides.id("reputation", faction.id), true)
+    end
+    equal(#guides:cards(), Guides.limit)
+    home:refresh(true)
+    assert(shown(open) and not shown(follow))
+    guides:reset()
+    home:refresh(true)
+    follow.scripts.OnClick(follow)
+    equal(guides:follows(ubrs), before + 1)
+    guides:reset()
+    home.discoveries = nil
+    home:refresh(true)
+end
+-- Reputazioni: a faction that starts below Neutral is under way as soon as
+-- its standing moves, and its card shows it.
+do
+    local standings = env.C_Reputation
+    env.C_Reputation = {
+        GetFactionDataByID = function(id)
+            return id == 576
+                    and {
+                        factionID = id,
+                        name = "Timbermaw Hold",
+                        reaction = 3,
+                        currentReactionThreshold = -3000,
+                        nextReactionThreshold = 0,
+                        currentStanding = -1000,
+                    }
+                or nil
+        end,
+    }
+    runtime.ReputationGuide.invalidate()
+    mainUi:navigate("reputations")
+    tick()
+    local page = mainUi.reputations
+    page:choose("started")
+    local cards = 0
+    for _, card in ipairs(page.cards) do
+        cards = cards + (card.visible and 1 or 0)
+    end
+    equal(cards, 1)
+    equal(page.cards[1].title:GetText(), "Timbermaw Hold")
+    equal(page.cards[1].count:GetText(), runtime.HomeAdvice.standingName(3))
+    equal(page.cards[1].data.fraction, 2 / 3)
+    -- A step that waits says only what is missing: neither a level already
+    -- reached nor "0 punti" when just the quests for a group are left.
+    local Reputation, chapter = runtime.ReputationGuide, page.guide
+    local function stepMetas(id, level, rank, completed)
+        local context = { level = level, skills = {}, completed = completed }
+        local row = { rank = rank, standing = Reputation.floors[rank] }
+        chapter:draw(Reputation.status(Reputation.faction(id), row, context), context)
+        local metas = {}
+        for index = 1, #Reputation.faction(id).steps do
+            metas[index] = chapter.steps.rows[index].meta:GetText()
+        end
+        return metas
+    end
+    local alone = {}
+    for _, quest in ipairs(runtime.ReputationJourney.get(59).quests) do
+        alone[quest.id or 0] = not quest.group
+    end
+    local metas = stepMetas(59, 60, 5, function(quest)
+        return alone[quest] == true
+    end)
+    local from = runtime.L.reputationStepFrom:format(runtime.HomeAdvice.standingName(6))
+    equal(metas[1], runtime.L.reputationOnce)
+    assert(metas[4]:find(from, 1, true) and not metas[4]:find("livello", 1, true))
+    metas = stepMetas(59, 50, 6, function() end)
+    assert(
+        metas[4]:find(runtime.L.reputationStepLevel:format(60), 1, true) and not metas[4]:find(from, 1, true)
+    )
+    -- The card of a reward speaks of the version on show, not of the one the
+    -- character can already use.
+    local rewards, faction, reward = page.rewardsPage, Reputation.faction(889), nil
+    for _, entry in ipairs(faction.rewards) do
+        reward = reward or entry.versions and not entry.skill and entry
+    end
+    local context = { level = reward.versions[2][1], skills = {} }
+    rewards:draw(Reputation.status(faction, nil, context), context)
+    rewards:choose(reward)
+    equal(rewards.need:GetText(), runtime.L.reputationUsable)
+    local best = rewards.versions[#reward.versions]
+    best.scripts.OnClick(best)
+    local needed = runtime.L.reputationNeedLevel:format(reward.versions[1][1])
+    equal(rewards.need:GetText(), runtime.L.reputationOtherSkill:format(needed))
+    env.C_Reputation = standings
+    runtime.ReputationGuide.invalidate()
+    page:choose(nil)
+    overview.scripts.OnClick(overview)
 end
 -- Home has no goal shortcuts: Equipaggiamento opens from the menu.
 do
@@ -4147,6 +4272,30 @@ do
     discoveries.scripts.OnClick(discoveries)
     equal(mainUi.page, "collection")
     runtime.WorldEvents.active = runningEvents
+    -- The last bag worth having is in the bags: its filter goes, not the list.
+    local collection, activities = mainUi.collection, mainUi.core.activities
+    local readActivities = rawget(activities, "snapshot")
+    local bags, kept = {}, {}
+    for _, special in ipairs(runtime.SpecialQuestData) do
+        if special.kind == "bag" or special.kind == "toy" then
+            bags[#bags + 1] = { special = special, state = "now" }
+            kept[#kept + 1] = special.kind == "toy" and bags[#bags] or nil
+        end
+    end
+    for _, rows in ipairs({ bags, kept }) do
+        activities.snapshot = function()
+            return { collection = rows }
+        end
+        if rows == bags then
+            collection:choose("todo", "bag")
+        else
+            collection:refresh()
+        end
+        assert(shown(collection.listRows[1]) and not shown(collection.empty))
+        assert(shown(collection.kinds.buttons[collection.kinds.current]))
+    end
+    activities.snapshot = readActivities
+    collection:refresh(true)
     -- The search is one click away from every page; a result opens its page.
     mainUi.searchButton.scripts.OnClick(mainUi.searchButton)
     equal(mainUi.page, "search")
@@ -4158,6 +4307,21 @@ do
     search.field.scripts.OnEnterPressed(search.field)
     equal(mainUi.page, "activities")
     mainUi:navigate("search")
+    -- A button never promises more rows than it opens.
+    local searchFind = rawget(search.index, "find")
+    search.index.find = function()
+        local many = {}
+        for index = 1, 70 do
+            many[index] = { name = "Pagina " .. index, detail = "", page = "overview" }
+        end
+        return { items = {}, recipes = {}, members = {}, pages = many, count = #many }
+    end
+    search:draw()
+    local searchMore = search.sections.pages.more
+    equal(searchMore:GetText(), runtime.L.searchFirst:format(60, 70))
+    searchMore.scripts.OnClick(searchMore)
+    equal(search.sections.pages.shown, 60)
+    search.index.find = searchFind
     search.field:SetText("theradras")
     search:draw()
     search:choose(search.first)

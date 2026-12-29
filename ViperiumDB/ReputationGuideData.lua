@@ -33,7 +33,7 @@ local factions = {
         map = 1413,
         vendor = { npc = "Gishah", map = 1413, x = 49.4, y = 29.4 },
         steps = {
-            { npc = "Dokimi", map = 1413, x = 50.1, y = 29.4, level = 10, gain = 2000, once = true },
+            { npc = "Dokimi", map = 1413, x = 50.1, y = 29.4, level = 10, gain = 2000, quest = 98248 },
             {
                 npc = "Dokimi",
                 map = 1413,

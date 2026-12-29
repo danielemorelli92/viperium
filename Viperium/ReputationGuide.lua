@@ -107,6 +107,7 @@ end
 -- The quests of the complete guide the character can take alone now: open
 -- while there are any, done once every one the client knows is completed.
 -- A step can name other reputations whose quests give it a `share` of theirs.
+-- Returns the state and the points of those open, nil without any.
 local function questsState(faction, step, rank, context)
     local solo, points, left = 0, 0, 0
     for _, id in ipairs(type(step.quests) == "table" and step.quests or { faction.id }) do
@@ -115,7 +116,7 @@ local function questsState(faction, step, rank, context)
         left = left + totals.count - totals.done
     end
     local state = solo > 0 and "open" or left == 0 and "done" or "locked"
-    return state, math.floor(points * (step.share or 1))
+    return state, points > 0 and math.floor(points * (step.share or 1)) or nil
 end
 
 local function stepState(step, rank, context)
@@ -179,13 +180,20 @@ function Guide.status(faction, standing, context)
     return result
 end
 
+--- The points earned with a faction since the standing it starts from: below
+--- zero when some were lost, zero when the client does not know it.
+function Guide.earned(status)
+    local initial = status.faction.initial
+    return status.known and status.standing - (initial and initial.standing or 0) or 0
+end
+
 -- How useful a reputation is now; nil when there is nothing to do or to win.
 function Guide.score(status, context)
     local faction, level = status.faction, context.level
     if status.complete or not status.step or not status.target or level < faction.low then
         return nil
     end
-    if faction.started and not (status.known and status.standing > 0) then
+    if faction.started and Guide.earned(status) <= 0 then
         return nil
     end
     local score = 50
@@ -265,7 +273,7 @@ function Guide.upgrades(rows, context, gains)
     local result = {}
     for _, status in ipairs(rows) do
         local faction, best = status.faction, nil
-        local open = status.step and not (faction.started and not (status.known and status.standing > 0))
+        local open = status.step and not (faction.started and Guide.earned(status) <= 0)
         for _, reward in ipairs(faction.rewards) do
             local item = Guide.version(reward, context.level)
             local gain = gains[item]

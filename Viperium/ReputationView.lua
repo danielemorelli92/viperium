@@ -293,7 +293,7 @@ local function matches(status, filter)
     if filter == "useful" then
         return status.state == "now"
     end
-    return filter == "all" or status.known and status.standing > 0 and not status.complete
+    return filter == "all" or addon.ReputationGuide.earned(status) ~= 0 and not status.complete
 end
 
 -- What the next standing gives and how far it is.
@@ -355,7 +355,8 @@ function View:drawGrid()
         card:SetPoint("TOPLEFT", column * (wide + cardGap), -card.y)
         card:SetSize(wide, cardHeight)
         card:Show()
-        local begun = status.known and (status.standing > 0 or status.complete)
+        -- Some start below Neutral: what counts is having moved from there.
+        local begun = addon.ReputationGuide.earned(status) ~= 0
         Card.set(card, {
             id = status.faction.id,
             title = status.faction.name,

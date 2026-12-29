@@ -74,6 +74,38 @@ test("search: item names are read in batches and asked once", function()
     equal(found[1].kind, "dungeon")
 end)
 
+test("search: a name the client sends after some seconds is still found", function()
+    local core = guild()
+    local index = Index.new(core)
+    local wanted, now, asked = 19861, 0, nil
+    function index.seeds()
+        return { { id = wanted, tries = 0, kind = "world" } }
+    end
+    core.platform.api.C_Item = {
+        GetItemNameByID = function()
+            return asked and now >= asked + 4 and "Artiglio di prova" or nil
+        end,
+        RequestLoadItemDataByID = function()
+            asked = now
+        end,
+    }
+    repeat
+        index:advance()
+        now = now + index:wait()
+    until not index:pending()
+    equal(asked, 0)
+    equal(#index:find("artiglio", {}).items, 1)
+    -- One that never arrives does not keep the page waiting for long.
+    wanted, now = 19862, 0
+    core.platform.api.C_Item.GetItemNameByID = function() end
+    index:reset()
+    repeat
+        index:advance()
+        now = now + index:wait()
+    until not index:pending()
+    assert(now <= 12)
+end)
+
 test("search: a recipe is one row with who knows it; artisans come first", function()
     local core, cores = guild()
     local index = Index.new(core)
