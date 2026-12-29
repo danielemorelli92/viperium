@@ -130,6 +130,7 @@ TechnicalLog.lua
 Notifications.lua
 NoticeSession.lua
 MemberProfiles.lua
+MemberProfilesOwn.lua
 GuildPolicy.lua
 Order.lua
 OrderWire.lua
