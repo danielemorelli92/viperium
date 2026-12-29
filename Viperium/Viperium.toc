@@ -126,6 +126,8 @@ ReputationPrices.lua
 ReputationJourney.lua
 ReputationGains.lua
 Private.lua
+PrivateInventory.lua
+PrivateProfessions.lua
 PlayedTime.lua
 TechnicalLog.lua
 Notifications.lua
