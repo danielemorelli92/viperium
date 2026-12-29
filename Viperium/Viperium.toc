@@ -226,6 +226,9 @@ GatheringPlaces.lua
 GatheringAdvisor.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
+AuctionPricesPlan.lua
+AuctionPricesChoice.lua
+AuctionPricesHouse.lua
 RecipeOffers.lua
 ProfessionPairs.lua
 ProfessionChoice.lua

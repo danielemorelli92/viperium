@@ -46,6 +46,7 @@ local divided = {
         "UINotices",
         "DiagnosticsReport",
     },
+    AuctionPrices = { "AuctionPrices", "AuctionPricesPlan", "AuctionPricesChoice", "AuctionPricesHouse" },
     RewardRecipeMaterialsView = {
         "ProfessionBoard",
         "RewardRecipeMaterialsView",
@@ -180,7 +181,7 @@ local function loadSingle(path, ...)
         function usePrices(core)
             for _, part in ipairs({ "Slices", "AuctionPrices" }) do
                 if not addon[part] then
-                    assert(loadfile51((path:gsub("RewardRecipeMaterialsView", part))))(name, addon)
+                    assert(loadfile((path:gsub("RewardRecipeMaterialsView", part))))(name, addon)
                 end
             end
             core.platform.serverTime = core.platform.serverTime or function()
