@@ -671,7 +671,7 @@ function View:pathState(selected, profile, faction, level)
     return selected.gathering and gathererState(self, selected, state, profile, faction, level) or state
 end
 
--- Guidami for the professions without the guided Leatherworking batch.
+-- Keeps the step of now for the page and for the window that follows it.
 function View:presentGuidami(selected, profile, faction, level)
     -- Another stage picked from the strip is only looked at.
     local route = self.route

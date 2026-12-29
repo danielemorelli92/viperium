@@ -1,6 +1,7 @@
 local _, addon = ...
+-- The page of the professions: its parts, where they stand and the cards of the
+-- professions to choose from.
 local L, Theme, Art = addon.L, addon.Theme, addon.Art
--- Height of the picture on top of a profession card.
 local Choice = addon.ProfessionChoice
 local bagCount, recipeLearned = Choice.bagCount, Choice.learned
 local function skillName(skill)

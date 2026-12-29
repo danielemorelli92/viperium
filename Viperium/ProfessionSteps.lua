@@ -828,10 +828,6 @@ function View:hideStages(from)
     self.board.routeToggle:Hide()
 end
 
---- Draws the current step and the later ones from the state that Seguimi
---- shows too, so that page and window always say the same. Without a state (the
---- profession is complete, or another stage is on show) the first sentence of the
---- page is the title.
 --- The button of the card that opens the profession: to craft, or to read the
 --- recipes when the step still depends on them.
 function View:presentOpener(button, state)
@@ -847,6 +843,10 @@ function View:presentOpener(button, state)
     button:SetShown(wanted)
 end
 
+--- Draws the current step and the later ones from the state that Seguimi
+--- shows too, so that page and window always say the same. Without a state (the
+--- profession is complete, or another stage is on show) the first sentence of the
+--- page is the title.
 function View:presentStep(state, skill)
     local board, step = self.board, self.board.action
     local steps = state and state.steps or {}
