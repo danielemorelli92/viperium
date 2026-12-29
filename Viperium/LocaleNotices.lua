@@ -1,0 +1,129 @@
+local _, addon = ...
+-- Notifiche: what each notice says, the list and its settings.
+local L = addon.L
+
+L.noticeCalendarDay = "Evento entro 24 ore"
+L.noticeCalendar60 = "Evento entro 1 ora"
+L.noticeCalendar15 = "Evento entro 15 minuti"
+L.noticeCalendarChanged = "Evento modificato o annullato"
+L.noticeCalendarRemoved = "Evento cancellato"
+L.noticeImportant = "Importante"
+L.noticeInformational = "Informativo"
+L.noticeCalendarStart = "L’evento è iniziato"
+L.noticeCalendarEnd = "L’evento è terminato"
+L.noticeCalendarSeated = "Hai ottenuto un posto nell’evento"
+L.noticeCalendarUnseated = "Sei tornato in lista d’attesa"
+L.noticeRecipeWanted = "Un gildano cerca una ricetta di cui hai una copia."
+L.noticeRecipeFound =
+    "Hai trovato una ricetta. Apri Scambio ricette per vedere se qualcuno può essere interessato."
+L.noticeRecipeAvailable = "Un membro ha reso disponibile una ricetta che cerchi."
+L.noticeCraftOpportunity =
+    "Hai creato un oggetto. Apri Equipaggiamento › Dagli artigiani per vedere a chi può servire."
+L.noticeRecipeUpgrade =
+    "Un artigiano ha imparato una ricetta per un possibile miglioramento. Apri le offerte per confrontarlo."
+L.noticeOrder = "Un ordine di artigianato che ti riguarda è stato aggiornato."
+L.noticeOrderPrepared = "Hai nelle borse un oggetto prodotto per un ordine in lavorazione."
+L.noticeOrderRequesterOnline =
+    "Il committente è online (anche con un altro personaggio). Hai un oggetto da consegnargli."
+L.noticeOrderUnassigned = "Un tuo ordine è ancora senza artigiano."
+L.noticeOrderExpiring = "Un tuo ordine scade entro tre giorni."
+L.noticeOrderExpired = "Un tuo ordine è scaduto."
+L.noticeOrderShipped = "Il tuo ordine è in viaggio: ritiralo alla posta."
+L.noticeArtisanIncompatible =
+    "Hai perso una professione: la tua iscrizione come artigiano per quella professione è stata rimossa e gli ordini non ancora spediti sono stati rilasciati."
+L.noticeOrderReservationEnded =
+    "La presa in carico di un tuo ordine è scaduta. L’ordine è di nuovo disponibile."
+L.noticeOrderClaim = "Un artigiano si è proposto per un tuo ordine."
+L.noNotifications = "Nessuna notifica recente."
+L.noticeGroup = "Nuova ricerca di gruppo."
+L.noticeSignalQuesting = "Un gildano sta facendo missioni vicino a te o in comune con te."
+L.noticeSignalHelp = "Un gildano chiede aiuto per una missione."
+L.noticeSignalHelpNeeded = "Un gildano chiede aiuto per una missione che hai anche tu."
+L.noticeSignalDungeon = "Un gildano cerca compagni per un dungeon."
+L.noticeSignalDungeonNeeded = "Cercano compagni per un dungeon che ti serve."
+L.noticeSignalPvp = "Un gildano cerca compagni per il PvP."
+L.noticeSignalBattleground = "Un gildano cerca compagni per i campi di battaglia."
+L.noticeGroupInterest = "Un gildano vuole unirsi al tuo gruppo."
+L.noticeCompetition = "Nuova competizione di gilda."
+L.noticeCompetitionResult = "Sono disponibili i risultati di una competizione."
+L.noticeCompetitionStart = "La gara è iniziata"
+L.noticeCompetitionEnd = "La gara è terminata"
+L.noticeCompetitionChanged = "Gara modificata: controlla orario, zona e regole"
+L.noticeCompetitionRemoved = "Gara o torneo cancellato: punti e Scaglie non valgono più"
+L.noticeTournamentChanged = "Torneo modificato: controlla date e premi"
+L.noticeTournamentStageMoved = "Tappa di torneo spostata: controlla la nuova data"
+L.noticeCompetitionEnrolled = "Ti hanno iscritto a una gara"
+L.noticeCompetitionExpelled = "Ti hanno tolto da una gara"
+L.noticeCompetitionPoints = "+%d punti"
+L.noticeCompetitionOnePoint = "+1 punto"
+L.noticeScaglieWon = "+%d Scaglie a fine gara"
+L.noticeScaglieGiven = "+%d Scaglie da un responsabile"
+L.noticeEvent = "Nuovo evento in calendario."
+L.noticeCompatibleOrder = "È disponibile un ordine compatibile."
+L.noticeAnnouncement = "C’è un aggiornamento negli annunci di gilda."
+L.noticeOffline = "Aggiornamenti durante la tua assenza · %d da leggere"
+L.noticeSettings = "Scegli gli avvisi"
+L.noticeInbox = "Avvisi"
+L.noticeInboxCount = "Avvisi · %d"
+L.noticeWhen = "Quando avvisarti"
+L.noticeModesShort = { auto = "Auto", popup = "Avviso", center = "Centro", off = "Off" }
+L.noticeDurationLabel = "Quanto restano a schermo"
+L.noticeSound = "Suono degli avvisi"
+L.noticeEventKeep = "Tieni aperti gli avvisi degli eventi"
+L.noticeUnread = "Da leggere (%d)"
+L.noticeShowAll = "Mostra tutte"
+L.noticeMarkRead = "Segna tutte come lette"
+L.noticeMarkReadShort = "Segna lette"
+L.noticeOptionsShort = "Opzioni"
+L.noticeDeleteRead = "Cancella lette (%d)"
+L.noticeNoUnread = "Hai letto tutte le notifiche."
+L.noticeCategories = {
+    orders = "Ordini",
+    recipes = "Ricette",
+    calendar = "Calendario",
+    upgrades = "Oggetti migliori per te",
+    announcements = "Annunci",
+    groups = "Ricerca compagni",
+    quests = "Compagni per le missioni",
+    competitions = "Competizioni",
+    competitionPoints = "Punti nelle competizioni",
+    results = "Risultati delle competizioni",
+    scaglie = "Scaglie vinte",
+    events = "Nuovi eventi",
+}
+L.noticeSeconds = "%d s"
+L.noticePosition = "Dove compaiono"
+L.noticePlaces = { left = "Sinistra", top = "Alto", bottom = "Basso" }
+L.noticeSize = "Grandezza"
+L.noticeSizes = { "Piccola", "Media", "Grande" }
+L.noticeClose = "Chiudi avviso"
+L.noticeMove = "Trascina per spostare · clic destro per le opzioni"
+L.noticeOpen = "Clic per aprire"
+L.noticeToday = "Oggi alle %s"
+L.noticeOnDay = "%s alle %s"
+L.noticeUntil = "Finisce alle %s"
+-- Shorter titles for the cards, where the detail says the rest.
+L.noticeCardTitles = {
+    noticeOrder = "Un tuo ordine è cambiato",
+    noticeCompatibleOrder = "Un ordine adatto a te",
+    noticeAnnouncement = "Novità negli annunci di gilda",
+    noticeRecipeWanted = "Cercano una ricetta che hai",
+    noticeCompetitionResult = "Risultati disponibili",
+    noticeEvent = "Nuovo evento",
+}
+L.noticeSample = "Mostra un avviso di prova"
+L.noticeSampleKicker = "Avviso di prova"
+L.noticeSampleTitle = "Gli avvisi compaiono qui"
+L.noticeSampleDetail = "Trascinami dove preferisci: ricorderò il posto."
+L.noticeRaceSounds = "Suoni della gara"
+L.noticeStyleTitle = "Aspetto e suoni"
+L.noticeNow = "ora"
+L.noticeMinutesAgo = "%d min fa"
+L.noticeYesterday = "Ieri"
+L.noticeDay = "%s %d/%02d"
+L.noticeToRead = "%d da leggere"
+L.noticeGroupSounds = "Suoni della ricerca compagni"
+L.noticeOptionsOpen = "Scegli quali ricevere"
+L.noticeRecipeFoundNamed =
+    "Hai trovato %s. Apri Scambio ricette per vedere se qualcuno può essere interessato."
+L.noticeRecipeFoundCount = "%d ricette"

@@ -257,3 +257,52 @@ L.reputationGuide = {
         },
     },
 }
+
+-- The complete guide of a reputation (ReputationJourney.lua): its chapters, its
+-- quests and its sources of points. The words of each faction are in
+-- LocaleReputationTowns.lua and LocaleReputationZones.lua.
+L.reputationQuestsLeft = "Missioni fatte: %d su %d · altri %s punti"
+L.reputationQuestsAll = "Missioni: tutte fatte"
+L.reputationChapters = {
+    overview = "In breve",
+    path = "Percorso",
+    quests = "Missioni",
+    sources = "Dove fare punti",
+    tips = "Consigli",
+    people = "Personaggi",
+    rewards = "Ricompense",
+}
+L.reputationChaptersShort = { sources = "Punti", people = "Persone" }
+L.reputationChapterInfo = {
+    path = "Tappa %d di %d",
+    pathDone = "Completato",
+    quests = "Fatte: %d su %d",
+    sources = "%d ripetibili",
+    noSources = "Solo missioni",
+    noQuests = "Solo ripetibili",
+}
+L.reputationPhaseRange = "%s › %s"
+L.reputationQuestsNow = "Missioni da fare adesso: %d"
+L.reputationTimesShort = "%s volte"
+L.reputationTimesShortOne = "1 volta"
+L.reputationQuestLevel = "Livello %d"
+L.reputationQuestFrom = "Da %s"
+L.reputationQuestGroups = { group = "In gruppo", dungeon = "Dungeon", pvp = "PvP" }
+L.reputationQuestStates = {
+    open = "Da fare",
+    unknown = "Da fare, se non le hai già fatte",
+    locked = "Più avanti",
+    done = "Fatte",
+}
+L.reputationQuestPoints = "Altri %s punti dalle missioni"
+L.reputationQuestNone = "Nessuna missione da fare una volta sola: contano quelle ripetibili."
+L.reputationSourceGain = "+%s"
+L.reputationSourceLevel = "Dal livello %d"
+L.reputationSourceFrom = "Da %s"
+L.reputationSourceUpTo = "Fino a %s"
+L.reputationSourceTimes = "Ancora %s volte per arrivare a %s"
+L.reputationSourceTimesOne = "Ancora una volta per arrivare a %s"
+L.reputationSourceItems = "%s × %s"
+L.reputationSourceDone = "Non dà più punti"
+L.reputationSourceNone = "Qui si sale con le missioni."
+L.reputationJourney = {}

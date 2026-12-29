@@ -1,7 +1,9 @@
 -- Standalone: lua tests/attunement_barrow.lua (run by scripts/check.sh).
 -- luacheck: globals CreateFrame
 local addon = {}
-assert(loadfile("Viperium/Locale.lua"))("Viperium", addon)
+for _, file in ipairs({ "Locale", "LocaleDungeons" }) do
+    assert(loadfile("Viperium/" .. file .. ".lua"))("Viperium", addon)
+end
 for _, file in ipairs({ "RewardAccessData", "RewardDalaranData", "RewardKeysData" }) do
     assert(loadfile("ViperiumDB/" .. file .. ".lua"))("ViperiumDB", addon)
 end

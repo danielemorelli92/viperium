@@ -35,6 +35,22 @@ local loadfile51 = loadfile
 -- Files that were divided after the fixtures were written: a fixture names only
 -- the old one and gets them all, in the order of Viperium.toc.
 local divided = {
+    Locale = {
+        "Locale",
+        "LocaleReleases",
+        "LocaleNotices",
+        "LocaleGear",
+        "LocaleProfessions",
+        "LocaleCrafting",
+        "LocaleDungeons",
+        "LocaleGroups",
+        "LocaleCompetitions",
+        "LocaleCalendar",
+        "LocaleGuild",
+        "LocaleGuides",
+        "LocaleDiagnostics",
+        "Terms",
+    },
     Main = { "MainEvents", "Main" },
     Private = { "Private", "PrivateInventory", "PrivateProfessions" },
     MemberProfiles = { "MemberProfiles", "MemberProfilesOwn" },
@@ -165,11 +181,10 @@ local function loadSingle(path, ...)
         chunk = withDatabase(chunk)
     end
     -- The fixtures expect the Italian names, as with QuestIT active.
-    if chunk and path:find("Viperium/Locale.lua", 1, true) then
+    if chunk and path:find("Viperium/Terms.lua", 1, true) then
         return function(name, addon)
-            chunk(name, addon)
             QuestIT = assert(loadfile51("tests/questit.lua"))()()
-            assert(loadfile51("Viperium/Terms.lua"))(name, addon)
+            chunk(name, addon)
             QuestIT = nil
         end
     end

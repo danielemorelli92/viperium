@@ -4,7 +4,7 @@ local _, addon = ...
 -- The complete guide of each reputation in ReputationGuide.lua, shown by
 -- ReputationDetailView. Reviewed on 2026-12-23 for Forever 1.60.1; sources
 -- and disagreements: docs/FOREVER-REPUTATIONS.md. Texts, in the same order:
--- L.reputationJourney[id] (ReputationJourneyText.lua).
+-- L.reputationJourney[id] (LocaleReputationTowns.lua, LocaleReputationZones.lua).
 --   cover    its picture, shipped with the addon.
 --   people   who to talk to: { npc, map, x, y }, with the role in the texts.
 --   phases   the way up, one or more reactions each: { from, to, use } where

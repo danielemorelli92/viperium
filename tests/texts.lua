@@ -23,6 +23,26 @@ local function list(count)
     return rows
 end
 
+test("a text is written in one file only, and the files of the texts come before the others", function()
+    local home, others = {}, false
+    for line in io.lines("Viperium/Viperium.toc") do
+        local file = line:match("^(Locale%a*)%.lua")
+        if file then
+            assert(not others, file .. " comes after Terms.lua")
+            for text in io.lines("Viperium/" .. file .. ".lua") do
+                local key = text:match("^L%.([%w_]+) = ")
+                assert(
+                    not key or not home[key],
+                    ("L.%s is in %s and in %s"):format(key or "", home[key] or "", file)
+                )
+                home[key or ""] = file
+            end
+        end
+        others = others or line:match("^Terms%.lua") ~= nil
+    end
+    assert(others and home.title == "Locale" and home.releaseChanges == "LocaleReleases")
+end)
+
 test("one quest, one item and one member are not written with a plural", function()
     local better
     local loot = {

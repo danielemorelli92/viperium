@@ -1,6 +1,6 @@
 # WoW Forever reputations for the Horde
 
-Reviewed 22 December 2026, rewards reviewed again 23 December 2026, for Forever 1.60.1. This is the source record of `Viperium/ReputationGuide.lua` (data) and `Viperium/ReputationText.lua` (Italian texts). The guide texts are our own; facts come from the public guides below. **Nothing here has been checked in the game client yet**: gains, quest IDs, vendor positions and reward standings need the in-game checks in TESTING.md.
+Reviewed 22 December 2026, rewards reviewed again 23 December 2026, for Forever 1.60.1. This is the source record of `Viperium/ReputationGuide.lua` (data) and `Viperium/LocaleReputations.lua` (Italian texts). The guide texts are our own; facts come from the public guides below. **Nothing here has been checked in the game client yet**: gains, quest IDs, vendor positions and reward standings need the in-game checks in TESTING.md.
 
 ## How the data is used
 
@@ -75,7 +75,7 @@ The filter of the useful rewards follows the class with the same rule as the loo
 
 ## Complete guides
 
-`Viperium/ReputationJourney.lua` and `Viperium/ReputationJourneyText.lua` were written on 23 December 2026 from the guides linked in this page and the other per-faction guides of the same sites. Where they agree the guide says it plainly. Where they do not:
+`Viperium/ReputationJourney.lua` and its texts (`Viperium/LocaleReputationTowns.lua` and `LocaleReputationZones.lua`) were written on 23 December 2026 from the guides linked in this page and the other per-faction guides of the same sites. Where they agree the guide says it plainly. Where they do not:
 
 | Subject | What the guides say | What Viperium does |
 |---|---|---|

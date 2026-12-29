@@ -7,8 +7,8 @@ test("every produced notice key has one registered category, tier and Italian te
     for _, file in ipairs({ "Viperium/Viperium.toc" }) do
         local toc = assert(io.open(file, "r"))
         for line in toc:lines() do
-            local skip = { ["Locale.lua"] = true, ["Notifications.lua"] = true, ["InboxView.lua"] = true }
-            if line:match("%.lua$") and not skip[line] then
+            local skip = { ["Notifications.lua"] = true, ["InboxView.lua"] = true }
+            if line:match("%.lua$") and not line:match("^Locale") and not skip[line] then
                 local source = assert(io.open("Viperium/" .. line, "r"))
                 local text = source:read("*a")
                 source:close()
