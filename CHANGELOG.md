@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.57.0
+
 - **Equipaggiamento**: a better piece that is already in the bags is marked **in borsa** on its slot, the line on top counts them ("4 da indossare subito") and **Indossa** puts it on. Then the next one opens. In a fight the button is off, and the pointer says why.
 - If the game does not put the piece on (one that binds asks first), the page says what to do and **Indossa** can be pressed again.
 - Two weapons that are better only together say so: "indossa tutti e due".

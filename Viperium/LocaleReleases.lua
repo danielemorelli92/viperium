@@ -19,6 +19,13 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.57.0",
+        lines = {
+            "Equipaggiamento: vedi quali pezzi migliori hai già in borsa e li metti con «Indossa».",
+            "Gilda › Membri: la zona di chi è online, anche in «Vicino a me».",
+        },
+    },
+    {
         version = "3.56.0",
         lines = {
             "Il menu «Aiuto» ora si chiama «Compagni». In Cerca compagni un solo pulsante dorato, sul gruppo che ti serve di più.",
