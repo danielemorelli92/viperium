@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The orders on their way: a snapshot cut in packets and put together again, the
+-- actions on an order and the evidence for them.
 local Order, Wire = addon.Order, addon.Wire
 local Codec = { prefix = "VIPERIUMO1", partLength = 158, maxParts = 8 }
 addon.OrderWire = Codec
@@ -70,6 +72,132 @@ function Codec.pack(order)
     return order.reservedAt and (packed .. "|" .. order.reservedAt) or packed
 end
 
+local function given(text, nothing)
+    return text ~= nothing and text or nil
+end
+
+-- The fields of a snapshot as an order: a number out of its range is nil.
+local function readOrder(f, id, revision, owner)
+    local item = number(f[5], 0, maximum)
+    local created, changed = number(f[9], 1, maximum), number(f[11], 1, maximum)
+    return {
+        id = id,
+        owner = owner,
+        revision = revision,
+        target = given(f[1], "-"),
+        assignee = given(f[2], "-"),
+        profession = number(f[3], 0, maximum),
+        recipe = number(f[4], 0, maximum),
+        item = item,
+        service = item == 0 or nil,
+        variant = given(f[6], ""),
+        quantity = number(f[7], 1, Order.maxQuantity),
+        method = number(f[8], 0, 2),
+        created = created,
+        expires = number(f[10], 1, maximum),
+        changed = changed,
+        status = f[12],
+        generation = number(f[13], 0, revision),
+        sent = number(f[14], 0, Order.maxQuantity),
+        received = number(f[15], 0, Order.maxQuantity),
+        reason = unescape(f[16], 60),
+        notes = unescape(f[17], 100),
+        lastAction = given(f[19], "-"),
+        materialHolder = given(f[20], "-"),
+        reservedAt = f[21] and number(f[21], created or 1, changed or 0),
+    }
+end
+
+-- Whoever else takes part is not who asked for it; in a personal order it is the
+-- member it names.
+local function validMember(order, guid)
+    return not guid
+        or (addon.isGUID(guid) and guid ~= order.owner and (not order.target or guid == order.target))
+end
+
+-- An item, maybe a variant of it, or a service, which is done in a trade.
+local function validRequest(order)
+    local variant = order.variant
+    if
+        not order.profession
+        or not order.recipe
+        or not order.item
+        or not order.quantity
+        or not order.method
+        or not order.reason
+        or not order.notes
+    then
+        return false
+    elseif order.service then
+        return not variant
+            and order.recipe ~= 0
+            and order.method == 1
+            and order.profession == Order.serviceProfession
+    end
+    return not variant or (Order.item(variant) == order.item and variant:match("^item:") ~= nil)
+end
+
+-- Only an open order has no artisan, a cancelled one may have it or not.
+local function validProgress(order)
+    local status, sent, received = order.status, order.sent, order.received
+    return statuses[status]
+        and order.generation
+        and sent
+        and received
+        and sent <= order.quantity
+        and received <= order.quantity
+        and (status == "cancelled" or (order.assignee == nil) == (status == "open"))
+        and (order.assignee or (sent == 0 and received == 0))
+        and (received == order.quantity) == (status == "completed")
+        and (not order.lastAction or Order.actions[order.lastAction])
+end
+
+local function validDates(order, now)
+    local created, changed, expires = order.created, order.changed, order.expires
+    return created
+        and changed
+        and expires
+        and changed >= created
+        and changed <= now + 30
+        and expires > created
+        and expires <= changed + Order.durations[#Order.durations]
+        and (not order.reservedAt or (order.assignee and order.reservedAt < expires))
+end
+
+local function readMaterial(text)
+    local row = fields(text, ":")
+    local item = number(row[1], 1, maximum)
+    local needed, promised = number(row[2], 1, Order.maxQuantity), number(row[3], 0, Order.maxQuantity)
+    local received, returned = number(row[4], 0, Order.maxQuantity), number(row[5], 0, Order.maxQuantity)
+    if
+        #row == 5
+        and item
+        and needed
+        and promised
+        and received
+        and returned
+        and promised <= needed
+        and returned <= received
+        and received - returned <= needed
+    then
+        return { item = item, needed = needed, promised = promised, received = received, returned = returned }
+    end
+end
+
+-- Each material once. What was received and not given back is held by someone.
+local function readMaterials(text, holder)
+    local materials, seen = {}, {}
+    for _, packed in ipairs(text ~= "" and fields(text, ",") or {}) do
+        local material = #materials < Order.maxMaterials and readMaterial(packed)
+        if not material or seen[material.item] or (Order.held(material) > 0 and not holder) then
+            return nil
+        end
+        seen[material.item] = true
+        materials[#materials + 1] = material
+    end
+    return materials
+end
+
 function Codec.unpack(body, id, revision, owner, now)
     if #body > Codec.partLength * Codec.maxParts then
         return nil
@@ -78,135 +206,20 @@ function Codec.unpack(body, id, revision, owner, now)
     if #f ~= 20 and #f ~= 21 then
         return nil
     end
-    local target, assignee = f[1], f[2]
-    if target == "-" then
-        target = nil
-    end
-    if assignee == "-" then
-        assignee = nil
-    end
+    local order = readOrder(f, id, revision, owner)
     if
-        (target and (target == owner or not addon.isGUID(target)))
-        or (assignee and (assignee == owner or not addon.isGUID(assignee) or (target and assignee ~= target)))
+        not validMember(order, order.target)
+        or not validMember(order, order.assignee)
+        or not validMember(order, order.materialHolder)
+        or not validRequest(order)
+        or not validProgress(order)
+        or not validDates(order, now)
+        or (f[21] and not order.reservedAt)
     then
         return nil
     end
-    local profession, recipe, item =
-        number(f[3], 0, maximum), number(f[4], 0, maximum), number(f[5], 0, maximum)
-    local service = item == 0
-    local variant = f[6] ~= "" and f[6] or nil
-    local quantity, method = number(f[7], 1, Order.maxQuantity), number(f[8], 0, 2)
-    local created, expires, changed =
-        number(f[9], 1, maximum), number(f[10], 1, maximum), number(f[11], 1, maximum)
-    local status, generation = f[12], number(f[13], 0, revision)
-    local sent, received = number(f[14], 0, Order.maxQuantity), number(f[15], 0, Order.maxQuantity)
-    local reason, notes = unescape(f[16], 60), unescape(f[17], 100)
-    local action = f[19] ~= "-" and f[19] or nil
-    local materialHolder = f[20] ~= "-" and f[20] or nil
-    local reservedAt = f[21] and number(f[21], created or 1, changed or 0)
-    if
-        not profession
-        or not recipe
-        or not item
-        or (service and (variant or recipe == 0 or method ~= 1 or profession ~= Order.serviceProfession))
-        or (variant and (Order.item(variant) ~= item or not variant:match("^item:")))
-        or not quantity
-        or not method
-        or not generation
-        or not sent
-        or sent > quantity
-        or not received
-        or received > quantity
-        or not statuses[status]
-        or (status == "open" and assignee)
-        or ((status == "assigned" or status == "working" or status == "materials" or status == "completed") and not assignee)
-        or ((sent > 0 or received > 0) and not assignee)
-        or (received == quantity) ~= (status == "completed")
-        or not created
-        or not changed
-        or not expires
-        or changed < created
-        or changed > now + 30
-        or expires <= created
-        or expires > changed + Order.durations[#Order.durations]
-        or (f[21] and (not reservedAt or not assignee or reservedAt >= expires))
-        or not reason
-        or not notes
-        or (action and not Order.actions[action])
-        or (
-            materialHolder
-            and (
-                not addon.isGUID(materialHolder)
-                or materialHolder == owner
-                or (target and target ~= materialHolder)
-            )
-        )
-    then
-        return nil
-    end
-    local materials, seen = {}, {}
-    if f[18] ~= "" then
-        for _, packed in ipairs(fields(f[18], ",")) do
-            local row = fields(packed, ":")
-            if #row ~= 5 or #materials == Order.maxMaterials then
-                return nil
-            end
-            local material = number(row[1], 1, maximum)
-            local needed, promised =
-                number(row[2], 1, Order.maxQuantity), number(row[3], 0, Order.maxQuantity)
-            local credited, returned =
-                number(row[4], 0, Order.maxQuantity), number(row[5], 0, Order.maxQuantity)
-            if
-                not material
-                or seen[material]
-                or not needed
-                or not promised
-                or promised > needed
-                or not credited
-                or not returned
-                or returned > credited
-                or credited - returned > needed
-                or (credited > returned and not materialHolder)
-            then
-                return nil
-            end
-            seen[material] = true
-            materials[#materials + 1] = {
-                item = material,
-                needed = needed,
-                promised = promised,
-                received = credited,
-                returned = returned,
-            }
-        end
-    end
-    return {
-        id = id,
-        owner = owner,
-        revision = revision,
-        target = target,
-        assignee = assignee,
-        profession = profession,
-        recipe = recipe,
-        item = item,
-        variant = variant,
-        quantity = quantity,
-        method = method,
-        created = created,
-        expires = expires,
-        changed = changed,
-        status = status,
-        generation = generation,
-        sent = sent,
-        received = received,
-        reason = reason,
-        notes = notes,
-        materials = materials,
-        lastAction = action,
-        materialHolder = materialHolder,
-        reservedAt = reservedAt,
-        service = service or nil,
-    }
+    order.materials = readMaterials(f[18], order.materialHolder)
+    return order.materials and order
 end
 
 function Codec.fragments(order)
