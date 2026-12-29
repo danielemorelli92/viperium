@@ -310,6 +310,7 @@ UpgradePages.lua
 UpgradeReading.lua
 UpgradeListLayout.lua
 UpgradeList.lua
+UpgradeActions.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
