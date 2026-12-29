@@ -643,6 +643,21 @@ page("every stage and every place of a long tournament can be reached", function
     equal(view.stagePages.count:GetText(), "")
 end)
 
+page("a tournament on a small screen has its prizes in the band", function(core, ui)
+    local service, at, client = core.competitions.tournaments, core.platform:serverTime(), stage.client
+    core.guild.tournaments = {}
+    local _, key = service:create("Torneo stretto", at - day, at + day, { 300, 150, 75 })
+    local view, screen, shown = open(ui, "tournaments"), client.screenWidth, {}
+    for _, width in ipairs({ 600, screen }) do
+        client.screenWidth = width
+        stage.resize(width, 542)
+        view:select(service:get(key))
+        shown[#shown + 1] = view.summary:GetText()
+    end
+    assert(shown[1]:find("300", 1, true), shown[1])
+    equal(shown[1], shown[2])
+end)
+
 page("'Prossima gara con premi' counts a hidden race too", function(core, ui)
     local at = core.platform:serverTime()
     local key, record = race(core, "a", { hidden = true, start = at + hour, prizes = { 30, 20, 10 } })

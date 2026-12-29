@@ -91,7 +91,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `WorldMap`, `Pointer` | The only way to a map: `WorldMap.open` shows the zone, places the pin and leads there. `Pointer` picks the one arrow to use: TomTom's, World of Tools' or its own window. |
 | `QuestGuideButton` | The button to a Viperium guide on the quest details of the client and of World of Tools. |
 | `Navigation`, `QuestPlaces`, `QuestPlaceData` | Every way to a quest: `questStage` and `questPlace` choose between starter, objective and turn-in from the journal, with the client's mark first and `QuestPlaces` after it. `QuestPlaceData` is one generated string with a line per Horde quest; `QuestPlaces` reads a line when it is asked for. Map buttons of a quest call `openQuestPlace`; `explainQuest` says how to go on when there is no place. |
-| `PageParts` | Parts shared by the pages: the picture band, the list row over a picture, the picture tiles of a choice, the panel beside a form, the standings row and the notice of an empty list. `PageParts.lazy` builds the screens of a page when first needed: code that fills one before showing it calls `need`. `Art` names the pictures. |
+| `PageParts` | Parts shared by the pages: the picture band, the list row over a picture, the picture tiles of a choice, the panel beside a form, the standings row and the notice of an empty list. `PageParts.lazy` builds the screens of a page when first needed: code that fills one before showing it calls `need`. `PageParts.size` is the room of a page, also before the client has laid it out, and `PageParts.turnPages` sets the controls of a list with more pages. `Art` names the pictures. |
 | `ItemSources` | How to get a piece of equipment, from `ItemSourceData` (ViperiumDB): `describe(core, id, source)` gives the rows and the place on the map of a source of `WorldGear` or of the dungeon catalogue, `brief` the few words of a list row, `craft` what stands between the character and a crafted piece. `places` gives every known place of the enemies by zone; `SourceMapView` draws them, in the panel and in its window. No widgets. |
 | `Facts` | A block of unrelated facts as rows: name on the left, value and remark on the right, titles for the groups, two columns on a wide page. The models return the list (`ProfessionChoice.facts`, `AuctionPrices:costFacts`, `RecipeSources.fact`), the block measures and places it. |
 | `ProfessionChoice` | The one recommended recipe for each profession, worked out from rank, recipes, materials, prices and income; the guide's recipe is a candidate and the declared fallback. Used by Home, the profession cards, the guide page and Guidami. |
@@ -253,6 +253,18 @@ An organizer accepts entries from verified participants or moderating officers. 
 
 Pending score operations and acknowledgements are isolated by character within the guild record. A verified organizer can confirm a committed entry or reject an excluded submission using a private receipt. The archive view uses the immutable final participation and winner records and enforces each competition's original visibility.
 
+The page Gare is one class in several files, in the order of the TOC; they share the helpers in `View.ui`.
+
+| File | What it draws |
+|---|---|
+| `CompetitionView` | The frame, which screen is open and the method that draws each one (`raceScreens`, `ownScreens`), who may seal. |
+| `CompetitionBoardView` | The cards of the races to come and in progress. |
+| `CompetitionDetailView` | The open race: state, timer, facts, notes and buttons. |
+| `CompetitionStandingsView` | Its standings, there and as a page of their own with the register of the points. |
+| `CompetitionOrganizerView` | For who manages it: a result written by hand, who has not finished yet, the closing. |
+| `CompetitionHistoryView` | The closed races, and the points of a rule changed after the closing. |
+| `CompetitionFormView`, `CompetitionPointsView` | The form of a race; what gives points in it, with the choice of loot and creatures. |
+
 ## Tournament runtime
 
 `TournamentModel.award` turns the competition points a stage record holds into tournament points by place (header flag `placement`); clients derive them and never store them. `TournamentModel` aggregates points by individual character across selected stage start dates. The Italian civil date range becomes an inclusive first day and an exclusive next midnight. `Tournaments` persists the owner's revisioned tournament header and exact stage revisions in the guild partition. The transport publishes the small header and only the changed stage. Recovery locates headers, then requests the missing tournament from its verified organizer. A reader with incomplete revisions displays a partial board without a definitive winner.
@@ -267,4 +279,6 @@ Pending score operations and acknowledgements are isolated by character within t
 
 `AwardLog` is the administrator's record of how each character got points and Scaglie (`guild.awardLog`). It never decides anything: after a change (`AwardLog.touch`) it compares what the races give now, from `Scaglie.ledger` and the point ledger, with the sum of its own lines, and appends the difference with its cause. `Removals:erase` calls `AwardLog:keep` before the race disappears, to save its hand-written results and who deleted it. While the race exists the evidence is read from the race and not copied. `AwardLogView` (Tesoro › Registro) draws it. Nothing of it is sent.
 
-A stage can contain an organizer's verified manual totals or the individual totals from a public finalized competition. Confirmed stages preserve these totals independently of the live competition ledger. If its tournament organizer missed the finalized source, they can recover the public totals from that competition's organizer after the ledger expires. Active public stages contribute provisional points while their ledger is available. The final tournament closes only after the referenced stage versions are all confirmed. Its result has no effect on future guild currency. `TournamentView` provides the stage controls and per-member breakdown with native frames.
+A stage can contain an organizer's verified manual totals or the individual totals from a public finalized competition. Confirmed stages preserve these totals independently of the live competition ledger. If its tournament organizer missed the finalized source, they can recover the public totals from that competition's organizer after the ledger expires. Active public stages contribute provisional points while their ledger is available. The final tournament closes only after the referenced stage versions are all confirmed. Its result has no effect on future guild currency.
+
+The page Tornei is one class in four files that share the helpers in `View.ui`: `TournamentView` (the band on top, the buttons, the dates), `TournamentBoardView` (stages on the left, standings on the right), `TournamentListView` (the screens that are one list: tournaments, races that can become a stage, a stage, a member) and `TournamentEditorView` (the forms and the questions before an end).
