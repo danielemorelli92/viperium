@@ -175,14 +175,24 @@ Choice.computed = 0 -- comparisons worked out, not found ready
 
 local comparisons = setmetatable({}, { __mode = "k" })
 
+-- The rank of Mining: the bars that the character smelts for its other
+-- professions depend on it (Choice.makes).
+local function smelting(prices)
+    local profile = Choice.profile(prices)
+    local mining = addon.RewardRecipeMaterials.profession(profile and profile.professions, 186)
+    return mining and mining.rank or 0
+end
+
 -- Everything a comparison depends on, except the counts of the items, the
 -- reading and the saved recipes, which are compared apart.
 local function question(prices, skill, guide, stations, ahead)
-    local core = prices.core or {}
+    local core, offers = prices.core or {}, addon.RecipeOffers
     local parts = {
         core.character or "",
+        offers and offers.level(prices) or 0,
         skill.rank,
         skill.maximum,
+        smelting(prices),
         prices.revision or 0,
         core.private and core.private.learningRevision or 0,
         addon.RewardRecipeMaterials.preferredCapital(prices.platform) or 0,
@@ -190,7 +200,7 @@ local function question(prices, skill, guide, stations, ahead)
         ahead and 1 or 0,
     }
     if guide then
-        for _, field in ipairs({ "id", "name", "item", "colour", "perPoint" }) do
+        for _, field in ipairs({ "id", "name", "item", "colour", "perPoint", "fishing" }) do
             parts[#parts + 1] = tostring(guide[field])
         end
         for _, row in ipairs(guide.materials or {}) do

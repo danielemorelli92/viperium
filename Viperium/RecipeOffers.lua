@@ -343,6 +343,13 @@ end
 -- spread over more points than these.
 Offers.span = 20
 
+--- The level of the character, nil until the guild list says it.
+function Offers.level(prices)
+    local core = prices.core
+    local member = core and core.roster and core.roster.members[core.character]
+    return member and member.level
+end
+
 --- The recipes to compare for { id, rank, maximum }. `saved` holds the learned
 --- ones, by spell: without it nobody knows what is missing. `stock` counts an
 --- item. Each is a recipe of a profession reading plus `learn` = { source =
@@ -409,9 +416,7 @@ function Offers.list(prices, skill, saved, stock)
     end
     -- The other patterns, drops above all: only while somebody sells them, or
     -- when the character already owns one.
-    local member = prices.core.roster and prices.core.roster.members[prices.core.character]
-    local level = member and member.level
-    local bySpell = {}
+    local level, bySpell = Offers.level(prices), {}
     local readable = readings[platform] or {}
     for _, item in ipairs((addon.RecipeItems or {})[skill.id] or {}) do
         addon.breathe()

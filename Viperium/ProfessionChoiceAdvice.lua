@@ -225,6 +225,8 @@ function Choice.combined(core, profile, faction, level, capture, stock)
         colour = skill.rank < difficulty[2] and "optimal"
             or skill.rank < difficulty[3] and "medium"
             or "easy",
+        -- What `stock` says of the fish depends on it.
+        fishing = free and fishing.rank or nil,
     }, function(id, all)
         return free and fished(id) and PLENTY or stock(id, all)
     end, true, true)

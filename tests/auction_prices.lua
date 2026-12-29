@@ -1679,6 +1679,42 @@ test("of two patterns for the same recipe the owned one counts, else the cheaper
     assert(ok, problem)
 end)
 
+test("a point of Mining and a level change a comparison of a moment ago", function()
+    local Choice, reader, items = addon.ProfessionChoice, addon.RecipeItemReader.read, addon.RecipeItems[164]
+    local ok, problem = pcall(function()
+        -- Copper Chain Belt needs no lesson; the pattern on sale wants level 20.
+        local prices = learner(164, { [3325] = { 3474, { { 2840, 1 } } } }, { 2662 })
+        addon.RecipeItems[164] = { 9000001 }
+        addon.RecipeItemReader.read = function(_, item)
+            return { item = item, spell = 3325, profession = 164, rank = 35, level = 20, transferable = true }
+        end
+        prices:store().items = {
+            [2770] = { p = 1, q = 999, t = NOW },
+            [2771] = { p = 1, q = 999, t = NOW },
+            [2841] = { p = 900, q = 999, t = NOW },
+            [9000001] = { p = 10, q = 1, t = NOW },
+        }
+        local mining = { id = 186, rank = 64, maximum = 75 }
+        local profile, member = prices.core.profiles:localProfile("A"), { level = 19 }
+        profile.professions = { values = { mining } }
+        prices.core.slices, prices.core.roster = {}, { members = { A = member } }
+        local capture = { rank = 40, maximum = 75, recipes = { known(2662, "optimal", { { 2841, 6 } }) } }
+        local function ask()
+            local skill = { id = 164, rank = 40, maximum = 75 }
+            return Choice.compare(prices, skill, capture, nil, none, true, true)
+        end
+        equal(ask().cost, 5400)
+        -- Bronze is smelted from here on: the ore costs less than the bars.
+        mining.rank = 65
+        assert(ask().cost < 100, ask().cost)
+        equal(ask().recipe.id, 2662)
+        member.level = 20
+        equal(ask().recipe.id, 3325)
+    end)
+    addon.RecipeItemReader.read, addon.RecipeItems[164] = reader, items
+    assert(ok, problem)
+end)
+
 test("the auction search covers the patterns of the professions still growing", function()
     local prices = learner(164, {}, { 1 })
     local profile = prices.core.profiles.localProfile(nil, "A")
@@ -1744,6 +1780,34 @@ test("Cooking with Fishing: the fish is free while Fishing grows, other food can
     step, other = combined()
     equal(step.state, "fish")
     equal(other, nil)
+end)
+
+test("the last point of Fishing changes the advice at once, also a moment after a loot", function()
+    local prices = learner(185, {}, { 7755, 3376 })
+    local profile = prices.core.profiles.localProfile(nil, "A")
+    local fishing = { id = 356, name = "Pesca", rank = 224, maximum = 225 }
+    profile.professions = { values = { { id = 185, name = "Cucina", rank = 135, maximum = 225 }, fishing } }
+    prices:store().items = {
+        [6308] = { p = 200, q = 99, t = NOW },
+        [3685] = { p = 80, q = 99, t = NOW },
+        [2692] = { p = 40, q = 99, t = NOW },
+    }
+    local capture = {
+        rank = 135,
+        maximum = 225,
+        recipes = {
+            known(7755, "optimal", { { 6308, 1 } }, "gated", {}),
+            known(3376, "optimal", { { 3685, 1 }, { 2692, 1 } }, "gated", {}),
+        },
+    }
+    -- The running addon: the fish is looted, then the point arrives.
+    prices.core.prices, prices.core.slices, prices.core.upgrades = prices, {}, { bagRevision = 1 }
+    local function advised()
+        return select(2, addon.ProfessionChoice.combined(prices.core, profile, "Horde", 40, capture, none))
+    end
+    equal(advised(), nil)
+    fishing.rank = 225
+    equal(advised().recipe.id, 3376)
 end)
 
 test("materials name a zone, and the creature to kill or skin", function()

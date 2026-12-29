@@ -86,12 +86,18 @@ function Choice.ownedStock(platform, stock, mail)
     end
 end
 
+-- The saved profile of this character.
+function Choice.profile(prices)
+    local profiles = prices.core and prices.core.profiles
+    return profiles
+            and type(profiles.localProfile) == "function"
+            and profiles:localProfile(prices.core.character)
+        or nil
+end
+
 -- The saved recipes of this character's profession: { [recipe] = { output } }.
 function Choice.savedRecipes(prices, skillID)
-    local profiles = prices.core and prices.core.profiles
-    local profile = profiles
-        and type(profiles.localProfile) == "function"
-        and profiles:localProfile(prices.core.character)
+    local profile = Choice.profile(prices)
     local group = profile and profile.recipes and profile.recipes[skillID]
     return group and group.values or nil
 end
@@ -108,10 +114,7 @@ function Choice.makes(prices, skillID, saved)
     for item, make in pairs(prices.makes(skillID, saved)) do
         result[item] = make
     end
-    local profiles = prices.core and prices.core.profiles
-    local profile = profiles
-        and type(profiles.localProfile) == "function"
-        and profiles:localProfile(prices.core.character)
+    local profile = Choice.profile(prices)
     for _, row in ipairs(profile and profile.professions and profile.professions.values or {}) do
         local group = row.id ~= skillID and profile.recipes and profile.recipes[row.id]
         for item, make in pairs(group and prices.makes(row.id, group.values) or {}) do
