@@ -15,22 +15,32 @@ local hoard, throne = "The Hoard", "The Crimson Throne"
 local elders, chapel, gauntlet = "Elders' Square", "Alonsus Chapel", "The Gauntlet"
 local square, house = "Slaughter Square", "The Slaughter House"
 
-local function map(drawing, rooms)
-    return {
-        ground = drawing.ground,
-        height = drawing.height,
-        shapes = drawing.shapes,
-        tokens = drawing.tokens,
-        rooms = rooms,
-    }
-end
+-- The ways are in pixels of the floor, as the maps (DungeonPlans.place).
+local points, map = addon.DungeonPlans.points, addon.DungeonPlans.map
 
 -- The streets are on the map of the city, also for the steps in the bastion.
 local streets = { [king] = "city", [market] = "city", [festival] = "city", [crusaders] = "city" }
 
-local fromGate = { 0.55, 0.82, 0.55, 0.62, 0.46, 0.5, 0.46, 0.225, 0.12, 0.225 }
-local fromFestival = { 0.83, 0.28, 0.784, 0.28, 0.784, 0.13, 0.68, 0.13, 0.57, 0.225, 0.12, 0.225 }
-local toBastion = { 0.12, 0.22, 0.12, 0.31 }
+local toMarket = "667,574 666,470 670,400 652,385 620,372 603,350 601,300 605,212 "
+local west = "580,199 551,187 500,175 428,178 380,182 352,176"
+local fromGate = { points(toMarket .. west) }
+local toDoor = "352,176 348,198 340,212 326,226"
+local gateToMarket = "916,208 850,214 822,190 822,128 772,118 732,130 682,164 605,206 "
+local fromFestival = { points(gateToMarket .. west) }
+local toBastion = { points(toDoor) }
+
+-- From the door of the bastion: Malor, the crossing, then west the armory or south
+-- the library.
+local toMalor = "340,212 320,232 308,237 296,229 264,222 250,228 244,240 251,261 267,275 294,275 "
+local toCrossing = "294,275 270,292 253,308 216,331 204,340 "
+local toArmory = "204,340 177,357 163,367 151,372 138,357 120,331 100,331 "
+local toLibrary = "204,340 222,372 209,387 234,448 218,466 234,494 250,503 272,498"
+
+-- And back: out of the bastion, and through the city to the gate of the undead.
+local toExit =
+    "204,340 216,331 253,308 270,292 267,275 251,261 244,240 250,228 264,222 296,229 308,237 320,232 340,212"
+local toGate = "380,182 428,178 500,175 551,187 580,199 605,206 682,164 732,130 772,118 822,128 822,190"
+    .. " 850,214 916,208"
 
 -- The way of a step in the bastion: the streets first, then `inside`; `last` from the
 -- throne.
@@ -39,7 +49,7 @@ local function through(inside, last)
         inside,
         [throne] = last,
         [king] = fromGate,
-        [market] = { 0.57, 0.225, 0.12, 0.225, 0.12, 0.31 },
+        [market] = { points("605,206 " .. west .. " 348,198 340,212 326,226") },
         [festival] = fromFestival,
         [crusaders] = toBastion,
     }
@@ -52,25 +62,18 @@ local function captions(inside, last)
         [king] = "A nord, poi a ovest per Market Row",
         [market] = "In fondo a ovest, poi il bastione",
         [festival] = "A ovest per Market Row fino in fondo",
-        [crusaders] = "Entrate a sud: serve la Scarlet Key",
+        [crusaders] = "A sud-ovest: serve la Scarlet Key",
     }
 end
 
-local quarters = {
-    [elders] = { 0.656, 0.74, 150, 110 },
-    [chapel] = { 0.8, 0.745, 70, 70 },
-    [gauntlet] = { 0.7, 0.35, 270, 250 },
-    [square] = { 0.3, 0.15, 140, 130 },
-    [house] = { 0.09, 0.15, 84, 84 },
-}
-
 -- From the living side Barthilas is still in front of the chapel.
+local spot = addon.DungeonPlans.path(maps.undead, { 624, 494 })
 local arrival = setmetatable({ tokens = {} }, { __index = maps.undead })
 for index, token in ipairs(maps.undead.tokens) do
-    arrival.tokens[index] = token[1] == 10435 and { 10435, 0.65, 0.73, text = "Barthilas" } or token
+    arrival.tokens[index] = token[1] == 10435 and { 10435, spot[1], spot[2], text = "Barthilas" } or token
 end
 
-local toSquare = { 0.723, 0.29, 0.723, 0.19, 0.51, 0.19, 0.51, 0.14 }
+local toSquare = { points("677,148 632,161 598,159 576,139 569,112") }
 
 local living = {
     "grimm",
@@ -150,7 +153,7 @@ addon.DungeonWalkData.stratholme = {
             during = { "timmy" },
             bosses = { { 11058, 2797, name = "Ezra Grimm" } },
             way = { "Vicolo cieco a ovest di King's Square" },
-            path = { { 0.55, 0.82, 0.55, 0.62, 0.44, 0.58, 0.423, 0.72 } },
+            path = { { points("667,574 666,470 670,400 652,385 617,370 594,391 580,412 566,462") } },
             quests = { { 5214, "prendi il Grimm's Premium Tobacco" } },
             tip = "Compare toccando la scatola di tabacco: liberate prima la strada attorno.",
         },
@@ -176,8 +179,8 @@ addon.DungeonWalkData.stratholme = {
                 [market] = "All'estremità est di Market Row",
             },
             path = {
-                { 0.55, 0.82, 0.55, 0.62, 0.46, 0.5, 0.46, 0.225, 0.57, 0.2, 0.62, 0.15 },
-                [market] = { 0.46, 0.225, 0.57, 0.2, 0.62, 0.15 },
+                { points(toMarket .. "682,164 726,130") },
+                [market] = { points("605,206 682,164 726,130") },
             },
             tip = "Compare quando passate sotto l'arco, con altri spiriti.",
         },
@@ -195,9 +198,9 @@ addon.DungeonWalkData.stratholme = {
             },
             path = {
                 fromGate,
-                [market] = { 0.57, 0.225, 0.12, 0.225 },
+                [market] = { points("605,206 " .. west) },
                 [festival] = fromFestival,
-                [crusaders] = { 0.12, 0.22, 0.12, 0.3 },
+                [crusaders] = { points("428,178 380,182 352,172") },
             },
             quests = {
                 { 5243, "Holy Water nelle Supply Crate lungo le strade" },
@@ -214,7 +217,7 @@ addon.DungeonWalkData.stratholme = {
             leaves = { "timmy", "grimm", "malown", "unforgiven" },
             bosses = { { 11032, 476, name = "Malor the Zealous" } },
             way = captions("Dopo la prima sala, nella stanza a est"),
-            path = through({ 0.8, 0.13, 0.61, 0.13, 0.61, 0.24, 0.74, 0.27 }),
+            path = through({ points(toMalor) }),
             tip = "Prendete il Medallion of Faith dalla cassa accanto a lui: serve ad Aurius, dai non morti.",
         },
         {
@@ -226,7 +229,7 @@ addon.DungeonWalkData.stratholme = {
             during = { "willey" },
             bosses = { { 11120, 2796, name = "Crimson Hammersmith" } },
             way = captions("Nell'armeria: tocca i progetti a terra"),
-            path = through({ 0.589, 0.36, 0.553, 0.45, 0.4, 0.45, 0.31, 0.33 }),
+            path = through({ points(toCrossing .. toArmory) }),
             tip = "Serve ai fabbri. Liberate prima la stanza: arriva insieme ad altri nemici.",
         },
         {
@@ -238,7 +241,7 @@ addon.DungeonWalkData.stratholme = {
             leaves = { "timmy", "malor" },
             bosses = { { 10997, 475, name = "Cannon Master Willey" } },
             way = captions("Dalla sala rotonda a ovest: l'armeria"),
-            path = through({ 0.61, 0.24, 0.589, 0.36, 0.553, 0.45, 0.36, 0.45, 0.22, 0.42 }),
+            path = through({ points(toCrossing .. toArmory .. "95,345 101,366 90,382 74,388 54,364 46,348") }),
             tip = "Tenete le palle di cannone: servono contro i rinforzi.",
         },
         {
@@ -252,10 +255,12 @@ addon.DungeonWalkData.stratholme = {
             -- before him, or his head does not drop.
             rooms = { throne },
             way = captions("Corridoio a sud, biblioteca a sinistra", "Prima Galford: la sala di fronte"),
-            path = through(
-                { 0.36, 0.45, 0.553, 0.45, 0.553, 0.69, 0.68, 0.69 },
-                { 0.525, 0.84, 0.553, 0.7, 0.68, 0.69 }
-            ),
+            path = through({
+                points(
+                    "46,348 54,364 74,388 90,382 101,366 95,345 100,331 120,331 138,357 151,372 163,367 177,357 "
+                        .. toLibrary
+                ),
+            }, { points("206,545 218,536 246,508 250,503 272,498") }),
             quests = {
                 { 5251, "brucia lo Scarlet Archive sul tavolo dietro di lui" },
                 { 5848, "il quadro è alla parete, in questa stanza" },
@@ -270,7 +275,7 @@ addon.DungeonWalkData.stratholme = {
             leaves = { "timmy", "malor", "hammersmith", "willey", "galford", "grimm", "malown", "unforgiven" },
             bosses = { { 10813, 478, name = "Balnazzar" } },
             way = captions("La sala di fronte alla biblioteca"),
-            path = through({ 0.68, 0.69, 0.553, 0.7, 0.525, 0.84 }),
+            path = through({ points("272,498 250,503 246,508 218,536 206,545") }),
             quests = {
                 { 5251, "consegnala prima di lui: solo dopo cade la testa", true },
             },
@@ -284,7 +289,7 @@ addon.DungeonWalkData.stratholme = {
             rooms = { throne },
             bosses = { { 16101, name = "Jarien" } },
             way = captions("Usa qui il Brazier of Beckoning"),
-            path = through({ 0.553, 0.69, 0.525, 0.84 }),
+            path = through({ points("250,503 246,508 218,536 206,545") }),
             quests = { { 8968, "prendi il pezzo dell'amuleto" } },
         },
         {
@@ -313,60 +318,27 @@ addon.DungeonWalkData.stratholme = {
                 [elders] = "È davanti alla cappella: ha la chiave",
             },
             path = {
-                { 0.5, 0.745, 0.62, 0.745 },
+                { points("592,511 624,498") },
                 [throne] = {
-                    0.525,
-                    0.8,
-                    0.553,
-                    0.7,
-                    0.553,
-                    0.45,
-                    0.589,
-                    0.36,
-                    0.61,
-                    0.24,
-                    0.61,
-                    0.13,
-                    0.78,
-                    0.13,
+                    points(
+                        "206,545 218,536 246,508 250,503 234,494 218,466 234,448 209,387 222,372 " .. toExit
+                    ),
                 },
-                [bastion] = { 0.553, 0.7, 0.553, 0.45, 0.589, 0.36, 0.61, 0.24, 0.61, 0.13, 0.78, 0.13 },
-                [hoard] = { 0.3, 0.45, 0.553, 0.45, 0.589, 0.36, 0.61, 0.24, 0.61, 0.13, 0.78, 0.13 },
-                [lights] = { 0.61, 0.24, 0.61, 0.13, 0.78, 0.13 },
-                [crusaders] = {
-                    0.12,
-                    0.3,
-                    0.12,
-                    0.225,
-                    0.57,
-                    0.225,
-                    0.68,
-                    0.13,
-                    0.784,
-                    0.13,
-                    0.784,
-                    0.28,
-                    0.87,
-                    0.28,
+                [bastion] = { points("250,503 234,494 218,466 234,448 209,387 222,372 " .. toExit) },
+                [hoard] = {
+                    points("101,366 95,345 100,331 120,331 138,357 151,372 163,367 177,357 " .. toExit),
                 },
-                [market] = { 0.4, 0.225, 0.57, 0.225, 0.68, 0.13, 0.784, 0.13, 0.784, 0.28, 0.87, 0.28 },
+                [lights] = {
+                    points("267,275 251,261 244,240 250,228 264,222 296,229 308,237 320,232 340,212"),
+                },
+                [crusaders] = { points("340,212 348,198 352,176 " .. toGate) },
+                [market] = { points(toGate) },
                 [king] = {
-                    0.46,
-                    0.5,
-                    0.46,
-                    0.225,
-                    0.57,
-                    0.225,
-                    0.68,
-                    0.13,
-                    0.784,
-                    0.13,
-                    0.784,
-                    0.28,
-                    0.87,
-                    0.28,
+                    points(
+                        "620,372 603,350 601,300 605,206 682,164 732,130 772,118 822,128 822,190 850,214 916,208"
+                    ),
                 },
-                [festival] = { 0.784, 0.16, 0.784, 0.28, 0.87, 0.28 },
+                [festival] = { points("822,128 822,190 850,214 916,208") },
             },
             tip = "Se il cancello è chiuso serve la Key to the City o un {ladro|Rogue}.",
         },
@@ -381,8 +353,8 @@ addon.DungeonWalkData.stratholme = {
             over = { square, house },
             bosses = { { "aurius" } },
             way = { "Nella cappella, a est della piazza", [chapel] = "Dai il Medallion of Faith ad Aurius" },
-            path = { { 0.69, 0.87, 0.69, 0.76, 0.78, 0.745 } },
-            signs = { { { "ring", 0.8, 0.745, 66, 66, "gold" } } },
+            path = { { points("661,592 664,586 684,574 688,562 677,530 664,508 676,492") } },
+            signs = { { { "ring", 678, 488, 66, 66, "gold" } } },
             tip = "Consegnatelo prima di Rivendare: Aurius combatte con voi.",
         },
         {
@@ -396,8 +368,12 @@ addon.DungeonWalkData.stratholme = {
                 [gauntlet] = "A sinistra: il primo ziggurat",
             },
             path = {
-                { 0.69, 0.87, 0.67, 0.74, 0.617, 0.68, 0.617, 0.435, 0.52, 0.435 },
-                [gauntlet] = { 0.617, 0.55, 0.617, 0.435, 0.52, 0.435 },
+                {
+                    points(
+                        "661,592 664,586 684,574 688,562 677,530 650,500 634,452 617,394 648,368 650,350 632,322 612,307 574,302"
+                    ),
+                },
+                [gauntlet] = { points("617,394 648,368 650,350 632,322 612,307 574,302") },
             },
             quests = {
                 { 8945, "da quel cancello avete 45 minuti: non fermatevi" },
@@ -417,7 +393,7 @@ addon.DungeonWalkData.stratholme = {
                 "Il secondo ziggurat, a est",
                 [gauntlet] = "In fondo alla strada, a est",
             },
-            path = { { 0.52, 0.435, 0.84, 0.435 } },
+            path = { { points("574,302 612,307 670,326 714,322 756,304") } },
             quests = { { 5213, "cerca gli Scourge Data nello ziggurat" } },
             tip = "Poi tutti gli Acolyte nello ziggurat. Stonespine, raro, fa la ronda su questa strada.",
         },
@@ -429,13 +405,13 @@ addon.DungeonWalkData.stratholme = {
             during = { "anastari", "maleki" },
             bosses = { { 11121, 2795, name = "Black Guard Swordsmith" } },
             way = { "Vicino ad Anastari: progetti a terra" },
-            path = { { 0.62, 0.435, 0.81, 0.435, 0.83, 0.53 } },
+            path = { { points("574,302 612,307 670,326 714,344") } },
             tip = "Serve ai fabbri: compare toccando i progetti.",
         },
         {
             id = "maleki",
             title = "Maleki the Pallid",
-            level = "undead",
+            level = "slaughter",
             over = { square, house },
             leaves = { "swordsmith" },
             bosses = { { 10438, 481, name = "Maleki the Pallid" } },
@@ -443,7 +419,7 @@ addon.DungeonWalkData.stratholme = {
                 "Il terzo ziggurat, a nord",
                 [gauntlet] = "Sali a nord: il terzo ziggurat",
             },
-            path = { { 0.84, 0.43, 0.77, 0.34, 0.723, 0.29, 0.723, 0.19 } },
+            path = { { points("756,304 736,294 701,248 681,211 676,176 682,142") } },
             quests = {
                 { 5213, "cerca gli Scourge Data nello ziggurat" },
                 { 84330, "prendi la Necrotic Runestone" },
@@ -453,7 +429,7 @@ addon.DungeonWalkData.stratholme = {
         {
             id = "barthilas",
             title = "Magistrate Barthilas",
-            level = "undead",
+            level = "slaughter",
             bosses = { { 10435, 482, name = "Magistrate Barthilas" } },
             way = { "A ovest, al cancello della piazza" },
             path = { toSquare },
@@ -462,7 +438,7 @@ addon.DungeonWalkData.stratholme = {
         {
             id = "ramstein",
             title = "Ramstein the Gorger",
-            level = "undead",
+            level = "slaughter",
             rooms = { square },
             over = { house },
             leaves = { "barthilas", "swordsmith" },
@@ -472,8 +448,8 @@ addon.DungeonWalkData.stratholme = {
                 [square] = "Abomini uno alla volta, poi esce lui",
             },
             path = {
-                { 0.51, 0.15, 0.34, 0.15 },
-                [square] = { 0.43, 0.15, 0.36, 0.15 },
+                { points("569,112 556,120 514,126 470,128") },
+                [square] = { points("514,126 470,128") },
             },
             quests = { { 6163, "prendi la testa di Ramstein" } },
             tip = "Morto lui non sedetevi: arrivano subito gli scheletri, poi le guardie del barone.",
@@ -481,7 +457,7 @@ addon.DungeonWalkData.stratholme = {
         {
             id = "rivendare",
             title = "Baron Rivendare",
-            level = "undead",
+            level = "slaughter",
             rooms = { house },
             leaves = { "barthilas" },
             bosses = { { 10440, 484, name = "Baron Rivendare" } },
@@ -489,7 +465,7 @@ addon.DungeonWalkData.stratholme = {
                 "La porta a ovest della piazza",
                 [square] = "Scheletri, guardie, poi la porta a ovest",
             },
-            path = { { 0.32, 0.15, 0.14, 0.15 } },
+            path = { { points("470,128 436,132 400,136") } },
             quests = {
                 { 8945, "poi libera Ysida Harmon dalla gabbia" },
                 { 5263, "prendi la testa di Rivendare" },
@@ -525,27 +501,26 @@ addon.DungeonWalkData.stratholme = {
         { "city", "Città" },
         { "bastion", "Bastione" },
         { "undead", "Non morti" },
+        { "slaughter", "Mattatoio" },
     },
     levels = {
-        city = map(maps.city, {
-            [king] = { 0.5, 0.6, 150, 200 },
-            [market] = { 0.42, 0.22, 200, 60 },
-            [festival] = { 0.78, 0.2, 150, 130 },
-            [crusaders] = { 0.12, 0.25, 134, 140 },
-        }),
-        bastion = map(maps.bastion, {
-            [lights] = { 0.625, 0.235, 116, 90 },
-            [hoard] = { 0.29, 0.41, 140, 150 },
-            [throne] = { 0.525, 0.86, 102, 90 },
-        }),
-        undead = map(maps.undead, quarters),
-        arrival = map(arrival, quarters),
+        city = map(maps.city),
+        bastion = map(maps.bastion),
+        undead = map(maps.undead),
+        slaughter = map(maps.slaughter),
+        arrival = map(arrival, elders),
     },
 }
 
 -- After a wipe, on the way through both sides: the gate east of the city.
-addon.DungeonWalkData.stratholme.back = {
-    roads = { { "undead", { 0.5, 0.745, 0.62, 0.745, 0.69, 0.76 } } },
-    links = { { "city", 0.87, 0.28, "undead", 0.5, 0.745 } },
+local walk = addon.DungeonWalkData.stratholme
+walk.back = {
+    roads = { { "undead", { points("592,511 624,506 650,500") } } },
+    links = {
+        { "city", 916, 208, "undead", 592, 511 },
+        { "city", 916, 208, "arrival", 592, 511 },
+        { "undead", 756, 304, "slaughter", 756, 304 },
+    },
 }
-addon.DungeonWalkData.stratholme.levels.arrival.name = "Elders' Square"
+walk.levels.arrival.name = "Elders' Square"
+addon.DungeonPlans.place(walk)
