@@ -2254,6 +2254,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.40.0",
+            lines = {
+                "Seguimi nei dungeon: la finestra è più piccola e la ridimensioni trascinando l'angolo in basso a destra. L'ingranaggio in alto regola anche la trasparenza.",
+            },
+        },
+        {
             version = "3.39.0",
             lines = {
                 "Seguimi: i quadratini della strada scorrono verso la meta, così la mappa mostra anche la direzione.",
