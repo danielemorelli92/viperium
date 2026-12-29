@@ -281,53 +281,55 @@ local function count(plan)
     return plan
 end
 
---- The plan of a dungeon: `groups` ({ goals, steps, done }) are the prequests
---- and what they unlock, `pickup` the quests to take before going, `inside`
---- those in the journal, `found` those given inside, `deliver` the finished
---- ones, `later` those that wait
---- for a level or for another quest of the same dungeon.
-function Plan.build(platform, key, who)
-    local reading, plan = newReading(platform, who, key), empty()
-    local waiting, names, offered = {}, {}, {}
-    local function find(id)
-        if not offered[id] and reading:open(id) and not reading:stage(id) then
-            offered[id], plan.known[id] = true, true
-            plan.found[#plan.found + 1] = reading:entry(id)
-        end
+-- A plan while it is made: `names` are those of the quests it shows already, `offered`
+-- the ones to take inside.
+local Draft = {}
+Draft.__index = Draft
+
+-- A quest given inside goes among those to take there.
+function Draft:find(id)
+    local reading, plan = self.reading, self.plan
+    if not self.offered[id] and reading:open(id) and not reading:stage(id) then
+        self.offered[id], plan.known[id] = true, true
+        plan.found[#plan.found + 1] = reading:entry(id)
     end
-    -- What a later quest waits for inside, when it is no goal of its own: in
-    -- the journal, to be prepared outside, or given there.
-    local function reach(id)
-        local quest, stage = facts(id), reading:stage(id)
-        local fresh = not plan.known[id]
-        local path = fresh and not stage and reading:path(id) or {}
-        if fresh and stage then
-            plan.known[id] = true
-            table.insert(stage == "ready" and plan.deliver or plan.inside, reading:entry(id))
-        elseif path[1] and facts(path[1]).minimum <= who.level then
-            plan.known[id] = true
-            group(plan.groups, reading:entry(id), path)
-        elseif quest.within == key and quest.minimum <= who.level then
-            find(id)
-        end
+end
+
+-- What a later quest waits for inside, when it is no goal of its own: in
+-- the journal, to be prepared outside, or given there.
+function Draft:reach(id)
+    local reading, plan, level = self.reading, self.plan, self.reading.who.level
+    local quest, stage = facts(id), reading:stage(id)
+    local fresh = not plan.known[id]
+    local path = fresh and not stage and reading:path(id) or {}
+    if fresh and stage then
+        plan.known[id] = true
+        table.insert(stage == "ready" and plan.deliver or plan.inside, reading:entry(id))
+    elseif path[1] and facts(path[1]).minimum <= level then
+        plan.known[id] = true
+        group(plan.groups, reading:entry(id), path)
+    elseif quest.within == reading.key and quest.minimum <= level then
+        self:find(id)
     end
-    for _, id in ipairs(goalsByDungeon[key] or {}) do
+end
+
+-- The goals of the dungeon in the journal, to do or to hand in; returns those still to
+-- take with the way to each ({ id, path }), the shortest first: of quests that exclude
+-- each other one is shown.
+function Draft:readGoals()
+    local reading, plan, ways = self.reading, self.plan, {}
+    for _, id in ipairs(goalsByDungeon[reading.key] or {}) do
         local stage = reading:stage(id)
         plan.known[id] = true
         if stage == "ready" or stage == "active" then
             local entry = reading:entry(id)
-            names[facts(id).name] = true
+            self.names[facts(id).name] = true
             table.insert(stage == "ready" and plan.deliver or plan.inside, entry)
         elseif not stage and reading:possible(id) then
-            waiting[#waiting + 1] = id
-        end
-    end
-    -- The shortest way first: of quests that exclude each other one is shown.
-    local ways = {}
-    for _, id in ipairs(waiting) do
-        local path = reading:path(id)
-        if path then
-            ways[#ways + 1] = { id = id, path = path }
+            local path = reading:path(id)
+            if path then
+                ways[#ways + 1] = { id = id, path = path }
+            end
         end
     end
     table.sort(ways, function(a, b)
@@ -336,54 +338,62 @@ function Plan.build(platform, key, who)
         end
         return a.id < b.id
     end)
-    for _, way in ipairs(ways) do
-        local id, path = way.id, way.path
-        local quest, inside = facts(id), nil
-        for _, previous in ipairs(path) do
-            local before = facts(previous)
-            if
-                before.within == key
-                or (before.objective and contains(before.dungeons, key))
-                or (reading:stage(previous) and handedInside(previous, key))
-            then
-                inside = inside or previous
-            end
-        end
-        local first = path[1] and facts(path[1])
-        local late = inside and quest.name .. inside
-        if not names[late or quest.name] then
-            local entry = reading:entry(id)
-            if inside then
-                names[late] = true
-                entry.after = reading:entry(inside).name
-                plan.later[#plan.later + 1] = entry
-                reach(inside)
-            elseif (first or quest).minimum > who.level then
-                names[quest.name] = true
-                entry.before = first and #path or nil
-                plan.later[#plan.later + 1] = entry
-            elseif first then
-                names[quest.name] = true
-                group(plan.groups, entry, path)
-            elseif entry.within then
-                names[quest.name] = true
-                find(id)
-            else
-                names[quest.name] = true
-                plan.pickup[#plan.pickup + 1] = entry
-            end
+    return ways
+end
+
+-- The first quest of a way that is done or handed in inside this dungeon.
+function Draft:insideStep(path)
+    local reading, key = self.reading, self.reading.key
+    for _, previous in ipairs(path) do
+        local before = facts(previous)
+        if
+            before.within == key
+            or (before.objective and contains(before.dungeons, key))
+            or (reading:stage(previous) and handedInside(previous, key))
+        then
+            return previous
         end
     end
+end
+
+-- A goal still to take: later, with its prequests, inside or to pick up now.
+function Draft:place(id, path)
+    local reading, plan, names = self.reading, self.plan, self.names
+    local quest, inside = facts(id), self:insideStep(path)
+    local first = path[1] and facts(path[1])
+    local name = inside and quest.name .. inside or quest.name
+    if names[name] then
+        return
+    end
+    names[name] = true
+    local entry = reading:entry(id)
+    if inside then
+        entry.after = reading:entry(inside).name
+        plan.later[#plan.later + 1] = entry
+        self:reach(inside)
+    elseif (first or quest).minimum > reading.who.level then
+        entry.before = first and #path or nil
+        plan.later[#plan.later + 1] = entry
+    elseif first then
+        group(plan.groups, entry, path)
+    elseif entry.within then
+        self:find(id)
+    else
+        plan.pickup[#plan.pickup + 1] = entry
+    end
+end
+
+-- The prequests of each job, with how many are finished; those started come first,
+-- then the shortest.
+function Draft:closeGroups()
+    local reading, plan = self.reading, self.plan
     for _, row in ipairs(plan.groups) do
-        row.steps, row.done = {}, 0
+        row.steps, row.done = {}, addon.count(row.finished)
         for _, id in ipairs(row.order) do
             local entry = reading:entry(id)
             entry.now = not entry.minimum and (entry.stage ~= nil or reading:open(id))
             row.started = row.started or entry.stage ~= nil
             row.steps[#row.steps + 1], plan.known[id] = entry, true
-        end
-        for _ in pairs(row.finished) do
-            row.done = row.done + 1
         end
         row.started = row.started or row.done > 0
         row.order, row.seen, row.finished = nil, nil, nil
@@ -396,6 +406,23 @@ function Plan.build(platform, key, who)
         end
         return a.goals[1].id < b.goals[1].id
     end)
+end
+
+--- The plan of a dungeon: `groups` ({ goals, steps, done }) are the prequests
+--- and what they unlock, `pickup` the quests to take before going, `inside`
+--- those in the journal, `found` those given inside, `deliver` the finished
+--- ones, `later` those that wait
+--- for a level or for another quest of the same dungeon.
+function Plan.build(platform, key, who)
+    local plan = empty()
+    local draft = setmetatable(
+        { reading = newReading(platform, who, key), plan = plan, names = {}, offered = {} },
+        Draft
+    )
+    for _, way in ipairs(draft:readGoals()) do
+        draft:place(way.id, way.path)
+    end
+    draft:closeGroups()
     table.sort(plan.pickup, byPlace)
     table.sort(plan.found, byPlace)
     table.sort(plan.later, function(a, b)
