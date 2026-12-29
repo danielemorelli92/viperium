@@ -1938,6 +1938,7 @@ Second group of the proposals above, from 6 to 16 without 5 and 12, which have a
 
 Proposals 5 and 12. The owner first wanted them after a try in the game, then told us to go on, choose what seems right, look online and publish a trial that he checks himself. Other addons already use both calls on Forever (REFERENCES.md). If the game refuses one, the page stays in order.
 
+- **What the character has needs no guide** (owner, 2026-12-30: "Non serve una guida per prenderlo dalla banca"). A piece in the bank says "Ce l'hai già: è nella tua banca", without effort and without a button, and still counts as a choice. "Banca osservata" is gone; the lists say "In banca", with the last visit where it matters.
 - **"In borsa" says the same as Panoramica** (`OwnedGear.toWear`): the pieces of the best owned set that are in the bags, never those in the bank. One list feeds the line of Panoramica, the tags, the count and the button, so the numbers agree. A slot counts once: with something to put on it is no longer among those to improve.
 - **What is at hand comes first** in its slot, also when a piece still to get is worth more: it costs nothing. The page opens on one of these slots.
 - **One click, one piece.** No "wear all": a piece may bind, and the game asks for each. Viperium never puts anything on without a click.

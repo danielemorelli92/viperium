@@ -220,7 +220,7 @@ local function addCopy(list, seen, kind, observedAt)
         seen[kind] = true
         list[#list + 1] = {
             heading = L.upgradePilotSourceKinds[kind],
-            body = kind == "bank" and observedAt and L.upgradeBankCopy:format(
+            body = kind == "bank" and observedAt and L.upgradeBankSeen:format(
                 addon.CalendarWords.shortMoment(observedAt)
             ) or "",
         }

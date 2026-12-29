@@ -221,7 +221,20 @@ function Choices.share(result)
     return math.max(0, worn / found)
 end
 
---- An entry of the scan as a choice of the page. `pieces` are the best ones of
+-- Where the character has the piece already, "bags" before "bank".
+local function ownedIn(ways)
+    local found
+    for _, way in ipairs(ways) do
+        if way.kind == "bags" then
+            return "bags"
+        end
+        found = found or way.kind == "bank" and "bank" or nil
+    end
+    return found
+end
+
+--- An entry of the scan as a choice of the page. `owned` says that the piece is
+--- in the bags or in the bank: then there is nothing to go and get. `pieces` are the best ones of
 --- the build (PreRaid.pieces): `bis` says which list a piece is in.
 function Choices.read(core, entry, pieces)
     local cached = entry.cached
@@ -237,6 +250,7 @@ function Choices.read(core, entry, pieces)
             share = cached.share,
             effort = cached.effort,
             place = cached.place,
+            owned = cached.owned,
             ways = {},
             filters = { all = true },
             dungeon = cached.dungeon,
@@ -251,7 +265,7 @@ function Choices.read(core, entry, pieces)
         return nil
     end
     local ways = Choices.ways(core, entry)
-    local first = ways[1]
+    local first, owned = ways[1], ownedIn(ways)
     local dungeon
     for _, way in ipairs(ways) do
         dungeon = dungeon or type(way.data) == "table" and way.data.dungeon or nil
@@ -267,7 +281,10 @@ function Choices.read(core, entry, pieces)
         percent = result.gainPercent,
         share = Choices.share(result),
         effort = first and first.effort or "long",
-        place = first and Choices.place(core, result.item.id, first) or "",
+        place = owned and addon.L.upgradePilotSourceKinds[owned]
+            or first and Choices.place(core, result.item.id, first)
+            or "",
+        owned = owned,
         ways = ways,
         filters = filterOf(ways),
         dungeon = dungeon,
@@ -292,6 +309,7 @@ function Choices.held(row, pieces)
         share = Choices.share(result),
         effort = "now",
         place = addon.L.upgradePilotSourceKinds.bags,
+        owned = "bags",
         ways = { { kind = "bags", effort = "now", data = {}, order = 0 } },
         filters = { all = true },
     }
@@ -299,12 +317,7 @@ end
 
 --- Whether the piece only has to be put on: it is in the bags.
 function Choices.atHand(choice)
-    for _, way in ipairs(choice.ways) do
-        if way.kind == "bags" then
-            return true
-        end
-    end
-    return false
+    return choice.owned == "bags" and not choice.entry.cached
 end
 
 --- Whether two pieces ({ id, link }) are the same one, with its enchant and its

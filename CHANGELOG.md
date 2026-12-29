@@ -14,6 +14,10 @@
 - **Testi** says "Spazio usato: 102 di 255" in place of the bytes.
 - **Opzioni**: **Mostra «Lo voglio» sugli oggetti** takes the row away from the descriptions of the items. The key keeps working.
 
+## 3.58.0
+
+- **Equipaggiamento**: a piece you keep in the bank says "Ce l'hai già: è nella tua banca" and "In banca" in the list. It has no guide and no effort any more: there is nothing to go and get. "Banca osservata" is gone from every page.
+
 ## 3.57.0
 
 - **Equipaggiamento**: a better piece that is already in the bags is marked **in borsa** on its slot, the line on top counts them ("4 da indossare subito") and **Indossa** puts it on. Then the next one opens. In a fight the button is off, and the pointer says why.

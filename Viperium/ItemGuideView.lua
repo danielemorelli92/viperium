@@ -163,7 +163,7 @@ function View:refresh()
     local way = guide.way
     Theme.setItemSlot(self.icon, id, choice and choice.link)
     Theme.setText(self.name, self:title())
-    local effort = way and L.equipmentEffort[way.effort]
+    local effort = way and not guide.owned and L.equipmentEffort[way.effort]
     Theme.setText(self.kind, effort and L.itemGuideKind:format(effort) or L.navigationNames.equipment)
     local slot = choice and choice.slot or Steps.slot(core, id)
     local caption = slot and (L.equipmentSlots[slot] or addon.EquipmentBoard.slotName(core, slot))
@@ -240,7 +240,8 @@ function View:renderSide(guide)
     for index = 2, math.min(#guide.ways, 5) do
         local way = guide.ways[index]
         local place = addon.EquipmentChoices.place(self.core, self.id, way)
-        texts[#texts + 1] = { place, L.equipmentEffortShort[way.effort] }
+        local owned = way.kind == "bags" or way.kind == "bank"
+        texts[#texts + 1] = { place, owned and "" or L.equipmentEffortShort[way.effort] }
     end
     self.otherCount = #texts
     self.otherTitle:SetShown(#texts > 0)

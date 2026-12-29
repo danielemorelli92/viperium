@@ -461,6 +461,10 @@ end
 function Board:renderButton(choice)
     local state = self:wearState(choice)
     self.wearing = state
+    -- What is in the bank, or a bag among the others, is taken without a guide.
+    self.guide:SetShown(
+        state ~= nil or not (choice.owned == "bank" or choice.owned and choice.slot == "bags")
+    )
     Theme.setText(self.guide.label, state and L.equipmentWear or L.equipmentGuide)
     self.guide:SetWidth(math.max(120, math.ceil(Theme.textWidth(self.guide.label, 7)) + 32))
     if state then
@@ -478,7 +482,10 @@ function Board:placeText(choice)
     elseif choice.with then
         return L.equipmentAtHandPair:format(Widgets.display(addon.GameNames.item(choice.with.name)))
     end
-    return Choices.atHand(choice) and L.equipmentAtHand or choice.place or ""
+    return choice.owned == "bags" and L.equipmentAtHand
+        or choice.owned == "bank" and L.equipmentInBank
+        or choice.place
+        or ""
 end
 
 -- What stands beside the guide button: the shortest way to act on the choice.
@@ -577,11 +584,16 @@ function Board:renderChosen()
         choice.effort == "guild" and "gold" or "green",
         L.equipmentEffort[choice.effort]
     )
+    self.effort:SetShown(not choice.owned)
+    Theme.setText(self.getTitle, choice.owned and L.equipmentWhere or L.equipmentGet)
     self:renderButton(choice)
     Theme.setText(self.place, self:placeText(choice))
     -- The first facts say where to go; the guide has the rest.
     local way = choice.ways[1]
-    local how = way and not way.who and addon.ItemSources.describe(self.core, choice.id, way.data)
+    local how = way
+        and not choice.owned
+        and not way.who
+        and addon.ItemSources.describe(self.core, choice.id, way.data)
     local facts = {}
     for _, fact in ipairs(how and how.facts or {}) do
         if type(fact) == "table" and fact[1] and #facts < 4 then
@@ -623,13 +635,14 @@ function Board:renderOptions()
                 cached and cached.name or Widgets.display(addon.GameNames.item(choice.result.item.name))
             )
             row.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(choice.id))))
-            local effort = L.equipmentEffortShort[choice.effort]
+            local effort = not choice.owned and L.equipmentEffortShort[choice.effort] or nil
             row.bis:SetShown(choice.bis ~= nil)
             if choice.bis then
                 Theme.setChip(row.bis, "sky", L.bisShort[choice.bis])
             end
             row.meta:SetPoint("TOPLEFT", choice.bis and 56 + row.bis:GetWidth() + 8 or 56, -29)
-            Theme.setText(row.meta, (choice.place ~= "" and choice.place .. " · " or "") .. (effort or ""))
+            local apart = choice.place ~= "" and effort and " · " or ""
+            Theme.setText(row.meta, choice.place .. apart .. (effort or ""))
             Theme.setText(row.gain, P.percent(choice.percent) or P.points(choice.value))
             Theme.selectRow(row, choice == self.chosen)
         end
@@ -763,7 +776,11 @@ function Board:arrangeChosen(width)
     self.effort:ClearAllPoints()
     self.effort:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
     self.bis:ClearAllPoints()
-    self.bis:SetPoint("LEFT", self.effort, "RIGHT", 8, 0)
+    if self.effort:IsShown() then
+        self.bis:SetPoint("LEFT", self.effort, "RIGHT", 8, 0)
+    else
+        self.bis:SetPoint("LEFT", self.getTitle, "RIGHT", 12, 0)
+    end
     y = y + 6
     y = y + put(self.place, pad, y, how) + 8
     if self.facts:IsShown() then
@@ -775,7 +792,10 @@ function Board:arrangeChosen(width)
     self.guide:ClearAllPoints()
     self.guide:SetPoint("TOPLEFT", pad, -buttons)
     self.action:ClearAllPoints()
-    if self.guide:GetWidth() + self.action:GetWidth() + 12 > how and self.action:IsShown() then
+    if not self.guide:IsShown() then
+        self.action:SetPoint("TOPLEFT", pad, -buttons)
+        y = buttons + (self.action:IsShown() and 34 or 0)
+    elseif self.guide:GetWidth() + self.action:GetWidth() + 12 > how and self.action:IsShown() then
         self.action:SetPoint("TOPLEFT", pad, -(buttons + 42))
         y = buttons + 76
     else

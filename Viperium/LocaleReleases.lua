@@ -19,6 +19,12 @@ L.releaseBlocked =
     "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo."
 L.releaseChanges = {
     {
+        version = "3.58.0",
+        lines = {
+            "Equipaggiamento: per un pezzo che hai già in banca leggi solo che è lì, senza guida.",
+        },
+    },
+    {
         version = "3.57.0",
         lines = {
             "Equipaggiamento: vedi quali pezzi migliori hai già in borsa e li metti con «Indossa».",

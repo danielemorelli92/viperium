@@ -106,6 +106,7 @@ function View:savedSnapshot()
                     slotKey = type(row.slotKey) == "string" and row.slotKey or nil,
                     effort = L.equipmentEffort[row.effort] and row.effort or nil,
                     place = snapshotText(row.place),
+                    owned = (row.owned == "bags" or row.owned == "bank") and row.owned or nil,
                     percent = type(row.percent) == "number" and row.percent or nil,
                     share = type(row.share) == "number" and row.share >= 0 and row.share <= 1 and row.share
                         or nil,
@@ -171,6 +172,7 @@ function View:saveSnapshot(pages, first)
                         slotKey = choice and choice.slot,
                         effort = choice and choice.effort,
                         place = choice and snapshotText(choice.place),
+                        owned = choice and choice.owned,
                         percent = choice and type(choice.percent) == "number" and choice.percent or nil,
                         share = choice and choice.share,
                         dungeon = choice and choice.dungeon,

@@ -406,7 +406,7 @@ L.rehearsalTexts = {
 L.rehearsalCases = {
     gearAtHand = {
         "Pezzi migliori già nelle borse",
-        "Premi «Indossa»: ogni pezzo finisce addosso e la pagina passa al prossimo. L'anello il gioco lo rifiuta, e la pagina dice cosa fare.",
+        "Premi «Indossa»: ogni pezzo finisce addosso e la pagina passa al prossimo. L'anello il gioco lo rifiuta, e la pagina dice cosa fare. Il pezzo per le spalle è in banca: non ha guida.",
     },
     recruitInvite = {
         "Invito a una campagna di reclutamento",
