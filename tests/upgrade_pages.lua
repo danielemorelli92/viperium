@@ -496,6 +496,29 @@ test("equipment pages: a gain of reputation keeps the source chosen in the lists
     noErrors()
 end)
 
+test("equipment pages: the report says which source the list on screen shows", function()
+    open()
+    local function filter()
+        local lines = {}
+        view:appendPersonalDiagnostic(lines, core.profiles:localProfile(core.character))
+        return lines[1]:match("filter=(.*)$")
+    end
+    equal(filter(), "all")
+    view:showLists()
+    local offered = 0
+    for source in pairs(view.pilotKinds) do
+        choose(view.pilotSourceMenu, source)
+        equal(filter(), source)
+        offered = offered + 1
+    end
+    assert(offered > 5, offered)
+    -- The first look is of every source, whatever the lists are on.
+    view:showBoard()
+    assert(view.pilotKind)
+    equal(filter(), "all")
+    noErrors()
+end)
+
 test("equipment pages: a look at the lists keeps the list saved for the next login", function()
     open()
     local record = core.private:record()

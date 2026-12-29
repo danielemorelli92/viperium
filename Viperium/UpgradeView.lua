@@ -2185,6 +2185,12 @@ local function projectedLegacy(rows, kind, covered, pilot)
     return #projected == #rows and rows or projected
 end
 
+-- The source the page on screen is filtered by. The one chosen in the lists is
+-- not for the first look, which has no control to show it.
+function View:sourceFilter()
+    return not self:onBoard() and self.pilotKind or nil
+end
+
 -- The list on screen comes from the character's last complete pass. When
 -- that pass is no longer current (new bags, gear, build or level), the next
 -- read makes it again: until the new list replaces it, its rows stay, those
@@ -2277,13 +2283,10 @@ function View:personalPilotPages(saved)
             and member ~= nil
             and scan.level == member.level
         )
-    -- The source chosen in the lists is not for the first look, which has no
-    -- control to show it.
-    local filter = not self:onBoard() and self.pilotKind or nil
     if
         not self.pilotProjection
         or self.pilotProjection.saved ~= saved
-        or self.pilotProjection.kind ~= filter
+        or self.pilotProjection.kind ~= self:sourceFilter()
         or (self.pilotProjection.pooled or false) ~= self:onBoard()
         or self.pilotProjection.verificationCurrent ~= verificationCurrent
     then
@@ -2351,7 +2354,7 @@ function View:personalPilotPages(saved)
         if self.pilotKind and not kinds[self.pilotKind] then
             self.pilotKind = nil
         end
-        local kind = not self:onBoard() and self.pilotKind or nil
+        local kind = self:sourceFilter()
         -- The board chooses among more; a list shows the best three.
         local limit = self:onBoard() and addon.EquipmentChoices.pool or 3
         local pieces = self:onBoard() and self:preRaidPieces() or nil
@@ -2580,7 +2583,7 @@ function View:appendPersonalDiagnostic(lines, profile)
             if
                 projection
                 and projection.saved == saved
-                and projection.kind == self.pilotKind
+                and projection.kind == self:sourceFilter()
                 and projection.diagnostic
                 and not self.initial
             then
@@ -2591,20 +2594,7 @@ function View:appendPersonalDiagnostic(lines, profile)
     local function value(v)
         return v == nil and "not_captured" or tostring(v)
     end
-    local kinds = {
-        bags = true,
-        bank = true,
-        dungeon = true,
-        quest = true,
-        event = true,
-        craft = true,
-        reputation = true,
-        guild = true,
-        artisan = true,
-    }
-    local filter = presentation
-            and (not projection.kind and "all" or kinds[projection.kind] and projection.kind)
-        or "not_captured"
+    local filter = presentation and (projection.kind or "all") or "not_captured"
     lines[#lines + 1] = ("snapshot=%s | generation=%s | inventory=%s | buildSnapshot=%s/%s | personalRevision=%s/%s | loadoutRevision=%s/%s | bagRevision=%s/%s | pending=%s | pages=%s | filter=%s"):format(
         status,
         value(scan and scan.diagnosticGeneration),
@@ -2893,7 +2883,7 @@ function View:saveSnapshot(pages, first)
     if
         self.snapshotSaved == pages
         or self.manualSelection
-        or self.pilotKind and not self:onBoard()
+        or self:sourceFilter()
         or self.initial
         or (self.pending or 0) > 0
         or not self.inventory
