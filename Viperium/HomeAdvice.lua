@@ -155,15 +155,16 @@ local function professions(input, add)
     end)
     local shown = 0
     for _, row in ipairs(rows) do
-        local step
-        if row.kind ~= "profession" then
-            step = input.nextStep and input.nextStep(row.id)
-        end
-        -- Only what this character can use or do now: a rank for a higher
-        -- level and a craft it could not wear or eat stay in the guide.
-        if shown < 2 and not row.locked and not (step and (step.unusable or step.kind == "complete")) then
-            shown = shown + 1
-            add(professionEntry(platform, row, step))
+        if shown == 2 then
+            break
+        elseif not row.locked then
+            local step = row.kind ~= "profession" and input.nextStep and input.nextStep(row.id) or nil
+            -- Only what this character can use or do now: a rank for a higher
+            -- level and a craft it could not wear or eat stay in the guide.
+            if not (step and (step.unusable or step.kind == "complete")) then
+                shown = shown + 1
+                add(professionEntry(platform, row, step))
+            end
         end
     end
     -- Only a complete reading can say that a profession is missing.
@@ -431,7 +432,13 @@ function Advice.list(input, limit)
             title = L.homeAnyDungeon,
             meta = L.homeAnyDungeonMeta,
             page = "activities",
+            any = true,
         }
     end
     return result
+end
+
+--- Whether a list has nothing for this character, or only the finder.
+function Advice.bare(rows)
+    return rows[1] == nil or rows[1].any == true
 end

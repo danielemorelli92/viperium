@@ -253,6 +253,10 @@ local function read(core, id, level)
     return { kind = "next" }
 end
 
+--- The same for a job of Slices, which cannot pause under pcall: an error is
+--- the job's to report.
+Step.sliced = read
+
 --- The current step of a profession: { kind, text, map, item, unusable }.
 --- `kind` is "gather" (with its words, zone and material), "next" for any
 --- other step or "complete". `unusable` is true when what it crafts now, or

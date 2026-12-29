@@ -10,6 +10,9 @@ local function world(automatic)
             serverTime = function()
                 return 1000
             end,
+            time = function()
+                return 0
+            end,
         },
     }
     local guides = Guides.of(core)
@@ -17,7 +20,7 @@ local function world(automatic)
     function guides.read(_, id)
         return not over[id] and { id = id, kind = Guides.split(id) } or nil
     end
-    guides.chosen = automatic
+    guides.chosen, guides.chosenAt = automatic, 0
     return guides, core, over
 end
 

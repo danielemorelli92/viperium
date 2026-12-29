@@ -448,7 +448,9 @@ function Dashboard:discoveries(at, limit)
         entry.follow, entry.place = id, counts[kind] * 100 + (discoverOrder[kind] or 50) + #list / 1000
         list[#list + 1] = entry
     end
-    for _, row in ipairs(guides:advice()) do
+    local advice = guides:advice()
+    self.bare = #self.cards == 0 or addon.HomeAdvice.bare(advice)
+    for _, row in ipairs(advice) do
         add(row.section, Guides.adviceID(row), {
             title = row.title,
             info = row.section == "gear" and row.target and dungeonLine(row) or row.meta,
@@ -643,6 +645,14 @@ function Dashboard:refresh(force)
         width = math.floor(self.frame:GetWidth() - sizes.contentLeft - sizes.padX - 16)
     end
     core.announcements:touch()
+    -- Opened or clicked: everything now. Else the professions may take a few
+    -- frames, and the page stays as it is until they are read.
+    local guides = self.guides
+    guides.patient = self.drawn == true and not force
+    if self.stepsDirty then
+        self.stepsDirty = nil
+        guides:stale()
+    end
     local snapshot, loading = core.activities:snapshot()
     -- A new comparison result or new standings (UPDATE_FACTION) redraw the
     -- page at once, with no loading state.
@@ -656,9 +666,11 @@ function Dashboard:refresh(force)
         character = core.character,
         guild = core.guild,
         snapshot = snapshot,
-        loading = loading,
+        -- A reading under way is said only where there is nothing to show.
+        loading = loading and self.bare or false,
         gains = gains and gains.revision,
         reputations = reputations,
+        steps = guides.revision,
         missing = table.concat(keys, "\n"),
     }
     local changed = force or self.goalsDirty or not self.state
@@ -672,7 +684,7 @@ function Dashboard:refresh(force)
         return
     end
     if changed then
-        self.guides:dirty()
+        guides:dirty()
     end
     self.goalsDirty, self.state, self.width, self.drawn = nil, state, width, true
     self.nextRead = at + 5
