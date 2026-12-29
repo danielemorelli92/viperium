@@ -227,50 +227,9 @@ function View:drawPeople(row, own)
     return y
 end
 
-function View:refreshDetails(row, at)
-    local own = row.owner == self.core.character
-    local category = Model.category(row)
-    local context = row.kind == "questing" and self.service:questContext(at) or { quests = {} }
-    local reason = not own and Model.relevance(row, self.service:level(), context) or nil
-    local title = Widgets.display(self.service:label(row))
-    local member = self.core.roster.members[row.owner]
-    Theme.setTrail(self.detailBack, title)
-    self.detailBand:show(self.key, Parts.subject(self.core, row))
-    Theme.setIcon(self.detailKindIcon, kindIcons[category], colors.goldTitle)
-    Theme.setText(self.detailKind, own and L.signalOwn or L.signalKinds[category])
-    Theme.setText(self.detailTitle, title)
-    Theme.setText(self.detailAuthor, Parts.author(member, own))
-    Theme.setText(self.detailTiming, Parts.waiting(self.service, row, at))
-    local _, interested = self.service:interestRoster(self.key)
-    self.interested = interested
-
-    -- Two columns on a wide page, one under the other on a narrow one.
-    local width = math.max(1, self.scroll:GetWidth() or 1)
-    if width <= 1 then
-        width = math.max(1, self.frame:GetWidth() - Theme.sizes.contentLeft - 60)
-    end
-    local gap, chrome = Theme.sizes.gap, Theme.sizes.panelHeader + 2 * Theme.sizes.panelPadding
-    local wide = width >= 600
-    local size = wide and math.floor((width - gap) / 2) or width
-    local joinable = Model.joinable(row)
-    local left, right = 0, 0
-    local function place(panel, height, column)
-        local top = wide and column == 2 and right or left
-        panel:ClearAllPoints()
-        panel:SetPoint("TOPLEFT", wide and column == 2 and size + gap or 0, -top)
-        panel:SetSize(size, height + chrome)
-        top = top + height + chrome + gap
-        if wide and column == 2 then
-            right = top
-        else
-            left = top
-        end
-    end
-    self.groupPanel:SetShown(joinable)
-    if joinable then
-        self.groupPanel:SetWidth(size)
-        place(self.groupPanel, self:drawPeople(row, own), 1)
-    end
+-- The panel "Cosa vuole fare" with what stops the player, if anything. Returns
+-- the height of its lines.
+function View:drawWants(row, at, warning)
     local lines = {}
     if row.copy then
         lines[1] = { icon = "help", text = L.signalCopyDetail }
@@ -278,18 +237,12 @@ function View:refreshDetails(row, at)
     for _, line in ipairs(self:wantRows(row, at)) do
         lines[#lines + 1] = line
     end
-    local warning = self:warning({ row = row, reason = reason })
-    local needsShown = not warning and (category == "dungeon" or category == "help") and not own
-    self.needsPanel:SetShown(needsShown or false)
-    if needsShown then
-        self.needsPanel:SetWidth(size)
-        place(self.needsPanel, self.needsBlock:set(self.service.needs:of(row, at), 5), 2)
-    end
     if warning then
         lines[#lines + 1] =
             { icon = "help", text = Widgets.display((warning:gsub("\n", " "))), warning = true }
     end
-    local height = 0
+    -- Lines follow each other, as a long one takes more room.
+    local y = 0
     for index = 1, math.max(#lines, #self.wants) do
         local line, control = lines[index], self:wantLine(index)
         control:SetShown(line ~= nil)
@@ -301,27 +254,18 @@ function View:refreshDetails(row, at)
             control.text:SetWordWrap(long and true or false)
             Theme.setText(control.text, line.warning and line.text or Widgets.display(line.text))
             control:SetHeight(long and 52 or 22)
-            height = height + control:GetHeight()
+            control:SetPoint("TOPLEFT", 0, -y)
+            control:SetPoint("TOPRIGHT", 0, -y)
+            y = y + control:GetHeight()
         end
     end
-    -- Lines follow each other, as a long one takes more room.
-    local y = 0
-    for index = 1, #lines do
-        local control = self.wants[index]
-        control:SetPoint("TOPLEFT", 0, -y)
-        control:SetPoint("TOPRIGHT", 0, -y)
-        y = y + control:GetHeight()
-    end
-    self.wantsPanel:SetWidth(size)
-    Theme.setText(self.wantsPanel.title, own and L.groupsYouWant or L.groupsAuthorWants)
-    place(self.wantsPanel, height, joinable and right < left and 2 or 1)
-    local contentHeight = math.max(1, math.max(left, right) - gap)
-    self.detailContent:SetSize(width, contentHeight)
-    local bar = self.scroll.ScrollBar
-    if type(bar) == "table" and type(bar.SetShown) == "function" then
-        bar:SetShown(contentHeight > (self.scroll:GetHeight() or 0) + 1)
-    end
+    return y
+end
 
+-- The buttons under the page: what this player can do with the search.
+function View:drawActions(row, own, joinable, reason)
+    local member = self.core.roster.members[row.owner]
+    local interested = self.interested
     self.author = { guid = row.owner }
     self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
     local canJoin = joinable and not row.copy and not own
@@ -354,4 +298,66 @@ function View:refreshDetails(row, at)
         self.moderating and L.signalModerate or L.signalWithdraw,
         "red"
     )
+end
+
+function View:refreshDetails(row, at)
+    local own = row.owner == self.core.character
+    local category = Model.category(row)
+    local context = row.kind == "questing" and self.service:questContext(at) or { quests = {} }
+    local reason = not own and Model.relevance(row, self.service:level(), context) or nil
+    local title = Widgets.display(self.service:label(row))
+    Theme.setTrail(self.detailBack, title)
+    self.detailBand:show(self.key, Parts.subject(self.core, row))
+    Theme.setIcon(self.detailKindIcon, kindIcons[category], colors.goldTitle)
+    Theme.setText(self.detailKind, own and L.signalOwn or L.signalKinds[category])
+    Theme.setText(self.detailTitle, title)
+    Theme.setText(self.detailAuthor, Parts.author(self.core.roster.members[row.owner], own))
+    Theme.setText(self.detailTiming, Parts.waiting(self.service, row, at))
+    self.interested = select(2, self.service:interestRoster(self.key))
+
+    -- Two columns on a wide page, one under the other on a narrow one.
+    local width = math.max(1, self.scroll:GetWidth() or 1)
+    if width <= 1 then
+        width = math.max(1, self.frame:GetWidth() - Theme.sizes.contentLeft - 60)
+    end
+    local gap, chrome = Theme.sizes.gap, Theme.sizes.panelHeader + 2 * Theme.sizes.panelPadding
+    local wide = width >= 600
+    local size = wide and math.floor((width - gap) / 2) or width
+    local joinable = Model.joinable(row)
+    local left, right = 0, 0
+    local function place(panel, height, column)
+        local top = wide and column == 2 and right or left
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPLEFT", wide and column == 2 and size + gap or 0, -top)
+        panel:SetSize(size, height + chrome)
+        top = top + height + chrome + gap
+        if wide and column == 2 then
+            right = top
+        else
+            left = top
+        end
+    end
+    self.groupPanel:SetShown(joinable)
+    if joinable then
+        self.groupPanel:SetWidth(size)
+        place(self.groupPanel, self:drawPeople(row, own), 1)
+    end
+    local warning = self:warning({ row = row, reason = reason })
+    local needsShown = not warning and (category == "dungeon" or category == "help") and not own
+    self.needsPanel:SetShown(needsShown or false)
+    if needsShown then
+        self.needsPanel:SetWidth(size)
+        place(self.needsPanel, self.needsBlock:set(self.service.needs:of(row, at), 5), 2)
+    end
+    local height = self:drawWants(row, at, warning)
+    self.wantsPanel:SetWidth(size)
+    Theme.setText(self.wantsPanel.title, own and L.groupsYouWant or L.groupsAuthorWants)
+    place(self.wantsPanel, height, joinable and right < left and 2 or 1)
+    local contentHeight = math.max(1, math.max(left, right) - gap)
+    self.detailContent:SetSize(width, contentHeight)
+    local bar = self.scroll.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then
+        bar:SetShown(contentHeight > (self.scroll:GetHeight() or 0) + 1)
+    end
+    self:drawActions(row, own, joinable, reason)
 end

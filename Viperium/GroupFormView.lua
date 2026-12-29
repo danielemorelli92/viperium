@@ -111,20 +111,9 @@ local function kindTiles(parent, onSelect)
     return group
 end
 
-function View:buildForm()
-    local form = CreateFrame("Frame", nil, self.pane)
-    form:SetAllPoints()
-    self.form = form
-    self.formBack = Theme.backLink(form, L.calendarBack, function()
-        self:open()
-    end)
-    self.formBack:SetPoint("TOPLEFT", 0, 0)
-    Theme.setTrail(self.formBack, L.groupsNewSearch)
-    local panel = Theme.panel(form, L.groupsKind)
-    panel:SetPoint("TOPLEFT", 0, -34)
-    panel:SetPoint("BOTTOMLEFT", 0, 0)
-    self.formPanel = panel
-    local preview = Theme.panel(form, L.groupsPreview)
+-- The search as the guild will see it, on the right of the form.
+function View:buildPreview()
+    local preview = Theme.panel(self.form, L.groupsPreview)
     preview:SetPoint("TOPRIGHT", 0, -34)
     preview:SetPoint("BOTTOMRIGHT", 0, 0)
     preview:SetWidth(previewWidth)
@@ -142,14 +131,10 @@ function View:buildForm()
     self.previewNeedsTitle = Theme.text(preview.body, "panel", colors.goldTitle)
     self.previewNeedsTitle:SetText(L.groupsForYou)
     self.previewNeeds = Parts.needsBlock(preview.body)
-    local body = panel.body
-    self.formTabs = kindTiles(body, function(kind)
-        if self.draftCategory ~= kind then
-            self:begin(kind)
-        end
-    end)
-    self.formTabs:SetPoint("TOPLEFT", 0, 0)
-    -- The fields of each kind scroll when the window is short.
+end
+
+-- The fields of each kind scroll when the window is short.
+function View:buildFields(body)
     local scroll = CreateFrame("ScrollFrame", nil, body, "UIPanelScrollFrameTemplate")
     local fields = CreateFrame("Frame", nil, scroll)
     fields:SetSize(1, 1)
@@ -167,42 +152,67 @@ function View:buildForm()
     end)
     self.selectHelp:SetPoint("TOPLEFT", 0, -18)
     self.selectHelp:SetPoint("RIGHT", 0, 0)
-    local function arrange()
-        local width = body:GetWidth() or 0
-        if width <= 0 then
-            return
-        end
-        local height = self.formTabs:arrange(width)
-        scroll:SetPoint("TOPLEFT", 0, -height - 10)
-        -- The departure and the message take their own line only when used.
-        local bottom = Theme.sizes.button + 10
-        if self.input and self.input.planned and self.draftCategory ~= "questing" then
-            bottom = bottom + compact + 6
-        end
-        self.formStatus:SetPoint("BOTTOMLEFT", 0, bottom)
-        self.formStatus:SetPoint("BOTTOMRIGHT", 0, bottom)
-        if self.message then
-            bottom = bottom + 20
-        end
-        scroll:SetPoint("BOTTOMRIGHT", self.scrolling and -20 or 0, bottom)
-        local inner = math.max(1, (scroll:GetWidth() or width))
-        fields:SetWidth(inner)
-        local natural = self.draftCategory == "dungeon" and addon.DungeonDraftView.height
-            or self.draftCategory == "battleground" and addon.PvpDraftView.height
-            or 60
-        local room = scroll:GetHeight() or 0
-        fields:SetHeight(math.max(natural, room))
-        local bar = scroll.ScrollBar
-        if type(bar) == "table" and type(bar.SetShown) == "function" then
-            bar:SetShown(natural > room)
-        end
-        if self.scrolling ~= (natural > room) then
-            self.scrolling = natural > room
-            scroll:SetPoint("BOTTOMRIGHT", self.scrolling and -20 or 0, bottom)
-            fields:SetWidth(math.max(1, width - (self.scrolling and 20 or 0)))
-        end
+end
+
+--- Gives the fields the room between the tiles and the lines at the bottom.
+function View:arrangeForm()
+    local scroll, fields = self.fieldsScroll, self.fields
+    local width = scroll:GetParent():GetWidth() or 0
+    if width <= 0 then
+        return
     end
-    self.arrangeForm = arrange
+    local height = self.formTabs:arrange(width)
+    scroll:SetPoint("TOPLEFT", 0, -height - 10)
+    -- The departure and the message take their own line only when used.
+    local bottom = Theme.sizes.button + 10
+    if self.input and self.input.planned and self.draftCategory ~= "questing" then
+        bottom = bottom + compact + 6
+    end
+    self.formStatus:SetPoint("BOTTOMLEFT", 0, bottom)
+    self.formStatus:SetPoint("BOTTOMRIGHT", 0, bottom)
+    if self.message then
+        bottom = bottom + 20
+    end
+    scroll:SetPoint("BOTTOMRIGHT", self.scrolling and -20 or 0, bottom)
+    local inner = math.max(1, (scroll:GetWidth() or width))
+    fields:SetWidth(inner)
+    local natural = self.draftCategory == "dungeon" and addon.DungeonDraftView.height
+        or self.draftCategory == "battleground" and addon.PvpDraftView.height
+        or 60
+    local room = scroll:GetHeight() or 0
+    fields:SetHeight(math.max(natural, room))
+    local bar = scroll.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then
+        bar:SetShown(natural > room)
+    end
+    if self.scrolling ~= (natural > room) then
+        self.scrolling = natural > room
+        scroll:SetPoint("BOTTOMRIGHT", self.scrolling and -20 or 0, bottom)
+        fields:SetWidth(math.max(1, width - (self.scrolling and 20 or 0)))
+    end
+end
+
+function View:buildForm()
+    local form = CreateFrame("Frame", nil, self.pane)
+    form:SetAllPoints()
+    self.form = form
+    self.formBack = Theme.backLink(form, L.calendarBack, function()
+        self:open()
+    end)
+    self.formBack:SetPoint("TOPLEFT", 0, 0)
+    Theme.setTrail(self.formBack, L.groupsNewSearch)
+    local panel = Theme.panel(form, L.groupsKind)
+    panel:SetPoint("TOPLEFT", 0, -34)
+    panel:SetPoint("BOTTOMLEFT", 0, 0)
+    self:buildPreview()
+    local body = panel.body
+    self.formTabs = kindTiles(body, function(kind)
+        if self.draftCategory ~= kind then
+            self:begin(kind)
+        end
+    end)
+    self.formTabs:SetPoint("TOPLEFT", 0, 0)
+    self:buildFields(body)
     panel:SetPoint("BOTTOMRIGHT", -(previewWidth + Theme.sizes.gap), 0)
 
     self.scheduleToggle = Widgets.checkbox(body, L.signalSchedule, 139, function(checked)
@@ -221,11 +231,14 @@ function View:buildForm()
     self.publishButton:SetPoint("BOTTOMRIGHT", 0, 0)
     -- The size handlers come last: reading any size (the hour menu does it
     -- while it is made) lets the client run them at once.
+    local function arrange()
+        self:arrangeForm()
+    end
     body:HookScript("OnSizeChanged", arrange)
-    scroll:HookScript("OnSizeChanged", arrange)
+    self.fieldsScroll:HookScript("OnSizeChanged", arrange)
     local function split(_, width)
         local wide = (width or 0) >= 640
-        preview:SetShown(wide)
+        self.preview:SetShown(wide)
         panel:SetPoint("BOTTOMRIGHT", wide and -(previewWidth + Theme.sizes.gap) or 0, 0)
         arrange()
     end
@@ -439,7 +452,7 @@ function View:refreshForm()
     )
     if self.arrangedLayout ~= layout then
         self.arrangedLayout = layout
-        self.arrangeForm()
+        self:arrangeForm()
         self.fieldsScroll:SetVerticalScroll(0)
     end
     self:refreshPreview()
