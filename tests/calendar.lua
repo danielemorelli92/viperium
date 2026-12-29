@@ -1283,6 +1283,39 @@ test("the notice of a deleted event stays in the center, also for who was away",
     end
 end)
 
+test("who plays another character finds the changes on the one that signed up", function()
+    local world, players = guild({ { "Owner", 1 }, { "Main", 6 }, { "Alt", 6 } })
+    players[3].presence = 3
+    local owner, main = world:connect(players[1]), world:connect(players[2])
+    world:step(20)
+    local moved, gone = create(owner, { title = "Prima" }), create(owner, { title = "Seconda" })
+    world:step(12)
+    for _, key in ipairs({ moved, gone }) do
+        equal(main.calendar:respond(main.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(10)
+    -- One account: the other character reads and writes the same file.
+    local function switch(from, to)
+        local saved = players[from].core.db
+        addon.NoticeSession.checkpoint(players[from].core, owner.platform:serverTime(), true)
+        world:logout(players[from])
+        world:setPresence(players[to], 1)
+        return world:connect(players[to], saved)
+    end
+    local alt = switch(2, 3)
+    world:step(60)
+    equal(retitle(owner, moved, "Prima, un'ora dopo"), "calendarSaved")
+    equal(owner.calendar:remove(owner.calendar:get(gone)), "calendarRemoved")
+    world:step(30)
+    equal(#alt.calendar:offlineChanges() + #removedNotices(alt), 0)
+    main = switch(3, 2)
+    world:step(90)
+    local rows = main.calendar:offlineChanges()
+    equal(#rows, 1)
+    equal(rows[1].key, moved)
+    equal(#removedNotices(main), 1)
+end)
+
 test("members who log in together all receive the events of who is online", function()
     local names = { { "Owner", 1 } }
     for index = 1, 6 do
