@@ -107,8 +107,7 @@ function Form:chooseKind(kind)
     if kind == "raid" and before ~= "raid" and counts.capacity == partySeats then
         counts.capacity = Event.raidSizes[1]
     elseif before == "raid" and kind ~= "raid" and counts.capacity == Event.raidSizes[1] then
-        local reserved = counts.tanks + counts.healers + counts.damage
-        counts.capacity = math.max(partySeats, reserved)
+        counts.capacity = math.max(partySeats, Event.reserved(counts))
     end
     self.kindChoice = kind
 end
@@ -135,8 +134,8 @@ function Form:buildSeats(frame)
     self.capacityCaption = Theme.text(content, "body", colors.muted)
     self.capacityCaption:SetText(L.calendarCapacity)
     self.capacity = Theme.stepper(content, function(delta)
-        local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-        self.counts.capacity = Event.stepCapacity(self.kindChoice, self.counts.capacity, delta, reserved)
+        local counts = self.counts
+        counts.capacity = Event.stepCapacity(self.kindChoice, counts.capacity, delta, Event.reserved(counts))
         self:refresh()
     end)
     self.fields.minimum = field(content, L.calendarMinimum, 3)
@@ -408,8 +407,7 @@ function Form:refresh()
         Theme.setStepper(self.roleRows[role].stepper, self.counts[key], 0, self.counts.capacity)
     end
     -- The buttons stop where a press changes nothing: a raid has few sizes.
-    local capacity = self.counts.capacity
-    local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
+    local capacity, reserved = self.counts.capacity, Event.reserved(self.counts)
     Theme.setStepper(
         self.capacity,
         capacity,

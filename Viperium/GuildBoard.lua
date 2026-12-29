@@ -13,7 +13,6 @@ local DAY = 86400
 -- Members this many levels apart are compared with each other.
 Board.levelRange = 3
 Board.bands = { { 1, 39 }, { 40, 49 }, { 50, 59 }, { 60, 60 } }
-Board.crafts = { 333, 171, 164, 165, 197, 202 }
 Board.top = 300
 -- Days before a missing member, a waiting order or a lone player is listed.
 Board.away, Board.waiting, Board.alone = 7, 3, 14
@@ -303,7 +302,7 @@ function Board:read(at, days)
     board.gear = Board.compare(gear)
     board.roles = bands
     board.crafts = {}
-    for index, id in ipairs(Board.crafts) do
+    for index, id in ipairs(Squads.crafts) do
         local craft = best[id] or { rank = 0, count = 0 }
         board.crafts[index] =
             { id = id, count = craft.count, rank = craft.rank, member = craft.member, place = index }

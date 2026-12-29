@@ -735,9 +735,9 @@ end
 --- Lay out the role seat markers: one square per reserved seat, filled
 --- when taken. Returns whether any role has a reservation.
 local function setPips(pips, event, counts)
-    local x, any = 0, false
+    local x, any, quotas = 0, false, Event.quotas(event)
     for _, role in ipairs(Event.roles) do
-        local group, quota = pips.groups[role], event[({ T = "tanks", H = "healers", D = "damage" })[role]]
+        local group, quota = pips.groups[role], quotas[role]
         local shown = quota > 0
         group.label:SetShown(shown)
         for box, swatch in ipairs(group.boxes) do
@@ -1141,8 +1141,9 @@ local function missingRole(event, counts, at, roles)
     if not Event.reserving(event, at) then
         return nil
     end
+    local quotas = Event.quotas(event)
     for _, role in ipairs({ "H", "T", "D" }) do
-        local quota = event[({ T = "tanks", H = "healers", D = "damage" })[role]]
+        local quota = quotas[role]
         if counts[role] < quota and (not roles or addon.SignalModel.hasRole(roles, roleBits[role])) then
             return role, quota - counts[role]
         end
@@ -1248,7 +1249,7 @@ function View:refreshSide(day, at, height)
     for index, row in ipairs(entries) do
         local view = self:describe(row, at)
         view.height = 50
-            + (view.counts and view.event.tanks + view.event.healers + view.event.damage > 0 and 18 or 0)
+            + (view.counts and Event.reserved(view.event) > 0 and 18 or 0)
             + (view.warn and 18 or 0)
             + (view.native and 0 or 34)
         if used > 0 and used + view.height > available then
@@ -1311,11 +1312,7 @@ function View:refreshSide(day, at, height)
             )
             Theme.setText(entry.meta, view.meta)
             local lineY = -48
-            if
-                not entry.pips
-                and view.counts
-                and view.event.tanks + view.event.healers + view.event.damage > 0
-            then
+            if not entry.pips and view.counts and Event.reserved(view.event) > 0 then
                 entry.pips = buildPips(entry)
             end
             local pips = entry.pips and view.counts and setPips(entry.pips, view.event, view.counts)
@@ -1550,7 +1547,7 @@ function View:refreshDetail(record, at)
         end
     end
     local notes = {}
-    if event.tanks + event.healers + event.damage > 0 and not Event.reserving(event, at) then
+    if Event.reserved(event) > 0 and not Event.reserving(event, at) then
         notes[#notes + 1] = L.calendarQuotaReleased
     end
     if event.description ~= "" then

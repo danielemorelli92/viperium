@@ -14,6 +14,8 @@ Squads.raids = {}
 for _, key in ipairs(Squads.order) do
     Squads.raids[key] = true
 end
+-- Professions whose top rank the whole guild gains from.
+Squads.crafts = { 333, 171, 164, 165, 197, 202 }
 -- Seconds before a comparison that changed is made again: while the client
 -- loads items every one that arrives makes the earlier results old.
 Squads.pause = 5
@@ -208,7 +210,7 @@ function Squads:team(entry, at)
         read = 0,
         slots = {},
         roles = { T = 0, H = 0, D = 0 },
-        quotas = { T = event.tanks, H = event.healers, D = event.damage },
+        quotas = addon.CalendarEvent.quotas(event),
     }
     local sum, byName = 0, {}
     for _, seat in ipairs(core.calendar:lineup(entry.record, at)) do
@@ -267,9 +269,6 @@ function Squads:request(team)
     end
 end
 
--- Professions whose top rank the whole guild gains from.
-local crafts = { 333, 171, 164, 165, 197, 202 }
-
 --- Goals the shared profiles show by themselves: enough members at the level
 --- of the raids, and a craft nobody has brought to the top yet.
 function Squads:others(seats)
@@ -289,7 +288,7 @@ function Squads:others(seats)
         rows[1] = { key = "level", count = high, total = seats }
     end
     local missing = {}
-    for _, id in ipairs(crafts) do
+    for _, id in ipairs(Squads.crafts) do
         local row = best[id]
         if row and row.rank < 300 then
             missing[#missing + 1] = {
