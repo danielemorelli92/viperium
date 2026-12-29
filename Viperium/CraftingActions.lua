@@ -70,6 +70,76 @@ function Crafting:observeClaim(owner, id, revision, actor, at, now)
     end
 end
 
+-- The claims of a public order wait for each other a moment: the first one made has
+-- the order. A personal one is confirmed at once.
+local function acceptClaim(self, order, actor, at, now)
+    local core, id, revision = self.core, order.id, order.revision
+    if
+        actor == order.owner
+        or order.status ~= "open"
+        or at >= order.expires
+        or now - at >= day
+        or not Order.open(order, now)
+    then
+        return false
+    end
+    if not self:eligible(actor, order) then
+        -- Who claims is registered. Versions before 3.43 tell it only to
+        -- who asks.
+        if not self:registered(actor, order.profession) then
+            self:touch()
+        end
+        core.profiles:requestMemberProfile(actor, true)
+        return false
+    end
+    local claim = self.claims[id]
+    if
+        not claim
+        or claim.revision ~= revision
+        or not self:eligible(claim.guid, order)
+        or at < claim.at
+        or (at == claim.at and actor < claim.guid)
+    then
+        self.claims[id] = {
+            guid = actor,
+            revision = revision,
+            at = at,
+            decideAt = claim and claim.revision == revision and claim.decideAt
+                or now + (order.target and 0 or claimWindow),
+        }
+        self.reconcileAt = nil
+        core:notify("noticeOrderClaim")
+    end
+    if order.target then
+        self:acceptAction(core.character, id, revision, "confirm", { quantity = 0, row = 0 }, now, now)
+    end
+    return true
+end
+
+-- What follows an action: the reservation, the claims, the version for the others.
+local function settle(self, order, action, now)
+    local id = order.id
+    if action == "confirm" then
+        order.reservedAt = now
+    elseif action == "release" then
+        order.reservedAt = nil
+    end
+    local claim = self.claims[id]
+    if claim and action == "refund" then
+        -- The materials of the artisan before are back: who waits for the
+        -- order is confirmed now.
+        claim.revision = order.revision
+    else
+        self.claims[id] = nil
+    end
+    self.publicClaims[Order.key(order.owner, id)] = nil
+    if action == "public" then
+        self:save(order)
+    end
+    self:publish(order)
+end
+
+--- An action of a member on an order of this character, who alone changes it.
 function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
     local core = self.core
     local order = self:get(core.character, id)
@@ -86,93 +156,28 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
         return false
     end
     if action == "claim" then
-        if
-            actor == order.owner
-            or order.status ~= "open"
-            or at >= order.expires
-            or now - at >= day
-            or not Order.open(order, now)
-        then
-            return false
-        end
-        if not self:eligible(actor, order) then
-            -- Who claims is registered. Versions before 3.43 tell it only to
-            -- who asks.
-            if not self:registered(actor, order.profession) then
-                self:touch()
-            end
-            core.profiles:requestMemberProfile(actor, true)
-            return false
-        end
-        local claim = self.claims[id]
-        if
-            not claim
-            or claim.revision ~= revision
-            or not self:eligible(claim.guid, order)
-            or at < claim.at
-            or (at == claim.at and actor < claim.guid)
-        then
-            self.claims[id] = {
-                guid = actor,
-                revision = revision,
-                at = at,
-                decideAt = claim and claim.revision == revision and claim.decideAt
-                    or now + (order.target and 0 or claimWindow),
-            }
-            self.reconcileAt = nil
-            core:notify("noticeOrderClaim")
-        end
-        if order.target then
-            self:acceptAction(core.character, id, revision, "confirm", { quantity = 0, row = 0 }, now, now)
-        end
-        return true
-    end
-    if action == "confirm" then
+        return acceptClaim(self, order, actor, at, now)
+    elseif action == "confirm" then
         argument.candidate = self:candidate(order)
-    end
-    local moderate = moderationActions[action] and not order.target and self:canModerate(actor)
-    if action == "public" then
-        local public = self:data(false).shared
-        local total = 0
-        for _ in pairs(public) do
-            total = total + 1
-        end
-        if total >= 1024 then
-            return false
-        end
+    elseif action == "public" and addon.count(self:data(false).shared) >= 1024 then
+        return false
     end
     if not self.transport.outbox:canEnqueue(1, order.id, action ~= "public" and order.target or nil) then
         return false, "syncQueueFull"
     end
+    local moderate = moderationActions[action] and not order.target and self:canModerate(actor)
     local before = Order.state(order, now)
-    if Order.apply(order, actor, action, argument, now, moderate, at) then
-        Order.recordDelivery(order, actor, action, argument, at)
-        self:noticeShipment(order, before, now)
-        addon.Finalizations.order(self.core, order)
-        if addon.DebugLog and deliverySignals[action] then
-            addon.DebugLog.event(deliverySignals[action])
-        end
-        if action == "confirm" then
-            order.reservedAt = now
-        elseif action == "release" then
-            order.reservedAt = nil
-        end
-        local claim = self.claims[id]
-        if claim and action == "refund" then
-            -- The materials of the artisan before are back: who waits for the
-            -- order is confirmed now.
-            claim.revision = order.revision
-        else
-            self.claims[id] = nil
-        end
-        self.publicClaims[Order.key(order.owner, order.id)] = nil
-        if action == "public" then
-            self:save(order)
-        end
-        self:publish(order)
-        return true
+    if not Order.apply(order, actor, action, argument, now, moderate, at) then
+        return false
     end
-    return false
+    Order.recordDelivery(order, actor, action, argument, at)
+    self:noticeShipment(order, before, now)
+    addon.Finalizations.order(core, order)
+    if addon.DebugLog and deliverySignals[action] then
+        addon.DebugLog.event(deliverySignals[action])
+    end
+    settle(self, order, action, now)
+    return true
 end
 
 -- Shipment completes an order, so the requester is told once to collect the mail.

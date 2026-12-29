@@ -316,106 +316,100 @@ function Crafting:hasSupplier(order)
     return false
 end
 
+local function plain(text, limit)
+    return type(text) == "string" and #text <= limit and not text:find("%c")
+end
+
+-- What the form asks, and for how long; nil when a field is not valid.
+local function readInput(input)
+    local wanted = {
+        target = input.target,
+        service = input.service == true or nil,
+        profession = input.profession or 0,
+        recipe = input.recipe or 0,
+        quantity = input.quantity,
+        method = input.method,
+        reason = input.reason,
+        notes = input.notes,
+        materials = Order.materials(input.materials or ""),
+    }
+    if wanted.service then
+        -- A service has no output item and is always delivered in person.
+        wanted.item, wanted.method = 0, 1
+        if
+            wanted.recipe == 0
+            or wanted.profession ~= Order.serviceProfession
+            or (input.item and input.item ~= "")
+        then
+            return nil
+        end
+    else
+        wanted.item, wanted.variant = Order.item(input.item)
+    end
+    local duration = Order.durations[input.duration]
+    if
+        integer(wanted.profession, 0, maxID)
+        and integer(wanted.recipe, 0, maxID)
+        and wanted.item
+        and integer(wanted.quantity, 1, Order.maxQuantity)
+        and integer(wanted.method, 0, 2)
+        and duration
+        and plain(wanted.reason, 60)
+        and plain(wanted.notes, 100)
+        and wanted.materials
+    then
+        return wanted, duration
+    end
+end
+
+-- Why such an order can not be made now, or nil.
+local function refusal(self, wanted, now)
+    local core, target = self.core, wanted.target
+    if not self.transport then
+        return "unavailable"
+    elseif
+        target
+        and (target == core.character or not core.roster.members[target] or not self:eligible(target, wanted))
+    then
+        return "craftIneligible"
+    elseif
+        not wanted.service
+        and not addon.DeliveryReader.transferable(core.platform, wanted.variant or wanted.item)
+    then
+        return "craftTransferUnknown"
+    elseif not target and not self:hasSupplier(wanted) then
+        return "craftIneligible"
+    end
+    for _, existing in ipairs(self:list()) do
+        if existing.owner == core.character and now - existing.created < 10 then
+            return "craftCreateCooldown"
+        end
+    end
+    return self:activeCount(now) >= maxActive and "craftLimit" or nil
+end
+
 function Crafting:create(input)
     local core = self.core
     local now = core.platform:serverTime()
     if not now or not core:verified() then
         return nil, "unavailable"
     end
-    local profession, recipe = input.profession or 0, input.recipe or 0
-    local quantity, method = input.quantity, input.method
-    local duration = Order.durations[input.duration]
-    local service = input.service == true or nil
-    local item, variant
-    if service then
-        -- A service has no output item and is always delivered in person.
-        item, method = 0, 1
-        if recipe == 0 or profession ~= Order.serviceProfession or (input.item and input.item ~= "") then
-            return nil, "craftInvalid"
-        end
-    else
-        item, variant = Order.item(input.item)
-    end
-    local reason, notes = input.reason, input.notes
-    local materials = Order.materials(input.materials or "")
-    if
-        not integer(profession, 0, maxID)
-        or not integer(recipe, 0, maxID)
-        or not item
-        or not integer(quantity, 1, Order.maxQuantity)
-        or not integer(method, 0, 2)
-        or not duration
-        or type(reason) ~= "string"
-        or #reason > 60
-        or reason:find("%c")
-        or type(notes) ~= "string"
-        or #notes > 100
-        or notes:find("%c")
-        or not materials
-    then
+    local order, duration = readInput(input)
+    if not order then
         return nil, "craftInvalid"
     end
-    if not self.transport then
-        return nil, "unavailable"
-    end
-    local target = input.target
-    if
-        target
-        and (
-            target == core.character
-            or not core.roster.members[target]
-            or not self:eligible(
-                target,
-                { profession = profession, recipe = recipe, item = item, service = service }
-            )
-        )
-    then
-        return nil, "craftIneligible"
-    end
-    if not service and not addon.DeliveryReader.transferable(core.platform, variant or item) then
-        return nil, "craftTransferUnknown"
-    end
-    if
-        not target
-        and not self:hasSupplier({ profession = profession, recipe = recipe, item = item, service = service })
-    then
-        return nil, "craftIneligible"
-    end
-    for _, existing in ipairs(self:list()) do
-        if existing.owner == core.character and now - existing.created < 10 then
-            return nil, "craftCreateCooldown"
-        end
-    end
-    if self:activeCount(now) >= maxActive then
-        return nil, "craftLimit"
+    local refused = refusal(self, order, now)
+    if refused then
+        return nil, refused
     end
     local id = core.platform:nonce(core.character .. ":order")
     if self:get(core.character, id) then
         return nil, "craftRetry"
     end
-    local order = {
-        owner = core.character,
-        id = id,
-        revision = 1,
-        generation = 0,
-        status = "open",
-        profession = profession,
-        recipe = recipe,
-        item = item,
-        variant = variant,
-        quantity = quantity,
-        method = method,
-        created = now,
-        expires = now + duration,
-        changed = now,
-        sent = 0,
-        received = 0,
-        target = target,
-        reason = reason,
-        notes = notes,
-        materials = materials,
-        service = service,
-    }
+    order.owner, order.id = core.character, id
+    order.revision, order.generation, order.status = 1, 0, "open"
+    order.created, order.changed, order.expires = now, now, now + duration
+    order.sent, order.received = 0, 0
     if not self.transport.outbox:canEnqueue() then
         return nil, "syncQueueFull"
     end
