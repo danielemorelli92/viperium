@@ -96,7 +96,7 @@ end
 function Event.stepCapacity(kind, capacity, delta, reserved)
     local floor = math.max(1, reserved)
     if kind ~= "raid" then
-        return math.max(floor, math.min(40, capacity + delta))
+        return math.min(40, math.max(floor, capacity + delta))
     end
     local best
     for _, size in ipairs(Event.raidSizes) do

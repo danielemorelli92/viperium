@@ -49,6 +49,12 @@ local function kindOf(row)
     return row.competition and "competition" or row.record.current.kind
 end
 
+-- The title of an event in a list, where a cancelled one says so.
+local function listed(event)
+    local title = display(event.title)
+    return event.cancelled and L.calendarCancelledRow:format(title) or title
+end
+
 local function buildPips(parent)
     local pips = CreateFrame("Frame", nil, parent)
     pips:SetSize(250, 12)
@@ -518,14 +524,16 @@ function View:refreshOffline()
         control:SetShown(row ~= nil)
         if row then
             local event = row.event
-            local name = event.cancelled and L.calendarCancelledRow:format(display(event.title))
-                or display(event.title)
             local _, _, day, hour, minute, weekday = Date.parts(Date.toRome(event.start))
-            control:SetText(L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name))
+            control:SetText(
+                L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, listed(event))
+            )
         end
     end
     local rest = #rows - #self.offlineButtons
-    self.offlineMore:SetText(rest > 0 and L.calendarOfflineMore:format(rest) or "")
+    self.offlineMore:SetText(
+        rest == 1 and L.calendarOfflineMoreOne or rest > 1 and L.calendarOfflineMore:format(rest) or ""
+    )
     return true
 end
 
@@ -1074,11 +1082,7 @@ function View:refreshGrid(at, width, height)
                     local _, _, _, hour, minute = Date.parts(Date.toRome(event.start))
                     row.bar:SetColorTexture(unpack(color))
                     Theme.setText(row.time, ("%02d:%02d"):format(hour, minute))
-                    local name = display(event.title)
-                    if event.cancelled then
-                        name = L.calendarCancelledRow:format(name)
-                    end
-                    Theme.setText(row.title, name)
+                    Theme.setText(row.title, listed(event))
                     local joined = not entry.competition
                         and entry.record.responses
                         and entry.record.responses[me]
@@ -1158,8 +1162,7 @@ function View:describe(row, at)
     local kind = kindOf(row)
     local _, _, _, hour, minute = Date.parts(Date.toRome(event.start))
     view.time = ("%02d:%02d"):format(hour, minute)
-    view.title = event.cancelled and L.calendarCancelledRow:format(display(event.title))
-        or display(event.title)
+    view.title = listed(event)
     view.color = View.kindColors[kind] or colors.gold
     local kindName = ("|cff%02x%02x%02x%s|r"):format(
         view.color[1] * 255,
@@ -1370,7 +1373,7 @@ function View:refreshSide(day, at, height)
                     nextDay,
                     hour,
                     minute,
-                    display(event.title)
+                    listed(event)
                 )
             )
         end

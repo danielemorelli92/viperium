@@ -320,3 +320,50 @@ page("an open calendar asks the guild once in five minutes", function(core, _, v
     stage.tick(120)
     equal(questions(), 1)
 end)
+
+page("a cancelled event says so also among the next ones of the day", function(core, _, view)
+    local start = Date.fromRome(dayAhead(core, 2) + 20 * hour)
+    local key = create(core, { title = "Molten Core", start = start, cutoff = start })
+    equal(core.calendar:cancel(core.calendar:get(key)), "calendarCancelled")
+    view:refresh()
+    local line = view.upcoming[1]
+    assert(line:IsVisible())
+    assert(line:GetText():find("Molten Core (annullato)", 1, true), line:GetText())
+end)
+
+page("the box of the changes counts one more in words", function(core, _, view)
+    local calendar, at = core.calendar, core.platform:serverTime()
+    for index = 1, 7 do
+        calendar:collectOffline(create(core, { title = "Evento " .. index }), { changed = at })
+    end
+    view:refresh()
+    equal(view.offlineMore:GetText(), L.calendarOfflineMore:format(2))
+    stage.press(view.offlineButtons[1])
+    view:openBoard()
+    equal(view.offlineMore:GetText(), L.calendarOfflineMoreOne)
+    stage.press(view.offlineButtons[1])
+    view:openBoard()
+    equal(view.offlineMore:GetText(), "")
+end)
+
+page("the seats of the form stop at the sizes of the event", function(_, _, view)
+    view:openForm()
+    local form = view.form
+    local function buttons()
+        view:refresh()
+        return ("%d %s %s"):format(
+            form.counts.capacity,
+            tostring(form.capacity.less:IsEnabled()),
+            tostring(form.capacity.more:IsEnabled())
+        )
+    end
+    form:chooseKind("raid")
+    equal(buttons(), "10 false true")
+    stage.press(form.capacity.more)
+    equal(buttons(), "20 true true")
+    stage.press(form.capacity.more)
+    equal(buttons(), "40 true false")
+    form:chooseKind("dungeon")
+    form.counts.capacity = 1
+    equal(buttons(), "1 false true")
+end)

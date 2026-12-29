@@ -838,6 +838,7 @@ addon.L = {
     calendarOfflineOne = "Mentre eri offline è cambiato un evento a cui sei iscritto:",
     calendarOfflineMany = "Mentre eri offline sono cambiati %d eventi a cui sei iscritto:",
     calendarOfflineMore = "…e altri %d. Aprine uno per vedere i successivi.",
+    calendarOfflineMoreOne = "…e un altro. Aprine uno per vederlo.",
     calendarOfflineDismiss = "Chiudi",
     calendarQuotaReleased = "Iscrizioni chiuse: i posti riservati rimasti liberi vanno a chi è in coda, in ordine di iscrizione.",
     calendarQuotaTooMany = "I posti riservati superano i posti totali.",

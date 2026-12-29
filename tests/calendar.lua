@@ -683,6 +683,7 @@ test("raid seats follow the sizes of the game", function()
     equal(Event.stepCapacity("raid", 15, -1, 0), 10)
     equal(Event.stepCapacity("dungeon", 5, 1, 0), 6)
     equal(Event.stepCapacity("dungeon", 1, -1, 0), 1)
+    equal(Event.stepCapacity("dungeon", 39, 1, 50), 40)
 end)
 
 test(

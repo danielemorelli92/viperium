@@ -422,8 +422,15 @@ function Form:refresh()
         local key = quotaFields[role]
         Theme.setStepper(self.roleRows[role].stepper, self.counts[key], 0, self.counts.capacity)
     end
+    -- The buttons stop where a press changes nothing: a raid has few sizes.
+    local capacity = self.counts.capacity
     local reserved = self.counts.tanks + self.counts.healers + self.counts.damage
-    Theme.setStepper(self.capacity, self.counts.capacity, math.max(1, reserved), 40)
+    Theme.setStepper(
+        self.capacity,
+        capacity,
+        Event.stepCapacity(kind, capacity, -1, reserved),
+        Event.stepCapacity(kind, capacity, 1, reserved)
+    )
     Theme.setStepper(self.repeatStepper, self.repeatCount, 2, maximumRepeats)
     self:refreshPreview()
     self:layout()
