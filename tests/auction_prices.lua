@@ -623,6 +623,96 @@ test("a step that was started is finished before another recipe is advised", fun
     equal(ask().recipe.id, 11)
 end)
 
+-- 29 December 2026: "Crea 10" trousers, and another recipe after six or seven of
+-- them, as luck had already given all the points the number aimed at.
+test("the advice changes only once the advised number of crafts is made", function()
+    local Choice = addon.ProfessionChoice
+    -- Leatherworking 240 to 255, where the owner saw it. `lucky` says whether a
+    -- craft gives a point; `disturb` is what else happens after each craft.
+    local function run(lucky, disturb)
+        local prices, record = fixture(), {}
+        prices.core.private = {
+            record = function()
+                return record
+            end,
+        }
+        prices:store().items = { [1] = { p = 100, q = 9999, t = NOW }, [2] = { p = 300, q = 9999, t = NOW } }
+        local skill = { id = 165, rank = 240, maximum = 300 }
+        local first, second = known(11, "medium", { { 1, 10 } }), known(12, "optimal", { { 2, 10 } })
+        first.grey, second.grey = 275, 300
+        local world = { prices = prices, skill = skill, first = first, second = second, owned = {} }
+        world.capture = { rank = 240, maximum = 300, recipes = { first, second } }
+        local function ask()
+            world.capture.rank = skill.rank
+            return Choice.compare(prices, skill, world.capture, nil, function(id)
+                return world.owned[id] or 0
+            end, false, true)
+        end
+        local choice = ask()
+        equal(choice.recipe.id, 11)
+        local count = math.ceil(choice.steps[1].crafts)
+        assert(count > 5, "a yellow recipe takes more crafts than points")
+        world.owned[1] = count * 10
+        for made = 1, count do
+            Choice.crafted(prices, 99)
+            Choice.crafted(prices, 11)
+            world.owned[1] = world.owned[1] - 10
+            if lucky(made) then
+                skill.rank = skill.rank + 1
+            end
+            if disturb then
+                disturb(world, made)
+            end
+            choice = ask()
+            if made < count then
+                equal(choice.recipe.id, 11)
+                equal(math.ceil(choice.steps[1].crafts), count - made)
+            end
+        end
+        return choice, skill, record, count
+    end
+    local function always()
+        return true
+    end
+    local choice, skill, record, count = run(always)
+    equal(skill.rank, 240 + count)
+    equal(record.professionSteps[165].made, 0)
+    equal(choice.held, false)
+    -- Without luck the number ends all the same, then a new one is given.
+    choice, skill, record = run(function()
+        return false
+    end)
+    equal(skill.rank, 240)
+    equal(choice.underWay, nil)
+    equal(record.professionSteps[165].made, 0)
+    -- A cheaper recipe, a green one, a price that is missing.
+    run(always, function(world)
+        world.prices:store().items[2].p = 1
+        world.prices:changed()
+    end)
+    run(always, function(world)
+        world.first.difficulty = "easy"
+    end)
+    run(always, function(world, made)
+        world.prices:store().items[1] = made % 2 == 0 and { p = 100, q = 9999, t = NOW } or nil
+        world.prices:changed()
+    end)
+end)
+
+test("no more crafts than needed are advised where the points stop", function()
+    local Choice = addon.ProfessionChoice
+    local prices = fixture()
+    prices:store().items = { [1] = { p = 100, q = 9999, t = NOW } }
+    local recipe = known(11, "medium", { { 1, 10 } })
+    recipe.grey = 260
+    local capture = { rank = 222, maximum = 225, recipes = { recipe } }
+    local choice = Choice.compare(prices, { id = 165, rank = 222, maximum = 225 }, capture, nil, function()
+        return 0
+    end, false, true)
+    equal(choice.steps[1].to, 225)
+    equal(choice.steps[1].crafts, 3)
+end)
+
 test("the running addon keeps a comparison until something it used changes", function()
     local Choice = addon.ProfessionChoice
     local prices = fixture()

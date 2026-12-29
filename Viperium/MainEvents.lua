@@ -281,6 +281,9 @@ local handlers = {
     UNIT_SPELLCAST_SUCCEEDED = function(_, unit, cast, spell)
         addon.LootEvidence.cast(core.competitions, unit, cast, spell)
         core.fieldData:cast(spell)
+        if unit == "player" then
+            addon.ProfessionChoice.crafted(core.prices, platform:plain(spell))
+        end
     end,
     PARTY_KILL = function(_, attacker, target)
         addon.CompetitionEvidence.kill(core.competitions, attacker, target)

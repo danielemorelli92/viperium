@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Guidami**, professions: the advised recipe no longer changes halfway. When it says to make 10, it stays the same until all 10 are made, also when luck gives the points sooner, a price changes or the recipe turns green. Close to the cap of the profession it asks only for the crafts surely needed.
+
 ## 3.49.0
 
 - **Equipaggiamento**: 90 pieces sold only from a rank of a reputation (Warsong Outriders, Frostwolf Clan and two more) looked open to everybody, as Rune of Perfection did. They now ask for the rank, count as a long effort until the character has it, and lead to the guide of that reputation. Another 67 pieces that already asked for a rank no longer show a second way without it.
