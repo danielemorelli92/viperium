@@ -413,10 +413,8 @@ local function upvalue(fn, name, replacement)
     end
 end
 upvalue(dispatch, "core", core)
-local handlers = upvalue(dispatch, "handlers")
 -- Wire the UI into the shared refresh reached by the real zone handler.
-local craftingContextChanged = upvalue(handlers.ZONE_CHANGED, "craftingContextChanged")
-upvalue(craftingContextChanged, "ui", ui)
+addon.MainEvents.bind({platform = core.platform, core = core, ui = ui})
 core.activities.invalidate = function() end
 -- Shared observations are covered by tests/field_data.lua and inert here.
 core.fieldData = {moved = function() end}

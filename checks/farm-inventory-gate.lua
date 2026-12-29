@@ -915,9 +915,7 @@ if arg[2] == "guidami-vendor" then
         end
         local dispatch = assert(eventFrame.scripts.OnEvent)
         upvalue(dispatch, "core", core)
-        local handlers = upvalue(dispatch, "handlers")
-        local zoneChanged = upvalue(handlers.ZONE_CHANGED_NEW_AREA, "zoneContextChanged")
-        upvalue(upvalue(zoneChanged, "craftingContextChanged"), "ui", ui)
+        addon.MainEvents.bind({platform = core.platform, core = core, ui = ui})
         core.activities.invalidate = noop
         -- 3.0 also maintains battleground competitions on zone change; that is
         -- covered by tests/battleground_honor.lua and is inert here.

@@ -434,6 +434,7 @@ UIGuidami.lua
 UINotices.lua
 DiagnosticsDualSpec.lua
 DiagnosticsEquipment.lua
+DiagnosticsBattlegrounds.lua
 DiagnosticsReport.lua
 Shell.lua
 ShellMenu.lua
@@ -442,4 +443,5 @@ QuestGuideButton.lua
 Commands.lua
 LiveSurfaceChecks.lua
 LiveChecks.lua
+MainEvents.lua
 Main.lua
