@@ -247,9 +247,10 @@ function Service:settledHere(key, record)
     if not (guild.competitionResults or {})[key] or not (guild.pointLedger or {})[key] then
         return false
     end
+    local departed = record.departed or {}
     for _, entry in pairs(record.event.teams > 0 and record.ledger or {}) do
-        local departed = (record.departed or {})[entry.target]
-        if not record.players[entry.target] and not (departed and departed.team) then
+        local gone = departed[entry.target]
+        if not record.players[entry.target] and not (gone and gone.team) then
             return false
         end
     end
