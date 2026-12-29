@@ -360,8 +360,7 @@ return function(runtime, ui)
             catalogue = { BackSlot = cloaks },
             sources = sources,
         }
-        local view, state = ui.upgrades, nil
-        rows, state = scan()
+        local view, found, state = ui.upgrades, scan()
         preserve(view, { "pilotProjection", "pilotKinds", "pilotKind" })
         view.pilotProjection = nil
         swap(view, "screen", "personal")
@@ -369,8 +368,8 @@ return function(runtime, ui)
         swap(view, "manualSelection", nil)
         swap(view, "inventory", state)
         local pages = view:personalPilotPages({
-            inventory = rows,
-            pilot = rows.pilot,
+            inventory = found,
+            pilot = found.pilot,
             owned = {},
             acquire = {},
             pages = {},

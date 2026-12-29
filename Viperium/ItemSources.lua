@@ -563,8 +563,8 @@ local function gather(core)
         return artisans
     end
     artisans = { core = core, at = now }
-    local data, members = core.crafting:data(false), core.roster and core.roster.members or {}
-    for guid in pairs(data and data.artisans or {}) do
+    local crafting, members = core.crafting:data(false), core.roster and core.roster.members or {}
+    for guid in pairs(crafting and crafting.artisans or {}) do
         local member = members[guid]
         if member and guid ~= core.character and core.crafting:isArtisan(guid) then
             local profile = core.profiles:memberProfile(guid)
