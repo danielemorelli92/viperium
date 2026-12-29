@@ -1310,3 +1310,25 @@ test("an answer cut short by a full queue is given again at the next request", f
     crafting:reply(peer, now + 120)
     equal(sent, 1)
 end)
+
+test("an artisan who registers again after a new installation is an artisan for everybody", function()
+    local world = World.new()
+    local owner, artisan = world:player("Owner", 1), world:player("Artisan", 5)
+    artisan.professionSlots = { 1 }
+    artisan.professions = { [1] = { id = 165, name = "Leatherworking", rank = 100, maximum = 150 } }
+    local reader, core = world:connect(owner), world:connect(artisan)
+    world:step(30)
+    for _, active in ipairs({ true, false }) do
+        equal(core.crafting:setRegistration(165, active), "craftSaved")
+        world:step(10)
+        equal(reader.crafting:registered(artisan.guid, 165) or false, active)
+    end
+    world:logout(artisan)
+    world:step(60)
+    artisan.presence = 1
+    core = world:connect(artisan)
+    world:step(40)
+    equal(core.crafting:setRegistration(165, true), "craftSaved")
+    world:step(10)
+    equal(reader.crafting:registered(artisan.guid, 165), true)
+end)

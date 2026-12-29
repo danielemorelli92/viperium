@@ -3967,6 +3967,32 @@ runtime.administratorName = nativeLeader.name
 fire("PLAYER_GUILD_UPDATE", "player")
 world.now = world.now + 2
 tick()
+do
+    -- After a loading screen the client can name no guild for a moment: the open page waits and comes back.
+    local page = mainUi.page
+    mainUi:navigate("calendar")
+    equal(mainUi.page, "calendar")
+    player.guild = nil
+    fire("PLAYER_ENTERING_WORLD")
+    tick()
+    equal(mainUi.page, "overview")
+    player.guild = 17
+    fire("PLAYER_GUILD_UPDATE", "player")
+    world.now = world.now + 1
+    tick()
+    equal(mainUi.page, "calendar")
+    -- Unless the player chooses Panoramica meanwhile.
+    player.guild = nil
+    fire("PLAYER_ENTERING_WORLD")
+    tick()
+    mainUi:navigate("overview")
+    player.guild = 17
+    fire("PLAYER_GUILD_UPDATE", "player")
+    world.now = world.now + 1
+    tick()
+    equal(mainUi.page, "overview")
+    mainUi:navigate(page)
+end
 local options = assert(settingsShortcut)
 options.scripts.OnClick(options)
 local changes

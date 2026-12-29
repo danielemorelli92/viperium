@@ -373,3 +373,35 @@ test("an administrator who leads the guild sends a single presence", function()
     end
     equal(table.concat(kinds, ","), "V2")
 end)
+
+test("a new version of the administrator reaches who already knows its record", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio Visconti", 3))
+    local member = world:player("Member", 6)
+    local admin = connect(world, muzio, "2.40.0", "2.0.0", false)
+    local tester = connect(world, member, "2.40.0", "2.0.0", false)
+    world:step(60)
+    local revision = tester.release.record.revision
+    equal(tester.release.latest.text, "2.40.0")
+    muzio.core = nil
+    admin = connect(world, muzio, "2.41.0", "2.0.0", false, admin.db)
+    world:step(60)
+    equal(tester.release.latest.text, "2.41.0")
+    equal(tester.release.record.revision, revision)
+    -- It is still known after a new login.
+    tester = connect(world, member, "2.40.0", "2.0.0", false, tester.db)
+    world:step(1)
+    equal(tester.release.latest.text, "2.41.0")
+    -- The minimum chosen after a new installation of the administrator holds too.
+    for _, floor in ipairs({ "2.38.0", "2.39.0" }) do
+        equal(admin.release:setFloor(floor), "releaseFloorSaved")
+        world:step(30)
+    end
+    equal(tester.release.required.text, "2.39.0")
+    muzio.core = nil
+    admin = connect(world, muzio, "2.41.0", "2.0.0", false)
+    world:step(60)
+    equal(admin.release:setFloor("2.37.0"), "releaseFloorSaved")
+    world:step(30)
+    equal(tester.release.required.text, "2.37.0")
+end)

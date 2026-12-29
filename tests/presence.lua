@@ -197,3 +197,80 @@ test("an artisan answers a crafting HELLO once per continuous presence", functio
     artisan.crafting:reply(newcomer.guid, now + 800)
     equal(#queue, 3)
 end)
+
+test("a loading screen that names no guild for a moment leaves the session and sends nothing", function()
+    local world, players = onlineWorld(8, true)
+    world:step(200)
+    local player, mark = players[8], world.now
+    local core = player.core
+    local session = core.sync
+    player.unnamed = true
+    core:enter()
+    world:step(1)
+    equal(core:ready(), false)
+    player.unnamed = nil
+    world:step(60)
+    equal(core:ready(), true)
+    equal(core.sync, session)
+    equal(core.sync.peerCount, 7)
+    equal(world:count(mark), 0)
+    -- After a longer time the session ends, and the return is announced again.
+    player.unnamed = true
+    core:enter()
+    world:step(32)
+    equal(core.sync, nil)
+    player.unnamed = nil
+    core:invalidate(true)
+    world:step(20)
+    assert(core.sync ~= session)
+    equal(core.sync.peerCount, 7)
+end)
+
+test("what arrives while the roster waits to be read again is not lost", function()
+    local world, players = onlineWorld(3, true)
+    world:step(120)
+    local author, reader = players[1].core, players[3].core
+    for index, disturb in ipairs({
+        function() -- Somebody leaves the guild (Main, CLUB_MEMBER_REMOVED).
+            reader:invalidate(false)
+        end,
+        function() -- A loading screen.
+            reader:enter()
+        end,
+    }) do
+        equal(author.announcements:save("Avviso " .. index, 24), "announcementSaved")
+        for _ = 1, 60 do
+            world.now = world.now + 0.5
+            for _, player in ipairs(players) do
+                player.core:tick()
+            end
+            if #world.messages > 0 then
+                disturb()
+            end
+            world:deliver()
+        end
+        equal(#reader.announcements:list(reader.platform:serverTime()), index)
+    end
+end)
+
+test("a permission changed while the client throttles reaches who is online", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio Visconti", 2))
+    local leader, peer = world:player("Leader", 1), world:player("Peer", 5)
+    muzio.presence, leader.presence, peer.presence = 1, 1, 1
+    local admin = world:connect(muzio)
+    world:connect(leader)
+    local core = world:connect(peer)
+    world:step(60)
+    equal(admin.policy:changeCapability("publishAnnouncement", 4), "policySaved")
+    world:step(20)
+    equal(core.policy:can("publishAnnouncement"), false)
+    local untilAt = world.now + 10
+    world.sendResult = function(packet)
+        return packet.from == muzio and world.now < untilAt and 3 or 0
+    end
+    equal(admin.policy:changeCapability("publishAnnouncement", 5), "policySaved")
+    world:step(90)
+    equal(core.policy.record.revision, admin.policy.record.revision)
+    equal(core.policy:can("publishAnnouncement"), true)
+end)
