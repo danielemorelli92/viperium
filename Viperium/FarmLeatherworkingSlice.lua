@@ -261,19 +261,7 @@ function Adapter.coverage(skill, faction, level, observed)
             end
         end
     elseif observed then
-        result.current = Adapter.plan(
-            skill,
-            observed.capture,
-            observed.record,
-            faction,
-            observed.skinning,
-            level,
-            observed.withdrawal,
-            observed.previous,
-            observed.localMap,
-            observed.route,
-            observed.conversion
-        )
+        result.current = Adapter.plan(skill, faction, level, observed)
         if observed.project then
             result.projection = Adapter.projection(result.bands, result.current, observed)
         end

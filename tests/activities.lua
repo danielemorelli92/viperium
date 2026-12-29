@@ -1569,7 +1569,8 @@ test("an English-client profession read persists per character until the rank or
     local record = { farmInventory = { bags = { complete = true, observedAt = 1, containers = {} } } }
     local function status(core)
         local captures = core.activities:professionCaptures()
-        return addon.FarmLeatherworkingSlice.plan(skill, captures[165], record, "Horde").status
+        local observed = { capture = captures[165], record = record }
+        return addon.FarmLeatherworkingSlice.plan(skill, "Horde", nil, observed).status
     end
 
     -- Before any read the guide waits for the profession window.
