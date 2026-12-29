@@ -83,8 +83,23 @@ const cases = {
     page.on("requestfailed", (request) => fail(name, `missing ${request.url()}`));
     await page.addInitScript((given) => {
       window.sent = [];
-      const invoke = async (command, data) => { if (command === "act") window.sent.push(data.action); return given; };
-      window.__TAURI__ = { core: { invoke }, event: { listen: () => {} } };
+      const invoke = async (command, data) => {
+        // The app may change between the two: it would never be told.
+        if (command === "state" && !window.tell) throw new Error("the state is asked before the changes are heard");
+        if (command === "act") {
+          window.sent.push(data.action);
+          if (window.refused) {
+            window.tell({ payload: window.refused });
+            throw "Non riesco";
+          }
+        }
+        return given;
+      };
+      const listen = async (_, heard) => {
+        await new Promise((done) => setTimeout(done));
+        window.tell = heard;
+      };
+      window.__TAURI__ = { core: { invoke }, event: { listen } };
     }, content);
     await page.goto(`file://${path.resolve(__dirname, "../ui/index.html")}`);
     if (button) await page.locator("#rail [data-page]", { hasText: button }).click();
@@ -109,7 +124,14 @@ const cases = {
       if (!sent.includes('"feature":"updates","on":true') || !sent.includes('"app_updates":true')) fail(name, `sent ${sent}`);
     }
     if (name === "options") {
-      await page.getByRole("switch", { name: "Chi è su Discord" }).click();
+      // An action that fails halfway: the window shows what the app has now.
+      const discord = page.getByRole("switch", { name: "Chi è su Discord" });
+      await page.evaluate((changed) => { window.refused = changed; }, cases["discord-off"][0]);
+      await discord.click();
+      await page.getByText("Non riesco").waitFor({ timeout: 2000 });
+      if (await discord.isChecked()) fail(name, "a change during an action is lost");
+      await page.evaluate((changed) => { window.refused = null; window.tell({ payload: changed }); }, content);
+      await discord.click();
       await page.getByRole("button", { name: "Disinstalla…" }).click();
       await page.getByRole("button", { name: "Disinstalla", exact: true }).click();
       await page.waitForTimeout(50);
