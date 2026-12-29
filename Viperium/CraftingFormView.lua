@@ -180,17 +180,8 @@ end
 
 local fieldLeft = 118
 
-function View:buildDraft(pane)
-    local scroll = addon.Widgets.scrollFrame(pane)
-    scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT")
-    scroll:SetPoint("BOTTOMRIGHT", -14, 20)
-    self.draftScroll = scroll
-    local details = CreateFrame("Frame", nil, scroll.content)
-    local options = Theme.part(scroll.content, L.craftCreateMaterials)
-    self.draftDetails, self.draftOptions = details, options
-
-    -- The recipe: what is asked and how many can make it.
+-- The recipe: what is asked and how many can make it.
+local function buildCard(self, details)
     local card = CreateFrame("Frame", nil, details)
     card:SetPoint("TOPLEFT")
     card:SetPoint("TOPRIGHT")
@@ -211,21 +202,14 @@ function View:buildDraft(pane)
     self.createScope:SetPoint("RIGHT", self.itemChange, "LEFT", -10, 0)
     self.createScope:SetWordWrap(false)
     self.recipeCard = card
+end
 
-    local rows = {
-        field(details, L.craftCreateQty),
-        field(details, L.craftAskWho),
-        field(details, L.craftCreateMethod),
-        field(details, L.craftCreateDuration),
-        field(details, L.craftCreateNotes, 60),
-    }
-    rows[5].rule:Hide()
-    self.draftFields = rows
-    self.quantityBox = stepper(rows[1])
+local function buildInputs(self, quantity, notes)
+    self.quantityBox = stepper(quantity)
     self.quantityBox:SetPoint("TOPLEFT", fieldLeft, -7)
     self.inputs = {
         quantity = self.quantityBox.field,
-        notes = Theme.textField(rows[5], 200, L.craftNotesHint, 100),
+        notes = Theme.textField(notes, 200, L.craftNotesHint, 100),
     }
     self.inputs.notes:SetPoint("TOPLEFT", fieldLeft, -10)
     self.inputs.notes:SetPoint("RIGHT")
@@ -239,7 +223,11 @@ function View:buildDraft(pane)
             self:layoutDraft(self.width or 600)
         end
     end)
-    self.scopeChoice = Theme.segmentedBar(rows[2], 32, function(key)
+end
+
+-- The whole guild, or one artisan picked by name.
+local function buildScopeChoice(self, row)
+    self.scopeChoice = Theme.segmentedBar(row, 32, function(key)
         if key == "guild" then
             self.target = nil
             self:refresh()
@@ -247,42 +235,103 @@ function View:buildDraft(pane)
             local suppliers = self:suppliers()
             self.picker:open(L.craftAskWho, function(query)
                 return Names.results(suppliers, query)
-            end, function(row)
-                self.target = row.id
+            end, function(supplier)
+                self.target = supplier.id
                 self:refresh()
             end)
         end
     end)
     self.scopeChoice:SetPoint("TOPLEFT", fieldLeft, -7)
-    self.methodChoice = Theme.segmentedBar(rows[3], 32, function(key)
+end
+
+local function buildMethodChoice(self, row)
+    self.methodChoice = Theme.segmentedBar(row, 32, function(key)
         if not self.formService then
             self.method = key
             self:refresh()
         end
     end)
     self.methodChoice:SetPoint("TOPLEFT", fieldLeft, -7)
-    self.durationButton = Picker.dropdown(
-        rows[4],
-        L.craftDurations[Order.defaultDuration],
-        130,
-        0,
-        0,
-        function(_, menu)
-            for index, label in ipairs(L.craftDurations) do
-                menu:CreateRadio(label, function(value)
-                    return self.duration == value
-                end, function(value)
-                    self.duration = value
-                    self:refresh()
-                end, index)
-            end
+end
+
+local function buildDurationChoice(self, row)
+    local caption = L.craftDurations[Order.defaultDuration]
+    self.durationButton = Picker.dropdown(row, caption, 130, 0, 0, function(_, menu)
+        for index, label in ipairs(L.craftDurations) do
+            menu:CreateRadio(label, function(value)
+                return self.duration == value
+            end, function(value)
+                self.duration = value
+                self:refresh()
+            end, index)
         end
-    )
+    end)
     self.durationButton:ClearAllPoints()
     self.durationButton:SetPoint("TOPLEFT", fieldLeft, -8)
     self.durationButton:SetSize(140, 30)
+end
 
-    -- The materials: how many are needed and how many the player brings.
+local function buildFields(self, details)
+    local rows = {
+        field(details, L.craftCreateQty),
+        field(details, L.craftAskWho),
+        field(details, L.craftCreateMethod),
+        field(details, L.craftCreateDuration),
+        field(details, L.craftCreateNotes, 60),
+    }
+    rows[5].rule:Hide()
+    self.draftFields = rows
+    buildInputs(self, rows[1], rows[5])
+    buildScopeChoice(self, rows[2])
+    buildMethodChoice(self, rows[3])
+    buildDurationChoice(self, rows[4])
+end
+
+local function buildDraftRow(self, body, index)
+    local row = CreateFrame("Frame", nil, body)
+    row:SetHeight(materialHeight)
+    Theme.line(row, "BOTTOM", colors.divider)
+    row.slot = Theme.itemSlot(row, 28)
+    row.slot:SetPoint("LEFT")
+    row.mine = Theme.stepper(row, function(delta)
+        local material = self.formMaterials[index]
+        if material then
+            material.promised = math.max(0, math.min(material.needed, material.promised + delta))
+            -- Kept for a new quantity: who brings all of it still does.
+            self.formPromises[material.item] = material.promised == material.needed and math.huge
+                or material.promised
+            self:refresh()
+        end
+    end, 96)
+    row.mine:SetPoint("RIGHT")
+    row.count = ui.text(row, "body", colors.text)
+    row.count:SetPoint("RIGHT", row.mine, "LEFT", -16, 0)
+    row.count:SetJustifyH("RIGHT")
+    row.count:SetWidth(40)
+    row.name = Theme.button(row, "", 100, 20, function()
+        self:editMaterial(index)
+    end)
+    row.name.fill:SetColorTexture(0, 0, 0, 0)
+    row.name.edge:Hide()
+    row.name.lip:Hide()
+    row.name.label:ClearAllPoints()
+    row.name.label:SetPoint("LEFT")
+    row.name.label:SetPoint("RIGHT")
+    row.name.label:SetJustifyH("LEFT")
+    Theme.buttonFont(row.name, "body")
+    row.name:SetPoint("TOPLEFT", 38, -5)
+    row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+    row.have = ui.text(row, "meta", colors.muted)
+    row.have:SetPoint("TOPLEFT", 38, -26)
+    row.have:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+    row.have:SetWordWrap(false)
+    row:SetPoint("TOPLEFT", 0, -20 - (index - 1) * materialHeight)
+    row:SetPoint("TOPRIGHT", 0, -20 - (index - 1) * materialHeight)
+    return row
+end
+
+-- The materials: how many are needed and how many the player brings.
+local function buildDraftMaterials(self, options)
     local add = Theme.link(options.header, L.craftAddShort, function()
         self:addMaterial()
     end)
@@ -303,52 +352,27 @@ function View:buildDraft(pane)
     self.materialHeads[3]:SetPoint("TOPRIGHT")
     self.draftRows = {}
     for index = 1, Order.maxMaterials do
-        local row = CreateFrame("Frame", nil, body)
-        row:SetHeight(materialHeight)
-        Theme.line(row, "BOTTOM", colors.divider)
-        row.slot = Theme.itemSlot(row, 28)
-        row.slot:SetPoint("LEFT")
-        row.mine = Theme.stepper(row, function(delta)
-            local material = self.formMaterials[index]
-            if material then
-                material.promised = math.max(0, math.min(material.needed, material.promised + delta))
-                -- Kept for a new quantity: who brings all of it still does.
-                self.formPromises[material.item] = material.promised == material.needed and math.huge
-                    or material.promised
-                self:refresh()
-            end
-        end, 96)
-        row.mine:SetPoint("RIGHT")
-        row.count = ui.text(row, "body", colors.text)
-        row.count:SetPoint("RIGHT", row.mine, "LEFT", -16, 0)
-        row.count:SetJustifyH("RIGHT")
-        row.count:SetWidth(40)
-        row.name = Theme.button(row, "", 100, 20, function()
-            self:editMaterial(index)
-        end)
-        row.name.fill:SetColorTexture(0, 0, 0, 0)
-        row.name.edge:Hide()
-        row.name.lip:Hide()
-        row.name.label:ClearAllPoints()
-        row.name.label:SetPoint("LEFT")
-        row.name.label:SetPoint("RIGHT")
-        row.name.label:SetJustifyH("LEFT")
-        Theme.buttonFont(row.name, "body")
-        row.name:SetPoint("TOPLEFT", 38, -5)
-        row.name:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
-        row.have = ui.text(row, "meta", colors.muted)
-        row.have:SetPoint("TOPLEFT", 38, -26)
-        row.have:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
-        row.have:SetWordWrap(false)
-        row:SetPoint("TOPLEFT", 0, -20 - (index - 1) * materialHeight)
-        row:SetPoint("TOPRIGHT", 0, -20 - (index - 1) * materialHeight)
-        self.draftRows[index] = row
+        self.draftRows[index] = buildDraftRow(self, body, index)
     end
     self.materialChoice = ui.text(body, "body", colors.muted)
     self.materialChoice:SetPoint("TOPLEFT")
     self.materialChoice:SetText(L.craftNoMaterials)
     self.materialStatus = ui.text(body, "meta", colors.muted)
     self.materialStatus:SetWordWrap(true)
+end
+
+function View:buildDraft(pane)
+    local scroll = addon.Widgets.scrollFrame(pane)
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -14, 20)
+    self.draftScroll = scroll
+    local details = CreateFrame("Frame", nil, scroll.content)
+    local options = Theme.part(scroll.content, L.craftCreateMaterials)
+    self.draftDetails, self.draftOptions = details, options
+    buildCard(self, details)
+    buildFields(self, details)
+    buildDraftMaterials(self, options)
     self.draftSubmit = Theme.actionButton(pane, "primary", L.craftCreateSubmit, 140, function()
         self:submit()
     end, 34)
