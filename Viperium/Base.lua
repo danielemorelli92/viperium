@@ -57,6 +57,16 @@ function addon.trim(value)
     return (value:gsub("^[ \t\r\n]+", ""):gsub("[ \t\r\n]+$", ""))
 end
 
+--- A whole number as the guild reads it: 12.345 for 12345.
+function addon.grouped(value)
+    local text = tostring(math.floor(value))
+    local changed
+    repeat
+        text, changed = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
+    until changed == 0
+    return text
+end
+
 function addon.asciiLower(value)
     return (value:gsub("[A-Z]", function(letter)
         return string.char(letter:byte() + 32)

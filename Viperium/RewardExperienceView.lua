@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
-local colors = Theme.colors
+local colors, number = Theme.colors, addon.grouped
 local View = {}
 View.__index = View
 addon.RewardExperienceView = View
@@ -20,15 +20,6 @@ local evidenceStyles = {
     catalogued = { "sky", colors.info },
     offer = { "sky", colors.info },
 }
-
-local function number(value)
-    local text = tostring(math.floor(value))
-    local formatted
-    repeat
-        text, formatted = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
-    until formatted == 0
-    return text
-end
 
 local function questCount(count)
     return count == 1 and L.experienceQuestOne or L.experienceQuestCount:format(count)
