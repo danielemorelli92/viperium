@@ -50,6 +50,30 @@ def loot():
     return found
 
 
+def reputation_rewards():
+    """{ item: "r<faction>:<rank>" } of the reviewed reputations. The item
+    database often names only the merchant of a reward, not the rank it asks."""
+    text = (ROOT / "ViperiumDB" / "ReputationGuideData.lua").read_text(encoding="utf-8")
+    text = re.sub(r"--[^\n]*", "", text)
+    found, faction, rank = {}, None, None
+    for match in re.finditer(r"\bid = (\d+),\s*name =|\brank = (\d+)|\bitem = (\d+)|\{ \d+, (\d+) \}", text):
+        faction, rank = match[1] or faction, match[2] or rank
+        item = match[3] or match[4]
+        if item:
+            found.setdefault(int(item), f"r{faction}:{rank}")
+    return found
+
+
+def with_reputation(item, sources, rewards):
+    """What a reputation sells needs its rank: the merchant alone, or as player
+    versus player gear, would look open to everybody."""
+    if item in rewards and not any(row[0] == "r" for row in sources) and any(row[0] == "v" for row in sources):
+        sources = [rewards[item], *sources]
+    if any(row[0] == "r" for row in sources):
+        sources = [row for row in sources if row[0] not in "vp"]
+    return sources
+
+
 def lua_reader():
     """The parser of Lua tables of the recipe generator."""
     spec = importlib.util.spec_from_file_location("recipes", ROOT / "scripts" / "generate_recipe_sources.py")
@@ -443,7 +467,7 @@ def number(value):
 
 def main():
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    known = loot()
+    known, rewards = loot(), reputation_rewards()
     npcs = {row["id"]: row["name"] for row in data["npcs"]}
     how = HowTo(Path(sys.argv[2]), npcs)
     names, quests = {}, {}
@@ -514,9 +538,7 @@ def main():
                     sources.append(f"d{value['npcId']}{place}")
                 elif item.get("bindType") == 2 or place:
                     sources.append(f"w{place}")
-        # A reputation already names its merchant.
-        if any(row[0] == "r" for row in sources):
-            sources = [row for row in sources if row[0] != "v"]
+        sources = with_reputation(item["id"], sources, rewards)
         sources = list(dict.fromkeys(sources))[:3]
         if not sources:
             continue
