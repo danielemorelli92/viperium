@@ -1,64 +1,75 @@
 -- Order snapshot exchange: full answers to peers, per-order queries and
 -- validation of incoming snapshots. Mixed into the Crafting service.
 local _, addon = ...
-local Order = addon.Order
+local Order, Codec = addon.Order, addon.OrderWire
 local Crafting = addon.Crafting
 
-local servedWindow = 600
+local servedWindow, answerLimit, waveSize, busyQueue = 600, 16, 3, 3
 
-function Crafting:reply(sender, now)
-    if now < (self.replies[sender] or 0) then
-        return
-    end
-    -- A peer that stayed online since our last full answer received every later
-    -- change live. Answer it again only after it went offline or after a while.
-    local since = self.core.sync and self.core.sync:presentSince(sender)
-    local served = self.served[sender]
-    if served and served.since == since and now < served.at + servedWindow then
-        return
-    end
-    self.served[sender] = since and { since = since, at = now } or nil
-    self.replies[sender] = now + 55
-    local data, guid = self:data(false), self.core.character
-    if not data then
-        self.served[sender], self.replies[sender] = nil, nil
-        return
-    end
-    -- Registrations travel as one queued batch.
-    local registrations = {}
-    for profession, value in pairs(data.artisans[guid] or {}) do
-        registrations[#registrations + 1] =
+--- The own registrations as packets, the withdrawn ones too.
+function Crafting:registrationPackets()
+    local packets, data = {}, self:data(false)
+    for profession, value in pairs(data and data.artisans[self.core.character] or {}) do
+        packets[#packets + 1] =
             table.concat({ "R", profession, value.revision, value.active and 1 or 0 }, "|")
     end
-    if #registrations > 0 and not self.transport:enqueue(registrations, sender) then
-        -- A full queue leaves the answer unfinished: the next request gets it.
-        self.served[sender] = nil
-        return
-    end
+    return packets
+end
+
+-- The own orders for `sender`, the open ones first; without the public ones
+-- for who has them already.
+function Crafting:answerOrders(sender, heard)
     local live, closed = {}, {}
     local server = self.core.platform:serverTime()
     for _, order in ipairs(self:list()) do
-        if order.owner == guid and (not order.target or order.target == sender) then
+        if
+            order.owner == self.core.character
+            and (not order.target and not heard or order.target == sender)
+        then
             local group = Order.open(order, server) and live or closed
             group[#group + 1] = order
         end
     end
-    local count = 0
-    for _, group in ipairs({ live, closed }) do
-        for _, order in ipairs(group) do
-            if not self:publish(order, sender) then
-                self.served[sender] = nil
-                return
-            end
-            count = count + 1
-            if count >= 16 then
-                return
-            end
-        end
+    for _, order in ipairs(closed) do
+        live[#live + 1] = order
     end
-    if count == 0 and #registrations == 0 then
-        -- Nothing was sent: the next request is a first one too.
-        self.served[sender], self.replies[sender] = nil, nil
+    return live
+end
+
+--- Answers who asks with the own registrations and orders. Returns `false`
+--- when the answer has to wait, and is asked again later: one answer leaves
+--- before the next is made, so the queue keeps room for claims and
+--- confirmations. When several members wait, what is public goes to the
+--- whole guild once and each of them gets only the orders addressed to it.
+function Crafting:reply(sender, now, at, since)
+    -- A peer that stayed online since our last full answer received every later
+    -- change live. Answer it again only after it went offline or after a while.
+    local present = self.core.sync and self.core.sync:presentSince(sender)
+    local served = self.served[sender]
+    if served and served.since == present and now < served.at + servedWindow then
+        return
+    end
+    local transport = self.transport
+    if now < (self.replies[sender] or 0) or #transport.queue >= busyQueue then
+        return false
+    end
+    local heard = since ~= nil and self.sharedAt ~= nil and since <= self.sharedAt
+    local wave = not heard and addon.count(transport.turns.waiting) >= waveSize
+    local registrations = heard and {} or self:registrationPackets()
+    local orders = self:answerOrders(sender, heard)
+    if #registrations > 0 and not transport:enqueue(registrations, not wave and sender or nil) then
+        return false
+    end
+    for index = 1, math.min(#orders, answerLimit) do
+        local order = orders[index]
+        transport:enqueue(Codec.fragments(order), (order.target or not wave) and sender or nil)
+    end
+    if wave then
+        self.sharedAt = at
+    end
+    if heard or #registrations + #orders > 0 then
+        self.served[sender] = present and { since = present, at = now } or nil
+        self.replies[sender] = now + 55
     end
 end
 
