@@ -146,7 +146,7 @@ end
 
 --- The run saved in `record` (the character's private data), or a new one.
 --- A run is { key, at, done = { [creature] = time }, trail }; `guessed` says which
---- of those done the client did not tell.
+--- of those done the client did not tell, `had` which items have closed their step.
 function Walk.run(record, key, now)
     local run = record.dungeonWalk
     if
@@ -167,7 +167,7 @@ function Walk.run(record, key, now)
     if type(run.back) ~= "table" or type(run.back.page) ~= "number" then
         run.back = nil
     end
-    for _, field in ipairs({ "trail", "skipped", "guessed" }) do
+    for _, field in ipairs({ "trail", "skipped", "guessed", "had" }) do
         if type(run[field]) ~= "table" then
             run[field] = {}
         end
@@ -218,6 +218,15 @@ end
 function Walk.finish(run, step, now)
     for _, boss in ipairs(step.bosses) do
         Walk.kill(run, step, boss[1], now, true)
+    end
+end
+
+--- The player has the item of a boss { token, item = ID }: it closes the step once
+--- for each run, so that the step can be opened again by hand.
+function Walk.have(run, boss, now)
+    if not run.had[boss.item] then
+        run.had[boss.item] = true
+        close(run, boss[1], now, true)
     end
 end
 
@@ -289,6 +298,12 @@ function Walk.of(key, creature)
     end
 end
 
+--- Forgets what was done: another copy of the instance, or the player starts from the top.
+function Walk.restart(run)
+    run.done, run.guessed, run.had, run.skipped = {}, {}, {}, {}
+    run.target, run.back = nil, nil
+end
+
 --- A fight has started. A boss the client gave as dead is alive only in a new
 --- copy of the instance: the run starts again. One that was only taken for dead
 --- is open again, and the rest stays. Returns whether the run started again.
@@ -298,8 +313,8 @@ function Walk.pull(run, id, name, now)
     if died and run.guessed[boss[1]] then
         run.done[boss[1]] = nil
     elseif died and now - died >= Walk.again then
-        run.done, run.guessed, run.trail, run.skipped = {}, {}, {}, {}
-        run.base, run.seen, run.stay, run.target, run.back = nil, nil, nil, nil, nil
+        Walk.restart(run)
+        run.trail, run.base, run.seen, run.stay = {}, nil, nil, nil
         return true
     end
     return false

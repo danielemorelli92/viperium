@@ -623,6 +623,16 @@ do
     held = 1
     root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
     assert(walk.plan.step == nil, "the key is in the bags")
+    -- The end of the way offers to start again; from the list a step opens again.
+    walk.run.target = "doan"
+    walk.run.done[6487] = nil
+    walk:update()
+    walk:back()
+    assert(walk.plan.step.id == "doan" and not walk.run.done.key, "Indietro opens it again")
+    root._scripts.OnEvent(root, "BAG_UPDATE_DELAYED")
+    assert(not walk.run.done.key, "with the key still in the bags")
+    walk:back()
+    assert(not walk.run.done[3974], "and goes on to the step before")
     walk:leave()
     walk:record().dungeonWalk = nil
     api.C_Item, api.GetItemCount = items, count

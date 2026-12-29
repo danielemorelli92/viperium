@@ -351,8 +351,8 @@ function Hud:readOwn()
         for _, boss in ipairs(step.bosses) do
             if boss.item then
                 read(boss.item)
-                if held[boss.item] and self.run and not self.run.done[boss[1]] then
-                    self.run.done[boss[1]] = self:now()
+                if held[boss.item] and self.run then
+                    Walk.have(self.run, boss, self:now())
                 end
             end
         end
@@ -1351,7 +1351,8 @@ end
 function Hud:back()
     self.run.back = nil
     if not self.plan.step then
-        self.run.done, self.run.skipped, self.run.route, self.run.target = {}, {}, nil, nil
+        Walk.restart(self.run)
+        self.run.route = nil
     else
         local last, at
         for _, step in ipairs(Walk.data(self.key).steps) do

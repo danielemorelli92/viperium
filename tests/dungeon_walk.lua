@@ -435,6 +435,21 @@ return function(addon, test, equal)
         equal(next(state.done), nil)
     end)
 
+    test("An item closes its step once for each run", function()
+        local state, library = Walk.run({}, "scarletLibrary", 1000), Walk.data("scarletLibrary").steps
+        local last = library[#library]
+        local boss = last.bosses[1]
+        Walk.have(state, boss, 1000)
+        assert(state.done.key)
+        Walk.go(state, last)
+        Walk.have(state, boss, 1010)
+        equal(state.done.key, nil, "open again by hand, with the key still in the bags")
+        Walk.kill(state, library[1], library[1].bosses[1][1], 1020)
+        equal(Walk.pull(state, 446, nil, 1200), true)
+        Walk.have(state, boss, 1200)
+        assert(state.done.key, "another copy")
+    end)
+
     test("Encounters are known by ID or by name, others are ignored", function()
         local step, boss = Walk.encounter(key, 999999, "Zolo")
         equal(step.id, "defenders")
