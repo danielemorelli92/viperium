@@ -400,8 +400,11 @@ TalentTrees.lua
 RotationPlayer.lua
 GuidePictures.lua
 ClassGuideView.lua
+ClassGuideChapters.lua
 ClassGuideQuestsMap.lua
 ClassGuideQuestsView.lua
+ClassGuideQuestsNow.lua
+ClassGuideQuestsSteps.lua
 WorldEventView.lua
 GuideWindow.lua
 Pointer.lua
