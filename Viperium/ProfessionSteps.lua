@@ -7,136 +7,165 @@ local ui = View.ui
 local addGroup, destinationName, nameArrived = ui.addGroup, ui.destinationName, ui.nameArrived
 local professionArt, skillName, trainerSource = ui.professionArt, ui.skillName, ui.trainerSource
 
-function View:presentEvidence(progress, result, recipes)
-    local platform = self.core.platform
-    self.evidence = { progress = progress, result = result }
-    local skill = progress.skill
-    local observed = result and result.recipe
-    local suggestion = observed or progress.recipe
-    local group = suggestion and skill and recipes and recipes[skill.id]
-    local historical = not observed and group and group.values and group.values[suggestion.id]
-    local output = observed and observed.item or historical and historical.output and historical.output.item
-    local creations = result and addon.isInteger(result.craftCount, 1, 65535) and result.craftCount
-    self.batch = suggestion ~= nil and not not creations
-    self.step:SetShown(true)
-    self.recipeRow.itemIcon:SetSize(48, 48)
-    self.recipeRow.label:SetPoint("TOPLEFT", 60, -4)
-    local planned = progress.recipe
-    local pattern = planned and suggestion and planned.id == suggestion.id and planned.pattern
-    if (progress.state == "cookingPractice" or progress.state == "firstAidStarter") and observed then
+-- A first recipe that the profession has read already: where it was sold does
+-- not matter any more.
+local function firstRecipeKnown(progress, observed)
+    return observed and (progress.state == "cookingPractice" or progress.state == "firstAidStarter")
+end
+
+-- The pattern that teaches `suggestion`, the recipe of the step.
+local function presentPattern(view, progress, suggestion, observed)
+    local planned, row = progress.recipe, view.patternRow
+    local pattern = planned and suggestion and planned.id == suggestion.id and planned.pattern or nil
+    if firstRecipeKnown(progress, observed) then
         pattern = nil
     end
-    self.patternRow:SetShown(pattern ~= nil and pattern ~= false)
-    addon.Widgets.setItem(self.patternRow, pattern)
+    row:SetShown(pattern ~= nil)
+    addon.Widgets.setItem(row, pattern)
     if pattern then
-        local name = addon.NameCatalog.itemName(platform, pattern)
+        local name = addon.NameCatalog.itemName(view.core.platform, pattern)
         Theme.setText(
-            self.patternRow.label,
+            row.label,
             name and addon.Widgets.display(name)
                 or L.rewardProfessionPattern:format(addon.Widgets.display(Names.recipe(suggestion.name)))
         )
     end
-    self.recipeRow:SetShown(suggestion ~= nil)
-    addon.Widgets.setItem(self.recipeRow, output)
-    local icon = self.recipeRow.itemIcon
-    if suggestion and not output then
+end
+
+-- The recipe of the step: `saved` when only an old reading of it is known.
+local function presentRecipe(view, suggestion, output, saved)
+    local platform, row = view.core.platform, view.recipeRow
+    row.itemIcon:SetSize(48, 48)
+    row.label:SetPoint("TOPLEFT", 60, -4)
+    row:SetShown(suggestion ~= nil)
+    addon.Widgets.setItem(row, output)
+    if not suggestion then
+        return
+    end
+    if not output then
         local api = platform.api
-        icon:SetTexture(
-            platform:read(api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture, suggestion.id)
-                or 134400
-        )
-        icon:Show()
+        local texture = api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture
+        row.itemIcon:SetTexture(platform:read(texture, suggestion.id) or 134400)
+        row.itemIcon:Show()
     end
-    if suggestion then
-        local caption = historical and L.rewardProfessionHistorical or L.rewardProfessionRecipe
-        Theme.setText(
-            self.recipeRow.label,
-            caption:format(addon.Widgets.display(Names.recipe(suggestion.name)))
-        )
-    end
-    -- How many items each craft gives, when it is more than one.
-    self.yield = nil
-    local minimum, maximum = suggestion and suggestion.outputMinimum, suggestion and suggestion.outputMaximum
+    local caption = saved and L.rewardProfessionHistorical or L.rewardProfessionRecipe
+    Theme.setText(row.label, caption:format(addon.Widgets.display(Names.recipe(suggestion.name))))
+end
+
+-- How many items each craft gives, when it is more than one.
+local function yieldFact(recipe)
+    local minimum, maximum = recipe.outputMinimum, recipe.outputMaximum
     if
-        self.batch
-        and addon.isInteger(minimum, 1, 65535)
-        and addon.isInteger(maximum, minimum, 65535)
-        and maximum > 1
+        not addon.isInteger(minimum, 1, 65535)
+        or not addon.isInteger(maximum, minimum, 65535)
+        or maximum == 1
     then
-        self.yield = {
-            L.professionGuide.yield,
-            minimum == maximum and L.professionGuide.yieldItems:format(maximum)
-                or L.professionGuide.yieldRange:format(minimum, maximum),
-        }
+        return nil
     end
-    local savedMaterials = historical and historical.output and historical.output.materials
-    local reagents = result and result.reagents or {}
-    if savedMaterials then
-        for _, slot in ipairs(savedMaterials) do
-            local option = type(slot.options) == "table" and #slot.options == 1 and slot.options[1]
-            if
-                option
-                and not option.currency
-                and addon.Profile.id(option.id)
-                and addon.isInteger(slot.quantity, 1, 100000)
-            then
-                reagents[#reagents + 1] = { id = option.id, need = slot.quantity }
-            end
+    return {
+        L.professionGuide.yield,
+        minimum == maximum and L.professionGuide.yieldItems:format(maximum)
+            or L.professionGuide.yieldRange:format(minimum, maximum),
+    }
+end
+
+-- The materials of a saved recipe, those that leave no choice of the item.
+local function savedReagents(slots)
+    local reagents = {}
+    for _, slot in ipairs(slots) do
+        local option = type(slot.options) == "table" and #slot.options == 1 and slot.options[1]
+        if
+            option
+            and not option.currency
+            and addon.Profile.id(option.id)
+            and addon.isInteger(slot.quantity, 1, 100000)
+        then
+            reagents[#reagents + 1] = { id = option.id, need = slot.quantity }
         end
     end
+    return reagents
+end
+
+-- "Materiali": what `crafts` of the recipe take and what is in the bags.
+local function presentReagents(view, reagents, crafts)
+    local platform = view.core.platform
     for index, stock in ipairs(reagents) do
-        local row = self:materialRow(self.board, index)
-        local crafts = self.batch and creations or 1
+        local row = view:materialRow(view.board, index)
         addon.Widgets.setItem(row, stock.id)
-        self:requestRouteItem(stock.id)
+        view:requestRouteItem(stock.id)
         local name = addon.NameCatalog.itemName(platform, stock.id)
             or View.materialName(stock.id)
-            or self.combined and L.rewardProfessionCombinedFishNames[stock.id]
+            or view.combined and L.rewardProfessionCombinedFishNames[stock.id]
             or "#" .. stock.id
         local total = stock.need * crafts
+        local missing = stock.have and math.max(0, total - stock.have)
         Theme.setText(row.name, addon.Widgets.display(name))
-        Theme.setText(
-            row.count,
-            self:countText(stock.id, total, stock.have, stock.have and math.max(0, total - stock.have))
-        )
+        Theme.setText(row.count, view:countText(stock.id, total, stock.have, missing))
         Board.setSource(row, nil, false)
         Theme.stripeRow(row, index)
         row:Show()
     end
-    for index = #reagents + 1, #self.reagentRows do
-        self.reagentRows[index]:Hide()
+    for index = #reagents + 1, #view.reagentRows do
+        view.reagentRows[index]:Hide()
     end
-    self.board.buyAll:Hide()
-    local target = creations and result.target or progress.target
-    Theme.setText(
-        self.board.pathBox.meta,
-        addon.isInteger(target, 1, 300) and L.professionPathTarget:format(target)
-            or skill and addon.isInteger(skill.maximum, 1, 300) and L.professionPathTarget:format(
-                skill.maximum
-            )
-            or ""
+    view.board.buyAll:Hide()
+end
+
+-- The zone of the step and the button that opens it. A step naming an NPC (rank
+-- trainer, book or quest giver, the First Aid vendor and doctor) opens the map
+-- on the spot, the others on the zone.
+local function presentPlace(view, progress, observed)
+    local platform, state = view.core.platform, progress.state
+    view.mapID = progress.map
+    if firstRecipeKnown(progress, observed) then
+        view.mapID = nil
+    end
+    local zone = destinationName(platform, view.mapID)
+    Theme.setText(view.destination, zone and addon.Widgets.display(zone) or "")
+    local canOpen = addon.WorldMap.available(platform)
+    -- Coordinates only on an actionable rank step; otherwise the zone alone.
+    local rankStep = state == "trainer" or state == "book" or state == "quest"
+    local source = trainerSource(rankStep and progress.source, view.mapID, progress.trainer)
+    view.trainerSource = canOpen and view.mapID and source or nil
+    view.trainerMap:SetShown(view.trainerSource ~= nil)
+    view.openMap:SetShown(view.mapID ~= nil and canOpen and not view.trainerSource)
+end
+
+--- Draws the step of now: its recipe, its materials and its place. `progress` is
+--- what the rank asks for, `result` the recipe that gives the next points and
+--- `recipes` the saved readings.
+function View:presentEvidence(progress, result, recipes)
+    self.evidence = { progress = progress, result = result }
+    local skill, board = progress.skill, self.board
+    local observed = result and result.recipe
+    local suggestion = observed or progress.recipe
+    local group = suggestion and skill and recipes and recipes[skill.id]
+    local historical = not observed and group and group.values and group.values[suggestion.id] or nil
+    local output = historical and historical.output
+    local crafts = result and addon.isInteger(result.craftCount, 1, 65535) and result.craftCount or nil
+    self.batch = suggestion ~= nil and crafts ~= nil
+    self.step:SetShown(true)
+    presentPattern(self, progress, suggestion, observed)
+    presentRecipe(self, suggestion, observed and observed.item or output and output.item, historical)
+    self.yield = self.batch and yieldFact(suggestion) or nil
+    local saved = output and output.materials
+    presentReagents(
+        self,
+        saved and savedReagents(saved) or result and result.reagents or {},
+        self.batch and crafts or 1
     )
+    local target = crafts and result.target or progress.target
+    if not addon.isInteger(target, 1, 300) then
+        target = skill and addon.isInteger(skill.maximum, 1, 300) and skill.maximum or nil
+    end
+    Theme.setText(board.pathBox.meta, target and L.professionPathTarget:format(target) or "")
     Theme.setText(
-        self.board.materialsBox.meta,
-        savedMaterials and L.professionMaterialsSaved
-            or self.batch and creations and creations > 1 and L.professionMaterialsFor:format(creations)
+        board.materialsBox.meta,
+        saved and L.professionMaterialsSaved
+            or self.batch and crafts > 1 and L.professionMaterialsFor:format(crafts)
             or L.professionMaterialsForOne
     )
-    self.mapID = progress.map
-    if (progress.state == "cookingPractice" or progress.state == "firstAidStarter") and observed then
-        self.mapID = nil
-    end
-    local zone = destinationName(platform, self.mapID)
-    Theme.setText(self.destination, zone and addon.Widgets.display(zone) or "")
-    local canOpen = addon.WorldMap.available(platform)
-    -- A step naming an NPC (rank trainer, book or quest giver, the First Aid
-    -- vendor and doctor) opens the map on the spot, the others on the zone.
-    local rankStep = progress.state == "trainer" or progress.state == "book" or progress.state == "quest"
-    -- Coordinates only on an actionable rank step; otherwise the zone alone.
-    local source = trainerSource(rankStep and progress.source, self.mapID, progress.trainer)
-    self.trainerSource = canOpen and self.mapID and source or nil
-    self.trainerMap:SetShown(self.trainerSource ~= nil)
-    self.openMap:SetShown(self.mapID ~= nil and canOpen and not self.trainerSource)
+    presentPlace(self, progress, observed)
 end
 
 local function leatherItemIcon(platform, row, item, fallback)
