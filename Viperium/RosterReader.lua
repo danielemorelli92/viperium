@@ -148,82 +148,57 @@ local function readLastOnline(platform, row)
     end
 end
 
-function RosterReader.read(platform, identity)
-    local api, club = platform.api, platform.api.C_Club
-    local list = platform:read(club.GetClubMembers, identity.clubId)
-    if type(list) ~= "table" or #list == 0 or #list > 1000 then
-        return nil
-    end
-    local own = platform:read(club.GetMemberInfoForSelf, identity.clubId)
-    if type(own) ~= "table" or platform:plain(own.guid) ~= identity.guid then
-        return nil
-    end
-    local roster = { members = {}, byName = {}, byClubMember = {}, ranks = {}, size = 0 }
-    local presenceValues = api.Enum and api.Enum.ClubMemberPresence
-    local classNames = {}
-    local leaders, repeatedMember = 0, false
-    local nativeLeader = platform:read(api.IsGuildLeader)
+-- The ranks of the guild as the guild controls give them.
+local function readRanks(platform, roster)
+    local api = platform.api
     local rankCount = platform:read(api.GuildControlGetNumRanks)
-    if addon.isInteger(rankCount, 1, 32) then
-        roster.rankCount = rankCount
-        for order = 1, rankCount do
-            local label = platform:read(api.GuildControlGetRankName, order)
-            local key = makeRankKey(platform, order, label)
-            if key then
-                roster.ranks[order] = { key = key, label = label }
-            end
+    if not addon.isInteger(rankCount, 1, 32) then
+        return
+    end
+    roster.rankCount = rankCount
+    for order = 1, rankCount do
+        local label = platform:read(api.GuildControlGetRankName, order)
+        local key = makeRankKey(platform, order, label)
+        if key then
+            roster.ranks[order] = { key = key, label = label }
         end
     end
-    for _, memberId in ipairs(list) do
-        local row = platform:read(club.GetMemberInfo, identity.clubId, memberId)
-        if type(row) == "table" then
-            local guid, name = platform:plain(row.guid), platform:plain(row.name)
-            local rank, label = platform:plain(row.guildRankOrder), platform:plain(row.guildRank)
-            if addon.isGUID(guid) and roster.members[guid] then
-                repeatedMember = true
-            elseif addon.isGUID(guid) then
-                local rankKey = makeRankKey(platform, rank, label)
-                local catalog = rankKey and roster.ranks[rank]
-                if catalog and catalog.key ~= rankKey then
-                    rank, rankKey = nil, nil
-                end
-                local presence = presenceStatus(platform:plain(row.presence), presenceValues)
-                local level, classID, raceID =
-                    platform:plain(row.level), platform:plain(row.classID), platform:plain(row.race)
-                classID = addon.isInteger(classID, 1, 255) and classID or nil
-                if classID and classNames[classID] == nil then
-                    classNames[classID] = creatureName(platform, "GetClassInfo", classID, "className")
-                        or false
-                end
-                local member = {
-                    guid = guid,
-                    level = addon.isInteger(level, 1, 255) and level or nil,
-                    classID = classID,
-                    className = classNames[classID] or nil,
-                    raceID = addon.isInteger(raceID, 1, 65535) and raceID or nil,
-                    rankKey = rankKey,
-                    rankOrder = rankKey and rank or nil,
-                    rankLabel = rankKey and label or nil,
-                    presence = presence,
-                    lastOnline = presence == "memberStatusOffline" and readLastOnline(platform, row) or nil,
-                }
-                roster.members[guid] = member
-                local opaqueID = platform:plain(memberId)
-                if type(opaqueID) == "string" or addon.isInteger(opaqueID, 0, 9007199254740991) then
-                    roster.byClubMember[opaqueID] = guid
-                end
-                roster.size = roster.size + 1
-                if rank == 1 and rankKey then
-                    leaders, roster.leader = leaders + 1, guid
-                end
-                local fullName = regionalName(name)
-                if fullName then
-                    member.target = fullName
-                    indexUnique(roster.byName, addon.asciiLower(fullName), guid)
-                end
-            end
-        end
+end
+
+-- One member of the community: what the client says of the character, without
+-- the values it keeps secret. `classNames` holds the names already read.
+local function readMember(platform, row, guid, ranks, classNames)
+    local rank, label = platform:plain(row.guildRankOrder), platform:plain(row.guildRank)
+    local rankKey = makeRankKey(platform, rank, label)
+    local catalog = rankKey and ranks[rank]
+    if catalog and catalog.key ~= rankKey then
+        rankKey = nil
     end
+    local presenceValues = platform.api.Enum and platform.api.Enum.ClubMemberPresence
+    local presence = presenceStatus(platform:plain(row.presence), presenceValues)
+    local level, classID, raceID =
+        platform:plain(row.level), platform:plain(row.classID), platform:plain(row.race)
+    classID = addon.isInteger(classID, 1, 255) and classID or nil
+    if classID and classNames[classID] == nil then
+        classNames[classID] = creatureName(platform, "GetClassInfo", classID, "className") or false
+    end
+    return {
+        guid = guid,
+        level = addon.isInteger(level, 1, 255) and level or nil,
+        classID = classID,
+        className = classNames[classID] or nil,
+        raceID = addon.isInteger(raceID, 1, 65535) and raceID or nil,
+        rankKey = rankKey,
+        rankOrder = rankKey and rank or nil,
+        rankLabel = rankKey and label or nil,
+        presence = presence,
+        lastOnline = presence == "memberStatusOffline" and readLastOnline(platform, row) or nil,
+    }
+end
+
+-- The members who can be written to, in the order of their names: a name that
+-- two characters carry belongs to neither.
+local function sortNamed(roster)
     local named = {}
     for _, member in pairs(roster.members) do
         if member.target then
@@ -240,6 +215,63 @@ function RosterReader.read(platform, identity)
         return a.nameKey < b.nameKey
     end)
     roster.namedMembers = named
+end
+
+-- The keys of the five ranks under the leader, for a guild that has exactly six.
+local function automaticRanks(roster)
+    if not roster.leader or roster.rankCount ~= 6 or not roster.ranks[1] then
+        return nil
+    end
+    local ranks = {}
+    for order = 2, 6 do
+        local rank = roster.ranks[order]
+        if not rank then
+            return nil
+        end
+        ranks[order - 1] = rank.key
+    end
+    return ranks
+end
+
+function RosterReader.read(platform, identity)
+    local club = platform.api.C_Club
+    local list = platform:read(club.GetClubMembers, identity.clubId)
+    if type(list) ~= "table" or #list == 0 or #list > 1000 then
+        return nil
+    end
+    local own = platform:read(club.GetMemberInfoForSelf, identity.clubId)
+    if type(own) ~= "table" or platform:plain(own.guid) ~= identity.guid then
+        return nil
+    end
+    local roster = { members = {}, byName = {}, byClubMember = {}, ranks = {}, size = 0 }
+    local classNames = {}
+    local leaders, repeatedMember = 0, false
+    local nativeLeader = platform:read(platform.api.IsGuildLeader)
+    readRanks(platform, roster)
+    for _, memberId in ipairs(list) do
+        local row = platform:read(club.GetMemberInfo, identity.clubId, memberId)
+        local guid = type(row) == "table" and platform:plain(row.guid)
+        if addon.isGUID(guid) and roster.members[guid] then
+            repeatedMember = true
+        elseif addon.isGUID(guid) then
+            local member = readMember(platform, row, guid, roster.ranks, classNames)
+            roster.members[guid] = member
+            local opaqueID = platform:plain(memberId)
+            if type(opaqueID) == "string" or addon.isInteger(opaqueID, 0, 9007199254740991) then
+                roster.byClubMember[opaqueID] = guid
+            end
+            roster.size = roster.size + 1
+            if member.rankOrder == 1 then
+                leaders, roster.leader = leaders + 1, guid
+            end
+            local fullName = regionalName(platform:plain(row.name))
+            if fullName then
+                member.target = fullName
+                indexUnique(roster.byName, addon.asciiLower(fullName), guid)
+            end
+        end
+    end
+    sortNamed(roster)
     if not roster.members[identity.guid] then
         return nil
     end
@@ -251,19 +283,7 @@ function RosterReader.read(platform, identity)
     then
         roster.leader = nil
     end
-    if roster.leader and roster.rankCount == 6 then
-        local ranks = {}
-        for order = 1, 6 do
-            local rank = roster.ranks[order]
-            if not rank then
-                break
-            end
-            ranks[order] = rank.key
-        end
-        if #ranks == 6 then
-            roster.automaticRanks = { unpack(ranks, 2) }
-        end
-    end
+    roster.automaticRanks = automaticRanks(roster)
     return roster
 end
 

@@ -1,4 +1,4 @@
-local _, World, equal, test = ...
+local addon, World, equal, test = ...
 
 -- What happens when a part of the addon breaks: the others go on, and the error
 -- is told once.
@@ -84,5 +84,27 @@ test("a service that breaks stops neither the others nor the session", function(
             equal(count, 10, name)
         end
         equal(#heard, 1)
+    end)
+end)
+
+test("a profile that cannot be written is told, and the next one asked for leaves", function()
+    local owners, sent = { "Player-1-00000001", "Player-1-00000002" }, {}
+    local sync = addon.ProfileSync.new({
+        readLocal = function(owner)
+            -- A reading with no moment, as a broken saved profile could hold.
+            local link = owner == owners[1] and {} or { observedAt = 1000 }
+            return { link = link }, { owner }, link
+        end,
+        send = function(message, peer)
+            sent[#sent + 1] = peer .. " " .. message:sub(1, 1)
+            return "sent"
+        end,
+    })
+    listening(function(heard)
+        sync:receive(("V|%016x|%s|0"):format(1, owners[1]), "First", 10)
+        sync:receive(("V|%016x|%s|0"):format(2, owners[2]), "Second", 10)
+        sync:tick(11, true)
+        equal(#heard, 1)
+        equal(table.concat(sent, ", "), "Second D")
     end)
 end)
