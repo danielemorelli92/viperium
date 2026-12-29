@@ -110,6 +110,7 @@ local function food(id, name, item, material)
     }
 end
 local raptor = food(15855, "Roast Raptor", 12210, 12184)
+local trout = food(20916, "Mithril Head Trout", 8364, 8365)
 local cooking = { id = 185, name = "Cucina", rank = 180, maximum = 225 }
 local leather = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
 
@@ -223,6 +224,21 @@ guided("a profession unlearned while Guidami follows it ends the guide", functio
     equal(card:IsShown(), false)
     equal(view.guided, nil)
     equal(ui.guidamiMinimap:IsShown(), false)
+end)
+
+guided("the page of a profession is worked out while Guidami follows another", function()
+    price({ [12184] = 1500, [8365] = 420 })
+    learn({ leather, cooking }, { [185] = { raptor, trout } })
+    open(165):setGuidamiActive(true, true)
+    local view = open(185)
+    wait(2)
+    equal(view.guided, 165)
+    equal(view.evidence.result.recipe.id, trout.id)
+    -- What the other recipe takes is in the bags now: it costs nothing.
+    bags[12184] = 60
+    fire("BAG_UPDATE_DELAYED")
+    wait(3)
+    equal(view.evidence.result.recipe.id, raptor.id)
 end)
 
 -- Items the client has not loaded yet: named once `answer` has told of them.

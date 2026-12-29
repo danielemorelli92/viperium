@@ -79,7 +79,8 @@ end
 
 --- A refresh whose long part is spread over frames. `finish` runs after it.
 function View:refreshSoon(finish)
-    local id = self.guided or self.selectedSkill
+    -- The page on the screen can show another profession than the followed one.
+    local id = self.pane:IsVisible() and self.selectedSkill or self.guided or self.selectedSkill
     self.core.slices:run("professions", function()
         -- After a long one, once more: something may have changed since.
         local computed = Choice.computed
@@ -97,7 +98,7 @@ function View:refreshSoon(finish)
         if self.fresh and not self.pane:IsVisible() then
             self.quiet = false
         end
-        Choice.counted = true
+        Choice.counted = self.selectedSkill == id or nil
         local ok, problem = pcall(self.refresh, self)
         Choice.counted = nil
         self.quiet = quiet
