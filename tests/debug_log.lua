@@ -62,6 +62,25 @@ test("debug logging scopes the native error hook and preserves the previous hand
     equal(originalCount(), 1)
 end)
 
+test("an error of any file of the addon is recorded, and read again after a reload", function()
+    local files = 0
+    for line in io.lines("Viperium/Viperium.toc") do
+        local file = line:match("^([^#]+)%.lua%s*$")
+        if file then
+            local log, report = instance(true)
+            local saved = log.attach(nil)
+            report(("Interface/AddOns/Viperium/%s.lua:7: attempt to index a nil value"):format(file))
+            local site = "[" .. file:lower() .. ".lua:7]"
+            assert(log.export():find(site, 1, true), file .. ".lua is not recorded: letters and digits only")
+            local later = instance(true)
+            later.attach(saved)
+            assert(later.export():find(site, 1, true), file .. ".lua is lost at the reload")
+            files = files + 1
+        end
+    end
+    assert(files > 300)
+end)
+
 test("debug logs restore bounded sanitized entries and retain errors under event traffic", function()
     local log, report = instance(true)
     local saved = log.attach({
