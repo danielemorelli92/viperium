@@ -27,10 +27,7 @@ local function heading(parent, title, hint)
     frame.title = line(frame, "bar", colors.goldTitle)
     frame.title:SetPoint("LEFT")
     frame.title:SetText(title)
-    frame:SetScript("OnEnter", function()
-        Theme.showTooltip(frame, title, hint)
-    end)
-    frame:SetScript("OnLeave", Theme.hideTooltip)
+    Theme.hint(frame, title, hint)
     return frame
 end
 

@@ -62,7 +62,9 @@ local function widget()
 end
 
 CreateFrame = widget
-assert(loadfile("Viperium/Theme.lua"))("Viperium", addon)
+for _, name in ipairs({ "Theme", "ThemeControls", "ThemeParts", "ThemeSkins", "ThemeTooltip" }) do
+    assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
+end
 addon.isInteger = function(value, minimum, maximum)
     return type(value) == "number" and value % 1 == 0 and value >= minimum and value <= maximum
 end

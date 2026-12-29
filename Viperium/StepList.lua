@@ -171,19 +171,19 @@ function Follow.new(parent, core, height)
             Follow.set(button, button.id)
         end
     end, height or 34)
-    button:HookScript("OnEnter", function()
+    Theme.hint(button, function()
         local guides = button.id and addon.Guides.of(core)
         if guides then
             local followed = guides:follows(button.id)
             local full = not followed and #guides:cards() >= addon.Guides.limit
-            Theme.showTooltip(button, button.label:GetText(), {
-                followed and L.guideFollowedHint
-                    or full and L.guideFullHint:format(addon.Guides.limit)
-                    or L.guideFollowHint,
-            })
+            return button.label:GetText(),
+                {
+                    followed and L.guideFollowedHint
+                        or full and L.guideFullHint:format(addon.Guides.limit)
+                        or L.guideFollowHint,
+                }
         end
     end)
-    button:HookScript("OnLeave", Theme.hideTooltip)
     button.core = core
     return button
 end

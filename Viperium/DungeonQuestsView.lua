@@ -79,10 +79,9 @@ function View:buildList()
     end, 34)
     self.lead:SetWidth(math.ceil(Theme.textWidth(self.lead.label, 7)) + 34)
     self.lead:SetPoint("TOPRIGHT", 0, -10)
-    self.lead:HookScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.dungeonQuestLead, { self.nextTake and self.nextTake.title })
+    Theme.hint(self.lead, function()
+        return L.dungeonQuestLead, { self.nextTake and self.nextTake.title }
     end)
-    self.lead:HookScript("OnLeave", Theme.hideTooltip)
     self.table = addon.ListTable.new(list, {
         headless = true,
         rowHeight = 50,

@@ -252,12 +252,9 @@ function View:buildButton(index)
         button.name = Theme.text(button, "body", colors.text)
         button.name:SetPoint("LEFT", 37, 0)
         button.name:SetWordWrap(false)
-        button:HookScript("OnEnter", function(control)
-            if not control.name:IsShown() then
-                Theme.showTooltip(control, control.name:GetText())
-            end
+        Theme.hint(button, function(control)
+            return not control.name:IsShown() and control.name:GetText()
         end)
-        button:HookScript("OnLeave", Theme.hideTooltip)
         self.buildButtons[index] = button
     end
     return button
@@ -359,12 +356,9 @@ function View:listRow(index)
     row.name:SetPoint("LEFT", 44, 0)
     row.name:SetPoint("RIGHT", -8, 0)
     row.name:SetWordWrap(false)
-    row:HookScript("OnEnter", function(control)
-        if self.compact then
-            Theme.showTooltip(control, control.name:GetText())
-        end
+    Theme.hint(row, function(control)
+        return self.compact and control.name:GetText()
     end)
-    row:HookScript("OnLeave", Theme.hideTooltip)
     self.rows[index] = row
     return row
 end

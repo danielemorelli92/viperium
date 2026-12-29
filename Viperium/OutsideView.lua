@@ -213,10 +213,7 @@ function View:buildFilters()
                 self.owner:refresh()
             end
         end)
-        control:SetScript("OnEnter", function(owner)
-            Theme.showTooltip(owner, name, { L.outsideClassTip })
-        end)
-        control:SetScript("OnLeave", Theme.hideTooltip)
+        Theme.hint(control, name, { L.outsideClassTip })
         self.classes[index] = control
         control.classID = classID
     end

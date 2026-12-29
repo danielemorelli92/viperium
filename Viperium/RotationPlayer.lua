@@ -193,10 +193,9 @@ function Player:layoutStrip(y)
             icon:SetScript("OnClick", function()
                 self:openStep(index)
             end)
-            icon:HookScript("OnEnter", function(control)
-                Theme.showTooltip(control, self.looks[self.events[index].key].name)
+            Theme.hint(icon, function()
+                return self.looks[self.events[index].key].name
             end)
-            icon:HookScript("OnLeave", Theme.hideTooltip)
             self.icons[index] = icon
         end
         if event.phase then
