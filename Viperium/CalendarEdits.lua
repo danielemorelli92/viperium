@@ -10,29 +10,8 @@ function Calendar:nextID()
     return self.platform:nonce(self.core.character .. ":calendar:" .. self.serial)
 end
 
---- Saves an edit of one occurrence, or creates an event. A new event with
---- `repeats` above 1 becomes a series of individual occurrences that follow
---- `pattern` ("daily", "weekly" by default, "biweekly" or "monthly"). Edits
---- always apply to a single occurrence.
-function Calendar:save(input, record, repeats, expected, pattern)
-    if not self:ready() then
-        return "unavailable"
-    end
-    local at, me = self.platform:serverTime(), self.core.character
-    local previous = record and record.current
-    if expected and previous ~= expected then
-        if addon.DebugLog then
-            addon.DebugLog.event("calendar_edit_conflict")
-        end
-        return "calendarEditConflict"
-    end
-    if
-        not at
-        or (previous and (previous.cancelled or not self:canAct(previous)))
-        or (not previous and not self:canCreate(input.kind, me))
-    then
-        return "calendarDenied"
-    end
+-- Why what the player wrote cannot become an event, if it cannot.
+function Calendar:inputProblem(input, previous)
     if
         input.kind == "custom"
         and Event.validText(input.title, 1, 70)
@@ -61,6 +40,89 @@ function Calendar:save(input, record, repeats, expected, pattern)
     then
         return "calendarQuotaTooMany"
     end
+end
+
+-- The event with what the player wrote, or the next revision of `previous`.
+function Calendar:draft(input, previous, repeats, at)
+    local event = copy(input)
+    event.owner = previous and previous.owner or self.core.character
+    event.id = previous and previous.id or self:nextID()
+    event.series = previous and previous.series or (repeats > 1 and event.id or nil)
+    event.created = previous and previous.created or at
+    event.kind = previous and previous.kind or input.kind
+    event.revision = previous and previous.revision + 1 or 1
+    event.changed, event.cancelled = at, false
+    return event
+end
+
+-- The event and its repetitions, each an event of its own; nil when one of the
+-- dates cannot be.
+function Calendar:occurrences(event, pattern, repeats, at)
+    local dates = Event.occurrences(event.start, event.cutoff, pattern, repeats)
+    if not dates then
+        return nil
+    end
+    local rows = { event }
+    for index = 2, repeats do
+        local occurrence = copy(event)
+        occurrence.id = self:nextID()
+        occurrence.start, occurrence.cutoff = dates[index].start, dates[index].cutoff
+        if not Event.valid(occurrence, at) then
+            return nil
+        end
+        rows[index] = occurrence
+    end
+    return rows
+end
+
+-- Accepts every occurrence locally before any is published, or none: a refused
+-- one cannot leave part of a series in the guild.
+function Calendar:acceptAll(occurrences, at)
+    local accepted = {}
+    for _, event in ipairs(occurrences) do
+        local key = Event.key(event.owner, event.id)
+        local created = (self:data() or {})[key] == nil
+        if not self:acceptSnapshot(event, self.core.character, at) then
+            local events = self:data(true)
+            for _, previousKey in ipairs(accepted) do
+                events[previousKey] = nil
+            end
+            return false
+        end
+        if created then
+            accepted[#accepted + 1] = key
+        end
+    end
+    return true
+end
+
+--- Saves an edit of one occurrence, or creates an event. A new event with
+--- `repeats` above 1 becomes a series of individual occurrences that follow
+--- `pattern` ("daily", "weekly" by default, "biweekly" or "monthly"). Edits
+--- always apply to a single occurrence.
+function Calendar:save(input, record, repeats, expected, pattern)
+    if not self:ready() then
+        return "unavailable"
+    end
+    local at, me = self.platform:serverTime(), self.core.character
+    local previous = record and record.current
+    if expected and previous ~= expected then
+        if addon.DebugLog then
+            addon.DebugLog.event("calendar_edit_conflict")
+        end
+        return "calendarEditConflict"
+    end
+    if
+        not at
+        or (previous and (previous.cancelled or not self:canAct(previous)))
+        or (not previous and not self:canCreate(input.kind, me))
+    then
+        return "calendarDenied"
+    end
+    local refused = self:inputProblem(input, previous)
+    if refused then
+        return refused
+    end
     pattern = pattern or "weekly"
     if
         not addon.isInteger(repeats, 1, Event.maxRepeats)
@@ -72,57 +134,22 @@ function Calendar:save(input, record, repeats, expected, pattern)
     if not previous and not self:space(me, at, repeats) then
         return "calendarLimit"
     end
-    local event = copy(input)
-    event.owner = previous and previous.owner or me
-    event.id = previous and previous.id or self:nextID()
-    event.series = previous and previous.series or (repeats > 1 and event.id or nil)
-    event.created = previous and previous.created or at
-    event.kind = previous and previous.kind or input.kind
-    event.revision = previous and previous.revision + 1 or 1
-    event.changed, event.cancelled = at, false
-    if
-        not Event.valid(event, at)
-        or (not previous and event.start <= at)
-        or event.start + event.duration * 60 <= at
-    then
+    local event = self:draft(input, previous, repeats, at)
+    if not Event.valid(event, at) or (not previous and event.start <= at) or Event.finish(event) <= at then
         return "calendarInvalid"
     end
     if not self.transport.outbox:canEnqueue(repeats) then
         return "syncQueueFull"
     end
-    local dates = Event.occurrences(event.start, event.cutoff, pattern, repeats)
-    if not dates then
+    local occurrences = self:occurrences(event, pattern, repeats, at)
+    if not occurrences then
         return "calendarInvalid"
     end
-    local candidates = { event }
-    for index = 2, repeats do
-        local occurrence = copy(event)
-        occurrence.id = self:nextID()
-        occurrence.start, occurrence.cutoff = dates[index].start, dates[index].cutoff
-        if not Event.valid(occurrence, at) then
-            return "calendarInvalid"
-        end
-        candidates[#candidates + 1] = occurrence
+    if not self:acceptAll(occurrences, at) then
+        return "calendarDenied"
     end
-    -- Accept every occurrence locally before publishing any, so a refused
-    -- occurrence cannot leave part of a series in the guild.
-    local accepted = {}
-    for _, candidate in ipairs(candidates) do
-        local key = Event.key(candidate.owner, candidate.id)
-        local created = (self:data() or {})[key] == nil
-        if not self:acceptSnapshot(candidate, me, at) then
-            local events = self:data(true)
-            for _, previousKey in ipairs(accepted) do
-                events[previousKey] = nil
-            end
-            return "calendarDenied"
-        end
-        if created then
-            accepted[#accepted + 1] = key
-        end
-    end
-    for _, candidate in ipairs(candidates) do
-        self:publish(candidate)
+    for _, occurrence in ipairs(occurrences) do
+        self:publish(occurrence)
     end
     if addon.DebugLog then
         addon.DebugLog.event("calendar_saved")
@@ -137,7 +164,7 @@ function Calendar:cancel(record)
         or not record
         or record.current.cancelled
         or not self:canAct(record.current)
-        or record.current.start + record.current.duration * 60 <= at
+        or Event.finish(record.current) <= at
     then
         return "calendarDenied"
     end
@@ -179,7 +206,7 @@ end
 function Calendar:canEndNow(event, at, preview)
     return not event.cancelled
         and at >= event.start + 60
-        and at < event.start + event.duration * 60
+        and at < Event.finish(event)
         and self:canAct(event, preview)
 end
 
@@ -226,7 +253,7 @@ function Calendar:following(record, at, manageable, preview)
             and event.series == current.series
             and event.start >= current.start
             and not event.cancelled
-            and event.start + event.duration * 60 > at
+            and Event.finish(event) > at
             and self:get(key)
             and (not manageable or self:canAct(event, preview))
         then

@@ -39,11 +39,6 @@ local function bold(region, size)
     return region
 end
 
-local function pages(page, length, size)
-    local total = math.max(1, math.ceil(length / math.max(1, size)))
-    return math.min(total, math.max(1, page)), total
-end
-
 local function kindOf(row)
     return row.competition and "competition" or row.record.current.kind
 end
@@ -103,7 +98,6 @@ end
 View.ui = {
     frame = frame,
     bold = bold,
-    pages = pages,
     kindOf = kindOf,
     listed = listed,
     buildPips = buildPips,

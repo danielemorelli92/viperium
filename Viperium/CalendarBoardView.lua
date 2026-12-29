@@ -5,7 +5,7 @@ local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes, hex = Theme.colors, Theme.sizes, Theme.hex
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local View = addon.CalendarView
-local frame, bold, pages = View.ui.frame, View.ui.bold, View.ui.pages
+local frame, bold = View.ui.frame, View.ui.bold
 local kindOf, listed = View.ui.kindOf, View.ui.listed
 local gameColor = View.gameColor
 local dimmed = hex("#9AA59C")
@@ -219,18 +219,13 @@ function View:buildBoard()
     self.listHeading:SetPoint("TOPLEFT", sizes.panelPadding, -10)
     self.listEmpty = addon.PageParts.notice(self.rows, "calendar", 40)
     self.eventButtons = {}
-    self.pageCaption = Theme.text(self.rows, "meta", colors.muted)
-    self.pageCaption:SetPoint("BOTTOMLEFT", sizes.panelPadding, 12)
-    self.listNext = Widgets.button(self.rows, "›", 30, function()
-        self.page = self.page + 1
+    self.listPager = addon.PageParts.pager(self.rows, function(step)
+        self.page = self.page + step
         self:refresh()
     end)
-    self.listNext:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, 8)
-    self.listPrev = Widgets.button(self.rows, "‹", 30, function()
-        self.page = self.page - 1
-        self:refresh()
-    end)
-    self.listPrev:SetPoint("RIGHT", self.listNext, "LEFT", -4, 0)
+    self.listPager.next:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, 8)
+    self.listPager.count:ClearAllPoints()
+    self.listPager.count:SetPoint("BOTTOMLEFT", sizes.panelPadding, 12)
 end
 
 -- Changes made while the member was offline, listed in place of the agenda
@@ -489,12 +484,12 @@ end
 function View:refreshList(first, finish, width, height)
     local entries = self:entries(Date.fromRome(first), Date.fromRome(finish) or 4294967296)
     local size = math.max(1, math.min(listRows, math.floor((height - 40 - 44) / sizes.row)))
-    local total
-    self.page, total = pages(self.page, #entries, size)
+    local before
+    self.page, before = self.listPager:set(self.page, #entries, size)
     self.visible = {}
     local at = self.core.platform:serverTime()
     for index = 1, math.max(#self.eventButtons, math.min(size, #entries)) do
-        local row = index <= size and entries[(self.page - 1) * size + index]
+        local row = index <= size and entries[before + index]
         local control = self.eventButtons[index] or self:buildRow(index)
         self.visible[index] = row or nil
         control:SetShown(row ~= nil and row ~= false)
@@ -515,11 +510,6 @@ function View:refreshList(first, finish, width, height)
         end
     end
     self.listEmpty:say(#entries == 0 and L.calendarEmpty or nil)
-    self.pageCaption:SetText(total > 1 and ("%d / %d"):format(self.page, total) or "")
-    self.listPrev:SetShown(total > 1)
-    self.listNext:SetShown(total > 1)
-    self.listPrev:SetEnabled(self.page > 1)
-    self.listNext:SetEnabled(self.page < total)
 end
 
 function View:refreshBoard(at)

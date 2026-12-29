@@ -92,6 +92,39 @@ function Calendar:dismissOffline(key)
     end
 end
 
+--- Tells the characters of this account that `actor` changed an event they
+--- answered to.
+function Calendar:tellChange(key, record, actor)
+    local event, me = record.current, self.core.character
+    -- The other characters were away: they find it in their box, unless one of
+    -- them changed it (see Core:notifyCharacters).
+    local account = self.core.guild.members or {}
+    for guid in pairs(account[actor] and {} or account) do
+        local answer = guid ~= me and record.responses[guid]
+        if answer and answer.status ~= "N" then
+            self:collectOffline(key, event, guid)
+        end
+    end
+    local response = record.responses[me]
+    if not response or response.status == "N" or actor == me then
+        return
+    end
+    local mode = self:reminderMode()
+    if addon.NoticeSession.wasOffline(self.core, event.changed) then
+        self:collectOffline(key, event)
+    elseif mode ~= "off" then
+        self.core:notify(
+            "noticeCalendarChanged",
+            mode == "center",
+            event.title,
+            event.id,
+            "calendar",
+            key,
+            event.changed
+        )
+    end
+end
+
 local reminderWindows = {
     { seconds = 900, key = "noticeCalendar15" },
     { seconds = 3600, key = "noticeCalendar60" },

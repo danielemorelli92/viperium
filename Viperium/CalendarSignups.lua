@@ -32,7 +32,7 @@ function Calendar:respond(record, status, role)
     if
         not at
         or event.cancelled
-        or at >= event.start + event.duration * 60
+        or at >= Event.finish(event)
         or (status ~= "N" and (since > event.cutoff or (at > event.cutoff and previous.status ~= status)))
     then
         return "calendarClosed"
@@ -119,7 +119,7 @@ function Calendar:invite(record, guid)
         not at
         or not event
         or event.cancelled
-        or at >= event.start + event.duration * 60
+        or at >= Event.finish(event)
         or not self:canAct(event)
         or self.platform:inCombat()
         or guid == self.core.character

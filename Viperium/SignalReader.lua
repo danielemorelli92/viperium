@@ -1,4 +1,6 @@
 local _, addon = ...
+-- What the searches read from the client: zone, journal, activities of the
+-- group finder and the level that a quest asks.
 local Catalog, Model = addon.NameCatalog, addon.SignalModel
 local DungeonCatalogue = addon.DungeonCatalogue
 local Reader = {}

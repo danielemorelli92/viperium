@@ -400,3 +400,52 @@ page(
         equal(drawn, 6)
     end
 )
+
+page("the organizer moves and invites who takes part from the page", function(core, _, view)
+    local key = create(core, { capacity = 20 })
+    local record, at = core.calendar:get(key), core.platform:serverTime()
+    local first
+    for guid, member in pairs(core.roster.members) do
+        local before = first and core.roster.members[first]
+        if guid ~= core.character and (not before or member.target < before.target) then
+            first = guid
+        end
+    end
+    -- Twelve signups: one page and a bit.
+    local count = 0
+    for guid in pairs(core.roster.members) do
+        count = count + 1
+        if count <= 11 or guid == first then
+            record.responses[guid] = {
+                owner = core.character,
+                id = record.current.id,
+                actor = guid,
+                revision = 1,
+                status = "C",
+                role = "D",
+                at = guid == first and at - 1 or at,
+            }
+        end
+    end
+    record.current.created = at - 60
+    view:openEvent(key)
+    stage.press(view.participants)
+    local total = #core.calendar:lineup(record)
+    equal(view.memberPager.count:GetText(), ("1 / %d"):format(math.ceil(total / 10)))
+    equal(view.lineupActions[2]:IsVisible(), false)
+    stage.press(view.members[1])
+    equal(view.selectedMember, first)
+    equal(view.lineupActions[2]:IsVisible(), true)
+    equal(view.invite:IsEnabled(), true)
+    -- On the waiting list nobody is invited.
+    stage.press(view.lineupActions[2])
+    equal(record.decisions[first].choice, "W")
+    equal(view.invite:IsEnabled(), false)
+    stage.press(view.lineupActions[1])
+    equal(record.decisions[first].choice, "P")
+    equal(view.invite:IsEnabled(), true)
+    stage.press(view.memberPager.next)
+    equal(#texts(view.members, "label"), total - 10)
+    stage.press(view.lineupBack)
+    equal(view.screen, "detail")
+end)

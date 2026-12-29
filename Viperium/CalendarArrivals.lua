@@ -101,6 +101,48 @@ function Calendar:forgetCopies(actor)
     end
 end
 
+-- An event this client did not know. Only its owner can make it known: the edit
+-- of somebody else waits for it.
+function Calendar:acceptNew(key, event, actor, at, copied)
+    if actor ~= event.owner then
+        if not copied and (self:can(actor, "manageOwnEvent") or self:moderates(actor)) then
+            self:defer(key, "D", event, actor, at)
+        end
+        return false
+    end
+    if not self:canCreate(event.kind, actor) or not self:space(actor, at, 1) then
+        return false
+    end
+    self:data(true)[key] = {
+        origin = event,
+        current = event,
+        responses = {},
+        decisions = {},
+        unconfirmed = copied and { [actor] = true } or nil,
+    }
+    self:applyPending(key, at)
+    if actor ~= self.core.character and not event.cancelled then
+        self.core:notify("noticeEvent", false, event.title, key, "calendar", key, event.changed)
+    end
+    return true
+end
+
+-- Whether `event` can take the place of `previous`: it comes from who may
+-- manage it, keeps what never changes and is newer.
+function Calendar:acceptsEdit(event, previous, actor)
+    if
+        event.kind ~= previous.kind
+        or event.created ~= previous.created
+        or event.series ~= previous.series
+        or not self:mayManage(previous, actor)
+        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:moderates(actor))
+        or (previous.cancelled and not event.cancelled)
+    then
+        return false
+    end
+    return previous.cancelled ~= event.cancelled or Event.newer(event, previous)
+end
+
 -- `channel` is "COPY" for a provisional copy handed over by a third member.
 function Calendar:acceptSnapshot(event, actor, at, channel)
     local copied = channel == "COPY"
@@ -121,49 +163,18 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     local key = Event.key(event.owner, event.id)
     local record = self:get(key)
     event.actor = actor
-    local shown = record and record.current
-    if record and not copied then
+    if not record then
+        return self:acceptNew(key, event, actor, at, copied)
+    end
+    local shown = record.current
+    if not copied then
         Calendar.settle(record, actor, event)
         if record.current == event then
             return true
         end
     end
-    if not record then
-        if actor ~= event.owner then
-            if not copied and (self:can(actor, "manageOwnEvent") or self:moderates(actor)) then
-                self:defer(key, "D", event, actor, at)
-            end
-            return false
-        end
-        if not self:canCreate(event.kind, actor) or not self:space(actor, at, 1) then
-            return false
-        end
-        local events = self:data(true)
-        events[key] = {
-            origin = event,
-            current = event,
-            responses = {},
-            decisions = {},
-            unconfirmed = copied and { [actor] = true } or nil,
-        }
-        self:applyPending(key, at)
-        if actor ~= self.core.character and not event.cancelled then
-            self.core:notify("noticeEvent", false, event.title, key, "calendar", key, event.changed)
-        end
-        return true
-    end
     local previous = record.current
-    if
-        event.kind ~= previous.kind
-        or event.created ~= previous.created
-        or event.series ~= previous.series
-        or not self:mayManage(previous, actor)
-        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:moderates(actor))
-        or (previous.cancelled and not event.cancelled)
-    then
-        return false
-    end
-    if previous.cancelled == event.cancelled and not Event.newer(event, previous) then
+    if not self:acceptsEdit(event, previous, actor) then
         return false
     end
     if copied then
@@ -177,32 +188,8 @@ function Calendar:acceptSnapshot(event, actor, at, channel)
     if actor == event.owner then
         record.authored = event
     end
-    local response = record.responses[self.core.character]
-    local known = shown.revision == event.revision and shown.changed == event.changed
-    -- The other characters of this account were away: they find it in their box,
-    -- unless one of them changed it (see Core:notifyCharacters).
-    local account = self.core.guild.members or {}
-    for guid in pairs(not (known or account[actor]) and account or {}) do
-        local answer = guid ~= self.core.character and record.responses[guid]
-        if answer and answer.status ~= "N" then
-            self:collectOffline(key, event, guid)
-        end
-    end
-    if response and response.status ~= "N" and actor ~= self.core.character and not known then
-        local mode = self:reminderMode()
-        if addon.NoticeSession.wasOffline(self.core, event.changed) then
-            self:collectOffline(key, event)
-        elseif mode ~= "off" then
-            self.core:notify(
-                "noticeCalendarChanged",
-                mode == "center",
-                event.title,
-                event.id,
-                "calendar",
-                key,
-                event.changed
-            )
-        end
+    if shown.revision ~= event.revision or shown.changed ~= event.changed then
+        self:tellChange(key, record, actor)
     end
     return true
 end
@@ -232,7 +219,7 @@ function Calendar:acceptAction(lead, action, actor, at, channel)
         return false
     end
     local event = record.current
-    if event.cancelled or action.at < event.created or action.at >= event.start + event.duration * 60 then
+    if event.cancelled or action.at < event.created or action.at >= Event.finish(event) then
         return false
     end
     action.actor = actor

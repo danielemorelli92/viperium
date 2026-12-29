@@ -4,8 +4,8 @@ local _, addon = ...
 local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local colors, sizes = Theme.colors, Theme.sizes
 local display = Widgets.display
-local View = addon.CalendarView
-local frame, pages, statusChips = View.ui.frame, View.ui.pages, View.ui.statusChips
+local Event, View = addon.CalendarEvent, addon.CalendarView
+local frame, statusChips = View.ui.frame, View.ui.statusChips
 
 function View:buildLineup()
     local lineup = frame(self.pane)
@@ -45,18 +45,13 @@ function View:buildLineup()
     end
     self.lineupEmpty = Theme.text(body, "body", colors.muted)
     self.lineupEmpty:SetPoint("TOPLEFT", 0, -6)
-    self.lineupPage = Theme.text(body, "meta", colors.muted)
-    self.lineupPage:SetPoint("BOTTOMLEFT", 0, 44)
-    self.memberNext = Widgets.button(body, "›", 30, function()
-        self.memberPage = self.memberPage + 1
+    self.memberPager = addon.PageParts.pager(body, function(step)
+        self.memberPage = self.memberPage + step
         self:refresh()
     end)
-    self.memberNext:SetPoint("BOTTOMRIGHT", 0, 40)
-    self.memberPrev = Widgets.button(body, "‹", 30, function()
-        self.memberPage = self.memberPage - 1
-        self:refresh()
-    end)
-    self.memberPrev:SetPoint("RIGHT", self.memberNext, "LEFT", -4, 0)
+    self.memberPager.next:SetPoint("BOTTOMRIGHT", 0, 40)
+    self.memberPager.count:ClearAllPoints()
+    self.memberPager.count:SetPoint("BOTTOMLEFT", 0, 44)
     self.lineupActions = {}
     local previous
     for index, option in ipairs({
@@ -87,8 +82,8 @@ function View:refreshLineup(record, at)
     local _, height = self:size()
     local size =
         math.max(1, math.min(#self.members, math.floor((height - 34 - 22 - 34 - 24 - 84) / sizes.row)))
-    local total
-    self.memberPage, total = pages(self.memberPage, #lineup, size)
+    local before
+    self.memberPage, before = self.memberPager:set(self.memberPage, #lineup, size)
     self.visibleMembers = {}
     local selected
     for _, row in ipairs(lineup) do
@@ -100,7 +95,7 @@ function View:refreshLineup(record, at)
     Theme.setTrail(self.lineupBack, display(record.current.title))
     self.lineupText:SetText(L.calendarLineupHeading:format(seats, record.current.capacity))
     for index, control in ipairs(self.members) do
-        local row = index <= size and lineup[(self.memberPage - 1) * size + index] or nil
+        local row = index <= size and lineup[before + index] or nil
         self.visibleMembers[index] = row
         control:SetShown(row ~= nil)
         if row then
@@ -115,15 +110,8 @@ function View:refreshLineup(record, at)
         end
     end
     Theme.setText(self.lineupEmpty, #lineup == 0 and L.calendarEmptyLineup or "")
-    self.lineupPage:SetText(total > 1 and ("%d / %d"):format(self.memberPage, total) or "")
-    self.memberPrev:SetEnabled(self.memberPage > 1)
-    self.memberNext:SetEnabled(self.memberPage < total)
-    self.memberPrev:SetShown(total > 1)
-    self.memberNext:SetShown(total > 1)
     local event = record.current
-    local canManage = not event.cancelled
-        and at < event.start + event.duration * 60
-        and self.service:canAct(event, true)
+    local canManage = not event.cancelled and at < Event.finish(event) and self.service:canAct(event, true)
     local response = selected and record.responses[selected.guid]
     for _, control in ipairs(self.lineupActions) do
         control:SetShown(canManage == true and selected ~= nil)

@@ -1,4 +1,6 @@
 local _, addon = ...
+-- Dates without the clock of the PC: seconds of UTC, the civil time of Rome
+-- with its two changes in a year, and the dates of a series.
 local Date = { day = 86400 }
 addon.CalendarDate = Date
 

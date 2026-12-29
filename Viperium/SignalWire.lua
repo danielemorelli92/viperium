@@ -1,4 +1,5 @@
 local _, addon = ...
+-- How a search, an answer to it and its moderation travel (VIPERIUMG2).
 local Framing, Model = addon.RecordWire, addon.SignalModel
 local Codec = { prefix = "VIPERIUMG2", maxParts = 24 }
 Codec.appliedEvent = "group_sync_applied"

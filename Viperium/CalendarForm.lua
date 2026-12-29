@@ -1,4 +1,6 @@
 local _, addon = ...
+-- The form of an event, new or changed: kind, name and place, times, seats of
+-- each role, and the dates when it is repeated.
 local L = addon.L
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local Catalog, Picker = addon.NameCatalog, addon.NamePicker

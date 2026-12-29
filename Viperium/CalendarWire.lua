@@ -1,4 +1,5 @@
 local _, addon = ...
+-- How an event, an answer and a choice of the lineup travel (VIPERIUMC1).
 local Event, Records = addon.CalendarEvent, addon.RecordWire
 local Codec = { prefix = "VIPERIUMC1" }
 Codec.appliedEvent = "calendar_sync_applied"

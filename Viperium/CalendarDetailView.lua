@@ -169,7 +169,7 @@ function View:askRemove(following)
     local event = record.current
     local count = following and #self.service:following(record, at, true, true) or 1
     local text, actions = { L.eventRemoveHelp }, {}
-    if not event.cancelled and at < event.start + event.duration * 60 then
+    if not event.cancelled and at < Event.finish(event) then
         text[2] = L.calendarCancelHelp
         actions[1] = {
             following and L.calendarCancelAll:format(count) or L.calendarCancel,
@@ -391,7 +391,7 @@ end
 function View:refreshDetail(record, at)
     local event = record.current
     local dates = #self.service:following(record, at)
-    local active = not event.cancelled and at < event.start + event.duration * 60
+    local active = not event.cancelled and at < Event.finish(event)
     local inner = self:layoutSignup()
     self:drawDetailHead(event, at, dates)
     self:drawDetailFacts(record, at)

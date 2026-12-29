@@ -1,4 +1,6 @@
 local _, addon = ...
+-- Gilda › Annunci: the short texts that who leads the guild writes for all,
+-- how they travel (VIPERIUMN1) and until when they hold.
 local Wire = addon.RecordWire
 local Codec = { prefix = "VIPERIUMN1", maxParts = 4 }
 local Service = {}

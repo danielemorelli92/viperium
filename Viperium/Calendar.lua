@@ -124,7 +124,7 @@ function Calendar:prune(at)
     local events = self:data()
     for key, record in pairs(events or {}) do
         local current = record.current
-        if current.start + current.duration * 60 < at - Event.retention then
+        if Event.finish(current) < at - Event.retention then
             events[key] = nil
         end
     end
