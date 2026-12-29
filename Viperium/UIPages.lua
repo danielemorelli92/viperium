@@ -68,6 +68,9 @@ local function dungeonPages(ui)
         upgrade = function(id)
             ui:navigate("upgrades", nil, { id = id })
         end,
+        wish = function(id)
+            ui:wishes():want(id)
+        end,
         enter = function(key, door)
             return ui.entrance:lead(key, door)
         end,
@@ -137,6 +140,14 @@ local function guidePages(ui)
         end,
         map = function(target)
             addon.WorldMap.open(core.platform, target.map, target.x, target.y, target.label)
+        end,
+        -- "Lo voglio" of the guide of a piece.
+        wish = function(id)
+            if core.wishes:get(id) then
+                ui:wishes():drop(id)
+            else
+                ui:wishes():want(id)
+            end
         end,
         source = function(data, id)
             local how = addon.ItemSources.describe(core, id, data)
@@ -244,7 +255,28 @@ function makers.guildBoard(ui, make)
 end
 
 function makers.goals(ui, make)
+    local pages, wishes = guidePages(ui), ui:wishes()
     return make({
+        can = pages.can,
+        group = pages.group,
+        dungeon = pages.dungeon,
+        reputation = pages.reputation,
+        order = pages.order,
+        want = function(id, follow)
+            wishes:want(id, follow)
+        end,
+        follow = function(id)
+            wishes:follow(id)
+        end,
+        followAll = function(ids)
+            wishes:followAll(ids)
+        end,
+        pause = function(id)
+            wishes:pause(id)
+        end,
+        drop = function(id)
+            wishes:drop(id)
+        end,
         guide = function(key)
             ui:navigate("dungeonGuide", nil, { key = key })
         end,

@@ -1095,6 +1095,18 @@ Automated: `tests/recruiting.lua` (turns, waits, contacts, texts, history, traff
 7. **Recluta da solo** with a campaign off, then the same zones with a second recruiter.
 8. A deputy changes a text: the leader reads it in the register with the name of the deputy.
 
+## Wished pieces and their road (owner, 2026-12-29)
+
+Automated: `tests/wishes.lua` (list, sharing, changed clients, order of the steps, key, chat link, dressing room), `tests/rehearsals.lua`, the previews `obiettivi-lista*` and `obiettivi-percorso*`. On Forever: **NOT RUN**.
+
+1. After the update close and open the game again: there are new files. Dati e diagnostica › Prove: the two notices and the two pages of "Lo voglio", alone.
+2. Pointer on a piece in the bags of a merchant, on a player you inspect and in the loot of a dungeon: the tooltip ends with **Lo voglio** and the key. Press it: the window says that it is saved. If the row has no key, look in the options of the game, key bindings, Viperium.
+3. Ctrl+click on a piece: the dressing room has its name and **Lo voglio** at the bottom, over the character and not over the buttons of the game. Click on an item linked in the chat: the button is under its window.
+4. Obiettivi › La mia lista: **Guidami**, **Lo segui**, the ×, the order. Percorso: **Portami qui**, **Cerca gruppo**, the three choices on top.
+5. Follow twelve and one more: the window asks which one rests.
+6. Buy or loot a saved piece: it leaves the list and a window says so.
+7. Two members with the same piece in the list: each reads the name of the other on its tooltip within a minute. One turns the option off: the name goes away.
+
 ## What waits for the player (owner, 2026-12-29)
 
 Automated: `tests/calendar_words.lua`, `tests/calendar_pages.lua`, `tests/home_waiting.lua`, `tests/owned_gear.lua`, `tests/rehearsals.lua`, the previews `eventi-calendario*` and `home-da-fare`. On Forever: **NOT RUN**.

@@ -136,6 +136,14 @@ local routes = {
             return core.discord.transport
         end,
     },
+    [addon.Wishes.prefix] = {
+        service = function(core)
+            return core.wishes.transport
+        end,
+        broadcast = function(message)
+            return message == "H" or message:sub(1, 2) == "D|"
+        end,
+    },
 }
 if addon.LiveCheckNetwork then
     routes[addon.LiveCheckNetwork.prefix] = {

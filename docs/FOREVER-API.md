@@ -374,3 +374,12 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - `CanGuildInvite()` says who is a recruiter; `C_GuildInfo.Invite(name)` or `GuildInvite(name)` from a click.
 - The answer to an invitation is read from `CHAT_MSG_SYSTEM` with the client's own sentences: `ERR_ALREADY_IN_GUILD_S`, `ERR_GUILD_DECLINE_S`, `ERR_GUILD_DECLINE_AUTO_S`, `ERR_GUILD_PLAYER_NOT_FOUND_S`. A missing one leaves the contact as invited; who enters is found in the roster.
 - `C_Map.GetBestMapForUnit("player")` up to the parent of type `Zone`; `UnitIsAFK`, `GetUnitSpeed`, `IsInInstance`.
+
+## Wished pieces
+
+`WishCapture.lua`. Read in the interface code of the `forever` branch (1.60.1.71619), **NOT RUN** on Forever by us.
+
+- `TooltipUtil.GetDisplayedItem(tooltip)` returns name, link and ID of the item under the pointer; without it `tooltip:GetItem()`.
+- `TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)` adds the rows; without it the tooltips stay as they are and the key still works.
+- `hooksecurefunc` on `DressUpItemLink` and `DressUpItemLocation` (`C_Item.GetItemID(location)`) says what is tried on; `DressUpFrame` holds the button inside its lower edge.
+- `GetBindingKey`, `GetBindingAction`, `SetBinding`, `SaveBindings(GetCurrentBindingSet())` give `ALT-V` once, out of combat. No default binding of the client uses it (`Bindings_Camelot.xml`).

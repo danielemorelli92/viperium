@@ -19,6 +19,10 @@ function UI.new(core)
     self.entrance = addon.DungeonEntrance and addon.DungeonEntrance.new(self)
     self.dungeonShare = addon.DungeonShare and addon.DungeonShare.new(self)
     self.dungeonWalk = addon.DungeonWalkHud and addon.DungeonWalkHud.new(self)
+    self.wishCapture = addon.WishCapture and addon.WishCapture.new(self)
+    core.wishFound = function(id)
+        self:wishes():found(id)
+    end
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
     end
@@ -59,6 +63,12 @@ function UI:scaglieStanding()
     return cache
 end
 
+--- The small windows of "Lo voglio", made the first time.
+function UI:wishes()
+    self.wishCard = self.wishCard or addon.WishCard.new(self)
+    return self.wishCard
+end
+
 -- The windows that live outside the main one: the group search, its
 -- proposals and the race.
 function UI:refreshFloating()
@@ -82,6 +92,9 @@ function UI:refreshFloating()
     end
     if self.dungeonShare then
         self.dungeonShare:tick()
+    end
+    if self.wishCapture then
+        self.wishCapture:tick()
     end
     if self.dungeonWalk then
         self.dungeonWalk:pass()
@@ -424,6 +437,12 @@ end
 
 function UI:suspendRelease(required)
     self:hideNotices()
+    if self.wishCard then
+        self.wishCard:hide()
+    end
+    if self.wishCapture then
+        self.wishCapture:hide()
+    end
     for _, frame in pairs({
         self.frame,
         self.minimap,

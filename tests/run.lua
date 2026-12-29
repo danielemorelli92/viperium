@@ -97,6 +97,7 @@ local suites = {
     "help_matches",
     "pre_raid",
     "squads",
+    "wishes",
     "upgrade_pages",
     "owned_gear",
     "guild_board",

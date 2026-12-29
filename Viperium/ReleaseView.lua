@@ -158,6 +158,9 @@ local function addPlayRows(self, onGuidamiPreference)
         addPreference(self, "guidamiEnabled", L.guidamiPreference, L.guidamiHint, onGuidamiPreference)
     addPreference(self, "dungeonWalk", L.dungeonWalk.preference, L.dungeonWalk.preferenceHint)
     addPreference(self, "dungeonShare", L.dungeonShare.preference, L.dungeonShare.preferenceHint)
+    addPreference(self, "wishesShared", L.wish.share, L.wish.shareHint, function(shown)
+        self.core.wishes:setVisible(shown)
+    end)
 end
 
 local function addVersionRows(self)

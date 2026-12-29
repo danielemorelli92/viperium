@@ -78,6 +78,10 @@ These services follow their own policies: [GitHub](https://docs.github.com/site-
 
 If you take part in a recruiting campaign in the game, the addon keeps for seven days the name of the character who answers you in private, the class, the zone and the state of the contact. Only the members who can invite see them. What they wrote reaches those members only if you press **Passa a un reclutatore**. The campaigns that are over keep only numbers and names of guild members. The app sends these data to nobody.
 
+## Pieces you look for
+
+The addon tells the other members of the guild which pieces you saved with **Lo voglio**, so that you find who looks for the same ones. It never tells what you wear, have in the bags or in the bank. **Opzioni › Mostra alla gilda i pezzi che cerco** turns it off: the others lose your list as soon as they are online. The app sends these data to nobody.
+
 ## Your controls
 
 - Every feature has a switch. When you turn it off, the app stops using its data and removes the names read from Discord from the addon's file.

@@ -140,6 +140,12 @@ function Draft:row()
     control:SetScript("OnLeave", function()
         control.hover:Hide()
     end)
+    -- Who in the guild looks for pieces of that dungeon.
+    Theme.hint(control, function()
+        if #(control.seekers or {}) > 0 then
+            return L.wish.seekers, addon.WishParts.seekerLines(self.view.core, control.seekers)
+        end
+    end)
     control.edges = Theme.outline(top, colors.goldTitle)
     local mark = Theme.rectangle(top, colors.goldTitle, "ARTWORK")
     mark:SetPoint("TOPLEFT")
@@ -228,7 +234,14 @@ function Draft:drawRows()
             Theme.setText(control.label, Widgets.display(activity.name))
             Theme.setText(control.range, rowRange(activity))
             local needs = at and view.service.needs:dungeon(activity, at)
-            Theme.setText(control.needs, needs and Parts.needsLine(needs) or "")
+            local wishes = view.core.wishes
+            control.seekers = key and wishes and wishes:seekersIn(key) or {}
+            local seeking = #control.seekers > 0 and addon.WishParts.seeking(control.seekers) or nil
+            local line = needs and Parts.needsLine(needs) or ""
+            Theme.setText(
+                control.needs,
+                seeking and line ~= "" and line .. " · " .. seeking or seeking or line
+            )
         end
     end
 end

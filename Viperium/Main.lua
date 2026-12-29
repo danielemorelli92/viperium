@@ -137,6 +137,12 @@ local function installCommands()
             ui:toggle()
         end
     end
+    _G.BINDING_NAME_VIPERIUM_WISH = addon.L.bindingWish
+    _G.ViperiumWish = function()
+        if not addon.releaseBlocked and ui.wishCapture then
+            ui.wishCapture:press()
+        end
+    end
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)

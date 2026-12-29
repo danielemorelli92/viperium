@@ -150,6 +150,8 @@ local function run(id)
             recruitCard = stage.ui.recruitHud and stage.ui.recruitHud.card.frame,
             entrance = stage.ui.entrance.card and stage.ui.entrance.card.frame,
             share = stage.ui.dungeonShare.card and stage.ui.dungeonShare.card.frame,
+            wish = stage.ui.wishCard and stage.ui.wishCard.toast,
+            wishFull = stage.ui.wishCard and stage.ui.wishCard.chooser,
             window = stage.window,
         }) do
             seen[name] = seen[name] or frame:IsShown()
@@ -198,6 +200,8 @@ local wanted = {
     groupSearch = { "alert", "search" },
     outsideSearch = { "search" },
     gathering = { "gathering" },
+    wishSaved = { "wish" },
+    wishFull = { "wishFull" },
     guildLink = { "link" },
     recruitInvite = { "recruitCard" },
     recruitTurn = { "recruit" },

@@ -1870,7 +1870,8 @@ test("100 simulated guild members stay within queue limits during simultaneous l
         )
     )
     equal(idle, 0)
-    assert(login <= 110)
+    -- One question for each service that was away, "Lo voglio" included.
+    assert(login <= 112)
 end)
 
 test("sparse bank changes invalidate negative observations without discarding known items", function()
