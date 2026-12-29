@@ -233,6 +233,9 @@ end
 function Game.start(addon, World, options)
     options = options or {}
     local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
+    function client.now()
+        return world.now
+    end
     local player = options.alone and world:player("Muzio", 1)
         or world:administrator(world:player("Muzio Visconti", 1))
     local env = environment(client, world, player, options.saved)

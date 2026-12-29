@@ -7,7 +7,7 @@ local View = {}
 View.__index = View
 addon.RecruitTextsView = View
 
-local FIELD, STEP = 46, 60
+local FIELD = 46
 local SHOWN = 40
 
 local function line(parent, style, color)
@@ -282,7 +282,9 @@ function View:arrange()
     put(self.lengths.texts, width - 108, y + 7, 108)
     put(self.about, 0, y + 34, width)
     y = y + 56
-    local hidden = 0
+    -- The longest text takes four lines where the page is narrow.
+    local tall, hidden = width < 700 and 66 or FIELD, 0
+    self.phrases[2].box:SetHeight(tall)
     for _, row in ipairs(self.rows) do
         for _, region in ipairs({ row.number, row.box, row.size, row.remove }) do
             region:SetShown(row.shown)
@@ -290,9 +292,10 @@ function View:arrange()
         if row.shown then
             put(row.number, 2, y + 14)
             put(row.box, 26, y, width - 26 - 116)
+            row.box:SetHeight(tall)
             put(row.size, width - 108, y + 1, 108)
             put(row.remove, width - 62, y + 19)
-            y = y + STEP
+            y = y + tall + 14
         else
             hidden = hidden + 1
         end

@@ -195,6 +195,7 @@ local function present(self, state)
     local view = Looks.describe(state, function(guid)
         return self:name(guid)
     end)
+    view.now = self.core.platform:time()
     if self.message then
         view.line, view.short, view.tone = self.message, self.message, colors.goldTitle
     end

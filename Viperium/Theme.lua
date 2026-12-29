@@ -422,6 +422,7 @@ local paintedLight = { [colors.gold] = 0.9, [colors.goldTitle] = 1, [colors.gold
 local interfaceIcons = "Interface\\AddOns\\Viperium\\InterfaceIcons.tga"
 local sectionIcons = "Interface\\AddOns\\Viperium\\SectionIcons.tga"
 local discTexture = "Interface\\AddOns\\Viperium\\Disc.tga"
+Theme.discTexture = discTexture
 
 function Theme.icon(parent, name, size, color)
     local icon = parent:CreateTexture(nil, "ARTWORK")

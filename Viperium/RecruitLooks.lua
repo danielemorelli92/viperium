@@ -41,6 +41,7 @@ function Looks.describe(state, name)
         view.button = texts.again:format(Looks.clock(state.left))
         view.buttonShort = Looks.clock(state.left)
         view.note, view.fraction, view.held = view.button, state.left / state.total, true
+        view.left, view.total = state.left, state.total
     elseif kind == "other" then
         local member = state.member
         view.line = texts.turnOf:format(name(member.guid))
@@ -190,7 +191,7 @@ function Looks.bar(parent, actions)
     return frame
 end
 
-local TICKS, SIZE = 40, 62
+local SIZE = 62
 -- Seconds of a breath of the ring.
 local PULSE = 1.6
 
@@ -236,14 +237,40 @@ function Looks.round(parent, actions)
     ready:SetScript("OnUpdate", breathe)
     ready:Hide()
     frame.ready = ready
-    -- While the zone waits, a ring of small lights for the time left.
-    frame.ticks = {}
-    for index = 1, TICKS do
-        local angle = (index - 0.5) / TICKS * 2 * math.pi
-        local tick = Theme.disc(frame, 5, dull, "ARTWORK")
-        local radius = SIZE / 2 - 2.5
-        tick:SetPoint("CENTER", math.sin(angle) * radius, math.cos(angle) * radius)
-        frame.ticks[index] = tick
+    -- While the zone waits, a whole ring that fills as the time goes by. The
+    -- client draws it: the button on top leaves only its edge in sight.
+    local level = frame:GetFrameLevel() or 1
+    local track = Theme.disc(frame, SIZE, dull, "BACKGROUND")
+    track:SetPoint("CENTER")
+    track:SetAlpha(0.22)
+    local wait = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+    wait:SetAllPoints()
+    wait:SetFrameLevel(level + 1)
+    control:SetFrameLevel(level + 2)
+    wait:SetSwipeTexture(Theme.discTexture)
+    wait:SetSwipeColor(unpack(dull))
+    wait:SetDrawEdge(false)
+    wait:SetDrawBling(false)
+    wait:SetHideCountdownNumbers(true)
+    wait:SetReverse(true)
+    -- Addons that write the seconds over every cooldown leave this one alone.
+    wait.noCooldownCount = true
+    wait:EnableMouse(false)
+    wait:Hide()
+    frame.wait, frame.track = wait, track
+    local ends, lasts
+    local function follow(left, total, now)
+        wait:SetShown(left ~= nil)
+        if not left then
+            ends = nil
+            return
+        end
+        -- The clock of the server goes by whole seconds: only a real change
+        -- starts the ring again, so that it runs smoothly.
+        if not ends or lasts ~= total or math.abs(now + left - ends) > 1.5 then
+            ends, lasts = now + left, total
+            wait:SetCooldown(ends - total, total)
+        end
     end
     local over = CreateFrame("Frame", nil, frame)
     over:SetAllPoints()
@@ -277,11 +304,8 @@ function Looks.round(parent, actions)
         frame.on = view.on
         glow:SetAlpha(view.on and 1 or 0)
         ready:SetShown(view.on)
-        local lit = math.ceil(view.fraction * TICKS)
-        for index, tick in ipairs(frame.ticks) do
-            tick:SetShown(not view.on)
-            tick:SetAlpha(index <= lit and 1 or 0.18)
-        end
+        track:SetShown(not view.on)
+        follow(not view.on and view.now and view.left or nil, view.total, view.now)
     end
     return frame
 end

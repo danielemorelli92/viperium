@@ -83,6 +83,15 @@ def clip_style(region):
     )
 
 
+def swipe_html(region, inner):
+    """The part of a cooldown that the client draws, clockwise from the top."""
+    start, stop = region["swipe"]
+    return (
+        '<div class="g" style="mask-image:conic-gradient(at %.1fpx %.1fpx,'
+        'transparent %.4fturn,#000 %.4fturn %.4fturn,transparent %.4fturn)">%s</div>'
+    ) % (region["x"] + region["w"] / 2, region["y"] + region["h"] / 2, start, start, stop, stop, inner)
+
+
 def texture_html(region, assets):
     box = "left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;" % (
         region["x"],
@@ -267,7 +276,8 @@ def render_html(dump, assets, scale):
         if region["kind"] == "FontString":
             body.append(text_html(region, dump["width"], dump["height"]))
         else:
-            body.append(texture_html(region, assets))
+            picture = texture_html(region, assets)
+            body.append(swipe_html(region, picture) if region.get("swipe") else picture)
     return PAGE % {
         "title": html.escape(dump["view"]),
         "width": dump["width"],

@@ -375,6 +375,7 @@ The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the p
 - The answer to an invitation is read from `CHAT_MSG_SYSTEM` with the client's own sentences: `ERR_GUILD_INVITE_S` (sent), `ERR_ALREADY_IN_GUILD_S`, `ERR_GUILD_DECLINE_S`, `ERR_GUILD_DECLINE_AUTO_S`, `ERR_GUILD_PLAYER_NOT_FOUND_S`, `ERR_ALREADY_INVITED_TO_GUILD_S`. A missing one leaves the contact as invited, counted after ten seconds; who enters is found in the roster.
 - `CHAT_MSG_WHISPER_INFORM` says that a whisper of the player has left.
 - `C_FriendList.IsFriend(guid)` and `C_BattleNet.GetAccountInfoByGUID(guid).isFriend` tell the friends; without them who writes counts as an answer.
+- The ring of the round button is a `Cooldown` frame (`CooldownFrameTemplate`) with `SetSwipeTexture`, `SetSwipeColor`, `SetReverse(true)` and `SetCooldown(start, duration)`: the client draws the part gone by, clockwise from the top.
 - `C_Map.GetBestMapForUnit("player")` up to the parent of type `Zone`; `UnitIsAFK`, `GetUnitSpeed`, `IsInInstance`.
 
 ## Wished pieces

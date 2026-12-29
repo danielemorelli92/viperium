@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The round recruiting button: while the zone waits a whole ring fills around it as the time goes by, in place of the small lights. A smooth ring still pulses when it is your turn.
+- **Gilda › Reclutamento › Testi**: in the smallest window a text of four lines stays inside its field.
 - **The items on every page answer as those of the game**: Shift+click on the picture of an item puts its link in the open chat line, Ctrl+click shows the piece worn in the dressing room, in front of the window of the addon. The keys are the ones set in the game.
 - The picture of an item in **Cerca** and among the materials of an order now opens its row, like the rest of the row.
 - **Guidami**: the pictures of the step and of the next one show what the item is under the pointer.

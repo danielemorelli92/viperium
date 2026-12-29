@@ -1804,6 +1804,32 @@ function Client.new(options)
             env[name] = frame
         end
         decorate(frame, template)
+        if kind == "Cooldown" then
+            -- The part drawn of its picture, clockwise from the top.
+            local swipe = frame:CreateTexture()
+            swipe:SetAllPoints()
+            local reversed, start, duration = false, 0, 0
+            function swipe.swipe()
+                local gone = duration > 0 and (client.now() - start) / duration or 1
+                gone = math.max(0, math.min(1, gone))
+                return reversed and { 0, gone } or { gone, 1 }
+            end
+            function frame.SetSwipeTexture(_, texture)
+                swipe:SetTexture(texture)
+            end
+            function frame.SetSwipeColor(_, ...)
+                swipe:SetVertexColor(...)
+            end
+            function frame.SetReverse(_, on)
+                reversed = on
+            end
+            function frame.SetCooldown(_, from, lasts)
+                start, duration = from, lasts
+            end
+            for _, method in ipairs({ "SetDrawEdge", "SetDrawBling", "SetHideCountdownNumbers" }) do
+                frame[method] = function() end
+            end
+        end
         return frame
     end
 
@@ -2225,6 +2251,10 @@ function Client.new(options)
                     entry.texture = tostring(region._file)
                 end
                 entry.atlas = region._atlas
+                local swipe = rawget(region, "swipe")
+                if swipe then
+                    entry.swipe = swipe()
+                end
                 if region._texCoord then
                     entry.texCoord = {
                         round(region._texCoord[1]),
