@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.52.0
+
 - The round recruiting button shows your turn with a smooth ring that pulses, no longer with the small lights: those stay for the wait.
 - The round recruiting button can be moved also while the zone waits, and moving it never sends a message. In the three looks the hint says when you can write again also while the button is off.
 - **Gilda › Reclutamento**: the three starting texts come from the message the guild already used. A text changed by hand stays as it is.
