@@ -327,36 +327,30 @@ end
 function Service:changed(record, before, actor)
     local header = record.header
     if
-        actor == self.core.character
-        or header.closed
-        or (header.first == before.first and header.finish == before.finish and header.title == before.title and addon.Scaglie.same(
-            header.prizes,
-            before.prizes
-        ))
-        or not self:participates(record)
+        header.closed
+        or (
+            header.first == before.first
+            and header.finish == before.finish
+            and header.title == before.title
+            and addon.Scaglie.same(header.prizes, before.prizes)
+        )
     then
         return
     end
     local key = Model.key(header)
-    self.core:notify(
-        "noticeTournamentChanged",
-        false,
-        header.title,
-        key .. ":" .. header.revision,
-        "tournaments",
-        key
-    )
+    self.core:notifyCharacters(actor, function(guid)
+        return self:participates(record, guid)
+    end, "noticeTournamentChanged", header.title, key .. ":" .. header.revision, "tournaments", key)
 end
 
--- Whether this character takes part in the tournament: points in a stage or
--- an enrolment in one of its linked competitions.
-function Service:participates(record)
-    local me = self.core.character
+-- Whether a character takes part in the tournament: points in a stage or an
+-- enrolment in one of its linked competitions.
+function Service:participates(record, guid)
     for id in pairs(record.header.stages) do
         local stage = record.stages[id]
         if stage then
             local live = stage.source and self.competitions:get(stage.source)
-            if (live and live.players[me]) or (self:points(stage)[me] or 0) ~= 0 then
+            if (live and live.players[guid]) or (self:points(stage)[guid] or 0) ~= 0 then
                 return true
             end
         end
@@ -371,13 +365,13 @@ function Service:moved(record, before, after)
         return
     end
     local live = after.source and self.competitions:get(after.source)
-    if (live and live.players[self.core.character]) or not self:participates(record) then
-        return
-    end
     local key = Model.key(record.header)
-    self.core:notify(
+    self.core:notifyCharacters(
+        nil,
+        function(guid)
+            return not (live and live.players[guid]) and self:participates(record, guid)
+        end,
         "noticeTournamentStageMoved",
-        false,
         after.title,
         key .. ":" .. after.id .. ":" .. after.revision,
         "tournaments",

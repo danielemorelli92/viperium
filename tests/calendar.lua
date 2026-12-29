@@ -1282,6 +1282,50 @@ test("the notice of a deleted event stays in the center, also for who was away",
     end
 end)
 
+test("changes made while the player was on another character are told to the enrolled one", function()
+    local world, players = guild({ { "Owner", 1 }, { "Main", 6 }, { "Alt", 2 } })
+    local owner, main = world:connect(players[1]), world:connect(players[2])
+    world:step(20)
+    local moved, deleted = create(owner, { title = "Spostata" }), create(owner, { title = "Cancellata" })
+    local own = create(owner, { title = "Cambiata da me" })
+    world:step(12)
+    for _, key in ipairs({ moved, deleted, own }) do
+        equal(main.calendar:respond(main.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(10)
+    addon.NoticeSession.checkpoint(main, main.platform:serverTime(), true)
+    local saved = main.db
+    world:logout(players[2])
+    world:step(4)
+    local alt = world:connect(players[3], saved)
+    world:step(120)
+    equal(retitle(owner, moved, "Spostata più tardi"), "calendarSaved")
+    equal(owner.calendar:remove(owner.calendar:get(deleted)), "calendarRemoved")
+    -- What the player changes with the other character is no news for the first.
+    equal(retitle(alt, own, "La mia"), "calendarSaved")
+    world:step(20)
+    equal(#removedNotices(alt), 0)
+    equal(#alt.calendar:offlineChanges(), 0)
+    addon.NoticeSession.checkpoint(alt, alt.platform:serverTime(), true)
+    world:logout(players[3])
+    world:step(4)
+    world:setPresence(players[2], 1)
+    main = world:connect(players[2], alt.db)
+    local popups = {}
+    main.toast = function(key)
+        popups[key] = (popups[key] or 0) + 1
+    end
+    world:step(60)
+    local rows = removedNotices(main)
+    equal(#rows, 1)
+    equal(rows[1].subject, "Cancellata")
+    equal(rows[1].offline, true)
+    equal(popups.noticeCalendarRemoved, nil)
+    local box = main.calendar:offlineChanges()
+    equal(#box, 1)
+    equal(box[1].event.title, "Spostata più tardi")
+end)
+
 test("members who log in together all receive the events of who is online", function()
     local names = { { "Owner", 1 } }
     for index = 1, 6 do

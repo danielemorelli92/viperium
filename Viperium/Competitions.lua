@@ -628,12 +628,14 @@ function Service:revise(record, row, actor, at)
         -- This client now answers for the whole definition.
         record.base = nil
     end
-    local me = self.core.character
-    if actor ~= me and record.players[me] and Model.meaningful(event, candidate) then
+    if Model.meaningful(event, candidate) then
         local key = Model.key(event)
-        self.core:notify(
+        self.core:notifyCharacters(
+            actor,
+            function(guid)
+                return record.players[guid] ~= nil
+            end,
             "noticeCompetitionChanged",
-            false,
             candidate.title,
             key .. ":" .. candidate.revision,
             "competitions",
@@ -987,18 +989,11 @@ function Service:submissionStatus(record)
     return pending, accepted, rejected, legacy
 end
 
-function Service:notifyGain(event, entryID, points, at)
+function Service:notifyGain(event, target, entryID, points, at)
     local key = Model.key(event)
-    self.core:notify(
-        "noticeCompetitionPoints",
-        false,
-        event.title,
-        key .. ":" .. entryID,
-        "competitions",
-        key,
-        at,
-        points
-    )
+    self.core:notifyCharacters(nil, function(guid)
+        return guid == target
+    end, "noticeCompetitionPoints", event.title, key .. ":" .. entryID, "competitions", key, at, points)
 end
 
 function Service:receiveGain(record, row)
@@ -1025,7 +1020,7 @@ function Service:receiveGain(record, row)
         record.personalMatches[me] = record.personalMatches[me] or {}
         record.personalMatches[me][row.entry] = row.match
     end
-    self:notifyGain(record.event, row.entry, row.points, row.at)
+    self:notifyGain(record.event, me, row.entry, row.points, row.at)
     return true
 end
 
@@ -1372,11 +1367,10 @@ function Service:mergeEntry(record, entry)
     if entry.actor == self.core.character then
         self:recordReceipt(record, entry.id, "A", entry.at)
     end
-    local me = self.core.character
-    local told = record.personalGains and record.personalGains[me]
+    local told = record.personalGains and record.personalGains[entry.target]
     -- A hidden ledger published at the seal repeats gains already whispered.
-    if entry.target == me and entry.delta > 0 and not (told and told[entry.id]) then
-        self:notifyGain(record.event, entry.id, entry.delta, entry.at)
+    if entry.delta > 0 and not (told and told[entry.id]) then
+        self:notifyGain(record.event, entry.target, entry.id, entry.delta, entry.at)
     end
     self:storeOutcome(record)
     return true

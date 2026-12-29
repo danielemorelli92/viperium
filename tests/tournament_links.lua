@@ -133,6 +133,32 @@ test("a linked stage follows the date and title of a competition edited by anoth
     equal(notices(t.c, "noticeTournamentStageMoved"), 1)
 end)
 
+test(
+    "a stage moved while the player is on another character waits in the center of the participant",
+    function()
+        local t = setup()
+        local world, saved, guid = t.world, t.c.db, t.member.guid
+        world:logout(t.member)
+        world:step(4)
+        local other = world:connect(world:player("Other", 6), saved)
+        t.a:rosterChanged()
+        t.b:rosterChanged()
+        world:step(90)
+        edit(t, { start = t.b.platform:serverTime() + 2 * 86400 })
+        world:step(40)
+        equal(notices(other, "noticeTournamentStageMoved"), 0)
+        local found = 0
+        for _, entry in ipairs(addon.Notifications.list(other.settings, guid, other.platform:serverTime())) do
+            if entry.key == "noticeTournamentStageMoved" then
+                found = found + 1
+                equal(entry.offline, true)
+                equal(entry.entity, t.key)
+            end
+        end
+        equal(found, 1)
+    end
+)
+
 test("a linked stage outside the tournament dates scores nothing until it returns", function()
     local t = setup()
     local record = assert(t.b.competitions:get(t.source))

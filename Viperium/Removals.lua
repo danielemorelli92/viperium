@@ -116,22 +116,25 @@ end
 -- from these records, so points and Scaglie are gone too.
 function Removals:erase(kind, key, actor, at)
     local core = self.core
-    local guild, me = core.guild, core.character
-    local concerned, title = false, nil
+    local guild = core.guild
+    local title, concerns = nil, nil
     if core.awardLog then
         core.awardLog:keep(kind, key, actor, at)
     end
     self.competitions.adjustments:erase(kind, key)
     if kind == "C" then
         local record, result = (guild.competitions or {})[key], (guild.competitionResults or {})[key]
+        local players = record and not record.cancelled and record.players or {}
+        local participants = result and result.participants or {}
+        concerns = function(guid)
+            return players[guid] ~= nil or participants[guid] ~= nil
+        end
         if record then
             title = record.event.title
-            concerned = record.players[me] ~= nil and not record.cancelled
             guild.competitions[key] = nil
         end
         if result then
             title = title or result.title
-            concerned = concerned or (result.participants or {})[me] ~= nil
             addon.Finalizations.competitionVoided(core, result, { at = at, actor = actor })
             guild.competitionResults[key] = nil
         end
@@ -151,37 +154,23 @@ function Removals:erase(kind, key, actor, at)
         local record = (guild.tournaments or {})[key]
         if record then
             title = record.header.title
-            concerned = self.competitions.tournaments:participates(record)
+            concerns = function(guid)
+                return self.competitions.tournaments:participates(record, guid)
+            end
             guild.tournaments[key] = nil
         end
     else
         local record = (guild.calendar or {})[key]
         if record then
-            local event, response = record.current, record.responses[me]
+            local event = record.current
             local now = core.platform:serverTime() or at
             title = event.title
             local live = not event.cancelled
                 and event.start + event.duration * 60 > now
                 and core.calendar:reminderMode() ~= "off"
-            concerned = live and response ~= nil and response.status ~= "N"
-            -- The other characters of this account were away: they find it in their center.
-            for guid in pairs(live and guild.members or {}) do
-                local answer = guid ~= me and guid ~= actor and record.responses[guid]
-                if answer and answer.status ~= "N" then
-                    addon.Notifications.add(
-                        core.settings,
-                        guid,
-                        "noticeCalendarRemoved",
-                        now,
-                        title,
-                        slot(kind, key),
-                        "calendar",
-                        slot(kind, key),
-                        core.identity.key,
-                        true,
-                        at
-                    )
-                end
+            concerns = function(guid)
+                local answer = live and record.responses[guid]
+                return answer and answer.status ~= "N"
             end
             guild.calendar[key] = nil
         end
@@ -191,10 +180,10 @@ function Removals:erase(kind, key, actor, at)
             end
         end
     end
-    if concerned and actor ~= me and title then
+    if title then
         local notice = kind == "E" and "noticeCalendarRemoved" or "noticeCompetitionRemoved"
         local page = kind == "E" and "calendar" or kind == "T" and "tournaments" or "competitions"
-        core:notify(notice, false, title, slot(kind, key), page, nil, at)
+        core:notifyCharacters(actor, concerns, notice, title, slot(kind, key), page, nil, at)
     end
 end
 

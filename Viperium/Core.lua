@@ -178,6 +178,38 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
     end
 end
 
+--- Tells something to the characters of this account that it concerns: to this
+--- one now, to the others in their center, as what happened while they were
+--- offline. They share the records, so at their login it is no news any more.
+--- What one of them did (`actor`) is news for none.
+function Core:notifyCharacters(actor, concerns, key, subject, scope, page, entity, occurredAt, points)
+    local members = self.guild and self.guild.members or {}
+    if members[actor] or actor == self.character then
+        return
+    end
+    if concerns(self.character) then
+        self:notify(key, false, subject, scope, page, entity, occurredAt, points)
+    end
+    for guid in pairs(members) do
+        if guid ~= self.character and concerns(guid) then
+            Notifications.add(
+                self.settings,
+                guid,
+                key,
+                self.platform:serverTime(),
+                subject,
+                scope,
+                page,
+                entity or scope,
+                self.identity and self.identity.key,
+                true,
+                occurredAt,
+                points
+            )
+        end
+    end
+end
+
 --- Records a client-side fault in the technical log shown on Diagnostics.
 function Core:logTechnical(kind)
     addon.TechnicalLog.record(self.settings, self.character, kind, self.platform:serverTime())
