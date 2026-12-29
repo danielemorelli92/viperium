@@ -179,6 +179,149 @@ test("The walks name only bosses, steps, rooms and drawings that exist", functio
     end
 end)
 
+-- Everything else that a Walk file names, dungeon by dungeon: what it speaks of.
+local function names(name, data)
+    local known, steps, tasks, journal = {}, {}, {}, {}
+    for _, room in ipairs(data.known) do
+        assert(not known[room], name .. " knows twice " .. room)
+        known[room] = true
+    end
+    for _, group in ipairs(addon.DungeonCatalogue.lootGroups(name).groups) do
+        journal[group.id] = true
+    end
+    for _, step in ipairs(data.steps) do
+        assert(not steps[step.id], name .. " has two steps " .. step.id)
+        assert(step.title and #step.bosses > 0, step.id)
+        steps[step.id] = step
+        for _, boss in ipairs(step.bosses) do
+            tasks[boss[1]] = true
+            assert(type(boss[1]) ~= "number" or journal[boss[1]], step.id .. " " .. boss[1])
+            assert(boss.item == nil or addon.isInteger(boss.item, 1, 2 ^ 31), step.id)
+        end
+    end
+    return known, steps, tasks, journal
+end
+
+test("The doors, the links and the ways of the walks name only what exists", function()
+    local links, tokens = 0, 0
+    for name, data in pairs(addon.DungeonWalkData) do
+        local known, steps, tasks, journal = names(name, data)
+        local function inside(what, ...)
+            for _, value in ipairs({ ... }) do
+                assert(value >= 0 and value <= 1, name .. " " .. what .. " " .. value)
+            end
+        end
+        assert(addon.DungeonData.instances[name] and Guide.get(name), name)
+        -- A place on a map, on one of its roads.
+        local function place(what, level, x, y)
+            assert(data.levels[level], name .. " " .. what .. " " .. tostring(level))
+            inside(what, x, y)
+            assert(not data.levels[level].plan or onRoad(data.levels[level], x, y), name .. " " .. what)
+        end
+        local shown = {}
+        for _, step in ipairs(data.steps) do
+            shown[step.level] = true
+            for _, level in pairs(step.floors or {}) do
+                shown[level] = true
+            end
+            assert(step.at == nil or known[step.at], step.id)
+            for _, id in ipairs(step.leaves or {}) do
+                assert(steps[id], step.id .. " leaves " .. id)
+            end
+            for _, signs in pairs(step.signs or {}) do
+                for _, sign in ipairs(signs) do
+                    inside(step.id, sign[2], sign[3])
+                end
+            end
+            -- Ticked by clicking them on the map: they are there.
+            for _, boss in ipairs(step.list and step.bosses or {}) do
+                local found = false
+                for _, token in ipairs(data.levels[step.level].tokens) do
+                    found = found or token[1] == boss[1]
+                end
+                assert(found, step.id .. " cannot tick " .. boss[1])
+            end
+        end
+        for id, level in pairs(data.levels) do
+            assert(shown[id], name .. " never shows the map " .. id)
+            for _, token in ipairs(level.tokens) do
+                inside(id, token[2], token[3])
+                assert(type(token[1]) ~= "number" or journal[token[1]], id .. " " .. tostring(token[1]))
+                assert(token.task == nil or tasks[token.task], id .. " " .. tostring(token.task))
+                assert(token.with == nil or tasks[token.with], id .. " " .. tostring(token.with))
+                tokens = tokens + 1
+            end
+            for _, shape in ipairs(level.shapes) do
+                inside(id, shape[2], shape[3])
+            end
+        end
+        local ways = {}
+        for _, route in ipairs(data.routes or {}) do
+            assert(not ways[route.id] and #route.name > 0 and #route.about > 0, route.id)
+            ways[route.id] = {}
+            for _, id in ipairs(route.steps) do
+                assert(not ways[route.id][id], route.id .. " goes twice to " .. id)
+                ways[route.id][id] = true
+            end
+            for _, id in ipairs(route.detours or {}) do
+                assert(ways[route.id][id], route.id .. " does not go to " .. id)
+            end
+            assert((route.item ~= nil) == (route.itemText ~= nil), route.id)
+            assert((route.quest ~= nil) == (route.questText ~= nil), route.id)
+            assert(route.quest == nil or addon.DungeonCatalogue.quest(route.quest), route.id)
+            if route.portal then
+                place(route.id, unpack(route.portal))
+            end
+        end
+        -- A detour is offered from a step of the same way.
+        for _, route in ipairs(data.routes or { { steps = {} } }) do
+            for id, step in pairs(steps) do
+                local mine = not route.id or ways[route.id][id]
+                local detour = step.optional
+                for _, other in ipairs(route.detours or {}) do
+                    detour = detour or other == id
+                end
+                local offered = not (mine and detour) or step.needs ~= nil
+                for _, during in ipairs(step.during or {}) do
+                    offered = offered or not route.id or ways[route.id][during] == true
+                end
+                assert(offered, ("%s %s never offers %s"):format(name, route.id or "", id))
+            end
+        end
+        for _, landing in ipairs(data.landings or {}) do
+            for _, room in ipairs(landing.floor or {}) do
+                assert(known[room], room)
+            end
+        end
+        for _, door in ipairs(data.entrance and data.entrance.doors or {}) do
+            inside("door", door[2], door[3], unpack(door.path))
+        end
+        local back = data.back or {}
+        if back.portal then
+            place("portal", unpack(back.portal))
+        end
+        for _, road in ipairs(back.roads or {}) do
+            for index = 1, #road[2], 2 do
+                place("road", road[1], road[2][index], road[2][index + 1])
+            end
+        end
+        for _, link in ipairs(back.links or {}) do
+            place("link", link[1], link[2], link[3])
+            place("link", link[4], link[5], link[6])
+            assert(link[1] ~= link[4], name .. " links a map to itself")
+            assert(link.gives == nil or steps[link.gives], name)
+            assert(link.need == nil or steps[link.need], name)
+            assert(link.item == nil or addon.isInteger(link.item, 1, 2 ^ 31), name)
+            links = links + 1
+        end
+        for _, wall in ipairs(back.walls or {}) do
+            place("wall", wall[1], wall[2], wall[3])
+            assert(steps[wall.by], name)
+        end
+    end
+    assert(links > 40 and tokens > 300, links .. " " .. tokens)
+end)
+
 test("A step draws on a map only the lines of that map", function()
     local drawn = 0
     for name, data in pairs(addon.DungeonWalkData) do
