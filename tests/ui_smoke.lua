@@ -953,28 +953,23 @@ env.SlashCmdList.VIPERIUM("rango 6 0")
 equal(action.text, runtime.L.defaultRanks)
 assert(action.visible and action.enabled)
 assert(adminStatus and not adminStatus.visible)
-local detail
-for _, widget in ipairs(widgets) do
-    if type(widget.text) == "string" and widget.text:find(runtime.L.mapCommand, 1, true) then
-        detail = widget
-    end
-end
-assert(detail)
-local previouslyShown = detail.text
+local detail = mainUi.body
+local previouslyShown = mainUi.admin.bannerText.text
+equal(previouslyShown, runtime.L.rankMappingSaved)
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 0.5
 tick()
 assert(admin.visible and not admin.enabled)
 assert(action.visible and action.enabled)
 assert(not adminStatus.visible)
-equal(detail.text, previouslyShown)
+equal(mainUi.admin.bannerText.text, previouslyShown)
 player.rosterDelayed = true
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 0.5
 tick()
 assert(action.visible and not action.enabled)
 assert(adminStatus.visible)
-equal(detail.text, previouslyShown)
+equal(mainUi.admin.bannerText.text, previouslyShown)
 env.SlashCmdList.VIPERIUM("permesso eventi 5")
 assert(lines[#lines]:find(runtime.L.policyInvalid, 1, true))
 player.rosterDelayed = false
@@ -983,7 +978,7 @@ world.now = world.now + 0.5
 tick()
 assert(admin.visible and action.visible and action.enabled)
 assert(not adminStatus.visible)
-equal(detail.text, previouslyShown)
+equal(mainUi.admin.bannerText.text, previouslyShown)
 equal(action.text, runtime.L.defaultRanks)
 do
     -- Scaglie given and taken by hand, each with its sign.
@@ -4486,7 +4481,7 @@ fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
 tick()
 equal(admin.visible, false)
-assert(not detail.text:find(runtime.L.mapCommand, 1, true))
+assert(not mainUi.admin.pane:IsShown())
 env.SlashCmdList.VIPERIUM("") -- Close before checking default technical notices.
 world.guildName = "Different Fixture"
 fire("PLAYER_GUILD_UPDATE", "player")
