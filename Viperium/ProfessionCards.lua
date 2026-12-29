@@ -111,8 +111,11 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
     return nil, chip
 end
 
+-- The line and the chip of every card, by profession. Apart from the rows,
+-- which are those of the saved profile.
 function View:summarizeSkills(skills, profile, faction, level)
     local captures = professionCaptures(self.core.activities, self.core.character)
+    self.nextSteps = {}
     for _, skill in ipairs(skills) do
         local ok, line, chip = pcall(
             nextStepLine,
@@ -124,7 +127,7 @@ function View:summarizeSkills(skills, profile, faction, level)
             self.capital,
             captures and captures[skill.id == "combined" and 185 or skill.id]
         )
-        skill.nextLine, skill.chip = ok and line or nil, ok and chip or nil
+        self.nextSteps[skill.id] = ok and { line = line, chip = chip } or nil
     end
 end
 
@@ -135,6 +138,87 @@ local function cardName(skill)
         or skillName(skill)
 end
 
+-- One of the two ranks at the foot of a card: its text and its bar.
+local function newRank(top, first)
+    local label = wrapped(top, "GameFontHighlight", Theme.colors.text, 14)
+    Theme.font(label, "meta")
+    label:SetTextColor(unpack(Theme.colors.text))
+    if label.SetShadowOffset then
+        label:SetShadowColor(0, 0, 0, 1)
+        label:SetShadowOffset(0, -1)
+    end
+    local track = Theme.rectangle(top, Theme.hex("#26342D"), "BORDER")
+    track:SetHeight(7)
+    local fill = Theme.rectangle(top, first and Theme.colors.gold or Theme.colors.success, "ARTWORK")
+    fill:SetPoint("TOPLEFT", track, "TOPLEFT")
+    fill:SetHeight(7)
+    return { label = label, track = track, fill = fill }
+end
+
+-- The picture of the profession fills the card; the texts stand at its foot,
+-- where it is darker.
+local function newCard(view)
+    local card = Theme.surface(view.content, function(button)
+        view:openSkill(button.skillID)
+    end)
+    card.band = addon.PageParts.band(card, view.core, 10, 0.34)
+    card.band:SetAllPoints()
+    local top = card.band.top
+    Theme.setOutline(card.band.edges, Theme.colors.divider)
+    card.label = titleStyle(wrapped(top, "GameFontNormalLarge", Theme.colors.goldBright, 14))
+    Theme.font(card.label, "bar")
+    card.label:SetWordWrap(false)
+    card.chip = Theme.chip(top, "gold", "")
+    card.chip:SetPoint("TOPRIGHT", -12, -12)
+    card.chip:Hide()
+    card.marker = Theme.label(top, "GameFontNormalLarge", Theme.colors.gold)
+    card.marker:SetPoint("TOPLEFT", 14, -12)
+    card.nextStep = Theme.text(top, "meta", Theme.colors.text)
+    card.nextStep:SetWordWrap(false)
+    card.focusLine = Theme.rectangle(top, Theme.colors.gold, "OVERLAY")
+    card.focusLine:SetPoint("TOPLEFT")
+    card.focusLine:SetPoint("BOTTOMLEFT")
+    card.focusLine:SetWidth(3)
+    card.ranks = { newRank(top, true), newRank(top, false) }
+    card:SetScript("OnEnter", function(button)
+        button.hovered = true
+        view:updateChoiceStates()
+    end)
+    card:SetScript("OnLeave", function(button)
+        button.hovered = nil
+        view:updateChoiceStates()
+    end)
+    card:HookScript("OnHide", function(button)
+        button.hovered = nil
+    end)
+    return card
+end
+
+-- Name, picture, ranks and next step of a profession, or of two joined ones.
+local function fillCard(card, skill, step)
+    local combined = skill.id == "combined"
+    card.skillID = skill.id
+    card.band:show(Art.professionPicture(combined and 356 or skill.id))
+    Theme.setText(card.label, cardName(skill))
+    local other = combined and skill.cooking or skill.farmingSkinning or skill.gathering
+    setCardRank(card.ranks[1], combined and skill.fishing or skill, other)
+    if other then
+        setCardRank(card.ranks[2], other, true)
+    else
+        local extra = card.ranks[2]
+        extra.label:Hide()
+        extra.track:Hide()
+        extra.fill:Hide()
+    end
+    card.nextStep:SetShown(step.line ~= nil)
+    Theme.setText(card.nextStep, step.line or "")
+    card.chip:SetShown(step.chip ~= nil)
+    if step.chip then
+        Theme.setChip(card.chip, step.chip[1], step.chip[2])
+    end
+end
+
+--- The cards to choose from; with a profession open they are only made ready.
 function View:presentSkills(skills)
     local choosing = not self.selectedSkill and #skills > 0
     self.choiceKeys:SetShown(choosing)
@@ -147,86 +231,11 @@ function View:presentSkills(skills)
     if not choosing or (self.choiceFocus and self.choiceFocus > #skills) then
         self.choiceFocus = nil
     end
+    local steps = self.nextSteps or {}
     for index, skill in ipairs(skills) do
-        local card = self.tabs[index]
-        if not card then
-            card = Theme.surface(self.content, function(button)
-                self:openSkill(button.skillID)
-            end)
-            -- The picture of the profession fills the card; the texts stand
-            -- at its foot, where it is darker.
-            card.band = addon.PageParts.band(card, self.core, 10, 0.34)
-            card.band:SetAllPoints()
-            local top = card.band.top
-            Theme.setOutline(card.band.edges, Theme.colors.divider)
-            card.label = titleStyle(wrapped(top, "GameFontNormalLarge", Theme.colors.goldBright, 14))
-            Theme.font(card.label, "bar")
-            card.label:SetWordWrap(false)
-            card.chip = Theme.chip(top, "gold", "")
-            card.chip:SetPoint("TOPRIGHT", -12, -12)
-            card.chip:Hide()
-            card.marker = Theme.label(top, "GameFontNormalLarge", Theme.colors.gold)
-            card.marker:SetPoint("TOPLEFT", 14, -12)
-            card.nextStep = Theme.text(top, "meta", Theme.colors.text)
-            card.nextStep:SetWordWrap(false)
-            card.focusLine = Theme.rectangle(top, Theme.colors.gold, "OVERLAY")
-            card.focusLine:SetPoint("TOPLEFT")
-            card.focusLine:SetPoint("BOTTOMLEFT")
-            card.focusLine:SetWidth(3)
-            card.ranks = {}
-            for row = 1, 2 do
-                local label = wrapped(top, "GameFontHighlight", Theme.colors.text, 14)
-                Theme.font(label, "meta")
-                label:SetTextColor(unpack(Theme.colors.text))
-                if label.SetShadowOffset then
-                    label:SetShadowColor(0, 0, 0, 1)
-                    label:SetShadowOffset(0, -1)
-                end
-                local track = Theme.rectangle(top, Theme.hex("#26342D"), "BORDER")
-                track:SetHeight(7)
-                local fill =
-                    Theme.rectangle(top, row == 1 and Theme.colors.gold or Theme.colors.success, "ARTWORK")
-                fill:SetPoint("TOPLEFT", track, "TOPLEFT")
-                fill:SetHeight(7)
-                card.ranks[row] = { label = label, track = track, fill = fill }
-            end
-            card:SetScript("OnEnter", function(button)
-                button.hovered = true
-                self:updateChoiceStates()
-            end)
-            card:SetScript("OnLeave", function(button)
-                button.hovered = nil
-                self:updateChoiceStates()
-            end)
-            card:HookScript("OnHide", function(button)
-                button.hovered = nil
-            end)
-            self.tabs[index] = card
-        end
-        local combined = skill.id == "combined"
-        card.skillID = skill.id
-        local line = combined and 356 or skill.id
-        card.band:show(Art.professionPicture(line))
-        Theme.setText(card.label, cardName(skill))
-        local gathering = skill.farmingSkinning or skill.gathering
-        setCardRank(card.ranks[1], combined and skill.fishing or skill, combined or gathering)
-        if combined then
-            setCardRank(card.ranks[2], skill.cooking, true)
-        elseif gathering then
-            setCardRank(card.ranks[2], gathering, true)
-        else
-            local extra = card.ranks[2]
-            extra.label:Hide()
-            extra.track:Hide()
-            extra.fill:Hide()
-        end
-        -- The next step and a chip for guided paths (computed in refresh).
-        card.nextStep:SetShown(skill.nextLine ~= nil)
-        Theme.setText(card.nextStep, skill.nextLine or "")
-        card.chip:SetShown(skill.chip ~= nil)
-        if skill.chip then
-            Theme.setChip(card.chip, skill.chip[1], skill.chip[2])
-        end
+        local card = self.tabs[index] or newCard(self)
+        self.tabs[index] = card
+        fillCard(card, skill, steps[skill.id] or {})
         card:SetShown(choosing)
     end
     for index = #skills + 1, #self.tabs do

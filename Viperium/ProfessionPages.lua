@@ -296,10 +296,10 @@ function View:refresh(force)
     local faction = core.platform:read(core.platform.api.UnitFactionGroup, "player")
     local skills, shown = joinedSkills(self, profile, faction)
     self.skills = skills
-    if not shown then
+    local selected = shown and skills[positionOf(skills, shown)]
+    if not selected then
         self:summarizeSkills(skills, profile, faction, level)
     end
-    local selected = shown and skills[positionOf(skills, shown)]
     self.selectedSkill = selected and selected.id
     self:keepGuided(skills)
     self.combined = self.selectedSkill == "combined"

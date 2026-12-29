@@ -453,3 +453,16 @@ guided("the cards of the professions are chosen with the mouse and with the keys
     equal(first:IsShown(), true)
     equal(second:IsShown(), false)
 end)
+
+guided("the cards say their next step when the profession on the page is unlearned", function()
+    learn({ leather, cooking })
+    local view = open(185)
+    -- Every reading of the client brings new rows.
+    learn({ addon.copy(leather) })
+    view:refresh()
+    equal(view.guide:IsShown(), false)
+    equal(view.tabs[1].skillID, 165)
+    equal(view.tabs[1].nextStep:IsShown(), true)
+    -- What the page works out stays out of the saved profile.
+    equal(core.profiles:localProfile(core.character).professions.values[1].nextLine, nil)
+end)
